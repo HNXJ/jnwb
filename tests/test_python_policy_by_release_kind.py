@@ -1,4 +1,4 @@
-"""Gate 8 by release kind (ruling 2026-11-28, matrix-ci option c; supersedes the 2026-09-09 rule).
+"""Gate 8 by release kind (2026-11-28 amendment of the 2026-09-09 rule).
 
 A minor release (``X.Y.Z`` with ``Z > 0``) must test the declared floor and the newest declared
 version (jnwb: 3.12 and 3.15). A major release (``X.Y.0``) must test every claimed version. A version

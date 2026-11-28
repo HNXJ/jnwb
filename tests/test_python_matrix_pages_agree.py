@@ -20,7 +20,7 @@ if str(ROOT) not in sys.path:
 from scripts.gates.versions import PYTHON_FLOOR, PYTHON_SUPPORTED, _test_job_matrix  # noqa: E402
 from scripts.harness_gate import check_python_floor_consistency  # noqa: E402
 
-# The versions the workflow's test matrix runs (the minor-release set, ruling 2026-11-28).
+# The versions the workflow's test matrix runs (the minor-release set, 2026-11-28).
 TESTED_SET = _test_job_matrix((ROOT / ".github" / "workflows" / "workflow.yml").read_text(encoding="utf-8"))
 assert TESTED_SET is not None, "workflow.yml declares no test matrix"
 

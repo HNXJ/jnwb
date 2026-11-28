@@ -1094,7 +1094,7 @@ class TestPandas3LegIsNonBlocking:
             assert self.LEG not in needs, f"{jid} needs {self.LEG}"
 
 
-#: The release gate's required jobs under the minor-release matrix (ruling 2026-11-28, matrix-ci option c):
+#: The release gate's required jobs under the minor-release matrix (2026-11-28):
 #: Ubuntu 3.12 and 3.15, Windows 3.12 (no h5py wheel for 3.15 on Windows). Before that matrix the set held
 #: ten names, with the 3.13 and 3.14 legs and the Windows 3.14 figures leg (baseline 0d6b9d63); the lookup
 #: job has read `main` runs since 0.2.14, and the floors leg moved to ubuntu-24.04 on 2026-11-08. The pandas
@@ -1270,7 +1270,7 @@ class TestTheHarnessGateReadsABuiltState:
 class TestEveryDeclaredInterpreterRunsOnBothSystems:
     """The test matrix runs the suite on every Python version the release requires, on Ubuntu and
     on Windows. A minor release requires the floor and the newest declared version; a major release
-    requires every declared version (ruling 2026-11-28; ``scripts/gates/versions.py``). The one leg
+    requires every declared version (2026-11-28; ``scripts/gates/versions.py``). The one leg
     that may be missing is Windows on 3.15: h5py ships no CPython 3.15 Windows wheel yet.
 
     What would pass while this is broken: a required version missing from the matrix, a leg

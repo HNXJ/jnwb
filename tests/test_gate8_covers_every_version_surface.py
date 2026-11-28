@@ -109,7 +109,7 @@ def test_an_exclude_that_leaves_the_version_a_leg_is_not_a_violation(scratch):
 
 
 def test_a_minor_release_may_leave_a_claimed_version_untested(scratch):
-    """The 2026-11-28 ruling: at a minor release a claimed version with no leg is not a violation."""
+    """Since 2026-11-28, at a minor release a claimed version with no leg is not a violation."""
     _skew(scratch, "jnwb/__init__.py", "__version__ = '0.2.16'", "__version__ = '0.2.17'")
     _skew(scratch, ".github/workflows/workflow.yml", "        exclude:\n",
           "        exclude:\n          - python-version: \"3.14\"\n")

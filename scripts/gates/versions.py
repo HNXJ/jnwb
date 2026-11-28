@@ -50,14 +50,14 @@ def _test_job_matrix(workflow_text: str) -> Optional[set]:
 # Corrected 2026-09-09. The earlier "3.12 only" rule was a decision scoped to one
 # specific run that got generalized into repository-wide policy; it shipped an upper
 # pin in 0.1.1 and made that release uninstallable. Declared support is a floor with
-# no ceiling (unchanged). Amended 2026-11-28 (Hamm, matrix-ci option c), superseding the
+# no ceiling (unchanged). Amended 2026-11-28, superseding the
 # 2026-09-09 rule that CI tests every claimed version at every release:
 #   - a minor release (X.Y.Z with Z > 0, e.g. 0.2.17) tests the declared floor and the
 #     newest declared version (jnwb: 3.12 and 3.15);
 #   - a major release (X.Y.0, e.g. 0.6.0) tests every claimed version;
 #   - a version this module cannot read is held to the major rule (fail closed).
 # The 0.2.5 failure (a claimed version no leg ran) is excluded at a major release only:
-# the ruling accepts that a minor release may claim a version that no leg runs.
+# the 2026-11-28 amendment accepts that a minor release may claim a version that no leg runs.
 PYTHON_FLOOR = "3.12"
 PYTHON_SUPPORTED = ("3.12", "3.13", "3.14", "3.15")   # what the classifiers must claim
 PYTHON_MINOR_CI_REQUIRED = (PYTHON_FLOOR, PYTHON_SUPPORTED[-1])  # a minor release tests these
@@ -162,7 +162,7 @@ def check_python_floor_consistency(repo_root: Optional[Path] = None) -> List[str
     5. At a major release, every classifier in `pyproject.toml` is run by a leg of the
        `workflow.yml` matrix. This check reads the two files and compares them to each
        other, so no edit to a constant can make it agree with a wrong tree. At a minor
-       release it is not enforced (ruling 2026-11-28).
+       release it is not enforced (2026-11-28 amendment).
     6. `README.md` and `docs/install.md` state the floor `requires-python` declares and the
        interpreter set the test matrix runs, compared with those files and not a constant.
     """
