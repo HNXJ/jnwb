@@ -1094,19 +1094,16 @@ class TestPandas3LegIsNonBlocking:
             assert self.LEG not in needs, f"{jid} needs {self.LEG}"
 
 
-#: The release gate's required jobs at baseline 0d6b9d63, read from that commit's
-#: workflow.yml by `required_ci_jobs(workflow=...)`. Ten names, before the pandas 3 leg existed;
-#: the lookup job has read `main` runs since 0.2.14. The floors leg moved to ubuntu-24.04 on
-#: 2026-11-08 (no Python 3.12.0 on Ubuntu 26.04), which renamed it; no other job moved.
+#: The release gate's required jobs under the minor-release matrix (ruling 2026-11-28, matrix-ci option c):
+#: Ubuntu 3.12 and 3.15, Windows 3.12 (no h5py wheel for 3.15 on Windows). Before that matrix the set held
+#: ten names, with the 3.13 and 3.14 legs and the Windows 3.14 figures leg (baseline 0d6b9d63); the lookup
+#: job has read `main` runs since 0.2.14, and the floors leg moved to ubuntu-24.04 on 2026-11-08. The pandas
+#: 3 leg is not required.
 BASELINE_REQUIRED_JOBS = sorted([
     "Build & Validate Distribution",
     "Find a passed main run of this commit",
     "Test (Python 3.12 on ubuntu-latest)",
     "Test (Python 3.12 on windows-latest)",
-    "Test (Python 3.13 on ubuntu-latest)",
-    "Test (Python 3.13 on windows-latest)",
-    "Test (Python 3.14 on ubuntu-latest)",
-    "Test (Python 3.14 on windows-latest)",
     "Test (Python 3.15 on ubuntu-latest)",
     "Test (dependency floors, Python 3.12.0 on ubuntu-24.04)",
 ])
@@ -1271,12 +1268,13 @@ class TestTheHarnessGateReadsABuiltState:
 
 
 class TestEveryDeclaredInterpreterRunsOnBothSystems:
-    """The test matrix runs the suite on every Python version the package declares, on Ubuntu and
-    on Windows. The one leg that may be missing is Windows on 3.15: h5py ships no CPython 3.15
-    Windows wheel yet, and the matrix says so.
+    """The test matrix runs the suite on every Python version the release requires, on Ubuntu and
+    on Windows. A minor release requires the floor and the newest declared version; a major release
+    requires every declared version (ruling 2026-11-28; ``scripts/gates/versions.py``). The one leg
+    that may be missing is Windows on 3.15: h5py ships no CPython 3.15 Windows wheel yet.
 
-    What would pass while this is broken: a declared version missing from the matrix, a leg
-    excluded beyond the one named, or a check that reads the matrix without the declared versions.
+    What would pass while this is broken: a required version missing from the matrix, a leg
+    excluded beyond the one named, or a check that reads the matrix without the required versions.
     """
 
     EXCEPTION = {("windows-latest", "3.15")}
@@ -1286,37 +1284,57 @@ class TestEveryDeclaredInterpreterRunsOnBothSystems:
         return _load_workflow()["jobs"]["test"]["strategy"]["matrix"]
 
     @staticmethod
-    def _classifiers() -> list:
-        import tomllib
+    def _required() -> tuple:
+        import sys
 
-        return tomllib.loads((REPO_ROOT / "pyproject.toml").read_text(encoding="utf-8"))[
-            "project"]["classifiers"]
+        if str(REPO_ROOT) not in sys.path:
+            sys.path.append(str(REPO_ROOT))  # needed: the installed-wheel run clears pythonpath
+        from scripts.gates.versions import python_ci_requirement
 
-    def _unexplained(self, matrix: dict) -> set:
+        kind, required = python_ci_requirement(REPO_ROOT)
+        assert kind is not None, "jnwb/__init__.py must declare an X.Y.Z version"
+        return required
+
+    def _unexplained(self, matrix: dict, required: tuple | None = None) -> set:
         import sys
 
         if str(REPO_ROOT) not in sys.path:
             sys.path.append(str(REPO_ROOT))  # needed: the installed-wheel run clears pythonpath
         from scripts.workflow_checks import missing_matrix_legs
 
-        return missing_matrix_legs(matrix, self._classifiers()) - self.EXCEPTION
+        needed = self._required() if required is None else required
+        return missing_matrix_legs(matrix, needed) - self.EXCEPTION
 
-    def test_the_matrix_runs_every_declared_leg_but_the_named_exception(self):
+    def test_the_matrix_runs_every_required_leg_but_the_named_exception(self):
         assert self._unexplained(self._matrix()) == set()
 
-    def test_a_removed_leg_is_refused(self):
+    def test_a_major_release_requires_every_declared_version(self):
+        matrix = self._matrix()
+        assert self._unexplained(matrix, ("3.12", "3.13", "3.14", "3.15")) == {
+            ("ubuntu-latest", "3.13"), ("ubuntu-latest", "3.14"),
+            ("windows-latest", "3.13"), ("windows-latest", "3.14"),
+        }
+
+    def test_a_removed_floor_leg_is_refused(self):
         import copy
 
         matrix = copy.deepcopy(self._matrix())
-        matrix["python-version"] = [v for v in matrix["python-version"] if v != "3.13"]
-        assert self._unexplained(matrix) == {("ubuntu-latest", "3.13"), ("windows-latest", "3.13")}
+        matrix["python-version"] = [v for v in matrix["python-version"] if v != "3.12"]
+        assert self._unexplained(matrix) == {("ubuntu-latest", "3.12")}
+
+    def test_a_removed_newest_leg_is_refused(self):
+        import copy
+
+        matrix = copy.deepcopy(self._matrix())
+        matrix["python-version"] = [v for v in matrix["python-version"] if v != "3.15"]
+        assert self._unexplained(matrix) == {("ubuntu-latest", "3.15")}
 
     def test_a_second_exclude_is_refused(self):
         import copy
 
         matrix = copy.deepcopy(self._matrix())
-        matrix["exclude"] = matrix["exclude"] + [{"os": "ubuntu-latest", "python-version": "3.14"}]
-        assert self._unexplained(matrix) == {("ubuntu-latest", "3.14")}
+        matrix["exclude"] = matrix["exclude"] + [{"os": "ubuntu-latest", "python-version": "3.12"}]
+        assert self._unexplained(matrix) == {("ubuntu-latest", "3.12")}
 
 
 class TestTheUploadToPyPIIsVerifiedAfterIt:

@@ -9,9 +9,10 @@ documentation, in
 
 ## Setup
 
-Python 3.12 or newer. `pyproject.toml` declares the supported versions. CI runs every declared
-version on Ubuntu and every one but 3.15 on Windows, which has no h5py wheel for it yet: seven legs.
-So a change must work across the whole range, not only at its ends.
+Python 3.12 or newer. `pyproject.toml` declares the supported versions. A minor release's CI runs the
+floor, 3.12, and 3.15 on Ubuntu, and 3.12 on Windows, which has no h5py wheel for 3.15 yet: three
+legs, plus a non-blocking pandas 3 leg on 3.13. A major release runs every declared version
+(ruling 2026-11-28). So a change must work across the whole declared range, not only at its ends.
 
 ```bash
 git clone https://github.com/HNXJ/jnwb.git     # with a GitHub SSH key: git@github.com:HNXJ/jnwb.git

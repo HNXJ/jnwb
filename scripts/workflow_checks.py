@@ -33,17 +33,14 @@ def qualifying_run_id(listing: Any, sha: str, *, branch: str = "main") -> str:
     return ""
 
 
-def missing_matrix_legs(matrix: dict, classifiers: Iterable[str]) -> set:
-    """The (os, Python version) legs the test matrix does not run, out of every 3.x interpreter the
-    classifiers declare on every system the matrix lists. An ``exclude`` entry removes a leg."""
-    declared = set()
-    for classifier in classifiers:
-        match = re.fullmatch(r"Programming Language :: Python :: (3\.\d+)", classifier)
-        if match:
-            declared.add(match.group(1))
+def missing_matrix_legs(matrix: dict, required: Iterable[str]) -> set:
+    """The (os, Python version) legs the test matrix does not run, out of every version in
+    ``required`` on every system the matrix lists. An ``exclude`` entry removes a leg; an
+    ``include`` entry adds one, as GitHub runs it."""
     excluded = {(entry["os"], entry["python-version"]) for entry in matrix.get("exclude", [])}
     run = {(os, version) for os in matrix["os"] for version in matrix["python-version"]}
-    expected = {(os, version) for os in matrix["os"] for version in declared}
+    run |= {(entry["os"], entry["python-version"]) for entry in matrix.get("include", [])}
+    expected = {(os, version) for os in matrix["os"] for version in required}
     return expected - (run - excluded)
 
 

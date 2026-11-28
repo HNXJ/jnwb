@@ -1,9 +1,10 @@
 """The Python versions the user-facing pages state agree with what the project declares and tests.
 
 Precedence: goal row 12 (``artifacts/goal.md``) names the interpreters; ``scripts/gates/versions.py`` holds
-the constants that enforce it (``PYTHON_FLOOR``, ``PYTHON_CI_REQUIRED``); the CI matrix in
-``.github/workflows/workflow.yml`` runs them. Gate 8 (``check_python_floor_consistency``) reads README.md and
-docs/install.md; no gate reads docs/index.md, so this test does, with the same sentence rules.
+the floor and the release-kind rule (``PYTHON_FLOOR``, ``python_ci_requirement``); the CI matrix in
+``.github/workflows/workflow.yml`` runs them, and the pages state the versions that matrix runs. Gate 8
+(``check_python_floor_consistency``) reads README.md and docs/install.md; no gate reads docs/index.md, so
+this test does, with the same sentence rules.
 """
 
 from __future__ import annotations
@@ -16,17 +17,21 @@ ROOT = pathlib.Path(__file__).resolve().parent.parent
 if str(ROOT) not in sys.path:
     sys.path.append(str(ROOT))  # the installed-wheel run clears pythonpath
 
-from scripts.gates.versions import PYTHON_CI_REQUIRED, PYTHON_FLOOR  # noqa: E402
+from scripts.gates.versions import PYTHON_FLOOR, PYTHON_SUPPORTED, _test_job_matrix  # noqa: E402
 from scripts.harness_gate import check_python_floor_consistency  # noqa: E402
+
+# The versions the workflow's test matrix runs (the minor-release set, ruling 2026-11-28).
+TESTED_SET = _test_job_matrix((ROOT / ".github" / "workflows" / "workflow.yml").read_text(encoding="utf-8"))
+assert TESTED_SET is not None, "workflow.yml declares no test matrix"
 
 PAGES = ("README.md", "docs/install.md", "docs/index.md")
 FLOOR = re.compile(r"Requires Python \**(\d+\.\d+) or newer")
 FLOOR_CLAUSE = re.compile(r"Requires Python \**\d+\.\d+ or newer\**")
-# The canonical tested-interpreter sentence as a whole: the declared versions, then the Windows exclusion
-# (3.15 is excluded on Windows: workflow.yml, goal row 12).
+# The canonical tested-interpreter sentence as a whole: the versions the matrix runs on Linux, then the
+# Windows legs (the floor only: workflow.yml excludes 3.15 on Windows, and no 3.14 leg runs).
 CANON = re.compile(
     r"(?:Tested in CI on|CI tests) ((?:\d+\.\d+(?:, | and ))*\d+\.\d+)"
-    r" on Linux, and on Windows for all but the last\.")
+    r" on Linux, and on Windows for 3\.12\.")
 TESTED = re.compile(r"(?:Tested in CI on|CI tests) ")
 TESTING = re.compile(r"\b(?:tested|tests|test|CI)\b", re.IGNORECASE)
 WINDOWS = re.compile(r"\bWindows\b")
@@ -38,12 +43,12 @@ def sentences(text: str) -> list[str]:
 
 
 def disagreements(rel: str, text: str) -> list[str]:
-    """Why the page ``rel`` does not state the declared floor and tested set, and the Windows exclusion.
+    """Why the page ``rel`` does not state the declared floor and tested set, and the Windows legs.
 
     Every floor sentence must state the declared floor. Every tested-interpreter claim must be the canonical
-    sentence in full (the declared versions, then "on Linux, and on Windows for all but the last."). Every
-    sentence that names Windows with a testing word must be a canonical sentence, so no second claim can add
-    Windows testing, drop 3.15 or flip the exclusion.
+    sentence in full (the matrix's versions, then "on Linux, and on Windows for 3.12."). Every sentence that
+    names Windows with a testing word must be a canonical sentence, so no second claim can add Windows
+    testing, drop 3.15 or flip the Windows clause.
     """
     out = []
     floors = FLOOR.findall(text)
@@ -53,7 +58,7 @@ def disagreements(rel: str, text: str) -> list[str]:
     stated = re.findall(r"Requires Python", text)
     if len(stated) > 1:
         out.append(f"{rel} states {len(stated)} floor sentences; one is required")
-    allowed = set(PYTHON_CI_REQUIRED) | {PYTHON_FLOOR}
+    allowed = set(PYTHON_SUPPORTED) | {PYTHON_FLOOR}
     out += [f"{rel} names Python {v}, outside the declared set"
             for v in re.findall(r"Python\s*\**\s*(?:[<>=!~]+\s*)?(\d+\.\d+)", text) if v not in allowed]
     canonical = list(CANON.finditer(text))
@@ -61,8 +66,8 @@ def disagreements(rel: str, text: str) -> list[str]:
         out.append(f"{rel} states no canonical tested-interpreter sentence")
     for m in canonical:
         versions = set(re.findall(r"\d+\.\d+", m.group(1)))
-        if versions != set(PYTHON_CI_REQUIRED):
-            out.append(f"{rel} states tested {sorted(versions)}, required {list(PYTHON_CI_REQUIRED)}")
+        if versions != TESTED_SET:
+            out.append(f"{rel} states tested {sorted(versions)}, the workflow matrix runs {sorted(TESTED_SET)}")
     for m in TESTED.finditer(text):
         if CANON.match(text, m.start()) is None:
             out.append(f"{rel} states a tested-interpreter claim other than the canonical sentence "
@@ -90,7 +95,7 @@ def test_gate_eight_agrees_with_the_pages_it_reads():
 
 def test_a_page_that_drops_a_version_is_reported():
     text = (ROOT / "docs" / "index.md").read_text(encoding="utf-8")
-    altered = text.replace("3.12, 3.13, 3.14 and 3.15", "3.12, 3.13 and 3.14")
+    altered = text.replace("CI tests 3.12 and 3.15", "CI tests 3.12")
     assert altered != text, "fixture must alter the page"
     assert any("tested" in p for p in disagreements("docs/index.md", altered)), "a dropped 3.15 passed"
 
@@ -104,23 +109,23 @@ def test_a_floor_that_drifts_is_reported():
 
 def test_a_windows_claim_that_includes_3_15_is_reported():
     text = (ROOT / "docs" / "install.md").read_text(encoding="utf-8")
-    altered = text.replace("on Linux, and on Windows for all but the last", "on Linux, and on Windows for all")
+    altered = text.replace("on Linux, and on Windows for 3.12", "on Linux, and on Windows for 3.12 and 3.15")
     assert altered != text, "fixture must alter the page"
-    assert disagreements("docs/install.md", altered), "a Windows clause that drops the exclusion passed"
+    assert disagreements("docs/install.md", altered), "a Windows clause that adds 3.15 passed"
 
 
-INDEX_CANON = "3.12, 3.13, 3.14 and 3.15 on Linux, and on Windows for all but the last."
+INDEX_CANON = "CI tests 3.12 and 3.15 on Linux, and on Windows for 3.12."
 # Each probe is one change to docs/index.md the review found passing: a Windows testing claim in a second
 # sentence, a 3.15 claim in a second sentence, a Windows clause that flips, a second floor, a negated clause.
 PROBES = (
     ("append", "Tested on Windows too."),
     ("append", "Python 3.15 is tested on Windows."),
-    ("replace", ("on Linux, and on Windows for all but the last",
-                 "on Linux and Windows, and on Windows for all but the last")),
+    ("replace", ("on Linux, and on Windows for 3.12",
+                 "on Linux and Windows, and on Windows for 3.12")),
     ("append", "Requires Python 3.9 or newer."),
-    ("replace", ("and on Windows for all but the last", "and not on Windows for all but the last")),
-    ("replace", ("on Linux, and on Windows for all but the last.",
-                 "on Linux and Windows, then (on Windows for all but the last is outdated).")),
+    ("replace", ("and on Windows for 3.12", "and not on Windows for 3.12")),
+    ("replace", ("on Linux, and on Windows for 3.12.",
+                 "on Linux and Windows, then (on Windows for 3.12 is outdated).")),
 )
 
 

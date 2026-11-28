@@ -4,7 +4,7 @@ from __future__ import annotations
 import itertools
 import re
 from pathlib import Path
-from typing import List, Optional
+from typing import List, Optional, Tuple
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
 
@@ -50,11 +50,48 @@ def _test_job_matrix(workflow_text: str) -> Optional[set]:
 # Corrected 2026-09-09. The earlier "3.12 only" rule was a decision scoped to one
 # specific run that got generalized into repository-wide policy; it shipped an upper
 # pin in 0.1.1 and made that release uninstallable. Declared support is a floor with
-# no ceiling; CI tests every declared version. Testing only the floor and the head is
-# what let 0.2.5 ship a 3.13 classifier no leg of the matrix ever ran.
+# no ceiling (unchanged). Amended 2026-11-28 (Hamm, matrix-ci option c), superseding the
+# 2026-09-09 rule that CI tests every claimed version at every release:
+#   - a minor release (X.Y.Z with Z > 0, e.g. 0.2.17) tests the declared floor and the
+#     newest declared version (jnwb: 3.12 and 3.15);
+#   - a major release (X.Y.0, e.g. 0.6.0) tests every claimed version;
+#   - a version this module cannot read is held to the major rule (fail closed).
+# The 0.2.5 failure (a claimed version no leg ran) is excluded at a major release only:
+# the ruling accepts that a minor release may claim a version that no leg runs.
 PYTHON_FLOOR = "3.12"
 PYTHON_SUPPORTED = ("3.12", "3.13", "3.14", "3.15")   # what the classifiers must claim
-PYTHON_CI_REQUIRED = ("3.12", "3.13", "3.14", "3.15")  # every claimed version must be tested
+PYTHON_MINOR_CI_REQUIRED = (PYTHON_FLOOR, PYTHON_SUPPORTED[-1])  # a minor release tests these
+
+_RELEASE_FIELD = re.compile(r"""__version__\s*=\s*['"]([^'"]*)['"]""")
+_RELEASE = re.compile(r"(\d+)\.(\d+)\.(\d+)")
+
+
+def declared_release_kind(root: Path) -> Optional[str]:
+    """``"major"`` for ``X.Y.0``, ``"minor"`` for ``X.Y.Z`` with ``Z > 0``, else None.
+
+    Read from ``jnwb/__init__.py`` of the tree under test, not by importing jnwb: an import
+    resolves to whichever ``jnwb`` the interpreter finds, which can be another checkout.
+    """
+    init = root / "jnwb" / "__init__.py"
+    if not init.exists():
+        return None
+    found = _RELEASE_FIELD.search(init.read_text(encoding="utf-8"))
+    match = _RELEASE.fullmatch(found.group(1)) if found else None
+    if match is None:
+        return None
+    return "major" if int(match.group(3)) == 0 else "minor"
+
+
+def python_ci_requirement(root: Optional[Path] = None) -> Tuple[Optional[str], Tuple[str, ...]]:
+    """The release kind of the tree and the versions its CI matrix must run.
+
+    An unknown kind gets the major requirement, so an unreadable version is never the
+    weaker check.
+    """
+    kind = declared_release_kind(root or REPO_ROOT)
+    if kind == "minor":
+        return kind, PYTHON_MINOR_CI_REQUIRED
+    return kind, PYTHON_SUPPORTED
 
 
 def check_version_consistency(repo_root: Optional[Path] = None) -> List[str]:
@@ -115,18 +152,17 @@ def check_python_floor_consistency(repo_root: Optional[Path] = None) -> List[str
        ceiling exists, and an upper pin locks users out of interpreters that work.
     2. The classifier set equals PYTHON_SUPPORTED exactly, in both directions: nothing
        below the floor, and nothing claimed that is not declared.
-    3. The CI matrix contains every version in PYTHON_CI_REQUIRED, which is now every
-       version the classifiers claim. Requiring only the floor and the head is what let
-       0.2.5 ship a 3.13 classifier that CI never exercised, and let this gate report the
-       three surfaces as agreeing while one claimed version was untested.
+    3. The CI matrix contains every version ``python_ci_requirement`` names for the release
+       kind: the floor and the newest declared version at a minor release, every claimed
+       version at a major release, and every claimed version when the kind is unreadable.
+       A matrix that tests only the floor and the head is therefore accepted at a minor
+       release and refused at a major one.
     4. `.readthedocs.yaml` pins one interpreter drawn from PYTHON_SUPPORTED. A docs
        build needs one version, not a matrix -- it just may not drift outside the range.
-    5. Every classifier in `pyproject.toml` is run by a leg of the `workflow.yml` matrix.
-       Checks 2 and 3 both route through a constant in this file, so shrinking
-       PYTHON_SUPPORTED and PYTHON_CI_REQUIRED together satisfies both while a declared
-       version goes untested -- every assertion in them is a containment or a membership,
-       and all of them survive that edit. This check reads the two files and compares them
-       to each other, so no edit to a constant can make it agree with a wrong tree.
+    5. At a major release, every classifier in `pyproject.toml` is run by a leg of the
+       `workflow.yml` matrix. This check reads the two files and compares them to each
+       other, so no edit to a constant can make it agree with a wrong tree. At a minor
+       release it is not enforced (ruling 2026-11-28).
     6. `README.md` and `docs/install.md` state the floor `requires-python` declares and the
        interpreter set the test matrix runs, compared with those files and not a constant.
     """
@@ -221,7 +257,14 @@ def check_python_floor_consistency(repo_root: Optional[Path] = None) -> List[str
                 f"outside the supported set {sorted(PYTHON_SUPPORTED)}"
             )
 
-    # 3. workflow.yml: the matrix must cover every version in PYTHON_CI_REQUIRED
+    # 3. workflow.yml: the matrix must cover the versions the release kind requires
+    kind, required_versions = python_ci_requirement(root)
+    release_label = f"{kind} release" if kind is not None else "release of unknown kind"
+    if kind is None:
+        violations.append(
+            "PYTHON_RELEASE_KIND_UNKNOWN: jnwb/__init__.py declares no X.Y.Z version, so the "
+            "release kind cannot be read; the major rule (every claimed version) applies"
+        )
     workflow_path = root / ".github" / "workflows" / "workflow.yml"
     if not workflow_path.exists():
         violations.append(
@@ -240,11 +283,11 @@ def check_python_floor_consistency(repo_root: Optional[Path] = None) -> List[str
                 "jobs.test.strategy.matrix"
             )
         else:
-            for required in PYTHON_CI_REQUIRED:
+            for required in required_versions:
                 if required not in tested:
                     violations.append(
                         f"PYTHON_CI_UNTESTED: workflow.yml test matrix {sorted(tested)} does not "
-                        f"include Python {required}"
+                        f"include Python {required}, which a {release_label} must test"
                     )
             for untested in sorted(tested - set(PYTHON_SUPPORTED)):
                 violations.append(
@@ -252,18 +295,16 @@ def check_python_floor_consistency(repo_root: Optional[Path] = None) -> List[str
                     f"the declared supported set {sorted(PYTHON_SUPPORTED)}"
                 )
 
-            # 3b. The two files against each other, with no constant in between.
-            # PYTHON_CI_REQUIRED is what an editor changes to make this gate agree with a
-            # tree that ships an untested classifier: reverting it to ("3.12", "3.14") and
-            # shrinking the matrix to match leaves every check above satisfied and prints
-            # "all agree" over a 3.13 no leg runs. This one cannot be satisfied that way,
-            # because neither side of it is a constant.
-            if declared is not None:
+            # 3b. The two files against each other, with no constant in between. At a major
+            # release (and an unreadable kind) a claimed version must be a tested version. The
+            # comparison is file to file, so an edit to a constant cannot make it agree with a
+            # tree that ships an untested classifier at a major release.
+            if declared is not None and kind != "minor":
                 for unrun in sorted(declared - tested):
                     violations.append(
                         f"PYTHON_CLASSIFIER_UNTESTED: pyproject.toml carries a classifier for "
                         f"Python {unrun}, which no leg of the workflow.yml test matrix "
-                        f"{sorted(tested)} runs. A claimed version is a tested version."
+                        f"{sorted(tested)} runs. A {release_label} tests every claimed version."
                     )
 
     # 4. The prose surfaces a user reads before installing: README.md and docs/install.md each

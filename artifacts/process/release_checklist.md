@@ -5,7 +5,7 @@ file tracks them and is the work plan toward the RC. Scope source: `artifacts/pr
 item text and Checks: `artifacts/todo_stack.md`; rulings: `artifacts/rulings/2026-11-22.md`, `artifacts/rulings/2026-11-25.md` and
 `artifacts/rulings/standing.md`. Update a row in the commit that changes it; the update log holds history.
 
-Current (2026-11-26): **62.5/100, diagnostic**. S1 to S6 42.5 of 60 (S4 5 of 10: 17-099 closed by Hamm's ACCEPT; S5 7.5); gates A2, A3, A4 met at the SHAs their §2 cells name (A2 at `84a896cb`: hosted CI green, suite at `ad4e68c1` with no code change since); A1, A5, A6 not met. Where a §2 cell names an older SHA, this line is current. Open stack: five rows at 2026-11-28 (`17-144-src`, `12-21-est`, `matrix-ci`, `15-11-src`, `16-12-rcpt`). 100/100 is not reachable without owner or external action: 17-144 (A1 and S6), 12-21, 15-11 and 16-12 (S6), Hamm's rulings on 17-101, 17-100 and 17-129 (S4 and S5), the `matrix-ci` choice (a, b or c; D7 ratified 2026-11-28), the R4 release step (A5), the tag and `main` (D3), and the closure pass at the final SHA (A6). Owner decisions: section 9.
+Current (2026-11-26): **62.5/100, diagnostic**. S1 to S6 42.5 of 60 (S4 5 of 10: 17-099 closed by Hamm's ACCEPT; S5 7.5); gates A2, A3, A4 met at the SHAs their §2 cells name (A2 at `84a896cb`: hosted CI green, suite at `ad4e68c1` with no code change since); A1, A5, A6 not met. Where a §2 cell names an older SHA, this line is current. Open stack: four rows at 2026-11-28 (`17-144-src`, `12-21-est`, `15-11-src`, `16-12-rcpt`). 100/100 is not reachable without owner or external action: 17-144 (A1 and S6), 12-21, 15-11 and 16-12 (S6), Hamm's rulings on 17-101, 17-100 and 17-129 (S4 and S5), the R4 release step (A5), the tag and `main` (D3), and the closure pass at the final SHA (A6). Owner decisions: section 9.
 
 ## 1. RC target
 
@@ -21,7 +21,7 @@ Current (2026-11-26): **62.5/100, diagnostic**. S1 to S6 42.5 of 60 (S4 5 of 10:
 
 | # | Gate | Pts | Requirements (all) | State |
 |---|---|---|---|---|
-| A1 | The open stack holds no row | 10 | `artifacts/open_stack.md` empty; `tests/test_release_requires_an_empty_open_stack.py` | blocked: five open rows (`17-144-src`, `12-21-est`, `matrix-ci`, `15-11-src`, `16-12-rcpt`; `artifacts/open_stack.md`) |
+| A1 | The open stack holds no row | 10 | `artifacts/open_stack.md` empty; `tests/test_release_requires_an_empty_open_stack.py` | blocked: four open rows (`17-144-src`, `12-21-est`, `15-11-src`, `16-12-rcpt`; `artifacts/open_stack.md`) |
 | A2 | Suite and CI green at the tip | 10 | `jnwb_suite.sh` 0 failed at the tip SHA; every `CI/CD` run at that SHA completed and succeeded | met at `6554484b`: `jnwb_suite.sh` 11149 passed, 159 skipped, 36 xfailed, 0 failed, rc 0 in 527 s at `6554484b` (stamp equal to that HEAD; the run log is kept outside the repository); hosted CI at `6554484b`: push run `45893558383` and pull-request run `45893563903` completed success (public API, 2026-11-28). The suite at `ad4e68c1` (11145 passed) and CI at `84a896cb` are history. Re-run at the RC SHA. Earlier CI red and repairs (`c53c78fe`, `8d5fb637`, `68995c90`): section 8 |
 | A3 | Documentation low-verbosity and consistently formed | 5 | `harness_gate.py` 22 of 22; `docs_build.py` strict passes; docs-form tests pass; the §11 verbosity review | met at `84a896cb` (re-run 2026-11-26): `harness_gate.py` 22 of 22; `docs_build.py` strict rc 0, no WARNING line (one MkDocs 2 advisory notice); `docs_form_gate.py` 12 of 12 and 104 docs and skill tests passed at `84a896cb` (re-run 2026-11-26; 124 docs tests had passed at `ad611ea3`, before `12c9fa43`). The R2 review PASS (8 non-blocking findings to roadmap 17-162, `artifacts/evidence/0.2.17/r2_documentation_review.md`) is at `a3467084`; re-run at the RC SHA |
 | A4 | Code low-complexity | 5 | no function above 40 by ruff C901 (`max-complexity = 40`, `pyproject.toml`) over `jnwb/` (ruled 2026-11-22; McCabe, not a maintainability measure; distinct from the AST counter) | met at `84a896cb` (re-run 2026-11-26; `jnwb/` last changed at `ad611ea3`): `ruff check --select C901 jnwb/` (ruff 0.16.10) "All checks passed"; the largest-function margin (39 at `a3467084`) was not re-measured; the same step runs on the ubuntu 3.12 CI leg (`workflow.yml:175-182`, 17-157) |
@@ -32,7 +32,7 @@ Current (2026-11-26): **62.5/100, diagnostic**. S1 to S6 42.5 of 60 (S4 5 of 10:
 
 | Environment | What runs | Gate |
 |---|---|---|
-| CI `test` | Ubuntu and Windows x Python 3.12, 3.13, 3.14; 3.15 on Ubuntu; full history checked out (`fetch-depth: 0`, `8d5fb637`) | A2, required |
+| CI `test` | minor release: Ubuntu x Python 3.12 and 3.15, Windows x 3.12 (ruling 2026-11-28; a major release runs every declared version); full history checked out (`fetch-depth: 0`, `8d5fb637`) | A2, required |
 | CI `test-floors` | dependency floors, Python 3.12.0, Ubuntu 24.04 | A2, required |
 | CI `test-pandas3` | pandas 3, Python 3.13, Ubuntu | non-blocking leg; failures are read, not waived silently |
 | CI `build` | harness gate on a full clone, sdist and wheel, the installed-wheel test leg | A2, A3 |
@@ -75,7 +75,7 @@ or only tasks blocked on section 9 remain.
 | Landed, item still open | 17-100 (three exceptions recorded as kept in the 2026-11-25 recommendations table, not a ruling; the Check narrowing is Hamm's), 17-101 (`memory.md` path removed at `d84577ea`; one live hit remains at `standing.md:20`; roadmap 17-138 covers local-file dependencies, not the helper by name), 17-129 (Writes files merged `0621da87`; `skills/`, `AGENTS.md` and the `docs/agents.md:82-94` copy remain, D6) |
 | In a lane | none |
 | Pending verification | the final candidate SHA: full suite, CI on the pushed tip, A3 and A4 re-run, release-gate STEP 0, closure pass (A6). `origin/dev` is `84a896cb` (artifacts only since `ad4e68c1`; CI green when read 2026-11-26). Re-run at `84a896cb` on 2026-11-26: `harness_gate.py` 22 of 22, `docs_build.py` strict rc 0, `docs_form_gate.py` 12 of 12, 104 docs and skill tests passed, `ruff check --select C901 jnwb/` clean; the suite was not re-run (no code change since `ad4e68c1`). STEP 0 result: the receipt's STEP 0 row. The closure pass at the RC SHA is not run |
-| Blocked on owner | D1 (`17-144-src`: UNKNOWN, not verified absent; Hamm sends the request, no jchat route here); D4, D5, D6 (Check or acceptance of 17-101, 17-100, 17-129; not ruled); S6 external inputs (12-21, 15-11, 16-12); matrix-ci (Hamm chooses a, b or c; `artifacts/rulings/2026-11-28.md`); D3 (R4) |
+| Blocked on owner | D1 (`17-144-src`: UNKNOWN, not verified absent; Hamm sends the request, no jchat route here); D4, D5, D6 (Check or acceptance of 17-101, 17-100, 17-129; not ruled); S6 external inputs (12-21, 15-11, 16-12); D3 (R4) |
 | Unknown (suite stall only) | PR and push runs at `68995c90` (`45083354762`, `45083350199`) completed success, read through the public API 2026-11-28; suite stall cause (none since the dump flag; a stall in the controller or between tests would fire no dump, inferred) |
 
 ## 6. Weighted progress (60): diagnostic, not a gate (Q3, ruled 2026-11-22)

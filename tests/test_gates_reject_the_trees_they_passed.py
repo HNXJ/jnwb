@@ -31,7 +31,6 @@ from scripts.harness_gate import (  # noqa: E402
     EPHEMERAL_ROOT_DIRS,
     INTERNAL_ROOT_PACKAGES,
     NWB_ONBOARDING_SYMBOLS,
-    PYTHON_CI_REQUIRED,
     PYTHON_SUPPORTED,
     check_docs_version_matches_package,
     check_no_hardcoded_test_paths,
@@ -247,14 +246,17 @@ class TestGate8FailsOnAbsenceRatherThanSkipping:
         wording: a PASS line that prints only the declared set reads as a coverage claim on
         any future tree where the two sets drift apart again.
         """
-        assert set(PYTHON_CI_REQUIRED) <= set(PYTHON_SUPPORTED), (
+        from scripts.gates.versions import python_ci_requirement
+
+        _, required = python_ci_requirement(REPO_ROOT)
+        assert set(required) <= set(PYTHON_SUPPORTED), (
             "CI cannot require a version that is not declared supported"
         )
         report = (REPO_ROOT / "scripts" / "harness_gate.py").read_text(encoding="utf-8")
         assert "classifiers {list(PYTHON_SUPPORTED)}" in report, (
             "the PASS line no longer names the declared set"
         )
-        assert "CI covering {list(PYTHON_CI_REQUIRED)}" in report, (
+        assert "CI covering {list(required)}" in report, (
             "the PASS line no longer names the CI set separately from the declared set, so it "
             "reads as though every supported version is tested"
         )
@@ -263,18 +265,18 @@ class TestGate8FailsOnAbsenceRatherThanSkipping:
 class TestGate8ComparesTheClassifiersAgainstTheMatrixItself:
     """A version the classifiers claim and no CI leg runs must fail, whatever the constants say.
 
-    Every other gate-8 assertion routes through PYTHON_SUPPORTED or PYTHON_CI_REQUIRED, and
-    every one of them is a containment or a membership. Shrinking both constants together
-    therefore satisfies all of them at once: reverting PYTHON_CI_REQUIRED to
-    ("3.12", "3.14") and shrinking the matrix to match made the gate print "all agree" over
-    a declared 3.13 that no leg exercised, and left the suite green. The constants are the
-    thing an editor changes to make the check agree with a wrong tree, so this check reads
+    At a major release every claimed version must be run. Every other gate-8 assertion routes
+    through PYTHON_SUPPORTED, and every one of them is a containment or a membership. Shrinking
+    PYTHON_SUPPORTED to match a matrix that omits 3.13 therefore satisfies all of them at once,
+    and the gate prints "all agree" over a declared 3.13 that no leg exercises. The constants are
+    the thing an editor changes to make the check agree with a wrong tree, so this check reads
     pyproject.toml and workflow.yml and compares them to each other.
     """
 
     @staticmethod
     def _write_tree(root: Path, classifiers: tuple[str, ...], matrix: tuple[str, ...]) -> None:
-        """A tree that is well formed apart from the relation under test."""
+        """A tree that is well formed apart from the relation under test, at a major release (0.3.0),
+        so every claimed version must be run."""
         classifier_lines = "".join(
             f'    "Programming Language :: Python :: {v}",\n' for v in classifiers
         )
@@ -288,6 +290,8 @@ class TestGate8ComparesTheClassifiersAgainstTheMatrixItself:
         (root / ".readthedocs.yaml").write_text(
             'build:\n  tools:\n    python: "3.12"\n', encoding="utf-8"
         )
+        (root / "jnwb").mkdir(parents=True, exist_ok=True)
+        (root / "jnwb" / "__init__.py").write_text("__version__ = '0.3.0'\n", encoding="utf-8")
         workflows = root / ".github" / "workflows"
         workflows.mkdir(parents=True, exist_ok=True)
         matrix_entry = ", ".join(f'"{v}"' for v in matrix)
@@ -307,20 +311,20 @@ class TestGate8ComparesTheClassifiersAgainstTheMatrixItself:
     def test_the_rejection_does_not_depend_on_the_constants(
         self, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
     ):
-        """The reproduction: shrink both constants to the matrix and the defect must still fail.
+        """The reproduction: shrink the supported set to the matrix and the defect must still fail.
 
-        With PYTHON_CI_REQUIRED reverted, the matrix covers everything it requires and the
-        classifier set still equals PYTHON_SUPPORTED, so checks 2 and 3 are both satisfied.
-        Only a file-to-file comparison survives this.
+        With PYTHON_SUPPORTED reverted to ("3.12", "3.14") the major requirement is the matrix
+        itself, and the classifier set is also judged against the shrunken constant, so the
+        constant checks are satisfied. Only a file-to-file comparison survives this.
         """
         import scripts.gates.versions as versions_gate
         import scripts.harness_gate as harness_gate
 
-        monkeypatch.setattr(versions_gate, "PYTHON_CI_REQUIRED", ("3.12", "3.14"))
+        monkeypatch.setattr(versions_gate, "PYTHON_SUPPORTED", ("3.12", "3.14"))
         self._write_tree(tmp_path, ("3.12", "3.13", "3.14"), ("3.12", "3.14"))
         violations = harness_gate.check_python_floor_consistency(tmp_path)
         assert any("PYTHON_CLASSIFIER_UNTESTED" in v and "3.13" in v for v in violations), (
-            "shrinking PYTHON_CI_REQUIRED to match the shrunken matrix silenced the gate, "
+            "shrinking PYTHON_SUPPORTED to match the shrunken matrix silenced the gate, "
             f"which is the defect this check exists to prevent: {violations}"
         )
 

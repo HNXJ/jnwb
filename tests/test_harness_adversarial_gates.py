@@ -305,26 +305,31 @@ def compute_site_power(raw_power:
         A matrix narrowed back to the floor alone is how a "3.12 only" policy gets
         reintroduced by accident.
         """
-        from scripts.harness_gate import PYTHON_CI_REQUIRED, check_python_floor_consistency
+        from scripts.gates.versions import PYTHON_FLOOR, PYTHON_SUPPORTED
+        from scripts.harness_gate import check_python_floor_consistency
         wf = tmp_path / ".github" / "workflows"
         wf.mkdir(parents=True)
         (wf / "workflow.yml").write_text(
             'jobs:\n  test:\n    strategy:\n      matrix:\n'
-            f'        python-version: [ "{PYTHON_CI_REQUIRED[0]}" ]\n',
+            f'        python-version: [ "{PYTHON_FLOOR}" ]\n',
             encoding="utf-8"
         )
         violations = check_python_floor_consistency(tmp_path)
         assert any(
-            "PYTHON_CI_UNTESTED" in v and PYTHON_CI_REQUIRED[-1] in v for v in violations
+            "PYTHON_CI_UNTESTED" in v and PYTHON_SUPPORTED[-1] in v for v in violations
         ), violations
 
     def test_declared_support_and_ci_policy_are_coherent(self):
         """The policy constants themselves must not drift apart."""
-        from scripts.harness_gate import PYTHON_CI_REQUIRED, PYTHON_FLOOR, PYTHON_SUPPORTED
+        from scripts.gates.versions import PYTHON_FLOOR, PYTHON_MINOR_CI_REQUIRED, PYTHON_SUPPORTED
         assert PYTHON_SUPPORTED[0] == PYTHON_FLOOR, "the floor must be the lowest supported version"
-        assert set(PYTHON_CI_REQUIRED) <= set(PYTHON_SUPPORTED), "CI must not test an undeclared version"
-        assert PYTHON_FLOOR in PYTHON_CI_REQUIRED, "the floor must be tested"
-        assert PYTHON_SUPPORTED[-1] in PYTHON_CI_REQUIRED, "the newest declared version must be tested"
+        assert set(PYTHON_MINOR_CI_REQUIRED) <= set(PYTHON_SUPPORTED), (
+            "CI must not test an undeclared version"
+        )
+        assert PYTHON_FLOOR in PYTHON_MINOR_CI_REQUIRED, "the floor must be tested at a minor release"
+        assert PYTHON_SUPPORTED[-1] in PYTHON_MINOR_CI_REQUIRED, (
+            "the newest declared version must be tested at a minor release"
+        )
 
     def test_adversarial_probe_hardcoded_test_paths_rejected(self, tmp_path: Path):
         """Adversarial Probe 10: Hardcoded machine-local test paths must be caught."""

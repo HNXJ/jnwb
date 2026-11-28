@@ -91,7 +91,9 @@ jobs:
       fail-fast: false
       matrix:
         os: [ ubuntu-latest, windows-latest ]
-        python-version: [ "3.12", "3.13", "3.14", "3.15" ]
+        # A minor release tests the declared floor and the newest declared version; the full
+        # spread runs at a major release (ruling 2026-11-28; gate 8 reads this list).
+        python-version: [ "3.12", "3.15" ]
         # h5py ships no CPython 3.15 wheel yet. Ubuntu builds it against the system HDF5 headers,
         # and the Windows leg waits for a wheel.
         exclude:
@@ -99,10 +101,11 @@ jobs:
             python-version: "3.15"
         # The one leg that must compare the documentation figures: it pins the Matplotlib release
         # that wrote them, so a newer minor release reaching the other legs cannot turn every
-        # comparison into a skip. Windows and 3.14, as the figures were rendered.
+        # comparison into a skip. Windows on the floor, 3.12: the figures were rendered with 3.14,
+        # and no 3.14 leg runs since the matrix narrowed on 2026-11-28.
         include:
           - os: windows-latest
-            python-version: "3.14"
+            python-version: "3.12"
             figures: compared
 
     steps:

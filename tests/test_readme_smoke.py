@@ -198,10 +198,11 @@ def test_readme_python_version_matches_policy():
     assert ci_versions, "workflow.yml has no python-version matrix to compare against"
     tested = re.findall(r"\d+\.\d+", ci_versions.group(1))
     assert tested, "the CI matrix parsed empty; this assertion would be vacuous"
-    stated = re.search(r"Tested in CI on ([^\n]+)", text)
-    assert stated, "README does not state which versions CI tests"
+    # The Linux clause only: the Windows clause names its own (smaller) set after "on Windows for".
+    stated = re.search(r"Tested in CI on ([\d., and]+\d) on Linux", text)
+    assert stated, "README does not state which versions CI tests on Linux"
     assert re.findall(r"\d+\.\d+", stated.group(1)) == tested, (
-        f"README claims CI tests {stated.group(1).strip()}, workflow.yml runs {tested}"
+        f"README claims CI tests {stated.group(1).strip()} on Linux, workflow.yml runs {tested}"
     )
 
     classifiers = re.findall(r"Programming Language :: Python :: (\d+\.\d+)", pyproject)

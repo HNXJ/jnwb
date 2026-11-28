@@ -86,9 +86,9 @@ from scripts.gates.boundary import (
 from scripts.gates.versions import (
     PYTHON_FLOOR,
     PYTHON_SUPPORTED,
-    PYTHON_CI_REQUIRED,
     check_version_consistency,
     check_python_floor_consistency,
+    python_ci_requirement,
 )
 
 from scripts.gates.docs import (
@@ -295,9 +295,10 @@ def _state_file_checks() -> List[Tuple[str, List[str]]]:
 
 
 def _python_pass_line() -> str:
+    kind, required = python_ci_requirement()
     return (
         f"PASS: Python >={PYTHON_FLOOR} floor, classifiers {list(PYTHON_SUPPORTED)}, "
-        f"CI covering {list(PYTHON_CI_REQUIRED)} all agree."
+        f"CI covering {list(required)} for a {kind or 'unknown-kind'} release, all agree."
     )
 
 
