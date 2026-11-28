@@ -38,8 +38,12 @@ def _test_job_legs(workflow_text: str) -> Optional[set]:
             for excluded in matrix.get("exclude") or []:
                 legs = [leg for leg in legs
                         if not all(str(leg.get(k)) == str(v) for k, v in excluded.items())]
-            legs.extend(inc for inc in matrix.get("include") or [] if "python-version" in inc)
-            return {(str(leg["os"]) if "os" in leg else None, str(leg["python-version"])) for leg in legs}
+            # Every include entry is a leg or augments one, so every entry counts: one that names
+            # no python-version or no os is kept with None, and the gate refuses it.
+            legs.extend(matrix.get("include") or [])
+            return {(str(leg["os"]) if "os" in leg else None,
+                     str(leg["python-version"]) if "python-version" in leg else None)
+                    for leg in legs}
         except (yaml.YAMLError, KeyError, TypeError, AttributeError):
             return None
     matrix = re.search(r"python-version:\s*\[([^\]]*)\]", workflow_text)
@@ -48,10 +52,23 @@ def _test_job_legs(workflow_text: str) -> Optional[set]:
     return {(None, version) for version in re.findall(r'"(\d+\.\d+)"', matrix.group(1))}
 
 
+def _test_job_runs_on(workflow_text: str) -> Optional[str]:
+    """The `runs-on` the `test` job declares as written, or None when it has none or is unreadable."""
+    try:
+        import yaml
+    except ImportError:  # pragma: no cover - mkdocs pulls PyYAML in every supported env
+        return None
+    try:
+        value = yaml.safe_load(workflow_text)["jobs"]["test"]["runs-on"]
+    except (yaml.YAMLError, KeyError, TypeError):
+        return None
+    return value if isinstance(value, str) else None
+
+
 def _test_job_matrix(workflow_text: str) -> Optional[set]:
     """The Python versions the `test` job runs, on any runner, or None (see `_test_job_legs`)."""
     legs = _test_job_legs(workflow_text)
-    return None if legs is None else {version for _, version in legs}
+    return None if legs is None else {version for _, version in legs if version is not None}
 
 # --- Python support policy -------------------------------------------------
 # Corrected 2026-09-09. The earlier "3.12 only" rule was a decision scoped to one
@@ -71,6 +88,7 @@ PYTHON_FLOOR = "3.12"
 PYTHON_SUPPORTED = ("3.12", "3.13", "3.14", "3.15")   # what the classifiers must claim
 PYTHON_MINOR_CI_REQUIRED = (PYTHON_FLOOR, PYTHON_SUPPORTED[-1])  # a minor release tests these
 PYTHON_CI_OS = "ubuntu-latest"   # the only runner the CI test matrix uses
+_RUNS_ON_MATRIX = "${{ matrix.os }}"   # the runner expression the test job names: its matrix's os
 
 _RELEASE_FIELD = re.compile(r"""__version__\s*=\s*['"]([^'"]*)['"]""")
 _RELEASE = re.compile(r"(\d+)\.(\d+)\.(\d+)")
@@ -287,6 +305,14 @@ def check_python_floor_consistency(repo_root: Optional[Path] = None) -> List[str
         # first in the file, so a decoy job above `jobs.test` passed gate 8 with the
         # real matrix saying something else. "The first matrix in the file" was the proxy; "the
         # matrix the test job runs" is the invariant, and only a parse reaches it.
+        # The test job's runner must be its matrix's os, or the one runner; a literal runner
+        # would send every leg there whatever the matrix says.
+        runs_on = _test_job_runs_on(wf_text)
+        if runs_on not in (_RUNS_ON_MATRIX, PYTHON_CI_OS):
+            violations.append(
+                f"PYTHON_CI_OS: workflow.yml's test job declares runs-on {runs_on!r}; it must be "
+                f"{_RUNS_ON_MATRIX!r} or {PYTHON_CI_OS!r}, so no leg can run on another runner"
+            )
         legs = _test_job_legs(wf_text)
         if legs is None:
             violations.append(
@@ -294,17 +320,23 @@ def check_python_floor_consistency(repo_root: Optional[Path] = None) -> List[str
                 "jobs.test.strategy.matrix"
             )
         else:
-            tested = {version for _, version in legs}
+            tested = {version for _, version in legs if version is not None}
             # Every leg runs on the one runner. A leg on another runner, or with no runner named,
             # is refused: the matrix is Ubuntu only (2026-11-28), and a leg the gate cannot place
-            # is not one it can count.
-            for leg_os, version in sorted(legs, key=lambda leg: (str(leg[0]), leg[1])):
+            # is not one it can count. A leg with no python-version is refused for the same reason.
+            for leg_os, version in sorted(legs, key=lambda leg: (str(leg[0]), str(leg[1]))):
+                if version is None:
+                    violations.append(
+                        f"PYTHON_CI_LEG_UNREAD: workflow.yml's test matrix has a leg on "
+                        f"{leg_os or 'no runner named'} that names no python-version"
+                    )
                 if leg_os != PYTHON_CI_OS:
                     violations.append(
-                        f"PYTHON_CI_OS: workflow.yml runs Python {version} on "
+                        f"PYTHON_CI_OS: workflow.yml runs Python {version or 'unnamed'} on "
                         f"{leg_os or 'no runner named'}; the CI matrix runs on {PYTHON_CI_OS} only"
                     )
-            on_ci_os = {version for leg_os, version in legs if leg_os == PYTHON_CI_OS}
+            on_ci_os = {version for leg_os, version in legs
+                        if leg_os == PYTHON_CI_OS and version is not None}
             for required in required_versions:
                 if required not in on_ci_os:
                     violations.append(

@@ -11,8 +11,7 @@ documentation, in
 
 Python 3.12 or newer. `pyproject.toml` declares the supported versions. The CI matrix runs on Ubuntu
 only (ruling 2026-11-28). A minor release's CI runs the floor, 3.12, and 3.15: two legs, plus a
-non-blocking pandas 3 leg on 3.13. A major release runs every declared version. So a change must
-work across the whole declared range, not only at its ends.
+non-blocking pandas 3 leg on 3.13. A major release runs every declared version. So a change must work across the whole declared range, not only at its ends.
 
 ```bash
 git clone https://github.com/HNXJ/jnwb.git     # with a GitHub SSH key: git@github.com:HNXJ/jnwb.git
@@ -39,7 +38,7 @@ python -m pytest tests/ -q
 
 CI runs on Ubuntu. A minor release tests the floor and the newest declared version, and a major
 release tests every declared version, so a version the package claims is a version CI runs at
-a major release. On Windows, pytest's temporary directory must sit outside the repo, passed as
+a major release. On a Windows development host, pytest's temporary directory must sit outside the repo, passed as
 an explicit `--basetemp` argument; on the checkout's drive the tests that clone the tree
 hardlink it, across drives they copy. Do not set it through the `PYTEST_ADDOPTS` environment
 variable: that value reaches every pytest the harness spawns as a subprocess, including the

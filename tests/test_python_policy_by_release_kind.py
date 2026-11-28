@@ -35,7 +35,7 @@ def _join(versions: tuple) -> str:
 
 
 def _tree(root: Path, version: str, matrix: tuple, oses: tuple = ("ubuntu-latest",),
-          excluded: tuple = ()) -> Path:
+          excluded: tuple = (), runs_on: str = "${{ matrix.os }}", extra: str = "") -> Path:
     for rel in COPIED:
         target = root / rel
         target.parent.mkdir(parents=True, exist_ok=True)
@@ -54,10 +54,13 @@ def _tree(root: Path, version: str, matrix: tuple, oses: tuple = ("ubuntu-latest
         f'          - os: "{o}"\n            python-version: "{v}"\n' for o, v in excluded
     )
     workflow.write_text(
-        "jobs:\n  test:\n    strategy:\n      matrix:\n"
+        "jobs:\n  test:\n"
+        f"    runs-on: {runs_on}\n"
+        "    strategy:\n      matrix:\n"
         f"        os: [ {os_listed} ]\n"
         f"        python-version: [ {listed} ]\n"
-        + (f"        exclude:\n{exclude_block}" if excluded else ""),
+        + (f"        exclude:\n{exclude_block}" if excluded else "")
+        + extra,
         encoding="utf-8",
     )
     for rel in ("README.md", "docs/install.md"):
@@ -84,6 +87,36 @@ def test_a_minor_release_needs_the_floor_and_3_15_on_ubuntu(tmp_path):
     """Excluding Ubuntu 3.15 leaves no Ubuntu leg for the newest version: a minor release is refused."""
     violations = _ci_verdicts(tmp_path, "0.2.17", MINOR, excluded=(("ubuntu-latest", "3.15"),))
     assert any("PYTHON_CI_UNTESTED" in v and "3.15" in v for v in violations), violations
+
+
+def test_a_minor_release_needs_3_15_on_ubuntu_not_on_another_runner(tmp_path):
+    """An include adds a 3.15 leg on Windows, and Ubuntu's 3.15 is excluded: the Windows leg is no
+    Ubuntu 3.15, so the minor release is refused. Reading every runner's versions would pass it."""
+    windows_3_15 = '        include:\n          - os: "windows-latest"\n            python-version: "3.15"\n'
+    violations = _ci_verdicts(tmp_path, "0.2.17", MINOR, excluded=(("ubuntu-latest", "3.15"),),
+                              extra=windows_3_15)
+    assert any("PYTHON_CI_UNTESTED" in v and "3.15" in v for v in violations), violations
+
+
+def test_an_include_that_adds_a_windows_leg_is_refused(tmp_path):
+    """An include entry is a leg or augments one, so a Windows include is a Windows leg."""
+    windows = '        include:\n          - os: "windows-latest"\n            python-version: "3.12"\n'
+    violations = _ci_verdicts(tmp_path, "0.2.17", MINOR, extra=windows)
+    assert any("PYTHON_CI_OS" in v and "windows-latest" in v for v in violations), violations
+
+
+def test_an_include_that_names_no_python_version_is_refused(tmp_path):
+    """An include with no python-version cannot be placed by version, so it is refused, not skipped."""
+    macos = '        include:\n          - os: "macos-latest"\n            figures: compared\n'
+    violations = _ci_verdicts(tmp_path, "0.2.17", MINOR, extra=macos)
+    assert any("PYTHON_CI_OS" in v and "macos-latest" in v for v in violations), violations
+    assert any("PYTHON_CI_LEG_UNREAD" in v for v in violations), violations
+
+
+def test_a_test_job_on_another_runner_is_refused(tmp_path):
+    """A literal runner on the test job sends every leg there, whatever the matrix's os says."""
+    violations = _ci_verdicts(tmp_path, "0.2.17", MINOR, runs_on="windows-latest")
+    assert any("PYTHON_CI_OS" in v and "windows-latest" in v for v in violations), violations
 
 
 def test_a_minor_release_passes_on_the_floor_and_3_15(tmp_path):
