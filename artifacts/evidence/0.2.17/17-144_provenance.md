@@ -43,17 +43,23 @@ The scratch repository is outside every working tree. Each bundle was fetched wi
 - The `dev` head of that bundle (`22adb682`) fetches on its own. None of the three commits is in its history.
 - The other 108 heads of `jaxfne.bundle` were not fetched one by one. Their objects were checked at pack level on 2026-11-25 (section 7): none of the three SHAs is in the pack.
 
-Not fetched: 12 bundles that the `find` listed: two `/mnt/f/migrate/D/cowork/jaxfne/scratch` copies (probably copies
-of the `/mnt/d` bundles, not compared), four `/mnt/f/migrate/D/tmp/gate*.bundle`, two
-`/mnt/f/migrate/D/tmp/claude/...` scratchpad bundles, a `jynx` backup copy under `/mnt/d/repos/_backup`, a Claude VM
-bundle, and two `.lmstudio` bundles.
+Scanned 2026-11-28 (read-only; each bundle fetched into a scratch bare repository, outside this repository). Eleven
+bundles were readable: `/mnt/f/migrate/D/cowork/jaxfne/scratch/_temp_bundle_integrate_2026-11-11.bundle` and
+`_temp_bundle_izh_2026-11-11.bundle`, `/mnt/f/migrate/D/tmp/claude/.../_temp_align/_temp_jnwb.bundle`, two
+`.../scratchpad/cand_*.bundle`, `/mnt/f/migrate/D/tmp/gate943.bundle`, `gate9934.bundle`, `gate_aab5c4b.bundle`,
+`gate_fb6e288.bundle`, `/mnt/d/repos/_backup/jynx_extra_branches_20261119.bundle`, and
+`/mnt/f/migrate/D/from_c_2026-11-11/workspace/jomission_carry.bundle`. None holds `0e06993c`, `9980f58d` or `5fa63dd3`
+in its object store. `jomission_carry.bundle` reports a missing prerequisite (`5b2c8612`), so its scan is partial.
+The two `.__temp_bundle_*_2026-11-11.bundle` files beside them are 163-byte AppleDouble metadata, not bundles. The
+Claude VM and `.lmstudio` bundles named earlier were not found under `/home/hamm/.lmstudio`, `~/.claude`, `~/.cache`,
+`/mnt/e`, `/mnt/f` or `/mnt/d`.
 
 ## 3. Residual unknowns
 
 - `jaxfne.bundle`: the 108 heads not fetched one by one were checked at pack level only (section 7: 41,903 packed
   objects, none of the three SHAs). History object `4d049f8c` is missing from the bundle, so objects reachable only
   through it cannot be checked from it. This is the largest unknown, and it is damage, not absence.
-- The 12 unfetched bundles above.
+- The Claude VM and `.lmstudio` bundles named in section 2 were not located (see section 2); the other bundles there were scanned with no hit.
 - The 21 Windows bundle-named binaries were tested only as bundles, not decoded. The 25 scoped and 51 Temp `.git`
   directories that are not repositories were checked by a loose-object name scan only.
 - System Volume Information: existence only, not contents.

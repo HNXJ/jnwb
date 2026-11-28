@@ -1,6 +1,6 @@
 # Open stack (jnwb, 2026-11-26)
 
-`origin/dev` at `84a896cb` (2026-11-26): hosted CI green at that SHA (runs `45751174676` and `45751180546`, read through the public API 2026-11-26); CI state per SHA in `artifacts/process/release_checklist.md` section 2. Hamm's consolidated ruling of 2026-11-22 (`artifacts/rulings/2026-11-22.md`) ruled every row of the ruling packet.
+`origin/dev` at `6554484b` (2026-11-28): hosted CI green at that SHA (runs `45893558383` and `45893563903`, read through the public API 2026-11-28); CI state per SHA in `artifacts/process/release_checklist.md` section 2. Hamm's consolidated ruling of 2026-11-22 (`artifacts/rulings/2026-11-22.md`) ruled every row of the ruling packet.
 
 Open rows: one (2026-11-24). `intervals-inmem` (opened 2026-11-24) moved to the todo stack as 17-165, required-0.2.17, on an independent critic's classification. A row leaves by being repaired, shown false, or moved into the todo stack (`AGENTS.md` §11); `git log -- artifacts/open_stack.md` holds earlier rows.
 
