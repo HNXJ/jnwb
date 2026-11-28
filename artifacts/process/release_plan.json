@@ -42,12 +42,10 @@
       "goal": "Every test runs on some CI leg, or is declared as not run there with its reason.",
       "scope": [
         "Tests that skip on every leg (validate extra, torch and jax, the Dryad parity data, Chromium, GPU) run on one leg or are declared",
-        "Tiered CI: fast checks on every push, the full matrix where it qualifies a release",
-        "Python 3.15 on Windows once h5py publishes cp315 wheels"
+        "Tiered CI: fast checks on every push, the full matrix where it qualifies a release"
       ],
       "needs": [
-        "approval of the tiered CI plan",
-        "h5py cp315 wheels for Windows"
+        "approval of the tiered CI plan"
       ],
       "items": ["17-133"]
     },
