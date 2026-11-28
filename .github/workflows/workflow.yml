@@ -90,21 +90,17 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        os: [ ubuntu-latest, windows-latest ]
+        # The matrix runs on Ubuntu only (ruling 2026-11-28; gate 8 and the OS-shape test read this list).
+        os: [ ubuntu-latest ]
         # A minor release tests the declared floor and the newest declared version; the full
         # spread runs at a major release (ruling 2026-11-28; gate 8 reads this list).
         python-version: [ "3.12", "3.15" ]
-        # h5py ships no CPython 3.15 wheel yet. Ubuntu builds it against the system HDF5 headers,
-        # and the Windows leg waits for a wheel.
-        exclude:
-          - os: windows-latest
-            python-version: "3.15"
         # The one leg that must compare the documentation figures: it pins the Matplotlib release
         # that wrote them, so a newer minor release reaching the other legs cannot turn every
-        # comparison into a skip. Windows on the floor, 3.12: the figures were rendered with 3.14,
+        # comparison into a skip. Ubuntu on the floor, 3.12: the figures were rendered with 3.14,
         # and no 3.14 leg runs since the matrix narrowed on 2026-11-28.
         include:
-          - os: windows-latest
+          - os: ubuntu-latest
             python-version: "3.12"
             figures: compared
 
@@ -130,6 +126,7 @@ jobs:
           cache-dependency-path: pyproject.toml
 
       - name: Install the HDF5 headers that h5py builds against
+        # h5py ships no CPython 3.15 wheel yet, so the 3.15 leg builds it against these headers.
         if: matrix.python-version == '3.15' && env.QUALIFIED_BY == ''
         run: |
           sudo apt-get update
@@ -138,7 +135,7 @@ jobs:
       - name: Install Liberation Sans for the documentation figures
         # The committed figures are drawn in Liberation Sans, and
         # tests/test_generated_figures_are_maintained.py compares them pixel for pixel, so every
-        # leg that runs it, Windows included, draws with the same font file: the 2.1.5 release
+        # leg that runs it draws with the same font file: the 2.1.5 release
         # tarball, held to its sha256 and handed to the figure style through JNWB_FIGURE_FONT_DIR.
         if: env.QUALIFIED_BY == ''
         shell: bash

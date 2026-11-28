@@ -27,11 +27,11 @@ assert TESTED_SET is not None, "workflow.yml declares no test matrix"
 PAGES = ("README.md", "docs/install.md", "docs/index.md")
 FLOOR = re.compile(r"Requires Python \**(\d+\.\d+) or newer")
 FLOOR_CLAUSE = re.compile(r"Requires Python \**\d+\.\d+ or newer\**")
-# The canonical tested-interpreter sentence as a whole: the versions the matrix runs on Linux, then the
-# Windows legs (the floor only: workflow.yml excludes 3.15 on Windows, and no 3.14 leg runs).
+# The canonical tested-interpreter sentence as a whole: the versions the matrix runs, all on Linux
+# (the CI matrix is Ubuntu only, 2026-11-28).
 CANON = re.compile(
     r"(?:Tested in CI on|CI tests) ((?:\d+\.\d+(?:, | and ))*\d+\.\d+)"
-    r" on Linux, and on Windows for 3\.12\.")
+    r" on Linux\.")
 TESTED = re.compile(r"(?:Tested in CI on|CI tests) ")
 TESTING = re.compile(r"\b(?:tested|tests|test|CI)\b", re.IGNORECASE)
 WINDOWS = re.compile(r"\bWindows\b")
@@ -43,10 +43,10 @@ def sentences(text: str) -> list[str]:
 
 
 def disagreements(rel: str, text: str) -> list[str]:
-    """Why the page ``rel`` does not state the declared floor and tested set, and the Windows legs.
+    """Why the page ``rel`` does not state the declared floor and tested set, and any Windows testing claim.
 
     Every floor sentence must state the declared floor. Every tested-interpreter claim must be the canonical
-    sentence in full (the matrix's versions, then "on Linux, and on Windows for 3.12."). Every sentence that
+    sentence in full (the matrix's versions, then "on Linux."). Every sentence that
     names Windows with a testing word must be a canonical sentence, so no second claim can add Windows
     testing, drop 3.15 or flip the Windows clause.
     """
@@ -109,23 +109,22 @@ def test_a_floor_that_drifts_is_reported():
 
 def test_a_windows_claim_that_includes_3_15_is_reported():
     text = (ROOT / "docs" / "install.md").read_text(encoding="utf-8")
-    altered = text.replace("on Linux, and on Windows for 3.12", "on Linux, and on Windows for 3.12 and 3.15")
+    altered = text.replace("on Linux.", "on Linux, and on Windows for 3.15.")
     assert altered != text, "fixture must alter the page"
     assert disagreements("docs/install.md", altered), "a Windows clause that adds 3.15 passed"
 
 
-INDEX_CANON = "CI tests 3.12 and 3.15 on Linux, and on Windows for 3.12."
+INDEX_CANON = "CI tests 3.12 and 3.15 on Linux."
 # Each probe is one change to docs/index.md the review found passing: a Windows testing claim in a second
-# sentence, a 3.15 claim in a second sentence, a Windows clause that flips, a second floor, a negated clause.
+# sentence, a 3.15 claim in a second sentence, a Windows clause beside the canonical one, a second floor,
+# a negated clause.
 PROBES = (
     ("append", "Tested on Windows too."),
     ("append", "Python 3.15 is tested on Windows."),
-    ("replace", ("on Linux, and on Windows for 3.12",
-                 "on Linux and Windows, and on Windows for 3.12")),
+    ("replace", ("on Linux.", "on Linux and Windows.")),
     ("append", "Requires Python 3.9 or newer."),
-    ("replace", ("and on Windows for 3.12", "and not on Windows for 3.12")),
-    ("replace", ("on Linux, and on Windows for 3.12.",
-                 "on Linux and Windows, then (on Windows for 3.12 is outdated).")),
+    ("replace", ("CI tests 3.12 and 3.15 on Linux.", "CI tests 3.12 and 3.15 not on Linux.")),
+    ("replace", ("on Linux.", "on Linux, then (on Windows is outdated).")),
 )
 
 

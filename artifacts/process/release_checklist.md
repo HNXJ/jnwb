@@ -32,7 +32,7 @@ Current (2026-11-26): **62.5/100, diagnostic**. S1 to S6 42.5 of 60 (S4 5 of 10:
 
 | Environment | What runs | Gate |
 |---|---|---|
-| CI `test` | minor release: Ubuntu x Python 3.12 and 3.15, Windows x 3.12 (ruling 2026-11-28; a major release runs every declared version); full history checked out (`fetch-depth: 0`, `8d5fb637`) | A2, required |
+| CI `test` | Ubuntu only. Minor release: Python 3.12 and 3.15 (ruling 2026-11-28; a major release runs every declared version); full history checked out (`fetch-depth: 0`, `8d5fb637`) | A2, required |
 | CI `test-floors` | dependency floors, Python 3.12.0, Ubuntu 24.04 | A2, required |
 | CI `test-pandas3` | pandas 3, Python 3.13, Ubuntu | non-blocking leg; failures are read, not waived silently |
 | CI `build` | harness gate on a full clone, sdist and wheel, the installed-wheel test leg | A2, A3 |

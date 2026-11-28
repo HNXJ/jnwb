@@ -34,7 +34,8 @@ def _join(versions: tuple) -> str:
     return ", ".join(versions[:-1]) + " and " + versions[-1] if len(versions) > 2 else " and ".join(versions)
 
 
-def _tree(root: Path, version: str, matrix: tuple) -> Path:
+def _tree(root: Path, version: str, matrix: tuple, oses: tuple = ("ubuntu-latest",),
+          excluded: tuple = ()) -> Path:
     for rel in COPIED:
         target = root / rel
         target.parent.mkdir(parents=True, exist_ok=True)
@@ -48,9 +49,15 @@ def _tree(root: Path, version: str, matrix: tuple) -> Path:
     workflow = root / ".github" / "workflows" / "workflow.yml"
     workflow.parent.mkdir(parents=True, exist_ok=True)
     listed = ", ".join(f'"{v}"' for v in matrix)
+    os_listed = ", ".join(f'"{o}"' for o in oses)
+    exclude_block = "".join(
+        f'          - os: "{o}"\n            python-version: "{v}"\n' for o, v in excluded
+    )
     workflow.write_text(
         "jobs:\n  test:\n    strategy:\n      matrix:\n"
-        f"        python-version: [ {listed} ]\n",
+        f"        os: [ {os_listed} ]\n"
+        f"        python-version: [ {listed} ]\n"
+        + (f"        exclude:\n{exclude_block}" if excluded else ""),
         encoding="utf-8",
     )
     for rel in ("README.md", "docs/install.md"):
@@ -63,8 +70,20 @@ def _tree(root: Path, version: str, matrix: tuple) -> Path:
     return root
 
 
-def _ci_verdicts(root: Path, version: str, matrix: tuple) -> list:
-    return check_python_floor_consistency(_tree(root, version, matrix))
+def _ci_verdicts(root: Path, version: str, matrix: tuple, **shape) -> list:
+    return check_python_floor_consistency(_tree(root, version, matrix, **shape))
+
+
+def test_a_windows_leg_is_refused(tmp_path):
+    """The CI matrix runs Ubuntu only (2026-11-28): a Windows leg is refused at any release kind."""
+    violations = _ci_verdicts(tmp_path, "0.2.17", MINOR, oses=("ubuntu-latest", "windows-latest"))
+    assert any("PYTHON_CI_OS" in v and "windows-latest" in v for v in violations), violations
+
+
+def test_a_minor_release_needs_the_floor_and_3_15_on_ubuntu(tmp_path):
+    """Excluding Ubuntu 3.15 leaves no Ubuntu leg for the newest version: a minor release is refused."""
+    violations = _ci_verdicts(tmp_path, "0.2.17", MINOR, excluded=(("ubuntu-latest", "3.15"),))
+    assert any("PYTHON_CI_UNTESTED" in v and "3.15" in v for v in violations), violations
 
 
 def test_a_minor_release_passes_on_the_floor_and_3_15(tmp_path):

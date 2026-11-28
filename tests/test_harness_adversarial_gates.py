@@ -311,6 +311,7 @@ def compute_site_power(raw_power:
         wf.mkdir(parents=True)
         (wf / "workflow.yml").write_text(
             'jobs:\n  test:\n    strategy:\n      matrix:\n'
+            '        os: [ "ubuntu-latest" ]\n'
             f'        python-version: [ "{PYTHON_FLOOR}" ]\n',
             encoding="utf-8"
         )

@@ -297,6 +297,7 @@ class TestGate8ComparesTheClassifiersAgainstTheMatrixItself:
         matrix_entry = ", ".join(f'"{v}"' for v in matrix)
         (workflows / "workflow.yml").write_text(
             "jobs:\n  test:\n    strategy:\n      matrix:\n"
+            '        os: [ "ubuntu-latest" ]\n'
             f"        python-version: [ {matrix_entry} ]\n",
             encoding="utf-8",
         )

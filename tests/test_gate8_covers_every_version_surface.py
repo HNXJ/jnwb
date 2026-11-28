@@ -59,7 +59,7 @@ def test_a_skewed_floor_fails(scratch, rel):
 @pytest.mark.parametrize("rel", ["README.md", "docs/install.md"])
 def test_a_skewed_tested_set_fails(scratch, rel):
     _skew(scratch, rel,
-          "Tested in CI on 3.12 and 3.15 on Linux, and on Windows for 3.12.",
+          "Tested in CI on 3.12 and 3.15 on Linux.",
           "Tested in CI on 3.12 and 3.14.")
     violations = check_python_floor_consistency(scratch)
     assert any("PYTHON_DOC_CI_SKEW" in v and rel in v for v in violations), violations
@@ -79,40 +79,30 @@ def test_a_second_tested_sentence_is_also_read(scratch, rel):
 
 def _at_a_major_release_with_every_version(scratch, excluded: str = "") -> None:
     """Turn the scratch copy into a major release (0.3.0) whose matrix lists every claimed version, so
-    that a `exclude` entry is the only thing that can leave a version without a leg."""
+    that an `exclude` entry is the only thing that can leave a version without a leg."""
     _skew(scratch, "jnwb/__init__.py", "__version__ = '0.2.16'", "__version__ = '0.3.0'")
+    listed = '        python-version: [ "3.12", "3.13", "3.14", "3.15" ]\n'
+    if excluded:
+        listed += "        exclude:\n" + excluded
     _skew(scratch, ".github/workflows/workflow.yml",
-          '        python-version: [ "3.12", "3.15" ]',
-          '        python-version: [ "3.12", "3.13", "3.14", "3.15" ]')
+          '        python-version: [ "3.12", "3.15" ]\n', listed)
     for rel in ("README.md", "docs/install.md"):
         _skew(scratch, rel, "Tested in CI on 3.12 and 3.15 on Linux",
               "Tested in CI on 3.12, 3.13, 3.14 and 3.15 on Linux")
-    if excluded:
-        _skew(scratch, ".github/workflows/workflow.yml", "        exclude:\n",
-              "        exclude:\n" + excluded)
 
 
 def test_a_version_every_leg_of_which_is_excluded_is_untested(scratch):
-    """At a major release, a claimed version whose every leg an `exclude` removes is untested."""
-    # Added to the matrix's existing `exclude:` list: a second `exclude:` key would be silently
-    # dropped by the YAML loader, and the 3.13 exclusion with it.
+    """At a major release, a claimed version whose every leg an `exclude` removes is untested. The matrix
+    runs one OS, so an exclude on the version removes every leg of it."""
     _at_a_major_release_with_every_version(scratch, '          - python-version: "3.13"\n')
     violations = check_python_floor_consistency(scratch)
     assert any("3.13" in v and ("UNTESTED" in v or "CI_SKEW" in v) for v in violations), violations
 
 
-def test_an_exclude_that_leaves_the_version_a_leg_is_not_a_violation(scratch):
-    """At a major release, an exclude that removes one leg of a version, not every leg, is accepted."""
-    _at_a_major_release_with_every_version(
-        scratch, '          - os: windows-latest\n            python-version: "3.13"\n')
-    assert check_python_floor_consistency(scratch) == []
-
-
 def test_a_minor_release_may_leave_a_claimed_version_untested(scratch):
     """Since 2026-11-28, at a minor release a claimed version with no leg is not a violation."""
+    assert "3.14" in (scratch / "pyproject.toml").read_text(encoding="utf-8"), "fixture must claim 3.14"
     _skew(scratch, "jnwb/__init__.py", "__version__ = '0.2.16'", "__version__ = '0.2.17'")
-    _skew(scratch, ".github/workflows/workflow.yml", "        exclude:\n",
-          "        exclude:\n          - python-version: \"3.14\"\n")
     assert [v for v in check_python_floor_consistency(scratch) if "3.14" in v] == []
 
 

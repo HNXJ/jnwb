@@ -204,8 +204,8 @@ def test_one_ci_leg_compares_the_figures_at_the_version_that_wrote_them():
 
 def test_every_leg_that_runs_the_suite_installs_the_figure_font_first():
     """The figures are drawn in Liberation Sans, which no runner has: a leg that ran the
-    comparison without it would stop on the missing font. Each job that runs the suite, Windows
-    included, downloads the one pinned release tarball, checks its sha256, extracts it and
+    comparison without it would stop on the missing font. Each job that runs the suite
+    downloads the one pinned release tarball, checks its sha256, extracts it and
     exports `JNWB_FIGURE_FONT_DIR` through `$GITHUB_ENV` before its first pytest step."""
     import yaml
 

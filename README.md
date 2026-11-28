@@ -40,7 +40,7 @@ Dataset-agnostic Python library for Neurodata Without Borders (NWB 2.0+) electro
 
 ## Installation
 
-Requires Python **3.12 or newer**. Tested in CI on 3.12 and 3.15 on Linux, and on Windows for 3.12.
+Requires Python **3.12 or newer**. Tested in CI on 3.12 and 3.15 on Linux.
 
 ```bash
 pip install jnwb                  # latest published release

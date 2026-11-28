@@ -9,19 +9,18 @@ from typing import List, Optional, Tuple
 REPO_ROOT = Path(__file__).resolve().parents[2]
 
 
-def _test_job_matrix(workflow_text: str) -> Optional[set]:
-    """The python-version matrix of the `test` job specifically, or None if it has none.
+def _test_job_legs(workflow_text: str) -> Optional[set]:
+    """The (os, python-version) legs the `test` job runs, or None if it has no python-version matrix.
 
     Read by path rather than by first regex match: a decoy `python-version:` list anywhere above
     `jobs.test` satisfied the old search while the job that actually runs the suite tested
     something else. PyYAML is a hard dependency of mkdocs, which this repository already builds
-    with, so parsing costs nothing new; the regex fallback exists so a YAML error degrades to the
-    previous behaviour rather than to silence.
+    with, so parsing costs nothing new. Without PyYAML the regex reads the versions only, so each
+    leg's runner is None and the OS check refuses it.
 
-    The versions returned are those of the legs CI runs: the matrix axes are expanded, every
-    `exclude` entry removes the legs it matches, and every `include` entry adds its version. The
-    `python-version` list alone is what the matrix declares, and an `exclude` can leave one of
-    its versions with no leg at all.
+    The legs are those CI runs: the matrix axes are expanded, every `exclude` entry removes the
+    legs it matches, and every `include` entry adds its version. The `python-version` list alone
+    is what the matrix declares, and an `exclude` can leave one of its versions with no leg at all.
     """
     try:
         import yaml
@@ -40,11 +39,19 @@ def _test_job_matrix(workflow_text: str) -> Optional[set]:
                 legs = [leg for leg in legs
                         if not all(str(leg.get(k)) == str(v) for k, v in excluded.items())]
             legs.extend(inc for inc in matrix.get("include") or [] if "python-version" in inc)
-            return {str(leg["python-version"]) for leg in legs}
+            return {(str(leg["os"]) if "os" in leg else None, str(leg["python-version"])) for leg in legs}
         except (yaml.YAMLError, KeyError, TypeError, AttributeError):
             return None
     matrix = re.search(r"python-version:\s*\[([^\]]*)\]", workflow_text)
-    return set(re.findall(r'"(\d+\.\d+)"', matrix.group(1))) if matrix else None
+    if matrix is None:
+        return None
+    return {(None, version) for version in re.findall(r'"(\d+\.\d+)"', matrix.group(1))}
+
+
+def _test_job_matrix(workflow_text: str) -> Optional[set]:
+    """The Python versions the `test` job runs, on any runner, or None (see `_test_job_legs`)."""
+    legs = _test_job_legs(workflow_text)
+    return None if legs is None else {version for _, version in legs}
 
 # --- Python support policy -------------------------------------------------
 # Corrected 2026-09-09. The earlier "3.12 only" rule was a decision scoped to one
@@ -58,9 +65,12 @@ def _test_job_matrix(workflow_text: str) -> Optional[set]:
 #   - a version this module cannot read is held to the major rule (fail closed).
 # The 0.2.5 failure (a claimed version no leg ran) is excluded at a major release only:
 # the 2026-11-28 amendment accepts that a minor release may claim a version that no leg runs.
+# The same day the matrix narrowed to one runner: every leg runs on PYTHON_CI_OS, and a leg
+# on any other runner is refused.
 PYTHON_FLOOR = "3.12"
 PYTHON_SUPPORTED = ("3.12", "3.13", "3.14", "3.15")   # what the classifiers must claim
 PYTHON_MINOR_CI_REQUIRED = (PYTHON_FLOOR, PYTHON_SUPPORTED[-1])  # a minor release tests these
+PYTHON_CI_OS = "ubuntu-latest"   # the only runner the CI test matrix uses
 
 _RELEASE_FIELD = re.compile(r"""__version__\s*=\s*['"]([^'"]*)['"]""")
 _RELEASE = re.compile(r"(\d+)\.(\d+)\.(\d+)")
@@ -152,15 +162,16 @@ def check_python_floor_consistency(repo_root: Optional[Path] = None) -> List[str
        ceiling exists, and an upper pin locks users out of interpreters that work.
     2. The classifier set equals PYTHON_SUPPORTED exactly, in both directions: nothing
        below the floor, and nothing claimed that is not declared.
-    3. The CI matrix contains every version ``python_ci_requirement`` names for the release
-       kind: the floor and the newest declared version at a minor release, every claimed
-       version at a major release, and every claimed version when the kind is unreadable.
-       A matrix that tests only the floor and the head is therefore accepted at a minor
-       release and refused at a major one.
+    3. Every leg of the CI matrix runs on ``PYTHON_CI_OS`` (Ubuntu only, 2026-11-28); a leg on
+       another runner, or with none named, is refused. The matrix on that runner contains every
+       version ``python_ci_requirement`` names for the release kind: the floor and the newest
+       declared version at a minor release, every claimed version at a major release, and every
+       claimed version when the kind is unreadable. A matrix that tests only the floor and the
+       head is therefore accepted at a minor release and refused at a major one.
     4. `.readthedocs.yaml` pins one interpreter drawn from PYTHON_SUPPORTED. A docs
        build needs one version, not a matrix -- it just may not drift outside the range.
     5. At a major release, every classifier in `pyproject.toml` is run by a leg of the
-       `workflow.yml` matrix. This check reads the two files and compares them to each
+       `workflow.yml` matrix on ``PYTHON_CI_OS``. This check reads the two files and compares them to each
        other, so no edit to a constant can make it agree with a wrong tree. At a minor
        release it is not enforced (2026-11-28 amendment).
     6. `README.md` and `docs/install.md` state the floor `requires-python` declares and the
@@ -276,18 +287,30 @@ def check_python_floor_consistency(repo_root: Optional[Path] = None) -> List[str
         # first in the file, so a decoy job above `jobs.test` passed gate 8 with the
         # real matrix saying something else. "The first matrix in the file" was the proxy; "the
         # matrix the test job runs" is the invariant, and only a parse reaches it.
-        tested = _test_job_matrix(wf_text)
-        if tested is None:
+        legs = _test_job_legs(wf_text)
+        if legs is None:
             violations.append(
                 "PYTHON_FLOOR_INCONSISTENCY: workflow.yml declares no python-version matrix under "
                 "jobs.test.strategy.matrix"
             )
         else:
-            for required in required_versions:
-                if required not in tested:
+            tested = {version for _, version in legs}
+            # Every leg runs on the one runner. A leg on another runner, or with no runner named,
+            # is refused: the matrix is Ubuntu only (2026-11-28), and a leg the gate cannot place
+            # is not one it can count.
+            for leg_os, version in sorted(legs, key=lambda leg: (str(leg[0]), leg[1])):
+                if leg_os != PYTHON_CI_OS:
                     violations.append(
-                        f"PYTHON_CI_UNTESTED: workflow.yml test matrix {sorted(tested)} does not "
-                        f"include Python {required}, which a {release_label} must test"
+                        f"PYTHON_CI_OS: workflow.yml runs Python {version} on "
+                        f"{leg_os or 'no runner named'}; the CI matrix runs on {PYTHON_CI_OS} only"
+                    )
+            on_ci_os = {version for leg_os, version in legs if leg_os == PYTHON_CI_OS}
+            for required in required_versions:
+                if required not in on_ci_os:
+                    violations.append(
+                        f"PYTHON_CI_UNTESTED: workflow.yml test matrix {sorted(on_ci_os)} on "
+                        f"{PYTHON_CI_OS} does not include Python {required}, which a "
+                        f"{release_label} must test"
                     )
             for untested in sorted(tested - set(PYTHON_SUPPORTED)):
                 violations.append(
@@ -296,15 +319,15 @@ def check_python_floor_consistency(repo_root: Optional[Path] = None) -> List[str
                 )
 
             # 3b. The two files against each other, with no constant in between. At a major
-            # release (and an unreadable kind) a claimed version must be a tested version. The
-            # comparison is file to file, so an edit to a constant cannot make it agree with a
-            # tree that ships an untested classifier at a major release.
+            # release (and an unreadable kind) a claimed version must be a version the runner
+            # tests. The comparison is file to file, so an edit to a constant cannot make it agree
+            # with a tree that ships an untested classifier at a major release.
             if declared is not None and kind != "minor":
-                for unrun in sorted(declared - tested):
+                for unrun in sorted(declared - on_ci_os):
                     violations.append(
                         f"PYTHON_CLASSIFIER_UNTESTED: pyproject.toml carries a classifier for "
-                        f"Python {unrun}, which no leg of the workflow.yml test matrix "
-                        f"{sorted(tested)} runs. A {release_label} tests every claimed version."
+                        f"Python {unrun}, which no leg of the workflow.yml test matrix on "
+                        f"{PYTHON_CI_OS} runs. A {release_label} tests every claimed version."
                     )
 
     # 4. The prose surfaces a user reads before installing: README.md and docs/install.md each

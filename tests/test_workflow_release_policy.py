@@ -988,8 +988,8 @@ class TestTheTagPushCreatesTheRelease:
 
 class TestPython315IsBlockingOnUbuntu:
     """Python 3.15 is a blocking leg of the test matrix on Ubuntu. h5py ships no CPython 3.15 wheel
-    yet, so the Ubuntu leg builds it against the system HDF5 headers, and the Windows leg is
-    excluded until a wheel exists.
+    yet, so the Ubuntu leg builds it against the system HDF5 headers. The matrix has no Windows
+    leg (2026-11-28), so there is no Windows 3.15 leg to exclude.
 
     What would pass while that is broken: a 3.15 leg without the HDF5 step (h5py fails to build),
     a Windows 3.15 leg (no wheel to install), or 3.15 run in a job outside the matrix, which leaves
@@ -1004,10 +1004,10 @@ class TestPython315IsBlockingOnUbuntu:
         matrix = self._test_job()["strategy"]["matrix"]
         assert "3.15" in matrix["python-version"], matrix["python-version"]
 
-    def test_the_only_excluded_leg_is_windows_315(self):
+    def test_the_matrix_runs_ubuntu_only_and_excludes_nothing(self):
         matrix = self._test_job()["strategy"]["matrix"]
-        assert matrix.get("exclude") == [{"os": "windows-latest", "python-version": "3.15"}], (
-            matrix.get("exclude"))
+        assert matrix["os"] == ["ubuntu-latest"], matrix["os"]
+        assert not matrix.get("exclude"), matrix.get("exclude")
 
     def test_no_separate_test_py315_job_remains(self):
         assert "test-py315" not in _load_workflow()["jobs"]
@@ -1095,15 +1095,14 @@ class TestPandas3LegIsNonBlocking:
 
 
 #: The release gate's required jobs under the minor-release matrix (2026-11-28):
-#: Ubuntu 3.12 and 3.15, Windows 3.12 (no h5py wheel for 3.15 on Windows). Before that matrix the set held
-#: ten names, with the 3.13 and 3.14 legs and the Windows 3.14 figures leg (baseline 0d6b9d63); the lookup
+#: Ubuntu 3.12 and 3.15 only (the matrix has no Windows leg). Before that matrix the set held
+#: ten names, with the 3.13 and 3.14 legs and a Windows figures leg (baseline 0d6b9d63); the lookup
 #: job has read `main` runs since 0.2.14, and the floors leg moved to ubuntu-24.04 on 2026-11-08. The pandas
 #: 3 leg is not required.
 BASELINE_REQUIRED_JOBS = sorted([
     "Build & Validate Distribution",
     "Find a passed main run of this commit",
     "Test (Python 3.12 on ubuntu-latest)",
-    "Test (Python 3.12 on windows-latest)",
     "Test (Python 3.15 on ubuntu-latest)",
     "Test (dependency floors, Python 3.12.0 on ubuntu-24.04)",
 ])
@@ -1267,17 +1266,14 @@ class TestTheHarnessGateReadsABuiltState:
         assert sorted(p.split(":")[0] for p in problems) == ["built-late", "unbuilt"], problems
 
 
-class TestEveryDeclaredInterpreterRunsOnBothSystems:
-    """The test matrix runs the suite on every Python version the release requires, on Ubuntu and
-    on Windows. A minor release requires the floor and the newest declared version; a major release
-    requires every declared version (2026-11-28; ``scripts/gates/versions.py``). The one leg
-    that may be missing is Windows on 3.15: h5py ships no CPython 3.15 Windows wheel yet.
+class TestTheMatrixIsUbuntuOnlyAndRunsTheRequiredVersions:
+    """The test matrix runs on Ubuntu only (2026-11-28). It runs every Python version the release
+    requires: the floor and the newest declared version at a minor release, every declared version at
+    a major release (``scripts/gates/versions.py``).
 
     What would pass while this is broken: a required version missing from the matrix, a leg
     excluded beyond the one named, or a check that reads the matrix without the required versions.
     """
-
-    EXCEPTION = {("windows-latest", "3.15")}
 
     @staticmethod
     def _matrix() -> dict:
@@ -1303,16 +1299,18 @@ class TestEveryDeclaredInterpreterRunsOnBothSystems:
         from scripts.workflow_checks import missing_matrix_legs
 
         needed = self._required() if required is None else required
-        return missing_matrix_legs(matrix, needed) - self.EXCEPTION
+        return missing_matrix_legs(matrix, needed)
 
-    def test_the_matrix_runs_every_required_leg_but_the_named_exception(self):
+    def test_the_matrix_runs_every_required_leg_on_ubuntu(self):
         assert self._unexplained(self._matrix()) == set()
+
+    def test_the_matrix_has_no_windows_leg(self):
+        assert self._matrix()["os"] == ["ubuntu-latest"], self._matrix()["os"]
 
     def test_a_major_release_requires_every_declared_version(self):
         matrix = self._matrix()
         assert self._unexplained(matrix, ("3.12", "3.13", "3.14", "3.15")) == {
             ("ubuntu-latest", "3.13"), ("ubuntu-latest", "3.14"),
-            ("windows-latest", "3.13"), ("windows-latest", "3.14"),
         }
 
     def test_a_removed_floor_leg_is_refused(self):
@@ -1320,6 +1318,8 @@ class TestEveryDeclaredInterpreterRunsOnBothSystems:
 
         matrix = copy.deepcopy(self._matrix())
         matrix["python-version"] = [v for v in matrix["python-version"] if v != "3.12"]
+        # The figures include names the floor leg too; GitHub would run it as a new leg, so it goes as well.
+        matrix["include"] = [leg for leg in matrix.get("include", []) if leg["python-version"] != "3.12"]
         assert self._unexplained(matrix) == {("ubuntu-latest", "3.12")}
 
     def test_a_removed_newest_leg_is_refused(self):
@@ -1329,11 +1329,11 @@ class TestEveryDeclaredInterpreterRunsOnBothSystems:
         matrix["python-version"] = [v for v in matrix["python-version"] if v != "3.15"]
         assert self._unexplained(matrix) == {("ubuntu-latest", "3.15")}
 
-    def test_a_second_exclude_is_refused(self):
+    def test_an_exclude_that_removes_a_required_leg_is_refused(self):
         import copy
 
         matrix = copy.deepcopy(self._matrix())
-        matrix["exclude"] = matrix["exclude"] + [{"os": "ubuntu-latest", "python-version": "3.12"}]
+        matrix["exclude"] = [{"os": "ubuntu-latest", "python-version": "3.12"}]
         assert self._unexplained(matrix) == {("ubuntu-latest", "3.12")}
 
 
