@@ -1,0 +1,1 @@
+- `import jnwb` no longer loads pynwb, hdmf, zarr or cupy, so a GPU install no longer loads CuPy on import. `read_nwb`, the `nwb_io`, `nwb_inspect` and `nwb_events` functions load them on first use; public names, signatures and annotations are unchanged.

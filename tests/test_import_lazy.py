@@ -237,6 +237,7 @@ class TestWhatImportingJnwbActuallyCosts:
         """The chain that loads cupy whenever cupy is installed: pynwb imports hdmf, hdmf imports
         zarr, and zarr imports cupy."""
         eager = self._eager_top_level()
+        assert {"jnwb", "numpy"} <= eager, f"the eager set is {sorted(eager)}: nothing was examined"
         found = sorted(eager & {"pynwb", "hdmf", "zarr", "cupy"})
         assert not found, f"importing jnwb eagerly loads {found}"
 
