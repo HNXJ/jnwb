@@ -2,10 +2,10 @@
 
 | Field | Value |
 |---|---|
-| commit | `c9fbb286ccbfccfc461119849c4dad6f5469c8fc` |
+| commit | `3389a8ffca36143033fc2f7d459704638a3a9cfd` |
 | new release-blocking problems found | 0 |
 | ruling | `AGENTS.md` section 11 condition 3: an independent blocker-focused pass finds no new release-blocking problem; G-04 (2026-10-19): each advertised scientific claim is checked against the deferred rows |
-| scope | One full pass at `88bbc699262c5b82b0a2ec755d5952513aa8ffab`, then a delta review of each later commit up to `c9fbb286`. Every change since `88bbc699` is under `artifacts/` (checked by `git diff --name-only`: no non-artifact path at `c9fbb286`); no code, test, script or docs file changed since `88bbc699`. The closure pass is not re-run at `c9fbb286`: STEP 0 reports the open blockers below |
+| scope | One full pass at `88bbc699262c5b82b0a2ec755d5952513aa8ffab`, then a delta review of each later commit up to `3389a8ff`. Since `c9fbb286` the code changed: the Python policy gate (`scripts/gates/versions.py`), the CI matrix (`.github/workflows/workflow.yml`), the Python gate tests, and the pages `README.md`, `docs/install.md`, `docs/index.md`, `.github/CONTRIBUTING.md`. The rest is under `artifacts/`. The closure pass is not re-run over the code change; the delta reviews below cover it. The Windows-drop change (`959bd87e`) had four release-blocking defects in its CI gate and documentation, found by an independent review and fixed in `f619cb4e` before this commit; they are counted in the review row below, and none is open at `3389a8ff` |
 
 ## Verification
 
@@ -21,6 +21,8 @@
 | Delta reviews, agy Neon (read-only), three rounds on the uncommitted set of this commit: 6, 3 and 2 findings. Each finding was checked against the file text before it was applied. The two final wording edits (the A5 cell and the Target cite) were checked by the dispatcher against their cited lines and were not re-reviewed | `6481d40d` | REJECT rounds, fixed; last two edits not re-reviewed | 0 release-blocking |
 | Delta review, independent reviewer: artifact commits after `6481d40d`: `1b493596` (REVISE: a dangling section pointer and dropped receipts, both fixed), then `6d831d05` (ACCEPT; checklist A2 and A5 rows, sections 4, 5, 7 and 8, roadmap 17-169, the 17-144 provenance scan, the open-stack header). The last full suite is at `6554484b`: 11149 passed, 159 skipped, 36 xfailed, 0 failed, rc 0 | `6d831d05` | ACCEPT after REVISE | 0 release-blocking |
 | Delta review, independent reviewer, read-only: `9ff04759` (receipt only); `90c42013` (D7 ratified; `artifacts/rulings/2026-11-28.md`; open-stack row `matrix-ci`; checklist D7 cells); `8c5212fd` (checklist A1, A5 and blocker cells; roadmap 17-170); `c9fbb286` (status line 8 and the roadmap 17-170 sentence, the two findings of the first pass, fixed). Checked: artifact-only scope; the binding rule (`release_gate.py`, `receipt_commit_violation`); the constants and the matrix conflict in `scripts/gates/versions.py`, `.github/workflows/workflow.yml:94`, `pyproject.toml:17,23-26`; the five open rows; `scripts/release_gate.py:54` and `:2081`. The reviewer could not read `step0_W.log` (outside the repository), so the STEP 0 findings rest on the dispatcher's run | `c9fbb286` | ACCEPT after REVISE | 0 release-blocking |
+| Independent review, read-only, of the Windows drop (`959bd87e`): REJECT. Four release-blocking defects: (a) gate 15 fails, the CONTRIBUTING wrap put a line break inside "so a change must work"; (b) gate 8 ignored an `include` entry with no `python-version`, so a Windows or macOS include passed; (c) gate 8 did not read the test job's `runs-on`, so `runs-on: windows-latest` passed; (d) no test covered a 3.15 that exists only on another runner. Each was reproduced with a probe on a copy | `959bd87e` | REJECT, fixed in `f619cb4e` | 4 (all fixed) |
+| Delta review, independent reviewer, read-only, `959bd87e..4ba00985` (`f619cb4e` fixes; `4ba00985` artifacts): ACCEPT. Probes A, B, C and the macOS include are refused with `PYTHON_CI_OS` or `PYTHON_CI_LEG_UNREAD`; `runs-on: windows-latest` is refused; the 3.15-only-on-Windows mutation (on the Ubuntu runner check) fails the new test (1 failed, 11 passed). Gate 15 passes on the committed CONTRIBUTING. Goal row 12 and `release_plan.json` match Hamm's rulings | `4ba00985` | ACCEPT | 0 |
 
 ## Stale statements found by the full pass
 
@@ -31,23 +33,27 @@
 | `artifacts/open_stack.md` header: `dev` at `68995c90` | repaired at `ad4e68c1` |
 | `README.md:50` and `jnwb/__init__.py:14` read 0.2.16 | open: the version bump is R4, owner only |
 | `README.md:22` (roadmap 17-167, N1) | open: `deferred-0.2.18`, waits on Hamm's wording |
+| `artifacts/rulings/2026-11-28.md`, option (c) section: "Open: the goal row 12 wording (Hamm's to edit)" | replaced at `3389a8ff` by a pointer to Hamm's ruling (2); goal row 12 itself is replaced at `4ba00985` |
 
 ## Open at this commit
 
 | Item | State |
 |---|---|
 | 17-144-src, the jaxfne isi_cv commits | UNKNOWN; blocks 0.2.17. Own content and reachable alternates of the 322 stores with an unresolvable alternate were checked: none holds the three SHAs; 125 alternate targets are absent here (17-144 evidence, section 7). No recovery route on this machine (no jchat identity; Hamm decides the channel, 2026-11-25); roadmap 16-12 depends on it |
-| 13 changelog fragments in `artifacts/changelog.d/` | unassembled; assembly is the release step (`scripts/assemble_changelog.py`, R4) |
-| Five open-stack rows: 17-144-src, 12-21-est, matrix-ci, 15-11-src, 16-12-rcpt | each names its blocker and unblock step in `artifacts/open_stack.md`; STEP 0a counts each as an open row, so the release gate cannot pass until they are closed. D7-skills closed by Hamm's ratification on 2026-11-28 (keep `12c9fa43`). matrix-ci: the minor-release matrix ruling (3.12 and 3.15) is not implemented, because the Python gate requires every classifier to be CI-tested; Hamm chooses among options a, b, c |
+| 13 files in `artifacts/changelog.d/` at HEAD | unassembled; assembly is the release step (`scripts/assemble_changelog.py`, R4) |
+| Four open-stack rows: 17-144-src, 12-21-est, 15-11-src, 16-12-rcpt | each names its blocker and unblock step in `artifacts/open_stack.md`; STEP 0a counts each as an open row, so the release gate cannot pass until they are closed. matrix-ci is closed (2026-11-28): the minor-release gate is amended (option c), the Windows leg is dropped, and the test matrix is Ubuntu only on 3.12 and 3.15 |
 | Version | declared 0.2.16; the bump is R4, owner only |
+| `artifacts/process/release_plan.json`, 0.2.19 | the two Windows 3.15 items are removed by Hamm's ruling (3), `4ba00985` |
 
 ## Receipts
 
 | Check | Result |
 |---|---|
-| Harness gates | last recorded 22 of 22 at `6481d40d` (`_temp_harness_X.log`, outside the repository); the commits since then change artifacts only (`git diff --name-only 6481d40d c9fbb286`: no path outside `artifacts/`). The artifacts-only push runs `harness_gate.py` again at the pushed SHA |
-| Full suite | 11145 passed, 163 skipped, 36 xfailed, 0 failed at `ad4e68c1` (`jnwb_suite.sh`; stamp equal to that commit) |
-| Complexity gate (A4) | `ruff check --select C901 jnwb/`: all checks passed at `ad4e68c1` |
-| Docs | `docs_build.py` strict: exit 0, no WARNING line, at `ad4e68c1` |
-| CI on `dev` | `ad4e68c1`: runs 45727251686 and 45727243852 concluded success. `4dd60b8e`: runs 45736611170 and 45736607156 concluded success (read through the public API 2026-11-25) |
-| STEP 0 | Run on a clean clone at `c9fbb286` (`step0_W.log`, outside the repository, 2026-11-28; `PYTHONPATH=<clone>`, the ruled workaround: without it the run raises `ValueError`, roadmap 17-170): exit 1 at 0a, with four findings. (1) Five open rows (17-144-src, 12-21-est, matrix-ci, 15-11-src, 16-12-rcpt; each a recorded blocker). (2) The receipt binding failed: the receipt named `e6ab1355` and four files outside the receipt and `todo_stack.md` changed since it; this commit names `c9fbb286`, and it is the only receipt change after that commit. (3) 13 changelog fragments are unassembled (R4). (4) `main` does not resolve in the clone, so its ancestry check is unknown. Steps 0b to 8 and the suite did not run |
+| Harness gates | 22 of 22 at `3389a8ff`, rc 0 (`scripts/harness_gate.py` in the scratch clone, after `scripts/reconstruct_state.py`; the state file is generated and not committed). Also 22 of 22 at `4ba00985` before the one-line rulings fix |
+| Targeted tests | At `3389a8ff`: `tests/test_learning_gate.py` and `tests/test_every_gate_runs.py`, 63 passed and 1 failed, the failure being gate 20's stale generated state file; after regeneration, 22 of 22. The earlier run of the goal-, plan- and rule-file tests at the working tree of `4ba00985`: 667 passed. The reviewer's run at `4ba00985`: 507 passed, 1 failed on the same stale state file |
+| Full suite at `959bd87e` | 11159 passed, 158 skipped, 36 xfailed, 2 failed (pytest summary; the background command's exit code 0 is from its pipe through `tail`, not from pytest; log outside the repository, 517.62 s). The two failures are `tests/test_every_gate_runs.py::test_the_live_repository_passes_every_gate` and `tests/test_learning_gate.py::test_the_live_tree_holds_no_forbidden_phrase_and_no_mapping_drop`, both on the obligation clause, fixed at `f619cb4e`. No stamp was written |
+| Full suite at the push SHA | run on the commit after this receipt, which the push requires (`.git/jnwb_suite_ok` must equal HEAD); its result is in the push record |
+| Complexity gate (A4) | `ruff check --select C901 jnwb/`: all checks passed at `ad4e68c1` (not re-run for the Windows drop: no `jnwb/` file changed) |
+| Docs | `docs_build.py` strict: exit 0, no WARNING line, at `ad4e68c1` (not re-run for the pages edits; the pages are `README.md`, `docs/install.md`, `docs/index.md`, `.github/CONTRIBUTING.md`, which the gate tests read) |
+| CI on `dev` | origin's tip `9ff04759`: runs 46198121385 (push) and 46198125428 (pull request) concluded success, read through the public API 2026-11-28. The commits above `9ff04759` have no CI run yet |
+| STEP 0 | Run at the receipt commit (the commit after this file) in a clean clone with `PYTHONPATH=<clone>`; the result is in the push record. Expected exit 1 at 0a for the four open rows, and the binding now names `4ba00985`; the earlier `c9fbb286` run is described above |
