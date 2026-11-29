@@ -928,6 +928,13 @@ PASS_STUB = "import sys\nsys.exit(0)\n"
 FAIL_STUB = "import sys\nprint('stub gate failed')\nsys.exit(1)\n"
 ITEM_TEST_PASS = "def test_ok():\n    assert True\n"
 ITEM_TEST_FAIL = "def test_ok():\n    assert False\n"
+POINTER_PASS = "def test_ok():\n    assert True\n"
+# The stand-in for tests/test_pointer_documents_resolve.py's finished-work check: a [DONE] heading in the stack.
+POINTER_NO_DONE = (
+    "from pathlib import Path\n\n\ndef test_no_finished_work_marker():\n"
+    "    text = Path('artifacts/todo_stack.md').read_text(encoding='utf-8')\n"
+    "    assert '[DONE]' not in text\n"
+)
 
 
 def _bash_path() -> str:
@@ -945,7 +952,7 @@ def _remote_ref(bare: Path, ref: str):
 
 
 def _scaffold(tmp_path: Path, *, writes: str = "`artifacts/todo_stack.md`",
-              gate_stub: str = PASS_STUB, item_test: str = ITEM_TEST_PASS):
+              gate_stub: str = PASS_STUB, item_test: str = ITEM_TEST_PASS, pointer_test: str = POINTER_PASS):
     """A clone whose origin dev and main both hold the scaffold; returns (repo, bare, home)."""
     home = tmp_path / "home"
     (home / ".claude" / "bin").mkdir(parents=True)
@@ -964,6 +971,7 @@ def _scaffold(tmp_path: Path, *, writes: str = "`artifacts/todo_stack.md`",
     (repo / "scripts" / "harness_gate.py").write_text(gate_stub, encoding="utf-8")
     (repo / "tests").mkdir()
     (repo / "tests" / "test_stack_item_length.py").write_text(item_test, encoding="utf-8")
+    (repo / "tests" / "test_pointer_documents_resolve.py").write_text(pointer_test, encoding="utf-8")
     (repo / "artifacts").mkdir()
     (repo / "artifacts" / "todo_stack.md").write_text(TODO_WITH_ITEM.format(writes=writes),
                                                       encoding="utf-8")
@@ -1435,3 +1443,101 @@ def test_artifacts_only_push_refuses_when_the_item_length_test_fails(tmp_path, c
     out = proc.stdout + proc.stderr
     assert proc.returncode != 0, out
     assert _remote_ref(bare, "refs/heads/dev") != head
+
+
+def test_a_receipt_only_commit_with_a_finished_work_marker_is_refused_by_the_pointer_gate(tmp_path, ci_api):
+    """The todo stack is receipt-only, so its edits skip the suite; the pointer test is the only check that
+    reads finished-work markers, and the push must run it."""
+    repo, bare, home = _scaffold(tmp_path, pointer_test=POINTER_NO_DONE)
+    _commit_artifacts_only(repo, "\n### 05-01 finished item [DONE]\n")
+    head = _git(repo, "rev-parse", "HEAD")
+    proc = _wrapper(repo, home, ci_api[1], "dev")
+    out = proc.stdout + proc.stderr
+    assert proc.returncode != 0, out
+    assert "tests/test_pointer_documents_resolve.py" in out, out
+    assert _remote_ref(bare, "refs/heads/dev") != head
+
+
+def test_a_merge_commit_after_the_suite_run_is_refused_even_when_its_parents_are_receipt_only(tmp_path, ci_api):
+    """A merge commit's own diff (here, a hand edit to a code file) is not in any per-commit check, so the
+    merge refusal is the only gate on it."""
+    repo, bare, home = _scaffold(tmp_path)
+    _git(repo, "checkout", "-q", "-b", "side")
+    _commit_artifacts_only(repo, "\n- side note 17-901\n")
+    _git(repo, "checkout", "-q", "dev")
+    _edit_and_commit(repo, "artifacts/open_stack.md", "\n- dev row 17-902\n", "dev row")
+    _git(repo, "merge", "-q", "--no-ff", "--no-commit", "side")
+    (repo / "scripts" / "helper.py").write_text(HELPER + "HAND_EDIT = 1\n", encoding="utf-8")
+    _git(repo, "add", "-A")
+    _git(repo, "commit", "-q", "-m", "merge side with a hand edit")
+    head = _git(repo, "rev-parse", "HEAD")
+    proc = _wrapper(repo, home, ci_api[1], "dev")
+    out = proc.stdout + proc.stderr
+    assert proc.returncode != 0, out
+    assert "merge" in out, out
+    assert _remote_ref(bare, "refs/heads/dev") != head
+
+
+def test_a_binary_byte_past_the_first_8000_bytes_of_a_receipt_only_file_is_refused(tmp_path, ci_api):
+    """git numstat probes only the first 8000 bytes for NUL, so a NUL later in the file reads as text there."""
+    repo, bare, home = _scaffold(tmp_path)
+    (repo / "artifacts" / "open_stack.md").write_bytes(b"row\n" * 2500 + b"\x00 late binary\n")
+    _git(repo, "add", "-A")
+    _git(repo, "commit", "-q", "-m", "late binary open stack")
+    head = _git(repo, "rev-parse", "HEAD")
+    proc = _wrapper(repo, home, ci_api[1], "dev")
+    out = proc.stdout + proc.stderr
+    assert proc.returncode != 0, out
+    assert "binary" in out and "artifacts/open_stack.md" in out, out
+    assert _remote_ref(bare, "refs/heads/dev") != head
+
+
+def test_an_untracked_file_refuses_the_push_even_when_the_commits_are_receipt_only(tmp_path, ci_api):
+    """The stamp certifies the committed tree; a push from a checkout with an untracked file is refused."""
+    repo, bare, home = _scaffold(tmp_path)
+    _commit_artifacts_only(repo)
+    head = _git(repo, "rev-parse", "HEAD")
+    (repo / "scripts" / "stray_helper.py").write_text("X = 1\n", encoding="utf-8")
+    proc = _wrapper(repo, home, ci_api[1], "dev")
+    out = proc.stdout + proc.stderr
+    assert proc.returncode != 0, out
+    assert "untracked" in out, out
+    assert _remote_ref(bare, "refs/heads/dev") != head
+
+
+def test_the_dev_push_sends_the_checked_head_even_when_dev_moves_after_the_checks(tmp_path, ci_api):
+    """The checks read HEAD; a commit that lands on dev while the CI stand-in runs must not reach origin."""
+    repo, bare, home = _scaffold(tmp_path)
+    _commit_artifacts_only(repo)
+    head = _git(repo, "rev-parse", "HEAD")
+    (home / ".claude" / "bin" / "ci_inflight.py").write_text(
+        "import subprocess\n"
+        "subprocess.run(['git', 'commit', '--allow-empty', '-q', '-m', 'race'], check=True)\n"
+        "print(0)\n", encoding="utf-8")
+    proc = _wrapper(repo, home, ci_api[1], "dev")
+    out = proc.stdout + proc.stderr
+    assert _git(repo, "rev-parse", "dev") != head, "the stand-in did not move dev"
+    assert proc.returncode == 0, out
+    assert _remote_ref(bare, "refs/heads/dev") == head, "the push sent a commit the checks never read"
+
+
+def test_a_remote_dev_that_advances_after_the_checks_refuses_the_push_without_force(tmp_path, ci_api):
+    """The checks read the local view of origin/dev. If origin's dev moved on another clone in the meantime,
+    the push of the checked SHA is a non-fast-forward: refused, and origin keeps the other clone's commit."""
+    repo, bare, home = _scaffold(tmp_path)
+    _commit_artifacts_only(repo)
+    head = _git(repo, "rev-parse", "HEAD")
+    other = tmp_path / "other"
+    _git(tmp_path, "clone", "-q", bare.as_posix(), other.as_posix())
+    _git(other, "config", "user.email", "o@example.com")
+    _git(other, "config", "user.name", "other")
+    _git(other, "checkout", "-q", "-B", "dev", "origin/dev")
+    moved = _edit_and_commit(other, "artifacts/open_stack.md", "\n- remote row 17-903\n", "remote move")
+    _git(other, "push", "-q", bare.as_posix(), "HEAD:refs/heads/dev")
+    assert _remote_ref(bare, "refs/heads/dev") == moved
+    proc = _wrapper(repo, home, ci_api[1], "dev")
+    out = proc.stdout + proc.stderr
+    assert proc.returncode != 0, out
+    assert "rejected" in out or "non-fast-forward" in out, out
+    assert _remote_ref(bare, "refs/heads/dev") == moved, "a refused push moved origin's dev"
+    assert head != moved

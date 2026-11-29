@@ -3,7 +3,7 @@
 #   - jnwb_suite.sh passed at a full SHA on HEAD's history (its stamp), and every commit this push adds
 #     after that commit changes only receipt-only paths (RECEIPT_ONLY below: the release receipt, the todo
 #     and open stacks). Any other commit, code or artifacts, needs a suite run at HEAD (ruling 2026-11-29),
-#   - the tracked tree is clean, and
+#   - the tree is clean (no uncommitted or untracked files), and
 #   - no Actions run on the branch is in flight, and
 #   - for main, CI ran at origin's tip of the branch, read from the remote at push time: at least one
 #     run is listed at that SHA and every run there completed and succeeded; a run at an earlier SHA
@@ -14,7 +14,8 @@
 #     fix: never to main, and only when HEAD's message names the id of every red run at the tip.
 #     Every other refusal, a tip with no run or a pending run among them, stays a refusal.
 # A push that changed artifacts/ since the suite run first runs the stack checks: scripts/harness_gate.py
-# (gate 15 among them) and tests/test_stack_item_length.py.
+# (gate 15 among them), tests/test_stack_item_length.py and tests/test_pointer_documents_resolve.py
+# (the finished-work markers).
 # Usage: jnwb_push.sh <dir> [branch=dev] [--item <id>]
 #   --item <id>: also refuse a push whose diff against origin/<branch> leaves the Writes of that
 #   todo item (read from origin/<branch>), beyond the always-writable stacks and changelog paths.
@@ -64,7 +65,7 @@ fi
 [ "$branch" != "--item" ] || { echo "usage: jnwb_push.sh <dir> [branch] [--item <id>]"; exit 2; }
 cd "$dir" || exit 2
 [ "$(git rev-parse --abbrev-ref HEAD)" = "$branch" ] || { echo "not on $branch"; exit 1; }
-[ -z "$(git status --porcelain --untracked-files=no)" ] || { echo "tracked changes present"; exit 1; }
+[ -z "$(git status --porcelain --untracked-files=all)" ] || { echo "uncommitted or untracked changes present"; exit 1; }
 item=""
 if [ "${3:-}" = "--item" ]; then
   item="${4:-}"
@@ -117,13 +118,27 @@ if [ -n "$commits" ]; then
       echo "$modes" | head -5
       exit 1
     fi
-    # Binary content cannot be reviewed: numstat shows it as "-" in place of the counts.
-    binary=$(git diff-tree --no-commit-id -r --no-renames --numstat "$c" | awk '$1 == "-"')
+    # Binary content cannot be reviewed. numstat shows "-" only when git's probe, the first 8000 bytes, finds a
+    # NUL, so a NUL later in the file reads as text there: each added or changed blob is scanned in full.
+    numstat=$(git diff-tree --no-commit-id -r --no-renames --numstat "$c") \
+      || { echo "refusing: git diff-tree --numstat of ${c:0:8} failed"; exit 1; }
+    binary=$(printf '%s\n' "$numstat" | awk '$1 == "-"')
     if [ -n "$binary" ]; then
       echo "no passing jnwb_suite.sh run at ${head:0:8}: commit ${c:0:8}, after the run at ${suite:0:8}, sets binary content a reviewer cannot read:"
       echo "$binary" | head -5
       exit 1
     fi
+    present=$(git -c core.quotePath=false diff-tree --no-commit-id -r --no-renames --name-only --diff-filter=d "$c") \
+      || { echo "refusing: git diff-tree of ${c:0:8} failed"; exit 1; }
+    while IFS= read -r p; do
+      [ -n "$p" ] || continue
+      nuls=$(git cat-file blob "$c:$p" | tr -cd '\000' | wc -c) \
+        || { echo "refusing: the blob of $p at ${c:0:8} did not read"; exit 1; }
+      if [ -n "${nuls//[[:space:]]/}" ] && [ "${nuls//[[:space:]]/}" != "0" ]; then
+        echo "no passing jnwb_suite.sh run at ${head:0:8}: commit ${c:0:8}, after the run at ${suite:0:8}, sets binary content in $p a reviewer cannot read"
+        exit 1
+      fi
+    done <<< "$present"
     since="$since$paths"$'\n'
   done
   # The stack checks gate the receipt-only edits made since the suite run, and any artifacts-only push.
@@ -140,6 +155,12 @@ if [ -n "$commits" ]; then
       echo "refusing: tests/test_stack_item_length.py failed on a push that changed artifacts/:"
       tail -n 20 "$log"; rm -f "$log"; exit 1
     fi
+    # The finished-work markers (a [DONE] heading) are read only by the pointer test; a receipt-only stack edit
+    # skips the suite, so the push runs it here.
+    if ! python -m pytest tests/test_pointer_documents_resolve.py -q -p no:cacheprovider >"$log" 2>&1; then
+      echo "refusing: tests/test_pointer_documents_resolve.py failed on a push that changed artifacts/:"
+      tail -n 20 "$log"; rm -f "$log"; exit 1
+    fi
     rm -f "$log"
   fi
 fi
@@ -147,8 +168,9 @@ inflight=$(python "$bin/ci_inflight.py" hnxj/jnwb "$branch") || { echo "CI count
 [ "$inflight" = "0" ] || { echo "$inflight run(s) in flight on $branch"; exit 1; }
 # dev has no remote CI gate, so its tip is not read: its gate is the suite stamp above.
 if [ "$branch" = "dev" ]; then
-  echo "dev: no remote CI at the tip is required; the local suite stamp at HEAD is the gate"
-  git push origin "$branch" </dev/null
+  echo "dev: no remote CI at the tip is required; the local suite stamp on HEAD's history is the gate"
+  # The SHA the checks read, not the branch name: a commit that lands on dev after the checks must not reach origin.
+  git push origin "$head:refs/heads/$branch" </dev/null
   exit $?
 fi
 # CI must have run at the commit this push builds on, origin's tip of the branch as the remote holds
@@ -186,4 +208,4 @@ case "$gate_rc" in
      echo "CI gate on $branch: $gate_out; pushing anyway (JNWB_PUSH_OVER_RED=1)" ;;
   *) echo "CI gate on $branch: $gate_out; refusing"; exit 1 ;;
 esac
-git push origin "$branch" </dev/null
+git push origin "$head:refs/heads/$branch" </dev/null

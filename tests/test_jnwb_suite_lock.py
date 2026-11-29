@@ -165,6 +165,20 @@ def test_failing_tests_pass_through_the_lock_and_a_doc_form_failure_stops_before
         assert not (planted / ".git" / "jnwb_suite_ok").exists(), f"{name} failure must not stamp"
 
 
+def test_an_untracked_file_at_suite_time_writes_no_stamp(tmp_path):
+    """The stamp certifies the committed tree. A file a test imports that is untracked is not in it, so the
+    passing run must not stamp HEAD."""
+    repo = _fixture_repo(tmp_path, passes=True)
+    (repo / "scripts" / "stray_helper.py").write_text("X = 1\n", encoding="utf-8")
+    lock_file = tmp_path / "suite_lock.py"
+    lock_file.write_text(FAKE_LOCK, encoding="utf-8")
+    proc, _, _ = _run(tmp_path, repo, lock_file.as_posix())
+    assert proc.returncode == 0, proc.stdout + proc.stderr
+    stamp = repo / _git(repo, "rev-parse", "--git-dir") / "jnwb_suite_ok"
+    assert not stamp.exists(), "an untracked file must block the push stamp"
+    assert "no push stamp written" in proc.stdout, proc.stdout
+
+
 def test_default_lock_is_the_home_lock_when_the_variable_is_unset(tmp_path):
     repo = _fixture_repo(tmp_path, passes=True)
     home = tmp_path / "home"

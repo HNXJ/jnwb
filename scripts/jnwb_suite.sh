@@ -45,9 +45,9 @@ echo "head=${head:0:8} suite_rc=$rc"
 grep -E "^FAILED|passed|failed" "$log" | tail -8
 if [ "$(git rev-parse HEAD)" != "$head" ]; then
   echo "WARNING: HEAD moved during the run"
-elif [ $rc -eq 0 ] && [ -z "$(git status --porcelain --untracked-files=no)" ]; then
+elif [ $rc -eq 0 ] && [ -z "$(git status --porcelain --untracked-files=all)" ]; then
   echo "$head" > "$stamp"
 elif [ $rc -eq 0 ]; then
-  echo "NOTE: tracked changes present; no push stamp written"
+  echo "NOTE: uncommitted or untracked changes present; no push stamp written"
 fi
 exit $rc
