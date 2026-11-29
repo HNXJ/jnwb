@@ -29,7 +29,7 @@ Cleared 2026-10-25, the 40 rows of the audit of ac8736ff (`git show e00e8664:art
 
 Opened and closed 2026-10-23: P-CI-1, CI red on `dev` at 18457f3a. Every test leg failed on `fig37_verify_written_nwb` (panel B counted pynwb's embedded schema datasets, whose number changes by release). Repaired in 2543f72f; the run on 93ab6a82 is green on every leg.
 
-Verified closed, not open: the v0.2.14 tag re-cut (`refs/tags/v0.2.14` peels to 58a2b92e, which is `main`); the agent files point at `scripts/`.
+Verified closed, not open: the v0.2.14 tag re-cut (`refs/tags/v0.2.14` peeled to `58a2b92e`, which was `main` when this was recorded; not re-checked 2026-11-29); the agent files point at `scripts/`.
 
 Audit of 2026-11-02 (seven models at `7ca5b9a6`): no open row; its findings went to the todo stack as 17-83 to 17-105.
 
