@@ -38,7 +38,7 @@ Swept 2026-11-06 at `3fb5f94b`: GitHub holds 0 open issues and 0 open pull reque
 Moved 2026-11-06 by the release plan (ruled 2026-11-05, `artifacts/process/release_plan.json`;
 `AGENTS.md` §11): P-216-25 to todo 17-128 (docstrings, constants) and roadmap 17-130 (names);
 P-216-26 to todo 17-129; to the roadmap P-216-24 (17-131), -32 (17-132), -08 (17-133) and -15
-to -22 (17-134 to 17-141). No row is open.
+to -22 (17-134 to 17-141). No row was open at this move (2026-11-06).
 
 ## Moved at 0.2.16 (audit of 2026-11-02, eight Haiku 5.5 auditors at `9fd2b4bd`)
 
