@@ -156,8 +156,9 @@ class TestWhatImportingJnwbActuallyCosts:
     What the cost actually is, timed inside fresh interpreters, median of five:
     numpy 0.12 s, the first scipy submodule +1.09 s, every further scipy submodule about
     0.00 s, pandas +0.31 s, pynwb +0.30 s -- 1.82 s for everything the eager surface
-    needs, against 1.87 s for `import jnwb`. jnwb's own module bodies are the remaining
-    0.05 s. Whichever scipy submodule is imported first pays: `scipy.signal` first costs
+    needs, against 1.87 s for `import jnwb`. (Measured before the pynwb modules were
+    deferred; they now resolve through `_lazy_exports`.) jnwb's own module bodies are the
+    remaining 0.05 s. Whichever scipy submodule is imported first pays: `scipy.signal` first costs
     1.22 s and makes `scipy.stats` free, while `scipy.stats` first costs 1.13 s and
     leaves `scipy.signal` at 0.09 s.
 
@@ -205,13 +206,15 @@ class TestWhatImportingJnwbActuallyCosts:
             f"through jnwb/_lazy_exports.py")
 
     def test_the_eager_surface_is_the_one_the_docs_describe(self):
-        """`docs/install.md` says which surface loads eagerly. If a future change defers
-        scipy, pandas or pynwb, this fails -- update the doc, do not undo the work."""
+        """`docs/install.md` says which surface loads eagerly. pynwb is deferred: its modules
+        resolve through `_lazy_exports`, because pynwb imports zarr and zarr imports cupy when
+        cupy is installed. If a future change defers scipy or pandas, or makes pynwb eager
+        again, this fails -- update the doc, do not undo the work."""
         eager = self._eager_top_level()
 
-        assert {"numpy", "scipy", "pandas", "pynwb"} <= eager, (
-            f"the eager surface shrank to {sorted(eager)}; docs/install.md still "
-            f"describes scipy, pandas and pynwb as eagerly loaded")
+        assert {"numpy", "scipy", "pandas"} <= eager and "pynwb" not in eager, (
+            f"the eager surface is {sorted(eager)}; docs/install.md describes scipy and pandas "
+            f"as eagerly loaded and pynwb as deferred")
 
     @staticmethod
     def _scipy_importers():

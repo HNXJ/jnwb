@@ -60,37 +60,8 @@ from .tfr_accumulator import TFRAccumulator, assert_mergeable
 
 # NWB fp32 compression.
 from .compression import compress_fp32
-from .nwb_io import (
-    ContainerTypeContradictionWarning,
-    MissingRequiredNWBFieldError,
-    SqueezedAttributeWarning,
-    nwb_read_io,
-    read_nwb,
-)
-from .nwb_inspect import (
-    AcquisitionNotFoundError,
-    AmbiguousAcquisitionError,
-    AmbiguousLayoutError,
-    ChannelIndexError,
-    NWBInspectError,
-    UnitNotFoundError,
-    acquisition_channel,
-    inspect,
-    resolve_acquisition,
-    unit_spike_times,
-)
-from .nwb_events import (
-    AmbiguousIntervalTableError,
-    ColumnNotFoundError,
-    EventTable,
-    IntervalTableNotFoundError,
-    InvalidOnsetValueError,
-    NWBEventError,
-    edges_near_events,
-    event_onsets,
-    events,
-    resolve_interval_table,
-)
+# nwb_io, nwb_inspect and nwb_events resolve through _lazy_exports: importing pynwb imports zarr,
+# and zarr imports cupy whenever cupy is installed (tests/test_import_lazy.py).
 from .nwb_integrity import (
     RaggedIndexRepair,
     RaggedIndexReport,

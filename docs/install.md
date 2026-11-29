@@ -101,14 +101,15 @@ pip install -e . --config-settings editable_mode=strict
 `import jnwb` eagerly loads the core spectral, connectivity, and TFR surface. Symbols from
 `statistics`, `metadata`, `decoding`, `ontology`, `analyzers`, `onset_fitting`, and `viz` resolve
 on first access through `jnwb.__getattr__` without importing their submodules at package import
-time. The `visual_qc` and `vis` submodules are likewise deferred. This keeps `scikit-learn`, `statsmodels`,
-`matplotlib` and `joblib` out of the import while preserving the full public API in
-`jnwb.__all__`, which the suite verifies symbol by symbol.
+time. The `visual_qc` and `vis` submodules are likewise deferred, and so are the pynwb modules
+`nwb_io`, `nwb_inspect` and `nwb_events`: pynwb imports zarr, and zarr imports cupy whenever cupy is
+installed. This keeps `scikit-learn`, `statsmodels`, `matplotlib`, `joblib` and `cupy` out of the import
+while preserving the full public API in `jnwb.__all__`, which the suite verifies symbol by symbol.
 
 The import takes 11.8 s warm (median of 10 fresh processes) and 70.1 s cold (empty bytecode cache)
-on jnwb 0.2.16, Python 3.14.3, Windows 11. The importtime attribution puts 10.9 s under `jnwb`,
-with `pandas` at 2.07 s and `pynwb` at 1.17 s cumulative; the dashboard's "Import cost" card holds
-the measurement.
+on jnwb 0.2.16, Python 3.14.3, Windows 11, before the pynwb modules were deferred. The importtime
+attribution then put 10.9 s under `jnwb`, with `pandas` at 2.07 s and `pynwb` at 1.17 s cumulative; the
+dashboard's "Import cost" card holds the measurement.
 `scipy` is imported at module scope by several eagerly imported modules, so whichever one
 runs first is charged the shared cost and the rest are free. Import the package once at process
 start rather than per task.
