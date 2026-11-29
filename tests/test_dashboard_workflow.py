@@ -16,7 +16,9 @@ REPO = Path(__file__).resolve().parents[1]
 WORKFLOW = REPO / ".github" / "workflows" / "dashboard.yml"
 CHECK = REPO / "scripts" / "check_dashboard_build.py"
 SHA = "0123456789abcdef0123456789abcdef01234567"
-PUBLISH = "git push origin HEAD:gh-pages"
+# The publish push, exactly. The header carries the token only for this command.
+PUBLISH = ('git -c "http.https://github.com/.extraheader=AUTHORIZATION: basic '
+           '$(printf \'x-access-token:%s\' "$GH_TOKEN" | base64 -w0)" push origin HEAD:gh-pages')
 # The repository's Actions policy (Settings, Actions, General) admits only these.
 ALLOWED_ACTIONS = ("HNXJ/", "actions/", "github/", "pypa/gh-action-pypi-publish@")
 
@@ -77,14 +79,33 @@ def test_publish_is_a_non_orphan_non_forced_push_of_the_site_from_the_source_sha
     assert "git fetch origin gh-pages" in lines
     assert 'git worktree add --detach "$RUNNER_TEMP/pages" origin/gh-pages' in lines
     assert "--orphan" not in run
-    # Not forced: no --force, -f or +refspec on the push.
-    push = [line for line in lines if line.startswith("git push")]
-    assert push == [PUBLISH]
+    # Not forced: no --force, -f or +refspec on the push. The push authenticates with an explicit header
+    # carrying the token, because the checkout keeps no credentials (persist-credentials: false).
+    push = [line for line in lines if "push origin HEAD:gh-pages" in line]
+    assert push == [PUBLISH], push
     # The old files go and only the build's files come in.
     remove = lines.index("git rm -r -q --ignore-unmatch .")
     copy = lines.index('cp -a "$RUNNER_TEMP/site/." .')
     assert remove < copy
     assert any(line.startswith("git commit") and "$GITHUB_SHA" in line for line in lines)
+
+
+def test_the_checkout_keeps_no_credentials_for_the_build_steps():
+    """persist-credentials defaults to true, which writes the token into .git/config, where the build steps
+    (they run repository code) can read it. Every checkout must turn it off."""
+    steps = _job(_workflow())["steps"]
+    checkouts = [s for s in steps if str(s.get("uses", "")).startswith("actions/checkout@")]
+    assert checkouts, "the workflow has no checkout step; the check reads nothing"
+    for step in checkouts:
+        assert (step.get("with") or {}).get("persist-credentials") is False, step
+
+
+def test_only_the_publish_step_is_given_the_token():
+    steps = _job(_workflow())["steps"]
+    publish = steps[_publish_index(steps)]
+    assert (publish.get("env") or {}).get("GH_TOKEN") == "${{ secrets.GITHUB_TOKEN }}", publish
+    others = [s.get("name") for s in steps if s is not publish and "secrets." in yaml.safe_dump(s)]
+    assert not others, f"steps other than the publish step reference a secret: {others}"
 
 
 def test_every_action_in_every_workflow_is_one_the_repository_allows():
