@@ -3,6 +3,9 @@
 Static checks read .github/workflows/dashboard.yml as YAML. The check script runs on temporary
 site directories. Each refusal must exit 1 and name what it refused, so a missing script (exit 2)
 cannot pass a refusal test.
+
+The build and the publish are separate jobs on separate runners: the build holds no token and uploads the
+site; the publish holds the token and runs no repository code.
 """
 
 import json
@@ -16,11 +19,12 @@ REPO = Path(__file__).resolve().parents[1]
 WORKFLOW = REPO / ".github" / "workflows" / "dashboard.yml"
 CHECK = REPO / "scripts" / "check_dashboard_build.py"
 SHA = "0123456789abcdef0123456789abcdef01234567"
-# The publish push, exactly. The header carries the token only for this command.
-PUBLISH = ('git -c "http.https://github.com/.extraheader=AUTHORIZATION: basic '
-           '$(printf \'x-access-token:%s\' "$GH_TOKEN" | base64 -w0)" push origin HEAD:gh-pages')
+# The publish push, exactly. The header carries the token only through the masked variable.
+PUBLISH = 'git -c "http.https://github.com/.extraheader=AUTHORIZATION: basic $auth" push origin HEAD:gh-pages'
 # The repository's Actions policy (Settings, Actions, General) admits only these.
 ALLOWED_ACTIONS = ("HNXJ/", "actions/", "github/", "pypa/gh-action-pypi-publish@")
+# Strings that name a credential. Only the publish step may hold one.
+CREDENTIAL_NAMES = ("secrets.", "github.token", "GITHUB_TOKEN")
 
 
 def _workflow():
@@ -32,20 +36,22 @@ def _triggers(doc):
     return doc["on"] if "on" in doc else doc[True]
 
 
-def _job(doc):
-    jobs = doc["jobs"]
-    assert len(jobs) == 1, f"expected one job, found {sorted(jobs)}"
-    return next(iter(jobs.values()))
+def _build(doc):
+    return doc["jobs"]["build"]
+
+
+def _publish(doc):
+    return doc["jobs"]["publish"]
+
+
+def _as_list(value):
+    return value if isinstance(value, list) else [value]
 
 
 def _step_index(steps, needle):
     hits = [i for i, s in enumerate(steps) if needle in str(s.get("run", ""))]
     assert len(hits) == 1, f"expected one step running {needle!r}, found {hits}"
     return hits[0]
-
-
-def _publish_index(steps):
-    return _step_index(steps, PUBLISH)
 
 
 def test_triggers_are_push_to_main_and_manual_dispatch_only():
@@ -57,32 +63,68 @@ def test_triggers_are_push_to_main_and_manual_dispatch_only():
 
 
 def test_a_manual_run_publishes_only_from_main():
-    """workflow_dispatch can run on any branch; the job guard keeps every other branch off gh-pages."""
-    assert _job(_workflow()).get("if") == "github.ref == 'refs/heads/main'"
-
-
-def test_contents_write_is_granted_on_the_job_only():
+    """workflow_dispatch can run on any branch; the guard on each job keeps every other branch off gh-pages."""
     doc = _workflow()
-    assert (doc.get("permissions") or {}).get("contents") != "write"
-    assert _job(doc)["permissions"] == {"contents": "write"}
+    for job in ("build", "publish"):
+        assert doc["jobs"][job].get("if") == "github.ref == 'refs/heads/main'", job
+
+
+def test_the_build_and_the_publish_are_separate_jobs_and_publish_waits_for_the_build():
+    doc = _workflow()
+    assert set(doc["jobs"]) == {"build", "publish"}, sorted(doc["jobs"])
+    assert _as_list(_publish(doc)["needs"]) == ["build"]
+    assert "needs" not in _build(doc)
+
+
+def test_contents_write_is_granted_to_the_publish_job_only():
+    doc = _workflow()
+    assert (doc.get("permissions") or {}).get("contents") == "read"
+    assert _build(doc)["permissions"] == {"contents": "read"}
+    assert _publish(doc)["permissions"] == {"contents": "write"}
+
+
+def test_the_publish_job_runs_no_build_step():
+    """The publish runs no repository code: no build, install, test or figure step may sit in it."""
+    steps = _publish(_workflow())["steps"]
+    for step in steps:
+        run = str(step.get("run", ""))
+        for needle in ("build_dashboard", "pytest", "pip install", "generate_figures", "scripts/"):
+            assert needle not in run, (step.get("name"), needle)
 
 
 def test_concurrency_queues_runs_without_cancelling():
     assert _workflow()["concurrency"] == {"group": "dashboard", "cancel-in-progress": False}
 
 
+def test_the_site_crosses_jobs_only_as_an_artifact_that_keeps_hidden_files():
+    """.nojekyll is a hidden file: the upload must include it, and the publish must download the same site."""
+    build_steps = _build(_workflow())["steps"]
+    uploads = [s for s in build_steps if str(s.get("uses", "")).startswith("actions/upload-artifact@")]
+    assert len(uploads) == 1, uploads
+    up = uploads[0]["with"]
+    assert up["name"] == "site" and up["path"] == "${{ runner.temp }}/site", up
+    assert up.get("include-hidden-files") is True, up
+    downloads = [s for s in _publish(_workflow())["steps"]
+                 if str(s.get("uses", "")).startswith("actions/download-artifact@")]
+    assert len(downloads) == 1, downloads
+    down = downloads[0]["with"]
+    assert down["name"] == "site" and down["path"] == "${{ runner.temp }}/site", down
+
+
 def test_publish_is_a_non_orphan_non_forced_push_of_the_site_from_the_source_sha():
-    steps = _job(_workflow())["steps"]
-    run = steps[_publish_index(steps)]["run"]
+    steps = _publish(_workflow())["steps"]
+    run = steps[_step_index(steps, PUBLISH)]["run"]
     lines = [line.strip() for line in run.splitlines()]
     # Non-orphan: the commit sits on the existing gh-pages history.
     assert "git fetch origin gh-pages" in lines
     assert 'git worktree add --detach "$RUNNER_TEMP/pages" origin/gh-pages' in lines
     assert "--orphan" not in run
     # Not forced: no --force, -f or +refspec on the push. The push authenticates with an explicit header
-    # carrying the token, because the checkout keeps no credentials (persist-credentials: false).
+    # carrying the token, which is masked before the push runs.
     push = [line for line in lines if "push origin HEAD:gh-pages" in line]
     assert push == [PUBLISH], push
+    mask = lines.index('echo "::add-mask::$auth"')
+    assert lines.index("auth=$(printf 'x-access-token:%s' \"$GH_TOKEN\" | base64 -w0)") < mask < lines.index(PUBLISH)
     # The old files go and only the build's files come in.
     remove = lines.index("git rm -r -q --ignore-unmatch .")
     copy = lines.index('cp -a "$RUNNER_TEMP/site/." .')
@@ -90,22 +132,53 @@ def test_publish_is_a_non_orphan_non_forced_push_of_the_site_from_the_source_sha
     assert any(line.startswith("git commit") and "$GITHUB_SHA" in line for line in lines)
 
 
-def test_the_checkout_keeps_no_credentials_for_the_build_steps():
-    """persist-credentials defaults to true, which writes the token into .git/config, where the build steps
-    (they run repository code) can read it. Every checkout must turn it off."""
-    steps = _job(_workflow())["steps"]
-    checkouts = [s for s in steps if str(s.get("uses", "")).startswith("actions/checkout@")]
-    assert checkouts, "the workflow has no checkout step; the check reads nothing"
+def test_the_checkout_keeps_no_credentials_for_any_job():
+    """persist-credentials defaults to true, which writes the token into .git/config. Every checkout of every
+    job must turn it off."""
+    doc = _workflow()
+    checkouts = [s for job in doc["jobs"].values() for s in job["steps"]
+                 if str(s.get("uses", "")).startswith("actions/checkout@")]
+    assert len(checkouts) == 2, "the check expects one checkout per job"
     for step in checkouts:
         assert (step.get("with") or {}).get("persist-credentials") is False, step
 
 
+def test_both_jobs_check_out_the_commit_that_triggered_the_run():
+    """The publish must publish the commit the build checked, not whatever branch tip the job starts on."""
+    doc = _workflow()
+    for job in ("build", "publish"):
+        checkouts = [s for s in doc["jobs"][job]["steps"] if str(s.get("uses", "")).startswith("actions/checkout@")]
+        assert len(checkouts) == 1, (job, checkouts)
+        assert checkouts[0]["with"].get("ref") == "${{ github.sha }}", (job, checkouts[0])
+
+
+def test_the_publish_refuses_a_site_with_links_or_git_entries_before_it_copies_the_site():
+    steps = _publish(_workflow())["steps"]
+    run = steps[_step_index(steps, PUBLISH)]["run"]
+    assert "-type l" in run and "-name .git" in run, "the publish must refuse links and .git entries"
+    refusal = run.index("-type l")
+    assert refusal < run.index('cp -a "$RUNNER_TEMP/site/." .'), "the refusal must precede the copy"
+    assert "exit 1" in run[refusal:run.index('cp -a "$RUNNER_TEMP/site/." .')]
+
+
 def test_only_the_publish_step_is_given_the_token():
-    steps = _job(_workflow())["steps"]
-    publish = steps[_publish_index(steps)]
+    doc = _workflow()
+    steps = _publish(doc)["steps"]
+    publish = steps[_step_index(steps, PUBLISH)]
     assert (publish.get("env") or {}).get("GH_TOKEN") == "${{ secrets.GITHUB_TOKEN }}", publish
-    others = [s.get("name") for s in steps if s is not publish and "secrets." in yaml.safe_dump(s)]
-    assert not others, f"steps other than the publish step reference a secret: {others}"
+    # Every other place in the file: each step, each job's env, the workflow env, each job's permissions.
+    offenders = []
+    for job_name, job in doc["jobs"].items():
+        if job.get("env"):
+            offenders.append((job_name, "job env"))
+        for step in job["steps"]:
+            if step is publish:
+                continue
+            text = yaml.safe_dump(step)
+            if any(name in text for name in CREDENTIAL_NAMES):
+                offenders.append((job_name, step.get("name") or step.get("uses")))
+    assert not doc.get("env"), "a workflow-level env would reach every job"
+    assert not offenders, f"places other than the publish step name a credential: {offenders}"
 
 
 def test_every_action_in_every_workflow_is_one_the_repository_allows():
@@ -125,16 +198,16 @@ def test_every_action_in_every_workflow_is_one_the_repository_allows():
     assert not refused, refused
 
 
-def test_build_runs_before_the_check_and_the_check_before_publish():
-    steps = _job(_workflow())["steps"]
+def test_build_runs_before_the_check_and_the_check_before_the_upload():
+    steps = _build(_workflow())["steps"]
     build = _step_index(steps, "scripts/build_dashboard.py")
     check = _step_index(steps, "scripts/check_dashboard_build.py")
-    publish = _publish_index(steps)
-    assert build < check < publish
+    upload = next(i for i, s in enumerate(steps) if str(s.get("uses", "")).startswith("actions/upload-artifact@"))
+    assert build < check < upload
 
 
 def test_check_step_is_given_the_site_and_the_source_sha():
-    steps = _job(_workflow())["steps"]
+    steps = _build(_workflow())["steps"]
     run = steps[_step_index(steps, "scripts/check_dashboard_build.py")]["run"]
     assert "site" in run
     assert "$GITHUB_SHA" in run or "${{ github.sha }}" in run
@@ -178,24 +251,25 @@ def test_check_refuses_a_data_commit_that_is_not_the_source_sha(tmp_path):
     assert "commit" in (proc.stdout + proc.stderr).lower()
 
 
-def test_the_built_data_is_validated_with_jsonschema_between_check_and_publish():
-    steps = _job(_workflow())["steps"]
+def test_the_built_data_is_validated_with_jsonschema_between_check_and_upload():
+    steps = _build(_workflow())["steps"]
     hits = [i for i, s in enumerate(steps) if "data.schema.json" in str(s.get("run", ""))]
     assert len(hits) == 1, f"expected one step validating against the schema, found {hits}"
     run = steps[hits[0]]["run"]
     assert "jsonschema" in run and "pip install" in run, "the step must install jsonschema"
     assert "$RUNNER_TEMP/site/data.json" in run, "the step must validate the built data.json"
-    assert _step_index(steps, "scripts/check_dashboard_build.py") < hits[0] < _publish_index(steps)
+    upload = next(i for i, s in enumerate(steps) if str(s.get("uses", "")).startswith("actions/upload-artifact@"))
+    assert _step_index(steps, "scripts/check_dashboard_build.py") < hits[0] < upload
 
 
 BROWSER_TEST = ("tests/test_dashboard_page.py::"
                 "test_every_route_renders_in_light_and_dark_without_errors")
 
 
-def test_a_browser_step_pins_playwright_runs_the_route_test_and_must_not_skip_before_publish():
+def test_a_browser_step_pins_playwright_runs_the_route_test_and_must_not_skip_before_the_upload():
     """CI installs Chromium and runs the route test; a missing browser fails the step instead of
     skipping it."""
-    steps = _job(_workflow())["steps"]
+    steps = _build(_workflow())["steps"]
     hits = [i for i, s in enumerate(steps) if BROWSER_TEST in str(s.get("run", ""))]
     assert len(hits) == 1, f"expected one step running the route test, found {hits}"
     step = steps[hits[0]]
@@ -205,4 +279,5 @@ def test_a_browser_step_pins_playwright_runs_the_route_test_and_must_not_skip_be
     assert "pytest-xdist" in step["run"], "the step must install pytest-xdist for --dist"
     assert (step.get("env") or {}).get("JNWB_REQUIRE_BROWSER") == "1", (
         "the step must refuse to skip when Chromium cannot launch")
-    assert hits[0] < _publish_index(steps), "the browser step must run before publish"
+    upload = next(i for i, s in enumerate(steps) if str(s.get("uses", "")).startswith("actions/upload-artifact@"))
+    assert hits[0] < upload, "the browser step must run before the upload"

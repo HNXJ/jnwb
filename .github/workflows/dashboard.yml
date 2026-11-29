@@ -3,6 +3,10 @@ name: dashboard
 # Builds the jnwb dashboard from committed records and publishes it to the gh-pages branch,
 # which serves https://hnxj.github.io/jnwb/. Only a push to main or a manual run on main publishes;
 # an ordinary dev push does not (ruling 2026-11-29). The publish never forces.
+#
+# Two jobs, two runners. `build` runs repository code and holds no token: it uploads the finished site as
+# an artifact. `publish` holds the token, runs no repository code, and receives the site only as that
+# artifact, so nothing the build wrote reaches the publish step's checkout or its git configuration.
 
 on:
   push:
@@ -17,17 +21,17 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
-  publish:
+  build:
     # A manual run on another branch would publish that branch's build.
     if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     permissions:
-      contents: write
+      contents: read
     steps:
-      # persist-credentials: false keeps the token out of .git/config, which the build steps (they run
-      # repository code) could read. Only the publish step below is given the token.
+      # persist-credentials: false keeps the token out of .git/config.
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262  # v4
         with:
+          ref: ${{ github.sha }}
           fetch-depth: 0
           persist-credentials: false
 
@@ -71,8 +75,36 @@ jobs:
         run: |
           python scripts/figures/generate_figures.py --interactive "$RUNNER_TEMP/site/figures"
 
+      # include-hidden-files: .nojekyll is a hidden file, and GitHub Pages reads it.
+      - name: Upload the site for the publish job
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02  # v4
+        with:
+          name: site
+          path: ${{ runner.temp }}/site
+          include-hidden-files: true
+          if-no-files-found: error
+
+  publish:
+    needs: build
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262  # v4
+        with:
+          ref: ${{ github.sha }}
+          fetch-depth: 1
+          persist-credentials: false
+
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093  # v4
+        with:
+          name: site
+          path: ${{ runner.temp }}/site
+
       # Plain git: the repository allows only its own, GitHub's and pypa's publish action. The token reaches
-      # this step alone, and the push passes it in an explicit header, so no credential is stored or printed.
+      # this step alone. The push passes it in an explicit header, masked before use, so no credential is
+      # stored or printed.
       - name: Publish to gh-pages
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
@@ -81,10 +113,16 @@ jobs:
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git fetch origin gh-pages
           git worktree add --detach "$RUNNER_TEMP/pages" origin/gh-pages
+          # The artifact is data: a symlink would be committed as a link, and a .git entry would collide with
+          # the worktree's own git pointer. Only regular files and directories may be published.
+          bad=$(find "$RUNNER_TEMP/site" \( -type l -o -name .git -o ! \( -type f -o -type d \) \) -print)
+          if [ -n "$bad" ]; then echo "refusing: the site holds a symlink, a .git entry or a non-file:"; echo "$bad" | head -5; exit 1; fi
           cd "$RUNNER_TEMP/pages"
           git rm -r -q --ignore-unmatch .
           cp -a "$RUNNER_TEMP/site/." .
           git add --all .
           if git diff --cached --quiet; then echo "gh-pages already holds this build"; exit 0; fi
           git commit -q -m "Dashboard from $GITHUB_SHA"
-          git -c "http.https://github.com/.extraheader=AUTHORIZATION: basic $(printf 'x-access-token:%s' "$GH_TOKEN" | base64 -w0)" push origin HEAD:gh-pages
+          auth=$(printf 'x-access-token:%s' "$GH_TOKEN" | base64 -w0)
+          echo "::add-mask::$auth"
+          git -c "http.https://github.com/.extraheader=AUTHORIZATION: basic $auth" push origin HEAD:gh-pages
