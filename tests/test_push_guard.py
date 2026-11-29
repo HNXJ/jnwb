@@ -1376,6 +1376,40 @@ def test_a_non_ascii_artifacts_path_still_runs_the_stack_gate(tmp_path, ci_api):
     assert _remote_ref(bare, "refs/heads/dev") != head
 
 
+def test_a_receipt_path_replaced_by_a_symlink_after_the_suite_run_is_refused(tmp_path, ci_api):
+    """`--name-only` lists the path only; a symlink under a receipt-only name points at another file."""
+    repo, bare, home = _scaffold(tmp_path)
+    todo = repo / "artifacts" / "todo_stack.md"
+    todo.unlink()
+    try:
+        os.symlink("../scripts/harness_gate.py", todo)
+    except OSError as exc:
+        pytest.skip(f"this platform cannot create a symlink: {exc}")
+    _git(repo, "add", "-A")
+    _git(repo, "commit", "-q", "-m", "stack link")
+    head = _git(repo, "rev-parse", "HEAD")
+    proc = _wrapper(repo, home, ci_api[1], "dev")
+    out = proc.stdout + proc.stderr
+    assert proc.returncode != 0, out
+    assert "artifacts/todo_stack.md" in out, out
+    assert _remote_ref(bare, "refs/heads/dev") != head
+
+
+def test_a_receipt_path_made_executable_after_the_suite_run_is_refused(tmp_path, ci_api):
+    repo, bare, home = _scaffold(tmp_path)
+    (repo / "artifacts" / "todo_stack.md").chmod(0o755)
+    _git(repo, "add", "-A")
+    _git(repo, "commit", "-q", "-m", "stack mode")
+    if "100755" not in _git(repo, "ls-tree", "HEAD", "artifacts/todo_stack.md"):
+        pytest.skip("this platform does not record the executable bit")
+    head = _git(repo, "rev-parse", "HEAD")
+    proc = _wrapper(repo, home, ci_api[1], "dev")
+    out = proc.stdout + proc.stderr
+    assert proc.returncode != 0, out
+    assert "artifacts/todo_stack.md" in out, out
+    assert _remote_ref(bare, "refs/heads/dev") != head
+
+
 def test_artifacts_only_push_refuses_when_the_item_length_test_fails(tmp_path, ci_api):
     state, url = ci_api
     repo, bare, home = _scaffold(tmp_path, item_test=ITEM_TEST_FAIL)

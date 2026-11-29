@@ -107,10 +107,21 @@ if [ -n "$commits" ]; then
       echo "$bad" | head -5
       exit 1
     fi
+    # --name-only drops the mode: a symlink or an executable file under a receipt-only name would pass the
+    # name check. The receipt files are regular files; only deletions (000000) and 100644 may follow.
+    raw=$(git diff-tree --no-commit-id -r --no-renames --raw "$c") \
+      || { echo "refusing: git diff-tree --raw of ${c:0:8} failed"; exit 1; }
+    modes=$(printf '%s\n' "$raw" | awk 'NF && $2 != "100644" && $2 != "000000"')
+    if [ -n "$modes" ]; then
+      echo "no passing jnwb_suite.sh run at ${head:0:8}: commit ${c:0:8}, after the run at ${suite:0:8}, sets a file to a mode other than a regular file (symlink, executable or submodule):"
+      echo "$modes" | head -5
+      exit 1
+    fi
     since="$since$paths"$'\n'
   done
   # The stack checks gate the receipt-only edits made since the suite run, and any artifacts-only push.
-  since_art=$(printf '%s\n' "$since" | grep '^artifacts/' || true)
+  since_art=$(printf '%s\n' "$since" | grep '^artifacts/'); st=$?
+  [ "$st" -le 1 ] || { echo "refusing: the artifacts/ match did not read (grep status $st)"; exit 1; }
   outside=$(printf '%s\n' "$changed" | grep -v '^artifacts/' | grep -v '^$' || true)
   if [ -n "$since_art" ] || [ -z "$outside" ]; then
     log=$(mktemp)
