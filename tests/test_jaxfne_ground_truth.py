@@ -13,7 +13,6 @@ from pathlib import Path
 
 import numpy as np
 import pytest
-from scipy import signal
 
 import jnwb
 
@@ -244,6 +243,18 @@ def test_delayed_broadband_positive_forward_recovery():
 
 
 def test_delayed_broadband_unwrapped_phase_linearity_separates_filter_lag_from_synaptic_delay():
+    """Estimand (Hamm, 2026-11-29: on the existing API, no new public function).
+
+    est_delay is the group delay of the trial-pooled coherency: the slope of the unwrapped
+    phase over the 4-32 Hz passband, divided by 2 pi, from jnwb's segmented estimator (the
+    Welch segments and coherency that phase_slope_index uses). model_delay is the same slope
+    on the provenance transfer function with the planted lag; filter_delay is the same
+    transfer with no lag, the rate filter alone. The planted synaptic delay is recovered when
+    est_delay - filter_delay matches it: the lag is linear in frequency, so model_delay -
+    filter_delay equals the planted delay exactly.
+    """
+    from jnwb.connectivity import _psi
+
     provenance, arrays = _load_broadband()
     fs_hz = provenance["sampling"]["fs_hz"]
     dt_s = 1.0 / fs_hz
@@ -253,12 +264,15 @@ def test_delayed_broadband_unwrapped_phase_linearity_separates_filter_lag_from_s
     planted_delay_ms = provenance["ground_truth"]["planted_synaptic_delay_ms"]
 
     fwd = arrays["forward_x_to_y"]
-    freqs, pxy = signal.csd(fwd[:, :, 0], fwd[:, :, 1], fs=fs_hz, nperseg=BROADBAND_NPERSEG, axis=1)
-    # scipy.signal.csd computes E[X* Y]; conjugate gives S_xy = E[X Y*] to match PSI sign.
-    pxy_mean = np.conj(pxy.mean(axis=0))
+    nperseg = BROADBAND_NPERSEG
+    noverlap = _psi._resolve_noverlap(None, nperseg)
+    taper = _psi._resolve_taper("hann", nperseg)
+    fx, fy = _psi._welch_spectra(fwd[:, :, 0], fwd[:, :, 1], nperseg, noverlap, taper)
+    coh = _psi._coherency(fx, fy)
+    freqs = np.fft.rfftfreq(nperseg, dt_s)
 
     passband = (freqs >= 4.0) & (freqs <= 32.0)
-    phase_obs = np.unwrap(np.angle(pxy_mean[passband]))
+    phase_obs = np.unwrap(np.angle(coh[passband]))
     omega = 2.0 * np.pi * freqs[passband]
     slope_obs, intercept_obs = np.polyfit(omega, phase_obs, 1)
     pred = slope_obs * omega + intercept_obs
@@ -267,15 +281,20 @@ def test_delayed_broadband_unwrapped_phase_linearity_separates_filter_lag_from_s
     r2 = 1.0 - ss_res / ss_tot
 
     z = np.exp(-1j * omega * dt_s)
-    transfer_h = alpha * weight * (z ** d_steps) / (1.0 - (1.0 - alpha) * z)
-    phase_theo = np.unwrap(np.angle(np.conj(transfer_h)))
-    slope_theo, _ = np.polyfit(omega, phase_theo, 1)
+    transfer_full = alpha * weight * (z ** d_steps) / (1.0 - (1.0 - alpha) * z)
+    transfer_filter = alpha * weight / (1.0 - (1.0 - alpha) * z)
+    slope_full, _ = np.polyfit(omega, np.unwrap(np.angle(np.conj(transfer_full))), 1)
+    slope_filter, _ = np.polyfit(omega, np.unwrap(np.angle(np.conj(transfer_filter))), 1)
 
     est_delay_ms = float(slope_obs * 1000.0)
-    theo_delay_ms = float(slope_theo * 1000.0)
+    model_delay_ms = float(slope_full * 1000.0)
+    filter_delay_ms = float(slope_filter * 1000.0)
     assert r2 > 0.95
-    assert abs(est_delay_ms - theo_delay_ms) <= 1.5
+    assert abs(est_delay_ms - model_delay_ms) <= 1.5
+    assert abs((est_delay_ms - filter_delay_ms) - planted_delay_ms) <= 1.5
     assert est_delay_ms > planted_delay_ms
+    # The rate filter alone does not explain the observed delay.
+    assert abs(est_delay_ms - filter_delay_ms) > 3.0
 
 
 def test_delayed_broadband_negative_reverse_control():
