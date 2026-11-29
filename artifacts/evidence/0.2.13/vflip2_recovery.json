@@ -9584,11 +9584,17 @@
   ]
  },
  "provenance": {
+  "dependencies": {
+   "jnwb/laminar/_vflip2.py": "c65244f1b08afff5f2bd6d69853633d029863dfe138b9d08a25c079074956a31",
+   "jnwb/testing/__init__.py": "04d6b187d7683c53f53263f6af4fbfa8c4864f4163f86d4f5aaad357831885d5",
+   "jnwb/testing/synth.py": "0776ad52eb46854e607e6acdd6e0f41dbdbd1e080957ae6be8edd3babdf10207"
+  },
   "md_sha256": "b5d5228b11e5d2ea37bdb5070c5a3fecb243b1d7f0b414fbf35b69fbb2756d09",
   "oracle": "artifacts/evidence/0.2.13/vflip2_oracle.json",
   "oracle_sha256": "2e95222cdcebc63618b892c75ce9423730bfaddc61ab13b86e027cdfb481a498",
+  "payload_sha256": "4fe47fc8ddec6cb8bd7989a94a2a525beb9054e4b2234c7e6269cdaca5b33f74",
   "probes_sha256": "573b8e0090dff9d4803304e51b3444088775980780707c2692032cff18c6af50",
   "producer": "scripts/vflip2_recovery.py",
-  "producer_sha256": "038035cd95ce8ec4700e2781ffefecef8941902f67166695a84dc205c467ec4e"
+  "producer_sha256": "37a1f9e70c258a93e2bcce83d6115e7a4090f347bdf2ece3192e930bf125be00"
  }
 }

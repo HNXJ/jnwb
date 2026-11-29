@@ -334,10 +334,14 @@ def main(argv: Optional[List[str]] = None) -> int:
         return 1
     md_text, doc = document(results, rep, n)
     # Provenance: the producer, and the recovery receipt this run reproduced, by identity.
+    payload_sha = rec.canonical_sha256(doc)
     doc["provenance"] = {"producer": "scripts/vflip2_nuisance.py",
                          "producer_sha256": rec.sha256_of(pathlib.Path(__file__)),
+                         "dependencies": {"scripts/vflip2_recovery.py": rec.sha256_of(pathlib.Path(rec.__file__)),
+                                          **rec.dependency_sha256()},
                          "recovery": rec.JSON_PATH.relative_to(ROOT).as_posix(),
                          "recovery_sha256": rec.sha256_of(rec.JSON_PATH),
+                         "payload_sha256": payload_sha,
                          "md_sha256": hashlib.sha256(md_text.encode("utf-8")).hexdigest()}
     write_outputs(md_text, doc, EVIDENCE_MD, EVIDENCE_JSON)
     print(f"wrote {EVIDENCE_MD.relative_to(ROOT).as_posix()} and {EVIDENCE_JSON.relative_to(ROOT).as_posix()}",

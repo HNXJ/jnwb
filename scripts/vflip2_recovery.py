@@ -111,6 +111,14 @@ def canonical_sha256(obj) -> str:
     return hashlib.sha256(text.encode("utf-8")).hexdigest()
 
 
+DEPENDENCY_FILES = ("jnwb/laminar/_vflip2.py", "jnwb/testing/__init__.py", "jnwb/testing/synth.py")
+
+
+def dependency_sha256() -> dict:
+    """The SHA-256 of each jnwb module the probes and the oracle run through, by repository path."""
+    return {rel: sha256_of(ROOT / rel) for rel in DEPENDENCY_FILES}
+
+
 def children() -> list:
     """SeedSequence(ENTROPY).spawn(N_CHILDREN); child i has spawn_key (i,)."""
     return np.random.SeedSequence(ENTROPY).spawn(N_CHILDREN)
@@ -1152,7 +1160,9 @@ def verify_job(job):
     frames = [(psd, w), (psd[::-1], w[::-1])] if both_frames else [(psd, w)]
     differ = 0
     for p_arr, w_arr in frames:
-        if compare_rows(window_table(p_arr, freqs, w_arr), plain_rows(p_arr, freqs, w_arr)):
+        helper = window_table(p_arr, freqs, w_arr)
+        # An empty table examines nothing: it counts as differing, never as agreeing.
+        if not helper or compare_rows(helper, plain_rows(p_arr, freqs, w_arr)):
             differ += 1
     return label, z0, len(frames), differ
 
@@ -1224,6 +1234,9 @@ def main(argv=None) -> int:
                         help="rederive every frozen depth from its stored PSD and check it against the "
                              "plain-numpy recomputation; runs alone, with no probes and no writes")
     args = parser.parse_args(argv)
+    if args.write and args.oracle_file and pathlib.Path(args.oracle_file).resolve() != ORACLE_PATH.resolve():
+        # The receipt names the frozen oracle at ORACLE_PATH; writing it from another file would misname it.
+        parser.error("--write with --oracle-file needs the frozen oracle at its canonical path")
     if args.n < 1:
         parser.error("--n must be at least 1")
     if args.oracle_file and args.oracle_only:
@@ -1312,13 +1325,15 @@ def main(argv=None) -> int:
         # Provenance: what produced this receipt and what it was produced from, so a currency check can
         # tell a stale receipt from a current one without rerunning the probes.
         payload = {"entropy": ENTROPY, "n": args.n, "frozen_count": chosen,
-                   "measures": measures, "probes": outs,
-                   "provenance": {"producer": "scripts/vflip2_recovery.py",
-                                  "producer_sha256": sha256_of(pathlib.Path(__file__)),
-                                  "oracle": ORACLE_PATH.relative_to(ROOT).as_posix(),
-                                  "oracle_sha256": sha256_of(ORACLE_PATH),
-                                  "probes_sha256": canonical_sha256(outs),
-                                  "md_sha256": hashlib.sha256(text.encode("utf-8")).hexdigest()}}
+                   "measures": measures, "probes": outs}
+        payload["provenance"] = {"producer": "scripts/vflip2_recovery.py",
+                                 "producer_sha256": sha256_of(pathlib.Path(__file__)),
+                                 "dependencies": dependency_sha256(),
+                                 "oracle": ORACLE_PATH.relative_to(ROOT).as_posix(),
+                                 "oracle_sha256": sha256_of(ORACLE_PATH),
+                                 "probes_sha256": canonical_sha256(outs),
+                                 "payload_sha256": canonical_sha256(payload),
+                                 "md_sha256": hashlib.sha256(text.encode("utf-8")).hexdigest()}
         JSON_PATH.write_text(json.dumps(payload, indent=1, sort_keys=True, allow_nan=False) + "\n",
                              encoding="utf-8", newline="\n")
         MD_PATH.write_text(text, encoding="utf-8", newline="\n")
