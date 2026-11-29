@@ -4,9 +4,11 @@
 #     origin/<branch> touches only artifacts/ (plan/stack edits; the stack checks below are the gate),
 #   - the tracked tree is clean, and
 #   - no Actions run on the branch is in flight, and
-#   - CI ran at origin's tip of the branch, read from the remote at push time: at least one run is
-#     listed at that SHA and every run there completed and succeeded; a run at an earlier SHA does
-#     not count (scripts/ci_gate.py --tip). Override: JNWB_PUSH_OVER_RED=1 pushes over one case only,
+#   - for main, CI ran at origin's tip of the branch, read from the remote at push time: at least one
+#     run is listed at that SHA and every run there completed and succeeded; a run at an earlier SHA
+#     does not count (scripts/ci_gate.py --tip). dev starts no remote run, so its CI is the local
+#     suite stamp above (ruling 2026-11-28: dev must pass CI locally); this check is skipped for dev.
+#     Override: JNWB_PUSH_OVER_RED=1 pushes over one case only,
 #     a completed run at the tip that did not succeed (ci_gate exit 3), for the push that carries the
 #     fix: never to main, and only when HEAD's message names the id of every red run at the tip.
 #     Every other refusal, a tip with no run or a pending run among them, stays a refusal.
@@ -92,6 +94,12 @@ elif [ -n "$changed" ]; then
 fi
 inflight=$(python "$bin/ci_inflight.py" hnxj/jnwb "$branch") || { echo "CI count unreadable"; exit 1; }
 [ "$inflight" = "0" ] || { echo "$inflight run(s) in flight on $branch"; exit 1; }
+# dev starts no remote run, so no run can sit at its tip: its gate is the suite stamp above.
+if [ "$branch" = "dev" ]; then
+  echo "dev: no remote CI at the tip is required; the local suite stamp at HEAD is the gate"
+  git push origin "$branch" </dev/null
+  exit $?
+fi
 # CI must have run at the commit this push builds on, origin's tip of the branch as the remote holds
 # it now; the newest run of the branch may sit at an earlier SHA and says nothing about the tip.
 tip_out=$(git ls-remote origin "refs/heads/$branch" </dev/null) \

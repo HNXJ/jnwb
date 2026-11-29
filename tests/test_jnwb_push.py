@@ -45,7 +45,7 @@ def _git(cwd: pathlib.Path, *args: str) -> str:
     return (proc.stdout or "").strip()
 
 
-def _ref(bare: pathlib.Path, branch: str = "dev"):
+def _ref(bare: pathlib.Path, branch: str = "main"):
     """The sha of the branch in the bare remote, or None when the remote lacks it."""
     proc = git("rev-parse", "-q", "--verify", f"refs/heads/{branch}", cwd=bare)
     return proc.stdout.strip() if proc.returncode == 0 else None
@@ -76,7 +76,7 @@ def ci_api():
         server.server_close()
 
 
-def _repo(tmp_path: pathlib.Path, *, remote_has_dev: bool = True, branch: str = "dev",
+def _repo(tmp_path: pathlib.Path, *, remote_has_dev: bool = True, branch: str = "main",
           message: str = "two"):
     """A jnwb-style clone on ``branch``, one commit ahead of origin's, with the suite stamp at HEAD.
 
@@ -106,7 +106,7 @@ def _repo(tmp_path: pathlib.Path, *, remote_has_dev: bool = True, branch: str = 
     (repo / "README.md").write_text("y\n", encoding="utf-8")
     _git(repo, "commit", "-q", "-am", message)
     head = _git(repo, "rev-parse", "HEAD")
-    assert head != tip, "the fixture must leave HEAD ahead of origin's dev"
+    assert head != tip, "the fixture must leave HEAD ahead of origin's branch"
     (repo / ".git" / "jnwb_suite_ok").write_text(head + "\n", encoding="utf-8")
     return repo, bare, tip, head
 
@@ -123,7 +123,7 @@ def _body(runs: list) -> bytes:
     return json.dumps({"total_count": len(runs), "workflow_runs": runs}).encode("utf-8")
 
 
-def _run_push(tmp_path, repo, api_url, *, override: bool = False, branch: str = "dev"):
+def _run_push(tmp_path, repo, api_url, *, override: bool = False, branch: str = "main"):
     env = dict(os.environ)
     env["HOME"] = (tmp_path / "home").as_posix()
     env["PATH"] = os.pathsep.join([str(pathlib.Path(sys.executable).parent), env.get("PATH", "")])
@@ -239,24 +239,36 @@ def test_no_run_listed_refuses(tmp_path, ci_api):
 
 
 def test_a_branch_the_remote_does_not_hold_refuses(tmp_path, ci_api):
-    """With no dev on origin there is no tip a run could be at, whatever runs the API lists."""
+    """With no main on origin there is no tip a run could be at, whatever runs the API lists."""
     state, url = ci_api
     repo, bare, tip, head = _repo(tmp_path, remote_has_dev=False)
     state["body"] = _body([_run("CI/CD", tip, "success"), _run("CI/CD", head, "success")])
     proc = _run_push(tmp_path, repo, url)
     out = proc.stdout + proc.stderr
     assert proc.returncode == 1, out
-    assert "origin has no dev" in out, out
+    assert "origin has no main" in out, out
     assert _ref(bare) is None, "a push to a branch with no CI-read tip reached the remote"
 
 
+def test_a_dev_push_needs_no_remote_run_at_the_tip(tmp_path, ci_api):
+    """dev starts no remote run, so its push is gated by the local suite stamp alone (ruling
+    2026-11-28): with no run listed anywhere, the push still goes through."""
+    state, url = ci_api
+    repo, bare, tip, head = _repo(tmp_path, branch="dev")
+    state["body"] = _body([])
+    proc = _run_push(tmp_path, repo, url, branch="dev")
+    out = proc.stdout + proc.stderr
+    assert proc.returncode == 0, out
+    assert _ref(bare, "dev") == head, "the local-gated dev push did not reach the remote"
+
+
 def test_a_second_ref_matching_the_branch_name_refuses(tmp_path, ci_api):
-    """`git ls-remote origin refs/heads/dev` also lists refs/heads/a/refs/heads/dev, and lists it
-    first; taking the first line would read CI at that ref's commit instead of dev's tip."""
+    """`git ls-remote origin refs/heads/main` also lists refs/heads/a/refs/heads/main, and lists it
+    first; taking the first line would read CI at that ref's commit instead of main's tip."""
     state, url = ci_api
     repo, bare, tip, head = _repo(tmp_path)
-    _git(repo, "push", "-q", bare.as_posix(), "HEAD:refs/heads/a/refs/heads/dev")
-    listed = _git(repo, "ls-remote", "origin", "refs/heads/dev").splitlines()
+    _git(repo, "push", "-q", bare.as_posix(), "HEAD:refs/heads/a/refs/heads/main")
+    listed = _git(repo, "ls-remote", "origin", "refs/heads/main").splitlines()
     assert len(listed) == 2 and listed[0].startswith(head), "the fixture must list the decoy ref first"
     state["body"] = _body([_run("CI/CD", head, "success")])
     proc = _run_push(tmp_path, repo, url)
@@ -279,19 +291,6 @@ def test_a_list_of_runs_not_known_to_be_complete_refuses(tmp_path, ci_api, count
     assert proc.returncode == 1, out
     assert "unreadable" in out, out
     assert _ref(bare) == tip, "a partly read list of runs let a push through"
-
-
-def test_the_override_pushes_a_fix_whose_message_names_the_red_run(tmp_path, ci_api):
-    """The override carries the push that fixes the failing run, its message naming that run."""
-    state, url = ci_api
-    repo, bare, tip, head = _repo(tmp_path, message="fix: repairs CI run 43990836160")
-    state["body"] = _body([_run("CI/CD", tip, "failure", run_id=43990836160),
-                           _run("dashboard", tip, "success", run_id=43990836161)])
-    proc = _run_push(tmp_path, repo, url, override=True)
-    out = proc.stdout + proc.stderr
-    assert proc.returncode == 0, out
-    assert "pushing anyway (JNWB_PUSH_OVER_RED=1)" in out, out
-    assert _ref(bare) == head
 
 
 @pytest.mark.parametrize("message", ["two", "fix: repairs CI run 4399083616", "fix: run 143990836160"],
@@ -360,14 +359,14 @@ def test_the_override_refuses_a_pending_run(tmp_path, ci_api):
 
 
 def test_the_override_refuses_a_branch_the_remote_does_not_hold(tmp_path, ci_api):
-    """A3: with no dev on origin no run can sit at its tip; the override does not push to it."""
+    """A3: with no main on origin no run can sit at its tip; the override does not push to it."""
     state, url = ci_api
     repo, bare, tip, head = _repo(tmp_path, remote_has_dev=False)
     state["body"] = _body([_run("CI/CD", tip, "success"), _run("CI/CD", head, "success")])
     proc = _run_push(tmp_path, repo, url, override=True)
     out = proc.stdout + proc.stderr
     assert proc.returncode == 1, out
-    assert "origin has no dev" in out, out
+    assert "origin has no main" in out, out
     assert _ref(bare) is None, "the override pushed to a branch with no CI-read tip"
 
 
