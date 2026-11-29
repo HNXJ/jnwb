@@ -20,6 +20,7 @@ for _var in ("OMP_NUM_THREADS", "OPENBLAS_NUM_THREADS", "MKL_NUM_THREADS"):
 
 import argparse  # noqa: E402
 import concurrent.futures as futures  # noqa: E402
+import hashlib  # noqa: E402
 import json  # noqa: E402
 import math  # noqa: E402
 import pathlib  # noqa: E402
@@ -332,6 +333,12 @@ def main(argv: Optional[List[str]] = None) -> int:
         print("summary: the default cell does not reproduce the recovery null; nothing written", flush=True)
         return 1
     md_text, doc = document(results, rep, n)
+    # Provenance: the producer, and the recovery receipt this run reproduced, by identity.
+    doc["provenance"] = {"producer": "scripts/vflip2_nuisance.py",
+                         "producer_sha256": rec.sha256_of(pathlib.Path(__file__)),
+                         "recovery": rec.JSON_PATH.relative_to(ROOT).as_posix(),
+                         "recovery_sha256": rec.sha256_of(rec.JSON_PATH),
+                         "md_sha256": hashlib.sha256(md_text.encode("utf-8")).hexdigest()}
     write_outputs(md_text, doc, EVIDENCE_MD, EVIDENCE_JSON)
     print(f"wrote {EVIDENCE_MD.relative_to(ROOT).as_posix()} and {EVIDENCE_JSON.relative_to(ROOT).as_posix()}",
           flush=True)

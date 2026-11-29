@@ -28,6 +28,7 @@ for _var in ("OMP_NUM_THREADS", "OPENBLAS_NUM_THREADS", "MKL_NUM_THREADS"):
 
 import argparse  # noqa: E402
 import concurrent.futures as futures  # noqa: E402
+import hashlib  # noqa: E402
 import json  # noqa: E402
 import math  # noqa: E402
 import pathlib  # noqa: E402
@@ -97,6 +98,17 @@ EVIDENCE = ROOT / "artifacts" / "evidence" / "0.2.13"
 ORACLE_PATH = EVIDENCE / "vflip2_oracle.json"
 MD_PATH = EVIDENCE / "vflip2_recovery.md"
 JSON_PATH = EVIDENCE / "vflip2_recovery.json"
+
+
+def sha256_of(path: pathlib.Path) -> str:
+    """The SHA-256 of a file's bytes: the identity a receipt's provenance records."""
+    return hashlib.sha256(pathlib.Path(path).read_bytes()).hexdigest()
+
+
+def canonical_sha256(obj) -> str:
+    """The SHA-256 of an object's canonical JSON text: sorted keys, no spaces."""
+    text = json.dumps(obj, sort_keys=True, separators=(",", ":"), allow_nan=False)
+    return hashlib.sha256(text.encode("utf-8")).hexdigest()
 
 
 def children() -> list:
@@ -1297,8 +1309,16 @@ def main(argv=None) -> int:
     measures["control"]["pair"] = ctrl_stats
     text = render(args.n, measures, stats, chosen, counts, smoke, pool_ok, plan_children_note())
     if args.write:
+        # Provenance: what produced this receipt and what it was produced from, so a currency check can
+        # tell a stale receipt from a current one without rerunning the probes.
         payload = {"entropy": ENTROPY, "n": args.n, "frozen_count": chosen,
-                   "measures": measures, "probes": outs}
+                   "measures": measures, "probes": outs,
+                   "provenance": {"producer": "scripts/vflip2_recovery.py",
+                                  "producer_sha256": sha256_of(pathlib.Path(__file__)),
+                                  "oracle": ORACLE_PATH.relative_to(ROOT).as_posix(),
+                                  "oracle_sha256": sha256_of(ORACLE_PATH),
+                                  "probes_sha256": canonical_sha256(outs),
+                                  "md_sha256": hashlib.sha256(text.encode("utf-8")).hexdigest()}}
         JSON_PATH.write_text(json.dumps(payload, indent=1, sort_keys=True, allow_nan=False) + "\n",
                              encoding="utf-8", newline="\n")
         MD_PATH.write_text(text, encoding="utf-8", newline="\n")

@@ -135,6 +135,8 @@ def test_seeds_reproduce_one_probe_and_separate_two():
 
 
 def test_frozen_oracle_is_gated_and_matches_plain_numpy():
+    """PARTIAL: the frozen gate is checked for every kind, but the window tables are rederived at depths 8
+    and 23 only. The every-depth check is tests/test_vflip2_receipt_currency.py."""
     doc = json.loads(rec.ORACLE_PATH.read_text(encoding="utf-8"))
     kids = rec.children()
     for kind in rec.KINDS:
