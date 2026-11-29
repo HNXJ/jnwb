@@ -1,4 +1,4 @@
-"""The dashboard workflow publishes what the build wrote, from dev, without a forced orphan.
+"""The dashboard workflow publishes what the build wrote, from main, without a forced orphan.
 
 Static checks read .github/workflows/dashboard.yml as YAML. The check script runs on temporary
 site directories. Each refusal must exit 1 and name what it refused, so a missing script (exit 2)
@@ -46,16 +46,17 @@ def _publish_index(steps):
     return _step_index(steps, PUBLISH)
 
 
-def test_triggers_are_push_to_dev_and_manual_dispatch_only():
+def test_triggers_are_push_to_main_and_manual_dispatch_only():
+    """An ordinary dev push never reaches gh-pages (ruling 2026-11-29); a push to main does."""
     on = _triggers(_workflow())
     assert set(on) == {"push", "workflow_dispatch"}
     assert set(on["push"]) == {"branches"}
-    assert on["push"]["branches"] == ["dev"]
+    assert on["push"]["branches"] == ["main"]
 
 
-def test_a_manual_run_publishes_only_from_dev():
-    """workflow_dispatch can run on any branch; the job guard keeps other branches off gh-pages."""
-    assert _job(_workflow()).get("if") == "github.ref == 'refs/heads/dev'"
+def test_a_manual_run_publishes_only_from_main():
+    """workflow_dispatch can run on any branch; the job guard keeps every other branch off gh-pages."""
+    assert _job(_workflow()).get("if") == "github.ref == 'refs/heads/main'"
 
 
 def test_contents_write_is_granted_on_the_job_only():

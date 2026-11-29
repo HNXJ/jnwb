@@ -1,11 +1,12 @@
 name: dashboard
 
 # Builds the jnwb dashboard from committed records and publishes it to the gh-pages branch,
-# which serves https://hnxj.github.io/jnwb/. Only dev triggers it; the publish never forces.
+# which serves https://hnxj.github.io/jnwb/. Only a push to main or a manual run on main publishes;
+# an ordinary dev push does not (ruling 2026-11-29). The publish never forces.
 
 on:
   push:
-    branches: [dev]
+    branches: [main]
   workflow_dispatch:
 
 permissions:
@@ -18,7 +19,7 @@ concurrency:
 jobs:
   publish:
     # A manual run on another branch would publish that branch's build.
-    if: github.ref == 'refs/heads/dev'
+    if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     permissions:
       contents: write
