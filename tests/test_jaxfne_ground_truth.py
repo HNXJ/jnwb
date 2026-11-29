@@ -243,7 +243,7 @@ def test_delayed_broadband_positive_forward_recovery():
 
 
 def test_delayed_broadband_unwrapped_phase_linearity_separates_filter_lag_from_synaptic_delay():
-    """Estimand (Hamm, 2026-11-29: on the existing API, no new public function).
+    """Estimand, on the existing API: no new public delay function.
 
     est_delay is the group delay of the trial-pooled coherency: the slope of the unwrapped
     phase over the 4-32 Hz passband, divided by 2 pi, from jnwb's segmented estimator (the
