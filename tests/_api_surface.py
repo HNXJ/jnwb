@@ -105,7 +105,7 @@ MODULE_DISPOSITION: Dict[str, Disposition] = {
     "statistics._tests": "module-internal",
     "statistics._trials": "module-internal",
     "gpu_pca": "module-internal",
-    "nwb_io": "module-internal",
+    "nwb_io": "public",
     "testing": "module-internal",
     "testing.nwb_fixtures": "module-internal",
     "testing.synth": "module-internal",
