@@ -1,7 +1,8 @@
 #!/usr/bin/env bash
 # Push the current branch of a jnwb checkout to origin only when
-#   - jnwb_suite.sh passed at exactly this HEAD (its stamp), unless every commit since
-#     origin/<branch> touches only artifacts/ (plan/stack edits; the stack checks below are the gate),
+#   - jnwb_suite.sh passed at a commit of HEAD's history (its stamp), and every path changed since that
+#     commit is a receipt-only exception (RECEIPT_ONLY below: the release receipt, the todo and open
+#     stacks). Any other path, code or artifacts, needs a suite run at HEAD (ruling 2026-11-29),
 #   - the tracked tree is clean, and
 #   - no Actions run on the branch is in flight, and
 #   - for main, CI ran at origin's tip of the branch, read from the remote at push time: at least one
@@ -12,8 +13,8 @@
 #     a completed run at the tip that did not succeed (ci_gate exit 3), for the push that carries the
 #     fix: never to main, and only when HEAD's message names the id of every red run at the tip.
 #     Every other refusal, a tip with no run or a pending run among them, stays a refusal.
-# An artifacts-only push first runs the stack checks: scripts/harness_gate.py (gate 15 among them)
-# and tests/test_stack_item_length.py.
+# A push that changed artifacts/ since the suite run first runs the stack checks: scripts/harness_gate.py
+# (gate 15 among them) and tests/test_stack_item_length.py.
 # Usage: jnwb_push.sh <dir> [branch=dev] [--item <id>]
 #   --item <id>: also refuse a push whose diff against origin/<branch> leaves the Writes of that
 #   todo item (read from origin/<branch>), beyond the always-writable stacks and changelog paths.
@@ -26,6 +27,9 @@ set -o pipefail
 here=$(cd "$(dirname "$0")" && pwd)
 dir="$1"; branch="${2:-dev}"
 bin="$HOME/.claude/bin"  # the CI in-flight helper jarness installs
+# Paths a commit may change after the suite run without a new run: the release receipt, the todo stack
+# (release_gate.RECEIPT_MAY_FOLLOW) and the open stack (the stack-form ruling of 2026-11-09).
+RECEIPT_ONLY='^(artifacts/process/blocker_fixpoint_receipt\.md|artifacts/todo_stack\.md|artifacts/open_stack\.md)$'
 
 if [ "$branch" = "--tag" ]; then
   tag="${3:-}"
@@ -71,26 +75,40 @@ if [ "${3:-}" = "--item" ]; then
 fi
 head=$(git rev-parse HEAD)
 stamp="$(git rev-parse --git-dir)/jnwb_suite_ok"
-changed=$(git diff --name-only "origin/$branch..HEAD") || { echo "refusing: git diff origin/$branch..HEAD failed"; exit 1; }
-outside=$(git diff --name-only "origin/$branch..HEAD" | grep -v '^artifacts/' || true)
-if [ -n "$outside" ]; then
-  [ -f "$stamp" ] && [ "$(cat "$stamp")" = "$head" ] || {
-    echo "no passing jnwb_suite.sh run at ${head:0:8}; files outside artifacts/ changed:"
-    echo "$outside" | head -5
+# --no-renames: with renames on, --name-only lists only the new name of a moved file, so a code file moved
+# under artifacts/ (and edited) read as artifacts-only and skipped the suite.
+changed=$(git diff --no-renames --name-only "origin/$branch..HEAD") || { echo "refusing: git diff origin/$branch..HEAD failed"; exit 1; }
+if [ -n "$changed" ]; then
+  # The suite receipt is the commit jnwb_suite.sh passed at. The code at HEAD must equal the code at that
+  # commit, so every path changed since it must be a receipt-only exception.
+  suite=$(cat "$stamp" 2>/dev/null || true)
+  if [ -z "$suite" ] || ! git cat-file -e "$suite^{commit}" 2>/dev/null \
+     || ! git merge-base --is-ancestor "$suite" "$head" 2>/dev/null; then
+    echo "no passing jnwb_suite.sh run on HEAD's history (receipt: ${suite:-none}); run it at HEAD, then push"
     exit 1
-  }
-elif [ -n "$changed" ]; then
-  # Artifacts-only: the stack checks are the gate, and they run before anything is pushed.
-  log=$(mktemp)
-  if ! python scripts/harness_gate.py </dev/null >"$log" 2>&1; then
-    echo "refusing: stack gate (scripts/harness_gate.py) failed on an artifacts-only push:"
-    tail -n 20 "$log"; rm -f "$log"; exit 1
   fi
-  if ! python -m pytest tests/test_stack_item_length.py -q -p no:cacheprovider >"$log" 2>&1; then
-    echo "refusing: tests/test_stack_item_length.py failed on an artifacts-only push:"
-    tail -n 20 "$log"; rm -f "$log"; exit 1
+  since=$(git diff --no-renames --name-only "$suite" "$head") || { echo "refusing: git diff $suite..HEAD failed"; exit 1; }
+  unclassified=$(printf '%s\n' "$since" | grep -v '^$' | grep -Ev "$RECEIPT_ONLY" || true)
+  if [ -n "$unclassified" ]; then
+    echo "no passing jnwb_suite.sh run at ${head:0:8}; these paths changed since its run at ${suite:0:8} and are not receipt-only exceptions:"
+    echo "$unclassified" | head -5
+    exit 1
   fi
-  rm -f "$log"
+  # The stack checks gate the receipt-only edits made since the suite run, and an artifacts-only push.
+  since_art=$(printf '%s\n' "$since" | grep '^artifacts/' || true)
+  outside=$(printf '%s\n' "$changed" | grep -v '^artifacts/' | grep -v '^$' || true)
+  if [ -n "$since_art" ] || [ -z "$outside" ]; then
+    log=$(mktemp)
+    if ! python scripts/harness_gate.py </dev/null >"$log" 2>&1; then
+      echo "refusing: stack gate (scripts/harness_gate.py) failed on a push that changed artifacts/:"
+      tail -n 20 "$log"; rm -f "$log"; exit 1
+    fi
+    if ! python -m pytest tests/test_stack_item_length.py -q -p no:cacheprovider >"$log" 2>&1; then
+      echo "refusing: tests/test_stack_item_length.py failed on a push that changed artifacts/:"
+      tail -n 20 "$log"; rm -f "$log"; exit 1
+    fi
+    rm -f "$log"
+  fi
 fi
 inflight=$(python "$bin/ci_inflight.py" hnxj/jnwb "$branch") || { echo "CI count unreadable"; exit 1; }
 [ "$inflight" = "0" ] || { echo "$inflight run(s) in flight on $branch"; exit 1; }

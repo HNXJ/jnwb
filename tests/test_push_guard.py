@@ -973,7 +973,42 @@ def _scaffold(tmp_path: Path, *, writes: str = "`artifacts/todo_stack.md`",
     _git(repo, "push", "-q", bare.as_posix(), "HEAD:refs/heads/dev", "HEAD:refs/heads/main")
     _git(repo, "update-ref", "refs/remotes/origin/dev", head)
     _git(repo, "update-ref", "refs/remotes/origin/main", head)
+    _stamp(repo, head)  # the suite passed at the scaffold commit
     return repo, bare, home
+
+
+HELPER = "".join(f"VALUE_{i} = {i}\n" for i in range(20))  # 20 lines: an edited move stays a rename
+# The files a commit may change after the suite run without a new run: the release receipt, the todo
+# stack (release_gate.RECEIPT_MAY_FOLLOW) and the open stack, which the 2026-11-09 ruling covers.
+RECEIPT_ONLY_PATHS = (
+    "artifacts/process/blocker_fixpoint_receipt.md",
+    "artifacts/todo_stack.md",
+    "artifacts/open_stack.md",
+)
+
+
+def _stamp(repo: Path, receipt) -> None:
+    """Write the suite receipt jnwb_suite.sh leaves, or remove it when ``receipt`` is None."""
+    path = repo / ".git" / "jnwb_suite_ok"
+    if receipt is None:
+        path.unlink(missing_ok=True)
+    else:
+        path.write_text(receipt + "\n", encoding="utf-8")
+
+
+def _edit_and_commit(repo: Path, rel: str, text: str, message: str = "edit") -> str:
+    """Append ``text`` to ``rel`` (created when absent), commit everything, return the new HEAD."""
+    path = repo / rel
+    path.parent.mkdir(parents=True, exist_ok=True)
+    old = path.read_text(encoding="utf-8") if path.exists() else ""
+    path.write_text(old + text, encoding="utf-8")
+    _git(repo, "add", "-A")
+    _git(repo, "commit", "-q", "-m", message)
+    return _git(repo, "rev-parse", "HEAD")
+
+
+def _code_commit(repo: Path) -> str:
+    return _edit_and_commit(repo, "scripts/helper.py", HELPER, "code")
 
 
 def _wrapper(repo: Path, home: Path, api_url: str, *args: str, extra_env: dict | None = None):
@@ -1191,6 +1226,97 @@ def test_tag_push_refuses_when_origin_main_moves_during_the_CI_read(tmp_path, ci
     assert "moved" in out, out
     assert _remote_ref(bare, "refs/tags/v0.2.17") is None, "a tag landed at a tip that had moved"
     assert _remote_ref(bare, "refs/heads/main") == moved
+
+
+def test_a_code_file_moved_under_artifacts_and_edited_is_refused(tmp_path, ci_api):
+    """Without --no-renames, `git diff --name-only` lists only the new name of a moved file, so an
+    edited move looked artifacts-only and skipped the suite. The old path held code."""
+    repo, bare, home = _scaffold(tmp_path)
+    tip = _code_commit(repo)
+    _git(repo, "push", "-q", bare.as_posix(), "HEAD:refs/heads/dev")
+    _git(repo, "update-ref", "refs/remotes/origin/dev", tip)
+    _stamp(repo, tip)
+    _git(repo, "mv", "scripts/helper.py", "artifacts/helper.py")
+    (repo / "artifacts" / "helper.py").write_text(HELPER.replace("VALUE_3 = 3\n", "VALUE_3 = 33\n"),
+                                                  encoding="utf-8")
+    _git(repo, "add", "-A")
+    _git(repo, "commit", "-q", "-m", "move helper under artifacts and edit it")
+    head = _git(repo, "rev-parse", "HEAD")
+    proc = _wrapper(repo, home, ci_api[1], "dev")
+    out = proc.stdout + proc.stderr
+    assert proc.returncode != 0, out
+    assert "scripts/helper.py" in out, out
+    assert _remote_ref(bare, "refs/heads/dev") == tip, "an edited code file moved under artifacts/ reached the remote"
+    assert _remote_ref(bare, "refs/heads/dev") != head
+
+
+def test_an_unclassified_artifacts_file_after_the_suite_run_is_refused(tmp_path, ci_api):
+    """An artifacts/ path outside the receipt-only set needs a suite run at HEAD, not the stack gate alone."""
+    repo, bare, home = _scaffold(tmp_path)
+    head = _edit_and_commit(repo, "artifacts/rulings/2026-11-30.md", "# Rulings, 2026-11-30\n", "ruling")
+    proc = _wrapper(repo, home, ci_api[1], "dev")
+    out = proc.stdout + proc.stderr
+    assert proc.returncode != 0, out
+    assert "artifacts/rulings/2026-11-30.md" in out, out
+    assert _remote_ref(bare, "refs/heads/dev") != head
+
+
+@pytest.mark.parametrize("rel", RECEIPT_ONLY_PATHS)
+def test_a_receipt_only_commit_after_the_suite_run_passes_without_a_new_run(tmp_path, ci_api, rel):
+    """The suite passed at the code commit. A later commit that changes only a receipt-only file leaves
+    the tested code unchanged, so the push needs no new suite run (distinct tested SHA and docs commits)."""
+    repo, bare, home = _scaffold(tmp_path)
+    code = _code_commit(repo)
+    _stamp(repo, code)
+    head = _edit_and_commit(repo, rel, "\n- recorded after the suite run\n", "record")
+    proc = _wrapper(repo, home, ci_api[1], "dev")
+    out = proc.stdout + proc.stderr
+    assert proc.returncode == 0, out
+    assert _remote_ref(bare, "refs/heads/dev") == head
+
+
+@pytest.mark.parametrize("receipt", [None, "not-a-sha", "a" * 40],
+                         ids=["no-receipt", "garbage", "unknown-sha"])
+def test_an_artifacts_only_push_without_a_suite_receipt_on_its_history_is_refused(tmp_path, ci_api, receipt):
+    repo, bare, home = _scaffold(tmp_path)
+    _stamp(repo, receipt)
+    head = _edit_and_commit(repo, "artifacts/todo_stack.md", "\n- note 17-900\n", "stack edit")
+    proc = _wrapper(repo, home, ci_api[1], "dev")
+    out = proc.stdout + proc.stderr
+    assert proc.returncode != 0, out
+    assert "jnwb_suite.sh" in out, out
+    assert _remote_ref(bare, "refs/heads/dev") != head
+
+
+def test_code_committed_after_the_suite_run_is_refused(tmp_path, ci_api):
+    repo, bare, home = _scaffold(tmp_path)
+    head = _code_commit(repo)
+    proc = _wrapper(repo, home, ci_api[1], "dev")
+    out = proc.stdout + proc.stderr
+    assert proc.returncode != 0, out
+    assert "scripts/helper.py" in out, out
+    assert _remote_ref(bare, "refs/heads/dev") != head
+
+
+def test_a_receipt_only_edit_after_the_suite_run_still_runs_the_stack_gate(tmp_path, ci_api):
+    repo, bare, home = _scaffold(tmp_path, gate_stub=FAIL_STUB)
+    head = _edit_and_commit(repo, "artifacts/process/blocker_fixpoint_receipt.md", "\n- recorded\n", "record")
+    proc = _wrapper(repo, home, ci_api[1], "dev")
+    out = proc.stdout + proc.stderr
+    assert proc.returncode != 0, out
+    assert "stack gate" in out, out
+    assert _remote_ref(bare, "refs/heads/dev") != head
+
+
+def test_the_receipt_only_set_is_the_release_gate_contract_plus_the_open_stack():
+    """The push script and release_gate.py read one contract: every path the gate lets follow the receipt is
+    a receipt-only exception in the push script, and the set is never empty."""
+    from scripts.release_gate import RECEIPT_MAY_FOLLOW
+    assert RECEIPT_MAY_FOLLOW, "the release gate names no receipt-only path; the check would examine nothing"
+    line = next(text for text in PUSH_SH.read_text(encoding="utf-8").splitlines()
+                if text.startswith("RECEIPT_ONLY="))
+    for path in RECEIPT_MAY_FOLLOW:
+        assert path.replace(".", r"\.") in line, f"{path} is not a receipt-only exception in jnwb_push.sh"
 
 
 def test_artifacts_only_push_refuses_when_the_item_length_test_fails(tmp_path, ci_api):
