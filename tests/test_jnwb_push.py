@@ -293,19 +293,34 @@ def test_a_list_of_runs_not_known_to_be_complete_refuses(tmp_path, ci_api, count
     assert _ref(bare) == tip, "a partly read list of runs let a push through"
 
 
+def test_the_override_pushes_a_fix_whose_message_names_the_red_run(tmp_path, ci_api):
+    """The override's success path: on a branch other than main or dev (main takes no push over red,
+    and dev has no remote gate), a fix whose message names every red run at the tip goes through."""
+    state, url = ci_api
+    repo, bare, tip, head = _repo(tmp_path, branch="_temp_fix",
+                                  message="fix: repairs CI run 43990836160")
+    state["body"] = _body([_run("CI/CD", tip, "failure", run_id=43990836160),
+                           _run("dashboard", tip, "success", run_id=43990836161)])
+    proc = _run_push(tmp_path, repo, url, override=True, branch="_temp_fix")
+    out = proc.stdout + proc.stderr
+    assert proc.returncode == 0, out
+    assert "pushing anyway (JNWB_PUSH_OVER_RED=1)" in out, out
+    assert _ref(bare, "_temp_fix") == head, "the named-red-run fix did not reach the remote"
+
+
 @pytest.mark.parametrize("message", ["two", "fix: repairs CI run 4399083616", "fix: run 143990836160"],
                          ids=["no_run", "id_prefix", "id_inside_longer_number"])
 def test_the_override_refuses_a_push_whose_message_names_no_red_run(tmp_path, ci_api, message):
     """The variable alone cannot bypass a failed gate; HEAD's message must name the red run."""
     state, url = ci_api
-    repo, bare, tip, _head = _repo(tmp_path, message=message)
+    repo, bare, tip, _head = _repo(tmp_path, branch="_temp_fix", message=message)
     state["body"] = _body([_run("CI/CD", tip, "failure", run_id=43990836160)])
-    proc = _run_push(tmp_path, repo, url, override=True)
+    proc = _run_push(tmp_path, repo, url, override=True, branch="_temp_fix")
     out = proc.stdout + proc.stderr
     assert proc.returncode == 1, out
     assert "pushing anyway" not in out, out
     assert "43990836160" in out, out
-    assert _ref(bare) == tip, "JNWB_PUSH_OVER_RED pushed over a failed gate without naming the run"
+    assert _ref(bare, "_temp_fix") == tip, "JNWB_PUSH_OVER_RED pushed over a failed gate without naming the run"
 
 
 def test_the_override_refuses_a_red_run_without_an_id(tmp_path, ci_api):
