@@ -1,8 +1,8 @@
 #!/usr/bin/env bash
 # Push the current branch of a jnwb checkout to origin only when
-#   - jnwb_suite.sh passed at a commit of HEAD's history (its stamp), and every path changed since that
-#     commit is a receipt-only exception (RECEIPT_ONLY below: the release receipt, the todo and open
-#     stacks). Any other path, code or artifacts, needs a suite run at HEAD (ruling 2026-11-29),
+#   - jnwb_suite.sh passed at a full SHA on HEAD's history (its stamp), and every commit this push adds
+#     after that commit changes only receipt-only paths (RECEIPT_ONLY below: the release receipt, the todo
+#     and open stacks). Any other commit, code or artifacts, needs a suite run at HEAD (ruling 2026-11-29),
 #   - the tracked tree is clean, and
 #   - no Actions run on the branch is in flight, and
 #   - for main, CI ran at origin's tip of the branch, read from the remote at push time: at least one
@@ -76,25 +76,40 @@ fi
 head=$(git rev-parse HEAD)
 stamp="$(git rev-parse --git-dir)/jnwb_suite_ok"
 # --no-renames: with renames on, --name-only lists only the new name of a moved file, so a code file moved
-# under artifacts/ (and edited) read as artifacts-only and skipped the suite.
-changed=$(git diff --no-renames --name-only "origin/$branch..HEAD") || { echo "refusing: git diff origin/$branch..HEAD failed"; exit 1; }
-if [ -n "$changed" ]; then
-  # The suite receipt is the commit jnwb_suite.sh passed at. The code at HEAD must equal the code at that
-  # commit, so every path changed since it must be a receipt-only exception.
+# under artifacts/ (and edited) read as artifacts-only and skipped the suite. quotePath off: a non-ASCII
+# name is listed as written, not quoted, so the artifacts/ match and the receipt-only match both see it.
+changed=$(git -c core.quotePath=false diff --no-renames --name-only "origin/$branch..HEAD") || { echo "refusing: git diff origin/$branch..HEAD failed"; exit 1; }
+commits=$(git rev-list "origin/$branch..HEAD") || { echo "refusing: git rev-list origin/$branch..HEAD failed"; exit 1; }
+if [ -n "$commits" ]; then
+  # The suite receipt is the commit jnwb_suite.sh passed at: a full SHA that is on HEAD's history.
   suite=$(cat "$stamp" 2>/dev/null || true)
-  if [ -z "$suite" ] || ! git cat-file -e "$suite^{commit}" 2>/dev/null \
+  if ! [[ "$suite" =~ ^[0-9a-f]{40}$ ]] || ! git cat-file -e "$suite^{commit}" 2>/dev/null \
      || ! git merge-base --is-ancestor "$suite" "$head" 2>/dev/null; then
     echo "no passing jnwb_suite.sh run on HEAD's history (receipt: ${suite:-none}); run it at HEAD, then push"
     exit 1
   fi
-  since=$(git diff --no-renames --name-only "$suite" "$head") || { echo "refusing: git diff $suite..HEAD failed"; exit 1; }
-  unclassified=$(printf '%s\n' "$since" | grep -v '^$' | grep -Ev "$RECEIPT_ONLY" || true)
-  if [ -n "$unclassified" ]; then
-    echo "no passing jnwb_suite.sh run at ${head:0:8}; these paths changed since its run at ${suite:0:8} and are not receipt-only exceptions:"
-    echo "$unclassified" | head -5
+  # The commits this push adds after the suite run. Each is checked alone: a code commit that a later commit
+  # reverts leaves the net delta receipt-only, while the code commit itself still reaches dev's history.
+  merges=$(git rev-list --merges "$head" "^origin/$branch" "^$suite") || { echo "refusing: git rev-list failed"; exit 1; }
+  if [ -n "$merges" ]; then
+    echo "no passing jnwb_suite.sh run covers merge ${merges:0:8}, which this push adds after the run at ${suite:0:8}"
     exit 1
   fi
-  # The stack checks gate the receipt-only edits made since the suite run, and an artifacts-only push.
+  after=$(git rev-list --no-merges --reverse "$head" "^origin/$branch" "^$suite") || { echo "refusing: git rev-list failed"; exit 1; }
+  since=""
+  for c in $after; do
+    paths=$(git -c core.quotePath=false diff-tree --no-commit-id -r --no-renames --name-only "$c") \
+      || { echo "refusing: git diff-tree of ${c:0:8} failed"; exit 1; }
+    bad=$(printf '%s\n' "$paths" | grep -Ev "^\$|$RECEIPT_ONLY"); st=$?
+    [ "$st" -le 1 ] || { echo "refusing: the receipt-only pattern did not read (grep status $st)"; exit 1; }
+    if [ "$st" -eq 0 ]; then
+      echo "no passing jnwb_suite.sh run at ${head:0:8}: commit ${c:0:8}, after the run at ${suite:0:8}, changes paths that are not receipt-only exceptions:"
+      echo "$bad" | head -5
+      exit 1
+    fi
+    since="$since$paths"$'\n'
+  done
+  # The stack checks gate the receipt-only edits made since the suite run, and any artifacts-only push.
   since_art=$(printf '%s\n' "$since" | grep '^artifacts/' || true)
   outside=$(printf '%s\n' "$changed" | grep -v '^artifacts/' | grep -v '^$' || true)
   if [ -n "$since_art" ] || [ -z "$outside" ]; then

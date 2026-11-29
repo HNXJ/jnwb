@@ -1319,6 +1319,63 @@ def test_the_receipt_only_set_is_the_release_gate_contract_plus_the_open_stack()
         assert path.replace(".", r"\.") in line, f"{path} is not a receipt-only exception in jnwb_push.sh"
 
 
+def test_code_committed_then_reverted_after_the_suite_run_is_refused(tmp_path, ci_api):
+    """The net delta since the stamp is receipt-only, but the pushed history carries unverified code: a
+    code commit, its revert, then a receipt-only commit. The gate must check each commit it pushes."""
+    repo, bare, home = _scaffold(tmp_path)
+    _code_commit(repo)
+    _git(repo, "rm", "-q", "scripts/helper.py")
+    _git(repo, "commit", "-q", "-m", "revert the helper")
+    head = _edit_and_commit(repo, "artifacts/todo_stack.md", "\n- note 17-900\n", "stack edit")
+    proc = _wrapper(repo, home, ci_api[1], "dev")
+    out = proc.stdout + proc.stderr
+    assert proc.returncode != 0, out
+    assert "scripts/helper.py" in out, out
+    assert _remote_ref(bare, "refs/heads/dev") != head, "unverified code reached dev's history"
+
+
+def test_code_then_revert_with_the_tip_equal_to_origin_is_refused(tmp_path, ci_api):
+    """A code commit and its revert leave the tip's tree equal to origin's, but the code commit still
+    reaches dev's history unverified."""
+    repo, bare, home = _scaffold(tmp_path)
+    origin_tip = _remote_ref(bare, "refs/heads/dev")
+    _code_commit(repo)
+    _git(repo, "rm", "-q", "scripts/helper.py")
+    _git(repo, "commit", "-q", "-m", "revert the helper")
+    proc = _wrapper(repo, home, ci_api[1], "dev")
+    out = proc.stdout + proc.stderr
+    assert proc.returncode != 0, out
+    assert "scripts/helper.py" in out, out
+    assert _remote_ref(bare, "refs/heads/dev") == origin_tip, "unverified code reached dev's history"
+
+
+@pytest.mark.parametrize("stamp_form", ["HEAD", "short"], ids=["symbolic", "abbreviated"])
+def test_a_stamp_that_is_not_a_full_sha_is_refused(tmp_path, ci_api, stamp_form):
+    """git cat-file accepts any revision expression; the receipt must be a full commit SHA, as the
+    check it replaced required."""
+    repo, bare, home = _scaffold(tmp_path)
+    _stamp(repo, _git(repo, "rev-parse", "HEAD")[:12] if stamp_form == "short" else "HEAD")
+    head = _edit_and_commit(repo, "artifacts/todo_stack.md", "\n- note 17-900\n", "stack edit")
+    proc = _wrapper(repo, home, ci_api[1], "dev")
+    out = proc.stdout + proc.stderr
+    assert proc.returncode != 0, out
+    assert "jnwb_suite.sh" in out, out
+    assert _remote_ref(bare, "refs/heads/dev") != head
+
+
+def test_a_non_ascii_artifacts_path_still_runs_the_stack_gate(tmp_path, ci_api):
+    """With core.quotePath on, git quotes a non-ASCII name, so the path no longer matched artifacts/ and
+    the stack gate was skipped for an artifacts-only push with the stamp at HEAD."""
+    repo, bare, home = _scaffold(tmp_path, gate_stub=FAIL_STUB)
+    head = _edit_and_commit(repo, "artifacts/café.md", "# café\n", "stack note")
+    _stamp(repo, head)
+    proc = _wrapper(repo, home, ci_api[1], "dev")
+    out = proc.stdout + proc.stderr
+    assert proc.returncode != 0, out
+    assert "stack gate" in out, out
+    assert _remote_ref(bare, "refs/heads/dev") != head
+
+
 def test_artifacts_only_push_refuses_when_the_item_length_test_fails(tmp_path, ci_api):
     state, url = ci_api
     repo, bare, home = _scaffold(tmp_path, item_test=ITEM_TEST_FAIL)
