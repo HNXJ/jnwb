@@ -7,7 +7,7 @@
 #   - for main, CI ran at origin's tip of the branch, read from the remote at push time: at least one
 #     run is listed at that SHA and every run there completed and succeeded; a run at an earlier SHA
 #     does not count (scripts/ci_gate.py --tip). dev has no remote CI gate: its CI is the local suite
-#     stamp above (ruling 2026-11-28: dev must pass CI locally); this check is skipped for dev.
+#     stamp above (decided 2026-11-28: dev must pass CI locally); this check is skipped for dev.
 #     Override: JNWB_PUSH_OVER_RED=1 pushes over one case only,
 #     a completed run at the tip that did not succeed (ci_gate exit 3), for the push that carries the
 #     fix: never to main, and only when HEAD's message names the id of every red run at the tip.

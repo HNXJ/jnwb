@@ -251,7 +251,7 @@ def test_a_branch_the_remote_does_not_hold_refuses(tmp_path, ci_api):
 
 
 def test_a_dev_push_needs_no_remote_run_at_the_tip(tmp_path, ci_api):
-    """dev has no remote CI gate, so its push is gated by the local suite stamp alone (ruling
+    """dev has no remote CI gate, so its push is gated by the local suite stamp alone (decided
     2026-11-28): with no run listed anywhere, the push still goes through."""
     state, url = ci_api
     repo, bare, tip, head = _repo(tmp_path, branch="dev")
