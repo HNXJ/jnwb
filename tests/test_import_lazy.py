@@ -64,6 +64,34 @@ class TestDeferredImports:
         _run("jnwb.viz", "setup_vector_graphics")
 
 
+class TestAnnotationIntrospection:
+    """`typing.get_type_hints` reads a function's annotations from its module's globals. The
+    pynwb-backed functions are deferred, so a pynwb name that is imported only under
+    TYPE_CHECKING would leave `get_type_hints(jnwb.events)` raising NameError. Each deferred
+    function must still resolve its annotations."""
+
+    def test_deferred_nwb_functions_resolve_their_annotations(self):
+        import inspect
+        import typing
+
+        import jnwb
+        from jnwb._lazy_exports import EXPORT_MODULES
+
+        deferred = {"nwb_io", "nwb_inspect", "nwb_events"}
+        examined, unresolved = [], []
+        for name, module in EXPORT_MODULES.items():
+            obj = getattr(jnwb, name)
+            if module not in deferred or not inspect.isfunction(obj):
+                continue
+            examined.append(name)
+            try:
+                typing.get_type_hints(obj)
+            except Exception as exc:
+                unresolved.append(f"{name}: {type(exc).__name__}: {exc}")
+        assert "events" in examined and examined, "no deferred NWB function was examined"
+        assert not unresolved, unresolved
+
+
 class TestOptionalExtras:
     """The declared extras must be well formed and must aggregate.
 
@@ -204,6 +232,13 @@ class TestWhatImportingJnwbActuallyCosts:
         assert not found, (
             f"importing jnwb now eagerly loads {found}; defer the module that pulls it "
             f"through jnwb/_lazy_exports.py")
+
+    def test_import_loads_no_pynwb_hdmf_zarr_or_cupy(self):
+        """The chain that loads cupy whenever cupy is installed: pynwb imports hdmf, hdmf imports
+        zarr, and zarr imports cupy."""
+        eager = self._eager_top_level()
+        found = sorted(eager & {"pynwb", "hdmf", "zarr", "cupy"})
+        assert not found, f"importing jnwb eagerly loads {found}"
 
     def test_the_eager_surface_is_the_one_the_docs_describe(self):
         """`docs/install.md` says which surface loads eagerly. pynwb is deferred: its modules
