@@ -1,7 +1,7 @@
 name: CI/CD
 
-# Automatic CI runs for main and for release tags only. A push to dev starts no run: dev is
-# checked locally (the suite and the harness gate) before it is pushed.
+# Automatic runs of this workflow are for main and for release tags only. A push to dev starts no
+# run of it: dev is checked locally (the suite and the harness gate) before it is pushed.
 on:
   push:
     branches: [ main ]
