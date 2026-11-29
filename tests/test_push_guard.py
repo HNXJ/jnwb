@@ -1410,6 +1410,21 @@ def test_a_receipt_path_made_executable_after_the_suite_run_is_refused(tmp_path,
     assert _remote_ref(bare, "refs/heads/dev") != head
 
 
+def test_binary_content_in_a_receipt_only_file_after_the_suite_run_is_refused(tmp_path, ci_api):
+    """A receipt-only file must be text a reviewer can read; git shows binary content as '-' in numstat."""
+    repo, bare, home = _scaffold(tmp_path)
+    todo = repo / "artifacts" / "todo_stack.md"
+    todo.write_bytes(todo.read_bytes() + b"\x00\x01\x02 binary\n")
+    _git(repo, "add", "-A")
+    _git(repo, "commit", "-q", "-m", "binary stack")
+    head = _git(repo, "rev-parse", "HEAD")
+    proc = _wrapper(repo, home, ci_api[1], "dev")
+    out = proc.stdout + proc.stderr
+    assert proc.returncode != 0, out
+    assert "binary" in out and "artifacts/todo_stack.md" in out, out
+    assert _remote_ref(bare, "refs/heads/dev") != head
+
+
 def test_artifacts_only_push_refuses_when_the_item_length_test_fails(tmp_path, ci_api):
     state, url = ci_api
     repo, bare, home = _scaffold(tmp_path, item_test=ITEM_TEST_FAIL)

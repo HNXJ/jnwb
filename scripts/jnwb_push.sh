@@ -117,6 +117,13 @@ if [ -n "$commits" ]; then
       echo "$modes" | head -5
       exit 1
     fi
+    # Binary content cannot be reviewed: numstat shows it as "-" in place of the counts.
+    binary=$(git diff-tree --no-commit-id -r --no-renames --numstat "$c" | awk '$1 == "-"')
+    if [ -n "$binary" ]; then
+      echo "no passing jnwb_suite.sh run at ${head:0:8}: commit ${c:0:8}, after the run at ${suite:0:8}, sets binary content a reviewer cannot read:"
+      echo "$binary" | head -5
+      exit 1
+    fi
     since="$since$paths"$'\n'
   done
   # The stack checks gate the receipt-only edits made since the suite run, and any artifacts-only push.
