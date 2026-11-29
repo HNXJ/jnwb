@@ -2,10 +2,10 @@
 
 | Field | Value |
 |---|---|
-| commit | `eda7817c157e6c92f0c18b9861b9672127596604` |
+| commit | `055958ea16aa22646017d178d3271fdb6183dc51` |
 | new release-blocking problems found | 0 |
 | ruling | `AGENTS.md` section 11 condition 3: an independent blocker-focused pass finds no new release-blocking problem; G-04 (2026-10-19): each advertised scientific claim is checked against the deferred rows |
-| scope | One full pass at `88bbc699262c5b82b0a2ec755d5952513aa8ffab`, then a delta review of each later commit up to `3389a8ff`. Since `c9fbb286` the code changed: the Python policy gate (`scripts/gates/versions.py`), the CI matrix (`.github/workflows/workflow.yml`), the Python gate tests, and the pages `README.md`, `docs/install.md`, `docs/index.md`, `.github/CONTRIBUTING.md`. The rest is under `artifacts/`. The closure pass is not re-run over the code change; the delta reviews below cover it. The Windows-drop change (`959bd87e`) had four release-blocking defects in its CI gate and documentation, found by an independent review and fixed in `f619cb4e` before this commit; they are counted in the review row below, and none is open at `3389a8ff`. Bound at `eda7817c`: the range `98a44923..eda7817c` holds the 12-21 estimand (`bc0bf57a`), the 2026-11-29 ruling and the deferred imports of `nwb_io`, `nwb_inspect` and `nwb_events` (`94066119`), with the closure-pass repairs between them. The closure pass at `eda7817c` is the one this binding relies on; no code change follows it |
+| scope | One full pass at `88bbc699262c5b82b0a2ec755d5952513aa8ffab`, then a delta review of each later commit up to `3389a8ff`. Since `c9fbb286` the code changed: the Python policy gate (`scripts/gates/versions.py`), the CI matrix (`.github/workflows/workflow.yml`), the Python gate tests, and the pages `README.md`, `docs/install.md`, `docs/index.md`, `.github/CONTRIBUTING.md`. The rest is under `artifacts/`. The closure pass is not re-run over the code change; the delta reviews below cover it. The Windows-drop change (`959bd87e`) had four release-blocking defects in its CI gate and documentation, found by an independent review and fixed in `f619cb4e` before this commit; they are counted in the review row below, and none is open at `3389a8ff`. Bound at `055958ea`, the closure-passed `eda7817c` plus one fragment commit: `055958ea` changes only `artifacts/changelog.d/nwb-deferred-imports.changed.md`, which an independent read checked (below). The range `98a44923..eda7817c` holds the 12-21 estimand (`bc0bf57a`), the 2026-11-29 ruling and the deferred imports of `nwb_io`, `nwb_inspect` and `nwb_events` (`94066119`), with the closure-pass repairs between them. The closure pass at `eda7817c` is the one this binding relies on; no code change follows it |
 
 ## Verification
 
@@ -32,6 +32,8 @@
 | Closure pass (`rep5_closure_d4a9a8b9`), full files | `d4a9a8b9` | CLEAN | 0 |
 | Closure pass (`rep6b_closure_eda7817c`), full files, read only; the delta from `d4a9a8b9` | `eda7817c` | CLEAN | 0 |
 | A closure run at `eda7817c` (`rep6`) stopped on a wrong header and gave no verdict; not counted | `eda7817c` | none | none |
+| Full suite at the receipt commit `06138c0b` (integration clone, `jnwb_suite.sh`): stopped at the doc-form stage, `tests/test_changelog_fragments.py::test_every_committed_fragment_line_meets_the_entry_template` (1 failed, 123 passed). The new fragment was one 254-character line that named no file; no full-suite run | `06138c0b` | gate failure | 0 release-blocking; fixed in `055958ea` |
+| Delta read of the fragment, independent reviewer, read-only (three entries: import guard, lazy names, names and annotations unchanged): CLEAN. Signatures checked by the `def` and `class` lines of `nwb_io`, `nwb_inspect` and `nwb_events` against `98a44923`, identical; `jnwb/` files changed since `98a44923` are only `__init__.py` and `_lazy_exports.py` | `055958ea` | CLEAN | 0 |
 
 ## Stale statements found by the full pass
 
