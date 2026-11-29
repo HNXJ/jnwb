@@ -1,0 +1,18 @@
+[project]
+name = "spectrolaminar-agent"
+version = "0.1.0"
+description = "MCP tools that let Claude Code analyse Spectrolaminar Analysis Tool session packages"
+requires-python = ">=3.12"
+dependencies = [
+    "mcp>=1.10,<2",
+    "numpy>=1.24",
+    "scipy>=1.10",
+    "matplotlib>=3.7",
+    "pandas>=2.0",
+    "h5py>=3.8",
+    "boto3>=1.34",
+    "jnwb>=0.2.15",
+]
+
+[tool.uv]
+package = false

@@ -1,0 +1,9 @@
+# Same as pyproject.toml; for `uv pip install --target agent/.deps` (see launch.py)
+mcp>=1.10,<2
+numpy>=1.24
+scipy>=1.10
+matplotlib>=3.7
+pandas>=2.0
+h5py>=3.8
+boto3>=1.34
+jnwb>=0.2.15
