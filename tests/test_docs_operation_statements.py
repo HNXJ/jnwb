@@ -430,7 +430,7 @@ def test_the_rng_row_accepts_and_refuses_what_it_says():
 
 def test_the_statistics_page_states_the_default_seed_and_links_the_table():
     text = _flat(_page("docs/07_statistical_inference_and_nulls.md"))
-    assert "The `StatisticalAnalysis` methods default to the seed `42`." in text
+    assert "The `StatisticalAnalysis` methods that take `rng` default to the seed `42`." in text
     assert "(10_operation_specifications.md#1-rng-convention)" in text
     defaults = {q: p.default for q, p in _public_rng_parameters()
                 if q.startswith("StatisticalAnalysis.")}

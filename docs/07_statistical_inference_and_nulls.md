@@ -12,7 +12,7 @@ Bootstrap intervals, label permutation under a named exchangeability scheme, FDR
 
 Resampling functions that draw take `rng`, `exploratory_compare` among them; `exploratory_correlate`
 takes none, and passing one raises `TypeError`. The global RNG state is never read or mutated.
-Those functions default to the seed `42` (`DEFAULT_SEED`) when `rng` is omitted. The values each function accepts are
+The `StatisticalAnalysis` methods that take `rng` default to the seed `42`. The module-level functions differ; the values each function accepts are
 listed in [Operation Specifications](10_operation_specifications.md#1-rng-convention).
 
 ```python

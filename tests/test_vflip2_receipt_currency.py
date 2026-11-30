@@ -264,7 +264,7 @@ def test_a_real_oracle_depth_counts_as_agreeing_not_only_a_planted_table():
 
 
 def test_write_refuses_an_oracle_file_off_the_canonical_path(tmp_path):
-    """--write with --oracle-file at another path is refused by the parser before any work or write."""
+    """--write with --oracle-file at another path is refused by the parser (exit code 2)."""
     other = tmp_path / "other_oracle.json"
     other.write_text("{}", encoding="utf-8")
     with pytest.raises(SystemExit) as refused:
