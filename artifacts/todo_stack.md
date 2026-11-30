@@ -44,7 +44,7 @@ Release: deferred-0.2.18.
 
 Owner ruling 2026-11-30 (`artifacts/rulings/2026-11-30.md`): deferred, not closed. Not closed: the code is external.
 Role: jnwb-developer. Skill: none. Blocked by: 15-11 (its open row `15-11-src` left the stack 2026-11-30, deferred to 0.2.18). The code is not in any repository here; its delivery is the Bastos lab's. The generator half landed in 1dbcedbf (`artifacts/evidence/0.2.13/vflip2_recovery.md`: recovery 29 of 100, matched null 24 of 100); the same table has not run on his code, under the contract in `artifacts/evidence/0.2.13/vflip2_generator_design.md`.
-Writes: `artifacts/evidence/0.2.13/*vflip2*` (the Bastos table's receipts), after 15-11-src closes.
+Writes: `artifacts/evidence/0.2.13/*vflip2*` (the Bastos table's receipts), after 15-11 closes (deferred to 0.2.18).
 Check: a committed vFLIP2 table on Bastos's simulation code exists under `artifacts/evidence/0.2.13/`, produced by the contract in `vflip2_generator_design.md`, with its producer and input hashes recorded.
 
 ### 16-12 Dashboard real-data cards for isi_cv, WaveMAP and omission

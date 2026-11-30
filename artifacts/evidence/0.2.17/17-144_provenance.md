@@ -4,7 +4,7 @@ Question: do the three jaxfne-orchestrator isi_cv commits, `0e06993c`, `9980f58d
 17-144), exist in any git store or bundle this machine can read?
 
 Result: NOT FOUND in the readable locations listed here. Provenance is UNKNOWN for the parts that were not read,
-and the commits are not verified absent. Blocker 17-144-src stays open.
+and the commits are not verified absent. Blocker 17-144 stays open; its open row `17-144-src` left the stack 2026-11-30 and the item is deferred to 0.2.18.
 
 Method (read-only, 2026-11-25): for each git directory, `git --git-dir=<dir> rev-parse --verify -q <prefix>^{commit}`
 for each prefix; for each bundle, `git bundle list-heads` and `git bundle verify`; for the object scan, `git
