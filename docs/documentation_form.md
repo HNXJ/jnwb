@@ -194,7 +194,7 @@ The site has two palette schemes, `slate` and `default`, each with a toggle, key
 | G3 | No figure is adapted from Paper2Agent. Its license forbids derivative figures. | review; the constraint is recorded in `artifacts/direction.md` |
 | G4 | No documentation figure requires a library the `docs` extra does not declare. | build the docs in a clean environment |
 
-**Format is not a rule.** Nine pages carry raster PNGs and they stay.
+**Format is not a rule.** The pages that carry raster PNGs keep them.
 An inline-SVG requirement was proposed and removed: it would have forbidden what those pages do,
 which is the signal that a rule is wrong rather than the pages. New figures that carry structure
 are inline SVG because it scales and stays searchable, and that is a reason, not a rule.
@@ -213,4 +213,4 @@ Kept here so they are not re-proposed as improvements.
 | A global word ceiling across all pages | fails the reference pages for being long, which is what a reference is |
 | "Prefer active voice" | not checkable twice with the same answer |
 | "Every page opens with a summary paragraph" | would add words to the eleven pages already over their ceiling |
-| "Figures are inline SVG, never raster" | forbids what nine pages do today, which is the signal that the rule is wrong rather than the pages |
+| "Figures are inline SVG, never raster" | forbids what those pages do today, which is the signal that the rule is wrong rather than the pages |
