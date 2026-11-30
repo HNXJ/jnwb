@@ -3,9 +3,14 @@
 from __future__ import annotations
 
 import subprocess
+import sys
 from pathlib import Path
 
-from scripts import verify_lane
+REPO_ROOT = Path(__file__).resolve().parents[1]
+if str(REPO_ROOT) not in sys.path:
+    sys.path.append(str(REPO_ROOT))  # needed: the wheel-qualification leg does not put the checkout on sys.path
+
+from scripts import verify_lane  # noqa: E402
 
 TODO = """# 0.2.17
 
