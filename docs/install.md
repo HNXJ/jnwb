@@ -106,7 +106,7 @@ time. The `visual_qc` and `vis` submodules are likewise deferred, and so are the
 installed. This keeps `scikit-learn`, `statsmodels`, `matplotlib`, `joblib` and `cupy` out of the import
 while preserving the full public API in `jnwb.__all__`, which the suite verifies symbol by symbol.
 
-The import takes 11.8 s warm (median of 10 fresh processes) and 70.1 s cold (empty bytecode cache)
+The import took 11.8 s warm (median of 10 fresh processes) and 70.1 s cold (empty bytecode cache)
 on jnwb 0.2.16, Python 3.14.3, Windows 11, before the pynwb modules were deferred. The importtime
 attribution then put 10.9 s under `jnwb`, with `pandas` at 2.07 s and `pynwb` at 1.17 s cumulative; the
 dashboard's "Import cost" card holds the measurement.

@@ -80,7 +80,7 @@ def test_a_second_tested_sentence_is_also_read(scratch, rel):
 def _at_a_major_release_with_every_version(scratch, excluded: str = "") -> None:
     """Turn the scratch copy into a major release (0.3.0) whose matrix lists every claimed version, so
     that an `exclude` entry is the only thing that can leave a version without a leg."""
-    _skew(scratch, "jnwb/__init__.py", "__version__ = '0.2.16'", "__version__ = '0.3.0'")
+    _skew(scratch, "jnwb/__init__.py", "__version__ = '0.2.17'", "__version__ = '0.3.0'")
     listed = '        python-version: [ "3.12", "3.13", "3.14", "3.15" ]\n'
     if excluded:
         listed += "        exclude:\n" + excluded
@@ -102,7 +102,7 @@ def test_a_version_every_leg_of_which_is_excluded_is_untested(scratch):
 def test_a_minor_release_may_leave_a_claimed_version_untested(scratch):
     """Since 2026-11-28, at a minor release a claimed version with no leg is not a violation."""
     assert "3.14" in (scratch / "pyproject.toml").read_text(encoding="utf-8"), "fixture must claim 3.14"
-    _skew(scratch, "jnwb/__init__.py", "__version__ = '0.2.16'", "__version__ = '0.2.17'")
+    _skew(scratch, "jnwb/__init__.py", "__version__ = '0.2.17'", "__version__ = '0.2.18'")
     assert [v for v in check_python_floor_consistency(scratch) if "3.14" in v] == []
 
 

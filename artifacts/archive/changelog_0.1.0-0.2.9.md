@@ -1,4 +1,72 @@
-# Changelog archive: releases 0.2.11, 0.2.10, 0.2.9, 0.2.8, 0.2.7, 0.2.6.1, 0.2.6, 0.2.5, 0.2.4, 0.1.8 and 0.1.7 to 0.1.0
+# Changelog archive: releases 0.2.12, 0.2.11, 0.2.10, 0.2.9, 0.2.8, 0.2.7, 0.2.6.1, 0.2.6, 0.2.5, 0.2.4, 0.1.8 and 0.1.7 to 0.1.0
+
+## [0.2.12] - 2026-10-14
+
+### Added
+
+- A non-blocking CI job runs the suite on pandas 3; docs/install.md gives the install step for it.
+- `causal_gaussian_smooth` returns a causal smooth and its kernel's mean lag in bins; tests/test_onset_fitting.py
+- `fuse_laminar_anchors` takes `vflip2_um` and anchors on it before `vflip_um`; `jnwb/laminar_curation.py`.
+- `fuse_laminar_anchors`'s `distance_um` gains `vflip` and `vflip2`; `tests/test_laminar_curation.py`.
+- scripts/figures/generate_figures.py: figures of a cluster permutation test, spectral Granger and narrowband PSI trap
+- The jnwb-laminar skill routes the laminar rows of jnwb-lfp-spectral; skills/jnwb-laminar/SKILL.md (pull request #31)
+- `map_peak_channel_to_layer` gives each unit its peak channel's curated layer; tests/test_laminar_curation.py
+- docs/references.md: 28 more routed methods cite their published source; each docstring cites the same DOI
+- scripts/figures/generate_figures.py: figures of RDMs with a windowed jRSA trace, and bad channel and trial detection
+- scripts/figures/generate_figures.py: figures of Welch and multitaper PSDs, zero-lag coherence and vFLIP profiles
+- scripts/figures/generate_figures.py: figures of a smoothed rate step, causal against Gaussian, and spike phase locking
+- The dashboard's OpenScope GLO tab: one card per work, its replications as rows; scripts/build_dashboard.py
+- scripts/figures/generate_figures.py: fig21, the open-data PSTH by layer and 50 to 80 Hz power by depth
+- `vflip2_from_lfp` runs `vflip2` on LFP with vFLIP2.m's raw and raw_cut PSD; tests/test_vflip2_from_lfp.py
+- `jnwb/laminar/_vflip2.py`: `vflip2`, a port of vFLIP2.m (Major et al. 2025); omega matches MATLAB
+- `xflip` takes `layer4_thickness_mm`, the layer 4 default for `min_block_size` (`jnwb/laminar/_xflip.py`).
+- `xflip` takes `window=`, an accepted `VFlip2Result` or a row pair; it reports probe rows; tests/test_xflip_window.py
+- `xflip`'s `contact_spacing` (um) adds `boundaries_um` from row 0; tests/test_xflip_window.py
+- `xflip`'s `min_block_size` defaults to None: 2, or the layer 4 thickness in contacts; jnwb/laminar/_xflip.py
+- `xflip` names a window outside the probe by its sorted rows; `tests/test_xflip_window.py`.
+- `zflip` takes `window=` and an accepted `VFlip2Result` as `orientation`; `tests/test_zflip_window.py`.
+- `zflip` refuses two different `VFlip2Result`s as `window` and `orientation`; `tests/test_zflip_window.py`.
+
+### Changed
+
+- docs/architecture.md drops its claim that no synthetic value enters the library.
+- Gate 14 also reads CHANGELOG.md: no process terms, six kind headings, one named file per entry line.
+- docs/install.md: the extras table lists `validate`, the NWB Inspector and DANDI layers of `jnwb.validate_nwb`
+- docs/laminar.md: a `vflip2` section (bands, omega and its cut, rows, the LFP path, xflip and zflip hand-off).
+- scripts/smoke_installed.py: STEP 7 runs it as CI does; actions SHA-pinned; peak memory has a threshold
+- `gpu_pca` and `compute_population_trajectory` share one NumPy SVD fallback; jnwb/gpu_pca.py
+- Private helpers that shared a name now state their rule; tests/test_helper_rule_names.py
+- scripts/release_gate.py: index-hidden edits count; publication jobs refuse continue-on-error; 0e takes a concluded run
+- scripts/release_gate.py: condition 6 refuses twine and reusable publication jobs; examples/, data/ never ship
+- Releases 0.2.9, 0.2.8, 0.2.5, 0.2.4 and 0.1.8 to 0.1.0 move to artifacts/archive/changelog_0.1.0-0.2.9.md.
+- `scripts/release_gate.py` step 8 checks that the tutorials import the built wheel.
+- scripts/stack_parse.py: gates 15, 17 and STEP 0a share one stack reader; HTML and deep headings read.
+- skills/jnwb-qc/SKILL.md moves routing rows to references/ pages.
+- skills/jnwb-lfp-spectral/SKILL.md moves routing rows to references/ pages.
+- skills/jnwb-nwb-data/SKILL.md moves routing rows to references/ pages.
+- skills/jnwb-laminar/SKILL.md moves routing rows to references/ pages.
+- jnwb/laminar/_vflip.py: `vflip` no longer calls its support score Omega, the name of vFLIP2's statistic
+- [results change] jnwb/laminar/_xflip.py: `xflip` defaults to a homogeneous null; p-values move at a fixed int seed.
+- [results change] jnwb/laminar_curation.py: `curate_and_label`'s xFLIP p-values follow that null at a fixed int seed.
+- jnwb/laminar/_xflip.py: `surrogate_method='autocorr_preserving'` keeps the old independent-channel null.
+- jnwb/laminar/_xflip.py: `n_samples` gives a matrix the homogeneous null; without it, a warning.
+
+### Deprecated
+
+- `StatisticalAnalysis.clopper_pearson_ci` warns; use `clopper_pearson`. tests/test_deprecated_aliases.py
+- The two spike MI aliases warn; use `spike_mutual_information`. tests/test_deprecated_aliases.py
+
+### Fixed
+
+- jnwb/onset_fitting.py: causal_exp_smooth refuses non-positive bin_ms and non-1-D rate
+- `check_waveform_blocks` takes `largest_row` over finite rows only; tests/test_nwb_integrity.py
+- scripts/build_dashboard.py: figure, API and showcase links open their Read the Docs pages instead of a 404
+- scripts/build_dashboard.py: the figure sources list docs pages as repository paths again, not Read the Docs URLs
+- jnwb/spiking.py: gaussian_smooth_rate refuses a NaN or Inf sigma_ms or bin_ms by name
+- jnwb/filtering.py: bandpass_filter, notch_filter and compute_multitaper_psd refuse Inf as well as NaN
+- jnwb/onset_fitting.py, jnwb/laminar_curation.py: a 2-D rate and an array-like electrode id raise their own ValueError
+- skills/jnwb-statistics/SKILL.md states Mann-Whitney's `statistic` as the first group's U.
+- Under `value_unit="z"` a colorbar may say "z-score"; tests/test_vis_shared_rules.py
 
 ## [0.2.11] - 2026-10-11
 

@@ -88,6 +88,7 @@ HISTORICAL_MENTIONS = {
     ("docs/10_operation_specifications.md", "until 0.2.5 and named the minority"),
     ("docs/03_representational_similarity_jrsa.md", "Before 0.2.6.1 every metric used"),
     ("docs/02_paths_addressing_metadata.md", "warned as deprecated, and 0.2.14 removed all three"),
+    ("docs/install.md", "on jnwb 0.2.16, Python 3.14.3, Windows 11"),
 }
 
 # Versions that name an external dataset, not this package: the DANDI dataset in
@@ -115,10 +116,7 @@ SOURCE_FORWARD_MENTIONS: dict[tuple[str, str], str] = {
     ("jnwb/nwb_io.py", "will be removed in 0.2.18"): "0.2.18",
     ("jnwb/visual_qc.py", "will be removed in 0.2.18"): "0.2.18",
 }
-SOURCE_UNRELEASED_RECORDS: dict[tuple[str, str], str] = {
-    ("jnwb/analyzers.py", "Deprecated in 0.2.17"): "0.2.17",
-    ("jnwb/nwb_io.py", "deprecated since 0.2.17"): "0.2.17",
-}
+SOURCE_UNRELEASED_RECORDS: dict[tuple[str, str], str] = {}
 
 # A version after a comparison operator is a dependency requirement, not a jnwb release.
 _REQUIREMENT = re.compile(r"(?:[<>=!~]=?)\s*$")
