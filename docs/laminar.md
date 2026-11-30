@@ -82,7 +82,7 @@ reproduces rather than fixes. It searches every window of rows at least one laye
 omega exceeds `omega_cut`, 6 by default; a rejected window keeps its values so they can be
 read. The cut matches vFLIP2.m (owner ruling 2026-10-19; not re-checked against `vFLIP2.m` here). On noise-only synthetic probes it accepts
 24 of 100 (95% CI 0.16 to 0.34; the default nuisance cell at SNR 0, 100 probes; target at most 5 of 100, missed), so an accepted fit is not by itself evidence
-of a crossover. At matched SNR 0 it accepts, by contact spacing, 0 of 100 at 25 and
+of a crossover. The unconditional planted recovery is 29 of 100 against a target of at least 90, also missed. At matched SNR 0 it accepts, by contact spacing, 0 of 100 at 25 and
 50 micrometers, 24 at 100 micrometers, 37 at 150 micrometers and 39 at 200 micrometers. Omega counts frequency bins, so it changes with the bin width and
 frequency range of the PSD.
 
