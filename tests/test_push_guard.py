@@ -1316,15 +1316,18 @@ def test_a_receipt_only_edit_after_the_suite_run_still_runs_the_stack_gate(tmp_p
     assert _remote_ref(bare, "refs/heads/dev") != head
 
 
-def test_the_receipt_only_set_is_the_release_gate_contract_plus_the_open_stack():
-    """The push script and release_gate.py read one contract: every path the gate lets follow the receipt is
-    a receipt-only exception in the push script, and the set is never empty."""
+def test_the_push_side_receipt_only_set_is_the_release_set_plus_the_open_stack():
+    """Every path the release gate lets follow the receipt is a receipt-only exception in the push script, and the
+    push side adds the open stack. The open stack is not a release follower (AGENTS.md section 11): a commit to it
+    after a receipt fails the release gate by design, so it must stay out of RECEIPT_MAY_FOLLOW."""
     from scripts.release_gate import RECEIPT_MAY_FOLLOW
     assert RECEIPT_MAY_FOLLOW, "the release gate names no receipt-only path; the check would examine nothing"
     line = next(text for text in PUSH_SH.read_text(encoding="utf-8").splitlines()
                 if text.startswith("RECEIPT_ONLY="))
     for path in RECEIPT_MAY_FOLLOW:
         assert path.replace(".", r"\.") in line, f"{path} is not a receipt-only exception in jnwb_push.sh"
+    assert r"artifacts/open_stack\.md" in line, "the push side must name the open stack"
+    assert "artifacts/open_stack.md" not in RECEIPT_MAY_FOLLOW, "the open stack is not a release follower"
 
 
 def test_code_committed_then_reverted_after_the_suite_run_is_refused(tmp_path, ci_api):

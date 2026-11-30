@@ -1,6 +1,6 @@
 # Open stack (jnwb, 2026-11-26)
 
-`origin/dev` at `98a44923` (`git ls-remote`, 2026-11-29). Hosted CI ran green at `6554484b` on 2026-11-28 (runs `45893558383` and `45893563903`, read through the public API); automatic CI on `dev` is dropped (`artifacts/rulings/2026-11-28.md`), so no run is expected at `98a44923`. CI state per SHA in `artifacts/process/release_checklist.md` section 2. Hamm's consolidated ruling of 2026-11-22 (`artifacts/rulings/2026-11-22.md`) ruled every row of the ruling packet.
+`origin/dev` at `91522c5b` (`git ls-remote`, 2026-11-29). Hosted CI ran green at `6554484b` on 2026-11-28 (runs `45893558383` and `45893563903`, read through the public API); automatic CI on `dev` is dropped (`artifacts/rulings/2026-11-28.md`), so no run is expected at `91522c5b`. CI state per SHA in `artifacts/process/release_checklist.md` section 2. Hamm's consolidated ruling of 2026-11-22 (`artifacts/rulings/2026-11-22.md`) ruled every row of the ruling packet.
 
 Open rows: three (2026-11-29; `12-21-est` left in the repair after `da3f9be9`; its estimand test landed at `bc0bf57a`); each names what blocks it and the step that unblocks it. `intervals-inmem` (opened 2026-11-24) moved to the todo stack as 17-165, required-0.2.17, on an independent critic's classification. A row leaves by being repaired, shown false, or moved into the todo stack (`AGENTS.md` §11); `git log -- artifacts/open_stack.md` holds earlier rows.
 
