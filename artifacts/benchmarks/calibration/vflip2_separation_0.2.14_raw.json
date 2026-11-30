@@ -1,6 +1,6 @@
 {
  "release": "0.2.14",
- "declared_version": "0.2.16",
+ "declared_version": "0.2.17",
  "generator": "jnwb.testing.synth_laminar_motif",
  "fixed": {
   "n_contacts": 32,
@@ -439,7 +439,7 @@
   },
   {
    "seed": 377914054924498011,
-   "vflip_contacts": 3.3185693364031175,
+   "vflip_contacts": 3.3185693364031166,
    "vflip2_contacts": null,
    "gap_contacts": null
   },
@@ -475,15 +475,15 @@
   },
   {
    "seed": 5014055544817598430,
-   "vflip_contacts": 1.7232553644224349,
+   "vflip_contacts": 1.7232553644224353,
    "vflip2_contacts": 29.0,
    "gap_contacts": 27.276744635577565
   },
   {
    "seed": 8624520845998120949,
-   "vflip_contacts": 12.844838845864183,
+   "vflip_contacts": 12.844838845864182,
    "vflip2_contacts": 23.0,
-   "gap_contacts": 10.155161154135817
+   "gap_contacts": 10.155161154135818
   },
   {
    "seed": 7524920857253125029,
@@ -493,19 +493,19 @@
   },
   {
    "seed": 25258205892266071,
-   "vflip_contacts": 22.333020518354527,
+   "vflip_contacts": 22.33302051835453,
    "vflip2_contacts": null,
    "gap_contacts": null
   },
   {
    "seed": 7908158628957485815,
-   "vflip_contacts": 7.398787552750532,
+   "vflip_contacts": 7.398787552750533,
    "vflip2_contacts": null,
    "gap_contacts": null
   },
   {
    "seed": 309772256114100879,
-   "vflip_contacts": 23.703124272716842,
+   "vflip_contacts": 23.70312427271684,
    "vflip2_contacts": null,
    "gap_contacts": null
   },
@@ -547,9 +547,9 @@
   },
   {
    "seed": 261202862935986565,
-   "vflip_contacts": 1.5871490933110142,
+   "vflip_contacts": 1.587149093311015,
    "vflip2_contacts": 26.0,
-   "gap_contacts": 24.412850906688988
+   "gap_contacts": 24.412850906688984
   },
   {
    "seed": 1146310897114768691,
@@ -571,7 +571,7 @@
   },
   {
    "seed": 5675925829132956439,
-   "vflip_contacts": 13.025665429168894,
+   "vflip_contacts": 13.025665429168896,
    "vflip2_contacts": null,
    "gap_contacts": null
   },
@@ -595,19 +595,19 @@
   },
   {
    "seed": 6323008769749170325,
-   "vflip_contacts": 15.76635841515595,
+   "vflip_contacts": 15.766358415155949,
    "vflip2_contacts": null,
    "gap_contacts": null
   },
   {
    "seed": 5999427899841372958,
-   "vflip_contacts": 28.461215241130752,
+   "vflip_contacts": 28.46121524113075,
    "vflip2_contacts": null,
    "gap_contacts": null
   },
   {
    "seed": 6349800323612103389,
-   "vflip_contacts": 12.564057276009814,
+   "vflip_contacts": 12.564057276009812,
    "vflip2_contacts": null,
    "gap_contacts": null
   },
@@ -619,19 +619,19 @@
   },
   {
    "seed": 1246045326700518876,
-   "vflip_contacts": 7.270198875435592,
+   "vflip_contacts": 7.270198875435593,
    "vflip2_contacts": 7.0,
-   "gap_contacts": 0.2701988754355922
+   "gap_contacts": 0.27019887543559307
   },
   {
    "seed": 6654555381862859273,
-   "vflip_contacts": 9.850562701295503,
+   "vflip_contacts": 9.850562701295505,
    "vflip2_contacts": null,
    "gap_contacts": null
   },
   {
    "seed": 4845538367363396892,
-   "vflip_contacts": 6.397977189313596,
+   "vflip_contacts": 6.397977189313598,
    "vflip2_contacts": null,
    "gap_contacts": null
   },
@@ -703,13 +703,13 @@
   },
   {
    "seed": 2095158996154998097,
-   "vflip_contacts": 3.615137358571682,
+   "vflip_contacts": 3.6151373585716824,
    "vflip2_contacts": null,
    "gap_contacts": null
   },
   {
    "seed": 5747886884024615261,
-   "vflip_contacts": 15.587001972621156,
+   "vflip_contacts": 15.587001972621158,
    "vflip2_contacts": null,
    "gap_contacts": null
   },
@@ -721,7 +721,7 @@
   },
   {
    "seed": 7679786748117128797,
-   "vflip_contacts": 3.2348258843851023,
+   "vflip_contacts": 3.234825884385103,
    "vflip2_contacts": null,
    "gap_contacts": null
   },
@@ -775,13 +775,13 @@
   },
   {
    "seed": 2127298900951345845,
-   "vflip_contacts": 26.67694488816138,
+   "vflip_contacts": 26.676944888161383,
    "vflip2_contacts": null,
    "gap_contacts": null
   },
   {
    "seed": 479811813558279875,
-   "vflip_contacts": 14.634554359134178,
+   "vflip_contacts": 14.634554359134176,
    "vflip2_contacts": null,
    "gap_contacts": null
   },
@@ -799,19 +799,19 @@
   },
   {
    "seed": 837049103222815087,
-   "vflip_contacts": 17.653248811200232,
+   "vflip_contacts": 17.65324881120023,
    "vflip2_contacts": null,
    "gap_contacts": null
   },
   {
    "seed": 5352621500992331148,
-   "vflip_contacts": 12.940909131885395,
+   "vflip_contacts": 12.940909131885393,
    "vflip2_contacts": 16.0,
-   "gap_contacts": 3.0590908681146054
+   "gap_contacts": 3.059090868114607
   },
   {
    "seed": 2754985558958711056,
-   "vflip_contacts": 13.269034904425427,
+   "vflip_contacts": 13.269034904425428,
    "vflip2_contacts": null,
    "gap_contacts": null
   },
@@ -823,9 +823,9 @@
   },
   {
    "seed": 1840205166817084790,
-   "vflip_contacts": 23.893120192144526,
+   "vflip_contacts": 23.89312019214453,
    "vflip2_contacts": 13.0,
-   "gap_contacts": 10.893120192144526
+   "gap_contacts": 10.89312019214453
   },
   {
    "seed": 8689459718999905393,
@@ -859,7 +859,7 @@
   },
   {
    "seed": 4061762334475231833,
-   "vflip_contacts": 7.390844291898604,
+   "vflip_contacts": 7.3908442918986035,
    "vflip2_contacts": 26.0,
    "gap_contacts": 18.609155708101397
   },
@@ -871,7 +871,7 @@
   },
   {
    "seed": 4610725069307408665,
-   "vflip_contacts": 3.776293109029807,
+   "vflip_contacts": 3.7762931090298055,
    "vflip2_contacts": null,
    "gap_contacts": null
   },
@@ -889,13 +889,13 @@
   },
   {
    "seed": 9178145280359401395,
-   "vflip_contacts": 28.477197183939378,
+   "vflip_contacts": 28.47719718393938,
    "vflip2_contacts": 26.0,
-   "gap_contacts": 2.477197183939378
+   "gap_contacts": 2.4771971839393814
   },
   {
    "seed": 8752460555971193248,
-   "vflip_contacts": 12.790440495255401,
+   "vflip_contacts": 12.790440495255403,
    "vflip2_contacts": null,
    "gap_contacts": null
   },
@@ -937,7 +937,7 @@
   },
   {
    "seed": 6774415237565383849,
-   "vflip_contacts": 5.442018569596573,
+   "vflip_contacts": 5.4420185695965735,
    "vflip2_contacts": null,
    "gap_contacts": null
   },
@@ -955,7 +955,7 @@
   },
   {
    "seed": 1060066435925185543,
-   "vflip_contacts": 9.599121193174009,
+   "vflip_contacts": 9.59912119317401,
    "vflip2_contacts": null,
    "gap_contacts": null
   },
@@ -967,15 +967,15 @@
   },
   {
    "seed": 8553975929585765841,
-   "vflip_contacts": 23.55891168611787,
+   "vflip_contacts": 23.558911686117867,
    "vflip2_contacts": 18.0,
-   "gap_contacts": 5.55891168611787
+   "gap_contacts": 5.558911686117867
   },
   {
    "seed": 8927543353890368618,
-   "vflip_contacts": 2.5887365364452193,
+   "vflip_contacts": 2.5887365364452206,
    "vflip2_contacts": 11.0,
-   "gap_contacts": 8.41126346355478
+   "gap_contacts": 8.411263463554778
   },
   {
    "seed": 135641721983045873,
@@ -985,7 +985,7 @@
   },
   {
    "seed": 7965673858277779277,
-   "vflip_contacts": 14.288988503975387,
+   "vflip_contacts": 14.28898850397539,
    "vflip2_contacts": null,
    "gap_contacts": null
   },
@@ -997,9 +997,9 @@
   },
   {
    "seed": 8828705604016499616,
-   "vflip_contacts": 8.932909221968071,
+   "vflip_contacts": 8.93290922196807,
    "vflip2_contacts": 17.0,
-   "gap_contacts": 8.067090778031929
+   "gap_contacts": 8.06709077803193
   },
   {
    "seed": 1372105830515543087,
@@ -1009,13 +1009,13 @@
   },
   {
    "seed": 8970917403653873455,
-   "vflip_contacts": 13.600468041483232,
+   "vflip_contacts": 13.60046804148323,
    "vflip2_contacts": null,
    "gap_contacts": null
   },
   {
    "seed": 8208206719235466033,
-   "vflip_contacts": 3.2437495170375565,
+   "vflip_contacts": 3.243749517037557,
    "vflip2_contacts": null,
    "gap_contacts": null
   },
@@ -1033,7 +1033,7 @@
   },
   {
    "seed": 2143261889123457478,
-   "vflip_contacts": 15.638218887047252,
+   "vflip_contacts": 15.63821888704725,
    "vflip2_contacts": null,
    "gap_contacts": null
   },
@@ -1057,7 +1057,7 @@
   },
   {
    "seed": 4970792544961372926,
-   "vflip_contacts": 1.6103422213498313,
+   "vflip_contacts": 1.610342221349832,
    "vflip2_contacts": null,
    "gap_contacts": null
   },
@@ -1069,7 +1069,7 @@
   },
   {
    "seed": 8587119078048172281,
-   "vflip_contacts": 11.475887986222824,
+   "vflip_contacts": 11.475887986222823,
    "vflip2_contacts": null,
    "gap_contacts": null
   },
@@ -1093,9 +1093,9 @@
   },
   {
    "seed": 261624315403226955,
-   "vflip_contacts": 8.971637958232497,
+   "vflip_contacts": 8.971637958232499,
    "vflip2_contacts": 17.0,
-   "gap_contacts": 8.028362041767503
+   "gap_contacts": 8.028362041767501
   },
   {
    "seed": 6633631541043201676,
@@ -1111,9 +1111,9 @@
   },
   {
    "seed": 6990864080440327845,
-   "vflip_contacts": 14.288088550430292,
+   "vflip_contacts": 14.288088550430293,
    "vflip2_contacts": 19.0,
-   "gap_contacts": 4.711911449569708
+   "gap_contacts": 4.7119114495697065
   },
   {
    "seed": 4729364469788807516,
@@ -1135,13 +1135,13 @@
   },
   {
    "seed": 7759782270899586394,
-   "vflip_contacts": 14.124266859164686,
+   "vflip_contacts": 14.124266859164685,
    "vflip2_contacts": null,
    "gap_contacts": null
   },
   {
    "seed": 615106762000083762,
-   "vflip_contacts": 3.3905354071918965,
+   "vflip_contacts": 3.3905354071918987,
    "vflip2_contacts": null,
    "gap_contacts": null
   },
@@ -1171,7 +1171,7 @@
   },
   {
    "seed": 2387604449984564765,
-   "vflip_contacts": 17.497471605328972,
+   "vflip_contacts": 17.49747160532897,
    "vflip2_contacts": null,
    "gap_contacts": null
   },
@@ -1183,7 +1183,7 @@
   },
   {
    "seed": 8191445684186302636,
-   "vflip_contacts": 3.8743665582704367,
+   "vflip_contacts": 3.8743665582704363,
    "vflip2_contacts": 10.0,
    "gap_contacts": 6.125633441729564
   },
@@ -1207,7 +1207,7 @@
   },
   {
    "seed": 5406031086149379841,
-   "vflip_contacts": 20.437146642352747,
+   "vflip_contacts": 20.43714664235275,
    "vflip2_contacts": null,
    "gap_contacts": null
   },
@@ -1225,7 +1225,7 @@
   },
   {
    "seed": 5169478223063413989,
-   "vflip_contacts": 16.6617615829128,
+   "vflip_contacts": 16.661761582912803,
    "vflip2_contacts": null,
    "gap_contacts": null
   },
@@ -1237,25 +1237,25 @@
   },
   {
    "seed": 3808296581202553125,
-   "vflip_contacts": 1.7196901669905702,
+   "vflip_contacts": 1.7196901669905706,
    "vflip2_contacts": 25.0,
    "gap_contacts": 23.28030983300943
   },
   {
    "seed": 7545834086417573744,
-   "vflip_contacts": 16.416454295016912,
+   "vflip_contacts": 16.416454295016916,
    "vflip2_contacts": 20.0,
-   "gap_contacts": 3.583545704983088
+   "gap_contacts": 3.5835457049830843
   },
   {
    "seed": 5778502186391162019,
-   "vflip_contacts": 16.75325333804709,
+   "vflip_contacts": 16.753253338047095,
    "vflip2_contacts": null,
    "gap_contacts": null
   },
   {
    "seed": 8845929910828185152,
-   "vflip_contacts": 6.3530582504578845,
+   "vflip_contacts": 6.353058250457882,
    "vflip2_contacts": null,
    "gap_contacts": null
   },
@@ -1273,9 +1273,9 @@
   },
   {
    "seed": 5477983873170194684,
-   "vflip_contacts": 8.314852848943403,
+   "vflip_contacts": 8.314852848943401,
    "vflip2_contacts": 24.0,
-   "gap_contacts": 15.685147151056597
+   "gap_contacts": 15.685147151056599
   },
   {
    "seed": 7824105409513939009,
@@ -1309,7 +1309,7 @@
   },
   {
    "seed": 7588126099170876164,
-   "vflip_contacts": 1.3460831957208512,
+   "vflip_contacts": 1.3460831957208508,
    "vflip2_contacts": 24.0,
    "gap_contacts": 22.65391680427915
   },
@@ -1327,7 +1327,7 @@
   },
   {
    "seed": 91814617789148083,
-   "vflip_contacts": 13.874490286932678,
+   "vflip_contacts": 13.874490286932676,
    "vflip2_contacts": null,
    "gap_contacts": null
   },
@@ -1345,13 +1345,13 @@
   },
   {
    "seed": 6019307034227177902,
-   "vflip_contacts": 22.7722165209312,
+   "vflip_contacts": 22.772216520931195,
    "vflip2_contacts": null,
    "gap_contacts": null
   },
   {
    "seed": 2525812118341042178,
-   "vflip_contacts": 12.373006971958379,
+   "vflip_contacts": 12.373006971958382,
    "vflip2_contacts": null,
    "gap_contacts": null
   },
@@ -1375,7 +1375,7 @@
   },
   {
    "seed": 7976171947878439877,
-   "vflip_contacts": 6.185839063045695,
+   "vflip_contacts": 6.185839063045696,
    "vflip2_contacts": null,
    "gap_contacts": null
   },
@@ -1411,13 +1411,13 @@
   },
   {
    "seed": 7154488413573062584,
-   "vflip_contacts": 3.6314078944239268,
+   "vflip_contacts": 3.631407894423927,
    "vflip2_contacts": null,
    "gap_contacts": null
   },
   {
    "seed": 2848706362681545377,
-   "vflip_contacts": 11.491664709033392,
+   "vflip_contacts": 11.491664709033394,
    "vflip2_contacts": 28.0,
    "gap_contacts": 16.508335290966606
   },
@@ -1429,7 +1429,7 @@
   },
   {
    "seed": 7960878755764138846,
-   "vflip_contacts": 11.48106578330394,
+   "vflip_contacts": 11.481065783303942,
    "vflip2_contacts": null,
    "gap_contacts": null
   },
@@ -1441,7 +1441,7 @@
   },
   {
    "seed": 4710436102271076633,
-   "vflip_contacts": 7.471790304761376,
+   "vflip_contacts": 7.4717903047613765,
    "vflip2_contacts": null,
    "gap_contacts": null
   },
@@ -1459,7 +1459,7 @@
   },
   {
    "seed": 2914064861569205070,
-   "vflip_contacts": 2.2460452830828888,
+   "vflip_contacts": 2.2460452830828896,
    "vflip2_contacts": null,
    "gap_contacts": null
   },
@@ -1471,13 +1471,13 @@
   },
   {
    "seed": 8117472401724379940,
-   "vflip_contacts": 8.418790741999109,
+   "vflip_contacts": 8.418790741999107,
    "vflip2_contacts": 11.0,
-   "gap_contacts": 2.581209258000891
+   "gap_contacts": 2.581209258000893
   },
   {
    "seed": 7492471595486632788,
-   "vflip_contacts": 7.335119114966842,
+   "vflip_contacts": 7.335119114966843,
    "vflip2_contacts": null,
    "gap_contacts": null
   },
@@ -1513,7 +1513,7 @@
   },
   {
    "seed": 2279526333686735325,
-   "vflip_contacts": 21.17377334494231,
+   "vflip_contacts": 21.173773344942312,
    "vflip2_contacts": null,
    "gap_contacts": null
   },
@@ -1573,7 +1573,7 @@
   },
   {
    "seed": 4851698898665580874,
-   "vflip_contacts": 27.716332146361164,
+   "vflip_contacts": 27.716332146361168,
    "vflip2_contacts": null,
    "gap_contacts": null
   },
@@ -1609,25 +1609,25 @@
   },
   {
    "seed": 7126431036880428481,
-   "vflip_contacts": 7.183151983958585,
+   "vflip_contacts": 7.1831519839585845,
    "vflip2_contacts": 17.0,
    "gap_contacts": 9.816848016041416
   },
   {
    "seed": 9022908629646976349,
-   "vflip_contacts": 3.344576919190705,
+   "vflip_contacts": 3.3445769191907067,
    "vflip2_contacts": null,
    "gap_contacts": null
   },
   {
    "seed": 5440590724594189776,
-   "vflip_contacts": 7.343682319143035,
+   "vflip_contacts": 7.343682319143034,
    "vflip2_contacts": 14.0,
-   "gap_contacts": 6.656317680856965
+   "gap_contacts": 6.656317680856966
   },
   {
    "seed": 2948542664785512348,
-   "vflip_contacts": 4.428930374362011,
+   "vflip_contacts": 4.428930374362012,
    "vflip2_contacts": null,
    "gap_contacts": null
   },
@@ -1651,15 +1651,15 @@
   },
   {
    "seed": 5328230353878790296,
-   "vflip_contacts": 27.1152714006152,
+   "vflip_contacts": 27.115271400615196,
    "vflip2_contacts": null,
    "gap_contacts": null
   },
   {
    "seed": 5554675978918292187,
-   "vflip_contacts": 24.794983225242316,
+   "vflip_contacts": 24.79498322524232,
    "vflip2_contacts": 28.0,
-   "gap_contacts": 3.2050167747576843
+   "gap_contacts": 3.2050167747576808
   },
   {
    "seed": 8876786244746696219,
@@ -1675,7 +1675,7 @@
   },
   {
    "seed": 4611435360920226474,
-   "vflip_contacts": 13.299146129058414,
+   "vflip_contacts": 13.299146129058412,
    "vflip2_contacts": null,
    "gap_contacts": null
   },
@@ -1699,7 +1699,7 @@
   },
   {
    "seed": 580108581693626356,
-   "vflip_contacts": 20.3529008664896,
+   "vflip_contacts": 20.352900866489595,
    "vflip2_contacts": null,
    "gap_contacts": null
   },
@@ -1753,21 +1753,21 @@
   },
   {
    "seed": 1175085351072839041,
-   "vflip_contacts": 1.5972234518413522,
+   "vflip_contacts": 1.5972234518413515,
    "vflip2_contacts": null,
    "gap_contacts": null
   },
   {
    "seed": 678498043976347030,
-   "vflip_contacts": 13.325518857664438,
+   "vflip_contacts": 13.325518857664436,
    "vflip2_contacts": null,
    "gap_contacts": null
   },
   {
    "seed": 648645200627084992,
-   "vflip_contacts": 13.30902992043935,
+   "vflip_contacts": 13.309029920439352,
    "vflip2_contacts": 18.0,
-   "gap_contacts": 4.69097007956065
+   "gap_contacts": 4.690970079560648
   },
   {
    "seed": 8013766402584254077,
@@ -1789,13 +1789,13 @@
   },
   {
    "seed": 1508421771758318819,
-   "vflip_contacts": 2.094822404100809,
+   "vflip_contacts": 2.094822404100807,
    "vflip2_contacts": 15.0,
-   "gap_contacts": 12.905177595899191
+   "gap_contacts": 12.905177595899193
   },
   {
    "seed": 6214094149827774541,
-   "vflip_contacts": 8.875998086557484,
+   "vflip_contacts": 8.875998086557482,
    "vflip2_contacts": null,
    "gap_contacts": null
   },
@@ -1807,15 +1807,15 @@
   },
   {
    "seed": 6556709452410262620,
-   "vflip_contacts": 19.519061431297605,
+   "vflip_contacts": 19.5190614312976,
    "vflip2_contacts": null,
    "gap_contacts": null
   },
   {
    "seed": 4246028467291967802,
-   "vflip_contacts": 9.099514651084837,
+   "vflip_contacts": 9.099514651084835,
    "vflip2_contacts": 21.0,
-   "gap_contacts": 11.900485348915163
+   "gap_contacts": 11.900485348915165
   },
   {
    "seed": 4680583321292984819,
@@ -1837,9 +1837,9 @@
   },
   {
    "seed": 5338104995645915552,
-   "vflip_contacts": 9.710827344393282,
+   "vflip_contacts": 9.71082734439328,
    "vflip2_contacts": 22.0,
-   "gap_contacts": 12.289172655606718
+   "gap_contacts": 12.28917265560672
   },
   {
    "seed": 1819171297579240180,
@@ -1861,7 +1861,7 @@
   },
   {
    "seed": 9119104890753559219,
-   "vflip_contacts": 14.333542935436002,
+   "vflip_contacts": 14.333542935436004,
    "vflip2_contacts": null,
    "gap_contacts": null
   },
@@ -1897,9 +1897,9 @@
   },
   {
    "seed": 5560299735049427778,
-   "vflip_contacts": 15.962756404741658,
+   "vflip_contacts": 15.96275640474166,
    "vflip2_contacts": 14.0,
-   "gap_contacts": 1.9627564047416577
+   "gap_contacts": 1.9627564047416595
   },
   {
    "seed": 6042425302372645815,
@@ -1909,7 +1909,7 @@
   },
   {
    "seed": 8427309831087843960,
-   "vflip_contacts": 29.616006913862087,
+   "vflip_contacts": 29.61600691386209,
    "vflip2_contacts": null,
    "gap_contacts": null
   },
@@ -1939,7 +1939,7 @@
   },
   {
    "seed": 9168278725463209590,
-   "vflip_contacts": 7.44391793108551,
+   "vflip_contacts": 7.443917931085511,
    "vflip2_contacts": null,
    "gap_contacts": null
   },
@@ -1957,13 +1957,13 @@
   },
   {
    "seed": 3898058933565102084,
-   "vflip_contacts": 27.1107444052988,
+   "vflip_contacts": 27.110744405298796,
    "vflip2_contacts": null,
    "gap_contacts": null
   },
   {
    "seed": 8093775571949691865,
-   "vflip_contacts": 1.807713909317116,
+   "vflip_contacts": 1.8077139093171164,
    "vflip2_contacts": null,
    "gap_contacts": null
   },
@@ -2005,7 +2005,7 @@
   },
   {
    "seed": 2078288049904066715,
-   "vflip_contacts": 29.125720289713886,
+   "vflip_contacts": 29.125720289713882,
    "vflip2_contacts": null,
    "gap_contacts": null
   },
@@ -2017,7 +2017,7 @@
   },
   {
    "seed": 3850279244943692002,
-   "vflip_contacts": 15.166916738221992,
+   "vflip_contacts": 15.16691673822199,
    "vflip2_contacts": null,
    "gap_contacts": null
   },
@@ -2035,13 +2035,13 @@
   },
   {
    "seed": 3753430964876128690,
-   "vflip_contacts": 23.123579249958716,
+   "vflip_contacts": 23.123579249958713,
    "vflip2_contacts": 15.0,
-   "gap_contacts": 8.123579249958716
+   "gap_contacts": 8.123579249958713
   },
   {
    "seed": 2773376723952113,
-   "vflip_contacts": 6.260601749928533,
+   "vflip_contacts": 6.260601749928535,
    "vflip2_contacts": null,
    "gap_contacts": null
   },
@@ -2089,7 +2089,7 @@
   },
   {
    "seed": 3911691898493065949,
-   "vflip_contacts": 3.570282186663376,
+   "vflip_contacts": 3.5702821866633756,
    "vflip2_contacts": 23.0,
    "gap_contacts": 19.429717813336623
   },
@@ -2107,7 +2107,7 @@
   },
   {
    "seed": 4645600165566105483,
-   "vflip_contacts": 21.213077831980467,
+   "vflip_contacts": 21.213077831980463,
    "vflip2_contacts": null,
    "gap_contacts": null
   },
@@ -2125,31 +2125,31 @@
   },
   {
    "seed": 4391681589026876099,
-   "vflip_contacts": 3.2597398553728585,
+   "vflip_contacts": 3.2597398553728594,
    "vflip2_contacts": 26.0,
-   "gap_contacts": 22.740260144627143
+   "gap_contacts": 22.74026014462714
   },
   {
    "seed": 7967021861954751297,
-   "vflip_contacts": 2.1046712115515964,
+   "vflip_contacts": 2.1046712115515955,
    "vflip2_contacts": null,
    "gap_contacts": null
   },
   {
    "seed": 6470827894151380235,
-   "vflip_contacts": 10.463334999852842,
+   "vflip_contacts": 10.463334999852838,
    "vflip2_contacts": 19.0,
-   "gap_contacts": 8.536665000147158
+   "gap_contacts": 8.536665000147162
   },
   {
    "seed": 2710972763509080221,
-   "vflip_contacts": 8.652633508847133,
+   "vflip_contacts": 8.652633508847131,
    "vflip2_contacts": 25.0,
    "gap_contacts": 16.34736649115287
   },
   {
    "seed": 7080342480993663425,
-   "vflip_contacts": 6.701776334428794,
+   "vflip_contacts": 6.701776334428798,
    "vflip2_contacts": null,
    "gap_contacts": null
   },
@@ -2185,13 +2185,13 @@
   },
   {
    "seed": 3952580238430146748,
-   "vflip_contacts": 23.27252269838726,
+   "vflip_contacts": 23.272522698387256,
    "vflip2_contacts": null,
    "gap_contacts": null
   },
   {
    "seed": 3908288082461970263,
-   "vflip_contacts": 24.46186700301242,
+   "vflip_contacts": 24.461867003012415,
    "vflip2_contacts": null,
    "gap_contacts": null
   },
@@ -2227,7 +2227,7 @@
   },
   {
    "seed": 8271531408278468477,
-   "vflip_contacts": 6.521330853630413,
+   "vflip_contacts": 6.521330853630414,
    "vflip2_contacts": null,
    "gap_contacts": null
   },
@@ -2263,7 +2263,7 @@
   },
   {
    "seed": 4908314030162664305,
-   "vflip_contacts": 6.693522467810595,
+   "vflip_contacts": 6.6935224678105945,
    "vflip2_contacts": null,
    "gap_contacts": null
   },
@@ -2275,9 +2275,9 @@
   },
   {
    "seed": 9195796857581205503,
-   "vflip_contacts": 12.591847551380264,
+   "vflip_contacts": 12.591847551380265,
    "vflip2_contacts": 8.0,
-   "gap_contacts": 4.591847551380264
+   "gap_contacts": 4.5918475513802655
   },
   {
    "seed": 3233297444555480819,
@@ -2287,9 +2287,9 @@
   },
   {
    "seed": 1577394367589321769,
-   "vflip_contacts": 0.8340556881330358,
+   "vflip_contacts": 0.8340556881330367,
    "vflip2_contacts": 19.0,
-   "gap_contacts": 18.165944311866966
+   "gap_contacts": 18.165944311866962
   },
   {
    "seed": 3612562392823830107,
@@ -2347,9 +2347,9 @@
   },
   {
    "seed": 5205789431566004965,
-   "vflip_contacts": 19.67705360839762,
+   "vflip_contacts": 19.677053608397625,
    "vflip2_contacts": 23.0,
-   "gap_contacts": 3.322946391602379
+   "gap_contacts": 3.3229463916023754
   },
   {
    "seed": 4468713996722119973,
@@ -2389,9 +2389,9 @@
   },
   {
    "seed": 6223918998615554321,
-   "vflip_contacts": 6.1883087096969955,
+   "vflip_contacts": 6.188308709696996,
    "vflip2_contacts": 18.0,
-   "gap_contacts": 11.811691290303004
+   "gap_contacts": 11.811691290303003
   },
   {
    "seed": 3346441835946302599,
@@ -2455,7 +2455,7 @@
   },
   {
    "seed": 2051770432090095322,
-   "vflip_contacts": 21.523155506423855,
+   "vflip_contacts": 21.52315550642386,
    "vflip2_contacts": null,
    "gap_contacts": null
   },
@@ -2467,7 +2467,7 @@
   },
   {
    "seed": 112031929301220846,
-   "vflip_contacts": 14.78721514565184,
+   "vflip_contacts": 14.787215145651842,
    "vflip2_contacts": null,
    "gap_contacts": null
   },
@@ -2509,7 +2509,7 @@
   },
   {
    "seed": 5297702427409693646,
-   "vflip_contacts": 11.323066913104187,
+   "vflip_contacts": 11.323066913104189,
    "vflip2_contacts": null,
    "gap_contacts": null
   },
@@ -2527,7 +2527,7 @@
   },
   {
    "seed": 8520047098388669194,
-   "vflip_contacts": 10.727842653864572,
+   "vflip_contacts": 10.72784265386457,
    "vflip2_contacts": null,
    "gap_contacts": null
   },
@@ -2545,7 +2545,7 @@
   },
   {
    "seed": 6421450941270502528,
-   "vflip_contacts": 14.148425936066,
+   "vflip_contacts": 14.148425936065998,
    "vflip2_contacts": null,
    "gap_contacts": null
   },
@@ -2587,9 +2587,9 @@
   },
   {
    "seed": 7579693378092745097,
-   "vflip_contacts": 17.31743284514669,
+   "vflip_contacts": 17.317432845146694,
    "vflip2_contacts": 24.0,
-   "gap_contacts": 6.682567154853309
+   "gap_contacts": 6.682567154853306
   },
   {
    "seed": 5395512894837881517,
@@ -2611,7 +2611,7 @@
   },
   {
    "seed": 670154981166968967,
-   "vflip_contacts": 4.58779999669531,
+   "vflip_contacts": 4.587799996695311,
    "vflip2_contacts": 28.0,
    "gap_contacts": 23.41220000330469
   },
@@ -2653,7 +2653,7 @@
   },
   {
    "seed": 3640094136375073264,
-   "vflip_contacts": 29.237947519646028,
+   "vflip_contacts": 29.237947519646024,
    "vflip2_contacts": null,
    "gap_contacts": null
   },
@@ -2707,15 +2707,15 @@
   },
   {
    "seed": 374630884382297194,
-   "vflip_contacts": 10.943329935332985,
+   "vflip_contacts": 10.943329935332986,
    "vflip2_contacts": null,
    "gap_contacts": null
   },
   {
    "seed": 1789587401914077298,
-   "vflip_contacts": 11.611697918387279,
+   "vflip_contacts": 11.61169791838728,
    "vflip2_contacts": 26.0,
-   "gap_contacts": 14.388302081612721
+   "gap_contacts": 14.38830208161272
   },
   {
    "seed": 8716313915311411931,
@@ -2731,7 +2731,7 @@
   },
   {
    "seed": 7858795657174050595,
-   "vflip_contacts": 11.299805880894914,
+   "vflip_contacts": 11.299805880894912,
    "vflip2_contacts": null,
    "gap_contacts": null
   },
@@ -2743,7 +2743,7 @@
   },
   {
    "seed": 3609047897230067022,
-   "vflip_contacts": 7.26646992269164,
+   "vflip_contacts": 7.266469922691642,
    "vflip2_contacts": null,
    "gap_contacts": null
   },
@@ -2755,15 +2755,15 @@
   },
   {
    "seed": 7600075230996053460,
-   "vflip_contacts": 1.4852268291448798,
+   "vflip_contacts": 1.485226829144881,
    "vflip2_contacts": 22.0,
-   "gap_contacts": 20.514773170855122
+   "gap_contacts": 20.51477317085512
   },
   {
    "seed": 6278223221133723901,
-   "vflip_contacts": 11.360928711820705,
+   "vflip_contacts": 11.360928711820703,
    "vflip2_contacts": 23.0,
-   "gap_contacts": 11.639071288179295
+   "gap_contacts": 11.639071288179297
   },
   {
    "seed": 7719443455000647337,
@@ -2773,7 +2773,7 @@
   },
   {
    "seed": 6987595164980660062,
-   "vflip_contacts": 2.4305304918217536,
+   "vflip_contacts": 2.430530491821754,
    "vflip2_contacts": null,
    "gap_contacts": null
   },
@@ -2803,15 +2803,15 @@
   },
   {
    "seed": 6901150856080290202,
-   "vflip_contacts": 16.77056384616173,
+   "vflip_contacts": 16.770563846161725,
    "vflip2_contacts": null,
    "gap_contacts": null
   },
   {
    "seed": 799494091732248324,
-   "vflip_contacts": 15.43055099298619,
+   "vflip_contacts": 15.430550992986191,
    "vflip2_contacts": 7.0,
-   "gap_contacts": 8.43055099298619
+   "gap_contacts": 8.430550992986191
   },
   {
    "seed": 3927830538447987547,
@@ -2830,12 +2830,12 @@
  "n_undefined": 283,
  "gap_median_contacts": 8.356931745378432,
  "gap_max_contacts": 27.276744635577565,
- "threshold_contacts": 22.800214862368193,
+ "threshold_contacts": 22.80021486236819,
  "environment": {
-  "jnwb": "0.2.16",
-  "numpy": "2.4.6",
-  "scipy": "1.18.0",
-  "python": "3.14.3",
-  "platform": "Windows-11-10.0.26300-SP0"
+  "jnwb": "0.2.17",
+  "numpy": "2.5.5",
+  "scipy": "1.18.1",
+  "python": "3.14.4",
+  "platform": "Linux-7.0.0-44-generic-x86_64-with-glibc2.43"
  }
 }
