@@ -2,25 +2,6 @@
   "note": "Release plan from 0.2.17 to the end of the 0.2.x series, then 0.3.0. Proposed 2026-11-05; each row's scope becomes that cycle's goals and checklist when the cycle opens; a released row leaves the plan (0.2.16 left on its version bump, 2026-11-07). Items name rows of artifacts/todo_stack.md, artifacts/roadmap.md or artifacts/open_stack.md.",
   "releases": [
     {
-      "version": "0.2.17",
-      "status": "planned",
-      "theme": "Thinning and matching",
-      "goal": "Less code and prose for the same behaviour: one home per helper, lower complexity, consistent style.",
-      "scope": [
-        "The largest functions (xflip, jrsa, zflip, vflip, phase_slope_index) split below a stated complexity",
-        "One home per helper in jnwb, scripts and tests; dead code and unused constants removed",
-        "Tests named by subject, not by the event that produced them",
-        "Docs and examples thinned; one home per invariant across the rule and doc files",
-        "Code and prose matched to the style standards; the fact graph build made faster",
-        "Validations on external ground truth, deferred from 0.2.16 (ruled 2026-11-06): vflip2 on the Bastos lab simulation, delay and direction from a broadband jaxfne field, real-data cards with independent receipts"
-      ],
-      "needs": [
-        "decisions on public names that dead-code removal touches",
-        "the Bastos lab simulation code and a broadband jaxfne field"
-      ],
-      "items": ["15-11", "12-21", "16-12", "17-100", "17-101", "17-129", "17-144"]
-    },
-    {
       "version": "0.2.18",
       "status": "planned",
       "theme": "Estimand and parameter decisions",
@@ -28,12 +9,13 @@
       "scope": [
         "Response z-score standard deviation (ddof), trial-cycle gap threshold, reference row order: one decision each, then code",
         "gaussian_smooth_rate NaN handling",
-        "Time and frequency parameters carry unit suffixes; one name per concept (window, bin, sampling rate)"
+        "Time and frequency parameters carry unit suffixes; one name per concept (window, bin, sampling rate)",
+        "Validations on external ground truth, deferred from 0.2.17 by the owner ruling of 2026-11-30 (not closed): vflip2 on the Bastos lab simulation, delay and direction from a broadband jaxfne field, real-data cards with independent receipts"
       ],
       "needs": [
         "a decision on each estimand choice and on the public parameter names"
       ],
-      "items": ["17-132", "17-131", "17-130", "17-151", "17-155", "17-159", "17-160", "17-161", "17-162", "17-163", "17-164"]
+      "items": ["15-11", "12-21", "16-12", "17-100", "17-101", "17-129", "17-144", "17-132", "17-131", "17-130", "17-151", "17-155", "17-159", "17-160", "17-161", "17-162", "17-163", "17-164"]
     },
     {
       "version": "0.2.19",

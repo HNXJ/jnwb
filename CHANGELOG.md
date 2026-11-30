@@ -10,6 +10,14 @@ Releases 0.2.11, 0.2.10, 0.2.9, 0.2.8, 0.2.7, 0.2.6.1, 0.2.6, 0.2.5, 0.2.4, 0.1.
 
 ## [0.2.17] - 2026-11-30
 
+Scientific status: two acceptance criteria failed, and deferral does not change that. The vFLIP2
+unconditional recovery is 29 of 100 against a target of at least 90, and the matched null acceptance is
+24 of 100 against a target of at most 5 (`artifacts/evidence/0.2.13/vflip2_recovery.md` and
+`vflip2_nuisance.md`). Both are misses. Items deferred to 0.2.18 by the owner's ruling of 2026-11-30
+(`artifacts/rulings/2026-11-30.md`), not closed: 17-144 (isi_cv commits, external provenance), 15-11
+(vFLIP2 on external simulation code), 16-12 (dashboard real-data receipts), 12-21 (closure call),
+17-100, 17-101 and 17-129.
+
 ### Breaking
 
 - `jnwb/statistics/__init__.py`: incidental re-exports (`np`, `pd`, `log`, `parallel_map`) no longer resolve.
