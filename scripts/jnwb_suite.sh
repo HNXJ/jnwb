@@ -8,7 +8,7 @@
 # exists, `python <lock> --label jnwb -- <pytest command>`; otherwise directly. Either way it prints which.
 # The three doc-form tests run first; a failure there stops the run before the full suite.
 # Prints the HEAD it ran on, the state check, and the summary/FAILED lines.
-# On a pass over a clean tracked tree whose HEAD did not move, writes the full sha to
+# On a pass over a tree with no tracked or untracked changes whose HEAD did not move, writes the full sha to
 # <git-dir>/jnwb_suite_ok, which jnwb_push.sh requires.
 set -o pipefail
 dir="$1"; log="$2"; basetemp="$3"
