@@ -1,1 +1,0 @@
-- `jnwb/nwb_inspect.py`: a float32 NaN `conversion` or `offset` is skipped; before, every sample was NaN.

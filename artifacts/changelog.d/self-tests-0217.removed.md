@@ -1,1 +1,0 @@
-- `jnwb/artifact_repair.py`, `jnwb/onset_fitting.py`: the `python -m` self-tests were removed; use the test suite.
