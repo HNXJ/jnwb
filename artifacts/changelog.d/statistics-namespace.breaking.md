@@ -1,1 +1,1 @@
-- `jnwb/statistics/__init__.py`: non-`__all__` re-exports (`parallel_map`, `np`, `pd`, ...) no longer resolve.
+- `jnwb/statistics/__init__.py`: incidental re-exports (`np`, `pd`, `log`, `parallel_map`) no longer resolve.
