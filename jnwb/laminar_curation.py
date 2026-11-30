@@ -67,7 +67,7 @@ POWER_BAND_HZ: Tuple[float, float] = (1.0, 150.0)
 #: 95th percentile of the ``|vFLIP2 - vFLIP|`` gap across 400 null (``snr=0``) draws with
 #: both acceptance gates open; 117 draws define a gap. Calibrated, not chosen: see
 #: ``artifacts/benchmarks/calibration/vflip2_separation_0.2.14.md``.
-VFLIP2_VFLIP_AGREEMENT_T_CONTACTS: float = 22.800214862368193
+VFLIP2_VFLIP_AGREEMENT_T_CONTACTS: float = 22.80021486236819
 
 #: Floor on a range before a profile is rescaled to [0, 1] by it; a numerical guard, no
 #: external source.
