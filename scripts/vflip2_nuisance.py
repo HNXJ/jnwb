@@ -338,6 +338,7 @@ def main(argv: Optional[List[str]] = None) -> int:
     doc["provenance"] = {"producer": "scripts/vflip2_nuisance.py",
                          "producer_sha256": rec.sha256_of(pathlib.Path(__file__)),
                          "dependencies": {"scripts/vflip2_recovery.py": rec.sha256_of(pathlib.Path(rec.__file__)),
+                                          "scripts/__init__.py": rec.sha256_of(ROOT / "scripts" / "__init__.py"),
                                           "jnwb": rec.dependency_sha256()},
                          "recovery": rec.JSON_PATH.relative_to(ROOT).as_posix(),
                          "recovery_sha256": rec.sha256_of(rec.JSON_PATH),

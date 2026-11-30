@@ -55,7 +55,7 @@ def _step_index(steps, needle):
 
 
 def test_triggers_are_push_to_main_and_manual_dispatch_only():
-    """An ordinary dev push never reaches gh-pages (ruling 2026-11-29); a push to main does."""
+    """An ordinary dev push never reaches gh-pages (set 2026-11-29); a push to main does."""
     on = _triggers(_workflow())
     assert set(on) == {"push", "workflow_dispatch"}
     assert set(on["push"]) == {"branches"}

@@ -987,7 +987,7 @@ def _scaffold(tmp_path: Path, *, writes: str = "`artifacts/todo_stack.md`",
 
 HELPER = "".join(f"VALUE_{i} = {i}\n" for i in range(20))  # 20 lines: an edited move stays a rename
 # The files a commit may change after the suite run without a new run: the release receipt, the todo
-# stack (release_gate.RECEIPT_MAY_FOLLOW) and the open stack, which the 2026-11-09 ruling covers.
+# stack (release_gate.RECEIPT_MAY_FOLLOW) and the open stack, which the 2026-11-09 decision covers.
 RECEIPT_ONLY_PATHS = (
     "artifacts/process/blocker_fixpoint_receipt.md",
     "artifacts/todo_stack.md",
@@ -1261,11 +1261,11 @@ def test_a_code_file_moved_under_artifacts_and_edited_is_refused(tmp_path, ci_ap
 def test_an_unclassified_artifacts_file_after_the_suite_run_is_refused(tmp_path, ci_api):
     """An artifacts/ path outside the receipt-only set needs a suite run at HEAD, not the stack gate alone."""
     repo, bare, home = _scaffold(tmp_path)
-    head = _edit_and_commit(repo, "artifacts/rulings/2026-11-30.md", "# Rulings, 2026-11-30\n", "ruling")
+    head = _edit_and_commit(repo, "artifacts/notes/2026-11-30.md", "# Notes, 2026-11-30\n", "note")
     proc = _wrapper(repo, home, ci_api[1], "dev")
     out = proc.stdout + proc.stderr
     assert proc.returncode != 0, out
-    assert "artifacts/rulings/2026-11-30.md" in out, out
+    assert "artifacts/notes/2026-11-30.md" in out, out
     assert _remote_ref(bare, "refs/heads/dev") != head
 
 
@@ -1540,6 +1540,42 @@ def test_a_head_that_moves_during_the_main_CI_read_refuses_the_push(tmp_path, ci
     assert proc.returncode != 0, out
     assert "moved" in out, out
     assert _remote_ref(bare, "refs/heads/main") == tip, "a push went out after HEAD moved past the checked commit"
+
+
+def test_a_head_that_moves_during_the_item_check_refuses_the_push(tmp_path, ci_api):
+    """With --item, the Writes check reads HEAD inside verify_lane.py, after a fetch. A commit made during that
+    fetch is one the check did not read: HEAD is pinned before the fetch, so the push refuses instead."""
+    if sys.platform == "win32":
+        pytest.skip("the git shim is a bash script")
+    import shutil
+
+    repo, bare, home = _scaffold(tmp_path)
+    before = _remote_ref(bare, "refs/heads/dev")
+    _commit_artifacts_only(repo)
+    checked = _git(repo, "rev-parse", "HEAD")
+    real_git = shutil.which("git")
+    assert real_git, "git is not on PATH"
+    marker = tmp_path / "raced"
+    shim_dir = tmp_path / "shim"
+    shim_dir.mkdir()
+    shim = shim_dir / "git"
+    shim.write_text(
+        "#!/usr/bin/env bash\n"
+        f'if [ "$1" = "fetch" ] && [ ! -e "{marker.as_posix()}" ]; then\n'
+        f'  touch "{marker.as_posix()}"\n'
+        f'  "{real_git}" -C "$PWD" commit -q --allow-empty -m race || exit 1\n'
+        "fi\n"
+        f'exec "{real_git}" "$@"\n', encoding="utf-8")
+    shim.chmod(0o755)
+    path = os.pathsep.join([shim_dir.as_posix(), Path(sys.executable).parent.as_posix(), os.environ.get("PATH", "")])
+    proc = _wrapper(repo, home, ci_api[1], "dev", "--item", "17-900", extra_env={"PATH": path})
+    out = proc.stdout + proc.stderr
+    raced = _git(repo, "rev-parse", "HEAD")
+    assert marker.exists(), "the shim did not run its fetch race"
+    assert raced != checked, "the race commit did not land"
+    assert proc.returncode != 0, out
+    assert "moved" in out, out
+    assert _remote_ref(bare, "refs/heads/dev") == before, "a commit made during the item check reached origin"
 
 
 def test_a_remote_dev_that_advances_after_the_checks_refuses_the_push_without_force(tmp_path, ci_api):

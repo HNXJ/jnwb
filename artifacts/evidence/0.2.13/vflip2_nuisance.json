@@ -13,14 +13,15 @@
     "files": 98,
     "sha256": "93ed5df278082b53f431babd948bedb2df8e0c76972527e84a3cba5cee698061"
    },
-   "scripts/vflip2_recovery.py": "aec21dcc7ec06788aa9c777137d38bcdc0eba924aea868f84b914e1a7cc94329"
+   "scripts/__init__.py": "7e160b87d0dadd311e6ca90b9de85fee8967b19b22ddb0d56dbfd20ea2c950b2",
+   "scripts/vflip2_recovery.py": "a27ee6d63f5d42c566e2934ffbf6e40d7daa2c904fb463db8dc4ff9670dca6c6"
   },
   "md_sha256": "73d895198adb46deadc0ce6d7575fe7aa57e47abbd19f25c38d44824a33c928d",
   "payload_sha256": "7a074d3c1646543db7c7872cdd30b2180fb5ea17663c7524dcbda8ae753b0576",
   "producer": "scripts/vflip2_nuisance.py",
-  "producer_sha256": "bf847d1056761146091c1ce66c4c5ea0c7dc63ce209fae21168cb7a3e7d2593a",
+  "producer_sha256": "bef100db5cb7a8bffb45adfea8e028e67a78d3f2cc46ace05f028186a01bbea2",
   "recovery": "artifacts/evidence/0.2.13/vflip2_recovery.json",
-  "recovery_sha256": "0922852dc303e6b46709c8467b8e98b9413968ef59fac2f5e60ea1610ae0ec57"
+  "recovery_sha256": "8928e05563ef762c62e8f4ccecaa82bfff558c6f1b3c006c175b30d67e227978"
  },
  "reproduction": {
   "k": 24,

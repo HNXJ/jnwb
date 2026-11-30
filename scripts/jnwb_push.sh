@@ -2,7 +2,7 @@
 # Push the current branch of a jnwb checkout to origin only when
 #   - jnwb_suite.sh passed at a full SHA on HEAD's history (its stamp), and every commit this push adds
 #     after that commit changes only receipt-only paths (RECEIPT_ONLY below: the release receipt, the todo
-#     and open stacks). Any other commit, code or artifacts, needs a suite run at HEAD (ruling 2026-11-29),
+#     and open stacks). Any other commit, code or artifacts, needs a suite run at HEAD (set 2026-11-29),
 #   - the tree is clean (no uncommitted or untracked files),
 #   - HEAD, re-read just before the push, is still the commit the checks read (a commit made meanwhile is
 #     refused, not sent), and
@@ -31,7 +31,7 @@ here=$(cd "$(dirname "$0")" && pwd)
 dir="$1"; branch="${2:-dev}"
 bin="$HOME/.claude/bin"  # the CI in-flight helper jarness installs
 # Paths a commit may change after the suite run without a new run: the release receipt, the todo stack
-# (release_gate.RECEIPT_MAY_FOLLOW) and the open stack (the stack-form ruling of 2026-11-09).
+# (release_gate.RECEIPT_MAY_FOLLOW) and the open stack (the stack-form decision of 2026-11-09).
 RECEIPT_ONLY='^(artifacts/process/blocker_fixpoint_receipt\.md|artifacts/todo_stack\.md|artifacts/open_stack\.md)$'
 
 if [ "$branch" = "--tag" ]; then
@@ -57,6 +57,9 @@ if [ "$branch" = "--tag" ]; then
   esac
   # origin/main may have moved while CI was read; the tag goes only to the tip the CI check named.
   now_out=$(git ls-remote origin refs/heads/main </dev/null) || { echo "refusing: ls-remote of origin/main failed"; exit 1; }
+  case "$now_out" in
+    *$'\n'*) echo "refusing: origin lists more than one ref matching refs/heads/main"; exit 1 ;;
+  esac
   now=${now_out%%$'\t'*}
   [ "$now" = "$tip" ] || { echo "refusing: origin/main moved from ${tip:0:8} to ${now:0:8} since the CI read"; exit 1; }
   git push origin "$tip:refs/tags/$tag" </dev/null || exit 1
@@ -69,6 +72,15 @@ cd "$dir" || exit 2
 [ "$(git rev-parse --abbrev-ref HEAD)" = "$branch" ] || { echo "not on $branch"; exit 1; }
 status=$(git status --porcelain --untracked-files=all) || { echo "refusing: git status failed"; exit 1; }
 [ -z "$status" ] || { echo "uncommitted or untracked changes present"; exit 1; }
+# HEAD is pinned before the --item fetch and check, which read the tree at this SHA. A commit made after this
+# point is refused by head_unmoved; it is never sent, and it was never checked.
+head=$(git rev-parse HEAD) || { echo "refusing: HEAD does not resolve"; exit 1; }
+[[ "$head" =~ ^[0-9a-f]{40}$ ]] || { echo "refusing: HEAD is not a full SHA ('$head')"; exit 1; }
+head_unmoved() {
+  local now
+  now=$(git rev-parse HEAD) || { echo "refusing: HEAD does not resolve before the push"; exit 1; }
+  [ "$now" = "$head" ] || { echo "refusing: HEAD moved from ${head:0:8} to ${now:0:8} during the checks; rerun the checks at the new HEAD"; exit 1; }
+}
 item=""
 if [ "${3:-}" = "--item" ]; then
   item="${4:-}"
@@ -77,14 +89,6 @@ if [ "${3:-}" = "--item" ]; then
   git fetch origin "$branch" </dev/null || { echo "fetch of origin/$branch failed"; exit 1; }
   python scripts/verify_lane.py --push-item "$item" --target "origin/$branch" || exit 1
 fi
-head=$(git rev-parse HEAD) || { echo "refusing: HEAD does not resolve"; exit 1; }
-[[ "$head" =~ ^[0-9a-f]{40}$ ]] || { echo "refusing: HEAD is not a full SHA ('$head')"; exit 1; }
-# A commit made while the checks run was never checked: refuse the push instead of sending the checked SHA.
-head_unmoved() {
-  local now
-  now=$(git rev-parse HEAD) || { echo "refusing: HEAD does not resolve before the push"; exit 1; }
-  [ "$now" = "$head" ] || { echo "refusing: HEAD moved from ${head:0:8} to ${now:0:8} during the checks; rerun the checks at the new HEAD"; exit 1; }
-}
 stamp="$(git rev-parse --git-dir)/jnwb_suite_ok"
 # --no-renames: with renames on, --name-only lists only the new name of a moved file, so a code file moved
 # under artifacts/ (and edited) read as artifacts-only and skipped the suite. quotePath off: a non-ASCII

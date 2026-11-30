@@ -119,8 +119,15 @@ def dependency_sha256(root: pathlib.Path = None) -> dict:
     receipts stale until they are regenerated. Line endings are not converted (.gitattributes: -text), so the
     bytes, and the digest, are the same on every platform."""
     base = ROOT if root is None else pathlib.Path(root)
-    lines = [f"{path.relative_to(base).as_posix()}\t{sha256_of(path)}\n"
-             for path in sorted((base / "jnwb").rglob("*.py")) if "__pycache__" not in path.parts]
+    package = base / "jnwb"
+    # rglob does not follow a symlinked directory, so a module behind one would sit outside the digest: refuse.
+    links = [p for p in package.rglob("*") if p.is_symlink()]
+    if links:
+        raise ValueError("symlink under the package, the digest cannot read it: "
+                         f"{links[0].relative_to(base).as_posix()}")
+    paths = sorted((p for p in package.rglob("*.py") if "__pycache__" not in p.relative_to(package).parts),
+                   key=lambda p: p.relative_to(base).parts)
+    lines = [f"{path.relative_to(base).as_posix()}\t{sha256_of(path)}\n" for path in paths]
     return {"files": len(lines), "sha256": hashlib.sha256("".join(lines).encode("utf-8")).hexdigest()}
 
 

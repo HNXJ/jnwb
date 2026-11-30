@@ -21,6 +21,8 @@ import os
 import pathlib
 import sys
 
+import pytest
+
 ROOT = pathlib.Path(__file__).resolve().parents[1]
 if str(ROOT) not in sys.path:
     sys.path.append(str(ROOT))  # needed: the installed-wheel run clears pythonpath
@@ -86,6 +88,7 @@ def test_nuisance_receipt_binds_the_recovery_receipt_and_markdown_it_reproduced(
     assert prov["producer"] == "scripts/vflip2_nuisance.py" and prov["recovery"] == "artifacts/evidence/0.2.13/vflip2_recovery.json"
     assert prov["dependencies"] == {
         "scripts/vflip2_recovery.py": rec.sha256_of(ROOT / "scripts" / "vflip2_recovery.py"),
+        "scripts/__init__.py": rec.sha256_of(ROOT / "scripts" / "__init__.py"),
         "jnwb": rec.dependency_sha256(),
     }, "the nuisance receipt was produced through other code"
     assert prov["recovery_sha256"] == rec.sha256_of(rec.JSON_PATH), (
@@ -150,3 +153,38 @@ def test_the_package_digest_is_deterministic_and_changes_on_add_edit_rename_and_
     (cache / "x.py").write_text("junk = 0\n", encoding="utf-8")
     after = rec.dependency_sha256(root)
     assert after["sha256"] == seen[-1] and after["files"] == 3, after
+
+
+def test_the_package_digest_refuses_a_symlink_under_the_package(tmp_path):
+    """rglob does not follow a symlinked directory, so the .py files behind one would sit outside the digest.
+    The digest refuses a symlink under jnwb/ rather than reading it as absent."""
+    if os.name == "nt":
+        pytest.skip("creating a symlink needs privilege on Windows")
+    root = tmp_path / "tree"
+    (root / "jnwb").mkdir(parents=True)
+    (root / "jnwb" / "__init__.py").write_text("A = 1\n", encoding="utf-8")
+    elsewhere = tmp_path / "elsewhere"
+    elsewhere.mkdir()
+    (elsewhere / "hidden.py").write_text("B = 2\n", encoding="utf-8")
+    os.symlink(elsewhere, root / "jnwb" / "linked")
+    with pytest.raises(ValueError, match="symlink"):
+        rec.dependency_sha256(root)
+
+
+def test_the_package_digest_counts_a_checkout_under_a_pycache_directory(tmp_path):
+    """__pycache__ is excluded inside the package only: a checkout whose own path holds that name still counts."""
+    root = tmp_path / "__pycache__" / "tree"
+    (root / "jnwb").mkdir(parents=True)
+    (root / "jnwb" / "a.py").write_text("A = 1\n", encoding="utf-8")
+    (root / "jnwb" / "b.py").write_text("B = 2\n", encoding="utf-8")
+    assert rec.dependency_sha256(root)["files"] == 2
+
+
+def test_the_provenance_blocks_hold_exactly_the_recorded_keys():
+    """A key added to or dropped from a provenance block is a change the payload hash does not see."""
+    assert set(_recovery()["provenance"]) == {
+        "producer", "producer_sha256", "oracle", "oracle_sha256", "probes_sha256", "md_sha256",
+        "payload_sha256", "dependencies"}
+    assert set(_nuisance()["provenance"]) == {
+        "producer", "producer_sha256", "recovery", "recovery_sha256", "md_sha256", "payload_sha256",
+        "dependencies"}
