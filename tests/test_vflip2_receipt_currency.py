@@ -21,6 +21,7 @@ import os
 import pathlib
 import sys
 
+import numpy as np
 import pytest
 
 ROOT = pathlib.Path(__file__).resolve().parents[1]
@@ -237,3 +238,35 @@ def test_the_package_digest_refuses_a_package_with_no_module(tmp_path):
     (root / "jnwb").mkdir(parents=True)
     with pytest.raises(ValueError, match="no .py module"):
         rec.dependency_sha256(root)
+
+
+def test_a_table_that_examines_no_window_counts_as_differing():
+    """verify_job counts an empty table, and a table with no good window, as differing (never agreeing).
+    Planted PSDs: one row gives an empty table; seven rows give one table with no good window. Both must
+    report one differing table; the real oracle depth below is the negative control."""
+    z0 = rec.Z0_FIRST
+    freqs = 1.0 + 0.5 * np.arange(300)
+    for n_rows, want_rows in ((1, 0), (7, 1)):
+        psd = np.ones((n_rows, freqs.size))
+        helper = rec.window_table(psd, freqs, rec.low_weight_for(z0))
+        assert len(helper) == want_rows, (n_rows, len(helper))
+        assert not any(row["good"] for row in helper), n_rows
+        assert rec.verify_job(("s1", z0, psd, freqs, False)) == ("s1", z0, 1, 1), n_rows
+
+
+def test_a_real_oracle_depth_counts_as_agreeing_not_only_a_planted_table():
+    """The negative control for the test above: one frozen depth's table is rederived and agrees."""
+    oracle = json.loads(rec.ORACLE_PATH.read_text(encoding="utf-8"))
+    z0 = rec.Z0_FIRST
+    freqs = np.array(oracle["freqs"]["s1"], dtype=float)
+    psd = np.array(oracle["psd"]["s1"][str(z0)]["psd"], dtype=float)
+    assert rec.verify_job(("s1", z0, psd, freqs, False)) == ("s1", z0, 1, 0)
+
+
+def test_write_refuses_an_oracle_file_off_the_canonical_path(tmp_path):
+    """--write with --oracle-file at another path is refused by the parser before any work or write."""
+    other = tmp_path / "other_oracle.json"
+    other.write_text("{}", encoding="utf-8")
+    with pytest.raises(SystemExit) as refused:
+        rec.main(["--write", "--oracle-file", str(other)])
+    assert refused.value.code == 2
