@@ -63,6 +63,26 @@ class TestDeferredImports:
     def test_viz_not_eager(self):
         _run("jnwb.viz", "setup_vector_graphics")
 
+    def test_documented_nwb_submodule_attributes_resolve_and_stay_deferred(self):
+        """`jnwb.nwb_io.read_nwb` is the documented path (docs/reading_nwb.md). Deferring the
+        pynwb modules must keep their attributes, and pynwb must stay unloaded until one is used."""
+        code = (
+            "import sys\n"
+            "import jnwb\n"
+            "assert not [m for m in sys.modules if m.startswith('pynwb')], 'pynwb loaded eagerly'\n"
+            "assert callable(jnwb.nwb_io.read_nwb)\n"
+            "assert jnwb.nwb_events.events is not None\n"
+            "assert jnwb.nwb_inspect.inspect is not None\n"
+            "print('OK')\n"
+        )
+        env = dict(os.environ)
+        env["PYTHONPATH"] = str(REPO_ROOT)
+        result = subprocess.run(
+            [sys.executable, "-c", code],
+            capture_output=True, text=True, cwd=REPO_ROOT, env=env, check=False,
+        )
+        assert "OK" in result.stdout, result.stdout + result.stderr
+
 
 class TestAnnotationIntrospection:
     """`typing.get_type_hints` reads a function's annotations from its module's globals. The

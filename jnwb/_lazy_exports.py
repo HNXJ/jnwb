@@ -2,7 +2,9 @@
 
 from __future__ import annotations
 
-SUBMODULES = frozenset({"visual_qc", "io", "laminar", "vis"})
+#: Submodules resolved on attribute access. The pynwb modules are here so that `jnwb.nwb_io` keeps
+#: working (docs/reading_nwb.md); they load pynwb only when touched.
+SUBMODULES = frozenset({"visual_qc", "io", "laminar", "vis", "nwb_io", "nwb_inspect", "nwb_events"})
 
 #: The submodules in ``SUBMODULES`` whose third-party dependencies are an optional extra,
 #: mapped to that extra's name in ``pyproject.toml``. Each raises ``ImportError`` naming

@@ -1,3 +1,3 @@
 - `jnwb/__init__.py`: `import jnwb` no longer loads pynwb, hdmf, zarr or cupy, so a GPU install no longer loads CuPy.
 - `jnwb/_lazy_exports.py`: `read_nwb` and the `nwb_io`, `nwb_inspect`, `nwb_events` functions load pynwb on first use.
-- `jnwb/_lazy_exports.py`: public names, signatures and annotations are unchanged.
+- `jnwb/_lazy_exports.py`: this change leaves public names, signatures and annotations unchanged.
