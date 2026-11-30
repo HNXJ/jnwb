@@ -4,7 +4,7 @@ Static checks read .github/workflows/dashboard.yml as YAML. The check script run
 site directories. Each refusal must exit 1 and name what it refused, so a missing script (exit 2)
 cannot pass a refusal test.
 
-The build and the publish are separate jobs on separate runners: the build holds no token and uploads the
+The build and the publish are separate jobs on separate runners: the build holds no write token and uploads the
 site; the publish holds the token and runs no repository code.
 """
 

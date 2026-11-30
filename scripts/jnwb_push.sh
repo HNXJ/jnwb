@@ -3,7 +3,9 @@
 #   - jnwb_suite.sh passed at a full SHA on HEAD's history (its stamp), and every commit this push adds
 #     after that commit changes only receipt-only paths (RECEIPT_ONLY below: the release receipt, the todo
 #     and open stacks). Any other commit, code or artifacts, needs a suite run at HEAD (ruling 2026-11-29),
-#   - the tree is clean (no uncommitted or untracked files), and
+#   - the tree is clean (no uncommitted or untracked files),
+#   - HEAD, re-read just before the push, is still the commit the checks read (a commit made meanwhile is
+#     refused, not sent), and
 #   - no Actions run on the branch is in flight, and
 #   - for main, CI ran at origin's tip of the branch, read from the remote at push time: at least one
 #     run is listed at that SHA and every run there completed and succeeded; a run at an earlier SHA
@@ -65,7 +67,8 @@ fi
 [ "$branch" != "--item" ] || { echo "usage: jnwb_push.sh <dir> [branch] [--item <id>]"; exit 2; }
 cd "$dir" || exit 2
 [ "$(git rev-parse --abbrev-ref HEAD)" = "$branch" ] || { echo "not on $branch"; exit 1; }
-[ -z "$(git status --porcelain --untracked-files=all)" ] || { echo "uncommitted or untracked changes present"; exit 1; }
+status=$(git status --porcelain --untracked-files=all) || { echo "refusing: git status failed"; exit 1; }
+[ -z "$status" ] || { echo "uncommitted or untracked changes present"; exit 1; }
 item=""
 if [ "${3:-}" = "--item" ]; then
   item="${4:-}"
@@ -74,13 +77,20 @@ if [ "${3:-}" = "--item" ]; then
   git fetch origin "$branch" </dev/null || { echo "fetch of origin/$branch failed"; exit 1; }
   python scripts/verify_lane.py --push-item "$item" --target "origin/$branch" || exit 1
 fi
-head=$(git rev-parse HEAD)
+head=$(git rev-parse HEAD) || { echo "refusing: HEAD does not resolve"; exit 1; }
+[[ "$head" =~ ^[0-9a-f]{40}$ ]] || { echo "refusing: HEAD is not a full SHA ('$head')"; exit 1; }
+# A commit made while the checks run was never checked: refuse the push instead of sending the checked SHA.
+head_unmoved() {
+  local now
+  now=$(git rev-parse HEAD) || { echo "refusing: HEAD does not resolve before the push"; exit 1; }
+  [ "$now" = "$head" ] || { echo "refusing: HEAD moved from ${head:0:8} to ${now:0:8} during the checks; rerun the checks at the new HEAD"; exit 1; }
+}
 stamp="$(git rev-parse --git-dir)/jnwb_suite_ok"
 # --no-renames: with renames on, --name-only lists only the new name of a moved file, so a code file moved
 # under artifacts/ (and edited) read as artifacts-only and skipped the suite. quotePath off: a non-ASCII
 # name is listed as written, not quoted, so the artifacts/ match and the receipt-only match both see it.
-changed=$(git -c core.quotePath=false diff --no-renames --name-only "origin/$branch..HEAD") || { echo "refusing: git diff origin/$branch..HEAD failed"; exit 1; }
-commits=$(git rev-list "origin/$branch..HEAD") || { echo "refusing: git rev-list origin/$branch..HEAD failed"; exit 1; }
+changed=$(git -c core.quotePath=false diff --no-renames --name-only "origin/$branch..$head") || { echo "refusing: git diff origin/$branch..$head failed"; exit 1; }
+commits=$(git rev-list "origin/$branch..$head") || { echo "refusing: git rev-list origin/$branch..$head failed"; exit 1; }
 if [ -n "$commits" ]; then
   # The suite receipt is the commit jnwb_suite.sh passed at: a full SHA that is on HEAD's history.
   suite=$(cat "$stamp" 2>/dev/null || true)
@@ -134,7 +144,9 @@ if [ -n "$commits" ]; then
       [ -n "$p" ] || continue
       nuls=$(git cat-file blob "$c:$p" | tr -cd '\000' | wc -c) \
         || { echo "refusing: the blob of $p at ${c:0:8} did not read"; exit 1; }
-      if [ -n "${nuls//[[:space:]]/}" ] && [ "${nuls//[[:space:]]/}" != "0" ]; then
+      nul_count=${nuls//[[:space:]]/}
+      [ -n "$nul_count" ] || { echo "refusing: the NUL count of $p at ${c:0:8} did not read"; exit 1; }
+      if [ "$nul_count" != "0" ]; then
         echo "no passing jnwb_suite.sh run at ${head:0:8}: commit ${c:0:8}, after the run at ${suite:0:8}, sets binary content in $p a reviewer cannot read"
         exit 1
       fi
@@ -170,6 +182,7 @@ inflight=$(python "$bin/ci_inflight.py" hnxj/jnwb "$branch") || { echo "CI count
 if [ "$branch" = "dev" ]; then
   echo "dev: no remote CI at the tip is required; the local suite stamp on HEAD's history is the gate"
   # The SHA the checks read, not the branch name: a commit that lands on dev after the checks must not reach origin.
+  head_unmoved
   git push origin "$head:refs/heads/$branch" </dev/null
   exit $?
 fi
@@ -198,7 +211,7 @@ case "$gate_rc" in
      [ "$branch" != "main" ] || { echo "CI gate on main: $gate_out; refusing: main takes no push over red"; exit 1; }
      # The fix push names every red run at the tip in HEAD's message, as a whole number.
      ids=${gate_out##*; run ids: }
-     msg=$(git log -1 --format=%B HEAD) || { echo "refusing: HEAD's message is unreadable"; exit 1; }
+     msg=$(git log -1 --format=%B "$head") || { echo "refusing: HEAD's message is unreadable"; exit 1; }
      for id in $ids; do
        [[ "$id" =~ ^[0-9]+$ ]] && [[ "$msg" =~ (^|[^0-9])$id([^0-9]|$) ]] || {
          echo "CI gate on $branch: $gate_out; refusing: HEAD's message does not name red run $id"
@@ -208,4 +221,5 @@ case "$gate_rc" in
      echo "CI gate on $branch: $gate_out; pushing anyway (JNWB_PUSH_OVER_RED=1)" ;;
   *) echo "CI gate on $branch: $gate_out; refusing"; exit 1 ;;
 esac
+head_unmoved
 git push origin "$head:refs/heads/$branch" </dev/null

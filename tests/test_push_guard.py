@@ -1505,20 +1505,41 @@ def test_an_untracked_file_refuses_the_push_even_when_the_commits_are_receipt_on
     assert _remote_ref(bare, "refs/heads/dev") != head
 
 
-def test_the_dev_push_sends_the_checked_head_even_when_dev_moves_after_the_checks(tmp_path, ci_api):
-    """The checks read HEAD; a commit that lands on dev while the CI stand-in runs must not reach origin."""
+def test_a_head_that_moves_after_the_checks_refuses_the_push_and_origin_keeps_its_dev(tmp_path, ci_api):
+    """The checks read HEAD. A commit made while they run was never checked, so the push re-reads HEAD before it
+    sends and refuses: origin keeps the tip it had (fail-closed; no unchecked commit reaches it)."""
     repo, bare, home = _scaffold(tmp_path)
+    before = _remote_ref(bare, "refs/heads/dev")
     _commit_artifacts_only(repo)
-    head = _git(repo, "rev-parse", "HEAD")
+    checked = _git(repo, "rev-parse", "HEAD")
     (home / ".claude" / "bin" / "ci_inflight.py").write_text(
         "import subprocess\n"
         "subprocess.run(['git', 'commit', '--allow-empty', '-q', '-m', 'race'], check=True)\n"
         "print(0)\n", encoding="utf-8")
     proc = _wrapper(repo, home, ci_api[1], "dev")
     out = proc.stdout + proc.stderr
-    assert _git(repo, "rev-parse", "dev") != head, "the stand-in did not move dev"
-    assert proc.returncode == 0, out
-    assert _remote_ref(bare, "refs/heads/dev") == head, "the push sent a commit the checks never read"
+    assert _git(repo, "rev-parse", "HEAD") != checked, "the stand-in did not move HEAD"
+    assert proc.returncode != 0, out
+    assert "moved" in out, out
+    assert _remote_ref(bare, "refs/heads/dev") == before, "a push went out after HEAD moved past the checked commit"
+
+
+def test_a_head_that_moves_during_the_main_CI_read_refuses_the_push(tmp_path, ci_api_with_hook):
+    """The same race on main: HEAD moves while the CI read is served, so the push refuses and origin/main stays."""
+    state, url = ci_api_with_hook
+    repo, bare, home = _scaffold(tmp_path)
+    tip = _git(repo, "rev-parse", "origin/main")
+    _git(repo, "checkout", "-q", "-B", "main", "origin/main")
+    _commit_artifacts_only(repo, "\n- main work\n")
+    checked = _git(repo, "rev-parse", "HEAD")
+    state["body"] = _body([_run("CI/CD", tip, "success")])
+    state["before_response"] = lambda: _git(repo, "commit", "-q", "--allow-empty", "-m", "race")
+    proc = _wrapper(repo, home, url, "main")
+    out = proc.stdout + proc.stderr
+    assert _git(repo, "rev-parse", "HEAD") != checked, "the hook did not move HEAD"
+    assert proc.returncode != 0, out
+    assert "moved" in out, out
+    assert _remote_ref(bare, "refs/heads/main") == tip, "a push went out after HEAD moved past the checked commit"
 
 
 def test_a_remote_dev_that_advances_after_the_checks_refuses_the_push_without_force(tmp_path, ci_api):
@@ -1541,3 +1562,29 @@ def test_a_remote_dev_that_advances_after_the_checks_refuses_the_push_without_fo
     assert "rejected" in out or "non-fast-forward" in out, out
     assert _remote_ref(bare, "refs/heads/dev") == moved, "a refused push moved origin's dev"
     assert head != moved
+
+
+def test_a_failing_git_status_refuses_the_push_instead_of_reading_as_a_clean_tree(tmp_path, ci_api):
+    """An empty answer from a failing `git status` must not pass the clean-tree check. A shim fails only the
+    status subcommand and delegates everything else to the real git."""
+    if sys.platform == "win32":
+        pytest.skip("the git shim is a bash script")
+    import shutil
+
+    repo, bare, home = _scaffold(tmp_path)
+    _commit_artifacts_only(repo)
+    head = _git(repo, "rev-parse", "HEAD")
+    shim_dir = tmp_path / "shim"
+    shim_dir.mkdir()
+    real_git = shutil.which("git")
+    assert real_git, "git is not on PATH"
+    shim = shim_dir / "git"
+    shim.write_text(f'#!/usr/bin/env bash\nif [ "$1" = "status" ]; then exit 1; fi\nexec "{real_git}" "$@"\n',
+                    encoding="utf-8")
+    shim.chmod(0o755)
+    path = os.pathsep.join([shim_dir.as_posix(), Path(sys.executable).parent.as_posix(), os.environ.get("PATH", "")])
+    proc = _wrapper(repo, home, ci_api[1], "dev", extra_env={"PATH": path})
+    out = proc.stdout + proc.stderr
+    assert proc.returncode != 0, out
+    assert "git status failed" in out, out
+    assert _remote_ref(bare, "refs/heads/dev") != head

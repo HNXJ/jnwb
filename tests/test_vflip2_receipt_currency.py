@@ -1,6 +1,11 @@
 """The vFLIP2 receipts are current: each names the producer, the inputs and the output it was written from,
-and the bytes on disk still match. Numerical correctness is a separate check (the recomputation the
-release runs, and the frozen oracle below). This file checks identity and completeness only.
+and the bytes on disk still match. Numerical correctness is a separate check: the receipts are recomputed by
+hand (`scripts/vflip2_recovery.py --oracle-file ...` and `scripts/vflip2_nuisance.py --write`), and no release
+gate runs either script. This file checks identity and completeness only.
+
+Limit: an edit that changes a receipt's values and rewrites its own provenance hashes (and, for the nuisance
+receipt, the recovery receipt's hash too) in the same change passes every test here. Such an edit is visible
+only in the commit that makes it.
 
 Each receipt's payload (everything except its provenance block) is hashed, so a change to any recorded value,
 including the nuisance sweeps, fails the test. The recovery receipt's probe set is checked whole, not by its
@@ -41,8 +46,9 @@ def test_recovery_receipt_names_the_producer_oracle_probes_and_markdown_it_was_w
     prov = doc.get("provenance")
     assert prov, "the recovery receipt records no provenance"
     assert prov["producer_sha256"] == rec.sha256_of(ROOT / "scripts" / "vflip2_recovery.py")
-    assert prov["dependencies"] == {rel: rec.sha256_of(ROOT / rel) for rel in rec.DEPENDENCY_FILES}, (
-        "the recovery receipt was produced through other jnwb modules")
+    assert prov["producer"] == "scripts/vflip2_recovery.py" and prov["oracle"] == "artifacts/evidence/0.2.13/vflip2_oracle.json"
+    assert prov["dependencies"] == {"jnwb": rec.dependency_sha256()}, (
+        "the recovery receipt was produced through another jnwb package")
     assert prov["oracle_sha256"] == rec.sha256_of(rec.ORACLE_PATH)
     assert prov["probes_sha256"] == rec.canonical_sha256(doc["probes"])
     assert prov["payload_sha256"] == rec.canonical_sha256(_payload(doc)), (
@@ -77,9 +83,10 @@ def test_nuisance_receipt_binds_the_recovery_receipt_and_markdown_it_reproduced(
     prov = doc.get("provenance")
     assert prov, "the nuisance receipt records no provenance"
     assert prov["producer_sha256"] == rec.sha256_of(ROOT / "scripts" / "vflip2_nuisance.py")
+    assert prov["producer"] == "scripts/vflip2_nuisance.py" and prov["recovery"] == "artifacts/evidence/0.2.13/vflip2_recovery.json"
     assert prov["dependencies"] == {
         "scripts/vflip2_recovery.py": rec.sha256_of(ROOT / "scripts" / "vflip2_recovery.py"),
-        **{rel: rec.sha256_of(ROOT / rel) for rel in rec.DEPENDENCY_FILES},
+        "jnwb": rec.dependency_sha256(),
     }, "the nuisance receipt was produced through other code"
     assert prov["recovery_sha256"] == rec.sha256_of(rec.JSON_PATH), (
         "the nuisance receipt was reproduced against a different recovery receipt")
@@ -110,3 +117,36 @@ def test_the_frozen_oracle_verifies_at_every_depth_not_only_two():
     assert sorted(oracle["control_oracle"]["psd"], key=int) == depths, "the control oracle lacks depths"
     with futures.ProcessPoolExecutor(max_workers=min(4, os.cpu_count() or 1)) as pool:
         assert rec.verify_frozen(rec.ORACLE_PATH, pool) == 0
+
+
+def test_the_package_digest_is_deterministic_and_changes_on_add_edit_rename_and_remove(tmp_path):
+    """The receipts' package digest covers paths and bytes of every jnwb module, so each kind of change moves
+    it; __pycache__ is not part of the package and does not move it."""
+    root = tmp_path / "tree"
+    (root / "jnwb" / "sub").mkdir(parents=True)
+    (root / "jnwb" / "__init__.py").write_text("A = 1\n", encoding="utf-8")
+    (root / "jnwb" / "a.py").write_text("B = 2\n", encoding="utf-8")
+    (root / "jnwb" / "sub" / "b.py").write_text("C = 3\n", encoding="utf-8")
+    base = rec.dependency_sha256(root)
+    assert base == rec.dependency_sha256(root), "the digest is not deterministic"
+    assert base["files"] == 3, base
+    seen = [base["sha256"]]
+
+    def moved(label):
+        digest = rec.dependency_sha256(root)["sha256"]
+        assert digest not in seen, f"{label} left the digest at an earlier state"
+        seen.append(digest)
+
+    (root / "jnwb" / "new.py").write_text("D = 4\n", encoding="utf-8")
+    moved("add")
+    (root / "jnwb" / "a.py").write_text("B = 5\n", encoding="utf-8")
+    moved("edit")
+    (root / "jnwb" / "a.py").rename(root / "jnwb" / "renamed.py")
+    moved("rename")
+    (root / "jnwb" / "sub" / "b.py").unlink()
+    moved("remove")
+    cache = root / "jnwb" / "__pycache__"
+    cache.mkdir()
+    (cache / "x.py").write_text("junk = 0\n", encoding="utf-8")
+    after = rec.dependency_sha256(root)
+    assert after["sha256"] == seen[-1] and after["files"] == 3, after

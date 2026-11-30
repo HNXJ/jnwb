@@ -9,17 +9,18 @@
  "n": 100,
  "provenance": {
   "dependencies": {
-   "jnwb/laminar/_vflip2.py": "c65244f1b08afff5f2bd6d69853633d029863dfe138b9d08a25c079074956a31",
-   "jnwb/testing/__init__.py": "04d6b187d7683c53f53263f6af4fbfa8c4864f4163f86d4f5aaad357831885d5",
-   "jnwb/testing/synth.py": "0776ad52eb46854e607e6acdd6e0f41dbdbd1e080957ae6be8edd3babdf10207",
-   "scripts/vflip2_recovery.py": "37a1f9e70c258a93e2bcce83d6115e7a4090f347bdf2ece3192e930bf125be00"
+   "jnwb": {
+    "files": 98,
+    "sha256": "93ed5df278082b53f431babd948bedb2df8e0c76972527e84a3cba5cee698061"
+   },
+   "scripts/vflip2_recovery.py": "aec21dcc7ec06788aa9c777137d38bcdc0eba924aea868f84b914e1a7cc94329"
   },
   "md_sha256": "73d895198adb46deadc0ce6d7575fe7aa57e47abbd19f25c38d44824a33c928d",
   "payload_sha256": "7a074d3c1646543db7c7872cdd30b2180fb5ea17663c7524dcbda8ae753b0576",
   "producer": "scripts/vflip2_nuisance.py",
-  "producer_sha256": "1488e96aba2bf006314bbfc58a1c675197608eab60a5f67385b89f55bb23661f",
+  "producer_sha256": "bf847d1056761146091c1ce66c4c5ea0c7dc63ce209fae21168cb7a3e7d2593a",
   "recovery": "artifacts/evidence/0.2.13/vflip2_recovery.json",
-  "recovery_sha256": "cd05970ea8669aaba03249cb355a1e25376c59b6271aa22a3bf7e7ebbcb22525"
+  "recovery_sha256": "0922852dc303e6b46709c8467b8e98b9413968ef59fac2f5e60ea1610ae0ec57"
  },
  "reproduction": {
   "k": 24,

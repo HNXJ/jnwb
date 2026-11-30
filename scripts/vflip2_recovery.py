@@ -111,12 +111,17 @@ def canonical_sha256(obj) -> str:
     return hashlib.sha256(text.encode("utf-8")).hexdigest()
 
 
-DEPENDENCY_FILES = ("jnwb/laminar/_vflip2.py", "jnwb/testing/__init__.py", "jnwb/testing/synth.py")
-
-
-def dependency_sha256() -> dict:
-    """The SHA-256 of each jnwb module the probes and the oracle run through, by repository path."""
-    return {rel: sha256_of(ROOT / rel) for rel in DEPENDENCY_FILES}
+def dependency_sha256(root: pathlib.Path = None) -> dict:
+    """One digest over every Python source of the jnwb package under ``root`` (default: this checkout), with the
+    file count. Each line is a repository-relative path and the file's SHA-256, in sorted order, so an added,
+    removed, renamed or edited module changes the digest. __pycache__ is excluded. Every module counts, so a
+    transitive helper the probes or the oracle run through is covered; a change to any of them makes the
+    receipts stale until they are regenerated. Line endings are not converted (.gitattributes: -text), so the
+    bytes, and the digest, are the same on every platform."""
+    base = ROOT if root is None else pathlib.Path(root)
+    lines = [f"{path.relative_to(base).as_posix()}\t{sha256_of(path)}\n"
+             for path in sorted((base / "jnwb").rglob("*.py")) if "__pycache__" not in path.parts]
+    return {"files": len(lines), "sha256": hashlib.sha256("".join(lines).encode("utf-8")).hexdigest()}
 
 
 def children() -> list:
@@ -1161,8 +1166,8 @@ def verify_job(job):
     differ = 0
     for p_arr, w_arr in frames:
         helper = window_table(p_arr, freqs, w_arr)
-        # An empty table examines nothing: it counts as differing, never as agreeing.
-        if not helper or compare_rows(helper, plain_rows(p_arr, freqs, w_arr)):
+        # A table that examines no window, or no good window, counts as differing, never as agreeing.
+        if not helper or not any(row["good"] for row in helper) or compare_rows(helper, plain_rows(p_arr, freqs, w_arr)):
             differ += 1
     return label, z0, len(frames), differ
 
@@ -1189,7 +1194,7 @@ def verify_frozen(path: pathlib.Path, pool) -> int:
     print(f"summary: verify: {n_tables} window tables rederived from the stored PSDs at "
           f"{len(doc['psd']['s1'])} depths (s1 and s2: forward and reversed; control: forward) and checked "
           f"against plain numpy; differing {n_differ}")
-    return 0 if n_differ == 0 else 1
+    return 0 if n_differ == 0 and n_tables > 0 else 1
 
 
 def load_frozen(path: pathlib.Path, z0s: Sequence[int], pool):
@@ -1328,7 +1333,7 @@ def main(argv=None) -> int:
                    "measures": measures, "probes": outs}
         payload["provenance"] = {"producer": "scripts/vflip2_recovery.py",
                                  "producer_sha256": sha256_of(pathlib.Path(__file__)),
-                                 "dependencies": dependency_sha256(),
+                                 "dependencies": {"jnwb": dependency_sha256()},
                                  "oracle": ORACLE_PATH.relative_to(ROOT).as_posix(),
                                  "oracle_sha256": sha256_of(ORACLE_PATH),
                                  "probes_sha256": canonical_sha256(outs),
