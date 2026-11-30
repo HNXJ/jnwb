@@ -1,4 +1,4 @@
-# Open stack (jnwb, 2026-11-29)
+# Open stack (jnwb, 2026-11-30)
 
 `origin/dev` at `91522c5b` (`git ls-remote`, 2026-11-29). Hosted CI ran green at `6554484b` on 2026-11-28 (runs `45893558383` and `45893563903`, read through the public API); automatic CI on `dev` is dropped (`artifacts/rulings/2026-11-28.md`), so no run is expected at `91522c5b`. CI state per SHA in `artifacts/process/release_checklist.md` section 2. Hamm's consolidated ruling of 2026-11-22 (`artifacts/rulings/2026-11-22.md`) ruled every row of the ruling packet.
 
