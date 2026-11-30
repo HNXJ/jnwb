@@ -34,6 +34,13 @@ Writes: `artifacts/benchmarks/realdata/isi_cv_recompute.py`, `artifacts/benchmar
   Observed 2026-11-12: path missing; SHAs absent from this clone and `origin`. Check: each on `dev` in that
   order, suite passes, jaxfne-orchestrator told.
 
+### 15-11 vFLIP2 table on Andre Bastos's simulation code
+
+Release: required-0.2.17.
+Role: jnwb-developer. Skill: none. Blocked by: 15-11-src (open stack). The code is not in any repository here; its delivery is the Bastos lab's. The generator half landed in 1dbcedbf (`artifacts/evidence/0.2.13/vflip2_recovery.md`: recovery 29 of 100, matched null 24 of 100); the same table has not run on his code, under the contract in `artifacts/evidence/0.2.13/vflip2_generator_design.md`.
+Writes: `artifacts/evidence/0.2.13/*vflip2*` (the Bastos table's receipts), after 15-11-src closes.
+Check: a committed vFLIP2 table on Bastos's simulation code exists under `artifacts/evidence/0.2.13/`, produced by the contract in `vflip2_generator_design.md`, with its producer and input hashes recorded.
+
 ### 16-12 Dashboard real-data cards for isi_cv, WaveMAP and omission
 
 Release: required-0.2.17.

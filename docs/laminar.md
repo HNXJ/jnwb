@@ -80,8 +80,8 @@ reproduces rather than fixes. It searches every window of rows at least one laye
 (0.586 mm by default), finds a low band (between 4 and 70 Hz, exclusive) and a high band
 (between 40 and 150 Hz, exclusive) where the two halves of the window differ, and scores the window by omega. The window is accepted when
 omega exceeds `omega_cut`, 6 by default; a rejected window keeps its values so they can be
-read. The cut matches vFLIP2.m; on noise-only synthetic probes it accepts 18 of 100, and
-24 of 100 (95% CI 0.16 to 0.34) at matched SNR 0, so an accepted fit is not by itself evidence
+read. The cut matches vFLIP2.m; on noise-only synthetic probes it accepts 18 of 100 (`synth_laminar_motif` at SNR 0, seeds 0 to 99, default estimator) and
+24 of 100 (95% CI 0.16 to 0.34; the default nuisance cell at SNR 0, 100 probes), so an accepted fit is not by itself evidence
 of a crossover. At matched SNR 0 it accepts, by contact spacing, 0 of 100 at 25 and
 50 micrometers, 24 at 100 micrometers, 37 at 150 micrometers and 39 at 200 micrometers. Omega counts frequency bins, so it changes with the bin width and
 frequency range of the PSD.
