@@ -27,7 +27,7 @@ Written by `python scripts/vflip2_recovery.py --write`. Every number is computed
 | 1 | Detection (accepted / n) | 100 of 100, 95% CI [0.9638, 1.0] | none |
 | 2 | Conditional localization, picked bands, defined selected window (among those) | 29 of 100, 95% CI [0.2036, 0.3893] | none |
 | 2b | Same, oracle's own bands | 53 of 100, 95% CI [0.4276, 0.6306] | none |
-| 2c | Band-edge shift vs oracle's own bands, selected window (median 16.0 Hz, max 26.0 Hz; every edge within 1 Hz: 0 of 100, 95% CI [0.0, 0.0362]) | none |
+| 2c | Band-edge shift vs oracle's own bands, selected window (median 16.0 Hz, max 26.0 Hz; every edge within 1 Hz) | 0 of 100, 95% CI [0.0, 0.0362] | none |
 | 2d | Accepted, no planted crossover (selected window undefined) | 0 | none |
 | 2e | Accepted, indeterminate oracle (selected window indeterminate) | 0 | none |
 | 3 | Unconditional recovery (accepted, scored, within 1 contact, / n) | 29 of 100, 95% CI [0.2036, 0.3893]; target 90 of 100: missed | at least 90 of 100 |

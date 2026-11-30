@@ -1009,7 +1009,7 @@ def render(n: int, measures: dict, stats: dict, chosen: dict, counts, smoke: boo
         f"{fmt(p2)} | none |",
         f"| 2b | Same, oracle's own bands | {fmt(p2['with_own_bands'])} | none |",
         f"| 2c | Band-edge shift vs oracle's own bands, selected window (median {be['median_hz']} Hz, "
-        f"max {be['max_hz']} Hz; every edge within 1 Hz: {fmt(be['within_1hz'])}) | none |",
+        f"max {be['max_hz']} Hz; every edge within 1 Hz) | {fmt(be['within_1hz'])} | none |",
         f"| 2d | Accepted, no planted crossover (selected window undefined) | "
         f"{p2['accepted_undefined_window']} | none |",
         f"| 2e | Accepted, indeterminate oracle (selected window indeterminate) | "
