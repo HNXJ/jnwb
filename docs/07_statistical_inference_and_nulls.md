@@ -10,8 +10,8 @@ Bootstrap intervals, label permutation under a named exchangeability scheme, FDR
 
 ### Local RNG Injection & Global RNG Isolation
 
-Resampling functions that draw take `rng`; `exploratory_compare` and `exploratory_correlate`
-take none, and passing one raises `TypeError`. The global RNG state is never read or mutated.
+Resampling functions that draw take `rng`, `exploratory_compare` among them; `exploratory_correlate`
+takes none, and passing one raises `TypeError`. The global RNG state is never read or mutated.
 The `StatisticalAnalysis` methods default to the seed `42`. The values each function accepts are
 listed in [Operation Specifications](10_operation_specifications.md#1-rng-convention).
 
@@ -51,7 +51,7 @@ print("Permutation p-value:", perm_res["pval"])
 `StatisticalAnalysis.exploratory_compare` and `StatisticalAnalysis.exploratory_correlate` compute unadjusted parametric and non-parametric statistics for screening; their results carry `correction: "none"`:
 
 ```python
-# No `rng` parameter: the bootstrap inside uses its own default_rng(42).
+# `rng` defaults to 42 and seeds the bootstrap; this call does not pass it.
 comparison = stats.exploratory_compare(
     group1,
     group2,

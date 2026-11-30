@@ -44,7 +44,7 @@ Check: a committed vFLIP2 table on Bastos's simulation code exists under `artifa
 ### 16-12 Dashboard real-data cards for isi_cv, WaveMAP and omission
 
 Release: required-0.2.17.
-Role: jnwb-developer. Skill: none. Blocked by: 17-144-src (open stack). The omission and WaveMAP receipts record jnwb calls (`jnwb_version`, `jnwb_wavemap_commit`); the `isi_cv` receipt is in no jnwb ref: object 9b52c5e7 (branch `claude/site-overview-326890`) is reached only by `refs/r4/heads/claude/site-overview-326890` in `/mnt/d/tmp/_temp_clone_audit/isi_scratch.git` and `/mnt/f/migrate/D/tmp/_temp_clone_audit/isi_scratch.git`; no ref, reflog or stash in `/mnt/e/repos/jnwb` or `/mnt/d/repos/jnwb` reaches it (evidence section 7).
+Role: jnwb-developer. Skill: none. Blocked by: 17-144-src (open stack); its own open row is 16-12-rcpt. The omission and WaveMAP receipts record jnwb calls (`jnwb_version`, `jnwb_wavemap_commit`); the `isi_cv` receipt is in no jnwb ref: object 9b52c5e7 (branch `claude/site-overview-326890`) is reached only by `refs/r4/heads/claude/site-overview-326890` in `/mnt/d/tmp/_temp_clone_audit/isi_scratch.git` and `/mnt/f/migrate/D/tmp/_temp_clone_audit/isi_scratch.git`; no ref, reflog or stash in `/mnt/e/repos/jnwb` or `/mnt/d/repos/jnwb` reaches it (evidence section 7).
 Writes: `artifacts/benchmarks/realdata/*.json` (receipts for isi_cv, WaveMAP and omission, computed without jnwb calls, after 17-144-src closes).
 Check: each of isi_cv, WaveMAP and omission has a committed receipt with no `jnwb_version` or `jnwb_wavemap_commit` field, and a reviewer ACCEPT is recorded.
 

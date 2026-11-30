@@ -251,7 +251,9 @@ def _format_cell(obj: Any, kind: str) -> str:
     if kind == "constant":
         return _canonical_type_name(type(obj).__module__, type(obj).__qualname__)
     sig = _format_signature(obj)
-    desc = _first_doc_line(obj)
+    # A `|` in the description (`P(fire | window)`) ends the table cell; the entity keeps it
+    # a pipe in GFM and in Python-Markdown (a `\|` would show its backslash on the site).
+    desc = _first_doc_line(obj).replace("|", "&#124;")
     if sig.startswith("*"):
         return sig
     # A code span, so Markdown reads the signature literally: a bare `*` marker otherwise
