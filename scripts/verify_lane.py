@@ -265,8 +265,12 @@ def _bare_directory(entry: str, target: str, cwd: Path | None = None) -> bool:
     return code == 0 and kind.strip() == "tree"
 
 
-def push_check(item: str, target: str, *, cwd: Path | None = None) -> tuple[list[str], int]:
+def push_check(item: str, target: str, *, cwd: Path | None = None,
+               head: str = "HEAD") -> tuple[list[str], int]:
     """Refuse a push whose diff against ``target`` leaves the Writes of the todo item ``item``.
+
+    ``head`` is the commit the push sends; the caller pins it, so the check reads that commit and not
+    whatever HEAD is when the check runs.
 
     ``item`` may list several ids separated by commas (a batch push); their Writes are joined.
     The items are read from ``target``'s ``artifacts/todo_stack.md``, not HEAD's: the push itself
@@ -287,12 +291,13 @@ def push_check(item: str, target: str, *, cwd: Path | None = None) -> tuple[list
         except ValueError as exc:
             return [f"{exc} at {target}. Nothing is pushed."], 0
     # Raw call: the error path reads stderr apart from stdout, which _git merges.
+    # --no-renames and quotePath off: as jnwb_push.sh reads the same diff, so a moved file is listed by both names.
     diff = subprocess.run(
-        ["git", "diff", "--name-only", f"{target}...HEAD"],
+        ["git", "-c", "core.quotePath=false", "diff", "--no-renames", "--name-only", f"{target}...{head}"],
         cwd=str(cwd) if cwd else None, capture_output=True, text=True,
     )
     if diff.returncode != 0:
-        return [f"git diff {target}...HEAD failed: {diff.stderr.strip()}. Nothing is pushed."], 0
+        return [f"git diff {target}...{head} failed: {diff.stderr.strip()}. Nothing is pushed."], 0
     paths = [line for line in diff.stdout.splitlines() if line.strip()]
     if paths and all(p.startswith("artifacts/") for p in paths):
         bare = [w for w in writes if _bare_directory(w, target, cwd)]
@@ -322,12 +327,14 @@ def main(argv: list[str] | None = None) -> int:
                         help="check a push: refuse when its diff leaves the Writes of todo item NN-NNN")
     parser.add_argument("--target", metavar="REF",
                         help="the push target read for --push-item, e.g. origin/dev")
+    parser.add_argument("--head", metavar="SHA", default="HEAD",
+                        help="the commit the push sends, pinned by the caller (default HEAD)")
     args = parser.parse_args(argv)
 
     if args.push_item is not None:
         if args.target is None:
             parser.error("--push-item needs --target")
-        problems, count = push_check(args.push_item, args.target)
+        problems, count = push_check(args.push_item, args.target, head=args.head)
         if problems:
             for problem in problems:
                 print(f"PUSH REFUSED: {problem}")

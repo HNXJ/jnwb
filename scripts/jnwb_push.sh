@@ -87,7 +87,7 @@ if [ "${3:-}" = "--item" ]; then
   [ -n "$item" ] || { echo "usage: jnwb_push.sh <dir> [branch] [--item <id>]"; exit 2; }
   # The item's Writes are read from the target, so fetch it first.
   git fetch origin "$branch" </dev/null || { echo "fetch of origin/$branch failed"; exit 1; }
-  python scripts/verify_lane.py --push-item "$item" --target "origin/$branch" || exit 1
+  python scripts/verify_lane.py --push-item "$item" --target "origin/$branch" --head "$head" || exit 1
 fi
 stamp="$(git rev-parse --git-dir)/jnwb_suite_ok"
 # --no-renames: with renames on, --name-only lists only the new name of a moved file, so a code file moved

@@ -188,3 +188,52 @@ def test_the_provenance_blocks_hold_exactly_the_recorded_keys():
     assert set(_nuisance()["provenance"]) == {
         "producer", "producer_sha256", "recovery", "recovery_sha256", "md_sha256", "payload_sha256",
         "dependencies"}
+
+
+def _tree(tmp_path: pathlib.Path) -> pathlib.Path:
+    root = tmp_path / "tree"
+    (root / "jnwb").mkdir(parents=True)
+    (root / "jnwb" / "__init__.py").write_text("A = 1\n", encoding="utf-8")
+    return root
+
+
+def test_the_package_digest_refuses_a_symlink_to_a_file_under_the_package(tmp_path):
+    """A symlinked module is a .py entry the digest would hash through the link, so it is refused too."""
+    if os.name == "nt":
+        pytest.skip("creating a symlink needs privilege on Windows")
+    root = _tree(tmp_path)
+    target = tmp_path / "elsewhere.py"
+    target.write_text("B = 2\n", encoding="utf-8")
+    os.symlink(target, root / "jnwb" / "linked.py")
+    with pytest.raises(ValueError, match="symlink"):
+        rec.dependency_sha256(root)
+
+
+def test_the_package_digest_refuses_a_package_root_that_is_a_symlink(tmp_path):
+    """rglob follows a symlinked package root, so the modules it reaches would be hashed under the wrong tree."""
+    if os.name == "nt":
+        pytest.skip("creating a symlink needs privilege on Windows")
+    root = tmp_path / "tree"
+    root.mkdir()
+    real = tmp_path / "real_package"
+    real.mkdir()
+    (real / "__init__.py").write_text("A = 1\n", encoding="utf-8")
+    os.symlink(real, root / "jnwb")
+    with pytest.raises(ValueError, match="symlink"):
+        rec.dependency_sha256(root)
+
+
+def test_the_package_digest_refuses_a_directory_named_like_a_module(tmp_path):
+    """A directory named x.py is not a module: the digest refuses it with a message, not an IsADirectoryError."""
+    root = _tree(tmp_path)
+    (root / "jnwb" / "odd.py").mkdir()
+    with pytest.raises(ValueError, match="not a regular file"):
+        rec.dependency_sha256(root)
+
+
+def test_the_package_digest_refuses_a_package_with_no_module(tmp_path):
+    """An empty package would digest to a fixed value that binds nothing: refused."""
+    root = tmp_path / "tree"
+    (root / "jnwb").mkdir(parents=True)
+    with pytest.raises(ValueError, match="no .py module"):
+        rec.dependency_sha256(root)

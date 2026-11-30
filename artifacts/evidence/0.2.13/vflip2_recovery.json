@@ -9596,6 +9596,6 @@
   "payload_sha256": "4fe47fc8ddec6cb8bd7989a94a2a525beb9054e4b2234c7e6269cdaca5b33f74",
   "probes_sha256": "573b8e0090dff9d4803304e51b3444088775980780707c2692032cff18c6af50",
   "producer": "scripts/vflip2_recovery.py",
-  "producer_sha256": "a27ee6d63f5d42c566e2934ffbf6e40d7daa2c904fb463db8dc4ff9670dca6c6"
+  "producer_sha256": "a1e021ec8bbb46f21093c6b73ef06ab2e6ad558173df7e0fe96ad9ef52a0dc26"
  }
 }

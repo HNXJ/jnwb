@@ -120,13 +120,21 @@ def dependency_sha256(root: pathlib.Path = None) -> dict:
     bytes, and the digest, are the same on every platform."""
     base = ROOT if root is None else pathlib.Path(root)
     package = base / "jnwb"
+    if package.is_symlink():
+        raise ValueError("the package root is a symlink, the digest cannot read it: jnwb")
     # rglob does not follow a symlinked directory, so a module behind one would sit outside the digest: refuse.
-    links = [p for p in package.rglob("*") if p.is_symlink()]
+    links = sorted(p for p in package.rglob("*") if p.is_symlink())
     if links:
         raise ValueError("symlink under the package, the digest cannot read it: "
                          f"{links[0].relative_to(base).as_posix()}")
     paths = sorted((p for p in package.rglob("*.py") if "__pycache__" not in p.relative_to(package).parts),
                    key=lambda p: p.relative_to(base).parts)
+    odd = [p for p in paths if not p.is_file()]
+    if odd:
+        raise ValueError("a .py entry under the package is not a regular file: "
+                         f"{odd[0].relative_to(base).as_posix()}")
+    if not paths:
+        raise ValueError("the package holds no .py module, so the digest would not bind it")
     lines = [f"{path.relative_to(base).as_posix()}\t{sha256_of(path)}\n" for path in paths]
     return {"files": len(lines), "sha256": hashlib.sha256("".join(lines).encode("utf-8")).hexdigest()}
 
