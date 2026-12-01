@@ -46,10 +46,11 @@ Five slots, one file each; this file routes to them and never restates them. Ver
 
 ## 3. Loop
 
-`W = P (R G)^N S`
+`W = P (R G)^N S`: Prepare, then N rounds of Review and Progress (the smallest authorised change, tested), then Seal. `artifacts/skills/jnwb-fact-action` runs it per item.
 
 - **Prepare**: first compare `git rev-parse HEAD` with the baseline; `python scripts/verify_lane.py --baseline <commit>` does that and runs the §8 isolation check before the first write. On a difference, `git merge --ff-only <baseline>`; if that fails, stop and report both SHAs. Never `git reset --hard`. A packet names a baseline commit, never a distance. Then load, in order: `AGENTS.md`, `artifacts/direction.md`, `artifacts/goal.md`, `artifacts/fact_stack.md`, `artifacts/state.md` (regenerated if `--check` fails), `artifacts/open_stack.md`, `artifacts/todo_stack.md`, the relevant skills (§7), then repository evidence. A fact does not prove the current state satisfies acceptance.
 - **Review** and **Seal** push to `dev` through the §6 wrappers and verify the sync; a version boundary is never crossed unsealed. §12 sets who drives.
+- **Blocks**: goal-directed work runs in the host's default `PREE+GDSS` adaptive blocks; jarness `rules/commands.md` (`formation`) holds their definitions. A PREE block (Plan, Review, Execute, Evaluate) runs one or more todo items through the loop above. A GDSS block (Ground, Diagnose, Simplify, Strengthen) grounds a tree or claim in receipts and the gates §6 lists, records each evidenced defect in the open stack, and removes or tightens what nothing needs; it ends when no material defensible correction remains. At each block boundary a non-writer reviews the verified delta, the stacks are reconciled, and one row goes to `artifacts/evidence/<version>/blocks.md`: block id, formation, baseline and result SHA, verified delta, evidence, failures, and the next block or terminal state. Trivial work runs without blocks.
 
 ## 4. Invariants this library protects
 
