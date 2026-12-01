@@ -2,10 +2,10 @@
 
 | Field | Value |
 |---|---|
-| commit | `8aa718c75eed9440d12c687afd58ed5cbb44d51b` |
+| commit | `651206f697f967deb2e8d4ad5b9126dd1fd12fb7` |
 | new release-blocking problems found | 0 |
 | ruling | `AGENTS.md` section 11, condition 3: an independent blocker-focused pass finds no new release-blocking problem; G-04 (2026-10-19): each advertised scientific claim is checked against the deferred rows |
-| scope | The candidate is `8aa718c7`. The owner's ruling of 2026-11-30 (`artifacts/rulings/2026-11-30.md`) releases 0.2.17 and defers 17-144, 15-11, 16-12, 12-21, 17-100, 17-101 and 17-129 to 0.2.18, not closed. The two vFLIP2 misses (recovery 29 of 100 against at least 90; null 24 of 100 against at most 5) stay stated as misses. Owner-held items recorded in roadmap row 17-171 (the 18-of-100 conflict), the nuisance label collision (32 vs 29) and the docs/10 rng-default sentence are not blockers here. |
+| scope | The candidate is `651206f6` (main): `8aa718c7`, the receipt commit `ee1ea12f`, and the test-fixture fix `8004a2e5` merged by pull request 48 (tree `337ec3a2`, identical at `8004a2e5` and `651206f6`). The owner's ruling of 2026-11-30 (`artifacts/rulings/2026-11-30.md`) releases 0.2.17 and defers 17-144, 15-11, 16-12, 12-21, 17-100, 17-101 and 17-129 to 0.2.18, not closed. The two vFLIP2 misses (recovery 29 of 100 against at least 90; null 24 of 100 against at most 5) stay stated as misses. Owner-held items recorded in roadmap row 17-171 (the 18-of-100 conflict), the nuisance label collision (32 vs 29) and the docs/10 rng-default sentence are not blockers here. |
 
 ## Verification
 
@@ -20,6 +20,13 @@ Each row names the commit it ran against. Later rows are deltas on the commit be
 | Full jnwb suite (`scripts/jnwb_suite.sh`, stamp written): 11273 passed, 105 skipped, 36 xfailed, 36 subtests passed, 0 failed | `8aa718c7` | PASS, rc 0 | 0 |
 | `scripts/harness_gate.py`: 22 of 22 gates executed, every gate passes | `8aa718c7` | PASS, rc 0 | 0 |
 | `scripts/docs_build.py` (strict MkDocs) | `8aa718c7` | PASS, rc 0 | 0 |
+| CI at `ee1ea12f` (run 46570553714): failure; every failed job failed only `test_present_lock_runs_the_pytest_command_through_it` (bytecode left the fixture tree dirty, so no push stamp). Repaired in `8004a2e5`: the fixture repo ignores `__pycache__/` | `ee1ea12f` | BLOCKER, repaired | 1 (repaired) |
+| Closure delta, reviewer, independent: `8aa718c7..651206f6` changes only this receipt and `tests/test_jnwb_suite_lock.py`; the fixture ignore hides only `__pycache__`, and the untracked-file no-stamp test still guards the stamp condition. Its one finding, this receipt still naming `8aa718c7`, is repaired by this commit | `651206f6` | BLOCKER, repaired | 1 (repaired) |
+| Full jnwb suite (`scripts/jnwb_suite.sh`, stamp written): 11273 passed, 105 skipped, 36 xfailed, 36 subtests passed, 0 failed | `8004a2e5` (tree of `651206f6`) | PASS, rc 0 | 0 |
+| CI dispatched with `target=none` (run 46724637278): every test leg and the build succeeded | `8004a2e5` | PASS | 0 |
+| `scripts/harness_gate.py`: 22 of 22 gates executed, every gate passes | `651206f6` | PASS, rc 0 | 0 |
+| `scripts/docs_build.py` (strict MkDocs) | `651206f6` | PASS, rc 0 | 0 |
+| CI on the `main` push (run 46737226395): every test leg and the build succeeded; publish jobs skipped | `651206f6` | PASS | 0 |
 
 ## Receipts and records bound to the candidate
 
@@ -43,4 +50,4 @@ Each row names the commit it ran against. Later rows are deltas on the commit be
 
 ## Commit
 
-The receipt is committed after `8aa718c7` and changes only this file. That is the permitted receipt-only commit: no code, test, artifact or suite result changes between `8aa718c7` and the receipt commit.
+The receipt is committed after `651206f6` and changes only this file. That is the permitted receipt-only commit: no code, test, artifact or suite result changes between `651206f6` and the receipt commit.
