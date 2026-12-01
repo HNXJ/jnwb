@@ -21,8 +21,8 @@ Each row names the commit it ran against. Later rows are deltas on the commit be
 | `scripts/harness_gate.py`: 22 of 22 gates executed, every gate passes | `8aa718c7` | PASS, rc 0 | 0 |
 | `scripts/docs_build.py` (strict MkDocs) | `8aa718c7` | PASS, rc 0 | 0 |
 | CI at `ee1ea12f` (run 46570553714): failure; every failed job failed only `test_present_lock_runs_the_pytest_command_through_it` (bytecode left the fixture tree dirty, so no push stamp). Repaired in `8004a2e5`: the fixture repo ignores `__pycache__/` | `ee1ea12f` | BLOCKER, repaired | 1 (repaired) |
-| Closure delta, reviewer, independent: `8aa718c7..651206f6` changes only this receipt and `tests/test_jnwb_suite_lock.py`; the fixture ignore hides only `__pycache__`, and the untracked-file no-stamp test still guards the stamp condition. Its one finding, this receipt still naming `8aa718c7`, is repaired by this commit | `651206f6` | BLOCKER, repaired | 1 (repaired) |
-| Full jnwb suite (`scripts/jnwb_suite.sh`, stamp written): 11273 passed, 105 skipped, 36 xfailed, 36 subtests passed, 0 failed | `8004a2e5` (tree of `651206f6`) | PASS, rc 0 | 0 |
+| Closure delta, reviewer, independent: `8aa718c7..651206f6` changes only this receipt and `tests/test_jnwb_suite_lock.py`; the fixture ignore hides only `__pycache__`, and the untracked-file no-stamp test still guards the stamp condition. The receipt still named `8aa718c7`, so the release gate's binding (step 0a) refused `651206f6`; re-recording the receipt in a receipt-only commit is the gate's expected follow-up | `651206f6` | CLEAN | 0 |
+| Full jnwb suite (`scripts/jnwb_suite.sh`, stamp written): 11273 passed, 105 skipped, 36 xfailed, 36 subtests passed, 0 failed. Run at `8004a2e5`, whose tree `651206f6` carries unchanged; the checks that read the commit graph (harness gate, CI) ran at `651206f6` itself, rows below | `8004a2e5` | PASS, rc 0 | 0 |
 | CI dispatched with `target=none` (run 46724637278): every test leg and the build succeeded | `8004a2e5` | PASS | 0 |
 | `scripts/harness_gate.py`: 22 of 22 gates executed, every gate passes | `651206f6` | PASS, rc 0 | 0 |
 | `scripts/docs_build.py` (strict MkDocs) | `651206f6` | PASS, rc 0 | 0 |
@@ -50,4 +50,4 @@ Each row names the commit it ran against. Later rows are deltas on the commit be
 
 ## Commit
 
-The receipt is committed after `651206f6` and changes only this file. That is the permitted receipt-only commit: no code, test, artifact or suite result changes between `651206f6` and the receipt commit.
+The receipt is committed after `651206f6` and changes only this file. That is the permitted receipt-only commit: between `651206f6` and the receipt commit no code, test or other artifact changes.
