@@ -59,8 +59,9 @@ def _fixture_repo(root, passes, doc_form_failing=None):
     for name in DOC_FORM_TESTS:
         verdict = "assert False" if name == doc_form_failing else "assert True"
         (repo / "tests" / name).write_text(f"def test_doc_form():\n    {verdict}\n", encoding="utf-8")
+    (repo / ".gitignore").write_text("__pycache__/\n", encoding="utf-8")
     _git(repo, "init", "-q")
-    _git(repo, "add", "scripts", "tests")
+    _git(repo, "add", ".gitignore", "scripts", "tests")
     _git(repo, "commit", "-q", "-m", "fixture")
     return repo
 
