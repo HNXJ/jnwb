@@ -13,12 +13,14 @@ def detect_trial_cycles(epochs_df: pd.DataFrame, gap_factor: float = 10.0) -> np
 
     Sorts ``epochs_df["start_time"]``, flags gaps that exceed ``gap_factor * median(gap)`` as
     cluster boundaries, and returns a 0-indexed integer cluster/cycle id per row, in the
-    original row order of ``epochs_df`` (not sorted order).
+    original row order of ``epochs_df`` (not sorted order). The median runs over positive
+    gaps only, so duplicated start times (zero gaps) do not shrink the threshold; with no
+    positive gap the whole table is one cycle.
 
     Args:
         epochs_df: DataFrame with a ``start_time`` column.
         gap_factor: a gap is a cluster boundary when it exceeds this multiple of the median
-            inter-event gap.
+            positive inter-event gap.
 
     Returns:
         (n_rows,) int array of cycle ids, in ``epochs_df``'s original row order.
@@ -30,7 +32,8 @@ def detect_trial_cycles(epochs_df: pd.DataFrame, gap_factor: float = 10.0) -> np
     order = np.argsort(epochs_df["start_time"].values)
     t_sorted = epochs_df["start_time"].values[order]
     gaps = np.diff(t_sorted)
-    thresh = gap_factor * np.median(gaps) if len(gaps) else np.inf
+    positive = gaps[gaps > 0]
+    thresh = gap_factor * np.median(positive) if positive.size else np.inf
     breaks = np.where(gaps > thresh)[0]
     cycle_sorted = np.zeros(len(t_sorted), dtype=int)
     for b in breaks:

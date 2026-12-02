@@ -7,9 +7,11 @@ returns its rows in ``channel_order``. These tests pin the current behaviour.
 import math
 
 import numpy as np
+import pandas as pd
 
 from jnwb.spectral._reference import bipolar_reference, laplacian_reference
 from jnwb.spiking import compute_response_metrics
+from jnwb.statistics._trials import detect_trial_cycles
 
 
 def _distinct_rows():
@@ -75,3 +77,24 @@ def test_constant_baseline_gives_nan_response_zscore():
     spikes = np.sort(np.concatenate([onsets - 0.1, onsets + 0.05]))
     m = compute_response_metrics(spikes, onsets, (-0.2, 0.0), (0.0, 0.15))
     assert math.isnan(m["response_zscore"])
+
+
+# Trial cycles: the gap threshold uses the median of positive gaps only.
+
+def _cycle_table(starts):
+    return pd.DataFrame({"start_time": np.asarray(starts, dtype=float)})
+
+
+def test_duplicated_trial_rows_give_the_cycles_of_the_deduplicated_table():
+    starts = [0.0, 1.0, 2.0, 3.0, 50.0, 51.0, 52.0, 53.0]
+    dedup = detect_trial_cycles(_cycle_table(starts))
+    # Every row written twice, in place: each original row and its duplicate share a cycle.
+    doubled = [t for t in starts for _ in range(2)]
+    dup = detect_trial_cycles(_cycle_table(doubled))
+    np.testing.assert_array_equal(dup, np.repeat(dedup, 2))
+    np.testing.assert_array_equal(dedup, [0, 0, 0, 0, 1, 1, 1, 1])
+
+
+def test_all_zero_gaps_give_one_cycle():
+    cycles = detect_trial_cycles(_cycle_table([5.0, 5.0, 5.0, 5.0]))
+    np.testing.assert_array_equal(cycles, [0, 0, 0, 0])

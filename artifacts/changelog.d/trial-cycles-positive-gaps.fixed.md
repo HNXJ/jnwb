@@ -1,0 +1,1 @@
+- `detect_trial_cycles`: the gap threshold uses the median of positive gaps only. Duplicated trial start times no longer shrink the threshold and split one cycle into many; a table with no positive gap is one cycle.
