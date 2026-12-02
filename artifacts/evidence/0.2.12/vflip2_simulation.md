@@ -2,6 +2,8 @@
 
 Written by `python scripts/vflip2_simulation.py --write`. Every number is computed by that script.
 
+Producer sha256: `d12e848dabb45a93bce480f2341e8c0e85a03385dbc66d2debdb22b0475bfb5d`
+
 ## Design
 
 - Planted probe: `synth_laminar_motif(32, 5000, 1000.0, c_crossover=<generator crossover>, pitch_um=100.0, snr=4.0, rng=<seed>)`.

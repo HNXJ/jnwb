@@ -15,6 +15,7 @@ artifacts/evidence/0.2.12/vflip2_simulation.md; without it, the same text is pri
 from __future__ import annotations
 
 import argparse
+import hashlib
 import inspect
 import pathlib
 import os
@@ -133,6 +134,11 @@ def _cell(value) -> str:
     return "-" if value is None else str(value)
 
 
+def producer_sha256() -> str:
+    """sha256 of this script's bytes, recorded in the receipt."""
+    return hashlib.sha256(pathlib.Path(__file__).read_bytes()).hexdigest()
+
+
 def render(planted: Sequence[Outcome], null: Sequence[Outcome]) -> str:
     n = len(planted)
     seeds = [o.seed for o in planted]
@@ -155,6 +161,8 @@ def render(planted: Sequence[Outcome], null: Sequence[Outcome]) -> str:
         "# vFLIP2 on seeded synthetic probes (0.2.12)",
         "",
         "Written by `python scripts/vflip2_simulation.py --write`. Every number is computed by that script.",
+        "",
+        f"Producer sha256: `{producer_sha256()}`",
         "",
         "## Design",
         "",

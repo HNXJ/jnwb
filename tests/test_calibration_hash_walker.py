@@ -11,6 +11,8 @@ ROOT = pathlib.Path(__file__).resolve().parents[1]
 if str(ROOT) not in sys.path:
     sys.path.append(str(ROOT))  # needed: the installed-wheel run clears pythonpath
 
+from scripts import vflip2_nuisance as nui  # noqa: E402
+from scripts import vflip2_recovery as rec  # noqa: E402
 from scripts.calibrate_xflip import _module_table  # noqa: E402
 
 
@@ -73,4 +75,29 @@ def test_every_calibrate_script_receipt_is_current_and_checked_by_a_test():
         ]
         assert referencing_tests, (
             f"no dedicated test file checks estimator_sha256/estimator_shas for {raw_name}"
+        )
+
+
+VFLIP2_RECEIPTS = {
+    "vflip2_recovery.py": rec.JSON_PATH,
+    "vflip2_nuisance.py": nui.EVIDENCE_JSON,
+    "vflip2_simulation.py": ROOT / "artifacts" / "evidence" / "0.2.12" / "vflip2_simulation.md",
+    "vflip2_sensitivity.py": ROOT / "artifacts" / "evidence" / "0.2.12" / "vflip2_sensitivity.md",
+}
+
+
+def test_every_vflip2_producer_is_the_script_its_receipt_recorded():
+    """A producer edit with its receipt left behind fails here. A new producer must be listed in VFLIP2_RECEIPTS."""
+    producers = {p.name for p in (ROOT / "scripts").glob("vflip2_*.py")}
+    assert producers == set(VFLIP2_RECEIPTS), sorted(producers)
+    for name, receipt in VFLIP2_RECEIPTS.items():
+        if receipt.suffix == ".json":
+            recorded = json.loads(receipt.read_text(encoding="utf-8"))["provenance"]["producer_sha256"]
+        else:
+            found = re.findall(r"^Producer sha256: `([0-9a-f]{64})`$",
+                               receipt.read_text(encoding="utf-8"), re.MULTILINE)
+            assert len(found) == 1, f"{receipt.name} must record one producer sha256, found {found}"
+            recorded = found[0]
+        assert recorded == rec.sha256_of(ROOT / "scripts" / name), (
+            f"{receipt.name} does not record the current sha256 of scripts/{name}"
         )
