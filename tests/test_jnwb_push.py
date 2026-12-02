@@ -53,19 +53,26 @@ def _ref(bare: pathlib.Path, branch: str = "main"):
 
 @pytest.fixture
 def ci_api():
-    """A local stand-in for the Actions runs endpoint. `state` sets the status, body and paths read."""
-    state = {"status": 200, "body": b'{"workflow_runs": []}', "paths": []}
+    """A local stand-in for the Actions runs endpoint.
+
+    Two independent answers: the CI gate's query (`status`, `body`, `paths`) and the in-flight
+    count's query (`per_page=30`, from scripts/ci_inflight.py: `inflight_status`, `inflight_body`,
+    `inflight_paths`). By default the in-flight count reads zero runs in flight.
+    """
+    state = {
+        "status": 200, "body": b'{"workflow_runs": []}', "paths": [],
+        "inflight_status": 200, "inflight_body": b'{"workflow_runs": []}', "inflight_paths": [],
+    }
 
     class Handler(BaseHTTPRequestHandler):
         def do_GET(self):
-            # The in-flight count (scripts/ci_inflight.py, per_page=30) reads this server too; it
-            # answers zero in flight, as the stand-in helper did, and is not a gate read.
             if "per_page=30" in self.path:
-                body = b'{"workflow_runs": []}'
+                state["inflight_paths"].append(self.path)
+                status, body = state["inflight_status"], state["inflight_body"]
             else:
                 state["paths"].append(self.path)
-                body = state["body"]
-            self.send_response(state["status"])
+                status, body = state["status"], state["body"]
+            self.send_response(status)
             self.send_header("Content-Type", "application/json")
             self.end_headers()
             self.wfile.write(body)
@@ -396,7 +403,8 @@ def test_an_unreadable_response_refuses_even_with_the_override(tmp_path, ci_api,
     proc = _run_push(tmp_path, repo, url, override=True)
     out = proc.stdout + proc.stderr
     assert proc.returncode == 1, out
-    assert "unreadable" in out, out
+    assert state["paths"], "the refusal came before the CI gate read the runs"
+    assert "CI conclusion unreadable" in out, out
     assert _ref(bare) == tip, "an unreadable CI answer let a push through"
 
 
