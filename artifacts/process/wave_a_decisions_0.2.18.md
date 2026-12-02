@@ -232,8 +232,9 @@ eligibility and the B8 recommendation. Option numbers are unchanged.
       review put at 2.7 to 6.6 times nominal. The floor is relative: an independent direct
       implementation of each null (`numpy` only, written and reviewed with the script) runs the same
       design on disjoint seeds and runs first. The reference must itself pass the null calibration
-      (at most 62 of 1000) and reach at least 700 of 1000 at the centre bin; if it does not, delta is
-      revised as a new script version before the library runs. The library's count must then be at
+      (at most 62 of 1000) and reach at least 700 of 1000 at the centre bin. A calibration failure is a
+      reference defect, fixed before the library runs; a power shortfall revises delta as a new script
+      version before the library runs. The library's count must then be at
       least the reference count minus the one-sided 0.05 bound of the difference of two independent
       binomial counts at the reference rate (22 at a rate of 0.9, normal approximation).
   - Each function has an `api.md` entry and a routing row.
