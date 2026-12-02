@@ -1,0 +1,462 @@
+diff --git a/tests/test_public_raises_documented.py b/tests/test_public_raises_documented.py
+index ece1196d..ffaeb11b 100644
+--- a/tests/test_public_raises_documented.py
++++ b/tests/test_public_raises_documented.py
+@@ -1,22 +1,42 @@
+-"""Every exception a public function raises in its own body is named in its Raises section.
+-
+-The walk covers each function in `jnwb.__all__`: the `raise` statements in the function's own
+-body, and in each nested function it defines and uses (calls, or passes on as a callback),
+-directly or through another nested function it uses, against the words of its docstring's
+-Raises section, Google (`Raises:`) or NumPy (`Raises` / `------`) form. Classes and nested
+-functions never used are skipped, as is a bare re-raise. A raised call to a helper whose return annotation names a class
+-counts as that class. Exceptions raised inside module-level helpers are out of scope.
++"""Every exception a public callable raises is named in its Raises section, however it is reached.
++
++The walk covers three sets of callables:
++
++* public: each function in `jnwb.__all__`;
++* methods: each public method (name without a leading underscore, dunders included) written in the
++  body of a class in `jnwb.__all__` or of a class `jnwb.testing` exports outside it;
++* outside: each function `jnwb.paths` or `jnwb.testing` exports outside `jnwb.__all__`.
++
++For each callable the walk takes the `raise` statements in its own body and in each nested function
++it defines and uses (calls, or passes on as a callback), directly or through another nested function
++it uses. It then follows each jnwb function the body calls, by name or as an attribute of a jnwb
++module, and takes that helper's raises the same way, transitively. Every raise is checked against the
++callable's own docstring Raises section, Google (`Raises:`) or NumPy (`Raises` / `------`) form, so a
++helper's exception must be named by each public caller that lets it propagate. A raise site is
++reported at the helper's path:line. Classes and nested functions never used are skipped, as is a bare
++re-raise. A raised call to a helper whose return annotation names a class counts as that class.
++
++A try block that catches a raise, by its own class or a superclass, stops it, both for a raise in its
++body and for a call made in its body to a helper that raises it. Guards that depend on argument values
++are not modelled: a raise reachable only for some arguments counts. Methods with no source in their
++class body (dataclass-generated) are counted and skipped. Exceptions raised by a jnwb class constructor
++called from a walked body are not followed.
+ """
+ from __future__ import annotations
+ 
+ import ast
++import builtins
++import functools
++import importlib.util
+ import inspect
+ import re
++import types
+ from pathlib import Path
+ 
+ import pytest
+ 
+ import jnwb
++from jnwb import paths, testing
+ 
+ _SECTION = re.compile(
+     r"^\s*(Args|Arguments|Parameters|Returns|Return|Yields|Raises|Warns|Warnings|Example|"
+@@ -46,30 +66,38 @@ def raises_section(doc: str | None) -> str:
+     return "\n".join(out)
+ 
+ 
+-def _own_raises(node: ast.AST):
++def _own_nodes(node: ast.AST):
++    """Every node in `node`'s body, nested defs and classes excluded (their bodies are not read)."""
+     stack = list(ast.iter_child_nodes(node))
+     while stack:
+         sub = stack.pop()
+-        if isinstance(sub, (ast.FunctionDef, ast.AsyncFunctionDef, ast.ClassDef, ast.Lambda)):
++        if isinstance(sub, (ast.FunctionDef, ast.AsyncFunctionDef, ast.ClassDef)):
+             continue
+-        if isinstance(sub, ast.Raise):
+-            yield sub
++        yield sub
+         stack.extend(ast.iter_child_nodes(sub))
+ 
+ 
++def _guarded_nodes(nodes, guards=()):
++    """(node, guards) for each node in `nodes` and below, nested defs and classes excluded.
++
++    `guards` holds the handler lists of the try blocks whose body contains the node. A node in a
++    handler, else or finally block is not guarded by its own try."""
++    for node in nodes:
++        if isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef, ast.ClassDef)):
++            continue
++        yield node, guards
++        if isinstance(node, (ast.Try, ast.TryStar)):
++            yield from _guarded_nodes(node.body, guards + (node.handlers,))
++            yield from _guarded_nodes([*node.handlers, *node.orelse, *node.finalbody], guards)
++        else:
++            yield from _guarded_nodes(ast.iter_child_nodes(node), guards)
++
++
+ def _used_names(node: ast.AST) -> set[str]:
+     """Names read in `node`'s own body (called, or passed on as a callback such as
+     `_with_nwb(path, _read)`), nested defs and classes excluded; a lambda's body counts."""
+-    out: set[str] = set()
+-    stack = list(ast.iter_child_nodes(node))
+-    while stack:
+-        sub = stack.pop()
+-        if isinstance(sub, (ast.FunctionDef, ast.AsyncFunctionDef, ast.ClassDef)):
+-            continue
+-        if isinstance(sub, ast.Name) and isinstance(sub.ctx, ast.Load):
+-            out.add(sub.id)
+-        stack.extend(ast.iter_child_nodes(sub))
+-    return out
++    return {sub.id for sub in _own_nodes(node)
++            if isinstance(sub, ast.Name) and isinstance(sub.ctx, ast.Load)}
+ 
+ 
+ def _nested_defs(node: ast.AST) -> dict[str, ast.AST]:
+@@ -86,8 +114,8 @@ def _nested_defs(node: ast.AST) -> dict[str, ast.AST]:
+     return out
+ 
+ 
+-def _reached_raises(node: ast.AST):
+-    """`raise` nodes in `node`'s own body and in each nested def it uses, transitively."""
++def _reached_scopes(node: ast.AST) -> list[ast.AST]:
++    """`node` and each nested def it uses, transitively."""
+     nested = _nested_defs(node)
+     reached, frontier = [node], [node]
+     seen = {id(node)}
+@@ -99,8 +127,85 @@ def _reached_raises(node: ast.AST):
+                 seen.add(id(target))
+                 reached.append(target)
+                 frontier.append(target)
+-    for scope in reached:
+-        yield from _own_raises(scope)
++    return reached
++
++
++def _bound_names(node: ast.AST) -> set[str]:
++    """Names `node` binds itself (parameters, assignments, imports, nested def and except names).
++
++    They shadow module globals, so a call through one of them is not a call to the global."""
++    out: set[str] = set()
++    args = node.args
++    for arg in [*args.posonlyargs, *args.args, *args.kwonlyargs, args.vararg, args.kwarg]:
++        if arg is not None:
++            out.add(arg.arg)
++    for sub in ast.walk(node):
++        if isinstance(sub, ast.Name) and isinstance(sub.ctx, (ast.Store, ast.Del)):
++            out.add(sub.id)
++        elif isinstance(sub, (ast.FunctionDef, ast.AsyncFunctionDef)) and sub is not node:
++            out.add(sub.name)
++        elif isinstance(sub, ast.ExceptHandler) and sub.name:
++            out.add(sub.name)
++        elif isinstance(sub, (ast.Import, ast.ImportFrom)):
++            out.update((alias.asname or alias.name).split(".")[0] for alias in sub.names)
++    return out
++
++
++def _handler_spec(handler: ast.ExceptHandler):
++    """None for a bare except; else the names the handler catches (None where not a plain name)."""
++    if handler.type is None:
++        return None
++    elts = handler.type.elts if isinstance(handler.type, ast.Tuple) else [handler.type]
++    return tuple(e.id if isinstance(e, ast.Name) else e.attr if isinstance(e, ast.Attribute) else None
++                 for e in elts)
++
++
++def _specs(guards) -> frozenset:
++    """The handler specs of the try blocks in `guards`."""
++    return frozenset(_handler_spec(h) for handlers in guards for h in handlers)
++
++
++def _class_named(name: str, namespace: dict):
++    obj = namespace.get(name, getattr(builtins, name, None))
++    return obj if inspect.isclass(obj) else None
++
++
++def _caught(exc: str, specs, namespace: dict) -> bool:
++    """True when a handler in `specs` catches `exc`, by name or as a superclass."""
++    raised = _class_named(exc, namespace)
++    for spec in specs:
++        if spec is None:
++            return True
++        for name in spec:
++            if name is None:
++                continue
++            if name == exc:
++                return True
++            handled = _class_named(name, namespace)
++            if raised is not None and handled is not None and issubclass(raised, handled):
++                return True
++    return False
++
++
++def _callees(scopes, namespace: dict, bound: set[str]) -> list:
++    """(jnwb function, specs of the try blocks around the call) for each call in `scopes`, by name or
++    as an attribute of a jnwb module; a name in `bound` is the function's own binding, not the global."""
++    found = []
++    for scope in scopes:
++        for sub, guards in _guarded_nodes(scope.body):
++            if isinstance(sub, ast.Name) and isinstance(sub.ctx, ast.Load) and sub.id not in bound:
++                target = namespace.get(sub.id)
++            elif (isinstance(sub, ast.Attribute) and isinstance(sub.value, ast.Name)
++                  and sub.value.id not in bound
++                  and isinstance(namespace.get(sub.value.id), types.ModuleType)):
++                target = getattr(namespace[sub.value.id], sub.attr, None)
++            else:
++                continue
++            if target is not None:
++                target = inspect.unwrap(target)
++            if inspect.isfunction(target) and target.__module__.split(".")[0] == "jnwb":
++                found.append((target, _specs(guards)))
++    return found
+ 
+ 
+ def _factories(scopes) -> dict[str, str]:
+@@ -127,9 +232,14 @@ def _exception_name(raise_node: ast.Raise, factories: dict[str, str]) -> str | N
+     return None
+ 
+ 
++@functools.lru_cache(maxsize=None)
++def _parse(path: str) -> ast.Module:
++    return ast.parse(Path(path).read_text(encoding="utf-8"))
++
++
+ def _def_node(func):
+     path = inspect.getsourcefile(func)
+-    tree = ast.parse(Path(path).read_text(encoding="utf-8"))
++    tree = _parse(path)
+     scope, node = tree.body, None
+     for part in [p for p in func.__qualname__.split(".") if p != "<locals>"]:
+         matches = [s for s in scope
+@@ -142,37 +252,110 @@ def _def_node(func):
+     return path, node, tree
+ 
+ 
+-def audit(module=jnwb):
+-    """(missing, unresolved, examined) over the functions in ``module.__all__``.
++def _collect(scopes, tree, path, key, documented, sites, unresolved, namespace, outer):
++    """Add each raise in `scopes` that no try block catches and `documented` does not name to `sites`
++    (class -> path:line). `outer` holds the specs of the try blocks around the call that reached them.
+ 
+-    missing: {name: (path, line, sorted undocumented exception names)};
+-    unresolved: [(name, path, line, why)] for raises whose class the walk cannot name;
+-    examined: the names of the functions walked.
+-    """
+-    missing, unresolved, examined = {}, [], []
+-    for name in sorted(module.__all__):
+-        obj = inspect.unwrap(getattr(module, name))
+-        if not inspect.isfunction(obj):
++    A name counts as a class when it is capitalised or resolves to a class in `namespace` (so a
++    private exception class such as `_GPUSolveFailed` is a class, not a value)."""
++    top = [s for s in tree.body if isinstance(s, (ast.FunctionDef, ast.AsyncFunctionDef))]
++    factories = {**_factories(top), **_factories(scopes)}
++    for scope in scopes:
++        for sub, guards in _guarded_nodes(scope.body):
++            if not isinstance(sub, ast.Raise) or sub.exc is None:
++                continue
++            exc = _exception_name(sub, factories)
++            if exc is None or not (exc[:1].isupper() or inspect.isclass(namespace.get(exc))):
++                unresolved.append((key, path, sub.lineno, f"raises a value: {exc}"))
++            elif _caught(exc, _specs(guards) | outer, namespace):
++                continue
++            elif exc not in documented:
++                sites.setdefault(exc, f"{path}:{sub.lineno}")
++
++
++def _examine(obj, key, missing, unresolved, helpers) -> bool:
++    """Walk one callable and the jnwb helpers it reaches; record its undocumented raises.
++
++    Returns False when the callable's source is not found."""
++    path, node, tree = _def_node(obj)
++    if node is None:
++        unresolved.append((key, path, 0, "definition not found"))
++        return False
++    documented = set(re.findall(r"\b\w+\b", raises_section(ast.get_docstring(node))))
++    sites: dict[str, str] = {}
++    # Each item: a callable and the specs of the try blocks around its call on the path from `obj`.
++    queue = [(obj, frozenset())]
++    seen = set()
++    while queue:
++        func, outer = queue.pop()
++        if (id(func), outer) in seen:
+             continue
+-        examined.append(name)
+-        path, node, tree = _def_node(obj)
+-        if node is None:
+-            unresolved.append((name, path, 0, "definition not found"))
++        seen.add((id(func), outer))
++        fpath, fnode, ftree = _def_node(func)
++        if fnode is None:
++            unresolved.append((key, fpath, 0, f"helper definition not found: {func.__qualname__}"))
+             continue
+-        top = [s for s in tree.body if isinstance(s, (ast.FunctionDef, ast.AsyncFunctionDef))]
+-        factories = {**_factories(top), **_factories([node])}
+-        documented = set(re.findall(r"\b\w+\b", raises_section(ast.get_docstring(node))))
+-        undocumented: dict[str, int] = {}
+-        for raise_node in _reached_raises(node):
+-            if raise_node.exc is None:
++        if func is not obj:
++            helpers.add(f"{func.__module__}.{func.__qualname__}")
++        scopes = _reached_scopes(fnode)
++        _collect(scopes, ftree, fpath, key, documented, sites, unresolved, func.__globals__, outer)
++        queue.extend((target, outer | specs)
++                     for target, specs in _callees(scopes, func.__globals__, _bound_names(fnode)))
++    if sites:
++        missing[key] = (path, node.lineno, tuple(sorted(sites)), sites)
++    return True
++
++
++def audit():
++    """(missing, unresolved, examined) over the callables named in the module docstring.
++
++    missing: {key: (path, line, sorted undocumented exception names, {name: raise site path:line})};
++    unresolved: [(key, path, line, why)] for raises whose class the walk cannot name, and for
++    callables or helpers whose source is not found;
++    examined: {"public", "methods", "outside", "helpers", "generated"}; the first three are the keys
++    walked in each set, "helpers" the jnwb helpers reached, "generated" the dataclass-generated
++    methods skipped for having no source.
++    """
++    missing, unresolved = {}, []
++    examined = {"public": [], "methods": [], "outside": [], "helpers": set(), "generated": 0}
++
++    def examine_class(cls, key):
++        for attr, value in sorted(vars(cls).items()):
++            if attr.startswith("_") and not (attr.startswith("__") and attr.endswith("__")):
+                 continue
+-            exc = _exception_name(raise_node, factories)
+-            if exc is None or not exc[:1].isupper():
+-                unresolved.append((name, path, raise_node.lineno, f"raises a value: {exc}"))
+-            elif exc not in documented:
+-                undocumented.setdefault(exc, raise_node.lineno)
+-        if undocumented:
+-            missing[name] = (path, node.lineno, tuple(sorted(undocumented)))
++            func = value
++            if isinstance(value, (staticmethod, classmethod)):
++                func = value.__func__
++            elif isinstance(value, property):
++                func = value.fget
++            if not inspect.isfunction(func) or func.__module__.split(".")[0] != "jnwb":
++                continue
++            try:
++                _, node, _ = _def_node(func)
++            except (TypeError, OSError):
++                node = None
++            if node is None:
++                examined["generated"] += 1
++                continue
++            examined["methods"].append(f"{key}.{attr}")
++            _examine(func, f"{key}.{attr}", missing, unresolved, examined["helpers"])
++
++    for name in sorted(jnwb.__all__):
++        obj = inspect.unwrap(getattr(jnwb, name))
++        if inspect.isfunction(obj):
++            examined["public"].append(name)
++            _examine(obj, name, missing, unresolved, examined["helpers"])
++        elif inspect.isclass(obj):
++            examine_class(obj, name)
++    for module in (paths, testing):
++        for name in sorted(set(module.__all__) - set(jnwb.__all__)):
++            obj = inspect.unwrap(getattr(module, name))
++            key = f"{module.__name__}.{name}"
++            if inspect.isfunction(obj):
++                examined["outside"].append(key)
++                _examine(obj, key, missing, unresolved, examined["helpers"])
++            elif inspect.isclass(obj):
++                examine_class(obj, key)
+     return missing, unresolved, examined
+ 
+ 
+@@ -183,11 +366,13 @@ def result():
+ 
+ def test_every_public_raise_is_documented(result):
+     missing, _, examined = result
+-    assert len(examined) > 100, f"fixture must walk the public functions, walked {len(examined)}"
++    assert len(examined["public"]) > 100, (
++        f"fixture must walk the public functions, walked {len(examined['public'])}")
+     offending = {n: v for n, v in missing.items() if n not in EXCLUDED}
+     assert not offending, "\n".join(
+-        f"{path}:{line} {name}: Raises omits {', '.join(excs)}"
+-        for name, (path, line, excs) in sorted(offending.items()))
++        f"{name} ({path}:{line}): Raises omits {exc}, raised at {site}"
++        for name, (path, line, _, sites) in sorted(offending.items())
++        for exc, site in sorted(sites.items()))
+ 
+ 
+ def test_every_raise_names_a_class(result):
+@@ -204,6 +389,16 @@ def test_exclusions_are_live(result):
+             f"{missing.get(name, (None, None, ()))[2]}; update or drop it")
+ 
+ 
++def test_the_walk_covers_the_three_sets(result):
++    _, _, examined = result
++    assert examined["helpers"], "the walk reached no jnwb helper"
++    assert "ExecutionRecord.__post_init__" in examined["methods"], examined["methods"][:5]
++    assert len(examined["methods"]) > 0
++    assert "jnwb.paths.describe" in examined["outside"]
++    assert "jnwb.testing.build_synth_nwb" in examined["outside"]
++    assert len(examined["outside"]) > 0
++
++
+ def test_the_walk_flags_a_planted_undocumented_raise():
+     source = (
+         "def f(x):\n"
+@@ -219,6 +414,65 @@ def test_the_walk_flags_a_planted_undocumented_raise():
+         "    raise\n")
+     node = ast.parse(source).body[0]
+     documented = set(re.findall(r"\b\w+\b", raises_section(ast.get_docstring(node))))
+-    raised = {_exception_name(r, {}) for r in _reached_raises(node) if r.exc is not None}
++    raised = set()
++    for scope in _reached_scopes(node):
++        for sub, _ in _guarded_nodes(scope.body):
++            if isinstance(sub, ast.Raise) and sub.exc is not None:
++                raised.add(_exception_name(sub, {}))
+     assert raised == {"ValueError", "TypeError", "LookupError", "OSError"}, raised
+     assert raised - documented == {"TypeError", "LookupError", "OSError"}
++
++
++def test_a_try_block_stops_the_raise_it_catches():
++    source = (
++        "def f(x):\n"
++        "    '''Doc.\n    '''\n"
++        "    try:\n        raise KeyError(x)\n"
++        "    except KeyError:\n        raise ValueError(x)\n")
++    tree = ast.parse(source)
++    node = tree.body[0]
++    sites, unresolved = {}, []
++    _collect([node], tree, "x.py", "f", set(), sites, unresolved, {}, frozenset())
++    assert sites == {"ValueError": "x.py:7"}, sites
++    assert not unresolved, unresolved
++
++
++_HELPER_FIXTURE = (
++    "def _bad(x):\n"
++    "    if x < 0:\n        raise KeyError(x)\n"
++    "    return x\n"
++    "def flagged(x):\n"
++    "    '''Doc.\n\n    Raises:\n        ValueError: If x is negative.\n    '''\n"
++    "    return _bad(x)\n"
++    "def clean(x):\n"
++    "    '''Doc.\n\n    Raises:\n        KeyError: If x is negative.\n    '''\n"
++    "    return _bad(x)\n"
++    "def through_attribute(x):\n"
++    "    '''Doc.\n    '''\n"
++    "    return helper_module._bad(x)\n"
++    "def guarded(x):\n"
++    "    '''Doc.\n    '''\n"
++    "    try:\n        return _bad(x)\n"
++    "    except KeyError:\n        return None\n")
++
++
++def test_the_walk_follows_a_helper_by_name_and_by_module_attribute(tmp_path):
++    """A helper's raise is charged to each public caller, at the helper's raise site, and only
++    the callers whose Raises section omits it are flagged; a call inside a try block that catches
++    the helper's raise is not charged."""
++    fixture = tmp_path / "helper_fixture.py"
++    fixture.write_text(_HELPER_FIXTURE, encoding="utf-8")
++    spec = importlib.util.spec_from_file_location("jnwb._fixture_helper_walk", fixture)
++    module = importlib.util.module_from_spec(spec)
++    spec.loader.exec_module(module)
++    helper_module = types.ModuleType("helper_mod")
++    helper_module._bad = module._bad
++    module.helper_module = helper_module
++    missing, unresolved, helpers = {}, [], set()
++    for name in ("flagged", "clean", "through_attribute", "guarded"):
++        assert _examine(getattr(module, name), name, missing, unresolved, helpers)
++    assert not unresolved, unresolved
++    assert set(missing) == {"flagged", "through_attribute"}, sorted(missing)
++    assert missing["flagged"][3] == {"KeyError": f"{fixture}:3"}, missing["flagged"]
++    assert missing["through_attribute"][2] == ("KeyError",), missing["through_attribute"]
++    assert any(h.endswith("._bad") for h in helpers), helpers

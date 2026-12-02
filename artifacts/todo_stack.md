@@ -10,9 +10,9 @@ and the roadmap holds the 0.2.19 and 0.2.20 rows. Issue 46 and pull request 47 o
 convergence (`AGENTS.md` §13) outranks every item but a blocker. Every block runs PREE+GDSS (`AGENTS.md` §3).
 
 Owner rulings asked at the opening, in one message: `artifacts/process/wave_a_decisions_0.2.18.md` (A1 to A6
-scientific, B1 to B10 owner-reserved, C1 to C5 resolved by the agent); drafts of the external requests and
+scientific, B1 to B11 owner-reserved, C1 to C5 resolved by the agent); drafts of the external requests and
 the issue 46 answer: `artifacts/process/external_requests_0.2.18.md`. The dashboard (B3) was re-enabled on
-Hamm's word of 2026-12-02. Asked after evidence: 17-155's removal condition, after its downstream-use check.
+Hamm's word of 2026-12-02. B7 (17-155) and B11 (17-161) were added after their evidence runs on 2026-12-02.
 
 ## How this stack is executed
 
@@ -63,19 +63,12 @@ Role: jnwb-developer. Skill: `jnwb-laminar`. Blocked by: Hamm: algorithm work or
 Writes: `docs/10_operation_specifications.md`, `docs/laminar.md`, `scripts/vflip2_*.py` and their receipts `artifacts/evidence/0.2.13/vflip2_*`, `tests/test_calibration_hash_walker.py`.
 - 18-04: vFLIP2 misses its acceptance, recovery 29 of 100 against at least 90 and null 24 of 100 against at most 5 (`artifacts/rulings/2026-11-30.md`, "Not deferral; not validation"). Open in that ruling: the nuisance receipt's "Planted recovery 32 of 100" against recovery 29 of 100, and the rng-default sentence of `docs/10_operation_specifications.md`. Open in `artifacts/rulings/2026-11-29.md`: `tests/test_calibration_hash_walker.py:46` globs only `scripts/calibrate_*.py`, so the nuisance and recovery receipts get no currency check there. Check: the ruling recorded; each public vFLIP2 sentence states the measured rates or the narrowed claim; one label per count in the nuisance receipt; a test fails when a vFLIP2 receipt's producer changes and the receipt does not.
 
-### 18-05 Processing-module interval tables listed twice
-
-Release: deferred-0.2.18.
-Role: jnwb-developer. Skill: none. Blocked by: none.
-Writes: `jnwb/nwb_inspect.py`, `tests/test_nwb_events_inmem.py`.
-- 18-05: `_inspect_object` (`jnwb/nwb_inspect.py`, the processing loop after the `_interval_tables` call) walks `nwb.processing` for `TimeIntervals` itself, while `nwb_events._processing_names` and `_processing_table` hold the same walk (found by the 17-166 actor, 2026-12-02). Check: `_inspect_object` lists processing tables through those helpers, and a test shows `inspect` and `events` agree on a processing-module table.
-
 ### 17-161 Raises coverage past the public functions' own bodies
 
 Release: deferred-0.2.18.
-Role: jnwb-developer. Skill: none. Blocked by: Hamm's skill row for `assert_mergeable`.
-Writes: `tests/test_public_raises_documented.py`.
-- 17-161: `tests/test_public_raises_documented.py` (17-128) checks the 163 functions in `jnwb.__all__` and their nested helpers; exceptions raised by called module helpers, 5 public-class methods (`ExecutionRecord.__post_init__`) and the 45 names `jnwb.paths` and `jnwb.testing` export outside `jnwb.__all__` (28 of them functions) are unchecked (verifier, 2026-11-23). Check: the test covers those three sets, and a planted undocumented raise in a called helper fails it.
+Role: jnwb-developer. Skill: none. Blocked by: Hamm's B11 in the wave-A packet; Hamm's skill row for `assert_mergeable`.
+Writes: `tests/test_public_raises_documented.py`, the Raises sections B11 rules in.
+- 17-161: `tests/test_public_raises_documented.py` (17-128) checks the 163 functions in `jnwb.__all__` and their nested helpers; exceptions raised by called module helpers, 5 public-class methods (`ExecutionRecord.__post_init__`) and the 45 names `jnwb.paths` and `jnwb.testing` export outside `jnwb.__all__` (28 of them functions) are unchecked (verifier, 2026-11-23). Extended to those sets at 93b3c148, the test fails with 162 rows, some unreachable because argument guards are not modelled (`artifacts/evidence/0.2.18/17-161_walk.md`, test as `17-161_walk.patch`). Check: the test covers those three sets and passes, and a planted undocumented raise in a called helper fails it.
 
 ### 17-159 One threshold refusal for both depth classifiers
 
@@ -101,7 +94,7 @@ Writes: `jnwb/spiking.py`, `jnwb/statistics/_trials.py`, `tests/test_estimand_ch
 ### 17-155 Removal of the names deprecated for 0.2.18
 
 Release: deferred-0.2.18.
-Role: jnwb-developer. Skill: none. Blocked by: a compatibility and downstream-use check first (ruling 2026-11-22, `rulings/2026-11-22.md:35`); then Hamm's removal condition for `MADELANE_*` and `ALPHA_FDR`; goal F1 for the frozen `nwb_read_io`.
+Role: jnwb-developer. Skill: none. Blocked by: Hamm's B7 in the wave-A packet; goal F1 for the frozen `nwb_read_io`. The downstream-use check (ruling 2026-11-22, `rulings/2026-11-22.md:35`) is done: `artifacts/evidence/0.2.18/17-155_downstream_use.md`; omission imports `DEFAULT_BANDS` (`scripts/extract_condition_tfr_maps.py:123`), no other name has an outside consumer, and `ALPHA_FDR`'s changelog entry names no removal version.
 Writes: `jnwb/analyzers.py`, `jnwb/artifact_repair.py`, `jnwb/nwb_io.py`, `jnwb/visual_qc.py`, `jnwb/statistics/_analysis.py`, `tests/test_deprecations_0_2_17.py`, `artifacts/changelog.d/*.breaking.md`, `artifacts/process/frozen_validated.json`.
 - 17-155: `TFRAnalyzer.LEGACY_VIZ_BANDS`, `DEFAULT_BANDS` and `nwb_read_io(mode=)` were deprecated in 0.2.17 (17-96); five `MADELANE_*` names (`jnwb/visual_qc.py:23-29`) and `ALPHA_FDR` (`jnwb/statistics/_analysis.py:94`) also warn of removal in 0.2.18 (closure pass F3, 2026-11-23). Check: the downstream-use record names each consumer searched and the hits; each removed name raises AttributeError or TypeError with a test; a `.breaking.md` fragment lists them; `nwb_read_io` has a new independent verification (gate 19).
 
