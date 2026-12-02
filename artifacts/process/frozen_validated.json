@@ -51,10 +51,11 @@
     {
       "file": "jnwb/nwb_io.py",
       "qualname": "nwb_read_io",
-      "sha256": "03fdbc45d798b870ddfce6f79853c1c2dcfe07c70831b63b9495f8f739e15d3a",
-      "verified_at": "8af1c58de3fbaaee22b124095f61aada227c5b1a",
+      "sha256": "5b0d5731b07215ee89affdfb3d79380f9dfda6a3bf82fc4765d963a99e49b5e5",
+      "verified_at": "7857a9fb992d5451c9041c49447cc01fc22f0bd0",
       "killed_by": [
         "tests/test_nwb_read_tolerance_and_visibility.py::test_a_mode_other_than_read_is_refused_before_the_file_opens",
+        "tests/test_deprecations_0_2_17.py::TestNwbReadIoModeRemoved::test_a_mode_is_refused_before_the_file_opens",
         "tests/test_nonfinite_inputs.py::test_nan_path_is_refused_by_name"
       ]
     },
