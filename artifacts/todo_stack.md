@@ -9,7 +9,7 @@ Plan (ruled 2026-12-02, `artifacts/rulings/2026-12-02.md`): the work through 0.2
 and the roadmap holds the 0.2.19 and 0.2.20 rows. Issue 46 and pull request 47 open the cycle; branch
 convergence (`AGENTS.md` §13) outranks every item but a blocker. Every block runs PREE+GDSS (`AGENTS.md` §3).
 
-Owner rulings asked at the opening, in one message: the four branch dispositions (18-01); issue 46 Q1, Q2
+Owner rulings asked at the opening, in one message: the `skills/jnwb/SKILL.md` wording line (18-01); issue 46 Q1, Q2
 and the names of (a) and (b) (18-02); the dashboard workflow (18-03); vFLIP2 algorithm work or a narrowed
 claim, and 24 or 18 (18-04, 17-171); D4 (17-101, 17-138), D5 (17-100); 17-131; 17-132 (three); 17-159;
 17-161's skill row; 17-167's wording; the frozen-function changes of 17-132 and 17-155 (goal F1); the
@@ -30,12 +30,12 @@ Item fields: `Release`, `Role`, `Skill`, `Blocked by`, `Writes`, then one bullet
 `ID: defect with numbers. Check: a predicate naming the file and the asserted value.`
 At most eight lines per item.
 
-### 18-01 Branch convergence
+### 18-01 Content of the deleted branches
 
 Release: deferred-0.2.18.
-Role: jnwb-developer. Skill: none. Blocked by: Hamm's disposition of the four branches whose work `dev` lacks.
-Writes: remote refs only; the `_temp_rc-integration` test lands through 17-166.
-- 18-01: on 2026-12-02 the remote held eight `_temp_*` branches, and `main` stood 2 commits ahead of `dev` and 4 behind. Deleted that day, after thin bundles to `/mnt/f/jnwb-branch-archive/2026-12-02/` (prerequisite: each branch's merge base with `dev`): `_temp_orph` (one root commit adding `x.txt`), `_temp_17-104-fact-graph-split` (replaced by `scripts/fact_graph/`, 7069242d), `_temp_17-158-kernel-port` (the same ipc fix is 98b48ed0), `_temp_ocma_jn2` (17-98 landed as 0feb6fa9). Proposed: `_temp_rc-integration`, land its one precedence test with 17-166, then delete; `_temp_mainjnwb_handoff`, land its 12 lines of agent and review-skill text after review, drop the handoff notes and the checklist snapshot; `_temp_docs-skills-cleanup`, land its eight one-line wording edits (the `skills/jnwb/SKILL.md` line is Hamm's); `_temp_consolidated-pending`, keep the OCMA-8 record (pilot not executed) in its bundle only, carry its README sentence to 17-151, drop its C901 step (`dev` runs C901 on one leg, e6106d13). `main` merged into `dev` at da8d224a. Check: `git ls-remote --heads origin` lists `dev`, `gh-pages` and `main` only, and `main` equals `dev` after the 0.2.18 release.
+Role: jnwb-developer. Skill: none. Blocked by: none; the `skills/jnwb/SKILL.md` line is Hamm's (D6).
+Writes: `artifacts/agents/*.md`, `artifacts/skills/jnwb-review/SKILL.md`, the six files of `_temp_docs-skills-cleanup`; the `_temp_rc-integration` test lands through 17-166.
+- 18-01: on 2026-12-02 the remote held eight `_temp_*` branches; all eight were deleted that day after thin bundles to `/mnt/f/jnwb-branch-archive/2026-12-02/` (`git bundle verify` rc 0 each; prerequisite: each branch's merge base with `dev`), on Hamm's branch-debt order of 2026-12-01. Four held nothing `dev` lacks (`_temp_orph`, `_temp_17-104-fact-graph-split`, `_temp_17-158-kernel-port`, `_temp_ocma_jn2`). Four did: `_temp_rc-integration` (tip 5b0d2402: one precedence test, with 17-166); `_temp_mainjnwb_handoff` (b82e19df: 12 lines of agent and review-skill text; the handoff notes and checklist snapshot drop); `_temp_docs-skills-cleanup` (438ce74e: eight one-line wording edits); `_temp_consolidated-pending` (d1f7330f: the OCMA-8 record, pilot not executed, stays in its bundle; its README sentence goes to 17-151; its C901 step drops, `dev` runs C901 on one leg, e6106d13). Check: each named piece is on `dev` (fetched from its bundle, reviewed) or ruled dropped, and `git ls-remote --heads origin` lists `dev`, `gh-pages` and `main` only.
 
 ### 18-02 Issue 46 and pull request 47
 

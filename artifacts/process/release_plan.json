@@ -7,14 +7,14 @@
       "theme": "Converge, open requests and estimand decisions",
       "goal": "The remote holds main, dev and gh-pages only; issue 46 and PR 47 are answered; every estimand choice a function makes silently is named, decided and tested.",
       "scope": [
-        "Branch convergence: every _temp_* branch integrated, deleted, or given a disposition Hamm approves",
+        "Branch convergence: the content of the eight branches deleted 2026-12-02 lands on dev from its bundle or is ruled dropped",
         "GitHub issue 46 and PR 47: depth-profile resampling and pooled laminar contrast, after the ruling that names them",
         "Release-gate and dashboard currency; vFLIP2 acceptance numbers and receipts made consistent",
         "Response z-score ddof, trial-cycle gap, reference row order, gaussian_smooth_rate NaN handling: one decision each, then code",
         "External inputs requested at the opening: the jaxfne isi_cv commits, the Bastos lab simulation code"
       ],
       "needs": [
-        "Hamm's wave-A rulings (todo stack, owner rulings paragraph) and the four branch dispositions"
+        "Hamm's wave-A rulings (todo stack, owner rulings paragraph)"
       ],
       "items": ["18-01", "18-02", "17-170", "18-03", "18-04", "17-166", "17-160", "17-164", "17-161", "17-159", "17-131", "17-132", "17-171", "17-155", "17-167", "17-100", "17-101", "17-138"]
     },
