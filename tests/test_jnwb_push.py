@@ -133,9 +133,12 @@ def _body(runs: list) -> bytes:
     return json.dumps({"total_count": len(runs), "workflow_runs": runs}).encode("utf-8")
 
 
-def _run_push(tmp_path, repo, api_url, *, override: bool = False, branch: str = "main"):
+def _run_push(tmp_path, repo, api_url, *, override: bool = False, branch: str = "main",
+              args: list | None = None):
     env = dict(os.environ)
-    env["HOME"] = (tmp_path / "home").as_posix()
+    home = tmp_path / "home"
+    home.mkdir(exist_ok=True)
+    env["HOME"] = home.as_posix()
     env["PATH"] = os.pathsep.join([str(pathlib.Path(sys.executable).parent), env.get("PATH", "")])
     env["JNWB_CI_API"] = api_url
     env["NO_PROXY"] = env["no_proxy"] = "127.0.0.1,localhost"
@@ -143,7 +146,8 @@ def _run_push(tmp_path, repo, api_url, *, override: bool = False, branch: str = 
     if override:
         env["JNWB_PUSH_OVER_RED"] = "1"
     return subprocess.run(
-        [_bash(), PUSH.as_posix(), repo.as_posix(), branch], cwd=str(repo), env=env,
+        [_bash(), PUSH.as_posix(), *(args if args is not None else [repo.as_posix(), branch])],
+        cwd=str(repo), env=env,
         capture_output=True, text=True, encoding="utf-8", errors="replace",
         stdin=subprocess.DEVNULL, timeout=300,
     )
@@ -406,6 +410,40 @@ def test_an_unreadable_response_refuses_even_with_the_override(tmp_path, ci_api,
     assert state["paths"], "the refusal came before the CI gate read the runs"
     assert "CI conclusion unreadable" in out, out
     assert _ref(bare) == tip, "an unreadable CI answer let a push through"
+
+
+def _push_args(repo, path: str) -> dict:
+    """The keyword arguments of _run_push for the branch form or the --tag form."""
+    if path == "tag":
+        return {"args": [repo.as_posix(), "--tag", "v9.9.9"]}
+    return {"branch": "main"}
+
+
+@pytest.mark.parametrize("path", ["branch", "tag"])
+def test_no_run_in_flight_goes_on_to_the_ci_gate(tmp_path, ci_api, path):
+    state, url = ci_api
+    repo, bare, tip, _head = _repo(tmp_path)
+    state["body"] = _body([_run("CI/CD", tip, "success")])
+    proc = _run_push(tmp_path, repo, url, **_push_args(repo, path))
+    out = proc.stdout + proc.stderr
+    assert state["inflight_paths"], f"the in-flight count was never read on the {path} path"
+    assert "in flight" not in out, out
+    assert state["paths"], f"zero in flight did not reach the CI gate on the {path} path: {out}"
+
+
+@pytest.mark.parametrize("path", ["branch", "tag"])
+def test_a_run_in_flight_refuses_before_the_ci_gate(tmp_path, ci_api, path):
+    state, url = ci_api
+    repo, bare, tip, _head = _repo(tmp_path)
+    state["inflight_body"] = _body([_run("CI/CD", tip, None, status="in_progress")])
+    state["body"] = _body([_run("CI/CD", tip, "success")])
+    proc = _run_push(tmp_path, repo, url, **_push_args(repo, path))
+    out = proc.stdout + proc.stderr
+    assert proc.returncode == 1, out
+    assert "1 run(s) in flight on main" in out, out
+    assert not state["paths"], f"the {path} path read CI past an in-flight refusal"
+    assert _ref(bare) == tip, "an in-flight refusal still reached the remote"
+    assert not git("tag", "-l", cwd=bare).stdout.strip(), "an in-flight refusal still tagged"
 
 
 @pytest.mark.parametrize("tip", ["9252d0cd", "g" * 40, ""])
