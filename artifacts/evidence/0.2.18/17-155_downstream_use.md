@@ -62,7 +62,10 @@ grep -c 'mode' $S/_fix155_readnwb_consumers.txt                                 
 grep 'mode' $S/_fix155_readnwb_consumers.txt | cut -d: -f1 | sort -u | wc -l                # 49 files
 grep 'mode' $S/_fix155_readnwb_consumers.txt | grep -c '\.lab/bundle\.json:'                # 147 (all in artifacts/.lab/bundle.json)
 grep -oE 'read_nwb\([^)]{0,200}' $S/_fix155_readnwb_consumers.txt | grep -cE 'mode\s*='     # 0 read_nwb calls with mode=
-cut -d: -f1 $S/_fix155_readnwb_consumers.txt | grep -cE '\.py$'                             # 568 (.md 343, .json 245)
+cut -d: -f1 $S/_fix155_readnwb_consumers.txt | grep -cE '\.py$'                             # 568
+cut -d: -f1 $S/_fix155_readnwb_consumers.txt | grep -cE '\.md$'                             # 343
+cut -d: -f1 $S/_fix155_readnwb_consumers.txt | grep -cE '\.json$'                           # 245
+grep -rnE --exclude-dir=.git 'read_nwb\(.*mode *=' /mnt/d/repos/_cskills_vsk /mnt/d/repos/_cskills_vsk_mut | wc -l   # 0 (the two jnwb copies)
 grep -E '^[^:]+\.py:' $S/_fix155_readnwb_consumers.txt | grep -c 'read_nwb('                # 159 .py call lines
 grep -E '^[^:]+\.py:' $S/_fix155_readnwb_consumers.txt | grep 'read_nwb(' | grep -vc ')'   # 0 calls that continue on another line
 grep -E '^[^:]+\.py:' $S/_fix155_readnwb_consumers.txt | grep -c 'mode'                     # 0 .py lines with mode
@@ -71,6 +74,7 @@ grep -rnE --exclude-dir=.git 'read_nwb\(' $S/_jnwb_fix155/docs $S/_jnwb_fix155/e
 xargs -a $S/search_repos.txt -d '\n' grep -rInwE --exclude-dir=.git 'nwb_read_io' > $S/_fix155_hits_nwbread_all_lines.txt   # 183 lines
 grep -v '/_cskills_vsk' $S/_fix155_hits_nwbread_all_lines.txt | grep -c mode                # 7
 grep -v '/_cskills_vsk' $S/_fix155_hits_nwbread_all_lines.txt | grep -cE "mode=['\"]r['\"]|mode *= *'r'|only"   # 7 (saved: $S/_fix155_nwbread_mode_r_text.txt)
+cut -d: -f1 $S/_fix155_nwbread_mode_r_text.txt | sort -u | wc -l                            # 7 distinct paths
 xargs -a $S/search_repos.txt -d '\n' grep -rInE --exclude-dir=.git 'nwb_read_io\(' > $S/_fix155_hits_nwbreadio_call_lines.txt   # 72 lines
 grep -c '/_cskills_vsk/' $S/_fix155_hits_nwbreadio_call_lines.txt                           # 36 (_cskills_vsk)
 grep -c '/_cskills_vsk_mut/' $S/_fix155_hits_nwbreadio_call_lines.txt                       # 36 (_cskills_vsk_mut)
