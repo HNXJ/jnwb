@@ -285,8 +285,11 @@ def vflip2(
             zero the goodness of windows with the other sign, as vFLIP2.m does.
         layer4_thickness_mm: Shortest window, in mm; default `LAYER4_THICKNESS_MM`.
         omega_cut: The cut on omega, finite; vFLIP2.m fixes it at 6, as here;
-            on noise-only synthetic probes it accepts 18 of 100, and 24 of 100 (95% CI 0.16 to
-            0.34) at matched SNR 0, so an accepted fit is not by itself evidence of a crossover.
+            at matched SNR 0 it accepts 24 of 100 noise-only probes (95% CI 0.16 to 0.34;
+            target at most 5, missed), and it recovers the planted crossover in 29 of 100
+            (95% CI 0.20 to 0.39; target at least 90, missed;
+            ``artifacts/evidence/0.2.13/vflip2_recovery.md``), so an accepted fit is a
+            candidate crossover, not by itself evidence of one.
             At matched SNR 0 it accepts, by contact spacing, 0 of 100 at 25 and 50 um,
             24 at 100 um, 37 at 150 um and 39 at 200 um.
 

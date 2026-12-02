@@ -1,0 +1,1 @@
+- `vflip2`, `fuse_laminar_anchors`, `docs/laminar.md` and the laminar skills state vFLIP2's measured rates, null acceptance 24 of 100 and planted recovery 29 of 100, both short of their targets, and call an accepted fit a candidate crossover; the anchor order is documented as a preference, not a ranking by validation (`tests/test_vflip2_public_figures.py`).

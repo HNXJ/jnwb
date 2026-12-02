@@ -28,7 +28,7 @@
   - `jnwb.interpolate_channel_runs(data, bad_mask)`;
   - `jnwb.evoked_csd_sink(erp, times_ms, *, pitch_um)`; the `erp` must be aligned to the stimulus itself;
   - `jnwb.fuse_laminar_anchors()`, which grades an anchor from per-window estimates; `vflip2_um` (um from row 0,
-    an accepted `VFlip2Result`'s `crossover_channel * contact_spacing`) anchors before `vflip_um`; an accepted fit is not by itself evidence of a crossover: `omega_cut` 6 accepts 18 of 100 noise-only probes. Agreement
+    an accepted `VFlip2Result`'s `crossover_channel * contact_spacing`) anchors before `vflip_um`; the order is a preference, not a ranking by validation; an accepted fit is a candidate crossover, not by itself evidence of one: `omega_cut` 6 accepts 24 of 100 noise-only probes (95% CI 0.16 to 0.34, matched SNR 0, target at most 5, missed) and recovers 29 of 100 planted crossovers (target at least 90, missed; `artifacts/evidence/0.2.13/vflip2_recovery.md`). Agreement
     reads `'agree'` when the two crossovers are at most 22.8 contact spacings (the calibrated agreement threshold)
     apart, `'disagree'` above that, and `'unresolved'` when either is absent or no `contact_spacing_um` is
     given. With both crossovers present, an `'A'` grade is capped at `'B'` unless agreement is `'agree'`. `contact_spacing_um` reads their separation in contact spacings.

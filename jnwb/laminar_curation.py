@@ -401,7 +401,9 @@ def fuse_laminar_anchors(
     """Choose the laminar anchor and grade it; report how the other estimates sit against it.
 
     The anchor is the vFLIP2 crossover when there is one, else the vFLIP crossover, else the
-    spectral-motif crossing. The vFLIP2 and vFLIP crossovers, the xFLIP boundary and the CSD
+    spectral-motif crossing. This order is a preference, not a ranking by validation: an
+    accepted vFLIP2 fit is a candidate crossover, and vFLIP2 recovers the planted crossover in
+    29 of 100 probes (95% CI 0.20 to 0.39; target at least 90, missed). The vFLIP2 and vFLIP crossovers, the xFLIP boundary and the CSD
     sink are each reported as a distance to the anchor; the xFLIP boundary and the CSD sink
     never enter it. The grade rests on stability across trial windows and spectral
     consistency:
@@ -418,8 +420,9 @@ def fuse_laminar_anchors(
       ``consistency_a``, otherwise ``"F"``; with no anchor, ``"F"``.
 
     A and B carry a laminar claim. An accepted vFLIP2 fit is not by itself evidence of a
-    crossover (``omega_cut`` 6 accepts 18 of 100 noise-only probes; see
-    :func:`~jnwb.laminar.vflip2`), so with a vFLIP2 anchor that claim rests on the stability and
+    crossover (``omega_cut`` 6 accepts 24 of 100 noise-only probes, 95% CI 0.16 to 0.34, at
+    matched SNR 0; target at most 5, missed; ``artifacts/evidence/0.2.13/vflip2_recovery.md``
+    and :func:`~jnwb.laminar.vflip2`), so with a vFLIP2 anchor that claim rests on the stability and
     consistency checks above. C and D are sensitivity checks: C because the anchor is
     unstable or inconsistent, D because neither vFLIP nor vFLIP2 gave an anchor and the motif
     crossing alone places it. F carries none.
