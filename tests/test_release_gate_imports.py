@@ -66,10 +66,13 @@ print(json.dumps({"before": before, "bound": sys.modules["scripts"].__file__}))
 
 _IMPORTED_FIRST_FRAGMENTS_PROBE = _PROLOGUE + """
 import scripts
+import scripts.assemble_changelog
 before = scripts.__file__
+assembler_before = scripts.assemble_changelog.__file__
 release_gate = load("release_gate")
 print(json.dumps({
     "before": before,
+    "assembler_before": assembler_before,
     "bound": sys.modules["scripts"].__file__,
     "fragments": release_gate.unassembled_fragments(pathlib.Path(sys.argv[2])),
 }))
@@ -153,5 +156,6 @@ def test_an_imported_decoy_scripts_package_still_reads_this_checkouts_fragments(
     got = _child(_IMPORTED_FIRST_FRAGMENTS_PROBE, decoy, tmp_path, str(copy))
 
     assert got["before"].startswith(str(decoy)), "precondition: the decoy is imported first"
+    assert got["assembler_before"].startswith(str(decoy)), "precondition: the decoy's submodule is cached"
     assert pathlib.Path(got["bound"]) == SCRIPTS / "__init__.py"
     assert got["fragments"] == ["artifacts/changelog.d/one.md"]

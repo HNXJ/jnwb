@@ -55,7 +55,8 @@ if str(REPO_ROOT) not in sys.path:
     sys.path.append(str(REPO_ROOT))  # never insert(0): pyproject sets pythonpath = ["."]
 _SCRIPTS_INIT = REPO_ROOT / "scripts" / "__init__.py"
 _bound = sys.modules.get("scripts")
-if _bound is None or pathlib.Path(getattr(_bound, "__file__", None) or "").resolve() != _SCRIPTS_INIT.resolve():
+_bound_file = getattr(_bound, "__file__", None)
+if _bound is None or not _bound_file or pathlib.Path(_bound_file).resolve() != _SCRIPTS_INIT.resolve():
     # Absent, or another checkout's package (an editable install precedes REPO_ROOT): bind this one.
     for _name in [n for n in sys.modules if n == "scripts" or n.startswith("scripts.")]:
         del sys.modules[_name]
