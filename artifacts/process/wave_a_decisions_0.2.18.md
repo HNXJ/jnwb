@@ -1,8 +1,11 @@
 # 0.2.18 wave A: decision packet
 
 Prepared 2026-12-01 at `dev` ece566c4. All evidence was read at that commit. Answer one line per id, for
-example `A1: 1`. Each recommendation is option 1. Section C is resolved by the agent and runs unless you
-overrule it.
+example `A1: 1`. Each recommendation is option 1 except B8 (option 2). Section C is resolved by the agent
+and runs unless you overrule it.
+
+Revised 2026-12-02 at 9efd73c9 after an outside review: A1, A3 and A5 tests, the A6 contract, B7
+eligibility and the B8 recommendation. Option numbers are unchanged.
 
 ## A. Scientific decisions (Hamm)
 
@@ -22,8 +25,8 @@ overrule it.
 - **Recommendation: 1, a narrowed claim in 0.2.18.**
   - Every public vFLIP2 sentence states the measured rates and calls an accepted fit a candidate crossover.
   - The acceptance targets are recorded as missed, not pending.
-  - The code is unchanged. The anchor order is unchanged, but its docstring states that a vFLIP2 anchor
-    has recovery 29 of 100.
+  - The code is unchanged. The anchor order is unchanged, but its docstring states that the order is a
+    preference, not a ranking by validation, and that a vFLIP2 anchor has recovery 29 of 100.
   - Validation waits for 15-11 (Bastos's code) under the existing contract, inside the 0.2.19
     external-evidence cutoff.
   - Why: the misses are measured, not provisional. Algorithm work would end the vFLIP2.m parity that
@@ -37,7 +40,8 @@ overrule it.
 - **Acceptance test.**
   - Each sentence in `docs/`, `jnwb/` docstrings and `skills/` that matches `vFLIP2|vflip2` and states a
     rate quotes a figure that the receipt it cites computes at the tip.
-  - `grep -rn "validated" ` finds no vFLIP2 hit.
+  - `grep -rn "validated" ` finds no vFLIP2 hit, except the anchor docstring's "not a ranking by
+    validation".
   - The 18-04 hash-walker test fails when `scripts/vflip2_*.py` changes and its receipt does not.
 - **Dependents.** 17-171 (A2), 18-04, 18-02 (a), 15-11.
 
@@ -84,7 +88,9 @@ overrule it.
 - **Alternative.** 2: keep ddof 0 (the MLE) and name it in the docstring. The output is unchanged, and
   the inconsistency stays, documented.
 - **Acceptance test.** On a planted baseline, `response_zscore` equals
-  (mean_r - mean_b) / std(baseline, ddof=1) at rtol 1e-12, and the docstring names ddof.
+  (mean_r - mean_b) / std(baseline, ddof=1) at rtol 1e-12, and the docstring names ddof. The two
+  boundaries keep today's behaviour (`jnwb/spiking.py:190-203`), each pinned by a test: one baseline
+  trial sets no `response_zscore`, and a constant baseline gives NaN.
 - **Dependents.** None.
 
 ### A4. `detect_trial_cycles`: zero gaps in the median (17-132, part 2)
@@ -119,8 +125,11 @@ overrule it.
   - 2: `"omit"` by linear interpolation before smoothing. This invents values inside gaps.
   - 3: no argument. Keep the warning and document masking.
 - **Acceptance test.**
-  - For each value, a planted interior NaN and an edge NaN are tested.
+  - For each value, a planted interior NaN and a NaN in the first and in the last bin are tested.
   - `"omit"` equals the explicit masked weighted mean at rtol 1e-12.
+  - `"omit"` on an all-NaN trace returns all NaN.
+  - +Inf and -Inf are non-finite like NaN: `"omit"` masks them, `"raise"` refuses them, `"propagate"` is
+    unchanged; the docstring says so.
   - `"raise"` names `rate`.
   - The routing row matches `inspect.signature`.
 - **Dependents.** The routing row is a skill line, so this answer rules it.
@@ -130,32 +139,57 @@ overrule it.
 - **Question.** Should jnwb admit these two pieces?
   - (a) Resample per-probe depth profiles onto a common grid relative to a crossover.
   - (b) A pooled laminar contrast with within-probe shuffles and a per-probe sign test.
-- **Recommendation: 1, admit both, with these estimands.**
+- **Recommendation: 1, admit both, with these estimands and this contract.**
   - **`resample_to_crossover_grid(profiles, depths_um, crossover_um, grid_um)`**
     - Linear interpolation onto `grid_um` relative to each probe's crossover; NaN outside each probe's
       support, never extrapolated.
+    - It returns, per grid point, the number of probes with support there.
     - The crossover is an input of any source, so (a) inherits no vFLIP2 claim (A1).
-  - **`pooled_laminar_contrast(a, b, probe_ids, n_shuffles, rng)`**
-    - Per depth bin, the pooled effect is the mean over probes of each probe's mean difference.
-    - Magnitude: a within-probe label-shuffle null with max-statistic correction across depth bins.
-    - Prevalence: an exact sign test over probes, k of n positive.
-    - Both are reported and labelled.
-    - The unit of inference is the probe.
+  - **`pooled_laminar_contrast(a, b, probe_ids, n_shuffles, rng, unit_ids=None)`**
+    - Support. At depth bin d, a probe's effect is its mean a minus mean b over its finite trials at d;
+      a probe with no finite trial of either condition at d is absent there. `n_d`, the units present,
+      is returned per bin.
+    - Independence. `unit_ids` names the independent unit (animal or session); the default is
+      `probe_ids`. Probes sharing a unit are averaged into one effect first. The docstring states that
+      the inference covers the sampled units, so a population claim over animals needs `unit_ids` set
+      to animals.
+    - Exchangeability. Shuffles permute condition labels within a probe and never across probes, whose
+      gain and impedance differ. Within a probe, labels are exchangeable under the null only if the
+      design randomized or interleaved condition order. The function cannot test that; the docstring
+      states it as the caller's assumption.
+    - Magnitude. Pooled effect per bin: the mean over units present. Null: within-probe label shuffles.
+      Family-wise control over bins: the maximum |pooled effect| across bins per shuffle, with
+      p = (1 + #{T*max >= T}) / (1 + `n_shuffles`) (Phipson and Smyth 2010).
+    - Prevalence. Per bin, an exact two-sided sign test over the units present; a unit with zero effect
+      is dropped and the count reports it; the per-bin p values are Holm-corrected across bins.
+    - Both results are reported, labelled magnitude and prevalence, with `n_d` per bin. A bin with
+      `n_d` below 2 has NaN p values. With n units the smallest two-sided sign-test p is 2^(1-n), so
+      the docstring states the n below which no bin can pass Holm.
   - Why:
-    - Probes differ in gain and impedance, so trials are exchangeable within a probe only.
-    - The sign test is robust to per-probe scale.
-    - The max statistic controls the family-wise error over depth.
+    - Equal weighting over units keeps one probe's trial count from setting the pooled effect.
+    - The sign test is invariant to per-unit scale.
+    - The max statistic and Holm each control the family-wise error over depth.
 - **Alternatives.**
   - 2: admit (a) only. (b) is assembled from `cluster_permutation_test` with `scheme="within_group"` and
     `groups=probe_ids`, which already shuffles within probe.
   - 3: admit neither, and answer the issue with that recipe.
   - Option 2 is defensible, because (b) largely recomposes public operations and AGENTS.md 4.7 prefers
     reuse.
-- **Acceptance test.**
-  - A synthetic set where k of n probes carry a planted shift at a known depth: the sign test returns k,
-    and the shuffle p is below 0.05 at that depth only.
-  - A probe-shuffled null gives a family-wise false positive rate within the Clopper-Pearson interval of
-    0.05 over 200 runs.
+- **Acceptance test.** The design (probes, units, trials, planted shift and support, `n_shuffles`) is
+  fixed in a calibration script before its first run; its receipt is bound to the script and package
+  SHAs.
+  - Counting: on a noise-free set where k of n units carry a positive shift and the rest none, the sign
+    test counts k positive, drops the n - k ties and reports them.
+  - Null calibration: 1000 runs with no planted shift. A run is a false positive if any bin has
+    corrected p below 0.05. Accept if at most 62 of 1000 runs are, for magnitude and prevalence
+    separately: one-sided binomial at 0.05, P(X > 62 | p = 0.05) = 0.038, and a true rate of 0.08 fails
+    with probability 0.98. The earlier rule (the Clopper-Pearson interval of k/200 contains 0.05) passed
+    16 of 200, a rate of 0.08 (`scipy.stats.binom`, `beta`).
+  - Localization: 1000 runs with the planted shift. Bins beyond the planted support by more than one
+    grid step (the reach of linear interpolation) are off-support; at most 62 of 1000 runs have a
+    significant off-support bin. The magnitude test is significant at the planted peak in at least 800
+    of 1000 runs.
+  - Missing support: a probe with NaN at bin d is absent from `n_d`, and `n_d` matches a direct count.
   - Each function has an `api.md` entry and a routing row.
 - **Dependents.** 18-02, B4 (names), A1.
 
@@ -169,8 +203,8 @@ overrule it.
 | B4 | 17-130 naming scheme. Inventory at ece566c4 (`jnwb.__all__` signatures): 14 time and frequency names without a unit suffix, used 36 times (`freq_range` 7, `window` 6, `freqs` 5, `baseline` 4, `bands` 3); `fs` 27 against `sampling_rate` 6 (the 6 accept both); `window` names a time span, a probe-row pair (`vflip_from_lfp`, `xflip`, `zflip`), a jrsa sample window and a PSI segment; bin width as `bin_ms` 6 and `bin_size_ms` 4 | 1: suffix every dimensioned scalar or range with `_s`, `_ms`, `_hz` or `_um`; `fs` (Hz) is canonical; bin width is `bin_ms`; `window` means only a time span (`window_s`) and the probe-row pair becomes `rows`; each old name keeps a DeprecationWarning for one minor series; frozen functions get new independent verification (F1). The full rename table follows the ruling, in 0.2.19 | 2: suffixes only, leaving `window` and `fs` alone; 3: no renames, units documented in docstrings | a test scans `inspect.signature` of `jnwb.__all__` against the ruled scheme; each old name warns and maps to the new one | 18-02 names, 17-163 |
 | B5 | 17-159: `enrich_units_dataframe` gives 'Unknown' per unit for a NaN, Inf or negative `threshold`; `classify_layer_from_depth` refuses them | 1: refuse by name through `_refuse_bad_depth_arguments`; `.changed.md` | 2: keep 'Unknown' and document it | the three values raise ValueError naming `threshold`; `depth_unit` refusal unchanged | none |
 | B6 | 17-161: a skill routing row for `jnwb.assert_mergeable` (in `docs/api.md:367`; no skill row) | 1: one row in `jnwb-lfp-spectral` beside the TFR accumulator: merge check for two accumulator attribute dicts | 2: no row | `tests/test_skills_validation.py` binds the row | 17-161's last part; the test work waits on B11 |
-| B7 | 17-155 removals. Downstream-use record `artifacts/evidence/0.2.18/17-155_downstream_use.md` (346 local repositories, 93b3c148): `DEFAULT_BANDS` is imported by omission (`scripts/extract_condition_tfr_maps.py:123`, omission 081f3642, and 49 other omission-family checkouts); `LEGACY_VIZ_BANDS`, the five `MADELANE_*`, `ALPHA_FDR` and `mode=` have no code consumer outside jnwb, including `mode=` passed through `read_nwb`, which forwards `**kwargs` to `nwb_read_io` (159 `read_nwb(` calls in consumer `.py` files, 0 with `mode`). Consumers on other hosts, GitHub or PyPI are not established. Reach: `nwb_read_io` and `read_nwb` are in `jnwb.__all__`, `LEGACY_VIZ_BANDS` and `ALPHA_FDR` are attributes of the exported `TFRAnalyzer` and `StatisticalAnalysis`, and the `MADELANE_*` are in `visual_qc.__all__` with `visual_qc` in `jnwb.__all__` (`jnwb/__init__.py:392`), so `.github/CONTRIBUTING.md:203` (a deprecation cycle before removal) applies to them; `DEFAULT_BANDS` is reachable only as `jnwb.artifact_repair.DEFAULT_BANDS`. `CHANGELOG.md` 0.2.17 (`:56-60`) announces removal in 0.2.18 for all but `ALPHA_FDR`, whose entry (`:55`) names no version and whose warning says "the next version". `nwb_read_io` is frozen (F1) | 1: in 0.2.18 remove `LEGACY_VIZ_BANDS`, the five `MADELANE_*`, `nwb_read_io(mode=)` and `ALPHA_FDR` (`.breaking.md`; `nwb_read_io` re-verified); keep `DEFAULT_BANDS` warning until omission stops importing it: its warning (`jnwb/artifact_repair.py:326`, "will be removed in 0.2.18") and a 0.2.18 `.changed.md` fragment say "removed once no known consumer imports it", and the 0.2.17 entry stays as released | 2: remove all, `ALPHA_FDR` included (omission breaks on upgrade); 3: hold all to 0.2.19, with each warning and a 0.2.18 fragment naming 0.2.19 | under 1 and 2: each removed name raises AttributeError or TypeError with a test; under 1, omission's import still resolves and the kept warning's text is tested; under 3: every warning names 0.2.19 and a test reads it | 17-155 |
-| B8 | D4 (17-101, 17-138): `jnwb_push.sh:32` runs a CI helper from `~/.claude/bin`; `standing.md:20` says "the scratchpad" | 1: `jnwb_push.sh` skips the in-flight check with a printed reason when the helper is absent, so a fresh clone reaches its gate check; `standing.md:20` reads "a local scratch directory outside the repository" | 2: vendor the helper into `scripts/`; 3: name the dependency in `CONTRIBUTING.md` (puts harness paths in public docs) | a run with `HOME` set to an empty directory reaches the stamp check; `git grep -lE 'scratchpad|C:/Users/nejath'` over tracked rules returns records only | 17-101, 17-138 |
+| B7 | 17-155 removals. Downstream-use record `artifacts/evidence/0.2.18/17-155_downstream_use.md` (346 local repositories, 93b3c148): `DEFAULT_BANDS` is imported by omission (`scripts/extract_condition_tfr_maps.py:123`, omission 081f3642, and 49 other omission-family checkouts); `LEGACY_VIZ_BANDS`, the five `MADELANE_*`, `ALPHA_FDR` and `mode=` have no code consumer outside jnwb, including `mode=` passed through `read_nwb`, which forwards `**kwargs` to `nwb_read_io` (159 `read_nwb(` calls in consumer `.py` files, 0 with `mode`). Consumers on other hosts, GitHub or PyPI are not established. Reach: `nwb_read_io` and `read_nwb` are in `jnwb.__all__`, `LEGACY_VIZ_BANDS` and `ALPHA_FDR` are attributes of the exported `TFRAnalyzer` and `StatisticalAnalysis`, and the `MADELANE_*` are in `visual_qc.__all__` with `visual_qc` in `jnwb.__all__` (`jnwb/__init__.py:392`), so `.github/CONTRIBUTING.md:203` (a deprecation cycle before removal) applies to them; `DEFAULT_BANDS` is reachable only as `jnwb.artifact_repair.DEFAULT_BANDS`. `CHANGELOG.md` 0.2.17 (`:56-60`) announces removal in 0.2.18 for all but `ALPHA_FDR`, whose entry (`:55`) names no version and whose warning says "the next version". Every option-1 removal warned with a DeprecationWarning in the released 0.2.17 (tag `v0.2.17`, 739f2302: `analyzers.py:61`, `visual_qc.py:32-38` via `__getattr__`, `nwb_io.py:356`, `statistics/_analysis.py:94`), which is the cycle `.github/CONTRIBUTING.md:203` requires. `nwb_read_io` is frozen (F1) | 1: in 0.2.18 remove `LEGACY_VIZ_BANDS`, the five `MADELANE_*`, `nwb_read_io(mode=)` and `ALPHA_FDR` (`.breaking.md`; `nwb_read_io` re-verified); keep `DEFAULT_BANDS` warning until omission stops importing it: its warning (`jnwb/artifact_repair.py:326`, "will be removed in 0.2.18") and a 0.2.18 `.changed.md` fragment say "removed once no known consumer imports it", and the 0.2.17 entry stays as released | 2: remove all, `ALPHA_FDR` included (omission breaks on upgrade); 3: hold all to 0.2.19, with each warning and a 0.2.18 fragment naming 0.2.19 | under 1 and 2: each removed name raises AttributeError or TypeError with a test; under 1, omission's import still resolves and the kept warning's text is tested; under 3: every warning names 0.2.19 and a test reads it | 17-155 |
+| B8 | D4 (17-101, 17-138): `jnwb_push.sh:32` runs a CI helper from `~/.claude/bin`; `standing.md:20` says "the scratchpad" | 1: `jnwb_push.sh` skips the in-flight check with a printed reason when the helper is absent, so a fresh clone reaches its gate check. Not recommended since the outside review: on such a host it pushes with no in-flight check, a weakened gate | **Recommended, 2:** vendor the helper (`ci_inflight.py`, 37 lines, standard library only) into `scripts/` and call it at `jnwb_push.sh:46` and `:183`. 3: name the dependency in `CONTRIBUTING.md` (puts harness paths in public docs). Under every option `standing.md:20` reads "a local scratch directory outside the repository" | a run with `HOME` set to an empty directory reads the in-flight count and reaches the stamp check; `git grep -lE 'scratchpad|C:/Users/nejath'` over tracked rules returns records only | 17-101, 17-138 |
 | B9 | D5 (17-100): keep the three parts (redirect stub serving a published URL, the inline `sys.path` guard an installed-copy test requires, the fig22/fig23 id gap) | 1: keep all three; the Check becomes "D5 recorded, strict docs build passes" | 2: change one or more (redirect plugin, move the guard, renumber figures) | `python scripts/docs_build.py` rc 0 | 17-100 |
 | B10 | Send the external requests for 17-144 and 15-11 (drafts in `artifacts/process/external_requests_0.2.18.md`) | 1: send both now; they gate 0.2.19 rows 17-144, 16-12 and 15-11 | 2: hold | reply received; the roadmap row cites it | 17-144, 16-12, 15-11 |
 | B11 | 17-161. Extended to called helpers, public methods and the `jnwb.paths`/`jnwb.testing` exports, the raises check fails with 162 rows (`artifacts/evidence/0.2.18/17-161_walk.md`; test as `17-161_walk.patch`): raises a public function can propagate that its Raises section omits. 162 bounds the gap in neither direction: argument guards are not modelled (some rows unreachable), and `Class.method`, `self.`, `cls.` calls and local imports are not followed (some raises missed); the record lists the walk's limits | 1: first remove the walk's six recorded limits except argument guards (follow method calls and local imports, carry try-guards into nested defs, resolve handlers in the caller's namespace, scope bindings per def, keep every raise site per class), then read each row; a reachable raise is added to the caller's Raises section, an unreachable one goes into the exclusion table with its reason (the table then needs per-exception entries and names outside `jnwb.__all__`, which `test_exclusions_are_live` refuses today); move 17-161 to 0.2.19 after 17-130, whose renames rewrite the same docstrings | 2: same, in 0.2.18; 3: keep the check at own bodies and nested helpers, and rule the extension not required | under 1 or 2: the extended test passes, and each fails it when planted: an undocumented raise in a called helper, in a called method, in a nested def called outside its try, and a second undocumented class on a callable whose first is excluded; under 3: the ruling recorded and 17-161 closed with the current test | 17-161 |
