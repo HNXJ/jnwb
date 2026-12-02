@@ -179,6 +179,9 @@ def _abs_t(effects: np.ndarray) -> np.ndarray:
 
 
 def _phipson_smyth(t_obs: np.ndarray, t_max: np.ndarray) -> np.ndarray:
+    # A NaN statistic compares False, so its p would be 1 / (B + 1) and look significant.
+    if not (np.all(np.isfinite(t_obs)) and np.all(np.isfinite(t_max))):
+        raise AssertionError("a reference statistic is not finite")
     exceed = (t_max[:, None] >= t_obs[None, :] * (1.0 - 1e-12)).sum(axis=0)
     return (1.0 + exceed) / (1.0 + t_max.size)
 
@@ -306,7 +309,7 @@ def _provenance(head: str) -> dict:
 
 
 def _write(path: pathlib.Path, receipt: dict) -> None:
-    path.write_text(json.dumps(receipt, indent=2) + "\n", encoding="utf-8")
+    path.write_text(json.dumps(receipt, indent=2, allow_nan=False) + "\n", encoding="utf-8", newline="\n")
     print(f"wrote {path.relative_to(ROOT).as_posix()} ({hashlib.sha256(path.read_bytes()).hexdigest()})")
 
 
@@ -348,11 +351,18 @@ def reference_evidence() -> tuple:
         return None, None, f"{STOPPED.name} records a different design"
     if not DIAGNOSTIC.is_file():
         return None, None, f"{DIAGNOSTIC.name} is missing; run --reference-diagnostic --write"
-    diag = json.loads(DIAGNOSTIC.read_text(encoding="utf-8"))
-    d = diag["diagnostic"]
-    found = {a: d["arms"][a]["false_positives"] for a in DIAGNOSTIC_ARMS}
-    if (d["entropy"], d["runs"], found) != (hex(DIAGNOSTIC_ENTROPY), DIAGNOSTIC_RUNS, ACCEPTED_DIAGNOSTIC):
-        return None, None, f"{DIAGNOSTIC.name} is not the accepted diagnostic: {found} of {d['runs']}"
+    try:
+        diag = json.loads(DIAGNOSTIC.read_text(encoding="utf-8"))
+        d = diag["diagnostic"]
+        found = {a: d["arms"][a]["false_positives"] for a in DIAGNOSTIC_ARMS}
+        runs = {d["runs"], *(d["arms"][a]["runs"] for a in DIAGNOSTIC_ARMS)}
+        accepted = (diag["design"] == design() and diag["verdict"] == "reproduced"
+                    and d["entropy"] == hex(DIAGNOSTIC_ENTROPY) and runs == {DIAGNOSTIC_RUNS}
+                    and found == ACCEPTED_DIAGNOSTIC)
+    except (json.JSONDecodeError, KeyError, TypeError) as exc:
+        return None, None, f"{DIAGNOSTIC.name} is unreadable: {exc!r}"
+    if not accepted:
+        return None, None, f"{DIAGNOSTIC.name} is not the accepted diagnostic: {found} of {sorted(runs)}"
     return stopped, diag, None
 
 
@@ -367,6 +377,8 @@ def main(argv=None) -> int:
     args = parser.parse_args(argv)
     full = DIAGNOSTIC_RUNS if args.reference_diagnostic else N_RUNS
     runs = full if args.runs is None else args.runs
+    if runs < 1:
+        parser.error("--runs must be at least 1")
     if args.write and runs != full:
         parser.error(f"--write needs --runs {full}")
     if args.write and _git("status", "--porcelain"):

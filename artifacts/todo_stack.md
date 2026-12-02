@@ -50,10 +50,3 @@ Release: deferred-0.2.18.
 Role: jnwb-developer. Skill: none. Blocked by: the 0.2.18 `main` push (Hamm's).
 Writes: `artifacts/process/release_plan.json`; `scripts/build_dashboard.py` if the build fails at the tip.
 - 18-03: `dashboard.yml` was `disabled_manually` from after run 43462038160 (2026-11-13, 9252d0cd) until 2026-12-02, when Hamm's word re-enabled it and the manual run 46817660374 published `739f2302` (gh-pages b733e714; `data.json` names that commit). `build_dashboard.py --out <dir>` passed (rc 0, no `PYTHONPATH`) at this wave's tip after 17-170. Check: the dashboard run on the 0.2.18 `main` push succeeds at that commit.
-
-### 17-172 Skill row for `assert_mergeable`
-
-Release: deferred-0.2.18.
-Role: jnwb-developer. Skill: `jnwb-lfp-spectral`. Blocked by: Hamm, on fact S15 (gate 22): the routed export has no DOI method row, so the row needs `assert_mergeable` on `artifacts/evidence/0.2.14/routed_citation_exclusions.txt` or no route (B6 ruled 2026-12-02: one row; the row and the test change are written and wait on that word).
-Writes: `skills/jnwb-lfp-spectral/references/spectra_and_tfr.md`.
-- 17-172: `jnwb.assert_mergeable` is public (`docs/api.md:367`) and no skill routes to it. B6 was the last part of 17-161, which moved to 0.2.19; the row does not wait on it. Check: one row beside `TFRAccumulator` (merge check for two accumulator attribute dicts), bound by `tests/test_skills_validation.py`.

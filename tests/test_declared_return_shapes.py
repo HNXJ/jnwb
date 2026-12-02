@@ -12,12 +12,12 @@ these are fixtures, and the dimensions are chosen mutually distinct -- 7 trials,
 512 samples, 5 channels -- so that no two axes can be confused for one another and a
 transposed return would fail rather than coincide.
 
-Nine exported functions declare a named shape in a `Returns:` block.
+Eleven exported functions declare a named shape in a `Returns:` block.
 `build_time_resolved_matrix` and `compute_population_trajectory` each take a live NWB
 session and are not constructible here; `TestTheUncoveredTwoAreNamed` keeps that gap stated
 rather than implied by their absence. `laplacian_reference` is pinned in
 `tests/test_axis_convention_matches_the_specification.py`, where its axis order is the
-subject; the other six are checked below.
+subject; the other eight are checked below.
 """
 
 from __future__ import annotations
@@ -171,12 +171,26 @@ class TestTheUncoveredTwoAreNamed:
         )
 
 
+class TestResampleToCrossoverGrid:
+    def test_it_declares_probes_by_grid(self):
+        assert ("n_probes", "n_grid") in declared_shapes(jnwb.resample_to_crossover_grid)
+
+    def test_it_returns_probes_by_grid_and_a_count_per_offset(self):
+        """Three probes onto a five-offset grid: 3 and 5 cannot be swapped."""
+        depths = [np.arange(n_contacts) * 100.0 for n_contacts in (8, 10, 12)]
+        profiles = [np.linspace(0.0, 1.0, d.size) for d in depths]
+        grid = np.array([-200.0, -100.0, 0.0, 100.0, 200.0])
+        values, n_support = jnwb.resample_to_crossover_grid(profiles, depths, [400.0, 500.0, 600.0], grid)
+        assert values.shape == (3, grid.size)
+        assert n_support.shape == (grid.size,)
+
+
 class TestTheListOfDeclaringFunctionsIsComplete:
     def test_every_function_declaring_a_return_shape_is_accounted_for(self):
         """A new declaration must be covered or named, not silently join the gap."""
         covered = {"bin_spikes", "detect_band_outliers", "laplacian_reference",
                    "spike_count_correlation", "noise_correlation", "fano_factor", "normalize_waveforms",
-                   "wavemap_resolution_sweep", *NEEDS_A_SESSION}
+                   "wavemap_resolution_sweep", "resample_to_crossover_grid", *NEEDS_A_SESSION}
         declaring = declaring_functions()
         assert declaring <= covered, (
             f"{sorted(declaring - covered)} declare a return shape that nothing checks"

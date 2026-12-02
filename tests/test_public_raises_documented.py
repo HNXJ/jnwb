@@ -24,8 +24,7 @@ _SECTION = re.compile(
 
 #: Excluded with the reason; an entry that stops being flagged fails `test_exclusions_are_live`.
 EXCLUDED = {
-    # Not routed by any skill (`INTERNAL` in tests/test_skill_symbol_coverage.py); a documented
-    # contract for it needs a skill row first.
+    # Its docstring documents no raised exception; it is routed in the spectral skill's reference.
     "assert_mergeable": ("KeyError", "ValueError"),
 }
 
