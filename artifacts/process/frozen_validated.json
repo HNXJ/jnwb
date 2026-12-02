@@ -52,7 +52,7 @@
       "file": "jnwb/nwb_io.py",
       "qualname": "nwb_read_io",
       "sha256": "5b0d5731b07215ee89affdfb3d79380f9dfda6a3bf82fc4765d963a99e49b5e5",
-      "verified_at": "7857a9fb992d5451c9041c49447cc01fc22f0bd0",
+      "verified_at": "d424b021c573c8ed06d13b91ad28ade79beabcfd",
       "killed_by": [
         "tests/test_nwb_read_tolerance_and_visibility.py::test_a_mode_other_than_read_is_refused_before_the_file_opens",
         "tests/test_deprecations_0_2_17.py::TestNwbReadIoModeRemoved::test_a_mode_is_refused_before_the_file_opens",

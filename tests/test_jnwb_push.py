@@ -426,6 +426,7 @@ def test_no_run_in_flight_goes_on_to_the_ci_gate(tmp_path, ci_api, path):
     state["body"] = _body([_run("CI/CD", tip, "success")])
     proc = _run_push(tmp_path, repo, url, **_push_args(repo, path))
     out = proc.stdout + proc.stderr
+    assert proc.returncode == 0, out
     assert state["inflight_paths"], f"the in-flight count was never read on the {path} path"
     assert "in flight" not in out, out
     assert state["paths"], f"zero in flight did not reach the CI gate on the {path} path: {out}"
