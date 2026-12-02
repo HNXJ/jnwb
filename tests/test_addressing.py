@@ -200,6 +200,21 @@ class TestClassifyLayerUnitSafety:
         with pytest.raises(ValueError, match="threshold"):
             classify_layer_from_depth(0, df, depth_unit="um", threshold=threshold)
 
+    @pytest.mark.parametrize("threshold", [np.nan, np.inf, -1.0])
+    def test_enrich_refuses_the_same_thresholds_by_name(self, threshold):
+        df = pd.DataFrame({"z": [500.0, 1500.0]}, index=[0, 1])
+        units = pd.DataFrame({"peak_channel_id": [0, 1]})
+        assert enrich_units_dataframe(units, df, depth_unit="um", threshold=1000.0)[
+            "depth_class"].tolist() == ["Superficial", "Deep"]
+        with pytest.raises(ValueError, match="enrich_units_dataframe: threshold"):
+            enrich_units_dataframe(units, df, depth_unit="um", threshold=threshold)
+
+    def test_enrich_keeps_its_depth_unit_behaviour(self):
+        df = pd.DataFrame({"z": [500.0, 1500.0]}, index=[0, 1])
+        units = pd.DataFrame({"peak_channel_id": [0, 1]})
+        out = enrich_units_dataframe(units, df, depth_unit="furlong")
+        assert out["depth_class"].tolist() == ["Unknown", "Unknown"]
+
     def test_missing_nan_and_infinite_depth(self):
         df = pd.DataFrame({"z": [np.nan, np.inf, -np.inf, None]}, index=[0, 1, 2, 3])
         for ch in range(4):

@@ -653,7 +653,8 @@ def _depth_from_shallow_contact(row, electrodes_df: pd.DataFrame, depth_axis: st
     return abs(float(coordinate) - float(shallow)) * scale
 
 
-def _refuse_bad_depth_arguments(depth_unit: Optional[str], threshold: Optional[float]) -> None:
+def _refuse_bad_depth_arguments(depth_unit: Optional[str], threshold: Optional[float],
+                                fname: str = "classify_layer_from_depth") -> None:
     """Refuse an explicit ``depth_unit`` that names no length unit, or a negative or non-finite ``threshold``.
 
     Only the arguments are checked. Data the table cannot place still gives 'Unknown'.
@@ -661,13 +662,13 @@ def _refuse_bad_depth_arguments(depth_unit: Optional[str], threshold: Optional[f
     if depth_unit is not None:
         if _resolve_depth_unit(depth_unit, None, None) not in _DEPTH_UNIT_SCALES:
             raise ValueError(
-                "classify_layer_from_depth: depth_unit must be a length unit ('um', 'mm' or 'm', "
+                f"{fname}: depth_unit must be a length unit ('um', 'mm' or 'm', "
                 f"or a spelling of one) or None, got {depth_unit!r}"
             )
     if threshold is not None and isinstance(threshold, (int, float, np.integer, np.floating)):
         if not np.isfinite(threshold) or threshold < 0:
             raise ValueError(
-                "classify_layer_from_depth: threshold must be finite and not negative, "
+                f"{fname}: threshold must be finite and not negative, "
                 f"got {threshold!r}"
             )
 
@@ -881,11 +882,17 @@ def enrich_units_dataframe(
 
     Returns:
         Standardized and enriched DataFrame
+
+    Raises:
+        ValueError: ``threshold`` is negative, NaN or infinite, as in
+            :func:`classify_layer_from_depth`.
     """
     labels = _stable_label_set(stable_labels, "enrich_units_dataframe")
     stable_threshold = _finite_cutoff(stable_threshold, "stable_threshold",
                                       "enrich_units_dataframe")
     _declared_depth_axis(depth_axis, shallow_end, electrodes_df, "enrich_units_dataframe")
+    # depth_unit is left to the per-unit path, which gives 'Unknown' for one it cannot read.
+    _refuse_bad_depth_arguments(None, threshold, "enrich_units_dataframe")
     reads = list(_ENRICH_READS)
     if 'unit_id' not in units_df.columns:
         reads.append('cluster_id')  # renamed to unit_id
