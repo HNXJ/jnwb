@@ -201,11 +201,14 @@ eligibility and the B8 recommendation. Option numbers are unchanged.
   - Numerics, each against an independent direct implementation at rtol 1e-12 and on at least 3 bins:
     the per-bin sign p against `scipy.stats.binomtest`; the Holm step; the `null="units"` p at n = 6
     against all 64 flips; the `null="trials"` p on 2 units of 4 trials per condition against all
-    70 x 70 = 4900 joint splits.
+    70 x 70 = 4900 joint splits; T_d against `scipy.stats.ttest_1samp` on bins with unequal `n_d`; and,
+    for each null, the random-resample p with `n_shuffles` below 2^n and below M against a direct
+    computation from the same seeded draws.
   - Edge rules, checked by recomputing the other bins without the bin in question: a bin with `n_d` 1
-    or whose units are all ties gives NaN for both tests and leaves both families; a bin with zero
-    standard error gives NaN magnitude and leaves the max-t family only, its sign p equal to
-    2^(1-n_d); a probe with NaN at bin d is absent from `n_d`, which matches a direct count.
+    or whose units are all ties gives NaN for both tests and leaves both families; a bin whose unit
+    effects are one non-zero constant gives NaN magnitude and leaves the max-t family only (the other
+    bins' max-t p values equal those computed without it), while its raw sign p is 2^(1-n_d) and it
+    stays in the Holm family; a probe with NaN at bin d is absent from `n_d`, which matches a direct count.
   - Units with several probes: 4 units of 2 probes each; the unit effect equals the mean of its probes'
     effects, `n_d` counts units, and under `null="trials"` both probes of a unit receive the same
     permutation and unequal trial counts within a unit raise ValueError (`null="units"` accepts them).
@@ -228,9 +231,11 @@ eligibility and the B8 recommendation. Option numbers are unchanged.
       t); the factor 3 is an assumed margin for the planted bins' conditional tail, which the outside
       review put at 2.7 to 6.6 times nominal. The floor is relative: an independent direct
       implementation of each null (`numpy` only, written and reviewed with the script) runs the same
-      design on disjoint seeds, and the library's count must be at least the reference count minus
-      the one-sided 0.05 bound of the difference of two independent binomial counts at the reference
-      rate (22 at a rate of 0.9).
+      design on disjoint seeds and runs first. The reference must itself pass the null calibration
+      (at most 62 of 1000) and reach at least 700 of 1000 at the centre bin; if it does not, delta is
+      revised as a new script version before the library runs. The library's count must then be at
+      least the reference count minus the one-sided 0.05 bound of the difference of two independent
+      binomial counts at the reference rate (22 at a rate of 0.9, normal approximation).
   - Each function has an `api.md` entry and a routing row.
 - **Dependents.** 18-02, B4 (names), A1.
 
