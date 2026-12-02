@@ -6,10 +6,13 @@
 when a check here fails. The stopped receipt of the first procedure stays unchanged.
 """
 
+import functools
 import hashlib
 import importlib.util
 import json
+import os
 import pathlib
+import sys
 
 import jnwb
 
@@ -17,14 +20,16 @@ ROOT = pathlib.Path(__file__).resolve().parents[1]
 SCRIPT = ROOT / "scripts" / "calibrate_pooled_laminar_contrast.py"
 
 
-def _script():
+@functools.cache
+def _cal():
+    """The script, loaded at first use rather than at collection. Under JNWB_EXPECTED_PACKAGE_ROOT
+    the checkout goes last on sys.path first, so the script leaves the installed copy in front."""
+    if os.environ.get("JNWB_EXPECTED_PACKAGE_ROOT") and str(ROOT) not in sys.path:
+        sys.path.append(str(ROOT))
     spec = importlib.util.spec_from_file_location("calibrate_pooled_laminar_contrast", SCRIPT)
     module = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(module)
     return module
-
-
-CAL = _script()
 
 
 def _json(path):
@@ -36,20 +41,20 @@ def _sha(path):
 
 
 def test_receipt_was_generated_from_the_current_estimators():
-    raw = _json(CAL.OUT)
-    assert raw["estimator_sha256"] == CAL.estimator_shas(), (
+    raw = _json(_cal().OUT)
+    assert raw["estimator_sha256"] == _cal().estimator_shas(), (
         "an estimator changed since the receipt was generated; rerun the script with --write"
     )
-    assert CAL.OUT.name == "pooled_laminar_contrast_0.2.18_raw.json"
-    assert raw["release"] == CAL.RELEASE == "0.2.18"
+    assert _cal().OUT.name == "pooled_laminar_contrast_0.2.18_raw.json"
+    assert raw["release"] == _cal().RELEASE == "0.2.18"
     assert raw["declared_version"] == jnwb.__version__, (
         "the receipt was generated under another declared version; rerun the script"
     )
 
 
 def test_receipt_records_the_fixed_design_and_bounds():
-    design = _json(CAL.OUT)["design"]
-    assert design == CAL.design()
+    design = _json(_cal().OUT)["design"]
+    assert design == _cal().design()
     assert (design["delta"], design["tau"]) == (0.448, 0.2)
     assert (design["n_units"], design["n_bins"], design["n_trials"]) == (16, 32, 40)
     assert (design["n_shuffles"], design["n_runs"], design["alpha"]) == (10_000, 1000, 0.05)
@@ -60,31 +65,31 @@ def test_receipt_records_the_fixed_design_and_bounds():
 
 
 def test_the_stopped_receipt_is_unchanged_and_supplies_the_reference():
-    raw = _json(CAL.OUT)
-    assert _sha(CAL.STOPPED) == CAL.STOPPED_SHA256
-    stopped = _json(CAL.STOPPED)
+    raw = _json(_cal().OUT)
+    assert _sha(_cal().STOPPED) == _cal().STOPPED_SHA256
+    stopped = _json(_cal().STOPPED)
     assert stopped["verdict"] == "stopped: reference" and stopped["library"] is None
     assert raw["reference"] == stopped["reference"]
-    assert raw["reference_evidence"]["stopped"]["sha256"] == CAL.STOPPED_SHA256
+    assert raw["reference_evidence"]["stopped"]["sha256"] == _cal().STOPPED_SHA256
 
 
 def test_the_reference_diagnostic_is_the_accepted_one_and_bound_by_hash():
-    raw = _json(CAL.OUT)
-    diag = _json(CAL.DIAGNOSTIC)
+    raw = _json(_cal().OUT)
+    diag = _json(_cal().DIAGNOSTIC)
     assert diag["verdict"] == "reproduced"
-    assert diag["design"] == CAL.design()
+    assert diag["design"] == _cal().design()
     d = diag["diagnostic"]
     assert (d["entropy"], d["runs"]) == (hex(0xD1A60218), 10_000)
-    assert {a: d["arms"][a]["false_positives"] for a in CAL.DIAGNOSTIC_ARMS} == {
+    assert {a: d["arms"][a]["false_positives"] for a in _cal().DIAGNOSTIC_ARMS} == {
         "units_null": 493, "trials_null": 512}
-    for arm in CAL.DIAGNOSTIC_ARMS:
+    for arm in _cal().DIAGNOSTIC_ARMS:
         low, high = d["arms"][arm]["ci95"]
         assert low < d["arms"][arm]["rate"] < high
-    assert raw["reference_evidence"]["diagnostic"]["sha256"] == _sha(CAL.DIAGNOSTIC)
+    assert raw["reference_evidence"]["diagnostic"]["sha256"] == _sha(_cal().DIAGNOSTIC)
 
 
 def test_every_check_passed_and_each_test_was_counted():
-    raw = _json(CAL.OUT)
+    raw = _json(_cal().OUT)
     assert raw["procedure"] == 2
     assert raw["verdict"] == "pass"
     checks = raw["checks"]
@@ -92,13 +97,14 @@ def test_every_check_passed_and_each_test_was_counted():
     # 2 reference power checks; per null arm 2 false-positive checks; per shift arm 2 off-support and 2 power.
     assert len(checks) == 2 + 2 * 2 + 2 * 4
     # The stored checks are what the script's rules give on the stored counts.
-    recomputed = CAL.reference_power_checks(raw["reference"]) + CAL.library_checks(raw["library"], raw["reference"])
-    assert checks == recomputed
-    assert set(CAL.ARMS) == {"units_null", "trials_null", "units_shift", "trials_shift"}
-    for arm in CAL.ARMS:
+    cal = _cal()
+    assert checks == cal.reference_power_checks(raw["reference"]) + cal.library_checks(raw["library"], raw["reference"])
+    arms = {"units_null", "trials_null", "units_shift", "trials_shift"}
+    assert set(cal.ARMS) == set(raw["library"]) == set(raw["reference"]) == arms
+    for arm in arms:
         assert set(raw["library"][arm]) == {"magnitude", "prevalence"}
         assert set(raw["reference"][arm]) == {"magnitude"}
 
 
 def test_the_relative_bound_is_22_at_the_design_rate():
-    assert CAL.relative_bound(900, 1000) == 22
+    assert _cal().relative_bound(900, 1000) == 22
