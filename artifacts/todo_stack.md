@@ -14,7 +14,7 @@ scientific, B1 to B11 owner-reserved, C1 to C5 resolved by the agent); drafts of
 the issue 46 answer: `artifacts/process/external_requests_0.2.18.md`. The dashboard (B3) was re-enabled on
 Hamm's word of 2026-12-02. B7 (17-155) was rewritten and B11 (17-161) added after their evidence runs on 2026-12-02.
 Ruled 2026-12-02 (`artifacts/rulings/2026-12-02.md`, "Wave-A rulings"): every id as recommended, B8 option 2,
-with two A6 documentation conditions; sends R1 to R4 stay Hamm's. Order: A1, A2; A3, A4, A5; B5 to B9, B1, B7; B4, A6, B2.
+with two A6 documentation conditions; sends R1 to R4 stay Hamm's. Order: A1, A2; A3, A4, A5; B5, B6, B8, B9, B1, B7; B4, A6, B2.
 
 ## How this stack is executed
 
@@ -71,6 +71,13 @@ Release: deferred-0.2.18.
 Role: jnwb-developer. Skill: none. Blocked by: none (B5 ruled 2026-12-02: refuse by name).
 Writes: `jnwb/addressing.py`, `tests/test_addressing.py`, `artifacts/changelog.d/*.changed.md`.
 - 17-159: `classify_layer_from_depth` refuses a NaN, Inf or negative `threshold` (507e4cfb); `enrich_units_dataframe` takes the same `threshold` and still gives 'Unknown' per unit for NaN (`addressing.py` calls `_depth_class_from_row` without `_refuse_bad_depth_arguments`). Check: as ruled, `enrich_units_dataframe` refuses the same values by name, with its `depth_unit` refusal unchanged, and a changelog fragment says so.
+
+### 17-172 Skill row for `assert_mergeable`
+
+Release: deferred-0.2.18.
+Role: jnwb-developer. Skill: `jnwb-lfp-spectral`. Blocked by: none (B6 ruled 2026-12-02: one row).
+Writes: `skills/jnwb-lfp-spectral/references/spectra_and_tfr.md`.
+- 17-172: `jnwb.assert_mergeable` is public (`docs/api.md:367`) and no skill routes to it. B6 was the last part of 17-161, which moved to 0.2.19; the row does not wait on it. Check: one row beside `TFRAccumulator` (merge check for two accumulator attribute dicts), bound by `tests/test_skills_validation.py`.
 
 ### 17-131 `gaussian_smooth_rate` NaN handling
 

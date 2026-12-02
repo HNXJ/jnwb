@@ -202,7 +202,7 @@ Answer "all as recommended", or name the ids you change. The sections below hold
       sharing a unit share one permutation, so they must hold the same trials in the same order; the
       function refuses unequal trial counts within a unit, and the docstring states trial order as the
       caller's assumption. Shuffles never cross units, whose probes differ in gain and impedance.
-      Labels are exchangeable only if condition assignment was randomized; interleaving alone does not
+      Randomized condition assignment makes labels exchangeable by design; interleaving alone does not
       establish it. The function cannot test this, and the docstring states it as the caller's assumption. The p value has the
       random-resample form above; when M, the product over units of C(n_a + n_b, n_a), is at most
       `n_shuffles`, all M label splits are enumerated, the identity included, and
@@ -216,9 +216,11 @@ Answer "all as recommended", or name the ids you change. The sections below hold
     - Equal weighting over units keeps one probe's trial count from setting the pooled effect.
     - Sign flips over units test the population effect; trial shuffles test only the sampled units.
     - The sign test is invariant to per-unit scale.
-    - The max statistic and Holm each control the family-wise error over depth. The calibration below
-      tests the global null only; max-t's strong control under partial alternatives needs subset
-      pivotality, which the calibration does not test. The docstring and `docs/laminar.md` say both.
+    - Holm controls the family-wise error over depth in the strong sense, given valid per-bin p values.
+      Max-t controls it in the weak sense (under the global null), and in the strong sense under
+      subset pivotality. The null-calibration arms below test the global null; the localization arms
+      test one partial alternative with independent bins, where subset pivotality holds; partial
+      alternatives with dependent bins are untested. The docstring and `docs/laminar.md` say so.
 - **Alternatives.**
   - 2: admit (a) only. (b) is assembled from `cluster_permutation_test` with `scheme="within_group"` and
     `groups=probe_ids`, which already shuffles within probe.
