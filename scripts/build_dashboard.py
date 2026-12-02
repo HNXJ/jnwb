@@ -29,6 +29,7 @@ from __future__ import annotations
 
 import argparse
 import hashlib
+import importlib.util
 import json
 import os
 import re
@@ -75,6 +76,10 @@ CALIBRATION_RECEIPTS = (CALIBRATION / "xflip_calibration_0.2.5.md",
                         CALIBRATION / "cuda_parity_0.2.4.md")
 if str(REPO_ROOT) not in sys.path:
     sys.path.append(str(REPO_ROOT))
+if "scripts" not in sys.modules:  # an editable install of another checkout precedes REPO_ROOT
+    _spec = importlib.util.spec_from_file_location("scripts", REPO_ROOT / "scripts" / "__init__.py")
+    sys.modules["scripts"] = importlib.util.module_from_spec(_spec)
+    _spec.loader.exec_module(sys.modules["scripts"])
 # The closure receipt is read by the release gate's own parser, which this module calls.
 from scripts.release_gate import (RECEIPT_PATH as CLOSURE_RECEIPT_PATH,  # noqa: E402
                                   blocker_fixpoint_receipt)

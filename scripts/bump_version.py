@@ -15,6 +15,7 @@ from __future__ import annotations
 
 import argparse
 import datetime
+import importlib.util
 import re
 import subprocess
 import sys
@@ -23,6 +24,10 @@ from pathlib import Path
 _ROOT = str(Path(__file__).resolve().parent.parent)
 if _ROOT not in sys.path:
     sys.path.append(_ROOT)
+if "scripts" not in sys.modules:  # an editable install of another checkout precedes _ROOT
+    _spec = importlib.util.spec_from_file_location("scripts", f"{_ROOT}/scripts/__init__.py")
+    sys.modules["scripts"] = importlib.util.module_from_spec(_spec)
+    _spec.loader.exec_module(sys.modules["scripts"])
 from scripts import version_surfaces as vs  # noqa: E402
 
 VERSION = re.compile(r"\d+(?:\.\d+){2,3}")

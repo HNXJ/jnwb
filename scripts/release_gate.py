@@ -29,6 +29,7 @@ Exits 0 on complete verified success; non-zero otherwise.
 """
 
 import hashlib
+import importlib.util
 import json
 import os
 import sys
@@ -52,6 +53,10 @@ log = logging.getLogger("release_gate")
 REPO_ROOT = pathlib.Path(__file__).resolve().parent.parent
 if str(REPO_ROOT) not in sys.path:
     sys.path.append(str(REPO_ROOT))  # never insert(0): pyproject sets pythonpath = ["."]
+if "scripts" not in sys.modules:  # an editable install of another checkout precedes REPO_ROOT
+    _spec = importlib.util.spec_from_file_location("scripts", REPO_ROOT / "scripts" / "__init__.py")
+    sys.modules["scripts"] = importlib.util.module_from_spec(_spec)
+    _spec.loader.exec_module(sys.modules["scripts"])
 # The one stack reader, shared with gates 15 and 17 (scripts/stack_parse.py). The names keep the
 # spelling this module used, so its call sites read the shared parser unchanged.
 from scripts.stack_parse import (  # noqa: E402
@@ -2084,8 +2089,6 @@ def unassembled_fragments(root: pathlib.Path = REPO_ROOT) -> Optional[List[str]]
     Anything else there is a change the assembled section does not carry. The exempt names are
     the assembler's own, imported rather than retyped.
     """
-    if str(REPO_ROOT) not in sys.path:
-        sys.path.append(str(REPO_ROOT))
     from scripts.assemble_changelog import FRAGMENT_DIR, NOT_FRAGMENTS
 
     fragment_path = FRAGMENT_DIR.relative_to(REPO_ROOT).as_posix()
@@ -2103,8 +2106,6 @@ def check_state_is_current(root: pathlib.Path = REPO_ROOT) -> List[str]:
     stale state file used to fail the release twelve to thirty minutes in; it costs a third of a
     second to find here. Imported late because the harness imports this module.
     """
-    if str(REPO_ROOT) not in sys.path:
-        sys.path.append(str(REPO_ROOT))
     from scripts.harness_gate import check_state_file_head
 
     return check_state_file_head(root)
