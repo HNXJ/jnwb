@@ -1,4 +1,4 @@
-"""Estimand choices fixed by ruling, and output row placement of the re-referencing functions.
+"""Fixed estimand choices, and output row placement of the re-referencing functions.
 
 ``laplacian_reference`` keeps each contact in its input position; ``bipolar_reference``
 returns its rows in ``channel_order``. These tests pin the current behaviour.
