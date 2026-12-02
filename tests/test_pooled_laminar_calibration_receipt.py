@@ -40,7 +40,11 @@ def test_receipt_was_generated_from_the_current_estimators():
     assert raw["estimator_sha256"] == CAL.estimator_shas(), (
         "an estimator changed since the receipt was generated; rerun the script with --write"
     )
-    assert raw["declared_version"] == jnwb.__version__
+    assert CAL.OUT.name == "pooled_laminar_contrast_0.2.18_raw.json"
+    assert raw["release"] == CAL.RELEASE == "0.2.18"
+    assert raw["declared_version"] == jnwb.__version__, (
+        "the receipt was generated under another declared version; rerun the script"
+    )
 
 
 def test_receipt_records_the_fixed_design_and_bounds():
@@ -68,6 +72,7 @@ def test_the_reference_diagnostic_is_the_accepted_one_and_bound_by_hash():
     raw = _json(CAL.OUT)
     diag = _json(CAL.DIAGNOSTIC)
     assert diag["verdict"] == "reproduced"
+    assert diag["design"] == CAL.design()
     d = diag["diagnostic"]
     assert (d["entropy"], d["runs"]) == (hex(0xD1A60218), 10_000)
     assert {a: d["arms"][a]["false_positives"] for a in CAL.DIAGNOSTIC_ARMS} == {
@@ -86,6 +91,10 @@ def test_every_check_passed_and_each_test_was_counted():
     assert checks and all(c["pass"] for c in checks)
     # 2 reference power checks; per null arm 2 false-positive checks; per shift arm 2 off-support and 2 power.
     assert len(checks) == 2 + 2 * 2 + 2 * 4
+    # The stored checks are what the script's rules give on the stored counts.
+    recomputed = CAL.reference_power_checks(raw["reference"]) + CAL.library_checks(raw["library"], raw["reference"])
+    assert checks == recomputed
+    assert set(CAL.ARMS) == {"units_null", "trials_null", "units_shift", "trials_shift"}
     for arm in CAL.ARMS:
         assert set(raw["library"][arm]) == {"magnitude", "prevalence"}
         assert set(raw["reference"][arm]) == {"magnitude"}
