@@ -244,7 +244,9 @@ Answer "all as recommended", or name the ids you change. The sections below hold
     non-zero constant, alone at n = 6 with all 64 flips enumerated, has T_d = +inf, max-t p 2/64 (the
     two flips that leave every sign equal) and raw sign p 2^(1-n_d); under `null="trials"`, on 2 units
     of 4 trials per condition with a bin whose trial values make some of the 4900 splits give all-zero
-    unit effects, those splits give that bin T* = 0 and the p matches the direct enumeration; a probe with NaN at bin d is absent from `n_d`, which matches a direct count.
+    unit effects, those splits give that bin T* = 0 and the p matches the direct enumeration; a probe with
+    some trials NaN at bin d is present there under `null="units"` and absent under `null="trials"`, a
+    probe with every trial of one condition NaN is absent under both, and `n_d` matches a direct count.
   - Units with several probes: 4 units of 2 probes each; the unit effect equals the mean of its probes'
     effects, `n_d` counts units, and under `null="trials"` both probes of a unit receive the same
     permutation and unequal trial counts within a unit raise ValueError (`null="units"` accepts them).
