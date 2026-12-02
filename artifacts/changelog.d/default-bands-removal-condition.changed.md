@@ -1,0 +1,1 @@
+- `DEFAULT_BANDS` warning: removed once no known consumer imports it, not 0.2.18 (`tests/test_deprecations_0_2_17.py`).

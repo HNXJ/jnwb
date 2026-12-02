@@ -86,20 +86,6 @@ class StatisticalAnalysis:
 
     ALPHA = 0.05
 
-    class _AlphaFdr:
-        """Deprecated alias of ``ALPHA``; warn on every access."""
-
-        def __get__(self, obj, owner=None):
-            warnings.warn(
-                "StatisticalAnalysis.ALPHA_FDR is deprecated and will be removed in the next "
-                "version; use StatisticalAnalysis.ALPHA",
-                DeprecationWarning,
-                stacklevel=2,
-            )
-            return 0.05
-
-    ALPHA_FDR = _AlphaFdr()
-
     @staticmethod
     def fdr_correct(
         p_values: Union[Sequence[float], np.ndarray],

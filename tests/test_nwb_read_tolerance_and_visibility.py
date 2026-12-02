@@ -127,22 +127,25 @@ def test_a_field_jnwb_never_refuses_on_is_rejected_not_ignored():
         read_nwb("unread.nwb", allow_missing=("sesion_description",))
 
 
-@pytest.mark.parametrize("allow_missing", [None, ("session_description",)])
+@pytest.mark.parametrize("call", ["keyword", "keyword+allow_missing", "positional"])
 @pytest.mark.parametrize("mode", ["w", "a", "r+"])
-def test_a_mode_other_than_read_is_refused_before_the_file_opens(
-    base_file, tmp_path, mode, allow_missing
-):
+def test_a_mode_other_than_read_is_refused_before_the_file_opens(base_file, tmp_path, mode, call):
     """`nwb_read_io` is a reader. The proxy to avoid is the raise alone: a refusal that came
     after `NWBHDF5IO` opened the file in "w" would already have truncated it, so the file's bytes
-    and mtime are compared across the call."""
+    and mtime are compared across the call. `mode` was removed in 0.2.18; a positional one
+    would otherwise land in `allow_missing`."""
     path = tmp_path / "target.nwb"
     shutil.copy(base_file, path)
     os.utime(path, ns=(10**18, 10**18))
     before, mtime = path.read_bytes(), path.stat().st_mtime_ns
-    # Passing mode is deprecated (0.2.17); the refusal is kept and asserted alongside the warning.
-    with pytest.warns(DeprecationWarning, match="mode"), \
-            pytest.raises(ValueError, match=r"pynwb\.NWBHDF5IO"):
-        with nwb_read_io(str(path), mode, allow_missing=allow_missing):
+    with pytest.raises(TypeError, match=r"pynwb\.NWBHDF5IO"):
+        if call == "positional":
+            opened = nwb_read_io(str(path), mode)
+        elif call == "keyword":
+            opened = nwb_read_io(str(path), mode=mode)
+        else:
+            opened = nwb_read_io(str(path), mode=mode, allow_missing=("session_description",))
+        with opened:
             pass  # pragma: no cover - the raise happens before the body
     assert path.read_bytes() == before
     assert path.stat().st_mtime_ns == mtime

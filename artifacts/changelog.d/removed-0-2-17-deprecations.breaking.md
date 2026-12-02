@@ -1,0 +1,3 @@
+- Removed `TFRAnalyzer.LEGACY_VIZ_BANDS` and `StatisticalAnalysis.ALPHA_FDR` (`tests/test_deprecations_0_2_17.py`).
+- Removed five unused `visual_qc.MADELANE_*` colours (`tests/test_deprecations_0_2_17.py`).
+- `nwb_read_io(mode=)` removed: a mode raises TypeError before the file opens (`tests/test_deprecations_0_2_17.py`).

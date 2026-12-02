@@ -323,7 +323,8 @@ def __getattr__(name):
     # edit still changes what band_ranges=None reads, as it did before.
     if name == "DEFAULT_BANDS":
         warnings.warn(
-            "jnwb.artifact_repair.DEFAULT_BANDS is deprecated and will be removed in 0.2.18; "
+            "jnwb.artifact_repair.DEFAULT_BANDS is deprecated and will be removed once no known "
+            "consumer imports it; "
             "no replacement: repair_band_artifacts(band_ranges=None) uses the same bands",
             DeprecationWarning,
             stacklevel=2,

@@ -7,7 +7,7 @@ Verifies:
   - Boundary frequency inclusion
   - Asymmetric and non-uniform (e.g. log-spaced) frequency coordinates
   - Single-source band consolidation onto spectral.CANONICAL_BANDS (F2 fix)
-  - Preservation of explicit legacy 7-band table (LEGACY_VIZ_BANDS)
+  - A caller's band table passed as band_defs
   - TFRAnalyzer.correlate_areas with explicit freqs
 
 The omission-side wrapper test that used to live here moved to
@@ -134,16 +134,10 @@ class TestTFRExtractBandRegressions:
         assert TFRAnalyzer.BANDS["delta"] == (1.0, 4.0)
         assert TFRAnalyzer.BANDS["broadband"] == (1.0, 150.0)
 
-    def test_legacy_viz_bands_available_by_name(self):
-        """Verify historical 7-band table is accessible explicitly via LEGACY_VIZ_BANDS."""
-        assert "LEGACY_VIZ_BANDS" in dir(TFRAnalyzer)
-        # Deprecated in 0.2.17; each access warns.
-        with pytest.warns(DeprecationWarning, match="LEGACY_VIZ_BANDS"):
-            legacy = TFRAnalyzer.LEGACY_VIZ_BANDS
-        assert legacy["alpha"] == (8.0, 15.0)
-        assert legacy["low_gamma"] == (30.0, 60.0)
-
-        # Caller can explicitly use legacy definitions
+    def test_a_caller_band_table_drives_extract_band(self):
+        """The historical 7-band alpha (8-15 Hz), removed from the class in 0.2.18, passed as
+        band_defs."""
+        legacy = {"alpha": (8.0, 15.0), "low_gamma": (30.0, 60.0)}
         freqs = np.array([8.0, 12.0, 14.5, 16.0])
         tfr_data = np.ones((1, 4, 2, 1))
         # 14.5 Hz is inside legacy alpha (8-15)

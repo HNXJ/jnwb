@@ -1,8 +1,10 @@
-"""Three public names are deprecated in 0.2.17 and removed no earlier than 0.2.18.
+"""The names deprecated in 0.2.17: four removed in 0.2.18, one kept while a consumer imports it.
 
-Each must warn ``DeprecationWarning`` on use, name its replacement or say there is none, and
-return what it returned before. The values below are copied from the definitions as they stood
-before the deprecation, so an edit that changed a value while adding the warning fails here.
+`TFRAnalyzer.LEGACY_VIZ_BANDS`, the five unused `MADELANE_*` palette members,
+`StatisticalAnalysis.ALPHA_FDR` and `nwb_read_io(mode=)` are gone: each raises AttributeError or
+TypeError. `jnwb.artifact_repair.DEFAULT_BANDS` still warns ``DeprecationWarning`` and returns
+the table it returned before; the values below are copied from its definition as it stood before
+the deprecation, so an edit that changed a value fails here.
 
 The over-warning half matters as much: ``repair_band_artifacts(band_ranges=None)`` reads the same
 band table, and ``read_nwb`` calls ``nwb_read_io``; neither may warn a caller who never named a
@@ -17,23 +19,18 @@ import numpy as np
 import pytest
 
 import jnwb.artifact_repair as artifact_repair
+import jnwb.visual_qc as visual_qc
 from jnwb.analyzers import TFRAnalyzer
 from jnwb.nwb_io import nwb_read_io, read_nwb
-
-OLD_LEGACY_VIZ_BANDS = {
-    'delta':      (1.0,   4.0),
-    'theta':      (4.0,   8.0),
-    'alpha':      (8.0,  15.0),
-    'beta':       (15.0,  30.0),
-    'low_gamma':  (30.0,  60.0),
-    'high_gamma': (60.0, 120.0),
-    'broadband':  (1.0,  150.0),
-}
+from jnwb.statistics import StatisticalAnalysis
 
 OLD_DEFAULT_BANDS = {"Theta(4-8Hz)": (4, 8), "Alpha(8-14Hz)": (8, 14), "Beta(14-30Hz)": (14, 30),
                      "Gamma(Low,30-50Hz)": (30, 50), "Gamma(High,50-80Hz)": (50, 80)}
 
-REMOVAL = r"removed in 0\.2\.18"
+KEPT = r"removed once no known consumer imports it"
+
+REMOVED_PALETTE = ["MADELANE_VIOLET", "MADELANE_WHITE", "MADELANE_GRAY", "MADELANE_TEAL",
+                   "MADELANE_ORANGE"]
 
 
 def _only_deprecations(record):
@@ -49,51 +46,96 @@ def nwb_path(tmp_path_factory):
     return path
 
 
-class TestLegacyVizBands:
-    def test_class_access_warns_and_returns_the_old_table(self):
-        with pytest.warns(DeprecationWarning, match="LEGACY_VIZ_BANDS") as record:
-            value = TFRAnalyzer.LEGACY_VIZ_BANDS
-        assert value == OLD_LEGACY_VIZ_BANDS
-        message = str(_only_deprecations(record)[0].message)
-        assert "no replacement" in message
-        assert "0.2.18" in message
-        assert _only_deprecations(record)[0].filename == __file__
+class TestRemovedIn0218:
+    def test_legacy_viz_bands_is_gone_from_the_class_and_instances(self):
+        with pytest.raises(AttributeError, match="LEGACY_VIZ_BANDS"):
+            TFRAnalyzer.LEGACY_VIZ_BANDS
+        with pytest.raises(AttributeError, match="LEGACY_VIZ_BANDS"):
+            TFRAnalyzer().LEGACY_VIZ_BANDS
+        assert "LEGACY_VIZ_BANDS" not in dir(TFRAnalyzer)
 
-    def test_instance_access_warns_and_returns_the_old_table(self):
-        with pytest.warns(DeprecationWarning, match="LEGACY_VIZ_BANDS"):
-            value = TFRAnalyzer().LEGACY_VIZ_BANDS
-        assert value == OLD_LEGACY_VIZ_BANDS
-
-    def test_the_returned_table_still_drives_extract_band(self):
-        rng = np.random.default_rng(0)
-        freqs = np.arange(1.0, 151.0)
-        tfr = rng.random((3, freqs.size, 5))
-        with pytest.warns(DeprecationWarning, match="LEGACY_VIZ_BANDS"):
-            table = TFRAnalyzer.LEGACY_VIZ_BANDS
-        got = TFRAnalyzer.extract_band(tfr, "alpha", freqs=freqs, band_defs=table)
-        explicit = TFRAnalyzer.extract_band(tfr, "alpha", freqs=freqs,
-                                            band_defs=OLD_LEGACY_VIZ_BANDS)
-        np.testing.assert_array_equal(got, explicit)
-
-    def test_the_canonical_table_does_not_warn(self):
+    def test_the_canonical_table_stays_and_does_not_warn(self):
         with warnings.catch_warnings(record=True) as record:
             warnings.simplefilter("always")
-            TFRAnalyzer.BANDS
+            assert set(TFRAnalyzer.BANDS) >= {"delta", "alpha", "broadband"}
+        assert not _only_deprecations(record)
+
+    def test_alpha_fdr_is_gone_and_alpha_stays(self):
+        with pytest.raises(AttributeError, match="ALPHA_FDR"):
+            StatisticalAnalysis.ALPHA_FDR
+        assert StatisticalAnalysis.ALPHA == 0.05
+
+    @pytest.mark.parametrize("name", REMOVED_PALETTE)
+    def test_each_unused_palette_member_is_gone(self, name):
+        with pytest.raises(AttributeError, match=name):
+            getattr(visual_qc, name)
+        with pytest.raises(ImportError):
+            exec(f"from jnwb.visual_qc import {name}", {})
+        assert name not in dir(visual_qc)
+        assert name not in visual_qc.__all__
+
+    def test_the_colour_in_use_stays_and_star_import_binds_no_removed_member(self):
+        namespace = {}
+        with warnings.catch_warnings(record=True) as record:
+            warnings.simplefilter("always")
+            exec("from jnwb.visual_qc import *", namespace)
+        assert not _only_deprecations(record)
+        assert namespace["MADELANE_GOLD"] == "#CFB87C"
+        assert not set(REMOVED_PALETTE) & set(namespace)
+
+
+class TestNwbReadIoModeRemoved:
+    @pytest.mark.parametrize("mode", ["r", None])
+    def test_mode_keyword_raises_type_error(self, nwb_path, mode):
+        with pytest.raises(TypeError, match=r"mode was removed in 0\.2\.18"):
+            nwb_read_io(str(nwb_path), mode=mode)
+
+    def test_read_nwb_forwarding_mode_raises_type_error(self, nwb_path):
+        with pytest.raises(TypeError, match=r"mode was removed in 0\.2\.18"):
+            read_nwb(str(nwb_path), mode="r")
+
+    @pytest.mark.parametrize("mode", ["r", "w", "a", "r+", "w-", "x"])
+    @pytest.mark.parametrize("as_keyword", [False, True])
+    def test_a_mode_is_refused_before_the_file_opens(self, nwb_path, tmp_path, mode, as_keyword):
+        """The proxy to avoid is the raise alone: a refusal after `NWBHDF5IO` opened the file
+        in "w" would already have truncated it, so the file's bytes are compared across the
+        call. A positional mode would otherwise land in `allow_missing`."""
+        path = tmp_path / "target.nwb"
+        path.write_bytes(nwb_path.read_bytes())
+        before = path.read_bytes()
+        call = (lambda: nwb_read_io(str(path), mode=mode)) if as_keyword else (
+            lambda: nwb_read_io(str(path), mode))
+        with pytest.raises(TypeError, match=r"pynwb\.NWBHDF5IO"):
+            with call():
+                pass  # pragma: no cover - the raise happens before the body
+        assert path.read_bytes() == before
+
+    def test_allow_missing_still_works_positionally(self, nwb_path):
+        with nwb_read_io(str(nwb_path), ("session_description",)) as io:
+            assert io.read().identifier == read_nwb(str(nwb_path)).identifier
+
+    def test_reading_without_mode_does_not_warn(self, nwb_path):
+        with warnings.catch_warnings(record=True) as record:
+            warnings.simplefilter("always")
+            with nwb_read_io(str(nwb_path)) as io:
+                io.read()
+            read_nwb(str(nwb_path))
         assert not _only_deprecations(record)
 
 
-class TestDefaultBands:
+class TestDefaultBandsKept:
     def test_module_attribute_warns_and_returns_the_old_table(self):
         with pytest.warns(DeprecationWarning, match="DEFAULT_BANDS") as record:
             value = artifact_repair.DEFAULT_BANDS
         assert value == OLD_DEFAULT_BANDS
         message = str(_only_deprecations(record)[0].message)
         assert "no replacement" in message
-        assert "0.2.18" in message
+        assert "no known consumer imports it" in message
+        assert "0.2.18" not in message
         assert _only_deprecations(record)[0].filename == __file__
 
     def test_from_import_warns(self):
-        with pytest.warns(DeprecationWarning, match=REMOVAL):
+        with pytest.warns(DeprecationWarning, match=KEPT):
             from jnwb.artifact_repair import DEFAULT_BANDS
         assert DEFAULT_BANDS == OLD_DEFAULT_BANDS
 
@@ -144,113 +186,3 @@ class TestDefaultBands:
         assert "Probe(90-100Hz)" in frac
         _, frac_after = artifact_repair.repair_band_artifacts(power, freqs)
         assert list(frac_after) == list(OLD_DEFAULT_BANDS)
-
-
-class TestLegacyVizBandsIdentity:
-    def test_every_access_returns_one_object(self):
-        """The class attribute was one dict; an edit through one access shows in the next."""
-        with pytest.warns(DeprecationWarning, match="LEGACY_VIZ_BANDS"):
-            first = TFRAnalyzer.LEGACY_VIZ_BANDS
-        with pytest.warns(DeprecationWarning, match="LEGACY_VIZ_BANDS"):
-            second = TFRAnalyzer.LEGACY_VIZ_BANDS
-        assert first is second
-
-
-OLD_PALETTE = {
-    "MADELANE_VIOLET": "#9400D3",
-    "MADELANE_WHITE": "#FFFFFF",
-    "MADELANE_GRAY": "#D3D3D3",
-    "MADELANE_TEAL": "#00FFCC",
-    "MADELANE_ORANGE": "#FF5E00",
-}
-
-
-class TestUnusedPalette:
-    @pytest.mark.parametrize("name", sorted(OLD_PALETTE))
-    def test_each_warns_and_returns_its_old_value(self, name):
-        import jnwb.visual_qc as visual_qc
-
-        with pytest.warns(DeprecationWarning, match=name) as record:
-            value = getattr(visual_qc, name)
-        assert value == OLD_PALETTE[name]
-        message = str(_only_deprecations(record)[0].message)
-        assert "no replacement" in message
-        assert "0.2.18" in message
-
-    def test_from_import_warns(self):
-        with pytest.warns(DeprecationWarning, match=REMOVAL):
-            from jnwb.visual_qc import MADELANE_TEAL
-        assert MADELANE_TEAL == "#00FFCC"
-
-    def test_the_colour_in_use_does_not_warn(self):
-        import jnwb.visual_qc as visual_qc
-
-        with warnings.catch_warnings(record=True) as record:
-            warnings.simplefilter("always")
-            assert visual_qc.MADELANE_GOLD == "#CFB87C"
-        assert not _only_deprecations(record)
-
-    def test_star_import_and_dir_still_list_the_palette(self):
-        import jnwb.visual_qc as visual_qc
-
-        namespace = {}
-        with pytest.warns(DeprecationWarning, match=REMOVAL):
-            exec("from jnwb.visual_qc import *", namespace)
-        for name, value in OLD_PALETTE.items():
-            assert namespace[name] == value
-        assert set(OLD_PALETTE) <= set(dir(visual_qc))
-
-
-class TestNwbReadIoMode:
-    def test_mode_r_warns_and_reads_the_same_file(self, nwb_path):
-        with nwb_read_io(str(nwb_path)) as io:
-            expected = io.read().identifier
-        with pytest.warns(DeprecationWarning, match="mode") as record:
-            with nwb_read_io(str(nwb_path), mode="r") as io:
-                got = io.read().identifier
-        assert got == expected
-        message = str(_only_deprecations(record)[0].message)
-        assert "no replacement" in message
-        assert "0.2.18" in message
-        assert _only_deprecations(record)[0].filename == __file__
-
-    def test_positional_mode_r_warns(self, nwb_path):
-        with pytest.warns(DeprecationWarning, match=REMOVAL):
-            with nwb_read_io(str(nwb_path), "r") as io:
-                io.read()
-
-    @pytest.mark.parametrize("mode", ["w", "a", "r+"])
-    def test_another_mode_warns_and_is_still_refused_before_the_file_opens(
-        self, nwb_path, tmp_path, mode
-    ):
-        path = tmp_path / "target.nwb"
-        path.write_bytes(nwb_path.read_bytes())
-        before = path.read_bytes()
-        with pytest.warns(DeprecationWarning, match=REMOVAL):
-            with pytest.raises(ValueError, match=r"pynwb\.NWBHDF5IO"):
-                with nwb_read_io(str(path), mode):
-                    pass  # pragma: no cover - the raise happens before the body
-        assert path.read_bytes() == before
-
-    def test_omitting_mode_does_not_warn(self, nwb_path):
-        with warnings.catch_warnings(record=True) as record:
-            warnings.simplefilter("always")
-            with nwb_read_io(str(nwb_path)) as io:
-                io.read()
-        assert not _only_deprecations(record)
-
-    def test_mode_none_is_accepted_without_warning_or_error(self, nwb_path):
-        # The default is the value None; an explicit mode=None must take the same path.
-        expected = read_nwb(str(nwb_path)).identifier
-        with warnings.catch_warnings(record=True) as record:
-            warnings.simplefilter("always")
-            with nwb_read_io(str(nwb_path), mode=None) as io:
-                got = io.read().identifier
-        assert got == expected
-        assert not _only_deprecations(record)
-
-    def test_read_nwb_does_not_warn(self, nwb_path):
-        with warnings.catch_warnings(record=True) as record:
-            warnings.simplefilter("always")
-            read_nwb(str(nwb_path))
-        assert not _only_deprecations(record)

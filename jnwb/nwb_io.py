@@ -321,9 +321,12 @@ def _refuse_nonfinite_path(path: Any, func_name: str) -> None:
         )
 
 
+#: h5py file modes; one passed where ``mode`` stood before 0.2.18 is refused, not read as a field.
+_HDF5_MODES = frozenset({"r", "r+", "w", "w-", "x", "a"})
+
+
 def nwb_read_io(
     path: Any,
-    mode: Union[str, None] = None,
     allow_missing: Union[Sequence[str], str, None] = None,
     **kwargs: Any,
 ) -> ContextManager[NWBHDF5IO]:
@@ -340,29 +343,21 @@ def nwb_read_io(
     ``""``, and ``jnwb_waived_requirements`` on the object ``io.read()`` returns records the
     waivers the read used.
 
-    ``mode`` is deprecated since 0.2.17 and will be removed in 0.2.18: passing it warns
-    ``DeprecationWarning``. The file always opens with mode ``"r"``; any other mode raises
-    ``ValueError`` before the file is opened, so ``"w"`` cannot truncate it; write with
-    ``pynwb.NWBHDF5IO``.
+    The file always opens with mode ``"r"``. ``mode`` was removed in 0.2.18: passing it, by
+    keyword or as the second positional argument, raises ``TypeError`` before the file is
+    opened, so ``"w"`` cannot truncate it; write with ``pynwb.NWBHDF5IO``.
 
     A non-finite ``path`` (NaN or infinite) is refused with ``ValueError`` naming it.
 
     Raises:
-        ValueError: `mode` is given and is not `'r'`. Write NWB files with `pynwb.NWBHDF5IO`.
+        TypeError: `mode` is passed. Write NWB files with `pynwb.NWBHDF5IO`.
     """
     _refuse_nonfinite_path(path, "nwb_read_io")
-    if mode is not None:
-        warnings.warn(
-            "nwb_read_io(mode=) is deprecated and will be removed in 0.2.18; no replacement: "
-            "nwb_read_io only reads, so omit mode",
-            DeprecationWarning,
-            stacklevel=2,
+    if "mode" in kwargs or (isinstance(allow_missing, str) and allow_missing in _HDF5_MODES):
+        raise TypeError(
+            "nwb_read_io: mode was removed in 0.2.18; the file always opens with mode='r'. "
+            "Write NWB files with pynwb.NWBHDF5IO."
         )
-        if mode != "r":
-            raise ValueError(
-                f"nwb_read_io is a reader and mode is {mode!r}; it opens files with mode='r' "
-                "only. Write NWB files with pynwb.NWBHDF5IO."
-            )
     return _nwb_read_io_open(path, "r", allow_missing=allow_missing, **kwargs)
 
 
