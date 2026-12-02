@@ -193,3 +193,57 @@ def test_inspect_resolves_its_interval_tables_through_the_events_module(monkeypa
     monkeypatch.setattr(nwb_events, "_interval_tables", spy)
     inspect(nwb)
     assert calls and calls[0][0] is nwb
+
+
+def _processing_intervals() -> pynwb.NWBFile:
+    nwb = _new_nwb()
+    for mod_name, table_name, n_rows in (
+        ("behavior", "stimulus", 3),
+        ("ecephys", "bursts", 4),
+        ("behavior", "reward", 2),
+    ):
+        if mod_name not in nwb.processing:
+            nwb.create_processing_module(mod_name, "processing-module interval tables")
+        table = TimeIntervals(name=table_name, description="processing-module intervals")
+        for k in range(n_rows):
+            table.add_interval(start_time=float(k), stop_time=float(k) + 0.5)
+        nwb.processing[mod_name].add(table)
+    return nwb
+
+
+PROCESSING_LISTED = [
+    ("behavior", "reward", 2),
+    ("behavior", "stimulus", 3),
+    ("ecephys", "bursts", 4),
+]
+
+
+def test_inspect_and_events_agree_on_a_processing_module_table():
+    from jnwb.nwb_inspect import inspect
+
+    nwb = _processing_intervals()
+    listed = [entry for entry in inspect(nwb)["interval_tables"] if "module" in entry]
+    assert [(e["module"], e["name"], e["n_rows"]) for e in listed] == PROCESSING_LISTED
+    for entry in listed:
+        path = f"processing/{entry['module']}/{entry['name']}"
+        assert entry["path"] == f"/{path}"
+        assert events(nwb, table=path, code_column=None).table == path
+        assert events(nwb, table=path, code_column=None).n_events == entry["n_rows"]
+
+
+def test_inspect_lists_processing_tables_through_the_events_helper(monkeypatch):
+    import jnwb.nwb_events as nwb_events
+    from jnwb.nwb_inspect import inspect
+
+    nwb = _processing_intervals()
+    original = nwb_events._processing_names
+    calls = []
+
+    def spy(*args, **kwargs):
+        calls.append(args)
+        return original(*args, **kwargs)
+
+    monkeypatch.setattr(nwb_events, "_processing_names", spy)
+    listed = [entry for entry in inspect(nwb)["interval_tables"] if "module" in entry]
+    assert calls and calls[0][0] is nwb
+    assert [(e["module"], e["name"], e["n_rows"]) for e in listed] == PROCESSING_LISTED

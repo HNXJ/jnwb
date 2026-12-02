@@ -12,7 +12,6 @@ import h5py
 import numpy as np
 from hdmf.container import Container, Data
 from pynwb import NWBHDF5IO, NWBFile, get_type_map
-from pynwb.epoch import TimeIntervals
 
 from jnwb.nwb_io import (
     ContainerTypeContradictionWarning,
@@ -1201,7 +1200,11 @@ def _inspect_object(nwb: NWBFile) -> dict[str, Any]:
     that exist only on disk -- a dtype chosen at write time, for instance -- and those
     come from the in-memory arrays instead.
     """
-    from jnwb.nwb_events import _interval_tables  # top-level import would be circular
+    from jnwb.nwb_events import (  # top-level import would be circular
+        _interval_tables,
+        _processing_names,
+        _processing_table,
+    )
 
     tables = _interval_tables(nwb)
 
@@ -1214,16 +1217,16 @@ def _inspect_object(nwb: NWBFile) -> dict[str, Any]:
             "n_rows": len(table),
             "columns": _table_columns_pynwb(table, with_shape=True, with_samples=True),
         })
-    for mod_name, mod in sorted((nwb.processing or {}).items()):
-        for cname, obj in sorted(getattr(mod, "data_interfaces", {}).items()):
-            if isinstance(obj, TimeIntervals):
-                interval_tables.append({
-                    "name": cname,
-                    "path": f"/processing/{mod_name}/{cname}",
-                    "n_rows": len(obj),
-                    "columns": _table_columns_pynwb(obj, with_shape=True, with_samples=True),
-                    "module": mod_name,
-                })
+    for pname in _processing_names(nwb):
+        _, mod_name, cname = pname.split("/")
+        obj = _processing_table(nwb, pname)
+        interval_tables.append({
+            "name": cname,
+            "path": f"/{pname}",
+            "n_rows": len(obj),
+            "columns": _table_columns_pynwb(obj, with_shape=True, with_samples=True),
+            "module": mod_name,
+        })
 
     acquisitions = [
         _continuous_entry_pynwb(obj, name, f"/acquisition/{name}")
