@@ -94,9 +94,9 @@ Writes: `jnwb/spiking.py`, `tests/test_spiking.py`, `artifacts/changelog.d/*.add
 ### 17-132 Estimand choices no ruling names
 
 Release: deferred-0.2.18.
-Role: jnwb-developer. Skill: none. Blocked by: Hamm, one ruling each; goal F1 for the frozen `bipolar_reference` and `laplacian_reference`.
-Writes: `jnwb/spiking.py`, `jnwb/statistics/_trials.py`, `jnwb/spectral/_reference.py`, `tests/test_estimand_choices.py`, `artifacts/process/frozen_validated.json`.
-- 17-132: response z uses `np.std` ddof 0 while Fano and CV use ddof 1 (`jnwb/spiking.py:191,980`); `detect_trial_cycles` median gap counts zero gaps (`statistics/_trials.py:33-34`); `laplacian_reference` keeps input row order, `bipolar_reference` depth order (`spectral/_reference.py:77-85` bipolar; `:125-132,146-149` laplacian) (P-216-32). Check: each ruled choice is named in the docstring and pinned by a test; a changed frozen body has a new independent verification with a killing test (gate 19).
+Role: jnwb-developer. Skill: none. Blocked by: Hamm's A3 and A4 in the wave-A packet.
+Writes: `jnwb/spiking.py`, `jnwb/statistics/_trials.py`, `tests/test_estimand_choices.py`.
+- 17-132: response z uses `np.std` ddof 0 while Fano and CV use ddof 1 (`jnwb/spiking.py:191,980`); `detect_trial_cycles` median gap counts zero gaps (`statistics/_trials.py:33-34`) (P-216-32). Part 3, reference row order, closed in this wave as packet C1: the `laplacian_reference` docstring states that rows keep input positions, and `tests/test_estimand_choices.py` pins both orders. Check: each ruled choice is named in the docstring and pinned by a test.
 
 ### 17-155 Removal of the names deprecated for 0.2.18
 
