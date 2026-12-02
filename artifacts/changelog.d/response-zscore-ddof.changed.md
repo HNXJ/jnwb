@@ -1,0 +1,1 @@
+- `compute_response_metrics`: `response_zscore` now divides by the baseline SD with ddof 1 (sample SD), not ddof 0. z scales by sqrt((n-1)/n) relative to before, where n is the number of baseline trials.

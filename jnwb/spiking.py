@@ -54,7 +54,8 @@ def compute_response_metrics(
         - response_rate: Spikes/sec during response window
         - response_count: Total spikes in response window
         - response_zscore: Z-score of the response FIRING RATE relative to the baseline
-          firing rate across trials. Rates, not counts, so unequal window lengths do not
+          firing rate across trials, divided by the baseline SD with ddof 1 (sample SD).
+          Rates, not counts, so unequal window lengths do not
           manufacture a response. NaN when the baseline has no across-trial variance (the
           same count in every trial, silent or not), where the normal approximation is
           undefined; use a
@@ -188,7 +189,7 @@ def compute_response_metrics(
     # duration is exactly a no-op when the windows are equal, which is the case where
     # differencing counts was already correct.
     if z_score and len(baseline_spikes) > 1:
-        baseline_std = np.std(baseline_rates)
+        baseline_std = np.std(baseline_rates, ddof=1)
         # Constancy by exact equality: 7 spikes in 0.15 s is 46.67 Hz in every trial, yet the
         # computed std is 7e-15, which made z about 1e15.
         if not is_constant(baseline_rates) and baseline_std > 0:
