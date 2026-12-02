@@ -103,8 +103,8 @@ def read_references(text: str) -> Tuple[Dict[str, Dict[str, Any]], List[List[str
 
 
 def routed_citation_exclusions(root: Path = REPO_ROOT) -> set:
-    """The exclusion-list names: every non-blank line of the recorded list that is not its ``#``
-    header (``artifacts/evidence/0.2.14/routed_citation_exclusions.txt``)."""
+    """The exclusion-list names: every non-blank line of the recorded list that is not a ``#``
+    header line (``artifacts/evidence/0.2.14/routed_citation_exclusions.txt``)."""
     path = root / "artifacts" / "evidence" / "0.2.14" / "routed_citation_exclusions.txt"
     return {line.strip() for line in path.read_text(encoding="utf-8").splitlines()
             if line.strip() and not line.startswith("#")}

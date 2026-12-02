@@ -1,4 +1,5 @@
 # Ruled list: artifacts/rulings/2026-10-13.md, row "Uncited routed exports".
+# Added 2026-12-02, each with its reason: artifacts/rulings/2026-12-02.md, section "Routed-citation exclusions".
 EpochCollection
 EventTable
 ExecutionRecord
@@ -12,6 +13,7 @@ acquisition_channel
 aggregate_to_db
 apply_tight_auto_axis
 as_trials
+assert_mergeable
 assign_outer_folds
 assign_quality_tier
 assign_subblock_quartiles
@@ -64,6 +66,7 @@ read_nwb
 relative_power
 repair_ragged_index
 resample_onsets
+resample_to_crossover_grid
 resolve_acquisition
 resolve_interval_table
 save_figure_suite
