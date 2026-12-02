@@ -110,9 +110,17 @@ class TestNwbReadIoModeRemoved:
                 pass  # pragma: no cover - the raise happens before the body
         assert path.read_bytes() == before
 
-    def test_allow_missing_still_works_positionally(self, nwb_path):
-        with nwb_read_io(str(nwb_path), ("session_description",)) as io:
-            assert io.read().identifier == read_nwb(str(nwb_path)).identifier
+    @pytest.mark.parametrize("waiver", [("session_description",), "session_description"])
+    def test_allow_missing_still_works_positionally(self, nwb_path, tmp_path, waiver):
+        """On a file that lacks the field, so an ignored second argument would fail the read."""
+        import h5py
+
+        path = tmp_path / "no_description.nwb"
+        path.write_bytes(nwb_path.read_bytes())
+        with h5py.File(path, "a") as handle:
+            del handle["session_description"]
+        with nwb_read_io(str(path), waiver) as io:
+            assert io.read().jnwb_waived_requirements == ("session_description",)
 
     def test_reading_without_mode_does_not_warn(self, nwb_path):
         with warnings.catch_warnings(record=True) as record:
