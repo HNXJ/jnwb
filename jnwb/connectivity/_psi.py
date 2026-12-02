@@ -55,13 +55,18 @@ def _default_nperseg(n_trials: int, n_times: int) -> int:
     return length
 
 
+def _normalize_coherency(sxy: np.ndarray, sxx: np.ndarray, syy: np.ndarray) -> np.ndarray:
+    """Coherency ``sxy / sqrt(sxx * syy)`` from mean spectra; 0 where ``sxx * syy`` is 0."""
+    denom = np.sqrt(sxx * syy)
+    return np.divide(sxy, denom, out=np.zeros_like(sxy), where=denom > 0)
+
+
 def _coherency(fx: np.ndarray, fy: np.ndarray) -> np.ndarray:
     """Coherency in every frequency bin, from per-segment FFTs averaged over segments."""
     sxy = np.mean(fx * np.conj(fy), axis=0)
     sxx = np.mean(np.abs(fx) ** 2, axis=0)
     syy = np.mean(np.abs(fy) ** 2, axis=0)
-    denom = np.sqrt(sxx * syy)
-    return np.divide(sxy, denom, out=np.zeros_like(sxy), where=denom > 0)
+    return _normalize_coherency(sxy, sxx, syy)
 
 
 def _bins_in_band(freqs: np.ndarray, f_lo: float, f_hi: float) -> np.ndarray:
@@ -109,8 +114,7 @@ def _psi_leave_one_out(
     sxy = left_out_mean(ax * np.conj(ay))
     sxx = left_out_mean(np.abs(ax) ** 2)
     syy = left_out_mean(np.abs(ay) ** 2)
-    denom = np.sqrt(sxx * syy)
-    coh = np.divide(sxy, denom, out=np.zeros_like(sxy), where=denom > 0)
+    coh = _normalize_coherency(sxy, sxx, syy)
     return np.sum(np.imag(np.conj(coh[:, :-1]) * coh[:, 1:]), axis=1)
 
 
