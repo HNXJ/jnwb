@@ -65,13 +65,6 @@ Role: jnwb-developer. Skill: `jnwb-laminar`. Blocked by: 17-171 (A1 ruled 2026-1
 Writes: `docs/10_operation_specifications.md`, `docs/laminar.md`, `scripts/vflip2_*.py` and their receipts `artifacts/evidence/0.2.13/vflip2_*`, `tests/test_calibration_hash_walker.py`.
 - 18-04: vFLIP2 misses its acceptance, recovery 29 of 100 against at least 90 and null 24 of 100 against at most 5 (`artifacts/rulings/2026-11-30.md`, "Not deferral; not validation"). Open in that ruling: the nuisance receipt's "Planted recovery 32 of 100" against recovery 29 of 100, and the rng-default sentence of `docs/10_operation_specifications.md`. Open in `artifacts/rulings/2026-11-29.md`: `tests/test_calibration_hash_walker.py:46` globs only `scripts/calibrate_*.py`, so the nuisance and recovery receipts get no currency check there. Check: the ruling recorded; each public vFLIP2 sentence states the measured rates or the narrowed claim; one label per count in the nuisance receipt; a test fails when a vFLIP2 receipt's producer changes and the receipt does not.
 
-### 17-161 Raises coverage past the public functions' own bodies
-
-Release: deferred-0.2.18.
-Role: jnwb-developer. Skill: none. Blocked by: 17-130 (B11 ruled 2026-12-02: moves to 0.2.19 after 17-130; B6 ruled the row).
-Writes: `tests/test_public_raises_documented.py`, the Raises sections B11 rules in.
-- 17-161: `tests/test_public_raises_documented.py` (17-128) checks the 163 functions in `jnwb.__all__` and their nested helpers; exceptions raised by called module helpers, 5 public-class methods (`ExecutionRecord.__post_init__`) and the 45 names `jnwb.paths` and `jnwb.testing` export outside `jnwb.__all__` (28 of them functions) are unchecked (verifier, 2026-11-23). Extended to those sets at 93b3c148, the test fails with 162 rows, which bound the gap in neither direction: argument guards are not modelled and method calls are not followed (`artifacts/evidence/0.2.18/17-161_walk.md`, test as `17-161_walk.patch`). Check: the test covers those three sets and passes, and a planted undocumented raise in a called helper fails it.
-
 ### 17-159 One threshold refusal for both depth classifiers
 
 Release: deferred-0.2.18.
