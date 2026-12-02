@@ -368,9 +368,7 @@ def _push_lane(tmp_path, change):
     _git(repo, "commit", "-q", "-m", "local change")
     head = _git(repo, "rev-parse", "HEAD")
     (repo / ".git" / "jnwb_suite_ok").write_text(head, encoding="utf-8")
-    bindir = tmp_path / "home" / ".claude" / "bin"
-    bindir.mkdir(parents=True)
-    (bindir / "ci_inflight.py").write_text("print(0)\n", encoding="utf-8")
+    (tmp_path / "home").mkdir()
     return repo, bare, origin_sha, head
 
 

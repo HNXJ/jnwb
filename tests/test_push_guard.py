@@ -955,8 +955,7 @@ def _scaffold(tmp_path: Path, *, writes: str = "`artifacts/todo_stack.md`",
               gate_stub: str = PASS_STUB, item_test: str = ITEM_TEST_PASS, pointer_test: str = POINTER_PASS):
     """A clone whose origin dev and main both hold the scaffold; returns (repo, bare, home)."""
     home = tmp_path / "home"
-    (home / ".claude" / "bin").mkdir(parents=True)
-    (home / ".claude" / "bin" / "ci_inflight.py").write_text("print(0)\n", encoding="utf-8")
+    home.mkdir()
     bare = tmp_path / "origin.git"
     _git(tmp_path, "init", "-q", "--bare", bare.as_posix())
     repo = tmp_path / "_temp_stack"
@@ -1508,20 +1507,18 @@ def test_an_untracked_file_refuses_the_push_even_when_the_commits_are_receipt_on
     assert _remote_ref(bare, "refs/heads/dev") != head
 
 
-def test_a_head_that_moves_after_the_checks_refuses_the_push_and_origin_keeps_its_dev(tmp_path, ci_api):
+def test_a_head_that_moves_after_the_checks_refuses_the_push_and_origin_keeps_its_dev(tmp_path, ci_api_with_hook):
     """The checks read HEAD. A commit made while they run was never checked, so the push re-reads HEAD before it
     sends and refuses: origin keeps the tip it had (fail-closed; no unchecked commit reaches it)."""
+    state, url = ci_api_with_hook
     repo, bare, home = _scaffold(tmp_path)
     before = _remote_ref(bare, "refs/heads/dev")
     _commit_artifacts_only(repo)
     checked = _git(repo, "rev-parse", "HEAD")
-    (home / ".claude" / "bin" / "ci_inflight.py").write_text(
-        "import subprocess\n"
-        "subprocess.run(['git', 'commit', '--allow-empty', '-q', '-m', 'race'], check=True)\n"
-        "print(0)\n", encoding="utf-8")
-    proc = _wrapper(repo, home, ci_api[1], "dev")
+    state["before_response"] = lambda: _git(repo, "commit", "-q", "--allow-empty", "-m", "race")
+    proc = _wrapper(repo, home, url, "dev")
     out = proc.stdout + proc.stderr
-    assert _git(repo, "rev-parse", "HEAD") != checked, "the stand-in did not move HEAD"
+    assert _git(repo, "rev-parse", "HEAD") != checked, "the hook did not move HEAD"
     assert proc.returncode != 0, out
     assert "moved" in out, out
     assert _remote_ref(bare, "refs/heads/dev") == before, "a push went out after HEAD moved past the checked commit"
