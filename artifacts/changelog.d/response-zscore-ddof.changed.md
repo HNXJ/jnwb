@@ -1,1 +1,1 @@
-- `compute_response_metrics`: `response_zscore` now divides by the baseline SD with ddof 1 (sample SD), not ddof 0. z scales by sqrt((n-1)/n) relative to before, where n is the number of baseline trials.
+- `response_zscore` uses the baseline SD with ddof 1, scaling z by sqrt((n-1)/n) (`tests/test_estimand_choices.py`).

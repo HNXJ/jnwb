@@ -539,7 +539,7 @@ class TestResponseMetricsDoNotManufactureResponses:
         for o in self.ONSETS:
             counts_b.append(int(np.sum((st >= o - 0.2) & (st < o))))
             counts_r.append(int(np.sum((st >= o) & (st < o + 0.2))))
-        expected = (np.mean(counts_r) - np.mean(counts_b)) / np.std(counts_b)
+        expected = (np.mean(counts_r) - np.mean(counts_b)) / np.std(counts_b, ddof=1)
         assert m["response_zscore"] == pytest.approx(expected, rel=1e-9)
 
     def test_a_silent_baseline_is_undefined_not_zero(self):
