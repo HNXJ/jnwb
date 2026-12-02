@@ -100,6 +100,9 @@ from .laminar import (
     XFlipResult,
     zflip,
     ZFlipResult,
+    pooled_laminar_contrast,
+    PooledLaminarContrastResult,
+    resample_to_crossover_grid,
 )
 from .laminar_curation import (
     curate_and_label,
@@ -354,6 +357,9 @@ __all__ = [
     'vflip2',
     'vflip2_from_lfp',
     'VFlip2Result',
+    'pooled_laminar_contrast',
+    'PooledLaminarContrastResult',
+    'resample_to_crossover_grid',
     'xflip',
     'XFlipResult',
     'zflip',

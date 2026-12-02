@@ -79,10 +79,15 @@ from ._zflip import (
     zflip,
 )
 
+from ._pooled import (
+    PooledLaminarContrastResult,
+    pooled_laminar_contrast,
+    resample_to_crossover_grid,
+)
+
 log = logging.getLogger(__name__)
 
-# Public classes keep the module path they had before the split, so pickles and reprs
-# that name it still resolve.
-for _cls in (VFlipResult, VFlip2Result, XFlipResult, ZFlipResult):
+# Public classes report the package path, so pickles and reprs survive a private-module move.
+for _cls in (VFlipResult, VFlip2Result, XFlipResult, ZFlipResult, PooledLaminarContrastResult):
     _cls.__module__ = __name__
 del _cls

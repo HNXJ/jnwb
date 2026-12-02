@@ -16,11 +16,11 @@ more than one input dimension and the orders differ between them.
 
 | Category | Exports | Evidence |
 |---|---|---|
-| `jnwb.__all__` | 231 | runtime probe with a provenance assertion |
+| `jnwb.__all__` | 234 | runtime probe with a provenance assertion (231 at the 0.2.6 probe; `pooled_laminar_contrast`, `resample_to_crossover_grid` and `PooledLaminarContrastResult` added on 0.2.18, the first two unmeasured) |
 | Cost grows with input size -- measured | 150 | 243 sweeps, 243 completed |
-| Cost does not grow with input size -- excluded | 71 | section 7, one reason each |
-| Cost grows, input not buildable from this repository | 10 | section 8 |
-| **Total** | **231** | partition checked exact against a live `jnwb.__all__` |
+| Cost does not grow with input size -- excluded | 72 | section 7, one reason each |
+| Cost grows, not measured in this record | 12 | section 8 |
+| **Total** | **234** | partition checked exact against a live `jnwb.__all__` |
 
 The three categories are disjoint and their union is `jnwb.__all__`; no export is in two,
 and none is in none. `classification: observed`.
@@ -848,7 +848,7 @@ algorithm column still describes the replaced code for both rows.
 
 | Category | Count |
 |---|---|
-| result container | 31 |
+| result container | 32 |
 | exception class | 20 |
 | constant | 5 |
 | stateful class | 4 |
@@ -859,7 +859,7 @@ algorithm column still describes the replaced code for both rows.
 | fixed-shape input | 1 |
 | plan description | 1 |
 | caller-owned store | 2 |
-| **Total** | **71** |
+| **Total** | **72** |
 
 | Export | Category | Reason |
 |---|---|---|
@@ -903,6 +903,7 @@ algorithm column still describes the replaced code for both rows.
 | `ValidationLayer` | result container | frozen dataclass, no __post_init__; binds references only. |
 | `LAYERS` | constant | A 6-element tuple of str literals (jnwb/nwb_validate.py:41). |
 | `NWBVerificationError` | exception class | Subclass with no `__init__`; inherits `NWBMutationError` field binding: O(1). |
+| `PooledLaminarContrastResult` | result container | frozen dataclass, no __post_init__; binds references to the arrays its function computed. Added on 0.2.18, not measured. |
 | `PopulationAnalyzer` | stateful class | PopulationAnalyzer defines no __init__; every member is a @staticmethod. Construction is O(1). Its static methods are not separate jnwb.__all__ names. |
 | `Preflight` | result container | frozen dataclass; __post_init__ validates the outcome, the reason and each name in `missing`, which a caller's plan bounds, not any data size. |
 | `ProbeGeometry` | result container | frozen dataclass, no __post_init__ (verified programmatically); binds references only. |
@@ -952,6 +953,8 @@ algorithm column still describes the replaced code for both rows.
 | `read_nwb` | Cost grows with the number of NWB containers and attributes in the file; datasets are read lazily, so their size does not enter until the caller indexes them. A measurement needs NWB files generated at controlled container counts. No such generator exists in the package, and a test-only one would choose the per-container cost, which is the freedom that would corrupt the fitted exponent. |
 | `wavemap` | Cost is UMAP's nearest-neighbor graph (approximate NN-descent, near T(U log U) in units at fixed `n_neighbors`, times the samples per row), Louvain on that graph (near-linear in its edges, U*n_neighbors), and, with `embedding=True`, UMAP's stochastic layout and `transform`. Not measured here: it needs the `wavemap` extra (umap-learn, through numba), which has no wheel for this host's Python 3.14 on x86_64 macOS; UMAP's own cost is the library's, and its NN-descent iteration count depends on the data. |
 | `wavemap_resolution_sweep` | `n_runs` UMAP graphs on `floor(fraction*U)` units, each partitioned at every resolution, so the cost of `wavemap` without the embedding times `n_runs`, plus `n_runs * len(resolutions)` Louvain partitions. Not measured, for the reason given for `wavemap`. |
+| `pooled_laminar_contrast` | Cost is one pass over the probes and bins per arrangement, times the arrangements: `min(2**U, n_shuffles)` under `null="units"` and `min(M, n_shuffles)` under `null="trials"`, where U is the unit count and M the product of C(n_a + n_b, n_a) over units. Not measured: the order is derived from the code; a measurement needs per-unit trial data generated at controlled unit, trial and bin counts, which the package does not provide. |
+| `resample_to_crossover_grid` | Cost is linear in the number of probes, the contacts of each profile and the grid length, by one `numpy.interp` per probe. Not measured: the order is derived from the code, and no generator of profiles at controlled sizes exists in the package. |
 
 ## 9. Blockers
 

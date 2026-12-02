@@ -273,6 +273,30 @@ clipped to $[2, n]$. On an AR(2) series the lag-1 mean can go non-positive while
 stay positive, so this rule overestimates relative to a pair-sum truncation. No published
 paper is credited for the truncation choice.
 
+## 7. Pooled laminar contrast (`jnwb.pooled_laminar_contrast`)
+
+`jnwb.resample_to_crossover_grid` puts each probe's depth profile on a grid relative to its
+crossover. `jnwb.pooled_laminar_contrast` tests a two-condition effect per depth bin. Probes
+sharing a `unit_ids` value (default: one unit per probe) average into one unit effect, the
+independent sample.
+
+- Magnitude `T_d` (absolute one-sample t of unit effects), max-t p family-wise over bins with at
+  least two units. `null="units"` flips each unit's whole profile: a population inference that
+  assumes independent units with joint sign symmetry. `null="trials"` shuffles labels within each
+  unit: it covers the sampled units only. Randomized condition assignment makes labels
+  exchangeable by design; interleaving trials alone does not establish it, and the function
+  cannot test it.
+- Prevalence: exact sign test per bin over the units with a non-zero effect, Holm-adjusted
+  across the bins with at least two units and one such effect. Given valid per-bin p values, Holm controls the family-wise error over depth in
+  the strong sense.
+
+Limits: max-t controls the family-wise error over depth in the weak sense under the global null.
+In the strong sense it needs subset pivotality, which is not checked. The planned calibration
+tests the global null and one partial alternative with independent bins; partial alternatives
+with dependent bins are untested. With `n` units the smallest sign p is `2**(1 - n)`; with `m`
+bins no bin passes Holm at 0.05 unless `n >= 1 + log2(20 m)`. Pooling on vFLIP2 crossovers
+inherits its misalignment (planted recovery 29 of 100).
+
 ## References
 
 The methods on this page are cited in [References](references.md).

@@ -67,8 +67,7 @@ divides each frequency by the power of the channel with the highest power, uses 
 75-150 Hz, and fits linear regressions over the channel range that maximizes a goodness of
 fit; vFLIP also searches over band pairs. `vflip` normalizes by the range across contacts,
 uses fixed default bands and scores the fit by its support score, so its crossover is not a
-FLIP or vFLIP crossover. Compare a `vflip` crossover with one from the paper's procedure only
-as two different estimators.
+FLIP or vFLIP crossover.
 
 A fit with no support at all scores `-inf`, so no finite `min_support_score` accepts it.
 
@@ -142,6 +141,10 @@ and declaring it raises `ValueError`.
 `xflip` and `zflip` record the seed of their surrogates as `surrogate_seed_entropy`; passing
 it back as `rng` reproduces the p-values. For a NumPy `Generator` the seed is one child draw
 from it, so the caller's stream advances by one draw.
+
+Pooled contrasts (`resample_to_crossover_grid`, `pooled_laminar_contrast`, returning
+`PooledLaminarContrastResult`): see
+[section 7 of the statistics page](07_statistical_inference_and_nulls.md).
 
 ## References
 

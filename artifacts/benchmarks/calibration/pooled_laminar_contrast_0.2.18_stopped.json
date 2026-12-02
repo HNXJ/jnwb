@@ -1,0 +1,168 @@
+{
+  "release": "0.2.18",
+  "declared_version": "0.2.17",
+  "head": "0151fd458a19c9201dd494abd9e6511d5e49722d",
+  "estimator_sha256": {
+    "pooled_laminar_contrast": "ce6a29c0e2605e6bc84f31ac33b3aefe31660761e1624d80b8904c5cb0101af2",
+    "resample_to_crossover_grid": "558c5985d6887ae6aa236f04cbbda956dcbe0ae778bafbc8e5d4a6ba9180739d"
+  },
+  "script_sha256": "f4aa5aa3d425b9b17f93ab6691640fa3004250e4df2c430fe39d67a291fd2339",
+  "jnwb": {
+    "version": "0.2.17",
+    "files": 99,
+    "sha256": "7e82ba7eead20432fe43827043c556e711a895a2b7a8d3ac303a97dbb2df0752"
+  },
+  "environment": {
+    "python": "3.14.4",
+    "numpy": "2.5.5",
+    "scipy": "1.18.1"
+  },
+  "design": {
+    "n_units": 16,
+    "n_bins": 32,
+    "n_contacts": 40,
+    "pitch_um": 100.0,
+    "crossover_contacts": [
+      16,
+      24
+    ],
+    "n_trials": 40,
+    "noise_sd": 1.0,
+    "delta": 0.448,
+    "tau": 0.2,
+    "s_bins": [
+      15,
+      16,
+      17
+    ],
+    "centre": 16,
+    "off_support": [
+      0,
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7,
+      8,
+      9,
+      10,
+      11,
+      12,
+      13,
+      19,
+      20,
+      21,
+      22,
+      23,
+      24,
+      25,
+      26,
+      27,
+      28,
+      29,
+      30,
+      31
+    ],
+    "n_shuffles": 10000,
+    "n_runs": 1000,
+    "alpha": 0.05,
+    "bounds": {
+      "false_positive_max": 62,
+      "off_support_max": 62,
+      "prevalence_power_min": 679,
+      "reference_power_min": 700,
+      "relative": "floor(1.6448536269514722 * sqrt(2 * n_runs * p * (1 - p)))"
+    },
+    "arms": {
+      "units_null": [
+        "units",
+        0.0,
+        0.2
+      ],
+      "trials_null": [
+        "trials",
+        0.0,
+        0.0
+      ],
+      "units_shift": [
+        "units",
+        0.448,
+        0.2
+      ],
+      "trials_shift": [
+        "trials",
+        0.448,
+        0.2
+      ]
+    },
+    "entropy": {
+      "library": "0xa6021801",
+      "reference": "0xa6021802"
+    }
+  },
+  "reference": {
+    "units_null": {
+      "magnitude": {
+        "any": 66,
+        "off_support": 53,
+        "centre": 3
+      }
+    },
+    "trials_null": {
+      "magnitude": {
+        "any": 62,
+        "off_support": 55,
+        "centre": 1
+      }
+    },
+    "units_shift": {
+      "magnitude": {
+        "any": 1000,
+        "off_support": 45,
+        "centre": 967
+      }
+    },
+    "trials_shift": {
+      "magnitude": {
+        "any": 999,
+        "off_support": 37,
+        "centre": 969
+      }
+    }
+  },
+  "library": null,
+  "checks": [
+    {
+      "check": "reference units_null magnitude false positives",
+      "value": 66,
+      "op": "<=",
+      "bound": 62,
+      "pass": false
+    },
+    {
+      "check": "reference trials_null magnitude false positives",
+      "value": 62,
+      "op": "<=",
+      "bound": 62,
+      "pass": true
+    },
+    {
+      "check": "reference units_shift magnitude centre power",
+      "value": 967,
+      "op": ">=",
+      "bound": 700,
+      "pass": true
+    },
+    {
+      "check": "reference trials_shift magnitude centre power",
+      "value": 969,
+      "op": ">=",
+      "bound": 700,
+      "pass": true
+    }
+  ],
+  "verdict": "stopped: reference",
+  "seconds": 223
+}

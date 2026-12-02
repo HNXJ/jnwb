@@ -1,6 +1,6 @@
 # Complete API Reference
 
-All 231 core functions, classes, and constants exported in the top-level jnwb namespace.
+All 234 core functions, classes, and constants exported in the top-level jnwb namespace.
 
 > Generated from `jnwb.__all__`, `inspect.signature`, and runtime docstrings. Do not edit by hand — run `python scripts/generate_api_md.py --write`.
 
@@ -135,11 +135,14 @@ All 231 core functions, classes, and constants exported in the top-level jnwb na
 
 | Symbol | Type | Signature / Description |
 |---|---|---|
+| jnwb.PooledLaminarContrastResult | class | *Per-bin results of :func:`pooled_laminar_contrast`.* |
 | jnwb.VFlip2Result | class | *The best channel window vFLIP2 found, and whether its omega clears the cut.* |
 | jnwb.VFlipResult | class | *Container for Vectorized Frequency-based Laminar Identity Profile (vFLIP) results.* |
 | jnwb.XFlipResult | class | *Container for Cross-Channel Laminar Correlation Profile (xFLIP) results.* |
 | jnwb.ZFlipResult | class | *Container for zFLIP Cortical Depth Phase-Gradient & Delay Estimation results.* |
 | jnwb.label_layers | function | `(vflip_result: 'VFlipResult', probe_geometry: 'Any', *, granular_thickness_um: 'float' = 400.0, bad_channel_mask: 'Optional[np.ndarray]' = None, depth_range_um: 'Optional[Tuple[float, float]]' = None, contact_range: 'Optional[Tuple[float, float]]' = None, depth_axis: 'Optional[str]' = None, shallow_end: 'Optional[str]' = None) -> 'Dict[Any, str]'`<br>*Assign cortical layer labels (superficial, input, deep) to probe contacts.* |
+| jnwb.pooled_laminar_contrast | function | `(a: 'Sequence[Any]', b: 'Sequence[Any]', probe_ids: 'Sequence[Any]', n_shuffles: 'int', rng: 'RNGLike', unit_ids: 'Optional[Sequence[Any]]' = None, null: 'str' = 'units') -> 'PooledLaminarContrastResult'`<br>*Pool a two-condition laminar contrast across probes, with per-bin tests.* |
+| jnwb.resample_to_crossover_grid | function | `(profiles: 'Sequence[Any]', depths_um: 'Sequence[Any]', crossover_um: 'Any', grid_um: 'Any') -> 'Tuple[np.ndarray, np.ndarray]'`<br>*Resample each probe's depth profile onto a grid relative to its crossover.* |
 | jnwb.vflip | function | `(psd: 'np.ndarray', freqs: 'np.ndarray', *, band_low: 'Tuple[float, float]' = (8.0, 30.0), band_high: 'Tuple[float, float]' = (50.0, 150.0), contact_spacing: 'Optional[float]' = None, probe_geometry: 'Optional[Any]' = None, orientation: 'str' = 'auto', min_support_score: 'float' = 3.75, bad_channel_mask: 'Optional[np.ndarray]' = None, min_channels: 'int' = 8, min_peak_distance: 'int' = 2, device: 'str' = 'cpu', depth_axis: 'Optional[str]' = None, shallow_end: 'Optional[str]' = None) -> 'VFlipResult'`<br>*Vectorized Frequency-based Laminar Identity Profile (vFLIP).* |
 | jnwb.vflip2 | function | `(psd: 'np.ndarray', freqs: 'np.ndarray', *, contact_spacing: 'float', orientation: 'str' = 'both', layer4_thickness_mm: 'Optional[float]' = None, omega_cut: 'float' = 6.0) -> 'VFlip2Result'`<br>*vFLIP2, the spectrolaminar estimator of Major et al. (2025), ported from vFLIP2.m.* |
 | jnwb.vflip2_from_lfp | function | `(lfp, fs: 'float', *, contact_spacing: 'float', orientation: 'str' = 'both', layer4_thickness_mm: 'Optional[float]' = None, omega_cut: 'float' = 6.0) -> 'VFlip2Result'`<br>*vFLIP2 on LFP: vFLIP2.m's Hanning-window PSD, then :func:`vflip2` on it.* |
