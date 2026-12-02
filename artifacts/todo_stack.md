@@ -9,12 +9,10 @@ across 0.2.18, 0.2.19 and 0.2.20, a third each (43 units), in dependency order; 
 and the roadmap holds the 0.2.19 and 0.2.20 rows. Issue 46 and pull request 47 open the cycle; branch
 convergence (`AGENTS.md` §13) outranks every item but a blocker. Every block runs PREE+GDSS (`AGENTS.md` §3).
 
-Owner rulings asked at the opening, in one message: the `skills/jnwb/SKILL.md` wording line (18-01); issue 46 Q1, Q2
-and the names of (a) and (b) (18-02); the dashboard workflow (18-03); vFLIP2 algorithm work or a narrowed
-claim, and 24 or 18 (18-04, 17-171); D4 (17-101, 17-138), D5 (17-100); 17-131; 17-132 (three); 17-159;
-17-161's skill row; 17-167's wording; the frozen-function changes of 17-132 and 17-155 (goal F1); the
-17-130 names, so 18-02 uses them; the external requests for 17-144 and 15-11. Asked after evidence:
-17-155's removal condition, after its downstream-use check.
+Owner rulings asked at the opening, in one message: `artifacts/process/wave_a_decisions_0.2.18.md` (A1 to A6
+scientific, B1 to B10 owner-reserved, C1 to C5 resolved by the agent); drafts of the external requests and
+the issue 46 answer: `artifacts/process/external_requests_0.2.18.md`. The dashboard (B3) was re-enabled on
+Hamm's word of 2026-12-02. Asked after evidence: 17-155's removal condition, after its downstream-use check.
 
 ## How this stack is executed
 
@@ -33,9 +31,9 @@ At most eight lines per item.
 ### 18-01 Content of the deleted branches
 
 Release: deferred-0.2.18.
-Role: jnwb-developer. Skill: none. Blocked by: none; the `skills/jnwb/SKILL.md` line is Hamm's (D6).
-Writes: `artifacts/agents/jnwb-developer.md`, `artifacts/agents/verifier.md`, `artifacts/skills/jnwb-review/SKILL.md`, `README.md`, `artifacts/skills/jnwb-fact-action/SKILL.md`, `docs/agents.md`, `docs/execution.md`, `docs/reading_nwb.md`, `skills/jnwb/SKILL.md`.
-- 18-01: on 2026-12-02 the remote held eight `_temp_*` branches; all eight were deleted that day after thin bundles to `/mnt/f/jnwb-branch-archive/2026-12-02/` (`git bundle verify` rc 0 each; prerequisite: each branch's merge base with `dev`), on Hamm's branch-debt order of 2026-12-01. Four held nothing `dev` lacks (`_temp_orph`, `_temp_17-104-fact-graph-split`, `_temp_17-158-kernel-port`, `_temp_ocma_jn2`). Four did: `_temp_rc-integration` (tip 5b0d2402: one precedence test, which lands through 17-166); `_temp_mainjnwb_handoff` (b82e19df: 12 lines of agent and review-skill text; the handoff notes and checklist snapshot drop); `_temp_docs-skills-cleanup` (438ce74e: eight one-line wording edits); `_temp_consolidated-pending` (d1f7330f: the OCMA-8 record, pilot not executed, stays in its bundle; its README sentence goes to 17-151; its C901 step drops, `dev` runs C901 on one leg, e6106d13). Check: each named piece is on `dev` (fetched from its bundle, reviewed) or ruled dropped, and `git ls-remote --heads origin` lists `dev`, `gh-pages` and `main` only.
+Role: jnwb-developer. Skill: none. Blocked by: Hamm's answer to B1 (D6) in the wave-A packet.
+Writes: `skills/jnwb/SKILL.md`.
+- 18-01: the content of the eight `_temp_*` branches deleted 2026-12-02 (bundles in `/mnt/f/jnwb-branch-archive/2026-12-02/`) is on `dev` or dropped as this item listed: the precedence test through 17-166, the agent and review-skill lines and seven of the eight wording edits in the 18-01 commit of this wave. Left: the `skills/jnwb/SKILL.md:27` wording line from `_temp_docs-skills-cleanup` (438ce74e), Hamm's file. `git ls-remote --heads origin` listed `dev`, `gh-pages` and `main` on 2026-12-02. Check: that line is on `dev` as ruled, or ruled dropped.
 
 ### 18-02 Issue 46 and pull request 47
 
@@ -44,19 +42,12 @@ Role: jnwb-developer. Skill: `jnwb-laminar`. Blocked by: Hamm's answers to issue
 Writes: `jnwb/laminar/*.py`, `jnwb/__init__.py`, `tests/test_laminar_pooling.py`, `docs/agents.md` (Q1), `skills/jnwb-laminar/SKILL.md` routing rows, `artifacts/changelog.d/*.added.md`.
 - 18-02: issue 46 (2026-11-29) asks whether `docs/agents.md` links the Bastos lab's MCP analysis agent (`vysha-exe/vFLIP-GLO`, branch `agent/analysis-mcp`), and whether two generic pieces enter jnwb: (a) resampling per-probe depth profiles onto a common grid relative to a crossover; (b) a pooled laminar contrast with within-probe shuffles and a per-probe sign test. Pull request 47 copies the agent under `contrib/` (13 files, +3026) and says not for merge: it imports the website pipeline and holds condition code (B1, B2). Check: issue 46 answered and closed; pull request 47 closed with a pointer to the answer; each admitted function has a synthetic-ground-truth test, an `api.md` entry and a routing row that `tests/test_skills_validation.py` binds.
 
-### 17-170 The release tooling imports another checkout's code
-
-Release: deferred-0.2.18.
-Role: jnwb-developer. Skill: none. Blocked by: none.
-Writes: `scripts/release_gate.py`, `scripts/bump_version.py`, `scripts/build_dashboard.py`, `tests/test_release_gate_imports.py`.
-- 17-170 (17-172 folded in, 2026-12-02): `scripts/release_gate.py:53-54` and `:2087-2088` append the checkout root to `sys.path` (`:54`: never insert(0), for pytest's `pythonpath`), so an editable install of another checkout wins. Found 2026-11-28 at `90c42013` and again 2026-12-01 at `739f2302`: under a venv whose `__editable__.jnwb-0.2.16.pth` names `/mnt/e/repos/jnwb`, STEP 0a in a clone raised ValueError at `:2091` (`relative_to`); `PYTHONPATH=<clone>` (checklist A5) avoids it. `bump_version.py:25` and `build_dashboard.py:77` append the same way. Check: `tests/test_release_gate_imports.py` puts a decoy `scripts` package first on `sys.path` and asserts `unassembled_fragments(copy)` reads `<copy>/artifacts/changelog.d`; from a clone with no `PYTHONPATH`, STEP 0a prints no traceback.
-
 ### 18-03 Dashboard currency
 
 Release: deferred-0.2.18.
-Role: jnwb-developer. Skill: none. Blocked by: Hamm re-enables `.github/workflows/dashboard.yml` on GitHub or rules the dashboard retired; 17-170 (`build_dashboard.py:77`).
+Role: jnwb-developer. Skill: none. Blocked by: the 0.2.18 `main` push (Hamm's).
 Writes: `artifacts/process/release_plan.json`; `scripts/build_dashboard.py` if the build fails at the tip.
-- 18-03: `dashboard.yml` is `disabled_manually` (`gh workflow list`, 2026-12-02); its last run, 43462038160 on 2026-11-13 at 9252d0cd, is what the dashboard serves, so the page predates 0.2.17 and this plan. Check: `python scripts/build_dashboard.py --out <dir>` passes at the tip, and the dashboard run on the 0.2.18 `main` push succeeds at that commit.
+- 18-03: `dashboard.yml` was `disabled_manually` from after run 43462038160 (2026-11-13, 9252d0cd) until 2026-12-02, when Hamm's word re-enabled it and the manual run 46817660374 published `739f2302` (gh-pages b733e714; `data.json` names that commit). `build_dashboard.py --out <dir>` passed (rc 0, no `PYTHONPATH`) at this wave's tip after 17-170. Check: the dashboard run on the 0.2.18 `main` push succeeds at that commit.
 
 ### 17-171 vFLIP2: the `18 of 100` figure
 
@@ -72,26 +63,12 @@ Role: jnwb-developer. Skill: `jnwb-laminar`. Blocked by: Hamm: algorithm work or
 Writes: `docs/10_operation_specifications.md`, `docs/laminar.md`, `scripts/vflip2_*.py` and their receipts `artifacts/evidence/0.2.13/vflip2_*`, `tests/test_calibration_hash_walker.py`.
 - 18-04: vFLIP2 misses its acceptance, recovery 29 of 100 against at least 90 and null 24 of 100 against at most 5 (`artifacts/rulings/2026-11-30.md`, "Not deferral; not validation"). Open in that ruling: the nuisance receipt's "Planted recovery 32 of 100" against recovery 29 of 100, and the rng-default sentence of `docs/10_operation_specifications.md`. Open in `artifacts/rulings/2026-11-29.md`: `tests/test_calibration_hash_walker.py:46` globs only `scripts/calibrate_*.py`, so the nuisance and recovery receipts get no currency check there. Check: the ruling recorded; each public vFLIP2 sentence states the measured rates or the narrowed claim; one label per count in the nuisance receipt; a test fails when a vFLIP2 receipt's producer changes and the receipt does not.
 
-### 17-166 Interval-table fallback written twice
+### 18-05 Processing-module interval tables listed twice
 
 Release: deferred-0.2.18.
 Role: jnwb-developer. Skill: none. Blocked by: none.
-Writes: `jnwb/nwb_events.py`, `jnwb/nwb_inspect.py`, `tests/test_nwb_events_inmem.py`.
-- 17-166: the `("trials", "epochs", "invalid_times")` attribute fallback is written in `_interval_tables` (`jnwb/nwb_events.py`) and in the loop at `jnwb/nwb_inspect.py:1204-1210` (found by the 17-165 reviewer, 2026-11-24). `_temp_rc-integration` (bundle in `/mnt/f/jnwb-branch-archive/2026-12-02/`) holds the same dedupe and one test `dev` lacks, an intervals entry named `trials` against the trials table (`test_an_intervals_entry_named_trials_wins_as_on_disk`). Check: `grep -n '"invalid_times"' jnwb/*.py` returns one site, `nwb_inspect` imports the shared helper, the precedence test lands, and the tests in `tests/test_nwb_events.py` and the inspect tests stay green.
-
-### 17-160 One home for the coherency normalization
-
-Release: deferred-0.2.18.
-Role: jnwb-developer. Skill: none. Blocked by: none.
-Writes: `jnwb/connectivity/_psi.py`, `tests/test_psi_normalizer.py`.
-- 17-160: `_psi_leave_one_out` (`jnwb/connectivity/_psi.py:109-113`) retypes `_coherency`'s `sxy / sqrt(sxx * syy)` with its zero guard on leave-one-out means (found by the 17-94 survey verifier, 2026-11-23); it feeds the PSI null. Check: one normalizer over given means serves both, the PSI tests pass unchanged, and every receipt that hashes `_psi.py` is regenerated or shown unaffected.
-
-### 17-164 Six NaN-guard sites listed as open defects
-
-Release: deferred-0.2.18.
-Role: jnwb-developer. Skill: none. Blocked by: none.
-Writes: `jnwb/filtering.py`, `jnwb/spectral/_psd.py`, `jnwb/tfr.py`, `tests/test_nan_passes_sign_guard_scan.py`.
-- 17-164: `tests/test_nan_passes_sign_guard_scan.py:45-58` allow-lists seven entries: six sites where NaN passes a sign guard (`bandpass_filter` low_cut; `notch_filter` freq and q; `_psd` nw; `tfr` n_cycles and coi_sigma), each refused later with an unnamed error and none returning output, and `_zflip` n_surrogates, refused in the same test (closure pass F5). Check: each of the six refuses NaN by parameter name, and the allow-list holds only `_zflip`.
+Writes: `jnwb/nwb_inspect.py`, `tests/test_nwb_events_inmem.py`.
+- 18-05: `_inspect_object` (`jnwb/nwb_inspect.py`, the processing loop after the `_interval_tables` call) walks `nwb.processing` for `TimeIntervals` itself, while `nwb_events._processing_names` and `_processing_table` hold the same walk (found by the 17-166 actor, 2026-12-02). Check: `_inspect_object` lists processing tables through those helpers, and a test shows `inspect` and `events` agree on a processing-module table.
 
 ### 17-161 Raises coverage past the public functions' own bodies
 
@@ -127,13 +104,6 @@ Release: deferred-0.2.18.
 Role: jnwb-developer. Skill: none. Blocked by: a compatibility and downstream-use check first (ruling 2026-11-22, `rulings/2026-11-22.md:35`); then Hamm's removal condition for `MADELANE_*` and `ALPHA_FDR`; goal F1 for the frozen `nwb_read_io`.
 Writes: `jnwb/analyzers.py`, `jnwb/artifact_repair.py`, `jnwb/nwb_io.py`, `jnwb/visual_qc.py`, `jnwb/statistics/_analysis.py`, `tests/test_deprecations_0_2_17.py`, `artifacts/changelog.d/*.breaking.md`, `artifacts/process/frozen_validated.json`.
 - 17-155: `TFRAnalyzer.LEGACY_VIZ_BANDS`, `DEFAULT_BANDS` and `nwb_read_io(mode=)` were deprecated in 0.2.17 (17-96); five `MADELANE_*` names (`jnwb/visual_qc.py:23-29`) and `ALPHA_FDR` (`jnwb/statistics/_analysis.py:94`) also warn of removal in 0.2.18 (closure pass F3, 2026-11-23). Check: the downstream-use record names each consumer searched and the hits; each removed name raises AttributeError or TypeError with a test; a `.breaking.md` fragment lists them; `nwb_read_io` has a new independent verification (gate 19).
-
-### 17-167 Non-blocking findings of the 22a2aa68 closure pass
-
-Release: deferred-0.2.18.
-Role: jnwb-developer. Skill: none. Blocked by: Hamm's wording of `README.md:22`.
-Writes: `README.md`.
-- 17-167: N1 of `artifacts/evidence/0.2.17/closure_22a2aa68.md`: `README.md:22` says "label permutation requires an exchangeability scheme", but `cluster_permutation_test` defaults `scheme` (`jnwb/statistics/_cluster.py:130-131`). N2 to N4 are repaired (the `CHANGELOG.md` 0.2.17 entries). Check: `grep -n "exchangeability" README.md` returns the ruled sentence.
 
 ### 17-100 Docs and examples thinning
 

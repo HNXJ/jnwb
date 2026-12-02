@@ -1,0 +1,189 @@
+# 0.2.18 wave A: decision packet
+
+Prepared 2026-12-01 at `dev` ece566c4. All evidence was read at that commit. Answer one line per id, for
+example `A1: 1`. Each recommendation is option 1. Section C is resolved by the agent and runs unless you
+overrule it.
+
+## A. Scientific decisions (Hamm)
+
+### A1. vFLIP2: algorithm work or a narrowed claim (18-04; blocks 17-171's wording, 18-02 (a))
+
+- **Question.** vFLIP2 misses its acceptance criteria (ruling 2026-11-30):
+  - recovery 29 of 100 (95% CI 0.20 to 0.39), target at least 90;
+  - null acceptance 24 of 100 (0.16 to 0.34), target at most 5;
+  - source: `artifacts/evidence/0.2.13/vflip2_recovery.md`, measures 3 and 6.
+- **Facts the choice rests on.**
+  - Detection is 100 of 100.
+  - Window selection contains z0 in 100 of 100.
+  - Localization against the oracle's own bands is 53 of 100.
+  - On the 0.5 Hz grid, recovery is 63 of 100.
+  - `omega_cut` 6 is kept for parity with vFLIP2.m (ruling 2026-10-19, 15-19).
+  - `fuse_laminar_anchors` still ranks vFLIP2 first among anchors (`docs/10_operation_specifications.md:131`).
+- **Recommendation: 1, a narrowed claim in 0.2.18.**
+  - Every public vFLIP2 sentence states the measured rates and calls an accepted fit a candidate crossover.
+  - The acceptance targets are recorded as missed, not pending.
+  - The code is unchanged. The anchor order is unchanged, but its docstring states that a vFLIP2 anchor
+    has recovery 29 of 100.
+  - Validation waits for 15-11 (Bastos's code) under the existing contract, inside the 0.2.19
+    external-evidence cutoff.
+  - Why: the misses are measured, not provisional. Algorithm work would end the vFLIP2.m parity that
+    justifies `omega_cut` 6, and a new test tuned on the same generator would be selection on the test
+    data.
+- **Alternatives.**
+  - 2, algorithm work in 0.2.18: a per-probe surrogate null replaces the fixed `omega_cut`. The effort is
+    more than a day, success is unknown, parity ends, and it needs a fresh generator seed set for testing.
+  - 3, narrow and demote: option 1, plus vFLIP2 moves below vFLIP in the `fuse_laminar_anchors` order.
+    This changes public output, and vFLIP has no comparable recovery receipt.
+- **Acceptance test.**
+  - Each sentence in `docs/`, `jnwb/` docstrings and `skills/` that matches `vFLIP2|vflip2` and states a
+    rate quotes a figure that the receipt it cites computes at the tip.
+  - `grep -rn "validated" ` finds no vFLIP2 hit.
+  - The 18-04 hash-walker test fails when `scripts/vflip2_*.py` changes and its receipt does not.
+- **Dependents.** 17-171 (A2), 18-04, 18-02 (a), 15-11.
+
+### A2. Which noise-only figure the five sites state (17-171)
+
+- **Question.** Five sites state "`omega_cut` 6 accepts 18 of 100 noise-only probes":
+  - `docs/10_operation_specifications.md:131`, `jnwb/laminar/_vflip2.py:288`, `jnwb/laminar_curation.py:421`;
+  - `skills/jnwb-laminar/references/motif_crossover_and_layers.md:31`;
+  - `skills/jnwb-lfp-spectral/references/laminar_depth.md:5`.
+- **Measured today.**
+  - `python scripts/vflip2_simulation.py` at ece566c4 reproduces `artifacts/evidence/0.2.12/vflip2_simulation.md`
+    byte for byte: null accepted 18 of 100.
+  - The 0.2.13 default nuisance cell gives 24 of 100.
+  - These are two null designs, not one figure measured twice:
+    - 18: `synth_laminar_motif` at snr 0, seeds 0 to 99, sharing each planted probe's 1/f background;
+    - 24: AR(1) background, tau 0.03 s, SeedSequence 0x1511, the contract's matched null with a 95% CI.
+  - `_vflip2.py:288` already states both. The other four state 18 alone.
+- **Recommendation: 1.** Each site states 24 of 100 (95% CI 0.16 to 0.34, matched SNR-0 null, target at
+  most 5) and cites `vflip2_recovery.md`. 18 stays in its receipt only.
+  - Why: one figure per claim. 24 is the null that the acceptance target and ruling 2026-11-30 use, and
+    the one `docs/laminar.md:84` states. 18's null shares background with its planted twin, so it is
+    the weaker null for a false-acceptance claim.
+- **Alternatives.**
+  - 2: every site states both figures, each with its design, as `_vflip2.py:288` does. Longer, but no
+    measurement is dropped.
+  - 3: keep 18 per G-01 (2026-10-19). Its receipt is current, but it disagrees with `docs/laminar.md` and
+    the ruling.
+- **Acceptance test.** `grep -rn "of 100 noise-only"` over the five files returns one figure. A test pins
+  the cited receipt's count to the stated figure.
+- **Dependents.** 18-04. Two of the lines are your skill lines (G-01), so this answer also rules them.
+
+### A3. Response z: baseline SD ddof (17-132, part 1)
+
+- **Question.**
+  - `compute_response_metrics` divides by `np.std(baseline_rates)`, which is ddof 0 (`jnwb/spiking.py:191`).
+  - Fano and CV in the same module use ddof 1 (`:945`, `:980`).
+- **Recommendation: 1, ddof 1.**
+  - The baseline SD estimates the trial-to-trial SD from n trials, so the unbiased variance estimator
+    applies, and it matches the module's other dispersion measures.
+  - Effect: z scales by sqrt((n - 1)/n), which is 0.949 at n = 10 and 0.990 at n = 50. This is
+    conservative for `classify_response_significance`.
+  - The function is not frozen. A `.changed.md` fragment records the change.
+- **Alternative.** 2: keep ddof 0 (the MLE) and name it in the docstring. The output is unchanged, and
+  the inconsistency stays, documented.
+- **Acceptance test.** On a planted baseline, `response_zscore` equals
+  (mean_r - mean_b) / std(baseline, ddof=1) at rtol 1e-12, and the docstring names ddof.
+- **Dependents.** None.
+
+### A4. `detect_trial_cycles`: zero gaps in the median (17-132, part 2)
+
+- **Question.** `thresh = gap_factor * np.median(gaps)` counts zero gaps (`statistics/_trials.py:33-34`).
+  - Zero gaps come from rows sharing a `start_time`, such as several epoch rows per trial.
+  - When half or more of the gaps are zero, the median is 0, so every positive gap becomes a break and
+    each distinct time becomes its own cycle.
+- **Recommendation: 1, take the median over positive gaps.** With no positive gap, there is one cycle.
+  Why: a cycle boundary is a long inter-event interval, and simultaneous rows carry no interval.
+- **Alternatives.**
+  - 2: refuse duplicate `start_time` with a ValueError. Stricter, and it breaks tables that hold several
+    rows per trial.
+  - 3: keep the current rule and document it.
+- **Acceptance test.** A table with every trial duplicated gives the same cycle ids as its deduplicated
+  table, and this fails on the current code.
+- **Dependents.** None. The function is not frozen.
+
+### A5. `gaussian_smooth_rate` NaN handling (17-131)
+
+- **Question.**
+  - There is no `nan_policy`.
+  - A NaN bin spreads to 17 bins in the interior and 9 at an edge (`bin_ms` 10, `sigma_ms` 20), with a
+    RuntimeWarning.
+- **Recommendation: 1.** Add `nan_policy="propagate" | "omit" | "raise"`, default `"propagate"`, so the
+  default output is unchanged.
+  - `"omit"` is normalized convolution, `G*(x·m) / G*m` with m the finite mask. The output is NaN where
+    `G*m` is below 1e-12 of the kernel mass.
+  - Why: this is the standard local weighted mean over observed bins (Knutsson and Westin 1993). The
+    estimand near a gap becomes the mean over the bins that exist, which the docstring states.
+- **Alternatives.**
+  - 2: `"omit"` by linear interpolation before smoothing. This invents values inside gaps.
+  - 3: no argument. Keep the warning and document masking.
+- **Acceptance test.**
+  - For each value, a planted interior NaN and an edge NaN are tested.
+  - `"omit"` equals the explicit masked weighted mean at rtol 1e-12.
+  - `"raise"` names `rate`.
+  - The routing row matches `inspect.signature`.
+- **Dependents.** The routing row is a skill line, so this answer rules it.
+
+### A6. Issue 46 Q2: admit (a) and (b), their estimands and names (18-02)
+
+- **Question.** Should jnwb admit these two pieces?
+  - (a) Resample per-probe depth profiles onto a common grid relative to a crossover.
+  - (b) A pooled laminar contrast with within-probe shuffles and a per-probe sign test.
+- **Recommendation: 1, admit both, with these estimands.**
+  - **`resample_to_crossover_grid(profiles, depths_um, crossover_um, grid_um)`**
+    - Linear interpolation onto `grid_um` relative to each probe's crossover; NaN outside each probe's
+      support, never extrapolated.
+    - The crossover is an input of any source, so (a) inherits no vFLIP2 claim (A1).
+  - **`pooled_laminar_contrast(a, b, probe_ids, n_shuffles, rng)`**
+    - Per depth bin, the pooled effect is the mean over probes of each probe's mean difference.
+    - Magnitude: a within-probe label-shuffle null with max-statistic correction across depth bins.
+    - Prevalence: an exact sign test over probes, k of n positive.
+    - Both are reported and labelled.
+    - The unit of inference is the probe.
+  - Why:
+    - Probes differ in gain and impedance, so trials are exchangeable within a probe only.
+    - The sign test is robust to per-probe scale.
+    - The max statistic controls the family-wise error over depth.
+- **Alternatives.**
+  - 2: admit (a) only. (b) is assembled from `cluster_permutation_test` with `scheme="within_group"` and
+    `groups=probe_ids`, which already shuffles within probe.
+  - 3: admit neither, and answer the issue with that recipe.
+  - Option 2 is defensible, because (b) largely recomposes public operations and AGENTS.md 4.7 prefers
+    reuse.
+- **Acceptance test.**
+  - A synthetic set where k of n probes carry a planted shift at a known depth: the sign test returns k,
+    and the shuffle p is below 0.05 at that depth only.
+  - A probe-shuffled null gives a family-wise false positive rate within the Clopper-Pearson interval of
+    0.05 over 200 runs.
+  - Each function has an `api.md` entry and a routing row.
+- **Dependents.** 18-02, B4 (names), A1.
+
+## B. Owner-reserved, not scientific (Hamm by rule)
+
+| Id | Question | Recommendation (1) | Alternatives | Acceptance test | Dependents |
+|---|---|---|---|---|---|
+| B1 | D6 line in `skills/jnwb/SKILL.md:27` (from the deleted docs-skills-cleanup branch): "takes its row here, which names the whole set in the order a chain runs it, not the first routing row it matches" becomes "takes the row here that names the whole set in run order, not the first matching routing row" | 1: accept (same meaning, 9 words shorter) | 2: drop it | the line on `dev` as ruled | 18-01 |
+| B2 | Issue 46 Q1: link the lab agent from `docs/agents.md`? `vysha-exe/vFLIP-GLO` returns 404 to this account (private, or renamed) | 1: no link while the repository is not public; answer the issue, close PR 47 with a pointer, and invite a link PR once it is public | 2: link now with a "third party, not tested by jnwb" line | issue 46 and PR 47 closed; `docs/agents.md` changed or not as ruled | 18-02 |
+| B3 | Ruled 2026-12-02, option 2 (Hamm: "lets update it"): `dashboard.yml` re-enabled (it was `disabled_manually` since run 43462038160, 2026-11-13, 9252d0cd); manual run 46817660374 published `739f2302` | done | rollback: `gh workflow disable dashboard --repo HNXJ/jnwb` | `build_dashboard.py --out <dir>` rc 0 at this wave's tip; the dashboard run on the 0.2.18 `main` push succeeds at that SHA | 18-03 |
+| B4 | 17-130 naming scheme. Inventory at ece566c4 (`jnwb.__all__` signatures): 14 time and frequency names without a unit suffix, used 36 times (`freq_range` 7, `window` 6, `freqs` 5, `baseline` 4, `bands` 3); `fs` 27 against `sampling_rate` 6 (the 6 accept both); `window` names a time span, a probe-row pair (`vflip_from_lfp`, `xflip`, `zflip`), a jrsa sample window and a PSI segment; bin width as `bin_ms` 6 and `bin_size_ms` 4 | 1: suffix every dimensioned scalar or range with `_s`, `_ms`, `_hz` or `_um`; `fs` (Hz) is canonical; bin width is `bin_ms`; `window` means only a time span (`window_s`) and the probe-row pair becomes `rows`; each old name keeps a DeprecationWarning for one minor series; frozen functions get new independent verification (F1). The full rename table follows the ruling, in 0.2.19 | 2: suffixes only, leaving `window` and `fs` alone; 3: no renames, units documented in docstrings | a test scans `inspect.signature` of `jnwb.__all__` against the ruled scheme; each old name warns and maps to the new one | 18-02 names, 17-163 |
+| B5 | 17-159: `enrich_units_dataframe` gives 'Unknown' per unit for a NaN, Inf or negative `threshold`; `classify_layer_from_depth` refuses them | 1: refuse by name through `_refuse_bad_depth_arguments`; `.changed.md` | 2: keep 'Unknown' and document it | the three values raise ValueError naming `threshold`; `depth_unit` refusal unchanged | none |
+| B6 | 17-161: a skill routing row for `jnwb.assert_mergeable` (in `docs/api.md:367`; no skill row) | 1: one row in `jnwb-lfp-spectral` beside the TFR accumulator: merge check for two accumulator attribute dicts | 2: no row | `tests/test_skills_validation.py` binds the row | 17-161's last part; the test work runs under C3 |
+| B7 | 17-155: the frozen `nwb_read_io` loses `mode=` (F1); removal condition for `MADELANE_*` and `ALPHA_FDR` | asked after the downstream-use check, as the item says; that check runs first in 0.2.18 | none | as the item states | 17-155 |
+| B8 | D4 (17-101, 17-138): `jnwb_push.sh:32` runs a CI helper from `~/.claude/bin`; `standing.md:20` says "the scratchpad" | 1: `jnwb_push.sh` skips the in-flight check with a printed reason when the helper is absent, so a fresh clone reaches its gate check; `standing.md:20` reads "a local scratch directory outside the repository" | 2: vendor the helper into `scripts/`; 3: name the dependency in `CONTRIBUTING.md` (puts harness paths in public docs) | a run with `HOME` set to an empty directory reaches the stamp check; `git grep -lE 'scratchpad|C:/Users/nejath'` over tracked rules returns records only | 17-101, 17-138 |
+| B9 | D5 (17-100): keep the three parts (redirect stub serving a published URL, the inline `sys.path` guard an installed-copy test requires, the fig22/fig23 id gap) | 1: keep all three; the Check becomes "D5 recorded, strict docs build passes" | 2: change one or more (redirect plugin, move the guard, renumber figures) | `python scripts/docs_build.py` rc 0 | 17-100 |
+| B10 | Send the external requests for 17-144 and 15-11 (drafts in `artifacts/process/external_requests_0.2.18.md`) | 1: send both now; they gate 0.2.19 rows 17-144, 16-12 and 15-11 | 2: hold | reply received; the roadmap row cites it | 17-144, 16-12, 15-11 |
+
+## C. Engineering the agent resolves (stated, executed)
+
+| Id | Decision and reason | Check |
+|---|---|---|
+| C1 | 17-132, part 3: `bipolar_reference` returns depth order because n - 1 differences have no input row to return to (its docstring says so: row i is `data[order[i+1]] - data[order[i]]`); `laplacian_reference` keeps n rows, so it returns them at input positions. Both are right. The defect is the Laplacian docstring: it says output row i is `data[order[i]] - mean(neighbours)`, but the code writes that value to row `order[i]` (`result[order] = out`, `spectral/_reference.py`). Only the docstring changes, so goal F1 is not touched (gate 19 hashes bodies without docstrings) | a test pins each order on a permuted `channel_order`; gate 19 passes |
+| C2 | 17-167: `README.md:22` says label permutation "requires" a scheme; `cluster_permutation_test` defaults it (`statistics/_cluster.py:130-131`). The sentence changes to the code's behaviour: "Label permutation uses a stated exchangeability scheme (`global` or `within_group`); `cluster_permutation_test` takes `within_group` when `groups` is given, else `global`." Making `scheme` required would be a breaking API change, which is yours, and nothing asks for it | `grep -n exchangeability README.md` returns that sentence |
+| C3 | 17-161: extend `tests/test_public_raises_documented.py` to called module helpers, public-class methods and the 45 `jnwb.paths` and `jnwb.testing` exports; the skill row waits on B6 | a planted undocumented raise in a called helper fails the test |
+| C4 | 17-170, 17-164, 17-166, 17-160: executed in separate clones and integrated in this wave; independent review and a SHA-bound receipt in `artifacts/evidence/0.2.18/blocks.md` | per item Check |
+| C5 | 18-01, except the B1 line: the 12 agent and review-skill lines and seven of the eight wording edits land from their bundles; the handoff notes, the checklist snapshot and the C901 step drop as the item states | per item Check |
+
+## Order once answered
+
+A1 then A2 (17-171, 18-04); A3, A4 and C1 (17-132); A5 (17-131); B4 then A6 and B2 (18-02);
+B5 to B9 each unblock one item.
