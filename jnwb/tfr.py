@@ -253,10 +253,11 @@ def complex_tfr(
 
     Raises:
         TypeError: `data` is not numeric.
-        ValueError: `data` holds NaN or Inf; `fs` is not positive; `coi_sigma` is negative; `dtype`
-            is not complex; `freqs` is not a non-empty 1-D array, holds a non-positive value, is not
-            strictly increasing, or reaches `fs / 2`; `n_cycles` is not positive, or is an array
-            whose shape differs from `freqs` or holds a non-positive value.
+        ValueError: `data` holds NaN or Inf; `fs` is not positive; `coi_sigma` is not finite or is
+            negative; `dtype` is not complex; `freqs` is not a non-empty 1-D array, holds a
+            non-positive value, is not strictly increasing, or reaches `fs / 2`; `n_cycles` is not
+            finite or not positive, or is an array whose shape differs from `freqs` or holds a
+            non-finite or non-positive value.
         IndexError: `time_axis` is out of bounds for `data`.
     """
     arr = np.asarray(data)
@@ -265,6 +266,8 @@ def complex_tfr(
     if not np.all(np.isfinite(arr)):
         raise ValueError("data contains NaN or Inf values")
     require_positive_fs(fs, "complex_tfr")
+    if coi_sigma is not None and not np.isfinite(coi_sigma):
+        raise ValueError(f"complex_tfr: coi_sigma must be finite, got {coi_sigma}")
     if coi_sigma is not None and coi_sigma < 0:
         raise ValueError(f"complex_tfr: coi_sigma must be non-negative, got {coi_sigma}")
     if not np.issubdtype(np.dtype(dtype), np.complexfloating):
@@ -287,6 +290,8 @@ def complex_tfr(
 
     n_freqs = len(freqs_arr)
     if np.isscalar(n_cycles):
+        if not np.isfinite(n_cycles):
+            raise ValueError(f"n_cycles must be finite, got {n_cycles}")
         if n_cycles <= 0:
             raise ValueError(f"n_cycles must be positive, got {n_cycles}")
         cycles_arr = np.full(n_freqs, float(n_cycles), dtype=np.float64)
@@ -294,6 +299,8 @@ def complex_tfr(
         cycles_arr = np.asarray(n_cycles, dtype=np.float64)
         if cycles_arr.shape != freqs_arr.shape:
             raise ValueError(f"n_cycles shape {cycles_arr.shape} must match freqs shape {freqs_arr.shape}")
+        if not np.all(np.isfinite(cycles_arr)):
+            raise ValueError("All elements in n_cycles must be finite")
         if np.any(cycles_arr <= 0):
             raise ValueError("All elements in n_cycles must be strictly positive")
 

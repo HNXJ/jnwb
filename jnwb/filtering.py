@@ -35,9 +35,9 @@ def bandpass_filter(
         axis: Axis of `data` along which to filter (the sample axis).
 
     Raises:
-        ValueError: `fs` is not finite and positive; `low_cut` is not positive; `high_cut` is at or
-            above the Nyquist frequency `fs / 2`; `low_cut` is not below `high_cut`; `order` is
-            below 1; `data` holds NaN or Inf; or the signal along `axis` is too short for zero-phase
+        ValueError: `fs` is not finite and positive; `low_cut` is not finite and positive;
+            `high_cut` is at or above the Nyquist frequency `fs / 2`; `low_cut` is not below
+            `high_cut`; `order` is below 1; `data` holds NaN or Inf; or the signal along `axis` is too short for zero-phase
             filtering.
 
     References:
@@ -49,6 +49,8 @@ def bandpass_filter(
     '''
     require_positive_fs(fs, "bandpass_filter")
     nyquist = fs / 2.0
+    if not np.isfinite(low_cut):
+        raise ValueError(f"low_cut must be finite; got {low_cut}.")
     if low_cut <= 0:
         raise ValueError(f"low_cut must be strictly positive; got {low_cut}.")
     if high_cut >= nyquist:
@@ -97,8 +99,9 @@ def notch_filter(
         axis: Axis of `data` along which to filter (the sample axis).
 
     Raises:
-        ValueError: `fs` is not finite and positive; `freq` is not positive; `freq` is at or above
-            the Nyquist frequency `fs / 2`; `q` is not positive; `data` holds NaN or Inf; or the
+        ValueError: `fs` is not finite and positive; `freq` is not finite and positive; `freq` is
+            at or above the Nyquist frequency `fs / 2`; `q` is not finite and positive; `data` holds
+            NaN or Inf; or the
             signal along `axis` is too short for zero-phase filtering.
 
     References:
@@ -110,6 +113,10 @@ def notch_filter(
     '''
     require_positive_fs(fs, "notch_filter")
     nyquist = fs / 2.0
+    if not np.isfinite(freq):
+        raise ValueError(f"freq must be finite; got {freq}.")
+    if not np.isfinite(q):
+        raise ValueError(f"q must be finite; got {q}.")
     if freq <= 0:
         raise ValueError(f"Notch center frequency must be strictly positive; got {freq}.")
     if freq >= nyquist:

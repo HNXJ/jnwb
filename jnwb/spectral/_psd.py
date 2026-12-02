@@ -764,7 +764,7 @@ def compute_multitaper_psd(
     Args:
         data: Continuous time series array of arbitrary shape.
         fs: Sampling frequency in Hz. Must be finite and strictly positive.
-        nw: Time-halfbandwidth product (default: 3.0). Must be strictly positive.
+        nw: Time-halfbandwidth product (default: 3.0). Must be finite and strictly positive.
         k_tapers: Number of DPSS tapers to average (default: max(1, int(2 * nw - 1))).
             Must be in range [1, N] where N is length of `data` along `axis`.
         axis: Time axis along which to compute the spectrum (default: -1).
@@ -776,7 +776,7 @@ def compute_multitaper_psd(
                 A finite trace constant along `axis` has an exactly zero PSD.
 
     Raises:
-        ValueError: If `fs` is NaN, infinite or `<= 0`, `nw <= 0`, `k_tapers` is out of bounds, or `data` contains non-finite values (NaN or Inf).
+        ValueError: If `fs` is NaN, infinite or `<= 0`, `nw` is NaN, infinite or `<= 0`,`k_tapers` is out of bounds, or `data` contains non-finite values (NaN or Inf).
 
     References:
         Thomson, D. J. (1982). Spectrum estimation and harmonic analysis. Proc. IEEE.
@@ -784,6 +784,8 @@ def compute_multitaper_psd(
         eigenspectra are averaged with equal weight; no adaptive weighting is applied.
     """
     _require_positive_fs(fs, "compute_multitaper_psd")
+    if not np.isfinite(nw):
+        raise ValueError(f"Time-halfbandwidth product nw must be finite; got {nw}.")
     if nw <= 0:
         raise ValueError(f"Time-halfbandwidth product nw must be strictly positive; got {nw}.")
 

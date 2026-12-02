@@ -22,7 +22,10 @@ import math
 import runpy
 from pathlib import Path
 
+import numpy as np
 import pytest
+
+import jnwb
 
 PACKAGE = Path(__file__).resolve().parents[1] / "jnwb"
 
@@ -42,20 +45,8 @@ FINITENESS_HELPERS = {
 # (path relative to jnwb/, function, parameter) -> why the site is held rather than flagged.
 # Each entry is an open defect except where the reason says the NaN is refused in the same test.
 ALLOWED: dict[tuple[str, str, str], str] = {
-    ("filtering.py", "bandpass_filter", "low_cut"):
-        "NaN passes; scipy refuses it later with 'Wn[0] must be less than Wn[1]'.",
-    ("filtering.py", "notch_filter", "freq"):
-        "NaN passes; scipy refuses it later with a LinAlgError on NaN coefficients.",
-    ("filtering.py", "notch_filter", "q"):
-        "NaN passes; scipy refuses it later with a LinAlgError on NaN coefficients.",
     ("laminar/_zflip.py", "_check_thresholds", "n_surrogates"):
         "int(n_surrogates) in the same test raises on NaN and Inf before the sign comparison.",
-    ("spectral/_psd.py", "compute_multitaper_psd", "nw"):
-        "NaN passes; refused later only by an int() conversion with an unrelated message.",
-    ("tfr.py", "complex_tfr", "n_cycles"):
-        "NaN passes; morlet_wavelet refuses it later.",
-    ("tfr.py", "complex_tfr", "coi_sigma"):
-        "NaN passes; refused later only by an int() conversion with an unrelated message.",
 }
 
 # Sites where a NaN once passed a sign guard: (path, function, name, held in ALLOWED).
@@ -271,3 +262,32 @@ def test_no_sign_guard_in_the_package_lets_nan_through():
     assert not new, "sign guard without a finiteness test:\n" + "\n".join(
         f"  jnwb/{rel}:{line} {fn}({p})" for rel, fn, p, line in new
     )
+
+
+def _signal():
+    rng = np.random.default_rng(0)
+    return rng.standard_normal(2000)
+
+
+# (call, parameter): each site the scan once held, called with a non-finite value of that
+# parameter and every other argument valid.
+_NONFINITE_CASES = [
+    (lambda v: jnwb.bandpass_filter(_signal(), 1000.0, low_cut=v, high_cut=100.0), "low_cut"),
+    (lambda v: jnwb.notch_filter(_signal(), 1000.0, freq=v), "freq"),
+    (lambda v: jnwb.notch_filter(_signal(), 1000.0, q=v), "q"),
+    (lambda v: jnwb.compute_multitaper_psd(_signal(), 1000.0, nw=v), "nw"),
+    (lambda v: jnwb.complex_tfr(_signal(), 1000.0, np.array([10.0, 20.0]), n_cycles=v), "n_cycles"),
+    (lambda v: jnwb.complex_tfr(_signal(), 1000.0, np.array([10.0, 20.0]),
+                                n_cycles=np.array([5.0, v])), "n_cycles"),
+    (lambda v: jnwb.complex_tfr(_signal(), 1000.0, np.array([10.0, 20.0]), coi_sigma=v), "coi_sigma"),
+]
+
+
+@pytest.mark.parametrize("value", [math.nan, math.inf], ids=["nan", "inf"])
+@pytest.mark.parametrize("call,name", _NONFINITE_CASES,
+                         ids=[f"{n}-{i}" for i, (_, n) in enumerate(_NONFINITE_CASES)])
+def test_a_nonfinite_parameter_is_refused_by_name(call, name, value):
+    # Precondition: the same call with a finite value of the parameter returns output.
+    assert call(5.0) is not None
+    with pytest.raises(ValueError, match=rf"\b{name}\b.*finite"):
+        call(value)
