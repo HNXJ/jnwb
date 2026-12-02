@@ -80,3 +80,11 @@ Owner ruling 2026-11-30 (`artifacts/rulings/2026-11-30.md`): deferred, not close
 Role: docs-harness. Skill: none. Blocked by: Hamm's word for `skills/` and `AGENTS.md` (D6, release checklist section 9). Ruled 2026-11-22 (Q5): American English for new prose; no repository-wide conversion.
 Writes: `.github/CONTRIBUTING.md`, `README.md`, `docs/quickstart.md`.
 - 17-129: from P-216-26. Landed 2026-11-23 (merge 0621da87, verifier ACCEPT on 368df360): `CONTRIBUTING.md`, `README.md`, `docs/quickstart.md` hold no sentence over 40 words by `tests/test_prose_sentence_length.py` (code span = one word; 16 to 0 in CONTRIBUTING); the `:39` repeat has one home. Left: sentences over 40 words in 8 of 12 skills and `AGENTS.md` (:105), Hamm's files; `docs/agents.md:82-94` repeats `skills/jnwb/SKILL.md:13-25`. Check: no sentence over 40 words in the listed files, by grep; prose added in this cycle uses American spelling.
+
+### 17-172 The release gate imports another checkout's code
+
+Release: deferred-0.2.18.
+
+Role: jnwb-developer. Skill: none. Blocked by: none.
+Writes: `scripts/release_gate.py`, `scripts/bump_version.py`, `scripts/build_dashboard.py`, `tests/test_release_gate_imports.py`.
+- 17-172: `scripts/release_gate.py:53-54` and `:2087-2088` append the checkout root to `sys.path` (`:54`: never insert(0), for pytest's `pythonpath`), so an editable install of another checkout comes first. On 2026-12-01 the gate, run in a clone at `739f2302` under a venv whose `__editable__.jnwb-0.2.16.pth` names `/mnt/e/repos/jnwb`, raised ValueError at `:2091` in step 0a; a probe with the gate's `sys.path` order resolved `jnwb` and `scripts.assemble_changelog` to `/mnt/e/repos/jnwb`. With `PYTHONPATH=<clone>` every step but 0d (no release before the tag) passed. Where no call raises, the gate would read the other tree (inferred); `bump_version.py:25` and `build_dashboard.py:77` append the same way. Check: `tests/test_release_gate_imports.py` puts a decoy `scripts` package first on `sys.path` and asserts `unassembled_fragments(copy)` is not None and reads `<copy>/artifacts/changelog.d`.
