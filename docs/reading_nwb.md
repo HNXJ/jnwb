@@ -9,7 +9,7 @@ did not write. Anatomical addressing and unit metadata are on
 ![Onsets of each interval table of the synthetic session on a time axis in seconds, and the spacing between onsets](assets/figures/fig32_interval_tables.png#only-light)
 ![Onsets of each interval table of the synthetic session on a time axis in seconds, and the spacing between onsets](assets/figures/fig32_interval_tables.dark.png#only-dark)
 
-Synthetic: the synthetic NWB fixture's five interval tables, named as `jnwb.inspect` lists them, with onsets from `jnwb.event_onsets`.
+Synthetic: the NWB fixture's five interval tables, named as `jnwb.inspect` lists them, with onsets from `jnwb.event_onsets`.
 
 ---
 

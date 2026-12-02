@@ -6,7 +6,7 @@ Its signature is `ExecutionRecord(device, n_jobs)`; both fields are required. Th
 
 ## Keys
 
-`jnwb.cache_key` builds one hex key for one operation from its name, its inputs and its parameters, mixed with the jnwb version. Arrays enter the hash as dtype, shape and raw bytes, and mappings enter as canonical JSON with sorted keys, so mapping order never moves the key. Types enter the key too: a tuple and a list, an int and a str mapping key, and a NumPy scalar and a Python number each give different keys. A version change moves every key, so a key from one version never reads a value another version wrote.
+`jnwb.cache_key` builds one hex key for one operation from its name, its inputs and its parameters, mixed with the jnwb version. Arrays enter the hash as dtype, shape and raw bytes, and mappings enter as canonical JSON with sorted keys, so mapping order never moves the key. Types enter the key too: a tuple and a list, an int and a str mapping key, and a NumPy scalar and a Python number each give different keys. A version change moves every key, so a key from one version never reads another version's value.
 
 Its signature is `cache_key(name, inputs, params)`. Inputs and parameters accept arrays, scalars, dicts, lists and tuples; a value with no canonical form raises `TypeError` naming its type.
 

@@ -21,7 +21,7 @@ asymmetry a cause. Those live in the skills and in
 
 ## The MCP server
 
-Three tools, all of them ingest: the server reads NWB files and returns what it found. It writes nothing, and it has no tool that registers another tool. The table below is the whole surface, checked against the server's live registry: a tool without a row here fails that check.
+All three tools only read: the server reads NWB files and returns what it found. It writes nothing, and it has no tool that registers another tool. The table below is the whole surface, checked against the server's live registry: a tool without a row here fails that check.
 
 Install the extra and run the module:
 
