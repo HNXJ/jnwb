@@ -42,6 +42,7 @@ if str(REPO_ROOT) not in sys.path:
 from scripts.gates.boundary import git  # noqa: E402
 from scripts.release_gate import (  # noqa: E402
     NEXT_CYCLE,
+    RECEIPT_PATH,
     RELEASE_CYCLE,
     ROADMAP_PATH,
     blocker_fixpoint_receipt,
@@ -1178,11 +1179,26 @@ def test_a_roadmap_id_repeated_inside_the_roadmap_is_refused():
     assert len(rows) == 2 and refused == ["12-09 appears twice"], refused
 
 
+def _stack_read_violations(violations):
+    """The violations about reading the todo stack or the roadmap. A receipt or uncommitted-file
+    message that lists the roadmap among changed files is about currency, not form."""
+    return [x for x in violations if "look like items but cannot be read" in x
+            or x.startswith(ROADMAP_PATH) or f" of {ROADMAP_PATH} are refused" in x]
+
+
+def test_only_roadmap_form_messages_count_as_roadmap_violations():
+    refused = f"1 line(s) of {ROADMAP_PATH} are refused: line 15 is id-shaped outside the table"
+    missing = f"{ROADMAP_PATH} is missing at HEAD, so whether work deferred past 0.2.18 is unknown"
+    stale = (f"{RECEIPT_PATH} records commit 651206f697f9, and 2 file(s) other than the receipt "
+             f"changed between it and HEAD da8d224ab858: AGENTS.md, {ROADMAP_PATH}")
+    assert _stack_read_violations([refused, missing, stale]) == [refused, missing]
+
+
 def test_the_live_stack_and_roadmap_read_clean_at_head():
     """The committed todo stack and roadmap, as the release check reads them at HEAD: no todo
     section is unreadable, and the roadmap refuses no line."""
     v = check_release_readiness(REPO_ROOT, head=_git(REPO_ROOT, "rev-parse", "HEAD"))
-    assert not [x for x in v if "look like items but cannot be read" in x or ROADMAP_PATH in x], v
+    assert not _stack_read_violations(v), v
 
 
 def test_a_missing_roadmap_fails(tmp_path):
