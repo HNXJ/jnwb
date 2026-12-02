@@ -284,6 +284,20 @@ Answer "all as recommended", or name the ids you change. The sections below hold
       binomial counts at the reference rate (22 at a rate of 0.9, normal approximation).
   - Frozen by this ruling before any run: delta 0.448, tau 0.2, the 62 of 1000 calibration and
     localization bounds, the 679 and 700 power floors and the relative bound. A change to any of them returns to you.
+  - Acceptance procedure amended 2026-12-02 (Hamm: "Option (b)"; record in
+    `artifacts/rulings/2026-12-02.md`, "A6 acceptance, procedure 2"). Procedure 1 ran at 0151fd45 and
+    stopped at the reference: units null 66 of 1000 against at most 62 (trials null 62; power 967 and
+    969); the library did not run. That receipt is kept byte-identical as
+    `artifacts/benchmarks/calibration/pooled_laminar_contrast_0.2.18_stopped.json` (SHA-256
+    `ac2f1dd28931d36ec41f9fae9a396e9d1029da9b68cd42d8c757b6d86bb0378f`). Procedure 2 replaces only the
+    reference false-positive checks: a 10,000-run reference diagnostic per null arm on seed root
+    `0xD1A60218`, disjoint from both acceptance roots, gave units null 493 (0.0493, 95% Clopper-Pearson
+    0.0451 to 0.0537) and trials null 512 (0.0512, 0.0470 to 0.0557), and is accepted as the
+    reference's calibration evidence; the script reproduces it (`--reference-diagnostic --write`) and
+    the library run refuses any other counts. Reference power comes from the stopped receipt (967 and
+    969, at least 700), and so does the relative bound (13 and 12). The library runs once on its
+    original seed root `0xA6021801` against every frozen bound above. A library failure stands as the
+    result: no reseeding, and no seed is settable from the command line.
   - Each function has an `api.md` entry and a routing row.
 - **Dependents.** 18-02, B4 (names), A1.
 

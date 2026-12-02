@@ -1,6 +1,7 @@
 """Calibrate jnwb.pooled_laminar_contrast against its fixed acceptance design (0.2.18).
 
-    python scripts/calibrate_pooled_laminar_contrast.py [--runs 1000] [--workers 11] [--write]
+    python scripts/calibrate_pooled_laminar_contrast.py [--runs N] [--workers 11] [--write]
+    python scripts/calibrate_pooled_laminar_contrast.py --reference-diagnostic [--runs N] [--workers 11] [--write]
 
 Generator. 16 units of one probe each. Each probe has 40 contacts at a 100 um pitch and a
 crossover on a whole contact, drawn uniformly from contacts 16..24, so the 32-bin grid
@@ -23,7 +24,7 @@ t, max over bins, Phipson-Smyth p from random resamples) runs the same design fi
 seeds. Continuous data give no zero standard error, so it carries no zero-SE rule; a resample
 reaches T_d at T*max >= T_d (1 - 1e-12).
 
-Acceptance, fixed before any run:
+Acceptance, procedure 1, fixed before any run:
   - reference: each null arm at most 62 of 1000 false positives, else stop (reference defect);
     each shift arm at least 700 of 1000 at the centre, else stop (power shortfall; delta returns
     for a decision). The library runs only after the reference passes.
@@ -34,12 +35,29 @@ Acceptance, fixed before any run:
     bound of the difference of two independent binomial counts at the reference rate p (normal
     approximation, floor of 1.645 * sqrt(2 * 1000 * p * (1 - p)); 22 at p = 0.9).
 
-`--runs` other than 1000 is a smoke run: both implementations run, counts print, no check applies.
-`--write` needs the full 1000 runs and a clean tree, and writes
+Procedure 1 ran at commit 0151fd45 and stopped at the reference: units null 66 of 1000 false
+positives against at most 62 (trials null 62; power 967 and 969). That receipt is kept unchanged as
+pooled_laminar_contrast_0.2.18_stopped.json (STOPPED_SHA256). Acceptance, procedure 2, amended on
+2026-12-02, replaces the reference false-positive checks and keeps every library seed and bound:
+  - reference false positives: the reference diagnostic, 10000 runs of each null arm on the seed
+    root DIAGNOSTIC_ENTROPY, disjoint from both acceptance roots, counting runs with any bin at
+    p < 0.05 and reporting each rate with its 95% Clopper-Pearson interval. Its counts must equal
+    ACCEPTED_DIAGNOSTIC (493 and 512, rates 0.0493 and 0.0512); a different count stops the run.
+  - reference power: the stopped receipt's shift-arm counts, each at least 700 of 1000.
+  - library: every procedure-1 library check and bound, on ENTROPY["library"]; the relative power
+    bound uses the stopped receipt's reference counts. The reference is not rerun, and no seed
+    can be changed from the command line.
+
+`--reference-diagnostic` runs the reference diagnostic; with `--write` (all 10000 runs, clean tree)
+it writes DIAGNOSTIC. The default mode runs procedure 2: it reads STOPPED, checks its SHA-256, and
+reads DIAGNOSTIC, then runs the library. `--runs` other than the mode's full count is a smoke run:
+counts print and no check applies (in the default mode both implementations run, as in procedure 1).
+`--write` needs the full count and a clean tree, and writes
 artifacts/benchmarks/calibration/pooled_laminar_contrast_0.2.18_raw.json, bound to the git HEAD,
-this script's SHA-256, the jnwb package digest and `estimator_shas()`, the SHA-256 of each
-function under test and everything it reaches in jnwb (the rule `calibrate_xflip` uses). Without it the counts are printed and nothing is
-written. Exit 0 when every check passes, 1 when a library check fails, 2 when the reference stops.
+this script's SHA-256, the jnwb package digest, the SHA-256 of STOPPED and DIAGNOSTIC, and
+`estimator_shas()`, the SHA-256 of each function under test and everything it reaches in jnwb (the
+rule `calibrate_xflip` uses). Without it the counts are printed and nothing is written. Exit 0 when
+every check passes, 1 when a library check fails, 2 when the reference evidence stops the run.
 """
 
 from __future__ import annotations
@@ -61,6 +79,7 @@ from concurrent.futures import ProcessPoolExecutor  # noqa: E402
 
 import numpy as np  # noqa: E402
 import scipy  # noqa: E402
+import scipy.stats  # noqa: E402
 
 ROOT = pathlib.Path(__file__).resolve().parents[1]
 if str(ROOT) not in sys.path:
@@ -73,7 +92,11 @@ from scripts.vflip2_recovery import dependency_sha256, sha256_of  # noqa: E402
 
 RELEASE = "0.2.18"
 STEM = f"pooled_laminar_contrast_{RELEASE}"
-OUT = ROOT / "artifacts" / "benchmarks" / "calibration" / f"{STEM}_raw.json"
+CALIBRATION_DIR = ROOT / "artifacts" / "benchmarks" / "calibration"
+OUT = CALIBRATION_DIR / f"{STEM}_raw.json"
+STOPPED = CALIBRATION_DIR / f"{STEM}_stopped.json"
+STOPPED_SHA256 = "ac2f1dd28931d36ec41f9fae9a396e9d1029da9b68cd42d8c757b6d86bb0378f"
+DIAGNOSTIC = CALIBRATION_DIR / f"{STEM}_reference_diagnostic.json"
 
 N_UNITS = 16
 N_BINS = 32
@@ -100,6 +123,12 @@ Z_ONE_SIDED = 1.6448536269514722
 
 #: Disjoint seed roots: the reference never sees a library run's data or resamples.
 ENTROPY = {"library": 0xA6021801, "reference": 0xA6021802}
+#: The reference diagnostic's seed root, disjoint from both acceptance roots.
+DIAGNOSTIC_ENTROPY = 0xD1A60218
+DIAGNOSTIC_RUNS = 10_000
+DIAGNOSTIC_ARMS = ("units_null", "trials_null")
+#: Procedure 2 accepts the reference diagnostic with exactly these counts of DIAGNOSTIC_RUNS.
+ACCEPTED_DIAGNOSTIC = {"units_null": 493, "trials_null": 512}
 #: name -> (null, delta, tau)
 ARMS = {
     "units_null": ("units", 0.0, TAU),
@@ -182,10 +211,10 @@ def _flags(p: np.ndarray) -> tuple:
 
 
 def one_run(job: tuple) -> tuple:
-    """(impl, arm, run) -> (impl, arm, run, {test: (any, off_support, centre)})."""
-    impl, arm, run = job
+    """(impl, arm, run, entropy) -> (impl, arm, run, {test: (any, off_support, centre)})."""
+    impl, arm, run, entropy = job
     null, delta, tau = ARMS[arm]
-    seq = np.random.SeedSequence(ENTROPY[impl], spawn_key=(list(ARMS).index(arm), run))
+    seq = np.random.SeedSequence(entropy, spawn_key=(list(ARMS).index(arm), run))
     data_rng, test_rng = (np.random.default_rng(s) for s in seq.spawn(2))
     a_list, b_list = generate(data_rng, delta, tau)
     if impl == "reference":
@@ -196,9 +225,11 @@ def one_run(job: tuple) -> tuple:
     return impl, arm, run, {"magnitude": _flags(res.magnitude_p), "prevalence": _flags(res.sign_p_holm)}
 
 
-def run_impl(impl: str, n_runs: int, workers: int) -> dict:
-    """counts[arm][test] = {"any": k, "off_support": k, "centre": k}."""
-    jobs = [(impl, arm, r) for arm in ARMS for r in range(n_runs)]
+def run_impl(impl: str, n_runs: int, workers: int, arms=tuple(ARMS), entropy: int | None = None) -> dict:
+    """counts[arm][test] = {"any": k, "off_support": k, "centre": k}; seeds from ENTROPY[impl]
+    unless ``entropy`` is given (the reference diagnostic)."""
+    root = ENTROPY[impl] if entropy is None else entropy
+    jobs = [(impl, arm, r, root) for arm in arms for r in range(n_runs)]
     counts = {}
     with ProcessPoolExecutor(max_workers=workers) as pool:
         for _impl, arm, _run, flags in pool.map(one_run, jobs, chunksize=4):
@@ -216,10 +247,8 @@ def check(name: str, value: int, op: str, bound: int) -> dict:
     return {"check": name, "value": value, "op": op, "bound": bound, "pass": ok}
 
 
-def reference_checks(ref: dict) -> list:
+def reference_power_checks(ref: dict) -> list:
     out = []
-    for arm in ("units_null", "trials_null"):
-        out.append(check(f"reference {arm} magnitude false positives", ref[arm]["magnitude"]["any"], "<=", FP_MAX))
     for arm in ("units_shift", "trials_shift"):
         out.append(check(f"reference {arm} magnitude centre power", ref[arm]["magnitude"]["centre"], ">=",
                          REFERENCE_POWER_MIN))
@@ -252,65 +281,137 @@ def _git(*args: str) -> str:
     return subprocess.run(["git", "-C", str(ROOT), *args], capture_output=True, text=True, check=True).stdout
 
 
-def main(argv=None) -> int:
-    parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
-    parser.add_argument("--runs", type=int, default=N_RUNS, help="runs per arm (default 1000)")
-    parser.add_argument("--workers", type=int, default=11, help="worker processes (default 11)")
-    parser.add_argument("--write", action="store_true", help="write the receipt (full runs, clean tree)")
-    args = parser.parse_args(argv)
-    if args.write and args.runs != N_RUNS:
-        parser.error(f"--write needs --runs {N_RUNS}")
-    if args.write and _git("status", "--porcelain"):
-        parser.error("--write needs a clean tree, so the receipt binds HEAD")
-    head = _git("rev-parse", "HEAD").strip()
-    started = time.time()
+def design() -> dict:
+    """The fixed design, as procedure 1 recorded it in its receipt."""
+    return {"n_units": N_UNITS, "n_bins": N_BINS, "n_contacts": N_CONTACTS, "pitch_um": PITCH_UM,
+            "crossover_contacts": list(CROSSOVER_CONTACTS), "n_trials": N_TRIALS,
+            "noise_sd": NOISE_SD, "delta": DELTA, "tau": TAU, "s_bins": list(S_BINS),
+            "centre": CENTRE, "off_support": np.flatnonzero(OFF_SUPPORT).tolist(),
+            "n_shuffles": N_SHUFFLES, "n_runs": N_RUNS, "alpha": ALPHA,
+            "bounds": {"false_positive_max": FP_MAX, "off_support_max": LOC_MAX,
+                       "prevalence_power_min": PREVALENCE_POWER_MIN,
+                       "reference_power_min": REFERENCE_POWER_MIN,
+                       "relative": f"floor({Z_ONE_SIDED} * sqrt(2 * n_runs * p * (1 - p)))"},
+            "arms": {k: list(v) for k, v in ARMS.items()},
+            "entropy": {k: hex(v) for k, v in ENTROPY.items()}}
 
-    ref = run_impl("reference", args.runs, args.workers)
-    if args.runs != N_RUNS:
-        lib = run_impl("library", args.runs, args.workers)
-        print(json.dumps({"runs": args.runs, "reference": ref, "library": lib}, indent=1))
-        print(f"smoke run, no check applies ({time.time() - started:.0f} s)")
-        return 0
-    checks = reference_checks(ref)
-    lib = None
-    if all(c["pass"] for c in checks):
-        lib = run_impl("library", args.runs, args.workers)
-        checks += library_checks(lib, ref)
-        verdict = "pass" if all(c["pass"] for c in checks) else "fail"
-    else:
-        verdict = "stopped: reference"
-    print(f"verdict: {verdict} ({time.time() - started:.0f} s)")
 
-    if args.write:
-        receipt = {
-            "release": RELEASE,
-            "declared_version": jnwb.__version__,
-            "head": head,
+def _provenance(head: str) -> dict:
+    return {"release": RELEASE, "declared_version": jnwb.__version__, "head": head,
             "estimator_sha256": estimator_shas(),
             "script_sha256": sha256_of(pathlib.Path(__file__).resolve()),
             "jnwb": {"version": jnwb.__version__, **dependency_sha256(ROOT)},
             "environment": {"python": platform.python_version(), "numpy": np.__version__,
-                            "scipy": scipy.__version__},
-            "design": {"n_units": N_UNITS, "n_bins": N_BINS, "n_contacts": N_CONTACTS, "pitch_um": PITCH_UM,
-                       "crossover_contacts": list(CROSSOVER_CONTACTS), "n_trials": N_TRIALS,
-                       "noise_sd": NOISE_SD, "delta": DELTA, "tau": TAU, "s_bins": list(S_BINS),
-                       "centre": CENTRE, "off_support": np.flatnonzero(OFF_SUPPORT).tolist(),
-                       "n_shuffles": N_SHUFFLES, "n_runs": N_RUNS, "alpha": ALPHA,
-                       "bounds": {"false_positive_max": FP_MAX, "off_support_max": LOC_MAX,
-                                  "prevalence_power_min": PREVALENCE_POWER_MIN,
-                                  "reference_power_min": REFERENCE_POWER_MIN,
-                                  "relative": f"floor({Z_ONE_SIDED} * sqrt(2 * n_runs * p * (1 - p)))"},
-                       "arms": {k: list(v) for k, v in ARMS.items()},
-                       "entropy": {k: hex(v) for k, v in ENTROPY.items()}},
+                            "scipy": scipy.__version__}}
+
+
+def _write(path: pathlib.Path, receipt: dict) -> None:
+    path.write_text(json.dumps(receipt, indent=2) + "\n", encoding="utf-8")
+    print(f"wrote {path.relative_to(ROOT).as_posix()} ({hashlib.sha256(path.read_bytes()).hexdigest()})")
+
+
+def _stop(reason: str) -> int:
+    print(f"verdict: stopped: {reason}")
+    return 2
+
+
+def reference_diagnostic(n_runs: int, workers: int, head: str, write: bool, started: float) -> int:
+    """Each null arm's reference false-positive count on DIAGNOSTIC_ENTROPY, with its exact 95% CI."""
+    counts = run_impl("reference", n_runs, workers, arms=DIAGNOSTIC_ARMS, entropy=DIAGNOSTIC_ENTROPY)
+    arms = {}
+    for arm in DIAGNOSTIC_ARMS:
+        k = counts[arm]["magnitude"]["any"]
+        ci = scipy.stats.binomtest(k, n_runs).proportion_ci(0.95, method="exact")
+        arms[arm] = {"false_positives": k, "runs": n_runs, "rate": k / n_runs, "ci95": [ci.low, ci.high]}
+        print(f"reference diagnostic {arm}: {k} of {n_runs} = {k / n_runs:.4f}, "
+              f"95% CI [{ci.low:.4f}, {ci.high:.4f}]")
+    if n_runs != DIAGNOSTIC_RUNS:
+        print(f"smoke run, no check applies ({time.time() - started:.0f} s)")
+        return 0
+    verdict = ("reproduced" if all(arms[a]["false_positives"] == ACCEPTED_DIAGNOSTIC[a] for a in DIAGNOSTIC_ARMS)
+               else "differs")
+    print(f"verdict: {verdict} ({time.time() - started:.0f} s)")
+    if write:
+        _write(DIAGNOSTIC, {**_provenance(head), "design": design(),
+                            "diagnostic": {"entropy": hex(DIAGNOSTIC_ENTROPY), "runs": n_runs, "arms": arms},
+                            "accepted": ACCEPTED_DIAGNOSTIC, "verdict": verdict,
+                            "seconds": round(time.time() - started)})
+    return 0 if verdict == "reproduced" else 2
+
+
+def reference_evidence() -> tuple:
+    """(stopped receipt, diagnostic receipt, reason or None): procedure 2's reference evidence."""
+    if not STOPPED.is_file() or sha256_of(STOPPED) != STOPPED_SHA256:
+        return None, None, f"{STOPPED.name} is missing or its SHA-256 is not {STOPPED_SHA256}"
+    stopped = json.loads(STOPPED.read_text(encoding="utf-8"))
+    if stopped["design"] != design():
+        return None, None, f"{STOPPED.name} records a different design"
+    if not DIAGNOSTIC.is_file():
+        return None, None, f"{DIAGNOSTIC.name} is missing; run --reference-diagnostic --write"
+    diag = json.loads(DIAGNOSTIC.read_text(encoding="utf-8"))
+    d = diag["diagnostic"]
+    found = {a: d["arms"][a]["false_positives"] for a in DIAGNOSTIC_ARMS}
+    if (d["entropy"], d["runs"], found) != (hex(DIAGNOSTIC_ENTROPY), DIAGNOSTIC_RUNS, ACCEPTED_DIAGNOSTIC):
+        return None, None, f"{DIAGNOSTIC.name} is not the accepted diagnostic: {found} of {d['runs']}"
+    return stopped, diag, None
+
+
+def main(argv=None) -> int:
+    parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
+    parser.add_argument("--reference-diagnostic", action="store_true",
+                        help=f"run the reference diagnostic ({DIAGNOSTIC_RUNS} runs per null arm)")
+    parser.add_argument("--runs", type=int, default=None,
+                        help=f"runs per arm (default {N_RUNS}; {DIAGNOSTIC_RUNS} with --reference-diagnostic)")
+    parser.add_argument("--workers", type=int, default=11, help="worker processes (default 11)")
+    parser.add_argument("--write", action="store_true", help="write the receipt (full runs, clean tree)")
+    args = parser.parse_args(argv)
+    full = DIAGNOSTIC_RUNS if args.reference_diagnostic else N_RUNS
+    runs = full if args.runs is None else args.runs
+    if args.write and runs != full:
+        parser.error(f"--write needs --runs {full}")
+    if args.write and _git("status", "--porcelain"):
+        parser.error("--write needs a clean tree, so the receipt binds HEAD")
+    head = _git("rev-parse", "HEAD").strip()
+    started = time.time()
+    if args.reference_diagnostic:
+        return reference_diagnostic(runs, args.workers, head, args.write, started)
+
+    if runs != N_RUNS:
+        ref = run_impl("reference", runs, args.workers)
+        lib = run_impl("library", runs, args.workers)
+        print(json.dumps({"runs": runs, "reference": ref, "library": lib}, indent=1))
+        print(f"smoke run, no check applies ({time.time() - started:.0f} s)")
+        return 0
+    stopped, diag, reason = reference_evidence()
+    if reason:
+        return _stop(reason)
+    ref = stopped["reference"]
+    checks = reference_power_checks(ref)
+    if not all(c["pass"] for c in checks):
+        return _stop("reference power")
+    lib = run_impl("library", N_RUNS, args.workers)
+    checks += library_checks(lib, ref)
+    verdict = "pass" if all(c["pass"] for c in checks) else "fail"
+    print(f"verdict: {verdict} ({time.time() - started:.0f} s)")
+
+    if args.write:
+        _write(OUT, {
+            **_provenance(head),
+            "procedure": 2,
+            "design": design(),
             "reference": ref,
+            "reference_evidence": {
+                "stopped": {"file": STOPPED.name, "sha256": STOPPED_SHA256, "head": stopped["head"],
+                            "verdict": stopped["verdict"]},
+                "diagnostic": {"file": DIAGNOSTIC.name, "sha256": sha256_of(DIAGNOSTIC), "head": diag["head"],
+                               **diag["diagnostic"]},
+            },
             "library": lib,
             "checks": checks,
             "verdict": verdict,
             "seconds": round(time.time() - started),
-        }
-        OUT.write_text(json.dumps(receipt, indent=2) + "\n", encoding="utf-8")
-        print(f"wrote {OUT.relative_to(ROOT).as_posix()} ({hashlib.sha256(OUT.read_bytes()).hexdigest()})")
-    return {"pass": 0, "fail": 1}.get(verdict, 2)
+        })
+    return {"pass": 0, "fail": 1}[verdict]
 
 
 if __name__ == "__main__":
