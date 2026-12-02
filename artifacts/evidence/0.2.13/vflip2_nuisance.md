@@ -9,14 +9,14 @@ Written by `python scripts/vflip2_nuisance.py --write`. Every number is computed
 - Colored noise: the background AR(1) time constant tau_s. Shared reference: an AR(1) with tau 0.03 s, drawn from the probe's generator after the probe's own draws, added to every contact at variance ratio r to the background.
 - Estimator: `jnwb.vflip2_from_lfp` at its defaults, with `contact_spacing` set by the cell. The frequency sweep keeps 5 s of data: n_samples = 5 fs.
 - Acceptance: the accepted fraction of n (null acceptance in null sets, planted acceptance in planted sets).
-- Planted recovery: accepted, and |z_hat - z0| <= 1 contact, over n. It is within one contact of the generator's z0, which mixes model mismatch with the nuisance effect; the oracle measure is in `vflip2_recovery.md` for the default cell only.
+- Within one contact of z0: accepted, and |z_hat - z0| <= 1 contact, over n. The generator's z0 mixes model mismatch with the nuisance effect, so this count differs from the oracle recovery of `vflip2_recovery.md` (default cell only), which public text states.
 - Intervals: exact two-sided 95% Clopper-Pearson, `_ci` of `scripts/vflip2_recovery.py` (it calls `jnwb.clopper_pearson`).
 - Refusals: a probe the estimator refuses is recorded with its message. It counts as not accepted, and n counts every probe of the cell.
 - Default cell check: its null gives 24 of 100; vflip2_recovery.json gives 24 of 100 for the matched SNR-0 null. Probe mismatches: accepted 0, window 0, child and depth 0, omega 0, zhat 0 (omega and zhat to relative 1e-12).
 
 ## Colored noise (background time constant tau_s)
 
-| Set | Setting | n | Acceptance, k of n, 95% CI | Planted recovery, k of n, 95% CI | Refused |
+| Set | Setting | n | Acceptance, k of n, 95% CI | Within one contact of z0, k of n, 95% CI | Refused |
 |---|---|---|---|---|---|
 | null | tau 0.005 s | 100 | 21 of 100, 95% CI [0.1349, 0.3029] | none | 0 |
 | planted | tau 0.005 s | 100 | 100 of 100, 95% CI [0.9638, 1.0] | 27 of 100, 95% CI [0.1861, 0.368] | 0 |
@@ -33,7 +33,7 @@ Refusals: none.
 
 ## Shared reference (variance ratio to the background)
 
-| Set | Setting | n | Acceptance, k of n, 95% CI | Planted recovery, k of n, 95% CI | Refused |
+| Set | Setting | n | Acceptance, k of n, 95% CI | Within one contact of z0, k of n, 95% CI | Refused |
 |---|---|---|---|---|---|
 | null | ratio 0 (default cell) | 100 | 24 of 100, 95% CI [0.1602, 0.3357] | none | 0 |
 | planted | ratio 0 (default cell) | 100 | 100 of 100, 95% CI [0.9638, 1.0] | 32 of 100, 95% CI [0.2302, 0.4208] | 0 |
@@ -50,7 +50,7 @@ Refusals: none.
 
 ## Spacing (contact_spacing)
 
-| Set | Setting | n | Acceptance, k of n, 95% CI | Planted recovery, k of n, 95% CI | Refused |
+| Set | Setting | n | Acceptance, k of n, 95% CI | Within one contact of z0, k of n, 95% CI | Refused |
 |---|---|---|---|---|---|
 | null | 25 um | 100 | 0 of 100, 95% CI [0.0, 0.0362] | none | 0 |
 | planted | 25 um | 100 | 37 of 100, 95% CI [0.2756, 0.4724] | 14 of 100, 95% CI [0.0787, 0.2237] | 0 |
@@ -69,7 +69,7 @@ Refusals: none.
 
 ## SNR (planted sets; the null is SNR 0)
 
-| Set | Setting | n | Acceptance, k of n, 95% CI | Planted recovery, k of n, 95% CI | Refused |
+| Set | Setting | n | Acceptance, k of n, 95% CI | Within one contact of z0, k of n, 95% CI | Refused |
 |---|---|---|---|---|---|
 | null | snr 0 (default cell) | 100 | 24 of 100, 95% CI [0.1602, 0.3357] | none | 0 |
 | planted | snr 0.5 | 100 | 100 of 100, 95% CI [0.9638, 1.0] | 24 of 100, 95% CI [0.1602, 0.3357] | 0 |
@@ -84,7 +84,7 @@ Refusals: none.
 
 ## Frequency grid (fs; n_samples = 5 s)
 
-| Set | Setting | n | Acceptance, k of n, 95% CI | Planted recovery, k of n, 95% CI | Refused |
+| Set | Setting | n | Acceptance, k of n, 95% CI | Within one contact of z0, k of n, 95% CI | Refused |
 |---|---|---|---|---|---|
 | null | 500 Hz | 100 | 22 of 100, 95% CI [0.1433, 0.3139] | none | 0 |
 | planted | 500 Hz | 100 | 100 of 100, 95% CI [0.9638, 1.0] | 31 of 100, 95% CI [0.2213, 0.4103] | 0 |

@@ -252,9 +252,9 @@ def document(results: List[dict], rep: Optional[dict], n: int) -> Tuple[str, dic
         "frequency sweep keeps 5 s of data: n_samples = 5 fs.",
         "- Acceptance: the accepted fraction of n (null acceptance in null sets, planted acceptance in planted "
         "sets).",
-        f"- Planted recovery: accepted, and |z_hat - z0| <= {TOLERANCE_CONTACTS} contact, over n. It is within "
-        "one contact of the generator's z0, which mixes model mismatch with the nuisance effect; the oracle "
-        "measure is in `vflip2_recovery.md` for the default cell only.",
+        f"- Within one contact of z0: accepted, and |z_hat - z0| <= {TOLERANCE_CONTACTS} contact, over n. The "
+        "generator's z0 mixes model mismatch with the nuisance effect, so this count differs from the oracle "
+        "recovery of `vflip2_recovery.md` (default cell only), which public text states.",
         "- Intervals: exact two-sided 95% Clopper-Pearson, `_ci` of `scripts/vflip2_recovery.py` (it calls "
         "`jnwb.clopper_pearson`).",
         "- Refusals: a probe the estimator refuses is recorded with its message. It counts as not accepted, and "
@@ -271,7 +271,7 @@ def document(results: List[dict], rep: Optional[dict], n: int) -> Tuple[str, dic
         if not rows:
             continue
         lines += ["", f"## {SWEEP_TITLES[sweep]}", "",
-                  "| Set | Setting | n | Acceptance, k of n, 95% CI | Planted recovery, k of n, 95% CI | Refused |",
+                  "| Set | Setting | n | Acceptance, k of n, 95% CI | Within one contact of z0, k of n, 95% CI | Refused |",
                   "|---|---|---|---|---|---|"]
         doc["sweeps"][sweep] = []
         refusals = []
