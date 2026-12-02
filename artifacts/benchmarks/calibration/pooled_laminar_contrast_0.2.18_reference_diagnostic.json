@@ -1,16 +1,16 @@
 {
   "release": "0.2.18",
   "declared_version": "0.2.17",
-  "head": "1c0cea34d598ea82d907202fd80c2cb1a7e9356c",
+  "head": "df58cc85e19bd5a08232a0cdf9ae1a334bf9adf2",
   "estimator_sha256": {
-    "pooled_laminar_contrast": "ce6a29c0e2605e6bc84f31ac33b3aefe31660761e1624d80b8904c5cb0101af2",
+    "pooled_laminar_contrast": "7f896142fbbd3716f622e3ff8f4644ddcf5e6c6453945104da9d9a6f91786985",
     "resample_to_crossover_grid": "558c5985d6887ae6aa236f04cbbda956dcbe0ae778bafbc8e5d4a6ba9180739d"
   },
-  "script_sha256": "07f5fcf97d3fe21d78fed0805b529f125f26a8b057eff153e492d1c785fd7355",
+  "script_sha256": "e4137a97aee37ef4e688bc097c93ec3e2806f0ad68d35ddc2f0c7a593ef3fec8",
   "jnwb": {
     "version": "0.2.17",
     "files": 99,
-    "sha256": "bacf7c4dc90053de8869e6edb439344a59fb675e269b3c0f273e48c3db334281"
+    "sha256": "ec6196e9e8fdbf0de6d43018c4779839f4bc9d873c365dc5209164a013e61dc5"
   },
   "environment": {
     "python": "3.14.4",
@@ -131,5 +131,5 @@
     "trials_null": 512
   },
   "verdict": "reproduced",
-  "seconds": 1266
+  "seconds": 1262
 }
