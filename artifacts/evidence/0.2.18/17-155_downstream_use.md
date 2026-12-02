@@ -49,8 +49,44 @@ git -C <repo> rev-parse --verify -q HEAD   (per repo, NOHEAD if unresolved) > $S
 xargs -a $S/search_repos.txt -d '\n' grep -rInwE --exclude-dir=.git '<four names>'  > $S/hits_names_lines.txt   # 1234 lines
 xargs -a $S/search_repos.txt -d '\n' grep -rInwE --exclude-dir=.git 'nwb_read_io'  > $S/hits_nwbread_lines.txt # 183 lines
 xargs -a $S/search_repos.txt -d '\n' grep -rInwE --exclude-dir=.git --include='*.py' --include='*.ipynb' --include='*.sh' --include='*.toml' --include='*.yml' --include='*.yaml' --include='*.cfg' --include='*.txt' --include='*.R' --include='*.m' '<four names>' | grep -v _cskills_vsk > $S/code_hits_nonjnwb.txt   # 700 lines
-xargs -a $S/search_repos.txt -d '\n' grep -rInE --exclude-dir=.git 'nwb_read_io\b.*mode' | grep -v _cskills_vsk
 awk (per-repo count of each name, longest-prefix repo match) > $S/hits_by_repo_name.tsv   # 366 rows, 52 repos
+```
+
+Read-path and `__all__` checks (added 2026-12-02, review fix). Clone `$S/_jnwb_fix155` at HEAD `0bf5647d`; `git -C <clone> diff --stat 93b3c148 HEAD -- jnwb/` lists one file, `jnwb/nwb_inspect.py`. Receipts are `$S/_fix155_*`; `$S` as above.
+
+```
+xargs -a $S/search_repos.txt -d '\n' grep -rInwE --exclude-dir=.git 'read_nwb' > $S/_fix155_hits_readnwb_lines.txt   # 1350 lines
+grep -c '/_cskills_vsk' $S/_fix155_hits_readnwb_lines.txt                                   # 194 (the two jnwb copies)
+grep -v '/_cskills_vsk' $S/_fix155_hits_readnwb_lines.txt > $S/_fix155_readnwb_consumers.txt  # 1156 consumer lines
+grep -c 'mode' $S/_fix155_readnwb_consumers.txt                                             # 147 lines contain "mode"
+grep 'mode' $S/_fix155_readnwb_consumers.txt | cut -d: -f1 | sort -u | wc -l                # 49 files
+grep 'mode' $S/_fix155_readnwb_consumers.txt | grep -c '\.lab/bundle\.json:'                # 147 (all in artifacts/.lab/bundle.json)
+grep -oE 'read_nwb\([^)]{0,200}' $S/_fix155_readnwb_consumers.txt | grep -cE 'mode\s*='     # 0 read_nwb calls with mode=
+cut -d: -f1 $S/_fix155_readnwb_consumers.txt | grep -cE '\.py$'                             # 568 (.md 343, .json 245)
+grep -E '^[^:]+\.py:' $S/_fix155_readnwb_consumers.txt | grep -c 'read_nwb('                # 159 .py call lines
+grep -E '^[^:]+\.py:' $S/_fix155_readnwb_consumers.txt | grep 'read_nwb(' | grep -vc ')'   # 0 calls that continue on another line
+grep -E '^[^:]+\.py:' $S/_fix155_readnwb_consumers.txt | grep -c 'mode'                     # 0 .py lines with mode
+grep -rnE --exclude-dir=.git 'read_nwb\(' $S/_jnwb_fix155/docs $S/_jnwb_fix155/examples $S/_jnwb_fix155/skills $S/_jnwb_fix155/README.md | wc -l   # 5
+grep -rnE --exclude-dir=.git 'read_nwb\(' $S/_jnwb_fix155/docs $S/_jnwb_fix155/examples $S/_jnwb_fix155/skills $S/_jnwb_fix155/README.md | grep -c mode   # 0
+xargs -a $S/search_repos.txt -d '\n' grep -rInwE --exclude-dir=.git 'nwb_read_io' > $S/_fix155_hits_nwbread_all_lines.txt   # 183 lines
+grep -v '/_cskills_vsk' $S/_fix155_hits_nwbread_all_lines.txt | grep -c mode                # 7
+grep -v '/_cskills_vsk' $S/_fix155_hits_nwbread_all_lines.txt | grep -cE "mode=['\"]r['\"]|mode *= *'r'|only"   # 7 (saved: $S/_fix155_nwbread_mode_r_text.txt)
+xargs -a $S/search_repos.txt -d '\n' grep -rInE --exclude-dir=.git 'nwb_read_io\(' > $S/_fix155_hits_nwbreadio_call_lines.txt   # 72 lines
+grep -c '/_cskills_vsk/' $S/_fix155_hits_nwbreadio_call_lines.txt                           # 36 (_cskills_vsk)
+grep -c '/_cskills_vsk_mut/' $S/_fix155_hits_nwbreadio_call_lines.txt                       # 36 (_cskills_vsk_mut)
+grep -vc '/_cskills_vsk' $S/_fix155_hits_nwbreadio_call_lines.txt                           # 0 outside the copies
+grep -rnE 'nwb_read_io\(.*mode *=' /mnt/d/repos/_cskills_vsk/tests /mnt/d/repos/_cskills_vsk_mut/tests | wc -l   # 2 (one per copy)
+grep -rnE 'nwb_read_io\(.*mode *=' $S/_jnwb_fix155/tests | wc -l                            # 2 (lines 209, 247)
+grep -rnE 'read_nwb\(.*mode *=' $S/_jnwb_fix155/tests | wc -l                               # 0
+grep -rnE '(nwb_read_io|read_nwb)\(.*mode *=' $S/_jnwb_fix155/jnwb | wc -l                  # 1 (message text, nwb_io.py:356)
+xargs -a $S/search_repos.txt -d '\n' grep -rInE --exclude-dir=.git --include='*.py' 'nwb.*mode *=' | grep -vc '/_cskills_vsk'   # 0
+grep -nwE "'(read_nwb|nwb_read_io|TFRAnalyzer|StatisticalAnalysis|visual_qc)'" $S/_jnwb_fix155/jnwb/__init__.py | wc -l   # 5 (lines 300, 301, 370, 373, 392)
+grep -nwE 'DEFAULT_BANDS|MADELANE_VIOLET|MADELANE_WHITE|MADELANE_GRAY|MADELANE_TEAL|MADELANE_ORANGE|LEGACY_VIZ_BANDS|ALPHA_FDR' $S/_jnwb_fix155/jnwb/__init__.py $S/_jnwb_fix155/jnwb/_lazy_exports.py | wc -l   # 0
+grep -cE "'artifact_repair'" $S/_jnwb_fix155/jnwb/__init__.py                              # 0
+grep -nwE 'nwb_read_io|TFRAnalyzer|StatisticalAnalysis' $S/_jnwb_fix155/jnwb/_lazy_exports.py   # 23, 60, 114
+grep -nE '^## ' $S/_jnwb_fix155/docs/api.md | awk -F: '$1>=400'                            # 403, 413 (Experimental, last ## heading)
+grep -cw DEFAULT_BANDS $S/_jnwb_fix155/docs/api.md                                          # 0
+/home/hamm/.venvs/jnwb/bin/python -u $S/_fix155_probe.py                                    # read_nwb forwarding probe, section 5
 ```
 
 Remote check: `git -C /mnt/d/repos/_cskills_vsk remote -v` and `_cskills_vsk_mut`: origin `D:/repos/_wt/jnwb/cskills`.
@@ -71,7 +107,8 @@ Remote check: `git -C /mnt/d/repos/_cskills_vsk remote -v` and `_cskills_vsk_mut
 - `nwb_read_io` in docs and skills, all without `mode`: `docs/errors.md:203`, `docs/reading_nwb.md:23`, `docs/architecture.md:183`, `skills/jnwb-nwb-data/references/per_file_discovery_and_events.md:15,19`.
 - `docs/api.md:227` lists the `nwb_read_io` signature with `mode: Union[str, None] = None`. This is a public-API listing, not a call.
 - `jnwb/` call sites of `nwb_read_io(` without `mode=`: `nwb_io.py:335` (docstring), `:403`, `:418`; `metadata.py:249`, `:722`; `mcp_server/event_tools.py:89`; `nwb_inspect.py:1277`.
-- `nwb_io.py:403` is `read_nwb`, whose signature is `(path, allow_missing=None, **kwargs)` (`:382-383`). `**kwargs` is forwarded to `nwb_read_io`, so `read_nwb(path, mode=...)` reaches the shim at `:354`.
+- `read_nwb` is defined at `nwb_io.py:382-384` as `(path, allow_missing=None, **kwargs)`. Its body (`:403`) calls `nwb_read_io(path, allow_missing=allow_missing, **kwargs)`, so `read_nwb(path, mode=...)` reaches the `mode` shim at `:354-358`. Probe (section 5): it returns with one `DeprecationWarning`; `mode='a'` raises `ValueError`.
+- Clone HEAD `0bf5647d` moves `nwb_inspect.py:1277` (listed above) to `:1280`; no other `jnwb/` file differs from `93b3c148`.
 - Package uses of the four names outside the shims in section 1: none. `artifact_repair.py:53` and `visual_qc.py:51` are `__all__` entries.
 - Test references (listed, excluded per the packet): `tests/test_deprecations_0_2_17.py`, `tests/test_tfr_extract_band_regressions.py:138-155`, `tests/test_audit_2026_11_08_stats.py:63-64`, `tests/test_no_unreferenced_symbols.py:43` (comment).
 
@@ -81,8 +118,10 @@ Remote check: `git -C /mnt/d/repos/_cskills_vsk remote -v` and `_cskills_vsk_mut
 - `MADELANE_*`, code: 0 imports from jnwb in any non-jnwb checkout. The omission family defines the five names locally in `jnwb_ext/viz.py:47-51` and uses them at lines such as `:1329` and `:1340`. These are local definitions, not uses of `jnwb.visual_qc`.
 - `LEGACY_VIZ_BANDS`, code: 0 hits. Text only: 3 lines per omission-family checkout, e.g. `/mnt/e/repos/omission/artifacts/fact_stack.md:87`.
 - `ALPHA_FDR`: 0 hits outside the two jnwb copies.
-- `nwb_read_io`, call sites outside jnwb copies: 0 (all 72 `nwb_read_io(` call-site lines in the search lie in `_cskills_vsk*` or the jnwb clone). `mode=` call sites outside jnwb copies: 0.
-- `nwb_read_io`, text: `/home/hamm/workspace/main/jynx/artifacts/archive/solmind-2026-11-14/jnwb.md:116` and 6 further jynx checkouts describe `nwb_read_io` as accepting only `mode='r'`. Text, not a call.
+- `nwb_read_io`, call sites outside jnwb copies: 0. All 72 `nwb_read_io(` call-site lines in the 346 searched repositories lie in `_cskills_vsk` (36) and `_cskills_vsk_mut` (36); the jnwb clone is not among the 346 (section 2). `nwb_read_io(... mode=` call sites outside jnwb copies: 0.
+- `read_nwb`, call sites outside jnwb copies: 1156 lines (section 2). 147 of them contain `mode`; all 147 sit in `artifacts/.lab/bundle.json` files (embedded document text, 49 files), and none is a call. `read_nwb(... mode=` call sites: 0 (159 `.py` call lines, none with `mode`).
+- Forwarding, observed: `$S/_fix155_probe.py` run with `/home/hamm/.venvs/jnwb/bin/python` on clone `0bf5647d` and a minimal NWB file written to `$S`. `read_nwb(path)` returns `NWBFile`, no warning. `read_nwb(path, mode='r')` returns `NWBFile` with one `DeprecationWarning` ("nwb_read_io(mode=) is deprecated and will be removed in 0.2.18"). `read_nwb(path, mode='a')` raises `ValueError` ("nwb_read_io is a reader and mode is 'a'"). The path is live; no consumer found uses it.
+- `nwb_read_io`, text: 7 lines in 7 checkout paths describe `nwb_read_io` as accepting only `mode='r'` (`$S/_fix155_nwbread_mode_r_text.txt`; count in section 2), e.g. `/home/hamm/workspace/main/jynx/artifacts/archive/solmind-2026-11-14/jnwb.md:116`. Text, not a call.
 
 ## 6. Name to hits (counts from section 10 and `$S/hits_names_lines.txt`)
 
@@ -92,7 +131,7 @@ Remote check: `git -C /mnt/d/repos/_cskills_vsk remote -v` and `_cskills_vsk_mut
 | `DEFAULT_BANDS` | 350 (`scripts/extract_condition_tfr_maps.py`, 7 x 50) | 250 (5 x 50) | 32 | 0 |
 | `MADELANE_*` (5 names) | 350 (local definitions in `jnwb_ext/viz.py`, 7 x 50; 0 imports from jnwb) | 0 | 24 | 0 |
 | `ALPHA_FDR` | 0 | 0 | 38 | 0 |
-| `nwb_read_io(mode=)` | 0 call sites with `mode=` | 7 (jynx text, section 5) | `mode=` test call sites in `_cskills_vsk*` tests | 0 `mode=` call sites in the package |
+| `nwb_read_io(mode=)`, reached by `read_nwb(..., mode=)` through `**kwargs` | 0 `nwb_read_io(... mode=` and 0 `read_nwb(... mode=` call sites (1156 consumer `read_nwb` lines, section 2) | 7 (jynx text, section 5) | 2 `nwb_read_io(... mode=` test calls in total, one per copy (`tests/test_deprecations_0_2_17.py`); 0 `read_nwb(... mode=` | 0 call sites; 1 message-text line (`nwb_io.py:356`) |
 
 Counts are per name: total hits in `$S/hits_names_lines.txt` = 1234 lines (section 10 totals).
 
@@ -105,7 +144,14 @@ Counts are per name: total hits in `$S/hits_names_lines.txt` = 1234 lines (secti
   - `:59` five unused `MADELANE_*` colours warn, same values; no replacement; removed in 0.2.18.
   - `:60` `nwb_read_io(mode=)` warns when given; no replacement, omit it; removed in 0.2.18.
 - `.github/CONTRIBUTING.md:203`: "**Breaking Changes**: Breaking changes to public signatures require an explicit deprecation cycle with informative `DeprecationWarning` or `FutureWarning` notices before removal."
-- `docs/api.md:415` (under `## Experimental`): "Outside `jnwb.__all__`, imported by name, with no stability promise: a release may change or remove them without a deprecation." `jnwb/__init__.py` has 0 lines naming the five removal items (`$S` command in section 2).
+- `docs/api.md:415` (under `## Experimental`, the last `## ` heading at `:413`): "Outside `jnwb.__all__`, imported by name, with no stability promise: a release may change or remove them without a deprecation." That section's rows cover only `jnwb.bilinear` (`:419`) and `jnwb.nam` (`:420`). `DEFAULT_BANDS` appears 0 times in `docs/api.md`.
+- Reachable through `jnwb.__all__` (`jnwb/__init__.py:256-535`):
+  - `nwb_read_io` (`:301`; `_lazy_exports.py:23`), with its keyword `mode` (`nwb_io.py:326`). `read_nwb` (`:300`) forwards `mode` (section 4).
+  - `TFRAnalyzer` (`:370`; `_lazy_exports.py:114`): `LEGACY_VIZ_BANDS` is a class attribute (`analyzers.py:68`).
+  - `StatisticalAnalysis` (`:373`; `_lazy_exports.py:60`): `ALPHA_FDR` is a class attribute (`statistics/_analysis.py:101`).
+  - `visual_qc` (`:392`): the five `MADELANE_*` names are module attributes served by `__getattr__` (`visual_qc.py:33-39`) and listed in that module's `__all__` (`visual_qc.py:51`). They are not in `jnwb.__all__` themselves.
+- Not reachable through `jnwb.__all__`: `DEFAULT_BANDS`. It is a module attribute of `jnwb.artifact_repair` (in that module's `__all__`, `artifact_repair.py:53`; served by `__getattr__`, `:322-336`). `'artifact_repair'` is not an `__all__` entry (0 quoted matches in `jnwb/__init__.py`), and `__init__.py:177-182` imports four names from the module, not `DEFAULT_BANDS`. It is reachable only as `jnwb.artifact_repair.DEFAULT_BANDS` (derived: the package binds the submodule when `__init__` imports from it).
+- The removal names occur 0 times in `jnwb/__init__.py` and `jnwb/_lazy_exports.py` (section 2).
 - `docs/`: no deprecation-period text for these five names. `docs/02_paths_addressing_metadata.md:304` records an earlier, different removal (0.2.14) and is not about these names.
 - Rulings: `artifacts/rulings/2026-11-22.md:35` (row 17-96, quoted in the header); `artifacts/rulings/2026-11-09.md:12` (P-217-06, stats-3, `ALPHA_FDR`, "Deprecate, then remove").
 - `artifacts/process/wave_a_decisions_0.2.18.md:172` (B7) and `artifacts/todo_stack.md:104-106`: the 17-155 removal condition is asked after this check.
@@ -114,6 +160,7 @@ Counts are per name: total hits in `$S/hits_names_lines.txt` = 1234 lines (secti
 
 - No recommendation (owner's decision).
 - Not established: consumers outside the reachable local checkouts (other hosts, GitHub, PyPI users).
+- `read_nwb(... mode=)` has no test in jnwb (`grep -rnE 'read_nwb\(.*mode *=' <clone>/tests | wc -l` → 0, section 2); the jnwb tests exercise only `nwb_read_io(mode=)` (2 calls).
 - `$S` receipts are in the scratch folder; they are not committed.
 
 ## 9. Repositories searched (346)
