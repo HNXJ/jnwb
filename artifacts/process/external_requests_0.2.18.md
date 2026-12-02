@@ -61,6 +61,12 @@ To: Andre Bastos (from Hamm).
 >      depth. Prevalence by an exact per-unit sign test, Holm-corrected across depth. A claim over animals
 >      needs `unit_ids` set to animals.
 >
+>    Two limits the docs will state. The label shuffles assume exchangeable labels: randomized condition
+>    assignment establishes that, and interleaving trials alone does not. The calibration tests the global
+>    null and one partial alternative with independent depth bins; max-t's strong family-wise control under
+>    other partial alternatives needs subset pivotality, which it does not test (Holm's holds given valid
+>    per-depth p values).
+>
 >    A note on vFLIP2 crossovers: at the current defaults, vFLIP2 recovers a planted crossover within one contact
 >    in 29 of 100 probes and accepts 24 of 100 noise-only probes. Pooled contrasts aligned on vFLIP2 crossovers
 >    inherit that misalignment, so the docs will say so.
