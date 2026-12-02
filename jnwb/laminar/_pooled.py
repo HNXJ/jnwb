@@ -14,6 +14,7 @@ from typing import Any, Iterable, Iterator, List, Optional, Sequence, Tuple
 import numpy as np
 from scipy import stats
 
+from .._bins import refuse_infinite
 from .._rng import RNGLike, resolve_rng
 from ..permutation import _TIE_RTOL
 
@@ -277,8 +278,7 @@ def pooled_laminar_contrast(
                     f"pooled_laminar_contrast: {name}[{i}] must be a 2-D array (trials, bins) with "
                     f"{n_bins} bins and at least one trial"
                 )
-            if np.any(np.isinf(arr)):
-                raise ValueError(f"pooled_laminar_contrast: {name}[{i}] holds infinite values")
+            refuse_infinite(arr, "pooled_laminar_contrast", f"{name}[{i}]")
 
     unit_index = {}
     unit_of = np.empty(n_probes, dtype=int)

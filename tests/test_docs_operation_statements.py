@@ -334,6 +334,9 @@ def _rng_probes():
         "nested_cv_linear_svm": lambda r: jnwb.nested_cv_linear_svm(xs, labs, 3, rng=r),
         "phase_slope_index": lambda r: jnwb.phase_slope_index(
             t1, t2, fs=100.0, bands=(10.0, 30.0), n_surrogates=5, rng=r),
+        "pooled_laminar_contrast": lambda r: jnwb.pooled_laminar_contrast(
+            list(x8.reshape(4, 2, 20)), list(y8.reshape(4, 2, 20)), [0, 1, 2, 3],
+            n_shuffles=15, rng=r),
         "PopulationAnalyzer.compare_criteria": lambda r: jnwb.PopulationAnalyzer.compare_criteria(
             pd.DataFrame({"firing_rate": a}), pd.DataFrame({"firing_rate": b}), rng=r),
         "resample_onsets": lambda r: jnwb.resample_onsets(np.arange(10.0), target_n=20, rng=r),

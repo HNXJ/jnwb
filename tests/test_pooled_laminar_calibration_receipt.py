@@ -42,6 +42,7 @@ def _sha(path):
 
 def test_receipt_was_generated_from_the_current_estimators():
     raw = _json(_cal().OUT)
+    assert raw["script_sha256"] == _sha(SCRIPT), "the script changed; rerun it with --write"
     assert raw["estimator_sha256"] == _cal().estimator_shas(), (
         "an estimator changed since the receipt was generated; rerun the script with --write"
     )
@@ -77,6 +78,7 @@ def test_the_reference_diagnostic_is_the_accepted_one_and_bound_by_hash():
     raw = _json(_cal().OUT)
     diag = _json(_cal().DIAGNOSTIC)
     assert diag["verdict"] == "reproduced"
+    assert diag["script_sha256"] == _sha(SCRIPT), "the script changed; rerun --reference-diagnostic"
     assert diag["design"] == _cal().design()
     d = diag["diagnostic"]
     assert (d["entropy"], d["runs"]) == (hex(0xD1A60218), 10_000)

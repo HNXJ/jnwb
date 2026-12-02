@@ -82,6 +82,7 @@ NAN_IS_MISSING = frozenset({
     "epoch_continuous",
     "filter_by_criteria",
     "interpolate_channel_runs",
+    "pooled_laminar_contrast",
     "unit_census_report",
 })
 
@@ -181,6 +182,7 @@ LEAF = {
     'permute_labels': 'y',
     'phase_locking_index': 'lfp_phase',
     'phase_slope_index': 'X',
+    'pooled_laminar_contrast': 'a',
     'presence_ratio': 'spike_times',
     'probe_geometry': 'electrodes_table[x]',
     'raster_psth': 'onsets',
@@ -193,6 +195,7 @@ LEAF = {
     'repair_lfp_trials': 'segments',
     'repolarization_slope': 'waveform',
     'resample_onsets': 'onsets',
+    'resample_to_crossover_grid': 'crossover_um',
     'shuffle_pvalue_paired': 'a',
     'shuffle_pvalue_unpaired': 'a',
     'shuffle_r2_ci': 'y_score',
@@ -525,6 +528,15 @@ def _overrides(rng):
         "wavemap_resolution_sweep": {
             "waveforms": rng.standard_normal((30, 48)) + 5.0,
             "resolutions": [0.5, 1.0]},
+        "pooled_laminar_contrast": {
+            "a": [rng.standard_normal((6, 4)) + 5.0 for _ in range(4)],
+            "b": [rng.standard_normal((6, 4)) for _ in range(4)],
+            "probe_ids": [0, 1, 2, 3], "n_shuffles": 15, "rng": 0},
+        "resample_to_crossover_grid": {
+            "profiles": [rng.standard_normal(8) for _ in range(3)],
+            "depths_um": [np.arange(8) * 100.0 for _ in range(3)],
+            "crossover_um": np.array([300.0, 350.0, 400.0]),
+            "grid_um": np.linspace(-200.0, 200.0, 5)},
     }
 
 
@@ -579,7 +591,13 @@ def _poison(kwargs, spec, value):
             kw[top] = s
         elif isinstance(v, (list, tuple)):
             items = list(v)
-            items[0] = value
+            if isinstance(items[0], np.ndarray):
+                # A list of per-probe arrays: poison one entry of the first array.
+                first = np.array(items[0], dtype=float)
+                first.flat[0] = value
+                items[0] = first
+            else:
+                items[0] = value
             kw[top] = type(v)(items)
         else:
             kw[top] = value
@@ -619,7 +637,7 @@ def _plain_functions():
 
 def test_examined_set_covers_every_plain_function():
     names = _plain_functions()
-    assert len(names) == 163, f"expected 163 plain functions, saw {len(names)}"
+    assert len(names) == 165, f"expected 165 plain functions, saw {len(names)}"
     assert set(EXEMPT) | set(LEAF) | set(NAN_PROPAGATES) == set(names)
     assert set(LEAF) & set(EXEMPT) == set()
     assert set(LEAF) & set(NAN_PROPAGATES) == set()
