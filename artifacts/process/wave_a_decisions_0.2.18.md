@@ -151,16 +151,19 @@ eligibility and the B8 recommendation. Option numbers are unchanged.
       into one unit effect. `n_d`, the units present, is returned per bin. Bins with `n_d` below 2
       return NaN statistics and p values and are left out of every family below.
     - Statistic. Per bin, the one-sample t of the unit effects (mean over units over its standard
-      error), so bins with unequal `n_d` enter the family on one scale; T_d is its absolute value.
+      error), so bins with unequal `n_d` enter the family on one scale; T_d is its absolute value. A bin
+      whose unit effects have zero standard error is NaN and leaves the family.
     - Magnitude, population (`null="units"`, the default). Null: the unit effects are symmetric about zero.
-      Each resample flips the sign of every unit's whole depth profile at once (exact enumeration when
-      2^n is at most `n_shuffles`). Family-wise control over bins: T*max, the largest T_d of the
-      resample; p_d = (1 + #{T*max >= T_d}) / (1 + `n_shuffles`) (Phipson and Smyth 2010). This is
+      Each resample flips the sign of every unit's whole depth profile at once. Family-wise control
+      over bins: T*max, the largest T_d of the resample. With random flips,
+      p_d = (1 + #{T*max >= T_d}) / (1 + `n_shuffles`) (Phipson and Smyth 2010); when 2^n is at most
+      `n_shuffles`, all 2^n flips are enumerated, the identity included, and p_d = #{T*max >= T_d} / 2^n. This is
       inference over the population the units sample, so a claim over animals needs `unit_ids` set to
       animals.
     - Magnitude, fixed effects (`null="trials"`). Condition labels are shuffled within each unit; probes
-      sharing a unit share one permutation, so they must hold the same trials in the same order and the
-      function refuses otherwise. Shuffles never cross units, whose probes differ in gain and impedance.
+      sharing a unit share one permutation, so they must hold the same trials in the same order; the
+      function refuses unequal trial counts within a unit, and the docstring states trial order as the
+      caller's assumption. Shuffles never cross units, whose probes differ in gain and impedance.
       Labels are exchangeable only if the design randomized or interleaved condition order, which the
       function cannot test; the docstring states it as the caller's assumption. The p value has the
       form above, and the docstring states that this inference covers the sampled units only.
@@ -181,30 +184,40 @@ eligibility and the B8 recommendation. Option numbers are unchanged.
   - Option 2 is defensible, because (b) largely recomposes public operations and AGENTS.md 4.7 prefers
     reuse.
 - **Acceptance test.** A calibration script, committed and independently reviewed before its first
-  run, fixes this design: 16 units of one probe each; 32 bins at a grid step equal to the 100 um contact
-  pitch; 40 trials per condition; trial SD 1; between-unit SD of the effect 0.2; `n_shuffles` 10000;
-  1000 runs per arm. Its receipt is bound to the script and package SHAs; a design change is a new
+  run, fixes this design. Its receipt is bound to the script and package SHAs; a design change is a new
   script version, and the earlier receipt stays cited.
+  - Generator: 16 units of one probe each; 32 bins at a grid step equal to the 100 um contact pitch;
+    crossovers at whole multiples of the pitch, so resampling shifts indices with no fractional weights;
+    40 trials per condition with trial SD 1, independent across trials and bins. Unit u's true effect at
+    bin d is delta * 1[d in S] + tau * eta(u, d), eta standard normal and independent across units and
+    bins. Arms: `null="units"` null, delta 0 and tau 0.2; `null="trials"` null, delta 0 and tau 0 (its
+    sharp null); each shifted arm, delta 0.448 and tau 0.2. `n_shuffles` 10000; 1000 runs per arm.
   - Counting: on a noise-free set where k of n units carry a positive shift and the rest none, the sign
     test counts k positive, drops the n - k ties and reports them.
-  - Numerics: the per-bin sign p equals `scipy.stats.binomtest` and the Holm step equals a direct
-    implementation, at rtol 1e-12; the magnitude p on an enumerable set (n = 6) equals the exact
-    sign-flip p.
-  - Null calibration, each test and each null separately: a run is a false positive if any bin has
-    p below 0.05; accept at most 62 of 1000 (one-sided binomial at 0.05, P(X > 62 | p = 0.05) = 0.038;
-    a true rate of 0.08 fails with probability 0.98). The earlier rule (the Clopper-Pearson interval of
-    k/200 contains 0.05) passed 16 of 200, a rate of 0.08 (`scipy.stats.binom`, `beta`).
-  - Localization, each test separately: a shift of 0.402 trial SD over 3 contiguous bins. Bins more than
-    one contact pitch beyond the planted support (the reach of linear interpolation from contacts) are
-    off-support; at most 62 of 1000 runs have a significant off-support bin.
-  - Power floors, a check on lost power rather than a tuned target: the shift gives Bonferroni-corrected
-    power 0.900 for a t-test and 0.570 for a sign test at the planted peak (noncentral t; exact binomial,
-    15 of 16 positive needed). Holm rejects wherever Bonferroni does, and the max-t threshold is at most
-    the Bonferroni one up to permutation error, so accept at least 884 of 1000 for the sign-flip magnitude
-    test and 544 for prevalence (P(X below the floor) = 0.043 and 0.047). The fixed-effects null has no
-    floor here: its power exceeds the sign-flip test's on this design.
-  - Missing support: a probe with NaN at bin d is absent from `n_d`, `n_d` matches a direct count, and
-    a bin with `n_d` 1 has NaN p and changes no other bin's p.
+  - Numerics, each against an independent direct implementation at rtol 1e-12: the per-bin sign p
+    against `scipy.stats.binomtest`; the Holm step; the `null="units"` p at n = 6 against all 64 flips;
+    the `null="trials"` p on 2 units of 4 trials per condition against all 70 x 70 joint permutations.
+  - Edge rules: a bin with zero standard error, a bin with `n_d` 1 and a bin whose units are all ties
+    each give NaN, leave the Holm and max-t families (the other bins' p values equal those computed
+    without that bin); a probe with NaN at bin d is absent from `n_d`, which matches a direct count.
+  - Units with several probes: 4 units of 2 probes each; the unit effect equals the mean of its probes'
+    effects, `n_d` counts units, both probes of a unit receive the same permutation, and unequal trial
+    counts within a unit raise ValueError.
+  - Null calibration, each test under each null: a run is a false positive if any bin has p below 0.05;
+    accept at most 62 of 1000 (one-sided binomial at 0.05, P(X > 62 | p = 0.05) = 0.038; a true rate of
+    0.08 fails with probability 0.98). The earlier rule (the Clopper-Pearson interval of k/200 contains
+    0.05) passed 16 of 200, a rate of 0.08 (`scipy.stats.binom`, `beta`).
+  - Localization, each test under each null: S is 3 contiguous bins. Bins more than one contact pitch
+    beyond S (the reach of linear interpolation from contacts) are off-support; at most 62 of 1000 runs
+    have a significant off-support bin.
+  - Power floors at the planted peak, a check on lost power rather than a tuned target:
+    - Prevalence: Holm rejects wherever Bonferroni does, and the exact Bonferroni sign-test power at
+      this shift is 0.703 (15 of 16 positive needed); accept at least 679 of 1000.
+    - Magnitude, both nulls: the max-t threshold under sign flips can exceed the parametric Bonferroni
+      t, since a planted bin's conditional tail is up to 2.7 times nominal (outside review). The shift is
+      therefore set so that a t-test at a per-bin level of 0.05 / (32 x 3) has power 0.900 (noncentral
+      t); accept at least 884 of 1000.
+    - P(X below the floor) is 0.044 and 0.043 at the stated powers.
   - Each function has an `api.md` entry and a routing row.
 - **Dependents.** 18-02, B4 (names), A1.
 
