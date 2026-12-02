@@ -358,11 +358,11 @@ def reference_evidence() -> tuple:
         runs = {d["runs"], *(d["arms"][a]["runs"] for a in DIAGNOSTIC_ARMS)}
         accepted = (diag["design"] == design() and diag["verdict"] == "reproduced"
                     and d["entropy"] == hex(DIAGNOSTIC_ENTROPY) and runs == {DIAGNOSTIC_RUNS}
-                    and found == ACCEPTED_DIAGNOSTIC)
+                    and found == ACCEPTED_DIAGNOSTIC and isinstance(diag["head"], str))
     except (json.JSONDecodeError, KeyError, TypeError) as exc:
         return None, None, f"{DIAGNOSTIC.name} is unreadable: {exc!r}"
     if not accepted:
-        return None, None, f"{DIAGNOSTIC.name} is not the accepted diagnostic: {found} of {sorted(runs)}"
+        return None, None, f"{DIAGNOSTIC.name} is not the accepted diagnostic: {found} of {sorted(runs, key=str)}"
     return stopped, diag, None
 
 
