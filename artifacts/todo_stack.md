@@ -12,7 +12,7 @@ convergence (`AGENTS.md` §13) outranks every item but a blocker. Every block ru
 Owner rulings asked at the opening, in one message: `artifacts/process/wave_a_decisions_0.2.18.md` (A1 to A6
 scientific, B1 to B11 owner-reserved, C1 to C5 resolved by the agent); drafts of the external requests and
 the issue 46 answer: `artifacts/process/external_requests_0.2.18.md`. The dashboard (B3) was re-enabled on
-Hamm's word of 2026-12-02. B7 (17-155) and B11 (17-161) were added after their evidence runs on 2026-12-02.
+Hamm's word of 2026-12-02. B7 (17-155) was rewritten and B11 (17-161) added after their evidence runs on 2026-12-02.
 
 ## How this stack is executed
 
@@ -68,7 +68,7 @@ Writes: `docs/10_operation_specifications.md`, `docs/laminar.md`, `scripts/vflip
 Release: deferred-0.2.18.
 Role: jnwb-developer. Skill: none. Blocked by: Hamm's B11 in the wave-A packet; Hamm's skill row for `assert_mergeable`.
 Writes: `tests/test_public_raises_documented.py`, the Raises sections B11 rules in.
-- 17-161: `tests/test_public_raises_documented.py` (17-128) checks the 163 functions in `jnwb.__all__` and their nested helpers; exceptions raised by called module helpers, 5 public-class methods (`ExecutionRecord.__post_init__`) and the 45 names `jnwb.paths` and `jnwb.testing` export outside `jnwb.__all__` (28 of them functions) are unchecked (verifier, 2026-11-23). Extended to those sets at 93b3c148, the test fails with 162 rows, some unreachable because argument guards are not modelled (`artifacts/evidence/0.2.18/17-161_walk.md`, test as `17-161_walk.patch`). Check: the test covers those three sets and passes, and a planted undocumented raise in a called helper fails it.
+- 17-161: `tests/test_public_raises_documented.py` (17-128) checks the 163 functions in `jnwb.__all__` and their nested helpers; exceptions raised by called module helpers, 5 public-class methods (`ExecutionRecord.__post_init__`) and the 45 names `jnwb.paths` and `jnwb.testing` export outside `jnwb.__all__` (28 of them functions) are unchecked (verifier, 2026-11-23). Extended to those sets at 93b3c148, the test fails with 162 rows, which bound the gap in neither direction: argument guards are not modelled and method calls are not followed (`artifacts/evidence/0.2.18/17-161_walk.md`, test as `17-161_walk.patch`). Check: the test covers those three sets and passes, and a planted undocumented raise in a called helper fails it.
 
 ### 17-159 One threshold refusal for both depth classifiers
 
