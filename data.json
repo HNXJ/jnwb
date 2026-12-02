@@ -1,7 +1,7 @@
 {
   "generated": {
-    "commit": "9252d0cd7a062b789ef8289a43406155e6f36001",
-    "date": "2026-11-13T16:22:06Z"
+    "commit": "739f230284b006b48e3e0bae832c61c5b3332a82",
+    "date": "2026-12-02T00:25:51Z"
   },
   "sources": {
     "generated": [
@@ -46,6 +46,7 @@
       "docs/08_directed_connectivity_and_information.md",
       "docs/09_decoding_and_visual_qc.md",
       "docs/coherence_and_tfr.md",
+      "docs/common_mistakes.md",
       "docs/laminar.md",
       "docs/reading_nwb.md",
       "docs/repairing_nwb.md",
@@ -78,8 +79,8 @@
     ]
   },
   "release": {
-    "version": "0.2.16",
-    "date": "2026-11-07",
+    "version": "0.2.17",
+    "date": "2026-11-30",
     "python": [
       "Programming Language :: Python :: 3",
       "Programming Language :: Python :: 3.12",
@@ -88,13 +89,178 @@
       "Programming Language :: Python :: 3.15"
     ],
     "links": {
-      "pypi": "https://pypi.org/project/jnwb/0.2.16/",
+      "pypi": "https://pypi.org/project/jnwb/0.2.17/",
       "docs": "https://jnwb.readthedocs.io/en/latest/",
       "repo": "https://github.com/HNXJ/jnwb",
       "changelog": "https://github.com/HNXJ/jnwb/blob/main/CHANGELOG.md"
     }
   },
   "releases": [
+    {
+      "version": "0.2.17",
+      "date": "2026-11-30",
+      "counts": {
+        "Breaking": 1,
+        "Changed": 25,
+        "Deprecated": 8,
+        "Removed": 1,
+        "Fixed": 3
+      },
+      "entries": [
+        {
+          "kind": "Breaking",
+          "text": "`jnwb/statistics/__init__.py`: incidental re-exports (`np`, `pd`, `log`, `parallel_map`) no longer resolve."
+        },
+        {
+          "kind": "Changed",
+          "text": "`jnwb/nwb_validate.py`: `validate_nwb(layers=[])` raises `ValueError` instead of reporting a clean file."
+        },
+        {
+          "kind": "Changed",
+          "text": "`jnwb/nwb_events.py`: `edges_near_events` refuses a non-finite `threshold` by name."
+        },
+        {
+          "kind": "Changed",
+          "text": "`jnwb/spectral/_reference.py`: `bipolar_reference` refuses one channel instead of returning zero rows."
+        },
+        {
+          "kind": "Changed",
+          "text": "`jnwb/spectral/_psd.py`: `spectral_tilt` refuses a one-sample trace by name."
+        },
+        {
+          "kind": "Changed",
+          "text": "`jnwb/tfr.py`: `morlet_wavelet` refuses a non-finite or negative `cutoff_sigma` by name."
+        },
+        {
+          "kind": "Changed",
+          "text": "`jnwb/tfr.py`: `complex_tfr` refuses a negative `coi_sigma` by name."
+        },
+        {
+          "kind": "Changed",
+          "text": "`jnwb/decoding.py`: `nested_cv_linear_svm` refuses `n_splits < 2` by name."
+        },
+        {
+          "kind": "Changed",
+          "text": "`jnwb/spectral/_coupling.py`: the too-few-segments error advises an `nperseg` that gives two segments."
+        },
+        {
+          "kind": "Changed",
+          "text": "`jnwb/addressing.py`: `classify_layer_from_depth` refuses a NaN or Inf `threshold`, which gave 'Unknown' per channel."
+        },
+        {
+          "kind": "Changed",
+          "text": "`jnwb/filtering.py`: `bandpass_filter` and `notch_filter` refuse a NaN or Inf `fs` by name."
+        },
+        {
+          "kind": "Changed",
+          "text": "`jnwb/filtering.py`: a non-numeric `fs` (None, list) in both filters raises `ValueError` instead of `TypeError`."
+        },
+        {
+          "kind": "Changed",
+          "text": "`jnwb/filtering.py`: the `fs` error now reads `<function>: fs must be finite and strictly positive (Hz)`."
+        },
+        {
+          "kind": "Changed",
+          "text": "`jnwb/continuous.py`: `epoch_continuous` refuses a NaN or Inf `fs` by name."
+        },
+        {
+          "kind": "Changed",
+          "text": "`jnwb/_units.py`: `fs` errors in connectivity, laminar, tfr, wavemap, epoching and synth functions name the function."
+        },
+        {
+          "kind": "Changed",
+          "text": "`jnwb/tfr.py`: `complex_tfr` refuses a NaN or Inf `fs` by name; `morlet_wavelet` caught it later."
+        },
+        {
+          "kind": "Changed",
+          "text": "`jnwb/testing/synth.py`: `synth_laminar_motif` refuses a NaN or Inf `fs` by name."
+        },
+        {
+          "kind": "Changed",
+          "text": "`jnwb/_units.py`: a non-numeric `fs` (None, a list, a string even if it spells a number) raises `ValueError`."
+        },
+        {
+          "kind": "Changed",
+          "text": "`jnwb/testing/synth.py`: `synth_laminar_motif` names a non-positive `n_samples` in its message."
+        },
+        {
+          "kind": "Changed",
+          "text": "`jnwb/__init__.py`: `import jnwb` no longer loads pynwb, hdmf, zarr or cupy, so a GPU install no longer loads CuPy."
+        },
+        {
+          "kind": "Changed",
+          "text": "`jnwb/_lazy_exports.py`: `read_nwb` and the `nwb_io`, `nwb_inspect`, `nwb_events` functions load pynwb on first use."
+        },
+        {
+          "kind": "Changed",
+          "text": "`jnwb/_lazy_exports.py`: this change leaves public names, signatures and annotations unchanged."
+        },
+        {
+          "kind": "Changed",
+          "text": "`jnwb/nwb_events.py`: a file with only processing interval tables, read without `table=`, gets an error listing them."
+        },
+        {
+          "kind": "Changed",
+          "text": "`jnwb/nwb_write.py`: `repair_nwb` refusal names the failed schema lookup for a catalog failure, not a missing spec."
+        },
+        {
+          "kind": "Changed",
+          "text": "`jnwb/nwb_validate.py`: `validate_nwb` integrity layer checks all `electrodes` regions; out-of-table ones now fail."
+        },
+        {
+          "kind": "Changed",
+          "text": "`jnwb/spectral/_coupling.py`: `partial_coherence`, `wpli`, `imaginary_coherency` share one 1-D refusal text."
+        },
+        {
+          "kind": "Deprecated",
+          "text": "`jnwb/statistics/_analysis.py`: `StatisticalAnalysis.ALPHA_FDR` warns on access; use `ALPHA`."
+        },
+        {
+          "kind": "Deprecated",
+          "text": "`jnwb/analyzers.py`: `TFRAnalyzer.LEGACY_VIZ_BANDS` warns, same values; no replacement; removed in 0.2.18."
+        },
+        {
+          "kind": "Deprecated",
+          "text": "`jnwb/artifact_repair.py`: `DEFAULT_BANDS` warns, same values; no replacement; removed in 0.2.18."
+        },
+        {
+          "kind": "Deprecated",
+          "text": "`jnwb/artifact_repair.py`: `repair_band_artifacts(band_ranges=None)` uses the same bands, without warning."
+        },
+        {
+          "kind": "Deprecated",
+          "text": "`jnwb/visual_qc.py`: five unused `MADELANE_*` colours warn, same values; no replacement; removed in 0.2.18."
+        },
+        {
+          "kind": "Deprecated",
+          "text": "`jnwb/nwb_io.py`: `nwb_read_io(mode=)` warns when given; no replacement, omit it; removed in 0.2.18."
+        },
+        {
+          "kind": "Deprecated",
+          "text": "`jnwb/nwb_io.py`: `nwb_read_io` default is now `mode=None` (was `\"r\"`); `mode=None` is accepted, not `ValueError`."
+        },
+        {
+          "kind": "Deprecated",
+          "text": "`jnwb/nwb_io.py`: a `mode` other than `\"r\"` still raises `ValueError` before the file opens."
+        },
+        {
+          "kind": "Removed",
+          "text": "`jnwb/artifact_repair.py`, `jnwb/onset_fitting.py`: the `python -m` self-tests were removed; use the test suite."
+        },
+        {
+          "kind": "Fixed",
+          "text": "`jnwb/nwb_inspect.py`: a float32 NaN `conversion` or `offset` is skipped; before, every sample was NaN."
+        },
+        {
+          "kind": "Fixed",
+          "text": "`jnwb/nwb_events.py`: unwritten in-memory NWBFiles resolve trials, epochs and invalid_times."
+        },
+        {
+          "kind": "Fixed",
+          "text": "`jnwb/nwb_integrity.py`: `check_waveform_blocks` reads a zero-sample ragged block as `unknown`, not a numpy error."
+        }
+      ]
+    },
     {
       "version": "0.2.16",
       "date": "2026-11-07",
@@ -1201,266 +1367,18 @@
           "text": "`xflip` refuses a NaN, infinite or non-integer `n_surrogates` (`jnwb/laminar/_xflip.py`)."
         }
       ]
-    },
-    {
-      "version": "0.2.12",
-      "date": "2026-10-14",
-      "counts": {
-        "Added": 22,
-        "Changed": 21,
-        "Deprecated": 2,
-        "Fixed": 9
-      },
-      "entries": [
-        {
-          "kind": "Added",
-          "text": "A non-blocking CI job runs the suite on pandas 3; docs/install.md gives the install step for it."
-        },
-        {
-          "kind": "Added",
-          "text": "`causal_gaussian_smooth` returns a causal smooth and its kernel's mean lag in bins; tests/test_onset_fitting.py"
-        },
-        {
-          "kind": "Added",
-          "text": "`fuse_laminar_anchors` takes `vflip2_um` and anchors on it before `vflip_um`; `jnwb/laminar_curation.py`."
-        },
-        {
-          "kind": "Added",
-          "text": "`fuse_laminar_anchors`'s `distance_um` gains `vflip` and `vflip2`; `tests/test_laminar_curation.py`."
-        },
-        {
-          "kind": "Added",
-          "text": "scripts/figures/generate_figures.py: figures of a cluster permutation test, spectral Granger and narrowband PSI trap"
-        },
-        {
-          "kind": "Added",
-          "text": "The jnwb-laminar skill routes the laminar rows of jnwb-lfp-spectral; skills/jnwb-laminar/SKILL.md (pull request #31)"
-        },
-        {
-          "kind": "Added",
-          "text": "`map_peak_channel_to_layer` gives each unit its peak channel's curated layer; tests/test_laminar_curation.py"
-        },
-        {
-          "kind": "Added",
-          "text": "docs/references.md: 28 more routed methods cite their published source; each docstring cites the same DOI"
-        },
-        {
-          "kind": "Added",
-          "text": "scripts/figures/generate_figures.py: figures of RDMs with a windowed jRSA trace, and bad channel and trial detection"
-        },
-        {
-          "kind": "Added",
-          "text": "scripts/figures/generate_figures.py: figures of Welch and multitaper PSDs, zero-lag coherence and vFLIP profiles"
-        },
-        {
-          "kind": "Added",
-          "text": "scripts/figures/generate_figures.py: figures of a smoothed rate step, causal against Gaussian, and spike phase locking"
-        },
-        {
-          "kind": "Added",
-          "text": "The dashboard's OpenScope GLO tab: one card per work, its replications as rows; scripts/build_dashboard.py"
-        },
-        {
-          "kind": "Added",
-          "text": "scripts/figures/generate_figures.py: fig21, the open-data PSTH by layer and 50 to 80 Hz power by depth"
-        },
-        {
-          "kind": "Added",
-          "text": "`vflip2_from_lfp` runs `vflip2` on LFP with vFLIP2.m's raw and raw_cut PSD; tests/test_vflip2_from_lfp.py"
-        },
-        {
-          "kind": "Added",
-          "text": "`jnwb/laminar/_vflip2.py`: `vflip2`, a port of vFLIP2.m (Major et al. 2025); omega matches MATLAB"
-        },
-        {
-          "kind": "Added",
-          "text": "`xflip` takes `layer4_thickness_mm`, the layer 4 default for `min_block_size` (`jnwb/laminar/_xflip.py`)."
-        },
-        {
-          "kind": "Added",
-          "text": "`xflip` takes `window=`, an accepted `VFlip2Result` or a row pair; it reports probe rows; tests/test_xflip_window.py"
-        },
-        {
-          "kind": "Added",
-          "text": "`xflip`'s `contact_spacing` (um) adds `boundaries_um` from row 0; tests/test_xflip_window.py"
-        },
-        {
-          "kind": "Added",
-          "text": "`xflip`'s `min_block_size` defaults to None: 2, or the layer 4 thickness in contacts; jnwb/laminar/_xflip.py"
-        },
-        {
-          "kind": "Added",
-          "text": "`xflip` names a window outside the probe by its sorted rows; `tests/test_xflip_window.py`."
-        },
-        {
-          "kind": "Added",
-          "text": "`zflip` takes `window=` and an accepted `VFlip2Result` as `orientation`; `tests/test_zflip_window.py`."
-        },
-        {
-          "kind": "Added",
-          "text": "`zflip` refuses two different `VFlip2Result`s as `window` and `orientation`; `tests/test_zflip_window.py`."
-        },
-        {
-          "kind": "Changed",
-          "text": "docs/architecture.md drops its claim that no synthetic value enters the library."
-        },
-        {
-          "kind": "Changed",
-          "text": "Gate 14 also reads CHANGELOG.md: no process terms, six kind headings, one named file per entry line."
-        },
-        {
-          "kind": "Changed",
-          "text": "docs/install.md: the extras table lists `validate`, the NWB Inspector and DANDI layers of `jnwb.validate_nwb`"
-        },
-        {
-          "kind": "Changed",
-          "text": "docs/laminar.md: a `vflip2` section (bands, omega and its cut, rows, the LFP path, xflip and zflip hand-off)."
-        },
-        {
-          "kind": "Changed",
-          "text": "scripts/smoke_installed.py: STEP 7 runs it as CI does; actions SHA-pinned; peak memory has a threshold"
-        },
-        {
-          "kind": "Changed",
-          "text": "`gpu_pca` and `compute_population_trajectory` share one NumPy SVD fallback; jnwb/gpu_pca.py"
-        },
-        {
-          "kind": "Changed",
-          "text": "Private helpers that shared a name now state their rule; tests/test_helper_rule_names.py"
-        },
-        {
-          "kind": "Changed",
-          "text": "scripts/release_gate.py: index-hidden edits count; publication jobs refuse continue-on-error; 0e takes a concluded run"
-        },
-        {
-          "kind": "Changed",
-          "text": "scripts/release_gate.py: condition 6 refuses twine and reusable publication jobs; examples/, data/ never ship"
-        },
-        {
-          "kind": "Changed",
-          "text": "Releases 0.2.9, 0.2.8, 0.2.5, 0.2.4 and 0.1.8 to 0.1.0 move to artifacts/archive/changelog_0.1.0-0.2.9.md."
-        },
-        {
-          "kind": "Changed",
-          "text": "`scripts/release_gate.py` step 8 checks that the tutorials import the built wheel."
-        },
-        {
-          "kind": "Changed",
-          "text": "scripts/stack_parse.py: gates 15, 17 and STEP 0a share one stack reader; HTML and deep headings read."
-        },
-        {
-          "kind": "Changed",
-          "text": "skills/jnwb-qc/SKILL.md moves routing rows to references/ pages."
-        },
-        {
-          "kind": "Changed",
-          "text": "skills/jnwb-lfp-spectral/SKILL.md moves routing rows to references/ pages."
-        },
-        {
-          "kind": "Changed",
-          "text": "skills/jnwb-nwb-data/SKILL.md moves routing rows to references/ pages."
-        },
-        {
-          "kind": "Changed",
-          "text": "skills/jnwb-laminar/SKILL.md moves routing rows to references/ pages."
-        },
-        {
-          "kind": "Changed",
-          "text": "jnwb/laminar/_vflip.py: `vflip` no longer calls its support score Omega, the name of vFLIP2's statistic"
-        },
-        {
-          "kind": "Changed",
-          "text": "[results change] jnwb/laminar/_xflip.py: `xflip` defaults to a homogeneous null; p-values move at a fixed int seed."
-        },
-        {
-          "kind": "Changed",
-          "text": "[results change] jnwb/laminar_curation.py: `curate_and_label`'s xFLIP p-values follow that null at a fixed int seed."
-        },
-        {
-          "kind": "Changed",
-          "text": "jnwb/laminar/_xflip.py: `surrogate_method='autocorr_preserving'` keeps the old independent-channel null."
-        },
-        {
-          "kind": "Changed",
-          "text": "jnwb/laminar/_xflip.py: `n_samples` gives a matrix the homogeneous null; without it, a warning."
-        },
-        {
-          "kind": "Deprecated",
-          "text": "`StatisticalAnalysis.clopper_pearson_ci` warns; use `clopper_pearson`. tests/test_deprecated_aliases.py"
-        },
-        {
-          "kind": "Deprecated",
-          "text": "The two spike MI aliases warn; use `spike_mutual_information`. tests/test_deprecated_aliases.py"
-        },
-        {
-          "kind": "Fixed",
-          "text": "jnwb/onset_fitting.py: causal_exp_smooth refuses non-positive bin_ms and non-1-D rate"
-        },
-        {
-          "kind": "Fixed",
-          "text": "`check_waveform_blocks` takes `largest_row` over finite rows only; tests/test_nwb_integrity.py"
-        },
-        {
-          "kind": "Fixed",
-          "text": "scripts/build_dashboard.py: figure, API and showcase links open their Read the Docs pages instead of a 404"
-        },
-        {
-          "kind": "Fixed",
-          "text": "scripts/build_dashboard.py: the figure sources list docs pages as repository paths again, not Read the Docs URLs"
-        },
-        {
-          "kind": "Fixed",
-          "text": "jnwb/spiking.py: gaussian_smooth_rate refuses a NaN or Inf sigma_ms or bin_ms by name"
-        },
-        {
-          "kind": "Fixed",
-          "text": "jnwb/filtering.py: bandpass_filter, notch_filter and compute_multitaper_psd refuse Inf as well as NaN"
-        },
-        {
-          "kind": "Fixed",
-          "text": "jnwb/onset_fitting.py, jnwb/laminar_curation.py: a 2-D rate and an array-like electrode id raise their own ValueError"
-        },
-        {
-          "kind": "Fixed",
-          "text": "skills/jnwb-statistics/SKILL.md states Mann-Whitney's `statistic` as the first group's U."
-        },
-        {
-          "kind": "Fixed",
-          "text": "Under `value_unit=\"z\"` a colorbar may say \"z-score\"; tests/test_vis_shared_rules.py"
-        }
-      ]
     }
   ],
   "ci": {
     "legs": [
       {
         "os": "ubuntu-latest",
-        "python": "3.12"
-      },
-      {
-        "os": "ubuntu-latest",
-        "python": "3.13"
-      },
-      {
-        "os": "ubuntu-latest",
-        "python": "3.14"
+        "python": "3.12",
+        "note": "figures: compared"
       },
       {
         "os": "ubuntu-latest",
         "python": "3.15"
-      },
-      {
-        "os": "windows-latest",
-        "python": "3.12"
-      },
-      {
-        "os": "windows-latest",
-        "python": "3.13"
-      },
-      {
-        "os": "windows-latest",
-        "python": "3.14",
-        "note": "figures: compared"
       },
       {
         "os": "ubuntu-24.04",
@@ -1485,31 +1403,6 @@
           "TFRAccumulator",
           "assert_mergeable",
           "compress_fp32",
-          "inspect",
-          "unit_spike_times",
-          "acquisition_channel",
-          "resolve_acquisition",
-          "NWBInspectError",
-          "AmbiguousAcquisitionError",
-          "AmbiguousLayoutError",
-          "AcquisitionNotFoundError",
-          "ChannelIndexError",
-          "UnitNotFoundError",
-          "MissingRequiredNWBFieldError",
-          "read_nwb",
-          "nwb_read_io",
-          "SqueezedAttributeWarning",
-          "ContainerTypeContradictionWarning",
-          "events",
-          "event_onsets",
-          "edges_near_events",
-          "EventTable",
-          "resolve_interval_table",
-          "NWBEventError",
-          "AmbiguousIntervalTableError",
-          "IntervalTableNotFoundError",
-          "ColumnNotFoundError",
-          "InvalidOnsetValueError",
           "check_ragged_indices",
           "check_waveform_blocks",
           "repair_ragged_index",
@@ -1648,6 +1541,49 @@
         "extra": null,
         "symbols": [
           "stream_npz_array"
+        ]
+      },
+      {
+        "module": "jnwb.nwb_inspect",
+        "extra": null,
+        "symbols": [
+          "inspect",
+          "unit_spike_times",
+          "acquisition_channel",
+          "resolve_acquisition",
+          "NWBInspectError",
+          "AmbiguousAcquisitionError",
+          "AmbiguousLayoutError",
+          "AcquisitionNotFoundError",
+          "ChannelIndexError",
+          "UnitNotFoundError"
+        ]
+      },
+      {
+        "module": "jnwb.nwb_io",
+        "extra": null,
+        "symbols": [
+          "MissingRequiredNWBFieldError",
+          "read_nwb",
+          "nwb_read_io",
+          "SqueezedAttributeWarning",
+          "ContainerTypeContradictionWarning"
+        ]
+      },
+      {
+        "module": "jnwb.nwb_events",
+        "extra": null,
+        "symbols": [
+          "events",
+          "event_onsets",
+          "edges_near_events",
+          "EventTable",
+          "resolve_interval_table",
+          "NWBEventError",
+          "AmbiguousIntervalTableError",
+          "IntervalTableNotFoundError",
+          "ColumnNotFoundError",
+          "InvalidOnsetValueError"
         ]
       },
       {
@@ -1825,7 +1761,7 @@
       {
         "file": "jnwb/nwb_io.py",
         "qualname": "nwb_read_io",
-        "verified_at": "896d6159ff57a4457fa2738af23489ea44c98101",
+        "verified_at": "8af1c58de3fbaaee22b124095f61aada227c5b1a",
         "tests": [
           "tests/test_nwb_read_tolerance_and_visibility.py::test_a_mode_other_than_read_is_refused_before_the_file_opens",
           "tests/test_nonfinite_inputs.py::test_nan_path_is_refused_by_name"
@@ -2161,291 +2097,288 @@
       }
     ],
     "peak_memory": {
-      "jnwb_version": "0.2.16",
-      "commit": "3942738c7129c52485bdb895c8dde7a08b18b932",
+      "jnwb_version": "0.2.17",
+      "commit": "c36ebd5168c8223c18435846ed4755aeb206791e",
       "working_tree_clean": true,
-      "python": "3.14.3",
-      "platform": "Windows AMD64",
+      "python": "3.14.4",
+      "platform": "Linux x86_64",
       "unit": "MiB",
       "operations": [
         {
           "name": "control_256mib",
-          "peak_mib": 412.3,
-          "added_mib": 256.0,
+          "peak_mib": 407.3,
+          "added_mib": 255.3,
           "added_is": "exact"
         },
         {
           "name": "complex_tfr_16x4000_40freqs",
-          "peak_mib": 200.9,
-          "added_mib": 45.1,
+          "peak_mib": 196.9,
+          "added_mib": 44.4,
           "added_is": "exact"
         },
         {
           "name": "compute_multitaper_psd_64x8192",
-          "peak_mib": 180.6,
-          "added_mib": 20.2,
+          "peak_mib": 180.9,
+          "added_mib": 24.8,
           "added_is": "exact"
         },
         {
           "name": "bandpass_filter_64x60000",
-          "peak_mib": 273.6,
-          "added_mib": 88.2,
+          "peak_mib": 269.7,
+          "added_mib": 88.0,
           "added_is": "exact"
         },
         {
           "name": "wpli_600000",
-          "peak_mib": 207.1,
-          "added_mib": 41.8,
+          "peak_mib": 202.5,
+          "added_mib": 41.5,
           "added_is": "exact"
         },
         {
           "name": "cluster_permutation_test_20x500_200perm",
-          "peak_mib": 157.4,
-          "added_mib": 1.0,
-          "added_is": "upper bound"
+          "peak_mib": 153.2,
+          "added_mib": 1.1,
+          "added_is": "exact"
         },
         {
           "name": "jrsa_200x40_200perm",
-          "peak_mib": 319.0,
-          "added_mib": 162.8,
+          "peak_mib": 328.0,
+          "added_mib": 175.7,
           "added_is": "exact"
         }
       ]
     },
     "import": {
-      "python": "3.14.3",
-      "platform": "Windows-11-10.0.26300-SP0",
-      "version": "0.2.16",
+      "python": "3.14.4",
+      "platform": "Linux-7.0.0-44-generic-x86_64-with-glibc2.43",
+      "version": "0.2.17",
       "symbols": 231,
       "torch_loaded": false,
       "cold": {
-        "ms": 70076.41599996714,
-        "modules": 1381,
-        "version": "0.2.16",
+        "ms": 3174.0039990399964,
+        "modules": 1265,
+        "version": "0.2.17",
         "symbols": 231,
         "torch_loaded": false,
-        "peak_mb": 103.49055099487305
+        "peak_mb": 94.90475749969482
       },
-      "warm_median_ms": 11774.91400000872,
-      "warm_mean_ms": 11691.332419996615,
-      "warm_stdev_ms": 476.47453236175687,
-      "warm_min_ms": 10958.640499971807,
-      "warm_max_ms": 12445.513599959668,
-      "warm_peak_mb": 87.2705488204956,
-      "modules": 1381,
+      "warm_median_ms": 847.8528910200112,
+      "warm_mean_ms": 842.9058992071077,
+      "warm_stdev_ms": 17.381094980337664,
+      "warm_min_ms": 804.0374600095674,
+      "warm_max_ms": 862.7818099921569,
+      "warm_peak_mb": 80.68173122406006,
+      "modules": 1265,
       "runs": 10,
       "breakdown": {
-        "jnwb_total_ms": 10911.329,
+        "jnwb_total_ms": 858.912,
         "top_jnwb_modules": [
           {
             "name": "jnwb",
-            "self_ms": 20.838,
-            "cum_ms": 10911.329
+            "self_ms": 0.449,
+            "cum_ms": 858.912
           },
           {
             "name": "jnwb.rsa",
-            "self_ms": 14.212,
-            "cum_ms": 5592.793
+            "self_ms": 0.789,
+            "cum_ms": 467.367
           },
           {
             "name": "jnwb.jrsa",
-            "self_ms": 11.015,
-            "cum_ms": 2721.554
+            "self_ms": 0.345,
+            "cum_ms": 251.127
           },
           {
             "name": "jnwb.permutation",
-            "self_ms": 1.63,
-            "cum_ms": 2080.711
-          },
-          {
-            "name": "jnwb.nwb_io",
-            "self_ms": 1.556,
-            "cum_ms": 1168.757
+            "self_ms": 0.185,
+            "cum_ms": 151.321
           },
           {
             "name": "jnwb.nwb_integrity",
-            "self_ms": 12.882,
-            "cum_ms": 718.81
+            "self_ms": 3.014,
+            "cum_ms": 77.839
           },
           {
             "name": "jnwb.addressing",
-            "self_ms": 4.071,
-            "cum_ms": 705.928
+            "self_ms": 1.144,
+            "cum_ms": 74.133
           },
           {
             "name": "jnwb.laminar._vflip",
-            "self_ms": 0.08,
-            "cum_ms": 701.858
+            "self_ms": 0.027,
+            "cum_ms": 72.99
           },
           {
             "name": "jnwb.laminar",
-            "self_ms": 21.675,
-            "cum_ms": 701.779
+            "self_ms": 0.504,
+            "cum_ms": 72.963
           },
           {
             "name": "jnwb.compression",
-            "self_ms": 4.451,
-            "cum_ms": 153.38
-          },
-          {
-            "name": "jnwb.spectral",
-            "self_ms": 10.016,
-            "cum_ms": 75.297
-          },
-          {
-            "name": "jnwb.connectivity",
-            "self_ms": 8.988,
-            "cum_ms": 64.958
-          },
-          {
-            "name": "jnwb.jrsa._backends",
-            "self_ms": 31.72,
-            "cum_ms": 31.72
-          },
-          {
-            "name": "jnwb.jrsa._metrics",
-            "self_ms": 31.013,
-            "cum_ms": 31.013
+            "self_ms": 0.408,
+            "cum_ms": 24.297
           },
           {
             "name": "jnwb._rng",
-            "self_ms": 1.349,
-            "cum_ms": 30.634
+            "self_ms": 0.151,
+            "cum_ms": 8.76
           },
           {
-            "name": "jnwb.spectral._coupling",
-            "self_ms": 14.934,
-            "cum_ms": 23.903
+            "name": "jnwb.connectivity",
+            "self_ms": 0.218,
+            "cum_ms": 2.305
           },
           {
-            "name": "jnwb.nwb_inspect",
-            "self_ms": 23.107,
-            "cum_ms": 23.107
+            "name": "jnwb.spectral",
+            "self_ms": 0.281,
+            "cum_ms": 2.011
           },
           {
-            "name": "jnwb.jrsa._result",
-            "self_ms": 21.434,
-            "cum_ms": 21.434
+            "name": "jnwb.laminar_curation",
+            "self_ms": 1.519,
+            "cum_ms": 1.519
           },
           {
-            "name": "jnwb.jrsa._stages",
-            "self_ms": 20.245,
-            "cum_ms": 20.245
+            "name": "jnwb.laminar._xflip",
+            "self_ms": 1.285,
+            "cum_ms": 1.285
           },
           {
-            "name": "jnwb.trajectory",
-            "self_ms": 11.112,
-            "cum_ms": 16.949
+            "name": "jnwb.laminar._vflip",
+            "self_ms": 1.283,
+            "cum_ms": 1.283
+          },
+          {
+            "name": "jnwb.nwb_validate",
+            "self_ms": 1.208,
+            "cum_ms": 1.208
+          },
+          {
+            "name": "jnwb.laminar._zflip",
+            "self_ms": 1.185,
+            "cum_ms": 1.185
+          },
+          {
+            "name": "jnwb.continuous",
+            "self_ms": 1.167,
+            "cum_ms": 1.167
+          },
+          {
+            "name": "jnwb.wavemap",
+            "self_ms": 0.927,
+            "cum_ms": 1.099
+          },
+          {
+            "name": "jnwb.laminar._vflip2",
+            "self_ms": 1.036,
+            "cum_ms": 1.036
           }
         ],
         "top_third_party": [
           {
             "name": "scipy.stats._stats_py",
-            "self_ms": 146.056,
-            "cum_ms": 2446.98
+            "self_ms": 35.736,
+            "cum_ms": 202.148
           },
           {
             "name": "scipy.spatial.distance",
-            "self_ms": 0.056,
-            "cum_ms": 2378.716
+            "self_ms": 9.25,
+            "cum_ms": 163.401
           },
           {
             "name": "scipy.spatial",
-            "self_ms": 6.712,
-            "cum_ms": 2378.661
-          },
-          {
-            "name": "scipy.spatial._kdtree",
-            "self_ms": 9.153,
-            "cum_ms": 2117.268
+            "self_ms": 0.257,
+            "cum_ms": 154.151
           },
           {
             "name": "pandas",
-            "self_ms": 3.131,
-            "cum_ms": 2073.024
+            "self_ms": 0.28,
+            "cum_ms": 150.711
           },
           {
-            "name": "scipy.spatial._ckdtree",
-            "self_ms": 1.852,
-            "cum_ms": 1413.4
-          },
-          {
-            "name": "scipy.sparse",
-            "self_ms": 13.581,
-            "cum_ms": 1411.548
-          },
-          {
-            "name": "scipy.optimize",
-            "self_ms": 10.791,
-            "cum_ms": 1356.365
-          },
-          {
-            "name": "pandas.core.api",
-            "self_ms": 1.999,
-            "cum_ms": 1222.816
-          },
-          {
-            "name": "pynwb",
-            "self_ms": 21.151,
-            "cum_ms": 1167.202
-          },
-          {
-            "name": "scipy.sparse._csr",
-            "self_ms": 6.995,
-            "cum_ms": 1108.23
-          },
-          {
-            "name": "scipy.sparse._compressed",
-            "self_ms": 7.685,
-            "cum_ms": 1099.828
-          },
-          {
-            "name": "scipy._lib._util",
-            "self_ms": 8.261,
-            "cum_ms": 1079.721
-          },
-          {
-            "name": "scipy._lib._array_api",
-            "self_ms": 12.554,
-            "cum_ms": 1071.46
-          },
-          {
-            "name": "scipy._external.array_api_compat.numpy",
-            "self_ms": 15.409,
-            "cum_ms": 884.005
+            "name": "scipy.spatial._kdtree",
+            "self_ms": 1.013,
+            "cum_ms": 137.285
           },
           {
             "name": "scipy.stats.distributions",
-            "self_ms": 2.843,
-            "cum_ms": 829.0
+            "self_ms": 0.299,
+            "cum_ms": 100.447
           },
           {
-            "name": "pandas.core.groupby",
-            "self_ms": 1.343,
-            "cum_ms": 725.045
+            "name": "numpy",
+            "self_ms": 1.128,
+            "cum_ms": 88.28
           },
           {
-            "name": "pandas.core.groupby.generic",
-            "self_ms": 5.678,
-            "cum_ms": 723.703
+            "name": "pandas.core.api",
+            "self_ms": 0.189,
+            "cum_ms": 83.15
           },
           {
             "name": "scipy.spatial.distance",
-            "self_ms": 7.001,
-            "cum_ms": 694.716
+            "self_ms": 2.993,
+            "cum_ms": 76.796
           },
           {
-            "name": "pandas.core.frame",
-            "self_ms": 14.551,
-            "cum_ms": 633.098
+            "name": "scipy.stats._continuous_distns",
+            "self_ms": 46.594,
+            "cum_ms": 68.393
+          },
+          {
+            "name": "numpy.__config__",
+            "self_ms": 0.354,
+            "cum_ms": 61.872
+          },
+          {
+            "name": "numpy._core._multiarray_umath",
+            "self_ms": 0.032,
+            "cum_ms": 61.519
+          },
+          {
+            "name": "numpy._core",
+            "self_ms": 6.776,
+            "cum_ms": 61.488
+          },
+          {
+            "name": "scipy.spatial._ckdtree",
+            "self_ms": 0.547,
+            "cum_ms": 59.478
+          },
+          {
+            "name": "scipy.sparse",
+            "self_ms": 0.391,
+            "cum_ms": 58.931
+          },
+          {
+            "name": "scipy.signal._support_alternative_backends",
+            "self_ms": 37.633,
+            "cum_ms": 52.931
+          },
+          {
+            "name": "scipy.optimize",
+            "self_ms": 0.409,
+            "cum_ms": 52.784
+          },
+          {
+            "name": "scipy.sparse._csr",
+            "self_ms": 0.304,
+            "cum_ms": 52.257
+          },
+          {
+            "name": "scipy.sparse._compressed",
+            "self_ms": 0.473,
+            "cum_ms": 51.762
+          },
+          {
+            "name": "scipy._lib._util",
+            "self_ms": 0.562,
+            "cum_ms": 50.739
           }
         ],
         "heavy_third_party_roots": [
-          "h5py",
-          "hdmf",
           "numpy",
           "pandas",
-          "pynwb",
           "scipy"
         ]
       }
@@ -4262,7 +4195,7 @@
       "title": "fig14_causal_vs_gaussian_step",
       "light": "assets/fig14_causal_vs_gaussian_step.png",
       "dark": "assets/fig14_causal_vs_gaussian_step.dark.png",
-      "docs_page": "https://jnwb.readthedocs.io/en/latest/06_spikes_psth_and_onset_dynamics/"
+      "docs_page": "https://jnwb.readthedocs.io/en/latest/common_mistakes/"
     },
     {
       "id": "fig15_spike_phase_locking",
@@ -4290,7 +4223,7 @@
       "title": "fig18_psi_narrowband_trap",
       "light": "assets/fig18_psi_narrowband_trap.png",
       "dark": "assets/fig18_psi_narrowband_trap.dark.png",
-      "docs_page": "https://jnwb.readthedocs.io/en/latest/08_directed_connectivity_and_information/"
+      "docs_page": "https://jnwb.readthedocs.io/en/latest/common_mistakes/"
     },
     {
       "id": "fig19_rdms_and_jrsa",
@@ -5046,8 +4979,8 @@
       "section": "calibration",
       "title": "xFLIP Empirical Calibration & Operating Characteristics Receipt",
       "path": "artifacts/benchmarks/calibration/xflip_calibration_0.2.5.md",
-      "commit": "f8f65aee0703d89a74e4fdb890b8f8efbcceeabf",
-      "sha256": "cf83dd92235b79a5d5ef598c2c051fc44884ed34786613ade82cc7707466610b",
+      "commit": "e2844c814e80d958502aa5f2b5e1b9cb70baa115",
+      "sha256": "47c030e757c04b5611016c72ef329fbfddc20bd48d16634918b568e642a32157",
       "fields": {},
       "html": null
     },
@@ -5056,8 +4989,8 @@
       "section": "calibration",
       "title": "vFLIP support-score calibration",
       "path": "artifacts/benchmarks/calibration/vflip_calibration_0.2.4.md",
-      "commit": "d50680f44afbde08f4e13ac031d8552cc7b586fa",
-      "sha256": "5694197a24fa2d5a867c9af45e21ca13f2dcb6e432b60e07ace0adb8bc76d4aa",
+      "commit": "b737e7a947f065b15299a7cb2ba0c8a31a40f9a5",
+      "sha256": "b0f45ac4468e2a7cfd43ac18a181519a3721f699a7666763435f6e4a13d0a2b3",
       "fields": {},
       "html": null
     },
@@ -5078,8 +5011,8 @@
       "section": "calibration",
       "title": "CUDA execution and CPU parity receipt (0.2.4-15)",
       "path": "artifacts/benchmarks/calibration/cuda_parity_0.2.4.md",
-      "commit": "d50680f44afbde08f4e13ac031d8552cc7b586fa",
-      "sha256": "975776dfdd8d6963589ed9b6de50a4df9a75bf416002a857f625db88469cbe54",
+      "commit": "0e78dc8dc41304fb813c3594ce4b48baa69976e0",
+      "sha256": "52ff98af8c4b23d67c16c79ea81a39a9d39cd91bd4484b32b22f86d3a4cac80a",
       "fields": {},
       "html": null
     },
@@ -5100,25 +5033,25 @@
       "section": "performance",
       "title": "Peak memory",
       "path": "artifacts/benchmarks/performance/peak_memory.json",
-      "commit": "7d11325bdc12884aef7a25f61e61b604703c13f8",
-      "sha256": "a62a1b8641c502702c8c915cb3b5163ec8f2f6e6d4cdb0ea202ad4e51f35ea2c",
+      "commit": "d12db092f32db7520dfbd0777a25de179d687e5b",
+      "sha256": "1e93f54270c99a061256160f0506a9b759ba90cdd07e1f3b046c31e12296672b",
       "fields": {
         "operations": 7
       },
       "html": null,
-      "recorded_commit": "3942738c7129c52485bdb895c8dde7a08b18b932"
+      "recorded_commit": "c36ebd5168c8223c18435846ed4755aeb206791e"
     },
     {
       "id": "import_breakdown",
       "section": "performance",
       "title": "Import cost",
       "path": "artifacts/benchmarks/performance/import_breakdown.json",
-      "commit": "3942738c7129c52485bdb895c8dde7a08b18b932",
-      "sha256": "94789d7016487dfd7d005cceed735e7f36ec36ac975313366166d7374ad217ad",
+      "commit": "a7e7cb29b3824c623b483137727d4275292a2468",
+      "sha256": "75a4532f8b14c9ef3164236f1ea9d6bcaa298df1c61599a533789ef83a17b77f",
       "fields": {
-        "version": "0.2.16",
-        "python": "3.14.3",
-        "warm_median_ms": 11775,
+        "version": "0.2.17",
+        "python": "3.14.4",
+        "warm_median_ms": 848,
         "runs": 10
       },
       "html": null
@@ -5128,8 +5061,8 @@
       "section": "frozen",
       "title": "Independently verified functions",
       "path": "artifacts/process/frozen_validated.json",
-      "commit": "8551241773dc29178cea0cb975de1b5a2b57618a",
-      "sha256": "227482cb25b140c20cb4c67be6fe3b6f4f4f7dac3b80329c66e4db173e44e306",
+      "commit": "7c7dad80758c17f4c532d4aadc3b4afcd8ce43b8",
+      "sha256": "01377bbd61cdf318ba608935a854d00132d60709decfc3e5b06874e9b218d5f0",
       "fields": {
         "functions": 26
       },
@@ -5140,8 +5073,8 @@
       "section": "studies",
       "title": "Fleiss, J. L. (1971). Measuring nominal scale agreement among many raters. *Psychological Bulletin* 76(5), 378-382. [doi:10.1037/h0031619](https://doi.org/10.1037/h0031619)",
       "path": "docs/references.md",
-      "commit": "d8562a1e7e9d188d10944808276d6f574c63b296",
-      "sha256": "bb4d17831d5a41da74ea2ceb2acf6ef52dec839c5c11b50d9f64590f384c05c0",
+      "commit": "37696bd682d387714414ef57dc2b647a5689e009",
+      "sha256": "3f6358111d477d8b3c7edf7f1ae8d04d8b34528c22b91bf251318ec7ff6c9484",
       "fields": {
         "result": "**Partially replicated.** Overall kappa, .430 for 30 patients rated by six raters into five categories. The table is transcribed in the test from the R packages irr and lagree, not read from the paper; only the overall kappa is checked, to three decimals",
         "tests": [
@@ -5155,8 +5088,8 @@
       "section": "studies",
       "title": "Hill, D. N., Mehta, S. B., & Kleinfeld, D. (2011). Quality metrics to accompany spike sorting of extracellular signals. *Journal of Neuroscience* 31(24), 8699-8705. [doi:10.1523/JNEUROSCI.0971-11.2011](https://doi.org/10.1523/JNEUROSCI.0971-11.2011)",
       "path": "docs/references.md",
-      "commit": "d8562a1e7e9d188d10944808276d6f574c63b296",
-      "sha256": "bb4d17831d5a41da74ea2ceb2acf6ef52dec839c5c11b50d9f64590f384c05c0",
+      "commit": "37696bd682d387714414ef57dc2b647a5689e009",
+      "sha256": "3f6358111d477d8b3c7edf7f1ae8d04d8b34528c22b91bf251318ec7ff6c9484",
       "fields": {
         "result": "**Replicated.** The worked example: $N/T$ = 10 Hz, $\\tau_R$ = 3 ms, $\\tau_C$ = 1 ms and $T$ = 1000 s with 20 violations give $f$ = 0.05, and the estimate equals the smaller root of the closed form at relative 1e-12. The paper gives no recording; the test builds the spike train that yields the violations",
         "tests": [
@@ -5170,8 +5103,8 @@
       "section": "studies",
       "title": "Major, A. J., et al. (2025). A. J. Major et al. reply. *Nature Neuroscience* 29(2), 284-286. [doi:10.1038/s41593-025-02168-x](https://doi.org/10.1038/s41593-025-02168-x). Code: Mendoza-Halliday, D., et al. (2023). vFLIP2.m, version 8 (2025-11-04). Dryad dataset. [doi:10.5061/dryad.9w0vt4bnp](https://doi.org/10.5061/dryad.9w0vt4bnp)",
       "path": "docs/references.md",
-      "commit": "d8562a1e7e9d188d10944808276d6f574c63b296",
-      "sha256": "bb4d17831d5a41da74ea2ceb2acf6ef52dec839c5c11b50d9f64590f384c05c0",
+      "commit": "37696bd682d387714414ef57dc2b647a5689e009",
+      "sha256": "3f6358111d477d8b3c7edf7f1ae8d04d8b34528c22b91bf251318ec7ff6c9484",
       "fields": {
         "result": "**Replicated.** The outputs of the published code vFLIP2.m (omega, goodness, bands and channels) for the three synthetic cases and the power example that have a window, and the empty result for the five cases without one, at relative 1e-9; the PSD and result from raw, trial-cut and cell LFP at the same tolerance. The check is the code's output, not a figure in the paper",
         "tests": [
@@ -5189,8 +5122,8 @@
       "section": "studies",
       "title": "Siegle, J. H., et al. (2021). Survey of spiking in the mouse visual system reveals functional hierarchy. *Nature* 592(7852), 86-92. [doi:10.1038/s41586-020-03171-x](https://doi.org/10.1038/s41586-020-03171-x). Jia, X., et al. (2019). High-density extracellular probes reveal dendritic backpropagation and facilitate neuron classification. *Journal of Neurophysiology* 121(5), 1831-1847. [doi:10.1152/jn.00680.2018](https://doi.org/10.1152/jn.00680.2018)",
       "path": "docs/references.md",
-      "commit": "d8562a1e7e9d188d10944808276d6f574c63b296",
-      "sha256": "bb4d17831d5a41da74ea2ceb2acf6ef52dec839c5c11b50d9f64590f384c05c0",
+      "commit": "37696bd682d387714414ef57dc2b647a5689e009",
+      "sha256": "3f6358111d477d8b3c7edf7f1ae8d04d8b34528c22b91bf251318ec7ff6c9484",
       "fields": {
         "result": "**Partially replicated.** The waveform half-width, repolarization slope and spread (Jia et al.), and the amplitude cutoff, on fixed cases, as AllenInstitute `ecephys_spike_sorting` at commit 919992748a53 computes them. The check is that code's output, not a figure in either paper; the duration, SNR and presence ratio of Siegle et al. are not checked",
         "tests": [
@@ -5203,87 +5136,28 @@
     {
       "id": "blocker_fixpoint_receipt",
       "section": "closure",
-      "title": "Blocker fixpoint receipt, 0.2.16",
+      "title": "Blocker fixpoint receipt, 0.2.17 release candidate",
       "path": "artifacts/process/blocker_fixpoint_receipt.md",
-      "commit": "2a5ef1b732164c9b0bf063274d3d6026f92a7305",
-      "sha256": "0c2c411e37a7c274fb9d83d2a7fe0546a8c65d60cae11381ec2b2416d6f0e36d",
+      "commit": "d8e3f3e0f6b5965e7b4299f6e1cfe42bf7481313",
+      "sha256": "ae64ad074409c22337f4d4eee87d92a4bd093fff406f77eae15dd2dc785ff4c2",
       "fields": {
         "new_blockers": 0
       },
       "html": null,
-      "recorded_commit": "16233114982df88d46789de09d1ed6ff2f7eea90"
+      "recorded_commit": "651206f697f967deb2e8d4ad5b9126dd1fd12fb7"
     }
   ],
   "deferred": [
     {
-      "id": "15-11",
-      "theme": "`vflip2` recovers a planted vFLIP2 crossover on Andre Bastos's simulation code",
-      "defect": "The generator half landed in 1dbcedbf (`artifacts/evidence/0.2.13/vflip2_recovery.md`: recovery 29 of 100, matched null 24 of 100); the same table has not run on his code, under the contract in `artifacts/evidence/0.2.13/vflip2_generator_design.md`; full text: `git log -S '### 15-11' -- artifacts/todo_stack.md`.",
-      "waits": "His simulation code; nothing shipped changes. Moved to 0.2.15 (ruled 2026-10-19), then 0.2.16 (ruled 2026-10-31), then 0.2.17 (ruled 2026-11-06).",
-      "release": "deferred-0.2.17",
-      "label": "not started"
-    },
-    {
-      "id": "16-12",
-      "theme": "Dashboard real-data cards for `isi_cv` (9,056 units), WaveMAP and the omission results",
-      "defect": "The dashboard ships with the four committed GLO entries; the others need a receipt computed without calling jnwb: the omission and WaveMAP receipts record jnwb calls (`jnwb_version`, `jnwb_wavemap_commit`), and the `isi_cv` receipt file (branch `claude/site-overview-326890`, commit 9b52c5e7) no longer exists",
-      "waits": "Independent recomputations with committed receipts; nothing shipped changes. Moved to 0.2.15 (ruled 2026-10-23), then 0.2.16 (ruled 2026-10-31), then 0.2.17 (ruled 2026-11-06).",
-      "release": "deferred-0.2.17",
-      "label": "not started"
-    },
-    {
       "id": "12-21",
       "theme": "jnwb recovers a planted delay and a planted direction from a jaxfne field",
-      "defect": "The spectrum half landed (`tests/test_jaxfne_ground_truth.py`: `compute_psd` recovers the planted 10.0 Hz of jaxfne's protocol_c planar field, test commit 166d6c87; the field generator is jaxfne commit 21c99f96); a single-frequency field has no phase-slope delay and no direction, so delay (`phase_slope_index`) and direction (`granger`) wait for a broadband jaxfne field",
-      "waits": "A broadband jaxfne field with a stated delay or coupling; nothing shipped changes. Moved to 0.2.15 (ruled 2026-10-23: the spectrum test closes the item for 0.2.14); then 0.2.16 (ruled 2026-10-31), then 0.2.17 (ruled 2026-11-06). Requested from jaxfne 2026-11-09 (ruled that day).",
-      "release": "deferred-0.2.17",
+      "defect": "The spectrum half landed (`tests/test_jaxfne_ground_truth.py`: `compute_psd` recovers the planted 10.0 Hz of jaxfne's protocol_c planar field, test commit 166d6c87; the field generator is jaxfne commit 21c99f96). The broadband test (`tests/test_jaxfne_ground_truth.py`) checks the planted direction through jnwb's `phase_slope_index`, `granger`, `granger_time_reversed`, `granger_spectral` and `granger_nonparametric`. The planted delay is checked through jnwb's segmented estimator (`jnwb/connectivity/_psi.py`: `_welch_spectra`, `_coherency`); the estimand test landed at `bc0bf57a`, reviewed ACCEPT. Ruled 2026-11-29 (Hamm, option 1): the estimand is defined on the existing API, with no new public delay function; `grep -n delay jnwb/__init__.py` still finds no delay symbol",
+      "waits": "The owner's closure call (the estimand test landed at `bc0bf57a`; open row 12-21-est left the stack in the repair after `da3f9be9`); the broadband field and its tests are at `8ebc4487`. Moved to 0.2.15 (ruled 2026-10-23: the spectrum test closes the item for 0.2.14); then 0.2.16 (ruled 2026-10-31), then 0.2.17 (ruled 2026-11-06). Requested from jaxfne 2026-11-09 (ruled that day). Owner ruling 2026-11-25: the broadband test data and tests at `8ebc4487` do not by themselves establish completion; close only when the original acceptance criteria are satisfied. Deferred to 0.2.18 by the owner's ruling of 2026-11-30 (`artifacts/rulings/2026-11-30.md`): not closed.",
+      "release": "deferred-0.2.18",
       "label": "not started"
     }
   ],
   "roadmap": [
-    {
-      "version": "0.2.17",
-      "status": "planned",
-      "theme": "Thinning and matching",
-      "goal": "Less code and prose for the same behaviour: one home per helper, lower complexity, consistent style.",
-      "scope": [
-        "The largest functions (xflip, jrsa, zflip, vflip, phase_slope_index) split below a stated complexity",
-        "One home per helper in jnwb, scripts and tests; dead code and unused constants removed",
-        "Tests named by subject, not by the event that produced them",
-        "Docs and examples thinned; one home per invariant across the rule and doc files",
-        "Code and prose matched to the style standards; the fact graph build made faster",
-        "Validations on external ground truth, deferred from 0.2.16 (ruled 2026-11-06): vflip2 on the Bastos lab simulation, delay and direction from a broadband jaxfne field, real-data cards with independent receipts"
-      ],
-      "needs": [
-        "decisions on public names that dead-code removal touches",
-        "the Bastos lab simulation code and a broadband jaxfne field"
-      ],
-      "items": [
-        "15-11",
-        "12-21",
-        "16-12",
-        "17-79",
-        "17-94",
-        "17-95",
-        "17-96",
-        "17-97",
-        "17-98",
-        "17-99",
-        "17-100",
-        "17-101",
-        "17-102",
-        "17-103",
-        "17-104",
-        "17-127",
-        "17-128",
-        "17-129",
-        "17-142",
-        "17-143",
-        "17-144",
-        "17-147",
-        "17-150"
-      ]
-    },
     {
       "version": "0.2.18",
       "status": "planned",
@@ -5292,15 +5166,31 @@
       "scope": [
         "Response z-score standard deviation (ddof), trial-cycle gap threshold, reference row order: one decision each, then code",
         "gaussian_smooth_rate NaN handling",
-        "Time and frequency parameters carry unit suffixes; one name per concept (window, bin, sampling rate)"
+        "Time and frequency parameters carry unit suffixes; one name per concept (window, bin, sampling rate)",
+        "Validations on external ground truth, deferred from 0.2.17 by the owner ruling of 2026-11-30 (not closed): vflip2 on the Bastos lab simulation, delay and direction from a broadband jaxfne field, real-data cards with independent receipts"
       ],
       "needs": [
         "a decision on each estimand choice and on the public parameter names"
       ],
       "items": [
+        "15-11",
+        "12-21",
+        "16-12",
+        "17-100",
+        "17-101",
+        "17-129",
+        "17-144",
         "17-132",
         "17-131",
-        "17-130"
+        "17-130",
+        "17-151",
+        "17-155",
+        "17-159",
+        "17-160",
+        "17-161",
+        "17-162",
+        "17-163",
+        "17-164"
       ]
     },
     {
@@ -5310,12 +5200,10 @@
       "goal": "Every test runs on some CI leg, or is declared as not run there with its reason.",
       "scope": [
         "Tests that skip on every leg (validate extra, torch and jax, the Dryad parity data, Chromium, GPU) run on one leg or are declared",
-        "Tiered CI: fast checks on every push, the full matrix where it qualifies a release",
-        "Python 3.15 on Windows once h5py publishes cp315 wheels"
+        "Tiered CI: fast checks on every push, the full matrix where it qualifies a release"
       ],
       "needs": [
-        "approval of the tiered CI plan",
-        "h5py cp315 wheels for Windows"
+        "approval of the tiered CI plan"
       ],
       "items": [
         "17-133"
@@ -5333,7 +5221,10 @@
       "needs": [
         "the GLO figures and results from the Bastos lab"
       ],
-      "items": []
+      "items": [
+        "17-102",
+        "17-156"
+      ]
     },
     {
       "version": "0.2.21",
