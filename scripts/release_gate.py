@@ -53,8 +53,13 @@ log = logging.getLogger("release_gate")
 REPO_ROOT = pathlib.Path(__file__).resolve().parent.parent
 if str(REPO_ROOT) not in sys.path:
     sys.path.append(str(REPO_ROOT))  # never insert(0): pyproject sets pythonpath = ["."]
-if "scripts" not in sys.modules:  # an editable install of another checkout precedes REPO_ROOT
-    _spec = importlib.util.spec_from_file_location("scripts", REPO_ROOT / "scripts" / "__init__.py")
+_SCRIPTS_INIT = REPO_ROOT / "scripts" / "__init__.py"
+_bound = sys.modules.get("scripts")
+if _bound is None or pathlib.Path(getattr(_bound, "__file__", None) or "").resolve() != _SCRIPTS_INIT.resolve():
+    # Absent, or another checkout's package (an editable install precedes REPO_ROOT): bind this one.
+    for _name in [n for n in sys.modules if n == "scripts" or n.startswith("scripts.")]:
+        del sys.modules[_name]
+    _spec = importlib.util.spec_from_file_location("scripts", _SCRIPTS_INIT)
     sys.modules["scripts"] = importlib.util.module_from_spec(_spec)
     _spec.loader.exec_module(sys.modules["scripts"])
 # The one stack reader, shared with gates 15 and 17 (scripts/stack_parse.py). The names keep the

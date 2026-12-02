@@ -291,3 +291,18 @@ def test_a_nonfinite_parameter_is_refused_by_name(call, name, value):
     assert call(5.0) is not None
     with pytest.raises(ValueError, match=rf"\b{name}\b.*finite"):
         call(value)
+
+
+@pytest.mark.parametrize("value", [math.nan, math.inf], ids=["nan", "inf"])
+@pytest.mark.parametrize("shape", ["scalar", "array"])
+def test_complex_tfr_refuses_nonfinite_n_cycles_before_the_wavelet(monkeypatch, shape, value):
+    # The wavelet must not be reached: a non-finite n_cycles is refused by complex_tfr itself.
+    import jnwb.tfr as tfr_module
+
+    def reached(*args, **kwargs):
+        raise AssertionError("reached morlet_wavelet")
+
+    monkeypatch.setattr(tfr_module, "morlet_wavelet", reached)
+    n_cycles = value if shape == "scalar" else np.array([5.0, value])
+    with pytest.raises(ValueError, match=r"\bn_cycles\b.*finite"):
+        jnwb.complex_tfr(_signal(), 1000.0, np.array([10.0, 20.0]), n_cycles=n_cycles)

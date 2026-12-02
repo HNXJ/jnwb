@@ -76,8 +76,13 @@ CALIBRATION_RECEIPTS = (CALIBRATION / "xflip_calibration_0.2.5.md",
                         CALIBRATION / "cuda_parity_0.2.4.md")
 if str(REPO_ROOT) not in sys.path:
     sys.path.append(str(REPO_ROOT))
-if "scripts" not in sys.modules:  # an editable install of another checkout precedes REPO_ROOT
-    _spec = importlib.util.spec_from_file_location("scripts", REPO_ROOT / "scripts" / "__init__.py")
+_SCRIPTS_INIT = REPO_ROOT / "scripts" / "__init__.py"
+_bound = sys.modules.get("scripts")
+if _bound is None or Path(getattr(_bound, "__file__", None) or "").resolve() != _SCRIPTS_INIT.resolve():
+    # Absent, or another checkout's package (an editable install precedes REPO_ROOT): bind this one.
+    for _name in [n for n in sys.modules if n == "scripts" or n.startswith("scripts.")]:
+        del sys.modules[_name]
+    _spec = importlib.util.spec_from_file_location("scripts", _SCRIPTS_INIT)
     sys.modules["scripts"] = importlib.util.module_from_spec(_spec)
     _spec.loader.exec_module(sys.modules["scripts"])
 # The closure receipt is read by the release gate's own parser, which this module calls.

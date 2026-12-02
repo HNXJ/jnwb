@@ -176,3 +176,20 @@ def test_inspect_and_events_agree_on_the_table_named_trials():
     listed = {entry["name"]: entry["n_rows"] for entry in inspect(nwb)["interval_tables"]}
     assert listed == {"trials": len(INTERVALS_TRIALS_ONSETS)}
     assert events(nwb, table="trials", code_column=None).n_events == listed["trials"]
+
+
+def test_inspect_resolves_its_interval_tables_through_the_events_module(monkeypatch):
+    import jnwb.nwb_events as nwb_events
+    from jnwb.nwb_inspect import inspect
+
+    nwb = _trials_epochs_invalid_times()
+    original = nwb_events._interval_tables
+    calls = []
+
+    def spy(*args, **kwargs):
+        calls.append(args)
+        return original(*args, **kwargs)
+
+    monkeypatch.setattr(nwb_events, "_interval_tables", spy)
+    inspect(nwb)
+    assert calls and calls[0][0] is nwb

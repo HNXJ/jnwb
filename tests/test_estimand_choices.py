@@ -1,4 +1,4 @@
-"""Output row placement of the re-referencing functions (17-132 part 3).
+"""Output row placement of the re-referencing functions.
 
 ``laplacian_reference`` keeps each contact in its input position; ``bipolar_reference``
 returns its rows in ``channel_order``. These tests pin the current behaviour.

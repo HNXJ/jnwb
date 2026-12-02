@@ -776,7 +776,7 @@ def compute_multitaper_psd(
                 A finite trace constant along `axis` has an exactly zero PSD.
 
     Raises:
-        ValueError: If `fs` is NaN, infinite or `<= 0`, `nw` is NaN, infinite or `<= 0`,`k_tapers` is out of bounds, or `data` contains non-finite values (NaN or Inf).
+        ValueError: If `fs` is NaN, infinite or `<= 0`, `nw` is NaN, infinite or `<= 0`, `k_tapers` is out of bounds, or `data` contains non-finite values (NaN or Inf).
 
     References:
         Thomson, D. J. (1982). Spectrum estimation and harmonic analysis. Proc. IEEE.
