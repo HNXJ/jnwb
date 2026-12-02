@@ -8,6 +8,7 @@ import warnings
 import numpy as np
 import pytest
 from scipy import stats
+from scipy.ndimage import gaussian_filter1d
 
 from jnwb.spiking import (
     compute_response_metrics,
@@ -1027,3 +1028,95 @@ class TestFinalAuditRecurrence:
     def test_spike_mutual_information_empty_raises(self):
         with pytest.raises(ValueError, match="non-empty"):
             jnwb.spike_mutual_information([], [0.1], (0.0, 1.0))
+
+
+def _reflect_index(i, n):
+    # scipy mode="reflect": d c b a | a b c d | d c b a (half-sample symmetric).
+    m = i % (2 * n)
+    return m if m < n else 2 * n - 1 - m
+
+
+def _masked_weighted_mean(x, sigma_bins):
+    """Independent reference for nan_policy="omit": per output bin, the kernel-weighted mean
+    over the finite bins, with the same kernel (truncate 4) and reflect edges."""
+    radius = int(4.0 * sigma_bins + 0.5)
+    taps = np.arange(-radius, radius + 1)
+    w = np.exp(-0.5 * (taps / sigma_bins) ** 2)
+    w = w / w.sum()
+    n = x.size
+    out = np.full(n, np.nan)
+    for j in range(n):
+        num = 0.0
+        den = 0.0
+        for d, wt in zip(taps, w):
+            k = _reflect_index(j - d, n)
+            if np.isfinite(x[k]):
+                num += wt * x[k]
+                den += wt
+        if den >= 1e-12:
+            out[j] = num / den
+    return out
+
+
+class TestGaussianSmoothNanPolicy:
+    BIN_MS = 10.0
+    SIGMA_MS = 20.0  # 2 bins
+
+    def _trace(self):
+        return 5.0 + np.sin(np.arange(40) / 3.0)
+
+    @pytest.mark.parametrize("position", ["interior", "first", "last"])
+    def test_omit_is_the_masked_weighted_mean(self, position):
+        x = self._trace()
+        idx = {"interior": 20, "first": 0, "last": x.size - 1}[position]
+        x[idx] = np.nan
+        out = gaussian_smooth_rate(x, self.BIN_MS, self.SIGMA_MS, nan_policy="omit")
+        expected = _masked_weighted_mean(x, self.SIGMA_MS / self.BIN_MS)
+        np.testing.assert_allclose(out, expected, rtol=1e-12)
+        assert np.all(np.isfinite(out))
+
+    @pytest.mark.parametrize("position", ["interior", "first", "last"])
+    def test_propagate_and_raise_refuse_a_planted_nan(self, position):
+        x = self._trace()
+        idx = {"interior": 20, "first": 0, "last": x.size - 1}[position]
+        x[idx] = np.nan
+        with pytest.warns(RuntimeWarning):
+            out = gaussian_smooth_rate(x, self.BIN_MS, self.SIGMA_MS, nan_policy="propagate")
+        assert np.isnan(out).any()
+        with pytest.raises(ValueError, match="rate"):
+            gaussian_smooth_rate(x, self.BIN_MS, self.SIGMA_MS, nan_policy="raise")
+
+    def test_omit_on_an_all_nan_trace_is_all_nan(self):
+        out = gaussian_smooth_rate(np.full(30, np.nan), self.BIN_MS, self.SIGMA_MS, nan_policy="omit")
+        assert out.shape == (30,)
+        assert np.all(np.isnan(out))
+
+    @pytest.mark.parametrize("bad", [np.inf, -np.inf])
+    def test_infinities_count_as_non_finite(self, bad):
+        x = self._trace()
+        x[10] = bad
+        out = gaussian_smooth_rate(x, self.BIN_MS, self.SIGMA_MS, nan_policy="omit")
+        np.testing.assert_allclose(
+            out, _masked_weighted_mean(x, self.SIGMA_MS / self.BIN_MS), rtol=1e-12)
+        with pytest.raises(ValueError, match="rate"):
+            gaussian_smooth_rate(x, self.BIN_MS, self.SIGMA_MS, nan_policy="raise")
+        with warnings.catch_warnings():
+            warnings.simplefilter("ignore", RuntimeWarning)
+            propagated = gaussian_smooth_rate(x, self.BIN_MS, self.SIGMA_MS, nan_policy="propagate")
+        np.testing.assert_array_equal(
+            propagated, gaussian_filter1d(x, sigma=self.SIGMA_MS / self.BIN_MS, mode="reflect"))
+
+    def test_propagate_is_the_default_and_unchanged(self):
+        x = self._trace()
+        x[20] = np.nan
+        with warnings.catch_warnings():
+            warnings.simplefilter("ignore", RuntimeWarning)
+            default = gaussian_smooth_rate(x, self.BIN_MS, self.SIGMA_MS)
+            explicit = gaussian_smooth_rate(x, self.BIN_MS, self.SIGMA_MS, nan_policy="propagate")
+        np.testing.assert_array_equal(explicit, default)
+        np.testing.assert_array_equal(
+            default, gaussian_filter1d(x, sigma=self.SIGMA_MS / self.BIN_MS, mode="reflect"))
+
+    def test_unknown_policy_is_refused(self):
+        with pytest.raises(ValueError, match="nan_policy"):
+            gaussian_smooth_rate(self._trace(), self.BIN_MS, self.SIGMA_MS, nan_policy="drop")

@@ -603,6 +603,7 @@ def gaussian_smooth_rate(
     bin_ms: float,
     sigma_ms: float = 20.0,
     axis: int = -1,
+    nan_policy: str = "propagate",
 ) -> np.ndarray:
     """Apply symmetrical, acausal Gaussian smoothing to a binned firing rate trace.
 
@@ -618,6 +619,13 @@ def gaussian_smooth_rate(
         sigma_ms: Standard deviation of Gaussian smoothing kernel in milliseconds (default: 20.0).
             If sigma_ms <= 0, returns a copy of `rate` un-smoothed.
         axis: Axis along which to smooth (default: -1, the time axis).
+        nan_policy: How non-finite bins (NaN, +Inf, -Inf) are treated (default: "propagate").
+            "propagate" smooths them as they are (the spread warning below applies);
+            "omit" is normalized convolution, G*(x*m) / G*m, with m the finite mask and the
+            same kernel and edge handling. Under "omit" the estimate near a gap is the weighted
+            mean over the bins that exist, and a bin whose kernel weight on finite bins falls
+            below 1e-12 of the kernel mass is NaN; "raise" raises ValueError naming `rate` when
+            any value is non-finite.
 
     Non-finite input:
         A Gaussian kernel is a weighted sum, so one non-finite bin contaminates every bin the
@@ -631,14 +639,18 @@ def gaussian_smooth_rate(
         The array is still returned -- refusing would break every caller who is knowingly
         smoothing a padded epoch -- but a ``RuntimeWarning`` now names how many bins went in
         non-finite and how many came out that way, so the loss is reported rather than
-        silent. Mask or interpolate before calling if the spread is unacceptable.
+        silent. Mask or interpolate before calling if the spread is unacceptable, or pass
+        ``nan_policy="omit"`` to mask the non-finite bins inside the smoother, or
+        ``nan_policy="raise"`` to refuse them.
 
     Returns:
         Smoothed float64 array of the same shape as `rate`. The input is converted to float64
         first, so a float32 `rate` returns float64.
 
     Raises:
-        ValueError: If `bin_ms` is not finite and positive, or `sigma_ms` is not finite.
+        ValueError: If `bin_ms` is not finite and positive, or `sigma_ms` is not finite, or
+            `nan_policy` is not one of "propagate", "omit", "raise", or `nan_policy="raise"`
+            meets a non-finite value in `rate`.
 
     References:
         Nawrot, M. P., Aertsen, A., & Rotter, S. (1999). Single-trial estimation
@@ -652,12 +664,32 @@ def gaussian_smooth_rate(
         raise ValueError(f"bin_ms must be finite and strictly positive; got {bin_ms}.")
     if not np.isfinite(sigma_ms):
         raise ValueError(f"gaussian_smooth_rate: sigma_ms must be finite; got {sigma_ms}.")
+    if nan_policy not in ("propagate", "omit", "raise"):
+        raise ValueError(
+            "gaussian_smooth_rate: nan_policy must be 'propagate', 'omit' or 'raise'; "
+            f"got {nan_policy!r}."
+        )
     arr = np.asarray(rate, dtype=float)
+    if nan_policy == "raise" and not np.all(np.isfinite(arr)):
+        n_bad = int(np.count_nonzero(~np.isfinite(arr)))
+        raise ValueError(
+            f"gaussian_smooth_rate: rate has {n_bad} non-finite value(s) of {arr.size}; "
+            "nan_policy='raise' refuses them. Mask them, or pass nan_policy='omit'."
+        )
     if sigma_ms <= 0:
         return arr.copy()
 
     from scipy.ndimage import gaussian_filter1d
     sigma_bins = sigma_ms / bin_ms
+    if nan_policy == "omit":
+        # Normalized convolution: the kernel is normalized to mass 1 by gaussian_filter1d, so
+        # the 1e-12 threshold is relative to the kernel mass.
+        finite = np.isfinite(arr)
+        kernel_args = dict(sigma=sigma_bins, axis=axis, mode="reflect")
+        num = gaussian_filter1d(np.where(finite, arr, 0.0), **kernel_args)
+        den = gaussian_filter1d(finite.astype(float), **kernel_args)
+        ok = den >= 1e-12
+        return np.where(ok, num / np.where(ok, den, 1.0), np.nan)
     out = gaussian_filter1d(arr, sigma=sigma_bins, axis=axis, mode="reflect")
 
     # Measured on the output rather than predicted from sigma: the kernel's reach is truncated
