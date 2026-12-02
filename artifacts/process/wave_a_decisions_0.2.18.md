@@ -177,10 +177,11 @@ Answer "all as recommended", or name the ids you change. The sections below hold
       into one unit effect. `n_d`, the units present, is returned per bin. Bins with `n_d` below 2
       return NaN statistics and p values and are left out of every family below.
     - Statistic. Per bin, the one-sample t of the unit effects (mean over units over its standard
-      error), so bins with unequal `n_d` enter the family on one scale; T_d is its absolute value. A bin
-      whose unit effects are all zero leaves both families. A bin whose unit effects are one non-zero
-      constant has zero standard error and T_d = +inf, in the data and in every resample, so the family
-      and the statistic are defined for every sign or label assignment.
+      error), so bins with unequal `n_d` enter the family on one scale; T_d is its absolute value. Where the
+      standard error is zero, T_d = 0 if the unit effects are all zero and +inf if they are one non-zero
+      constant; the rule applies to the data and to every resample alike. The max-t family is every bin
+      with `n_d` at least 2, a set no sign flip or label shuffle changes, so the statistic and the family
+      are defined for every assignment under both nulls.
     - Magnitude, population (`null="units"`, the default). Null: units are independent, and each unit's
       whole depth profile has the same distribution as its negative (joint sign symmetry across bins).
       Each resample draws every unit's sign independently and uniformly from {+1, -1} and flips that
@@ -235,10 +236,13 @@ Answer "all as recommended", or name the ids you change. The sections below hold
     70 x 70 = 4900 joint splits; T_d against `scipy.stats.ttest_1samp` on bins with unequal `n_d`; and,
     for each null, the random-resample p with `n_shuffles` below 2^n and below M against a direct
     computation from the same seeded draws.
-  - Edge rules: a bin with `n_d` 1 or whose units are all ties gives NaN for both tests and leaves both
-    families (the other bins' p values equal those computed without it); a bin whose unit effects are
-    one non-zero constant, alone at n = 6 with all 64 flips enumerated, has T_d = +inf, max-t p 2/64
-    (the two flips that leave every sign equal) and raw sign p 2^(1-n_d); a probe with NaN at bin d is absent from `n_d`, which matches a direct count.
+  - Edge rules: a bin with `n_d` 1 gives NaN for both tests and leaves both families (the other bins'
+    p values equal those computed without it); a bin whose unit effects are all zero has T_d = 0 and
+    max-t p 1, and its sign p is NaN and leaves the Holm family; a bin whose unit effects are one
+    non-zero constant, alone at n = 6 with all 64 flips enumerated, has T_d = +inf, max-t p 2/64 (the
+    two flips that leave every sign equal) and raw sign p 2^(1-n_d); under `null="trials"`, on 2 units
+    of 4 trials per condition with a bin whose trial values make some of the 4900 splits give all-zero
+    unit effects, those splits give that bin T* = 0 and the p matches the direct enumeration; a probe with NaN at bin d is absent from `n_d`, which matches a direct count.
   - Units with several probes: 4 units of 2 probes each; the unit effect equals the mean of its probes'
     effects, `n_d` counts units, and under `null="trials"` both probes of a unit receive the same
     permutation and unequal trial counts within a unit raise ValueError (`null="units"` accepts them).

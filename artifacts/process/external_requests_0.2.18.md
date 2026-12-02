@@ -74,7 +74,10 @@ To: Andre Bastos (from Hamm).
 > boundary keeps out, and the PR is marked not for merge. The two generic pieces land in jnwb
 > directly; see the answer in #46.
 
-## R5. Dashboard reactivation (packet B3, recommendation 1)
+## R5. Dashboard reactivation (packet B3, recommendation 1; superseded)
+
+Superseded 2026-12-02: B3 was ruled option 2 and executed (manual run 46817660374 published `739f2302`;
+packet B3). Steps 4 and 5 still hold for the 0.2.18 `main` push. The plan as drafted:
 
 1. Agent, after 17-170 lands: run `python scripts/build_dashboard.py --out <scratch>` at the `dev` tip and
    record rc 0.
