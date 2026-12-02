@@ -1,7 +1,7 @@
 # 0.2.18 wave A: decision packet
 
 Prepared 2026-12-01 at `dev` ece566c4. All evidence was read at that commit. Answer through the ruling
-table. Each recommendation is option 1 except B8 (option 2). Section C is resolved by the agent and runs
+table. Each recommendation is option 1 except B8 (option 2); B3 is ruled. Section C is resolved by the agent and runs
 unless you overrule it.
 
 Revised 2026-12-02 at 9efd73c9 after an outside review: A1, A3 and A5 tests, the A6 contract, B7
@@ -19,10 +19,10 @@ Answer "all as recommended", or name the ids you change. The sections below hold
 | A2 | 1 | the five sites state 24/100 (matched null, 95% CI 0.16 to 0.34); rules your two G-01 skill lines | 2 state both 18 and 24; 3 keep 18 |
 | A3 | 1 | response z uses ddof 1 (z shrinks by sqrt((n-1)/n)); `.changed.md` | 2 keep ddof 0, documented |
 | A4 | 1 | `detect_trial_cycles` takes the median over positive gaps; duplicated rows no longer split cycles | 2 refuse duplicates; 3 document |
-| A5 | 1 | `gaussian_smooth_rate(nan_policy="propagate")`, default output unchanged; rules its routing row | 2 interpolate; 3 no argument |
-| A6 | 1 | admit `resample_to_crossover_grid` and `pooled_laminar_contrast` under the contract below; the thresholds below are fixed by this ruling | 2 admit (a) only; 3 neither |
+| A5 | 1 | `gaussian_smooth_rate` gains `nan_policy`: `"propagate"` (default, output unchanged), `"omit"` (normalized convolution), `"raise"`; rules its routing row | 2 `"omit"` by linear interpolation; 3 no argument |
+| A6 | 1 | admit (a) `resample_to_crossover_grid` and (b) `pooled_laminar_contrast` under the contract below; the thresholds below are fixed by this ruling | 2 admit (a) only; 3 neither |
 | B1 | 1 | the shorter D6 line in `skills/jnwb/SKILL.md:27` | 2 drop it |
-| B2 | 1 | no link to `vFLIP-GLO` while it is private; issue 46 and PR 47 closed with drafts R3 and R4, which you post or approve | 2 link now with a caveat |
+| B2 | 1 | no link to `vFLIP-GLO` while it is not public; issue 46 and PR 47 closed with drafts R3 and R4, which you post or approve | 2 link now with a caveat |
 | B3 | ruled | dashboard re-enabled 2026-12-02 | |
 | B4 | 1 | unit-suffixed names, `fs`, `bin_ms`, `window_s`, `rows`; old names warn for one minor series; rename table in 0.2.19 | 2 suffixes only; 3 no renames |
 | B5 | 1 | `enrich_units_dataframe` refuses a NaN, Inf or negative `threshold` | 2 keep 'Unknown' |
@@ -178,11 +178,13 @@ Answer "all as recommended", or name the ids you change. The sections below hold
       return NaN statistics and p values and are left out of every family below.
     - Statistic. Per bin, the one-sample t of the unit effects (mean over units over its standard
       error), so bins with unequal `n_d` enter the family on one scale; T_d is its absolute value. A bin
-      whose unit effects have zero standard error has NaN magnitude and leaves the max-t family; its
-      sign test stands.
+      whose unit effects are all zero leaves both families. A bin whose unit effects are one non-zero
+      constant has zero standard error and T_d = +inf, in the data and in every resample, so the family
+      and the statistic are defined for every sign or label assignment.
     - Magnitude, population (`null="units"`, the default). Null: units are independent, and each unit's
       whole depth profile has the same distribution as its negative (joint sign symmetry across bins).
-      Each resample flips the sign of every unit's whole depth profile at once. The docstring states
+      Each resample draws every unit's sign independently and uniformly from {+1, -1} and flips that
+      unit's whole depth profile. The docstring states
       both as the caller's assumptions, and that a population claim also needs the units to be a random
       sample of the population it names. Family-wise control
       over bins: T*max, the largest T_d of the resample. With random flips,
@@ -233,11 +235,10 @@ Answer "all as recommended", or name the ids you change. The sections below hold
     70 x 70 = 4900 joint splits; T_d against `scipy.stats.ttest_1samp` on bins with unequal `n_d`; and,
     for each null, the random-resample p with `n_shuffles` below 2^n and below M against a direct
     computation from the same seeded draws.
-  - Edge rules, checked by recomputing the other bins without the bin in question: a bin with `n_d` 1
-    or whose units are all ties gives NaN for both tests and leaves both families; a bin whose unit
-    effects are one non-zero constant gives NaN magnitude and leaves the max-t family only (the other
-    bins' max-t p values equal those computed without it), while its raw sign p is 2^(1-n_d) and it
-    stays in the Holm family; a probe with NaN at bin d is absent from `n_d`, which matches a direct count.
+  - Edge rules: a bin with `n_d` 1 or whose units are all ties gives NaN for both tests and leaves both
+    families (the other bins' p values equal those computed without it); a bin whose unit effects are
+    one non-zero constant, alone at n = 6 with all 64 flips enumerated, has T_d = +inf, max-t p 2/64
+    (the two flips that leave every sign equal) and raw sign p 2^(1-n_d); a probe with NaN at bin d is absent from `n_d`, which matches a direct count.
   - Units with several probes: 4 units of 2 probes each; the unit effect equals the mean of its probes'
     effects, `n_d` counts units, and under `null="trials"` both probes of a unit receive the same
     permutation and unequal trial counts within a unit raise ValueError (`null="units"` accepts them).
@@ -266,8 +267,8 @@ Answer "all as recommended", or name the ids you change. The sections below hold
       to you. The library's count must then be at
       least the reference count minus the one-sided 0.05 bound of the difference of two independent
       binomial counts at the reference rate (22 at a rate of 0.9, normal approximation).
-  - Frozen by this ruling before any run: delta 0.448, tau 0.2, the 62 of 1000 calibration bound, the
-    679 and 700 power floors and the relative bound. A change to any of them returns to you.
+  - Frozen by this ruling before any run: delta 0.448, tau 0.2, the 62 of 1000 calibration and
+    localization bounds, the 679 and 700 power floors and the relative bound. A change to any of them returns to you.
   - Each function has an `api.md` entry and a routing row.
 - **Dependents.** 18-02, B4 (names), A1.
 
@@ -278,7 +279,7 @@ B3 is ruled. Every other row recommends option 1, except B8 (option 2).
 | Id | Question | Option 1 | Alternatives | Acceptance test | Dependents |
 |---|---|---|---|---|---|
 | B1 | D6 line in `skills/jnwb/SKILL.md:27` (from the deleted docs-skills-cleanup branch): "takes its row here, which names the whole set in the order a chain runs it, not the first routing row it matches" becomes "takes the row here that names the whole set in run order, not the first matching routing row" | 1: accept (same meaning, 9 words shorter) | 2: drop it | the line on `dev` as ruled | 18-01 |
-| B2 | Issue 46 Q1: link the lab agent from `docs/agents.md`? `vysha-exe/vFLIP-GLO` returns 404 to this account (private, or renamed) | 1: no link while the repository is not public; answer the issue, close PR 47 with a pointer, and invite a link PR once it is public | 2: link now with a "third party, not tested by jnwb" line | issue 46 and PR 47 closed; `docs/agents.md` changed or not as ruled | 18-02 |
+| B2 | Issue 46 Q1: link the lab agent from `docs/agents.md`? `vysha-exe/vFLIP-GLO` returns 404 to this account (private, or renamed) | 1: no link while the repository is not public; answer the issue (draft R3 in `external_requests_0.2.18.md`), close PR 47 with a pointer (draft R4), and invite a link PR once it is public; you post both, or approve their posting | 2: link now with a "third party, not tested by jnwb" line | issue 46 and PR 47 closed; `docs/agents.md` changed or not as ruled | 18-02 |
 | B3 | Ruled 2026-12-02, option 2 (Hamm: "lets update it"): `dashboard.yml` re-enabled (it was `disabled_manually` since run 43462038160, 2026-11-13, 9252d0cd); manual run 46817660374 published `739f2302` | done | rollback: `gh workflow disable dashboard --repo HNXJ/jnwb` | `build_dashboard.py --out <dir>` rc 0 at this wave's tip; the dashboard run on the 0.2.18 `main` push succeeds at that SHA | 18-03 |
 | B4 | 17-130 naming scheme. Inventory at ece566c4 (`jnwb.__all__` signatures): 14 time and frequency names without a unit suffix, used 36 times (`freq_range` 7, `window` 6, `freqs` 5, `baseline` 4, `bands` 3); `fs` 27 against `sampling_rate` 6 (the 6 accept both); `window` names a time span, a probe-row pair (`vflip_from_lfp`, `xflip`, `zflip`), a jrsa sample window and a PSI segment; bin width as `bin_ms` 6 and `bin_size_ms` 4 | 1: suffix every dimensioned scalar or range with `_s`, `_ms`, `_hz` or `_um`; `fs` (Hz) is canonical; bin width is `bin_ms`; `window` means only a time span (`window_s`) and the probe-row pair becomes `rows`; each old name keeps a DeprecationWarning for one minor series; frozen functions get new independent verification (F1). The full rename table follows the ruling, in 0.2.19 | 2: suffixes only, leaving `window` and `fs` alone; 3: no renames, units documented in docstrings | a test scans `inspect.signature` of `jnwb.__all__` against the ruled scheme; each old name warns and maps to the new one | 18-02 names, 17-163 |
 | B5 | 17-159: `enrich_units_dataframe` gives 'Unknown' per unit for a NaN, Inf or negative `threshold`; `classify_layer_from_depth` refuses them | 1: refuse by name through `_refuse_bad_depth_arguments`; `.changed.md` | 2: keep 'Unknown' and document it | the three values raise ValueError naming `threshold`; `depth_unit` refusal unchanged | none |
@@ -286,7 +287,7 @@ B3 is ruled. Every other row recommends option 1, except B8 (option 2).
 | B7 | 17-155 removals. Downstream-use record `artifacts/evidence/0.2.18/17-155_downstream_use.md` (346 local repositories, 93b3c148): `DEFAULT_BANDS` is imported by omission (`scripts/extract_condition_tfr_maps.py:123`, omission 081f3642, and 49 other omission-family checkouts); `LEGACY_VIZ_BANDS`, the five `MADELANE_*`, `ALPHA_FDR` and `mode=` have no code consumer outside jnwb, including `mode=` passed through `read_nwb`, which forwards `**kwargs` to `nwb_read_io` (159 `read_nwb(` calls in consumer `.py` files, 0 with `mode`). Consumers on other hosts, GitHub or PyPI are not established. Reach: `nwb_read_io` and `read_nwb` are in `jnwb.__all__`, `LEGACY_VIZ_BANDS` and `ALPHA_FDR` are attributes of the exported `TFRAnalyzer` and `StatisticalAnalysis`, and the `MADELANE_*` are in `visual_qc.__all__` with `visual_qc` in `jnwb.__all__` (`jnwb/__init__.py:392`), so `.github/CONTRIBUTING.md:203` (a deprecation cycle before removal) applies to them; `DEFAULT_BANDS` is reachable only as `jnwb.artifact_repair.DEFAULT_BANDS`. `CHANGELOG.md` 0.2.17 (`:56-60`) announces removal in 0.2.18 for all but `ALPHA_FDR`, whose entry (`:55`) names no version and whose warning says "the next version". Every option-1 removal warned with a DeprecationWarning in the released 0.2.17 (tag `v0.2.17`, 739f2302: `analyzers.py:61`, `visual_qc.py:32-38` via `__getattr__`, `nwb_io.py:356`, `statistics/_analysis.py:94`), which is the cycle `.github/CONTRIBUTING.md:203` requires. `nwb_read_io` is frozen (F1) | 1: in 0.2.18 remove `LEGACY_VIZ_BANDS`, the five `MADELANE_*`, `nwb_read_io(mode=)` and `ALPHA_FDR` (`.breaking.md`; `nwb_read_io` re-verified); keep `DEFAULT_BANDS` warning until omission stops importing it: its warning (`jnwb/artifact_repair.py:326`, "will be removed in 0.2.18") and a 0.2.18 `.changed.md` fragment say "removed once no known consumer imports it", and the 0.2.17 entry stays as released | 2: remove all, `ALPHA_FDR` included (omission breaks on upgrade); 3: hold all to 0.2.19, with each warning and a 0.2.18 fragment naming 0.2.19 | under 1 and 2: each removed name raises AttributeError or TypeError with a test; under 1, omission's import still resolves and the kept warning's text is tested; under 3: every warning names 0.2.19 and a test reads it | 17-155 |
 | B8 | D4 (17-101, 17-138): `jnwb_push.sh:32` runs a CI helper from `~/.claude/bin`; `standing.md:20` says "the scratchpad" | 1: `jnwb_push.sh` skips the in-flight check with a printed reason when the helper is absent, so a fresh clone reaches its gate check. Not recommended since the outside review: on such a host it pushes with no in-flight check, a weakened gate | **Recommended, 2:** vendor the helper (`ci_inflight.py`, 37 lines, standard library only) into `scripts/` and call it at `jnwb_push.sh:46` and `:183`. 3: name the dependency in `CONTRIBUTING.md` (puts harness paths in public docs). Under every option `standing.md:20` reads "a local scratch directory outside the repository" | with `HOME` set to an empty directory and the API pointed at a local stub (as `JNWB_CI_API` does for `scripts/ci_gate.py:31`), a push with a valid stamp reaches `:183` and `--tag` reaches `:46`, each reading the stub's count from the vendored script; `git grep -lE 'scratchpad|C:/Users/nejath'` over tracked rules returns records only | 17-101, 17-138 |
 | B9 | D5 (17-100): keep the three parts (redirect stub serving a published URL, the inline `sys.path` guard an installed-copy test requires, the fig22/fig23 id gap) | 1: keep all three; the Check becomes "D5 recorded, strict docs build passes" | 2: change one or more (redirect plugin, move the guard, renumber figures) | `python scripts/docs_build.py` rc 0 | 17-100 |
-| B10 | Send the external requests for 17-144 and 15-11 (drafts in `artifacts/process/external_requests_0.2.18.md`) | 1: send both now; they gate 0.2.19 rows 17-144, 16-12 and 15-11 | 2: hold | reply received; the roadmap row cites it | 17-144, 16-12, 15-11 |
+| B10 | Send the external requests R1 (17-144, jaxfne) and R2 (15-11, Bastos) (drafts in `artifacts/process/external_requests_0.2.18.md`) | 1: you send both now; they gate 0.2.19 rows 17-144, 16-12 and 15-11 | 2: hold | reply received; the roadmap row cites it | 17-144, 16-12, 15-11 |
 | B11 | 17-161. Extended to called helpers, public methods and the `jnwb.paths`/`jnwb.testing` exports, the raises check fails with 162 rows (`artifacts/evidence/0.2.18/17-161_walk.md`; test as `17-161_walk.patch`): raises a public function can propagate that its Raises section omits. 162 bounds the gap in neither direction: argument guards are not modelled (some rows unreachable), and `Class.method`, `self.`, `cls.` calls and local imports are not followed (some raises missed); the record lists the walk's limits | 1: first remove the walk's six recorded limits except argument guards (follow method calls and local imports, carry try-guards into nested defs, resolve handlers in the caller's namespace, scope bindings per def, keep every raise site per class), then read each row; a reachable raise is added to the caller's Raises section, an unreachable one goes into the exclusion table with its reason (the table then needs per-exception entries and names outside `jnwb.__all__`, which `test_exclusions_are_live` refuses today); move 17-161 to 0.2.19 after 17-130, whose renames rewrite the same docstrings | 2: same, in 0.2.18; 3: keep the check at own bodies and nested helpers, and rule the extension not required | under 1 or 2: the extended test passes, and each fails it when planted: an undocumented raise in a called helper, in a called method, in a nested def called outside its try, and a second undocumented class on a callable whose first is excluded; under 3: the ruling recorded and 17-161 closed with the current test | 17-161 |
 
 ## C. Engineering the agent resolves (stated, executed)

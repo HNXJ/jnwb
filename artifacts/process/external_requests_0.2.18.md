@@ -44,7 +44,7 @@ To: Andre Bastos (from Hamm).
 ## R3. Issue 46 reply (after decision packet A6 and B2; text for recommendation 1)
 
 > Thanks for the clear write-up. The boundary reading is right: the agent wraps the website pipeline and its
-> condition tables, so it stays outside jnwb (B1, B2).
+> condition tables, so it stays outside jnwb.
 >
 > 1. Link: `vysha-exe/vFLIP-GLO` is not reachable from outside the lab (GitHub returns 404). `docs/agents.md`
 >    will not link it while that holds. Once it is public, a PR that adds one line under third-party agents is
@@ -53,9 +53,13 @@ To: Andre Bastos (from Hamm).
 >    - `resample_to_crossover_grid(profiles, depths_um, crossover_um, grid_um)`: linear interpolation onto a
 >      grid relative to each probe's crossover, NaN outside each probe's support, with the crossover passed
 >      in from any source;
->    - `pooled_laminar_contrast(a, b, probe_ids, n_shuffles, rng)`: per depth, the mean over probes of each
->      probe's mean difference, a within-probe shuffle null with max-statistic correction across depth, and an
->      exact per-probe sign test (k of n). The probe is the unit of inference.
+>    - `pooled_laminar_contrast(a, b, probe_ids, n_shuffles, rng, unit_ids=None, null="units")`: per depth,
+>      the one-sample t over independent units (probes of one animal or session averaged into one unit;
+>      `unit_ids` names the unit, default the probe). Magnitude by sign flips of each unit's whole profile,
+>      which supports a claim about the population of units (the default), or by label shuffles within
+>      each unit (`null="trials"`), which covers the sampled units only; both with max-t correction across
+>      depth. Prevalence by an exact per-unit sign test, Holm-corrected across depth. A claim over animals
+>      needs `unit_ids` set to animals.
 >
 >    A note on vFLIP2 crossovers: at the current defaults, vFLIP2 recovers a planted crossover within one contact
 >    in 29 of 100 probes and accepts 24 of 100 noise-only probes. Pooled contrasts aligned on vFLIP2 crossovers
@@ -67,7 +71,7 @@ To: Andre Bastos (from Hamm).
 ## R4. PR 47 closing comment
 
 > Closing as discussed in #46: the agent depends on the website pipeline and condition code, which jnwb's
-> boundary keeps out (B1, B2), and the PR is marked not for merge. The two generic pieces land in jnwb
+> boundary keeps out, and the PR is marked not for merge. The two generic pieces land in jnwb
 > directly; see the answer in #46.
 
 ## R5. Dashboard reactivation (packet B3, recommendation 1)
