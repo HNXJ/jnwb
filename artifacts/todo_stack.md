@@ -13,6 +13,8 @@ Owner rulings asked at the opening, in one message: `artifacts/process/wave_a_de
 scientific, B1 to B11 owner-reserved, C1 to C5 resolved by the agent); drafts of the external requests and
 the issue 46 answer: `artifacts/process/external_requests_0.2.18.md`. The dashboard (B3) was re-enabled on
 Hamm's word of 2026-12-02. B7 (17-155) was rewritten and B11 (17-161) added after their evidence runs on 2026-12-02.
+Ruled 2026-12-02 (`artifacts/rulings/2026-12-02.md`, "Wave-A rulings"): every id as recommended, B8 option 2,
+with two A6 documentation conditions; sends R1 to R4 stay Hamm's. Order: A1, A2; A3, A4, A5; B5 to B9, B1, B7; B4, A6, B2.
 
 ## How this stack is executed
 
@@ -31,14 +33,14 @@ At most eight lines per item.
 ### 18-01 Content of the deleted branches
 
 Release: deferred-0.2.18.
-Role: jnwb-developer. Skill: none. Blocked by: Hamm's answer to B1 (D6) in the wave-A packet.
+Role: jnwb-developer. Skill: none. Blocked by: none (B1 ruled option 1, 2026-12-02).
 Writes: `skills/jnwb/SKILL.md`.
 - 18-01: the content of the eight `_temp_*` branches deleted 2026-12-02 (bundles in `/mnt/f/jnwb-branch-archive/2026-12-02/`) is on `dev` or dropped as this item listed: the precedence test through 17-166, the agent and review-skill lines and seven of the eight wording edits in the 18-01 commit of this wave. Left: the `skills/jnwb/SKILL.md:27` wording line from `_temp_docs-skills-cleanup` (438ce74e), Hamm's file. `git ls-remote --heads origin` listed `dev`, `gh-pages` and `main` on 2026-12-02. Check: that line is on `dev` as ruled, or ruled dropped.
 
 ### 18-02 Issue 46 and pull request 47
 
 Release: deferred-0.2.18.
-Role: jnwb-developer. Skill: `jnwb-laminar`. Blocked by: Hamm's answers to issue 46 and the names of (a) and (b) (goal F2: a new public symbol enters only by a ruling that names it); the wave-A ruling on parameter names.
+Role: jnwb-developer. Skill: `jnwb-laminar`. Blocked by: none (A6, B2 and B4 ruled 2026-12-02; the ruling names both functions); posting R3 and R4 is Hamm's.
 Writes: `jnwb/laminar/*.py`, `jnwb/__init__.py`, `tests/test_laminar_pooling.py`, `docs/agents.md` (Q1), `skills/jnwb-laminar/SKILL.md` routing rows, `artifacts/changelog.d/*.added.md`.
 - 18-02: issue 46 (2026-11-29) asks whether `docs/agents.md` links the Bastos lab's MCP analysis agent (`vysha-exe/vFLIP-GLO`, branch `agent/analysis-mcp`), and whether two generic pieces enter jnwb: (a) resampling per-probe depth profiles onto a common grid relative to a crossover; (b) a pooled laminar contrast with within-probe shuffles and a per-probe sign test. Pull request 47 copies the agent under `contrib/` (13 files, +3026) and says not for merge: it imports the website pipeline and holds condition code (B1, B2). Check: issue 46 answered and closed; pull request 47 closed with a pointer to the answer; each admitted function has a synthetic-ground-truth test, an `api.md` entry and a routing row that `tests/test_skills_validation.py` binds.
 
@@ -52,69 +54,69 @@ Writes: `artifacts/process/release_plan.json`; `scripts/build_dashboard.py` if t
 ### 17-171 vFLIP2: the `18 of 100` figure
 
 Release: deferred-0.2.18.
-Role: jnwb-developer. Skill: `jnwb-laminar`. Blocked by: Hamm: correct the five sites to 24 of 100, or keep 18 with a current receipt; the two skill lines are Hamm's.
+Role: jnwb-developer. Skill: `jnwb-laminar`. Blocked by: none (A2 ruled 2026-12-02: the five sites, skill lines included, state 24 of 100).
 Writes: `docs/10_operation_specifications.md`, `jnwb/laminar/_vflip2.py`, `jnwb/laminar_curation.py`, `skills/jnwb-laminar/references/motif_crossover_and_layers.md`, `skills/jnwb-lfp-spectral/references/laminar_depth.md`.
 - 17-171: those five files (`docs/10_operation_specifications.md:131`, `_vflip2.py:288`, `laminar_curation.py:421`, `motif_crossover_and_layers.md:31`, `laminar_depth.md:5`) state that `omega_cut` 6 accepts 18 of 100 noise-only probes. 18 is the 0.2.12 receipt (`artifacts/evidence/0.2.12/vflip2_simulation.md:21`, null 100, accepted 18); the 0.2.13 nuisance default cell (`artifacts/evidence/0.2.13/vflip2_nuisance.md`) and the 0.2.17 changelog state 24 of 100. Ruling 2026-10-19 (15-19, G-01) asked for 18; ruling 2026-11-30 keeps the conflict open. Check: the five sites state one figure, and the receipt they cite computes it at the current code.
 
 ### 18-04 vFLIP2 acceptance and its receipts
 
 Release: deferred-0.2.18.
-Role: jnwb-developer. Skill: `jnwb-laminar`. Blocked by: Hamm: algorithm work or a permanently narrowed claim; 17-171.
+Role: jnwb-developer. Skill: `jnwb-laminar`. Blocked by: 17-171 (A1 ruled 2026-12-02: a narrowed claim).
 Writes: `docs/10_operation_specifications.md`, `docs/laminar.md`, `scripts/vflip2_*.py` and their receipts `artifacts/evidence/0.2.13/vflip2_*`, `tests/test_calibration_hash_walker.py`.
 - 18-04: vFLIP2 misses its acceptance, recovery 29 of 100 against at least 90 and null 24 of 100 against at most 5 (`artifacts/rulings/2026-11-30.md`, "Not deferral; not validation"). Open in that ruling: the nuisance receipt's "Planted recovery 32 of 100" against recovery 29 of 100, and the rng-default sentence of `docs/10_operation_specifications.md`. Open in `artifacts/rulings/2026-11-29.md`: `tests/test_calibration_hash_walker.py:46` globs only `scripts/calibrate_*.py`, so the nuisance and recovery receipts get no currency check there. Check: the ruling recorded; each public vFLIP2 sentence states the measured rates or the narrowed claim; one label per count in the nuisance receipt; a test fails when a vFLIP2 receipt's producer changes and the receipt does not.
 
 ### 17-161 Raises coverage past the public functions' own bodies
 
 Release: deferred-0.2.18.
-Role: jnwb-developer. Skill: none. Blocked by: Hamm's B11 in the wave-A packet; Hamm's skill row for `assert_mergeable`.
+Role: jnwb-developer. Skill: none. Blocked by: 17-130 (B11 ruled 2026-12-02: moves to 0.2.19 after 17-130; B6 ruled the row).
 Writes: `tests/test_public_raises_documented.py`, the Raises sections B11 rules in.
 - 17-161: `tests/test_public_raises_documented.py` (17-128) checks the 163 functions in `jnwb.__all__` and their nested helpers; exceptions raised by called module helpers, 5 public-class methods (`ExecutionRecord.__post_init__`) and the 45 names `jnwb.paths` and `jnwb.testing` export outside `jnwb.__all__` (28 of them functions) are unchecked (verifier, 2026-11-23). Extended to those sets at 93b3c148, the test fails with 162 rows, which bound the gap in neither direction: argument guards are not modelled and method calls are not followed (`artifacts/evidence/0.2.18/17-161_walk.md`, test as `17-161_walk.patch`). Check: the test covers those three sets and passes, and a planted undocumented raise in a called helper fails it.
 
 ### 17-159 One threshold refusal for both depth classifiers
 
 Release: deferred-0.2.18.
-Role: jnwb-developer. Skill: none. Blocked by: Hamm (it changes a public function's output).
+Role: jnwb-developer. Skill: none. Blocked by: none (B5 ruled 2026-12-02: refuse by name).
 Writes: `jnwb/addressing.py`, `tests/test_addressing.py`, `artifacts/changelog.d/*.changed.md`.
 - 17-159: `classify_layer_from_depth` refuses a NaN, Inf or negative `threshold` (507e4cfb); `enrich_units_dataframe` takes the same `threshold` and still gives 'Unknown' per unit for NaN (`addressing.py` calls `_depth_class_from_row` without `_refuse_bad_depth_arguments`). Check: as ruled, `enrich_units_dataframe` refuses the same values by name, with its `depth_unit` refusal unchanged, and a changelog fragment says so.
 
 ### 17-131 `gaussian_smooth_rate` NaN handling
 
 Release: deferred-0.2.18.
-Role: jnwb-developer. Skill: none. Blocked by: Hamm rules the argument.
+Role: jnwb-developer. Skill: none. Blocked by: none (A5 ruled 2026-12-02: `nan_policy`, default `"propagate"`).
 Writes: `jnwb/spiking.py`, `tests/test_spiking.py`, `artifacts/changelog.d/*.added.md`.
 - 17-131: `gaussian_smooth_rate` (`jnwb/spiking.py`) has no `nan_policy=` argument (P-216-24). Check: the ruled argument exists, each value has a test on a planted NaN, and the skill routing row matches `inspect.signature`.
 
 ### 17-132 Estimand choices no ruling names
 
 Release: deferred-0.2.18.
-Role: jnwb-developer. Skill: none. Blocked by: Hamm's A3 and A4 in the wave-A packet.
+Role: jnwb-developer. Skill: none. Blocked by: none (A3 ruled ddof 1, A4 the median over positive gaps, 2026-12-02).
 Writes: `jnwb/spiking.py`, `jnwb/statistics/_trials.py`, `tests/test_estimand_choices.py`.
 - 17-132: response z uses `np.std` ddof 0 (`jnwb/spiking.py:191`) while noise correlation, Fano and ISI CV use ddof 1 (`jnwb/spiking.py:945,980`, `jnwb/unit_quality.py:603`); `detect_trial_cycles` median gap counts zero gaps (`statistics/_trials.py:33-34`) (P-216-32). Part 3, reference row order, closed in this wave as packet C1: the `laplacian_reference` docstring states that rows keep input positions, and `tests/test_estimand_choices.py` pins both orders. Check: each ruled choice is named in the docstring and pinned by a test.
 
 ### 17-155 Removal of the names deprecated for 0.2.18
 
 Release: deferred-0.2.18.
-Role: jnwb-developer. Skill: none. Blocked by: Hamm's B7 in the wave-A packet; goal F1 for the frozen `nwb_read_io`. The downstream-use check (ruling 2026-11-22, `rulings/2026-11-22.md:35`) is done: `artifacts/evidence/0.2.18/17-155_downstream_use.md`; omission imports `DEFAULT_BANDS` (`scripts/extract_condition_tfr_maps.py:123`), no other name has an outside consumer, and `ALPHA_FDR`'s changelog entry names no removal version.
+Role: jnwb-developer. Skill: none. Blocked by: none (B7 ruled option 1, 2026-12-02, recorded as breaking); goal F1 for the frozen `nwb_read_io`. The downstream-use check (ruling 2026-11-22, `rulings/2026-11-22.md:35`) is done: `artifacts/evidence/0.2.18/17-155_downstream_use.md`; omission imports `DEFAULT_BANDS` (`scripts/extract_condition_tfr_maps.py:123`), no other name has an outside consumer, and `ALPHA_FDR`'s changelog entry names no removal version.
 Writes: `jnwb/analyzers.py`, `jnwb/artifact_repair.py`, `jnwb/nwb_io.py`, `jnwb/visual_qc.py`, `jnwb/statistics/_analysis.py`, `tests/test_deprecations_0_2_17.py`, `artifacts/changelog.d/*.breaking.md`, `artifacts/process/frozen_validated.json`.
 - 17-155: `TFRAnalyzer.LEGACY_VIZ_BANDS`, `DEFAULT_BANDS` and `nwb_read_io(mode=)` were deprecated in 0.2.17 (17-96); five `MADELANE_*` names (`jnwb/visual_qc.py:23-29`) and `ALPHA_FDR` (`jnwb/statistics/_analysis.py:94`) also warn of removal in 0.2.18 (closure pass F3, 2026-11-23). Check: the downstream-use record names each consumer searched and the hits; each removed name raises AttributeError or TypeError with a test; a `.breaking.md` fragment lists them; `nwb_read_io` has a new independent verification (gate 19).
 
 ### 17-100 Docs and examples thinning
 
 Release: deferred-0.2.18.
-Role: docs-harness. Skill: none. Blocked by: Hamm's ruling D5 (release checklist section 9) on the three parts below.
+Role: docs-harness. Skill: none. Blocked by: none (B9 ruled 2026-12-02: keep all three parts).
 Writes: `docs/01_architecture_and_philosophy.md`, `docs/02_paths_addressing_metadata.md`, `docs/03_representational_similarity_jrsa.md`, `docs/04_spectral_analysis_and_tfr.md`, `docs/05_artifact_detection_and_repair.md`, `docs/06_spikes_psth_and_onset_dynamics.md`, `docs/07_statistical_inference_and_nulls.md`, `docs/08_directed_connectivity_and_information.md`, `docs/09_decoding_and_visual_qc.md`, `docs/10_operation_specifications.md`, `docs/agents.md`, `docs/architecture.md`, `docs/coherence_and_tfr.md`, `docs/common_mistakes.md`, `docs/documentation_form.md`, `docs/errors.md`, `docs/execution.md`, `docs/glossary.md`, `docs/index.md`, `docs/install.md`, `docs/laminar.md`, `docs/quickstart.md`, `docs/reading_nwb.md`, `docs/recipes.md`, `docs/references.md`, `docs/repairing_nwb.md`, `docs/unit_quality_example.md`, `docs/vis.md`, `docs/writing_nwb.md`, `docs/assets/**`, `README.md`, `examples/**/*.py`, `mkdocs.yml`.
 - 17-100: landed 2026-11-21 (merge 63b1874c) and 2026-11-23 (merge 6a7baf41, verifier ACCEPT on ac2c02ee). Left, each kept for a reason the verifier confirmed: the redirect stub `docs/01_architecture_and_philosophy.md` serves a published URL (readthedocs latest and stable return 200); the 10-line `sys.path` guard in 12 example scripts is required inline by `tests/test_the_suite_can_qualify_an_installed_copy.py:347-366`; figure ids skip fig22 and fig23 (file keys in `figure_registry.toml`); "labelled" stays (Q5). Check: D5 recorded, and `docs_build.py` strict passes after any ruled change.
 
 ### 17-101 Tracked rules that depend on untracked local files
 
 Release: deferred-0.2.18.
-Role: jnwb-developer. Skill: none. Blocked by: Hamm's word on the lock-helper dependency and on the wording of the 2026-09-22 ruling (`artifacts/rulings/standing.md:20`), D4.
+Role: jnwb-developer. Skill: none. Blocked by: none (B8 ruled 2026-12-02: `standing.md:20` reads "a local scratch directory outside the repository").
 Writes: `artifacts/memory.md`, `artifacts/rulings/standing.md`.
 - 17-101: merge 22eca3d2 (lane `7ef15176`, verifier ACCEPT) reworded five live "scratchpad" uses. Left: `standing.md:20` (corpus-access ruling) says "the scratchpad", no path; `memory.md:7` cited `C:/Users/nejath/.claude/bin/suite_lock.py` until `d84577ea` removed the path (not ruled). Check: `git grep -lE 'scratchpad|C:/Users/nejath'` over tracked rules returns only records.
 
 ### 17-138 Tracked rules that depend on local files (P-216-19)
 
 Release: deferred-0.2.18.
-Role: jnwb-developer. Skill: none. Blocked by: Hamm: vendor the helpers or name the dependency (D4, with 17-101).
+Role: jnwb-developer. Skill: none. Blocked by: none (B8 ruled option 2, 2026-12-02: vendor `ci_inflight.py` into `scripts/`).
 Writes: `scripts/jnwb_push.sh`, `artifacts/memory.md`.
 - 17-138: `scripts/jnwb_push.sh:32` runs CI helpers from `~/.claude/bin`; the mistake log is in auto memory; `memory.md:8` cites a log that is gone; verifications go to jchat. Check: a fresh clone on a machine without `~/.claude` runs `jnwb_push.sh` to its gate check, or the dependency is named in `CONTRIBUTING.md`.

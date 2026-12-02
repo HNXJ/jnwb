@@ -9,6 +9,9 @@ eligibility and the B8 recommendation. Option numbers are unchanged. Revised aga
 0a32d669 after a second outside review: the ruling table, the A6 sign-flip assumptions and the frozen
 A6 thresholds.
 
+**Ruled 2026-12-02** (`artifacts/rulings/2026-12-02.md`, "Wave-A rulings"): every id as recommended, B8
+option 2, B3 as ruled. A6 adds the global-null and exchangeability statements below. Sends stay Hamm's.
+
 ## Ruling table
 
 Answer "all as recommended", or name the ids you change. The sections below hold the evidence.
@@ -199,8 +202,8 @@ Answer "all as recommended", or name the ids you change. The sections below hold
       sharing a unit share one permutation, so they must hold the same trials in the same order; the
       function refuses unequal trial counts within a unit, and the docstring states trial order as the
       caller's assumption. Shuffles never cross units, whose probes differ in gain and impedance.
-      Labels are exchangeable only if the design randomized or interleaved condition order, which the
-      function cannot test; the docstring states it as the caller's assumption. The p value has the
+      Labels are exchangeable only if condition assignment was randomized; interleaving alone does not
+      establish it. The function cannot test this, and the docstring states it as the caller's assumption. The p value has the
       random-resample form above; when M, the product over units of C(n_a + n_b, n_a), is at most
       `n_shuffles`, all M label splits are enumerated, the identity included, and
       p_d = #{T*max >= T_d} / M. The docstring states that this inference covers the sampled units only.
@@ -213,7 +216,9 @@ Answer "all as recommended", or name the ids you change. The sections below hold
     - Equal weighting over units keeps one probe's trial count from setting the pooled effect.
     - Sign flips over units test the population effect; trial shuffles test only the sampled units.
     - The sign test is invariant to per-unit scale.
-    - The max statistic and Holm each control the family-wise error over depth.
+    - The max statistic and Holm each control the family-wise error over depth. The calibration below
+      tests the global null only; max-t's strong control under partial alternatives needs subset
+      pivotality, which the calibration does not test. The docstring and `docs/laminar.md` say both.
 - **Alternatives.**
   - 2: admit (a) only. (b) is assembled from `cluster_permutation_test` with `scheme="within_group"` and
     `groups=probe_ids`, which already shuffles within probe.
