@@ -89,7 +89,9 @@ def laplacian_reference(channel_data: np.ndarray, channel_order: Optional[np.nda
     """
     1D nearest-neighbor Laplacian re-reference along a probe's depth order.
 
-    Each interior output channel i is ``data[order[i]] - mean(data[order[i-1]], data[order[i+1]])``.
+    Output row ``order[i]`` holds ``data[order[i]] - mean(data[order[i-1]], data[order[i+1]])``
+    for interior i, so each row keeps its input position; ``bipolar_reference`` returns its
+    n - 1 rows in ``channel_order``.
     Like ``bipolar_reference``, this cancels signal shared identically across
     neighboring contacts (shared reference / distant volume conduction) while
     preserving a source local to one contact. Edge channels (first/last in
