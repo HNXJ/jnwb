@@ -119,3 +119,60 @@ def test_in_memory_trials_only_has_no_epochs_table():
     _add_trials(nwb)
     with pytest.raises(IntervalTableNotFoundError, match="'epochs' not found"):
         resolve_interval_table(nwb, "epochs")
+
+
+INTERVALS_TRIALS_ONSETS = (50.0, 60.0)
+
+
+def _trials_beside_an_intervals_entry_named_trials() -> pynwb.NWBFile:
+    nwb = _new_nwb()
+    nwb.add_trial(start_time=1.0, stop_time=1.5)
+    table = TimeIntervals(name="trials", description="added with add_time_intervals")
+    for onset in INTERVALS_TRIALS_ONSETS:
+        table.add_interval(start_time=onset, stop_time=onset + 1.0)
+    nwb.add_time_intervals(table)
+    return nwb
+
+
+def test_an_intervals_entry_named_trials_wins_as_on_disk(tmp_path):
+    nwb = _trials_beside_an_intervals_entry_named_trials()
+    assert nwb.trials is not nwb.intervals["trials"], "fixture must hold two distinct tables named trials"
+    path = _write(_trials_beside_an_intervals_entry_named_trials(), tmp_path / "written.nwb")
+    disk = event_onsets(path, code_column=None)
+    np.testing.assert_array_equal(disk, INTERVALS_TRIALS_ONSETS)  # the on-disk precedence
+    assert resolve_interval_table(path) == resolve_interval_table(nwb) == "trials"
+    np.testing.assert_array_equal(event_onsets(nwb, code_column=None), disk)
+
+
+def _trials_epochs_invalid_times() -> pynwb.NWBFile:
+    nwb = _new_nwb()
+    _add_trials(nwb)
+    _add_epochs(nwb)
+    _add_invalid_times(nwb)
+    return nwb
+
+
+def test_inspect_lists_the_interval_tables_events_resolves():
+    from jnwb.nwb_inspect import inspect
+
+    nwb = _trials_epochs_invalid_times()
+    assert not nwb.intervals, "fixture must hold its tables outside nwb.intervals"
+    listed = {entry["name"]: entry["n_rows"] for entry in inspect(nwb)["interval_tables"]}
+    expected = {
+        "trials": len(TRIAL_ONSETS),
+        "epochs": len(EPOCH_ONSETS),
+        "invalid_times": len(CUSTOM_ONSETS),
+    }
+    assert listed == expected
+    for name, n_rows in listed.items():
+        assert resolve_interval_table(nwb, name) == name
+        assert events(nwb, table=name, code_column=None).n_events == n_rows
+
+
+def test_inspect_and_events_agree_on_the_table_named_trials():
+    from jnwb.nwb_inspect import inspect
+
+    nwb = _trials_beside_an_intervals_entry_named_trials()
+    listed = {entry["name"]: entry["n_rows"] for entry in inspect(nwb)["interval_tables"]}
+    assert listed == {"trials": len(INTERVALS_TRIALS_ONSETS)}
+    assert events(nwb, table="trials", code_column=None).n_events == listed["trials"]

@@ -1201,14 +1201,9 @@ def _inspect_object(nwb: NWBFile) -> dict[str, Any]:
     that exist only on disk -- a dtype chosen at write time, for instance -- and those
     come from the in-memory arrays instead.
     """
-    # `nwb.intervals` is empty until the file is written and read back: in memory
-    # `add_trial` populates `nwb.trials` and nothing else, so the object form used to
-    # report no interval tables at all for a file that plainly has one.
-    tables: dict[str, Any] = dict(nwb.intervals or {})
-    for attr in ("trials", "epochs", "invalid_times"):
-        table = getattr(nwb, attr, None)
-        if table is not None and attr not in tables:
-            tables[attr] = table
+    from jnwb.nwb_events import _interval_tables  # top-level import would be circular
+
+    tables = _interval_tables(nwb)
 
     interval_tables: list[dict[str, Any]] = []
     for name in sorted(tables):
