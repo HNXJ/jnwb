@@ -73,7 +73,8 @@ overrule it.
 
 - **Question.**
   - `compute_response_metrics` divides by `np.std(baseline_rates)`, which is ddof 0 (`jnwb/spiking.py:191`).
-  - Fano and CV in the same module use ddof 1 (`:945`, `:980`).
+  - The library's other dispersion measures use ddof 1: `noise_correlation` (`jnwb/spiking.py:945`),
+    `_count_fano` (`jnwb/spiking.py:980`) and `isi_cv` (`jnwb/unit_quality.py:603`).
 - **Recommendation: 1, ddof 1.**
   - The baseline SD estimates the trial-to-trial SD from n trials, so the unbiased variance estimator
     applies, and it matches the module's other dispersion measures.
@@ -90,7 +91,7 @@ overrule it.
 
 - **Question.** `thresh = gap_factor * np.median(gaps)` counts zero gaps (`statistics/_trials.py:33-34`).
   - Zero gaps come from rows sharing a `start_time`, such as several epoch rows per trial.
-  - When half or more of the gaps are zero, the median is 0, so every positive gap becomes a break and
+  - When more than half of the gaps are zero, the median is 0, so every positive gap becomes a break and
     each distinct time becomes its own cycle.
 - **Recommendation: 1, take the median over positive gaps.** With no positive gap, there is one cycle.
   Why: a cycle boundary is a long inter-event interval, and simultaneous rows carry no interval.

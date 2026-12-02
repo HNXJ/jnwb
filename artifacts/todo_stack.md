@@ -96,7 +96,7 @@ Writes: `jnwb/spiking.py`, `tests/test_spiking.py`, `artifacts/changelog.d/*.add
 Release: deferred-0.2.18.
 Role: jnwb-developer. Skill: none. Blocked by: Hamm's A3 and A4 in the wave-A packet.
 Writes: `jnwb/spiking.py`, `jnwb/statistics/_trials.py`, `tests/test_estimand_choices.py`.
-- 17-132: response z uses `np.std` ddof 0 while Fano and CV use ddof 1 (`jnwb/spiking.py:191,980`); `detect_trial_cycles` median gap counts zero gaps (`statistics/_trials.py:33-34`) (P-216-32). Part 3, reference row order, closed in this wave as packet C1: the `laplacian_reference` docstring states that rows keep input positions, and `tests/test_estimand_choices.py` pins both orders. Check: each ruled choice is named in the docstring and pinned by a test.
+- 17-132: response z uses `np.std` ddof 0 (`jnwb/spiking.py:191`) while noise correlation, Fano and ISI CV use ddof 1 (`jnwb/spiking.py:945,980`, `jnwb/unit_quality.py:603`); `detect_trial_cycles` median gap counts zero gaps (`statistics/_trials.py:33-34`) (P-216-32). Part 3, reference row order, closed in this wave as packet C1: the `laplacian_reference` docstring states that rows keep input positions, and `tests/test_estimand_choices.py` pins both orders. Check: each ruled choice is named in the docstring and pinned by a test.
 
 ### 17-155 Removal of the names deprecated for 0.2.18
 
