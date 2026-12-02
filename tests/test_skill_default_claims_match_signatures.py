@@ -65,6 +65,8 @@ CLAIMS = [
     ("jnwb-spiking", "`min_trials` has no default", jnwb.noise_correlation, "min_trials",
      NO_DEFAULT),
     ("jnwb-spiking", "(`summary` has no default)", jnwb.fano_factor, "summary", NO_DEFAULT),
+    ("jnwb-spiking", '`nan_policy` is `"propagate"` (default;', jnwb.gaussian_smooth_rate,
+     "nan_policy", "propagate"),
     ("jnwb-spiking", "All three set what a burst is and have no default",
      jnwb.network_burst_index, "bin_ms", NO_DEFAULT),
     ("jnwb-spiking", "All three set what a burst is and have no default",

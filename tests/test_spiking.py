@@ -1120,3 +1120,31 @@ class TestGaussianSmoothNanPolicy:
     def test_unknown_policy_is_refused(self):
         with pytest.raises(ValueError, match="nan_policy"):
             gaussian_smooth_rate(self._trace(), self.BIN_MS, self.SIGMA_MS, nan_policy="drop")
+
+    def test_omit_is_nan_where_no_finite_bin_is_in_reach(self):
+        x = self._trace()
+        x[10:31] = np.nan  # 21 bins: the centre is beyond the kernel's 8-bin reach
+        out = gaussian_smooth_rate(x, self.BIN_MS, self.SIGMA_MS, nan_policy="omit")
+        expected = _masked_weighted_mean(x, self.SIGMA_MS / self.BIN_MS)
+        assert np.isnan(out[20]) and np.isnan(expected[20])
+        assert np.isfinite(out[10]) and np.isfinite(out[30])
+        np.testing.assert_allclose(out, expected, rtol=1e-12)
+
+    def test_omit_along_a_leading_axis_matches_each_trace(self):
+        x = np.stack([self._trace() + k for k in range(3)], axis=1)  # (40, 3), time on axis 0
+        x[5, 0], x[39, 1], x[0, 2] = np.nan, np.inf, -np.inf
+        out = gaussian_smooth_rate(x, self.BIN_MS, self.SIGMA_MS, axis=0, nan_policy="omit")
+        for k in range(3):
+            np.testing.assert_allclose(
+                out[:, k], _masked_weighted_mean(x[:, k], self.SIGMA_MS / self.BIN_MS), rtol=1e-12)
+
+    def test_no_smoothing_keeps_values_and_applies_the_policy(self):
+        x = self._trace()
+        x[3], x[7] = np.nan, np.inf
+        omitted = gaussian_smooth_rate(x, self.BIN_MS, 0.0, nan_policy="omit")
+        expected = x.copy()
+        expected[7] = np.nan
+        np.testing.assert_array_equal(omitted, expected)
+        np.testing.assert_array_equal(gaussian_smooth_rate(x, self.BIN_MS, 0.0, nan_policy="propagate"), x)
+        with pytest.raises(ValueError, match="rate"):
+            gaussian_smooth_rate(x, self.BIN_MS, 0.0, nan_policy="raise")

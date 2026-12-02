@@ -617,7 +617,8 @@ def gaussian_smooth_rate(
         rate: Array of firing rates (or spike counts) of arbitrary dimension.
         bin_ms: Width of each time bin in milliseconds. Must be strictly positive.
         sigma_ms: Standard deviation of Gaussian smoothing kernel in milliseconds (default: 20.0).
-            If sigma_ms <= 0, returns a copy of `rate` un-smoothed.
+            If sigma_ms <= 0, returns a copy of `rate` un-smoothed (under "omit", with its
+            non-finite bins set to NaN).
         axis: Axis along which to smooth (default: -1, the time axis).
         nan_policy: How non-finite bins (NaN, +Inf, -Inf) are treated (default: "propagate").
             "propagate" smooths them as they are (the spread warning below applies);
@@ -677,7 +678,7 @@ def gaussian_smooth_rate(
             "nan_policy='raise' refuses them. Mask them, or pass nan_policy='omit'."
         )
     if sigma_ms <= 0:
-        return arr.copy()
+        return np.where(np.isfinite(arr), arr, np.nan) if nan_policy == "omit" else arr.copy()
 
     from scipy.ndimage import gaussian_filter1d
     sigma_bins = sigma_ms / bin_ms
