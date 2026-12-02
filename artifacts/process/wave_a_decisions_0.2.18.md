@@ -172,7 +172,9 @@ Answer "all as recommended", or name the ids you change. The sections below hold
     - The crossover is an input of any source, so (a) inherits no vFLIP2 claim (A1).
   - **`pooled_laminar_contrast(a, b, probe_ids, n_shuffles, rng, unit_ids=None, null="units")`**
     - Support. At depth bin d, a probe's effect is its mean a minus mean b over its finite trials at d;
-      a probe with no finite trial of either condition at d is absent there. `unit_ids` names the
+      a probe with no finite trial of either condition at d is absent there. Under `null="trials"` a
+      probe is present at d only if all its trials are finite there, so no label shuffle changes `n_d`
+      or the family. `unit_ids` names the
       independent unit (animal or session; default `probe_ids`); probes sharing a unit are averaged
       into one unit effect. `n_d`, the units present, is returned per bin. Bins with `n_d` below 2
       return NaN statistics and p values and are left out of every family below.

@@ -1,6 +1,6 @@
 # 0.2.18 external requests and issue replies (drafts; not sent)
 
-Prepared 2026-12-01 at `dev` ece566c4. Sending is Hamm's: decision packet B10 and B2. R5 ran on Hamm's word of 2026-12-02 (packet B3).
+Prepared 2026-12-01 at `dev` ece566c4. Sending is Hamm's: decision packet B10 and B2. B3 ran on Hamm's word of 2026-12-02 (option 2), which supersedes R5.
 
 ## R1. 17-144: the jaxfne isi_cv commits
 
