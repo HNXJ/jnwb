@@ -2,7 +2,7 @@
 
 The CI reads go to a local HTTP server standing in for the Actions API (`JNWB_CI_API`), and the
 remote is a local bare repository, so nothing contacts GitHub or a real remote. The in-flight
-helper is a stub in a fake HOME.
+count is read from the same server (its own state), and HOME is an empty directory.
 """
 
 from __future__ import annotations
@@ -90,7 +90,7 @@ def _repo(tmp_path: pathlib.Path, *, remote_has_dev: bool = True, branch: str = 
     is false. The local origin ref names that commit either way, so the wrapper has a diff to read.
     HEAD's commit message is ``message``. Returns (repo, bare, tip, head).
     """
-    bare =tmp_path / "origin.git"
+    bare = tmp_path / "origin.git"
     _git(tmp_path, "init", "-q", "--bare", bare.as_posix())
     repo = tmp_path / "_temp_ci"
     repo.mkdir()

@@ -42,7 +42,7 @@ if [ "$branch" = "--tag" ]; then
   remote_tag=$(git ls-remote --tags origin "refs/tags/$tag" </dev/null) \
     || { echo "refusing: ls-remote of origin failed"; exit 1; }
   [ -z "$remote_tag" ] || { echo "refusing: tag $tag already exists on origin; a tag is never moved"; exit 1; }
-  inflight=$(python "$here/ci_inflight.py" hnxj/jnwb main) ||{ echo "refusing: CI count unreadable"; exit 1; }
+  inflight=$(python "$here/ci_inflight.py" hnxj/jnwb main) || { echo "refusing: CI count unreadable"; exit 1; }
   [ "$inflight" = "0" ] || { echo "refusing: $inflight run(s) in flight on main"; exit 1; }
   gate_out=$(python "$here/ci_gate.py" hnxj/jnwb main --require-name "CI/CD"); gate_rc=$?
   case "$gate_rc" in

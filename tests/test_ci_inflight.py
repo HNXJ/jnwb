@@ -17,8 +17,6 @@ import threading
 from contextlib import contextmanager
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
-import pytest
-
 ROOT = pathlib.Path(__file__).resolve().parents[1]
 INFLIGHT = ROOT / "scripts" / "ci_inflight.py"
 PUSH = ROOT / "scripts" / "jnwb_push.sh"
