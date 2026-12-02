@@ -29,7 +29,6 @@
 set -o pipefail
 here=$(cd "$(dirname "$0")" && pwd)
 dir="$1"; branch="${2:-dev}"
-bin="$HOME/.claude/bin"  # the CI in-flight helper jarness installs
 # Paths a commit may change after the suite run without a new run: the release receipt, the todo stack
 # (release_gate.RECEIPT_MAY_FOLLOW) and the open stack (the stack-form decision of 2026-11-09).
 RECEIPT_ONLY='^(artifacts/process/blocker_fixpoint_receipt\.md|artifacts/todo_stack\.md|artifacts/open_stack\.md)$'
@@ -43,7 +42,7 @@ if [ "$branch" = "--tag" ]; then
   remote_tag=$(git ls-remote --tags origin "refs/tags/$tag" </dev/null) \
     || { echo "refusing: ls-remote of origin failed"; exit 1; }
   [ -z "$remote_tag" ] || { echo "refusing: tag $tag already exists on origin; a tag is never moved"; exit 1; }
-  inflight=$(python "$bin/ci_inflight.py" hnxj/jnwb main) || { echo "refusing: CI count unreadable"; exit 1; }
+  inflight=$(python "$here/ci_inflight.py" hnxj/jnwb main) ||{ echo "refusing: CI count unreadable"; exit 1; }
   [ "$inflight" = "0" ] || { echo "refusing: $inflight run(s) in flight on main"; exit 1; }
   gate_out=$(python "$here/ci_gate.py" hnxj/jnwb main --require-name "CI/CD"); gate_rc=$?
   case "$gate_rc" in
@@ -180,7 +179,7 @@ if [ -n "$commits" ]; then
     rm -f "$log"
   fi
 fi
-inflight=$(python "$bin/ci_inflight.py" hnxj/jnwb "$branch") || { echo "CI count unreadable"; exit 1; }
+inflight=$(python "$here/ci_inflight.py" hnxj/jnwb "$branch") || { echo "CI count unreadable"; exit 1; }
 [ "$inflight" = "0" ] || { echo "$inflight run(s) in flight on $branch"; exit 1; }
 # dev has no remote CI gate, so its tip is not read: its gate is the suite stamp above.
 if [ "$branch" = "dev" ]; then

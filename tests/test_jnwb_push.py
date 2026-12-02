@@ -58,11 +58,17 @@ def ci_api():
 
     class Handler(BaseHTTPRequestHandler):
         def do_GET(self):
-            state["paths"].append(self.path)
+            # The in-flight count (scripts/ci_inflight.py, per_page=30) reads this server too; it
+            # answers zero in flight, as the stand-in helper did, and is not a gate read.
+            if "per_page=30" in self.path:
+                body = b'{"workflow_runs": []}'
+            else:
+                state["paths"].append(self.path)
+                body = state["body"]
             self.send_response(state["status"])
             self.send_header("Content-Type", "application/json")
             self.end_headers()
-            self.wfile.write(state["body"])
+            self.wfile.write(body)
 
         def log_message(self, format, *args):
             pass
@@ -84,10 +90,7 @@ def _repo(tmp_path: pathlib.Path, *, remote_has_dev: bool = True, branch: str = 
     is false. The local origin ref names that commit either way, so the wrapper has a diff to read.
     HEAD's commit message is ``message``. Returns (repo, bare, tip, head).
     """
-    bin_dir = tmp_path / "home" / ".claude" / "bin"
-    bin_dir.mkdir(parents=True)
-    (bin_dir / "ci_inflight.py").write_text("print(0)\n", encoding="utf-8")
-    bare = tmp_path / "origin.git"
+    bare =tmp_path / "origin.git"
     _git(tmp_path, "init", "-q", "--bare", bare.as_posix())
     repo = tmp_path / "_temp_ci"
     repo.mkdir()
