@@ -42,7 +42,6 @@ if str(REPO_ROOT) not in sys.path:
 from scripts.gates.boundary import git  # noqa: E402
 from scripts.release_gate import (  # noqa: E402
     NEXT_CYCLE,
-    RECEIPT_PATH,
     RELEASE_CYCLE,
     ROADMAP_PATH,
     blocker_fixpoint_receipt,
@@ -1180,18 +1179,29 @@ def test_a_roadmap_id_repeated_inside_the_roadmap_is_refused():
 
 
 def _stack_read_violations(violations):
-    """The violations about reading the todo stack or the roadmap. A receipt or uncommitted-file
-    message that lists the roadmap among changed files is about currency, not form."""
+    """The violations about reading the todo stack or the roadmap. A receipt message that lists
+    the roadmap among files changed since the closure pass reports currency and is left out."""
     return [x for x in violations if "look like items but cannot be read" in x
             or x.startswith(ROADMAP_PATH) or f" of {ROADMAP_PATH} are refused" in x]
 
 
-def test_only_roadmap_form_messages_count_as_roadmap_violations():
-    refused = f"1 line(s) of {ROADMAP_PATH} are refused: line 15 is id-shaped outside the table"
-    missing = f"{ROADMAP_PATH} is missing at HEAD, so whether work deferred past 0.2.18 is unknown"
-    stale = (f"{RECEIPT_PATH} records commit 651206f697f9, and 2 file(s) other than the receipt "
-             f"changed between it and HEAD da8d224ab858: AGENTS.md, {ROADMAP_PATH}")
-    assert _stack_read_violations([refused, missing, stale]) == [refused, missing]
+def test_a_missing_or_refused_roadmap_counts_as_a_roadmap_violation(tmp_path):
+    (tmp_path / "missing").mkdir()
+    (tmp_path / "refused").mkdir()
+    missing = check_release_readiness(_tree(tmp_path / "missing", roadmap=None), head=HEAD)
+    refused = check_release_readiness(
+        _tree(tmp_path / "refused", roadmap=_roadmap(_roadmap_row(waits=f"required-{RELEASE_CYCLE}"))),
+        head=HEAD)
+    assert len(missing) == 1 and _stack_read_violations(missing) == missing, missing
+    assert len(refused) == 1 and _stack_read_violations(refused) == refused, refused
+
+
+def test_a_stale_receipt_naming_the_roadmap_is_no_roadmap_violation(tmp_path):
+    root, passed = _repository(tmp_path)
+    _record_receipt(root, passed)
+    (root / "artifacts" / "roadmap.md").write_text(_roadmap(_roadmap_row()), encoding="utf-8")
+    v = check_release_readiness(root, head=_commit(root, "a roadmap edit after the closure pass"))
+    assert len(v) == 1 and ROADMAP_PATH in v[0] and _stack_read_violations(v) == [], v
 
 
 def test_the_live_stack_and_roadmap_read_clean_at_head():

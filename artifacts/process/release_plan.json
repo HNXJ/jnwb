@@ -1,5 +1,5 @@
 {
-  "note": "Release plan from 0.2.18 to the end of the 0.2.x series, then 0.3.0. Proposed 2026-11-05; re-divided 2026-12-02 (artifacts/rulings/2026-12-02.md): the work through 0.2.20, about a third of the effort each (S=1, M=3, L=8: 43, 43, 43). Each row's scope becomes that cycle's goals and checklist when the cycle opens; a released row leaves the plan. Items name rows of artifacts/todo_stack.md, artifacts/roadmap.md or artifacts/open_stack.md.",
+  "note": "Release plan from 0.2.18 to the end of the 0.2.x series, then 0.3.0. Proposed 2026-11-05; re-divided 2026-12-02 (artifacts/rulings/2026-12-02.md): the work the plan held for 0.2.18 to 0.2.21, a third of the effort each in 0.2.18 to 0.2.20 (S=1, M=3, L=8: 43, 43, 43). Each row's scope becomes that cycle's goals and checklist when the cycle opens; a released row leaves the plan. Items name rows of artifacts/todo_stack.md, artifacts/roadmap.md or artifacts/open_stack.md.",
   "releases": [
     {
       "version": "0.2.18",
@@ -16,7 +16,7 @@
       "needs": [
         "Hamm's wave-A rulings (todo stack, owner rulings paragraph)"
       ],
-      "items": ["18-01", "18-02", "17-170", "18-03", "18-04", "17-166", "17-160", "17-164", "17-161", "17-159", "17-131", "17-132", "17-171", "17-155", "17-167", "17-100", "17-101", "17-138"]
+      "items": ["18-01", "18-02", "17-170", "18-03", "17-171", "18-04", "17-166", "17-160", "17-164", "17-161", "17-159", "17-131", "17-132", "17-155", "17-167", "17-100", "17-101", "17-138"]
     },
     {
       "version": "0.2.19",
@@ -49,7 +49,7 @@
         "Hamm's wave-C rulings: the rule pairs, his files, the stack form, the card specs, the receipts of record, D6",
         "the GLO figures and results from the Bastos lab"
       ],
-      "items": ["17-134", "17-140", "17-139", "17-141", "17-135", "17-136", "17-137", "17-156", "17-102", "17-162", "17-151", "17-129"]
+      "items": ["17-134", "17-140", "17-139", "17-141", "17-135", "17-136", "17-137", "17-156", "17-102", "17-151", "17-162", "17-129"]
     },
     {
       "version": "0.2.21",

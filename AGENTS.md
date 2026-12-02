@@ -114,7 +114,7 @@ Autonomy sets who drives §3 and when Hamm intervenes. `autonomy != authority`: 
 ## 13. Workspace
 
 - The canonical clone is `C:/workspace/jnwb`; every other local copy carries a `_temp_` prefix and is disposable.
-- **Branches converge.** The remote holds `main`, `dev` and `gh-pages`, and `main` equals `dev` after each release. A `_temp_*` branch merges into `dev` at its first passing check, or is deleted; it is never storage. Reducing the count of other branches outranks every task but a blocker; check in and seal report it (`git ls-remote --heads origin`). A branch whose work `dev` lacks is bundled to the archive (`git bundle verify` passing) before deletion, and its content gets a todo item (ruled 2026-12-01 and 2026-12-02).
+- **Branches converge.** The remote holds `main`, `dev` and `gh-pages`, and `main` equals `dev` after each release. A `_temp_*` branch merges into `dev` at its first passing check, or is deleted. Reducing the count of other branches outranks every task but a blocker; check in and seal report it (`git ls-remote --heads origin`). A branch whose work `dev` lacks is bundled to the archive (`git bundle verify` passing) before deletion, and its content gets a todo item (ruled 2026-12-01 and 2026-12-02).
 - Claims, verifications and asks go in the jchat room `p-jnwb`.
 - Harness and rule questions go to `@jynx-claude-keeper doctor` in conference.
 - Cross-workspace alignment meets weekly (in the jynx repository: artifacts/policy.md, section 10).
