@@ -1,11 +1,37 @@
 # 0.2.18 wave A: decision packet
 
-Prepared 2026-12-01 at `dev` ece566c4. All evidence was read at that commit. Answer one line per id, for
-example `A1: 1`. Each recommendation is option 1 except B8 (option 2). Section C is resolved by the agent
-and runs unless you overrule it.
+Prepared 2026-12-01 at `dev` ece566c4. All evidence was read at that commit. Answer through the ruling
+table. Each recommendation is option 1 except B8 (option 2). Section C is resolved by the agent and runs
+unless you overrule it.
 
 Revised 2026-12-02 at 9efd73c9 after an outside review: A1, A3 and A5 tests, the A6 contract, B7
-eligibility and the B8 recommendation. Option numbers are unchanged.
+eligibility and the B8 recommendation. Option numbers are unchanged. Revised again 2026-12-02 at
+0a32d669 after a second outside review: the ruling table, the A6 sign-flip assumptions and the frozen
+A6 thresholds.
+
+## Ruling table
+
+Answer "all as recommended", or name the ids you change. The sections below hold the evidence.
+
+| Id | Pick | What the pick does | Other options |
+|---|---|---|---|
+| A1 | 1 | vFLIP2 sentences state recovery 29/100 and null 24/100 and call a fit a candidate; code and anchor order unchanged; validation waits for 15-11 | 2 algorithm work; 3 also demote vFLIP2 below vFLIP |
+| A2 | 1 | the five sites state 24/100 (matched null, 95% CI 0.16 to 0.34); rules your two G-01 skill lines | 2 state both 18 and 24; 3 keep 18 |
+| A3 | 1 | response z uses ddof 1 (z shrinks by sqrt((n-1)/n)); `.changed.md` | 2 keep ddof 0, documented |
+| A4 | 1 | `detect_trial_cycles` takes the median over positive gaps; duplicated rows no longer split cycles | 2 refuse duplicates; 3 document |
+| A5 | 1 | `gaussian_smooth_rate(nan_policy="propagate")`, default output unchanged; rules its routing row | 2 interpolate; 3 no argument |
+| A6 | 1 | admit `resample_to_crossover_grid` and `pooled_laminar_contrast` under the contract below; the thresholds below are fixed by this ruling | 2 admit (a) only; 3 neither |
+| B1 | 1 | the shorter D6 line in `skills/jnwb/SKILL.md:27` | 2 drop it |
+| B2 | 1 | no link to `vFLIP-GLO` while it is private; issue 46 and PR 47 closed with drafts R3 and R4, which you post or approve | 2 link now with a caveat |
+| B3 | ruled | dashboard re-enabled 2026-12-02 | |
+| B4 | 1 | unit-suffixed names, `fs`, `bin_ms`, `window_s`, `rows`; old names warn for one minor series; rename table in 0.2.19 | 2 suffixes only; 3 no renames |
+| B5 | 1 | `enrich_units_dataframe` refuses a NaN, Inf or negative `threshold` | 2 keep 'Unknown' |
+| B6 | 1 | one routing row for `assert_mergeable` | 2 no row |
+| B7 | 1 | remove `LEGACY_VIZ_BANDS`, `MADELANE_*`, `nwb_read_io(mode=)`, `ALPHA_FDR` (all warned in 0.2.17); keep `DEFAULT_BANDS`, which omission imports | 2 remove all; 3 hold all to 0.2.19 |
+| B8 | 2 | vendor `ci_inflight.py` into `scripts/`; the in-flight check runs on every host | 1 skip when absent (weakens the gate); 3 document the dependency |
+| B9 | 1 | keep the D5 redirect stub, `sys.path` guard and figure-id gap | 2 change them |
+| B10 | 1 | send R1 (jaxfne) and R2 (Bastos) from `external_requests_0.2.18.md`; you send them | 2 hold |
+| B11 | 1 | widen the raises walk, then triage its rows; 17-161 moves to 0.2.19 after 17-130 | 2 same in 0.2.18; 3 keep the current check |
 
 ## A. Scientific decisions (Hamm)
 
@@ -154,8 +180,11 @@ eligibility and the B8 recommendation. Option numbers are unchanged.
       error), so bins with unequal `n_d` enter the family on one scale; T_d is its absolute value. A bin
       whose unit effects have zero standard error has NaN magnitude and leaves the max-t family; its
       sign test stands.
-    - Magnitude, population (`null="units"`, the default). Null: the unit effects are symmetric about zero.
-      Each resample flips the sign of every unit's whole depth profile at once. Family-wise control
+    - Magnitude, population (`null="units"`, the default). Null: units are independent, and each unit's
+      whole depth profile has the same distribution as its negative (joint sign symmetry across bins).
+      Each resample flips the sign of every unit's whole depth profile at once. The docstring states
+      both as the caller's assumptions, and that a population claim also needs the units to be a random
+      sample of the population it names. Family-wise control
       over bins: T*max, the largest T_d of the resample. With random flips,
       p_d = (1 + #{T*max >= T_d}) / (1 + `n_shuffles`) (Phipson and Smyth 2010); when 2^n is at most
       `n_shuffles`, all 2^n flips are enumerated, the identity included, and p_d = #{T*max >= T_d} / 2^n. This is
@@ -233,10 +262,12 @@ eligibility and the B8 recommendation. Option numbers are unchanged.
       implementation of each null (`numpy` only, written and reviewed with the script) runs the same
       design on disjoint seeds and runs first. The reference must itself pass the null calibration
       (at most 62 of 1000) and reach at least 700 of 1000 at the centre bin. A calibration failure is a
-      reference defect, fixed before the library runs; a power shortfall revises delta as a new script
-      version before the library runs. The library's count must then be at
+      reference defect, fixed before the library runs; a power shortfall stops the run and returns delta
+      to you. The library's count must then be at
       least the reference count minus the one-sided 0.05 bound of the difference of two independent
       binomial counts at the reference rate (22 at a rate of 0.9, normal approximation).
+  - Frozen by this ruling before any run: delta 0.448, tau 0.2, the 62 of 1000 calibration bound, the
+    679 and 700 power floors and the relative bound. A change to any of them returns to you.
   - Each function has an `api.md` entry and a routing row.
 - **Dependents.** 18-02, B4 (names), A1.
 
