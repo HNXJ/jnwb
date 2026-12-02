@@ -291,7 +291,7 @@ independent sample.
   the strong sense.
 
 Limits: max-t controls the family-wise error over depth in the weak sense under the global null.
-In the strong sense it needs subset pivotality, which is not checked. The planned calibration
+In the strong sense it needs subset pivotality, which is not checked. The calibration
 tests the global null and one partial alternative with independent bins; partial alternatives
 with dependent bins are untested. With `n` units the smallest sign p is `2**(1 - n)`; with `m`
 bins no bin passes Holm at 0.05 unless `n >= 1 + log2(20 m)`. Pooling on vFLIP2 crossovers

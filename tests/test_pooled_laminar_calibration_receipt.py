@@ -87,7 +87,10 @@ def test_the_reference_diagnostic_is_the_accepted_one_and_bound_by_hash():
     for arm in _cal().DIAGNOSTIC_ARMS:
         low, high = d["arms"][arm]["ci95"]
         assert low < d["arms"][arm]["rate"] < high
-    assert raw["reference_evidence"]["diagnostic"]["sha256"] == _sha(_cal().DIAGNOSTIC)
+    assert diag["estimator_sha256"] == _cal().estimator_shas()
+    bound = raw["reference_evidence"]["diagnostic"]
+    assert bound["sha256"] == _sha(_cal().DIAGNOSTIC)
+    assert bound["head"] == diag["head"]
 
 
 def test_every_check_passed_and_each_test_was_counted():
