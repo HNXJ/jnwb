@@ -9587,7 +9587,7 @@
   "dependencies": {
    "jnwb": {
     "files": 98,
-    "sha256": "1e32e3421aa42a296722e0c5447b70bb0cb61fbb477aed34fd05a000916c8c4f"
+    "sha256": "e69a498ff61707f5f5a23541ba38c69db5f307c56244c5027b99b566d2cbb300"
    }
   },
   "md_sha256": "4ce410ed0bbf7a26a5cb323da6a7d64602794ad873b92866f5b8f6369b88b4a8",
