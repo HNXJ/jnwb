@@ -19,7 +19,7 @@ Dataset-agnostic Python library for Neurodata Without Borders (NWB 2.0+) electro
 `jnwb` provides composable operations over NWB files, arrays, and metadata tables for electrophysiology analysis. Researchers and analysis agents assemble these operations into project-specific workflows; the consuming project defines task structure, condition codes, and experimental hypotheses.
 
 - **Dataset-agnostic.** No experiment condition names or manuscript results live in the library.
-- **Explicit nulls.** Label permutation requires an exchangeability scheme (`global` or `within_group`).
+- **Explicit nulls.** Label permutation uses a stated exchangeability scheme (`global` or `within_group`); `cluster_permutation_test` takes `within_group` when `groups` is given, else `global`.
 - **Preserved signal semantics.** Units, sampling rates, coordinate frames, and 0- vs 1-indexing do not change across a function boundary.
 
 ## Capabilities
