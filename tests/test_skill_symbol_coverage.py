@@ -153,10 +153,6 @@ CONSTANTS = [
 # The submodule alias; its contents are routed individually.
 MODULES = ["io"]
 
-# Undocumented internal guards. A symbol with no docstring cannot be routed honestly -- the
-# row would have to invent the contract. These are candidates for de-export, not for routing.
-INTERNAL = ["assert_mergeable"]
-
 EXCLUDED = {
     **{n: "error" for n in ERRORS},
     **{n: "reserved" for n in RESERVED},
@@ -166,7 +162,6 @@ EXCLUDED = {
     **{n: "constant" for n in CONSTANTS},
     **{n: "namespace" for n in NAMESPACES},
     **{n: "module" for n in MODULES},
-    **{n: "internal" for n in INTERNAL},
 }
 
 
@@ -513,12 +508,3 @@ def test_excluded_constants_are_not_callable() -> None:
 def test_excluded_modules_are_modules() -> None:
     for name in MODULES:
         assert inspect.ismodule(getattr(jnwb, name)), f"{name} is not a module"
-
-
-def test_excluded_internals_carry_no_documented_contract() -> None:
-    for name in INTERNAL:
-        obj = getattr(jnwb, name)
-        assert not inspect.getdoc(obj), (
-            f"{name} is documented now, so it can be routed honestly -- write the row and "
-            f"drop the exclusion"
-        )
