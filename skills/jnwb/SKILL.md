@@ -24,7 +24,7 @@ Electrophysiology analysis in general: NWB processing, spike dynamics, time-freq
 | Quality control: unit-quality measures and classes, WaveMAP waveform clustering (`wavemap` extra), unit and electrode table audits, unit-quality plots, result records of what ran on which inputs | `jnwb-qc` |
 | Plotly multi-panel figures with SVG/PNG/HTML export and an argument sidecar (needs the `vis` extra) | `jnwb-landmark-viz` |
 
-A task that needs several skills takes its row here, which names the whole set in the order a chain runs it, not the first routing row it matches:
+A task that needs several skills takes the row here that names the whole set in run order, not the first matching routing row:
 
 | Multi-skill task | Skills, in order |
 |---|---|
