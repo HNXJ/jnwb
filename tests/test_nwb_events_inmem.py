@@ -208,6 +208,9 @@ def _processing_intervals() -> pynwb.NWBFile:
         for k in range(n_rows):
             table.add_interval(start_time=float(k), stop_time=float(k) + 0.5)
         nwb.processing[mod_name].add(table)
+    # A non-TimeIntervals interface in a module is not an interval table.
+    speed = pynwb.TimeSeries(name="speed", data=np.arange(5.0), unit="cm/s", rate=1.0)
+    nwb.processing["behavior"].add(speed)
     return nwb
 
 
@@ -236,14 +239,42 @@ def test_inspect_lists_processing_tables_through_the_events_helper(monkeypatch):
     from jnwb.nwb_inspect import inspect
 
     nwb = _processing_intervals()
-    original = nwb_events._processing_names
-    calls = []
+    original_names = nwb_events._processing_names
+    original_table = nwb_events._processing_table
+    name_calls = []
+    table_calls = []
 
-    def spy(*args, **kwargs):
-        calls.append(args)
-        return original(*args, **kwargs)
+    def names_spy(*args, **kwargs):
+        name_calls.append(args)
+        return original_names(*args, **kwargs)
 
-    monkeypatch.setattr(nwb_events, "_processing_names", spy)
+    def table_spy(*args, **kwargs):
+        table_calls.append(args)
+        return original_table(*args, **kwargs)
+
+    monkeypatch.setattr(nwb_events, "_processing_names", names_spy)
+    monkeypatch.setattr(nwb_events, "_processing_table", table_spy)
     listed = [entry for entry in inspect(nwb)["interval_tables"] if "module" in entry]
-    assert calls and calls[0][0] is nwb
+    assert table_calls and all(args[0] is nwb for args in table_calls)
+    looked_up = [args[1] for args in table_calls]
+    for entry in listed:
+        assert f"processing/{entry['module']}/{entry['name']}" in looked_up
+    assert name_calls and name_calls[0][0] is nwb
     assert [(e["module"], e["name"], e["n_rows"]) for e in listed] == PROCESSING_LISTED
+
+
+def test_a_non_timeintervals_processing_interface_is_not_an_interval_table():
+    from jnwb.nwb_inspect import inspect
+
+    nwb = _processing_intervals()
+    assert isinstance(nwb.processing["behavior"].data_interfaces["speed"], pynwb.TimeSeries)
+    listed = [entry["path"] for entry in inspect(nwb)["interval_tables"] if "module" in entry]
+    assert listed == [f"/processing/{m}/{n}" for m, n, _ in PROCESSING_LISTED]
+    with pytest.raises(IntervalTableNotFoundError) as info:
+        resolve_interval_table(nwb)
+    message = str(info.value)
+    for mod_name, name, _ in PROCESSING_LISTED:
+        assert f"processing/{mod_name}/{name}" in message
+    assert "speed" not in message
+    with pytest.raises(IntervalTableNotFoundError):
+        events(nwb, table="processing/behavior/speed", code_column=None)
