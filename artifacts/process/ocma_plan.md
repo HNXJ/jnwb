@@ -49,8 +49,8 @@ New, one file: `ocma.schema.json`, three object types.
 1. **Map** (round 1 only): the current entries (4 replications from DANDI 000253, 13 validation cards), receipts with no
    card (`curation_calibration_0.2.14`, `vflip2_separation_0.2.14`, `gpu_launch_overhead_0.2.5`, `complexity_inventory`),
    roadmap validation rows (16-12, 15-11, 12-21), and the corpus and DANDI sets the host can read.
-2. **Objectives**: from the goals, each a checkable predicate (e.g. "16-12 isi_cv has a card whose receipt was computed
-   without importing jnwb").
+2. **Objectives**: from the goals, each a checkable predicate (e.g. "16-12 isi_cv has a card whose receipt compares jnwb
+   with stored values computed without jnwb").
 3. **Tasks**: one task object per objective part; written to the todo stack as items with `Writes` that do not overlap.
 4. **Distribute**: one task per worker, one clone or worktree each; at most the session's agent cap at once.
 5. **Peer score**: when a worker finishes, every other agent scores its result (never its own) against rubric R and

@@ -334,12 +334,7 @@ def test_write_puts_the_receipt_on_disk_with_a_trailing_lf(tmp_path, capsys):
     assert json.loads(raw.decode("utf-8"))["result"]["verdict"] == "reproduced"
 
 
-# --- B. committed receipt (skipped until the real-data run writes it) ----------------------------
-
-needs_receipt = pytest.mark.skipif(
-    not RECEIPT.exists(),
-    reason="artifacts/benchmarks/realdata/isi_cv_recompute_receipt.json is not committed yet; "
-           "scripts/isi_cv_realdata_receipt.py --write writes it from the real NWB files")
+# --- B. committed receipt (a missing receipt fails) -----------------------------------------------
 
 
 @functools.cache
@@ -347,14 +342,24 @@ def _committed() -> dict:
     return json.loads(RECEIPT.read_text(encoding="utf-8"))
 
 
-@needs_receipt
 def test_committed_receipt_reproduces():
     result = _committed()["result"]
     assert result["verdict"] == "reproduced"
     assert result["failed_checks"] == []
 
 
-@needs_receipt
+def test_committed_receipt_has_no_forbidden_key():
+    assert not FORBIDDEN_KEYS & set(_keys(_committed()))
+
+
+def test_committed_receipt_records_the_module_tolerances():
+    assert _committed()["tolerances"] == {
+        "TOL": receipt.TOL, "REF_TOL": receipt.REF_TOL,
+        "control_a_min_fraction": receipt.CONTROL_A_MIN,
+        "control_b_max_fraction": receipt.CONTROL_B_MAX,
+        "positive_control_tol": receipt.POSITIVE_TOL}
+
+
 def test_committed_receipt_counts_add_up():
     result = _committed()["result"]
     assert result["n_files"] == 22
@@ -362,7 +367,6 @@ def test_committed_receipt_counts_add_up():
     assert result["n_included"] + result["both_nan"] + result["nan_disagreements"] == result["n_units"]
 
 
-@needs_receipt
 def test_committed_receipt_tolerances_hold():
     result = _committed()["result"]
     assert result["max_abs_diff"] <= receipt.TOL
@@ -375,18 +379,18 @@ def test_committed_receipt_tolerances_hold():
     assert all(o["n_units"] > 0 and o["max_abs_diff"] <= receipt.TOL for o in origin.values())
 
 
-@needs_receipt
 def test_committed_receipt_controls_hold():
     result = _committed()["result"]
     assert result["control_a_fraction"] >= receipt.CONTROL_A_MIN
     assert result["control_b_fraction"] < receipt.CONTROL_B_MAX
+    assert set(result["positive_controls"]) == {
+        "regular_train", "three_spikes_two_intervals", "two_spikes", "zero_mean_interval"}
     assert all(c["pass"] for c in result["positive_controls"].values())
 
 
-@needs_receipt
 def test_committed_receipt_inputs_are_hashed():
     inputs = _committed()["inputs"]
-    assert inputs
+    assert len(inputs) == _committed()["result"]["n_files"]
     for item in inputs:
         assert set(item["datasets"]) == DATASET_NAMES, item["file"]
         for name, entry in item["datasets"].items():
@@ -394,7 +398,6 @@ def test_committed_receipt_inputs_are_hashed():
             assert len(entry["sha256"]) == 64, (item["file"], name)
 
 
-@needs_receipt
 def test_committed_receipt_pins_the_script_and_the_estimator():
     provenance = _committed()["provenance"]
     assert provenance["script_sha256"] == hashlib.sha256(SCRIPT.read_bytes()).hexdigest()

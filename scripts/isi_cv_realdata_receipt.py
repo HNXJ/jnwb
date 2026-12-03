@@ -271,7 +271,6 @@ def _compare(files: list[dict], seed: int) -> tuple[dict, dict]:
         "ref_max_abs_diff": ref_max is not None and ref_max <= REF_TOL,
         "ref_nan_pattern": ref_pattern,
         "nan_disagreements": lib_nan + stored_nan == 0,
-        "n_files": len(files) >= 1,
         "n_included": n_included >= 1,
         "control_a_variance_convention": frac_a is not None and frac_a >= CONTROL_A_MIN,
         "control_b_unit_identity": frac_b is not None and frac_b < CONTROL_B_MAX,
