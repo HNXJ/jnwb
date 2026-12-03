@@ -2,7 +2,7 @@
 
 The synthetic tests write NWB-shaped units tables in tmp_path, run the script's main() in process,
 and check each planted failure against the check that should catch it. The committed-receipt tests
-read artifacts/benchmarks/realdata/isi_cv_recompute_receipt.json when that file exists.
+read artifacts/benchmarks/realdata/isi_cv_recompute_receipt.json and fail when it is missing.
 """
 
 from __future__ import annotations
