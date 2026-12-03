@@ -30,13 +30,6 @@ Item fields: `Release`, `Role`, `Skill`, `Blocked by`, `Writes`, then one bullet
 `ID: defect with numbers. Check: a predicate naming the file and the asserted value.`
 At most eight lines per item.
 
-### 18-01 Content of the deleted branches
-
-Release: deferred-0.2.18.
-Role: jnwb-developer. Skill: none. Blocked by: none (B1 ruled option 1, 2026-12-02).
-Writes: `skills/jnwb/SKILL.md`.
-- 18-01: the content of the eight `_temp_*` branches deleted 2026-12-02 (bundles in `/mnt/f/jnwb-branch-archive/2026-12-02/`) is on `dev` or dropped as this item listed: the precedence test through 17-166, the agent and review-skill lines and seven of the eight wording edits in the 18-01 commit of this wave. Left: the `skills/jnwb/SKILL.md:27` wording line from `_temp_docs-skills-cleanup` (438ce74e), Hamm's file. `git ls-remote --heads origin` listed `dev`, `gh-pages` and `main` on 2026-12-02. Check: that line is on `dev` as ruled, or ruled dropped.
-
 ### 18-02 Issue 46 and pull request 47
 
 Release: deferred-0.2.18.

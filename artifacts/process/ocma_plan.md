@@ -93,7 +93,7 @@ pooled; a logarithm before the mean; a receipt not committed.
 | 16-12 WaveMAP card | raw corpus | receipt must be computed without jnwb; card definition |
 | 16-12 omission card | raw corpus | card definition; public-dashboard decision |
 | Cards for the four receipts with none | committed receipts | none |
-| 15-11 vflip2 planted crossover | synthetic | Andre Bastos's simulation code |
+| 15-11 vflip2 against CSD and MUA layer 4 | raw corpus | the receipt (spec `artifacts/evidence/0.2.19/15-11_vflip2_physiology_spec.md`) |
 | 12-21 planted delay and direction | jaxfne broadband field | the field |
 
 ## Decisions (ruled 2026-11-09, `artifacts/rulings/2026-11-09.md`)

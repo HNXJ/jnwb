@@ -4,7 +4,7 @@ Prepared 2026-12-01 at `dev` ece566c4. Sending is Hamm's: decision packet B10 an
 
 Sent on Hamm's word of 2026-12-02 ("Recommend all four"; R3's last paragraph replaced with his text):
 - R1: sent to the main-jaxfne session over the local agent bus. Its reply on 2026-12-02: it holds none of the three commits. It indexed `jaxfne.bundle` (41,903 objects; 0 matches; its dev head 22adb682 resolves, the positive control; 4d049f8c is absent) and ran `cat-file` over 455 git stores on vlix (0 hits). It did not read Windows-only stores on vwin-pc, vmac, or the GitHub remote's unreferenced objects. Whether the commits are lost (R1 option 2) is Hamm's call.
-- R2: a Gmail draft to Andre Bastos, waiting for Hamm to send it.
+- R2: not sent. Hamm withdrew it on 2026-12-02; 15-11 now checks vFLIP2 against CSD and MUA layer 4 (`artifacts/rulings/2026-12-02.md`, "15-11 reference"). The Gmail draft is Hamm's to delete.
 - R3: posted on issue 46 (comment 7364675187). Issue 46 stays open until Hamm closes it.
 - R4: posted as the closing comment of pull request 47, which is now closed.
 
@@ -28,24 +28,7 @@ To: jaxfne-orchestrator, or whoever holds the `cl-jnwb16e` clone from vwin-pc.
 
 ## R2. 15-11: Andre Bastos's laminar simulation code
 
-To: Andre Bastos (from Hamm).
-
-> jnwb's vFLIP2 now has a fixed recovery table for a generator that plants vFLIP2's own crossover. Its
-> measured rates are recovery 29 of 100 within one contact and false acceptance 24 of 100 on noise-only probes;
-> both miss their targets and are reported as misses. The same table has to run on your simulation code before
-> any validation claim is made. Could you share:
-> 1. the simulation code that produces the laminar LFP your vFLIP analyses use, at a fixed commit or as an
->    archive, with any license terms;
-> 2. the parameters for one planted-crossover condition and one noise-only condition (sampling rate, contact
->    count and pitch, duration, SNR definition, seed handling);
-> 3. how its ground-truth crossover is defined, so that it can be matched to vFLIP2's (relative band-power
->    crossing inside the selected window).
->
-> jnwb runs the table under the contract it uses for its own generator
-> (`artifacts/evidence/0.2.13/vflip2_generator_design.md`: 100 probes per set, exact Clopper-Pearson intervals,
-> fixed parameters, nothing tuned). It records the input and producer hashes and commits the receipt. The
-> code is used only to produce that receipt; jnwb does not redistribute it unless you say so. The result enters
-> the 0.2.19 release if it arrives in time for that cycle; otherwise vFLIP2 stays reported as unvalidated.
+Withdrawn by Hamm on 2026-12-02 and never sent; the drafted text is in git history (`git log -p -- artifacts/process/external_requests_0.2.18.md`).
 
 ## R3. Issue 46 reply (after decision packet A6 and B2; text for recommendation 1)
 

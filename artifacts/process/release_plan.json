@@ -16,7 +16,7 @@
       "needs": [
         "Hamm's wave-A rulings (artifacts/process/wave_a_decisions_0.2.18.md)"
       ],
-      "items": ["18-01", "18-02", "18-03"]
+      "items": ["18-02", "18-03"]
     },
     {
       "version": "0.2.19",
@@ -27,11 +27,10 @@
         "Time and frequency parameters carry unit suffixes; one name per concept, with a deprecation path",
         "The claim findings of the 0.2.17 critics, pruned of rows 0.2.18 closed",
         "Tests that skip on every leg run on one leg or are declared; tiered CI",
-        "vflip2 on the Bastos lab simulation, delay and direction from a jaxfne field, real-data cards with independent receipts; an input not delivered by the closure pass is ruled closed-unavailable and its claims are cut"
+        "vflip2 against CSD and MUA layer 4 on the omission probes, delay and direction from a jaxfne field, real-data cards with independent receipts; an input not delivered by the closure pass is ruled closed-unavailable and its claims are cut"
       ],
       "needs": [
-        "Hamm's wave-B rulings: tiered CI after a skip audit, the skill rows, the frozen-function re-verification for the renames, the 12-21 criteria",
-        "the Bastos lab simulation code"
+        "Hamm's wave-B rulings: tiered CI after a skip audit, the skill rows, the frozen-function re-verification for the renames, the 12-21 criteria"
       ],
       "items": ["17-130", "17-161", "17-163", "17-169", "17-133", "16-12", "15-11", "12-21"]
     },
