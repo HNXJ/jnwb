@@ -1,1 +1,0 @@
-- `gaussian_smooth_rate` gains `nan_policy`: propagate (default), omit or raise (`tests/test_spiking.py`).

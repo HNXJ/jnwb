@@ -1,3 +1,0 @@
-- `resample_to_crossover_grid` resamples depth profiles onto a crossover grid (`tests/test_pooled_laminar_contrast.py`).
-- `pooled_laminar_contrast` pools a two-condition contrast across probes (`tests/test_pooled_laminar_contrast.py`).
-- Both adapt the spectrolaminar analysis Vyshalini Rajendran contributed in pull request 47 (`jnwb/laminar/_pooled.py`).

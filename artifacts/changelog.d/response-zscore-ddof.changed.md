@@ -1,1 +1,0 @@
-- `response_zscore` uses the baseline SD with ddof 1, scaling z by sqrt((n-1)/n) (`tests/test_estimand_choices.py`).

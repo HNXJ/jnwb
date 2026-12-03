@@ -1,1 +1,0 @@
-- `detect_trial_cycles`: the gap median counts positive gaps only (`tests/test_estimand_choices.py`).

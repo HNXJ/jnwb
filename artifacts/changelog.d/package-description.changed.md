@@ -1,1 +1,0 @@
-- `pyproject.toml` description and `README.md` say "agent-integrated", as the GitHub repository description does.

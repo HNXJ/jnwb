@@ -1,1 +1,0 @@
-- `jnwb/filtering.py`, `jnwb/spectral/_psd.py`, `jnwb/tfr.py`: a NaN or Inf parameter raises ValueError naming it.

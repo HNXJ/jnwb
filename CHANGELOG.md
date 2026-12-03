@@ -8,6 +8,36 @@ Releases 0.2.12, 0.2.11, 0.2.10, 0.2.9, 0.2.8, 0.2.7, 0.2.6.1, 0.2.6, 0.2.5, 0.2
 
 ## [Unreleased]
 
+## [0.2.18] - 2026-12-03
+
+### Breaking
+
+- Removed `TFRAnalyzer.LEGACY_VIZ_BANDS` and `StatisticalAnalysis.ALPHA_FDR` (`tests/test_deprecations_0_2_17.py`).
+- Removed five unused `visual_qc.MADELANE_*` colours (`tests/test_deprecations_0_2_17.py`).
+- `nwb_read_io(mode=)` removed: a mode raises TypeError before the file opens (`tests/test_deprecations_0_2_17.py`).
+
+### Added
+
+- `gaussian_smooth_rate` gains `nan_policy`: propagate (default), omit or raise (`tests/test_spiking.py`).
+- `resample_to_crossover_grid` resamples depth profiles onto a crossover grid (`tests/test_pooled_laminar_contrast.py`).
+- `pooled_laminar_contrast` pools a two-condition contrast across probes (`tests/test_pooled_laminar_contrast.py`).
+- Both adapt the spectrolaminar analysis Vyshalini Rajendran contributed in pull request 47 (`jnwb/laminar/_pooled.py`).
+
+### Changed
+
+- `DEFAULT_BANDS` warning: removed once no known consumer imports it, not 0.2.18 (`tests/test_deprecations_0_2_17.py`).
+- `jnwb/addressing.py`: `enrich_units_dataframe` refuses a NaN, Inf or negative `threshold` by name.
+- `pyproject.toml` description and `README.md` say "agent-integrated", as the GitHub repository description does.
+- `scripts/ci_inflight.py` vendors the in-flight CI count `jnwb_push.sh` reads; `JNWB_CI_API` overrides its API base.
+- `README.md` gains an Agents section (skills, task outcomes, `SKILLS_URL`, MCP), a laminar row and a citation.
+- `response_zscore` uses the baseline SD with ddof 1, scaling z by sqrt((n-1)/n) (`tests/test_estimand_choices.py`).
+- vFLIP2 docs state null 24/100 and recovery 29/100, both missed (`tests/test_vflip2_public_figures.py`).
+
+### Fixed
+
+- `jnwb/filtering.py`, `jnwb/spectral/_psd.py`, `jnwb/tfr.py`: a NaN or Inf parameter raises ValueError naming it.
+- `detect_trial_cycles`: the gap median counts positive gaps only (`tests/test_estimand_choices.py`).
+
 ## [0.2.17] - 2026-11-30
 
 Scientific status: two acceptance criteria failed, and deferral does not change that. The vFLIP2

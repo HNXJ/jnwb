@@ -58,7 +58,7 @@ pip install jnwb                  # latest published release
 pip install "jnwb[torch,gpu]"     # optional backends
 ```
 
-This checkout is `0.2.17`. Development install from a clone: `pip install -e ".[test,docs,vis,wavemap]"`.
+This checkout is `0.2.18`. Development install from a clone: `pip install -e ".[test,docs,vis,wavemap]"`.
 The `vis` extra exports SVG and PNG through kaleido, which needs Chrome or Chromium
 ([Install](https://jnwb.readthedocs.io/en/latest/install/)). Core dependencies: `numpy`, `scipy`,
 `pandas`, `h5py`, `pynwb`, `hdmf`, `matplotlib`, `scikit-learn`, `statsmodels`, `joblib`.
