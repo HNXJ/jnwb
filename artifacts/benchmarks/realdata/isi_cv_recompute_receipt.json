@@ -1030,8 +1030,8 @@
   },
   "supersedes": "An earlier receipt, computed from CSV exports (units.csv and isi_features.csv) by a script that no longer exists, reported 9,056 units with max abs diff 9.9e-13; this receipt recomputes from the NWB units tables directly.",
   "provenance": {
-    "head": "1707a720ff1d8877294792b5c13e29524d082b5e",
-    "script_sha256": "8f759f6a1e353933ea6b5930aa135d2d04975d6069f7554fc657f5bba529484f",
+    "head": "c83d8f083117ed55020f20d8dc49140303962fb1",
+    "script_sha256": "1d15b625cebd9993a62771e310112031a6ac687e82705b27b1bcfd2d6f24171e",
     "estimator_sha256": {
       "isi_cv": "96566b8708281ebc40ce2e4e78097af95e8a0b4fc6eec8fb60d2fbc7761b141a"
     },
@@ -1045,6 +1045,6 @@
       "numpy": "2.5.5",
       "h5py": "3.16.0"
     },
-    "seconds": 61.6
+    "seconds": 61.3
   }
 }
