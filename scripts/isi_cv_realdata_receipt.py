@@ -56,6 +56,7 @@ POSITIVE_TOL = 1e-15
 DEFAULT_SEED = 20261202
 DEFAULT_OUT = ROOT / "artifacts" / "benchmarks" / "realdata" / "isi_cv_recompute_receipt.json"
 REQUIRED = ("units/spike_times", "units/spike_times_index", "units/isi_cv", "units/id")
+DUPLICATES = "units/n_duplicate_spikes_removed"
 QUESTION = "Does jnwb.isi_cv reproduce the per-unit isi_cv column stored in NWB units tables?"
 ESTIMAND = ("For every unit, the coefficient of variation of its inter-spike intervals, with the "
             "unbiased standard deviation (ddof=1), computed by jnwb.isi_cv from the unit's spike "
@@ -136,6 +137,10 @@ def _read_file(path: pathlib.Path) -> dict:
         datasets = {name: {"shape": [int(n) for n in f[name].shape], "dtype": str(f[name].dtype),
                            "sha256": _sha_of_array(raw[name])} for name in REQUIRED}
         isi_cv_attrs = {str(k): _text(v) for k, v in f["units/isi_cv"].attrs.items()}
+        # Units whose duplicate spikes were removed had isi_cv recomputed after the removal; the
+        # rest keep the value of the original conversion. Absent column: origin unknown.
+        dup = f.get(DUPLICATES)
+        recomputed = np.asarray(dup[()]) > 0 if isinstance(dup, h5py.Dataset) else None
         identifier = _identifier(f)
         created = "unknown"
         if isinstance(f.get("file_create_date"), h5py.Dataset):
@@ -159,6 +164,8 @@ def _read_file(path: pathlib.Path) -> dict:
     for name in ("units/isi_cv", "units/id"):
         if _vector(raw[name], name, path).size != n_units:
             raise Refusal(f"{path.name}: {name} does not have one entry per unit ({n_units})")
+    if recomputed is not None and _vector(recomputed, DUPLICATES, path).size != n_units:
+        raise Refusal(f"{path.name}: {DUPLICATES} does not have one entry per unit ({n_units})")
     try:
         stored = np.asarray(raw["units/isi_cv"], dtype=float)
     except (TypeError, ValueError) as exc:
@@ -183,8 +190,23 @@ def _read_file(path: pathlib.Path) -> dict:
             "file_create_date": created, "isi_cv_attrs": isi_cv_attrs, "n_units": n_units,
             "datasets": datasets, "whole_file_hash": "not computed (file sizes)",
         },
-        "ids": ids, "lib": lib, "ref": ref, "ddof0": ddof0, "stored": stored,
+        "ids": ids, "lib": lib, "ref": ref, "ddof0": ddof0, "stored": stored, "recomputed": recomputed,
     }
+
+
+def _by_origin(files: list[dict], lib: np.ndarray, stored: np.ndarray, included: np.ndarray):
+    """Units and max abs diff for stored values kept from the conversion and for those recomputed
+    after duplicate-spike removal; "unknown" when a file lacks the duplicate-count column."""
+    if any(f["recomputed"] is None for f in files):
+        return "unknown"
+    recomputed = np.concatenate([f["recomputed"] for f in files])
+    out = {}
+    for name, mask in (("conversion", included & ~recomputed),
+                       ("recomputed_after_duplicate_removal", included & recomputed)):
+        diff = np.abs(lib[mask] - stored[mask])
+        out[name] = {"n_units": int(mask.sum()),
+                     "max_abs_diff": float(diff.max()) if diff.size else None}
+    return out
 
 
 def _collect(nwb_dir: pathlib.Path) -> list[dict]:
@@ -262,6 +284,7 @@ def _compare(files: list[dict], seed: int) -> tuple[dict, dict]:
         "ref_max_abs_diff": ref_max, "ref_nan_pattern_matches": ref_pattern,
         "control_a_fraction": frac_a, "control_b_fraction": frac_b,
         "control_b_files_skipped": skipped,
+        "by_stored_origin": _by_origin(files, lib, stored, included),
     }
     return result, checks
 

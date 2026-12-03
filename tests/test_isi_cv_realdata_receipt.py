@@ -49,7 +49,8 @@ DATASET_NAMES = {"units/spike_times", "units/spike_times_index", "units/isi_cv",
 RESULT_KEYS = {"n_files", "n_units", "n_included", "lib_nan_stored_finite", "stored_nan_lib_finite",
                "nan_disagreements", "both_nan", "max_abs_diff", "argmax", "ref_max_abs_diff",
                "ref_nan_pattern_matches", "control_a_fraction", "control_b_fraction",
-               "control_b_files_skipped", "positive_controls", "failed_checks", "verdict"}
+               "control_b_files_skipped", "by_stored_origin", "positive_controls", "failed_checks",
+               "verdict"}
 PROVENANCE_KEYS = {"head", "script_sha256", "estimator_sha256", "jnwb", "environment", "seconds"}
 FORBIDDEN_KEYS = {"jnwb_version", "jnwb_wavemap_commit"}
 
@@ -77,7 +78,8 @@ def _trains(seed: int, n_units: int = N_UNITS) -> list[np.ndarray]:
     return trains
 
 
-def _write_units(path: pathlib.Path, trains, stored, *, identifier: str, drop=(), index=None) -> None:
+def _write_units(path: pathlib.Path, trains, stored, *, identifier: str, drop=(), index=None,
+                 duplicates=None) -> None:
     spike = np.concatenate(trains)
     end = np.cumsum([t.size for t in trains]).astype(np.int32) if index is None else index
     with h5py.File(path, "w") as f:
@@ -94,6 +96,8 @@ def _write_units(path: pathlib.Path, trains, stored, *, identifier: str, drop=()
             ds.attrs["description"] = "coefficient of variation of the inter-spike intervals"
         if "id" not in drop:
             units.create_dataset("id", data=np.arange(len(trains), dtype=np.int64) + ID_OFFSET)
+        if duplicates is not None:
+            units.create_dataset("n_duplicate_spikes_removed", data=np.asarray(duplicates, dtype=np.int64))
 
 
 def _corpus(root: pathlib.Path, *, ddof: int = 1, b_set=None, b_drop=(), b_index=None,
@@ -166,6 +170,29 @@ def test_correct_stored_values_reproduce(tmp_path, capsys):
     assert out["inputs"][0]["isi_cv_attrs"] == {
         "description": "coefficient of variation of the inter-spike intervals"}
     assert out["inputs"][0]["datasets"]["units/isi_cv"]["dtype"] == "float64"
+
+
+def test_stored_origin_splits_on_the_duplicate_count(tmp_path, capsys):
+    """Without the duplicate-count column the origin is unknown; with it, units split by count > 0."""
+    code, cap = _run(capsys, ["--nwb-dir", str(_corpus(tmp_path / "plain"))])
+    assert code == 0, cap.err
+    assert json.loads(cap.out)["result"]["by_stored_origin"] == "unknown"
+
+    root = tmp_path / "dup"
+    root.mkdir()
+    trains = _trains(5)
+    stored = [_numpy_cv(t) for t in trains]
+    stored[4] += 1e-6  # a recomputed unit that misses
+    duplicates = [0] * N_UNITS
+    duplicates[4] = duplicates[7] = 3
+    _write_units(root / "a.nwb", trains, stored, identifier="synthetic-5", duplicates=duplicates)
+    code, cap = _run(capsys, ["--nwb-dir", str(root)])
+    assert code == 1
+    origin = json.loads(cap.out)["result"]["by_stored_origin"]
+    assert origin["conversion"]["n_units"] == N_UNITS - 2
+    assert origin["conversion"]["max_abs_diff"] <= receipt.TOL
+    assert origin["recomputed_after_duplicate_removal"]["n_units"] == 2
+    assert origin["recomputed_after_duplicate_removal"]["max_abs_diff"] > 1e-7
 
 
 def test_positive_controls_match_the_stated_values():
@@ -318,6 +345,11 @@ def test_committed_receipt_tolerances_hold():
     assert result["max_abs_diff"] <= receipt.TOL
     assert result["ref_max_abs_diff"] <= receipt.REF_TOL
     assert result["ref_nan_pattern_matches"] is True
+    # Values kept from the conversion and values recomputed after duplicate removal each match.
+    origin = result["by_stored_origin"]
+    assert set(origin) == {"conversion", "recomputed_after_duplicate_removal"}
+    assert sum(o["n_units"] for o in origin.values()) == result["n_included"]
+    assert all(o["n_units"] > 0 and o["max_abs_diff"] <= receipt.TOL for o in origin.values())
 
 
 @needs_receipt
