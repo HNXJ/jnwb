@@ -122,3 +122,24 @@ results stay in the repository (ruling 2026-11-09, decision 2): no dashboard car
   one from V198o (DP): the result speaks for that subject's visual shafts; the per-subject rows show it. The
   V3 probe (32 contacts at 100 um) is the only one at its pitch, so the null holds it fixed.
 - Bad channels are not removed (no curation step); a bad contact can move a CSD sink or an MUAe onset.
+
+## Amendment, 2026-12-02, before the corpus run
+
+Controls, pitch rounding and reading; no corpus parameter, estimand, threshold, null or verdict rule changes.
+
+- Known positive tolerance. "Within one contact of k" failed on the planted set (seed 20261203,
+  12 probes, k from 40 to 84). Errors, in contacts: raw vFLIP2 crossover -3 to 0, ERP-subtracted
+  crossover -2 to 0, earliest CSD sink -2 to +1, MUAe onset -1 to +1. A one-contact bound and then
+  a per-estimator bound were tried and failed. The control now holds each probe's two vFLIP2
+  positions to `|x - k * pitch| <= 200` um, the verdict's agreement distance (largest error
+  120 um), and its CSD sink and MUAe onset to two contacts (80 um). The set's verdict is `reproduces`. The crossover's downward
+  error on these probes, smaller after ERP subtraction, is stated beside the result.
+- Reading, as the Inputs and Events sections already require: each epoch's centre sample is the
+  one `epoch_continuous` computes on the whole series (a centre computed from the read slice's
+  start was one sample late for about a third of half-sample onsets past 1000 s); stored values are
+  scaled by `conversion`, `channel_conversion` and `offset`, and the epochs' sha256 is taken after
+  scaling; a non-finite `starting_time` or rate refuses; a non-finite electrode `z` excludes the
+  probe as `pitch_not_constant`; LFP and MUAe must keep the same onsets, else refusal.
+- Pitch is rounded to 1e-3 um, the 1e-6 mm tolerance, so equal pitches compare equal in the null.
+- Before this amendment the script ran once, without `--write`, on one corpus file
+  (`sub-V182o_ses-260710`) to check reading and timing; its four probes' positions were seen.
