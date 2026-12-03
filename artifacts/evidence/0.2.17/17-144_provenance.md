@@ -102,3 +102,14 @@ Reported by the jaxfne lead session (`main-jaxfne`); jnwb re-checked the bundle 
 - Not covered, so not proof of absence: The 322 stores with an unresolvable alternate (the lead's list, `alt_unresolved_stores.txt`, all present here) were checked by their own content and by their resolvable alternates (`check_stores.sh`, 2026-11-25): 332 existing object directories, 51 with pack or loose content; none holds the three SHAs. The positive control passes. Their chains also reach 125 distinct alternate targets absent here, among them `C:/workspace/jnwb` and the Mac `dev/jaxfne` and `dev/jomission` workspaces. An object held only in an absent directory cannot be ruled out; depth beyond 6; paths outside the scanned roots; `main-vmac` (offline).
 - The receipt file is not in commit `9b52c5e7` or in any jnwb ref. Filename search 2026-11-26 (read-only, pattern `isi_cv_recompute_receipt*`, depth 8 under `/mnt/c/Users`, `/mnt/d`, `/mnt/e`, `/mnt/f`, `/mnt/h`, `/mnt/i`, `/mnt/k` and `/home/hamm`): no file of that name. The search covered filenames under those roots only; `main-vmac` was not reached.
 - Result: the three commits stay UNKNOWN, not verified absent. 17-144 stays open, and 16-12 stays blocked.
+
+## 8. Declared lost (2026-12-02)
+
+Hamm ruled the three commits lost (`artifacts/rulings/2026-12-02.md`, "The isi_cv commits are lost"). The ruling followed R1 and the jaxfne session's reply on 2026-12-02:
+
+- That session holds none of the three commits and has no record of the 16-12 isi_cv work or of `E:/cl-jnwb16e`.
+- It indexed the pack of `jaxfne.bundle`: 41,903 objects (3,481 commits). None of the three SHAs matched, even as a prefix. Its dev head `22adb682` resolves (the positive control), and `4d049f8c` is absent.
+- `git cat-file -e <sha>^{commit}` over 455 git stores under `/mnt/e/repos`, `/mnt/d/repos`, `/mnt/d`, `~/workspace`, `~/.cache/claude-tmp`, `/mnt/e/repos/_wt` and the salvage folder found none. The salvage `manifest.csv` (2,830 rows) names none of the three and no isi_cv file.
+- Never read: vwin-pc's Windows-only stores, vmac, and unreferenced objects on GitHub.
+
+The lost receipt's producer (`isi_check.py`) and its inputs (`D:/cowork/wavemaps-jnwb/results/units.csv`, `results/physmap/isi_features.csv`) are gone as well. They are absent at their paths, and the 2026-11-23 archive of that clone (`/mnt/f/archive/clones_2026-11-23/D__cowork__wavemaps-jnwb`) holds only its tracked state and two untracked files. The isi_cv receipt is rebuilt from the `isi_cv` column the omission NWB files store (`artifacts/benchmarks/realdata/isi_cv_recompute_receipt.json`).
