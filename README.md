@@ -6,7 +6,7 @@
   <a href="https://pypi.org/project/jnwb/"><img src="https://img.shields.io/pypi/v/jnwb?color=brightgreen" alt="PyPI"></a>
   <a href="https://jnwb.readthedocs.io/en/latest/"><img src="https://img.shields.io/readthedocs/jnwb" alt="Docs"></a>
   <a href="https://github.com/HNXJ/jnwb/actions/workflows/workflow.yml"><img src="https://github.com/HNXJ/jnwb/actions/workflows/workflow.yml/badge.svg?branch=main" alt="CI/CD"></a>
-  <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-green.svg" alt="License"></a>
+  <a href="https://github.com/HNXJ/jnwb/blob/main/LICENSE"><img src="https://img.shields.io/badge/license-MIT-green.svg" alt="License"></a>
   <a href="https://doi.org/10.5281/zenodo.22949846"><img src="https://zenodo.org/badge/DOI/10.5281/zenodo.22949846.svg" alt="DOI"></a>
 </p>
 
@@ -14,19 +14,19 @@
 
 jnwb is an agent-ready Python toolbox for analyzing Neurodata Without Borders (NWB 2.0+)
 electrophysiology data. It supplies tested operations over NWB files, arrays and metadata
-tables: event alignment, spikes, LFP and spectra, laminar depth (CSD and the published vFLIP2),
-statistics, decoding, directed connectivity, quality control and figures. A project composes
-them into its own analysis and keeps its task structure, condition codes and hypotheses.
+tables, from event alignment and spectra to laminar depth (CSD and the published vFLIP2),
+statistics and directed connectivity, and a project composes them into its own analysis.
 
 Researchers call the operations directly. AI agents reach the same operations through skills,
 which route each task to its operations and state the safeguards it has to meet.
 
-- **Dataset independence.** No experiment condition names or manuscript results live in the library.
+- **Dataset independence.** Task structure, condition codes and hypotheses belong to the project
+  that uses jnwb; no experiment condition names or manuscript results live in the library.
 - **Statistical rigor.** A permutation null names its exchangeability scheme (`global` or
-  `within_group`); `cluster_permutation_test` takes `within_group` when `groups` is given, else
-  `global`. Every function that consumes randomness takes an `rng`.
+  `within_group`); `cluster_permutation_test` takes `within_group` when `groups` is given and
+  the test is unpaired, else `global`. Every function that consumes randomness takes an `rng`.
 - **Signal semantics.** Units, sampling rates, coordinate frames, and 0- vs 1-indexing do not
-  change across a function boundary.
+  change silently across a function boundary.
 
 [Documentation](https://jnwb.readthedocs.io/) · [Analyzing with an agent](https://jnwb.readthedocs.io/en/latest/agents/) · [Source](https://github.com/HNXJ/jnwb)
 
@@ -58,7 +58,7 @@ pip install jnwb                  # latest published release
 pip install "jnwb[torch,gpu]"     # optional backends
 ```
 
-This checkout is `0.2.17`. Development install from a clone: `pip install -e ".[test,docs,vis]"`.
+This checkout is `0.2.17`. Development install from a clone: `pip install -e ".[test,docs,vis,wavemap]"`.
 The `vis` extra exports SVG and PNG through kaleido, which needs Chrome or Chromium
 ([Install](https://jnwb.readthedocs.io/en/latest/install/)). Core dependencies: `numpy`, `scipy`,
 `pandas`, `h5py`, `pynwb`, `hdmf`, `matplotlib`, `scikit-learn`, `statsmodels`, `joblib`.
@@ -69,13 +69,14 @@ Twelve skills ship in [`skills/`](https://github.com/HNXJ/jnwb/tree/main/skills)
 `SKILL.md` with an `agents/openai.yaml` manifest. The router,
 [`skills/jnwb`](https://github.com/HNXJ/jnwb/blob/main/skills/jnwb/SKILL.md), sends each task to
 the domain skill that covers it: NWB data, paradigm, spiking, LFP and spectra, laminar depth,
-statistics, population, connectivity, quality control and figures. Its section 4 holds the
-scientific safeguards: signal classes, logarithm last, causal filtering, and the limits of
-direction and delay claims.
+statistics, population, connectivity, quality control, and Matplotlib and Plotly figures. Its
+section 4 holds the scientific safeguards: signal classes, logarithm last, wavelet boundaries and
+causal smoothing, and the limits of direction and delay claims.
 
 A task ends in one of four outcomes: compose and execute the operations, request a missing
 input, report a failure, or decline an unsupported inference. `jnwb.preflight` checks a plan
-written as a `jnwb.Question` against them before execution.
+written as a `jnwb.Question` for its required inputs and routes a caller-declared
+`unsupported_inference` or `non_identifiable` to the matching outcome.
 
 The wheel omits `skills/`; `jnwb.SKILLS_URL` names the skills tree for the installed version.
 The `mcp` extra adds a read-only NWB inspection server (`python -m jnwb.mcp_server`).
