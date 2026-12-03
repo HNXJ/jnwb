@@ -1,6 +1,12 @@
-# 0.2.18 external requests and issue replies (drafts; not sent)
+# 0.2.18 external requests and issue replies
 
 Prepared 2026-12-01 at `dev` ece566c4. Sending is Hamm's: decision packet B10 and B2. B3 ran on Hamm's word of 2026-12-02 (option 2), which supersedes R5.
+
+Sent on Hamm's word of 2026-12-02 ("Recommend all four"; R3's last paragraph replaced with his text):
+- R1: sent to the main-jaxfne session over the local agent bus. Its reply on 2026-12-02: it holds none of the three commits. It indexed `jaxfne.bundle` (41,903 objects; 0 matches; its dev head 22adb682 resolves, the positive control; 4d049f8c is absent) and ran `cat-file` over 455 git stores on vlix (0 hits). It did not read Windows-only stores on vwin-pc, vmac, or the GitHub remote's unreferenced objects. Whether the commits are lost (R1 option 2) is Hamm's call.
+- R2: a Gmail draft to Andre Bastos, waiting for Hamm to send it.
+- R3: posted on issue 46 (comment 7364675187). Issue 46 stays open until Hamm closes it.
+- R4: posted as the closing comment of pull request 47, which is now closed.
 
 ## R1. 17-144: the jaxfne isi_cv commits
 
@@ -71,8 +77,8 @@ To: Andre Bastos (from Hamm).
 >    in 29 of 100 probes and accepts 24 of 100 noise-only probes. Pooled contrasts aligned on vFLIP2 crossovers
 >    inherit that misalignment, so the docs will say so.
 >
-> jnwb will implement both in 0.2.18 (the names follow its parameter-naming ruling). PR 47 is closed in favour
-> of this answer.
+> Both functions have now been integrated into the development branch of jnwb and are scheduled for inclusion
+> in version 0.2.18, subject to the release verification process.
 
 ## R4. PR 47 closing comment
 
