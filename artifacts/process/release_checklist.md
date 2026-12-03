@@ -6,9 +6,9 @@ tracks them. Scope: `artifacts/process/release_plan.json` (0.2.18 row); item tex
 `artifacts/rulings/standing.md`. The 0.2.17 checklist is `artifacts/archive/0.2.17/release_checklist.md`.
 Update a row in the commit that changes it.
 
-Current (2026-12-03): `origin/dev` is `55a09f98`; the remote holds `main`, `dev` and `gh-pages` only
-(`git ls-remote`, 2026-12-03). The todo stack holds 18-02 (blocked: Hamm closes issue 46) and 18-03 (blocked:
-the 0.2.18 `main` push). The open stack is empty. The block is PREE on the 0.2.18 closure, with no GDSS work
+Current (2026-12-03): `origin/dev` is `f5a1a29f`; steps 4 and 5 are held on `_temp_0218-rc` until issue 46
+closes. The todo stack holds 18-02 (blocked: Hamm closes issue 46) and 18-03 (`release-step-0.2.18` on
+`_temp_0218-rc`; blocked: the 0.2.18 `main` push). The open stack is empty. The block is PREE on the 0.2.18 closure, with no GDSS work
 unless consolidation exposes a material defect (`artifacts/rulings/2026-12-03.md`, "0.2.18 closure").
 
 ## 1. RC target
@@ -29,7 +29,7 @@ unless consolidation exposes a material defect (`artifacts/rulings/2026-12-03.md
 | A2 | Suite green and skips classified at the RC; CI green on the `main` push | `jnwb_suite.sh` 0 failed at the RC SHA (stamp written); a `-rs` run at the RC SHA whose every skip is in §3, each required-coverage skip passing where §3 names; every `CI/CD` run on the `main` push completed and succeeded, read before the tag (`dev` runs no remote CI, ruled 2026-11-28) | suite at `55a09f98`: 11429 passed, 104 skipped, 36 xfailed, 0 failed (stamp written); skips: §3; RC run pending |
 | A3 | Documentation low-verbosity and consistently formed | `harness_gate.py` 22 of 22; `docs_build.py` strict passes; docs-form tests pass; the §11 verbosity review | `harness_gate.py` 22 of 22 at `55a09f98`; the rest pending at the RC SHA |
 | A4 | Code low-complexity | `ruff check --select C901 jnwb/` passes (`max-complexity = 40`, `pyproject.toml`) | pending at the RC SHA |
-| A5 | `scripts/release_gate.py` passes | before the `main` push: `check_release_readiness(root, head)` (STEP 0a) and `JNWB_SKIP_CI_CHECK=1 PYTHONPATH=<clone> python scripts/release_gate.py` in a clean clone, STEP 0e recorded as skipped; after CI on the `main` push and before the tag: the same run with no CI skip. `PYTHONPATH` names the clone because `jnwb` otherwise imports from the editable install, which points at the main checkout | pending; before the release step, STEP 0a fails on the closure receipt and the unassembled changelog fragments |
+| A5 | `scripts/release_gate.py` passes | before the `main` push: `check_release_readiness(root, head)` (STEP 0a) and `JNWB_SKIP_CI_CHECK=1 PYTHONPATH=<clone> python scripts/release_gate.py` in a clean clone, STEP 0e recorded as skipped; after CI on the `main` push and before the tag: the same run with no CI skip. `PYTHONPATH` names the clone because `jnwb` otherwise imports from the editable install, which points at the main checkout | pending; STEP 0a fails on the closure receipt until step 7 |
 | A6 | Independent closure pass finds no new blocker | Neon (agy `gemini-4-neon-high`, read mode; block roles, `artifacts/rulings/2026-12-02.md`) on the RC SHA, each advertised scientific claim checked against the deferred rows; receipt `artifacts/process/blocker_fixpoint_receipt.md` changed in exactly one commit, with only the todo stack beside it (`RECEIPT_MAY_FOLLOW`, `scripts/release_gate.py:1418`) | pending; the receipt names the 0.2.17 candidate `651206f6` |
 
 ## 3. Skipped tests against required coverage
@@ -58,13 +58,13 @@ Step 7's receipt-only commit pushes on the same stamp.
 
 | Order | Step | Owner | Blocked by | Next action |
 |---|---|---|---|---|
-| 1 | 18-02: close issue 46 | Hamm | none | the agent then deletes 18-02 from the todo stack and the plan |
+| 1 | 18-02: close issue 46 | Hamm | none | the agent then deletes 18-02 from the todo stack and the plan, before the RC SHA (`release_plan.json` may not follow the receipt) |
 | 2 | D1: torch CUDA coverage | Hamm | none | ruled: option 1 (§6) |
-| 3 | Authorize the in-repo release step: version 0.2.18, CHANGELOG assembly | Hamm | none | authorized 2026-12-03 (`artifacts/rulings/2026-12-03.md`, "Release step and R2 draft"); the `main` push stays step 8, per SHA |
-| 4 | Version commit: `scripts/bump_version.py` (it also runs `scripts/benchmark_import.py --write`), `scripts/assemble_changelog.py`, the 0.2.18 entry removed from `SOURCE_UNRELEASED_RECORDS` (`tests/test_prose_version_claims_are_live.py:114-116`), 18-03 relabelled `release-step-0.2.18` | agent | 3 | one commit |
-| 5 | Release records on the clean tree after step 4: `python scripts/measure_peak_memory.py --write`, `scripts/calibrate_vflip2_separation.py` (its raw receipt's `declared_version`, `tests/test_fusion_agreement.py:140-143`), `scripts/calibrate_pooled_laminar_contrast.py --write` (`declared_version`, `tests/test_pooled_laminar_calibration_receipt.py:51`), the curation calibration and the figure registry `jnwb_version` at 0.2.18; then the block row in `artifacts/evidence/0.2.18/blocks.md` (`AGENTS.md` §3) | agent | 4 | Neon review; the commit carrying the block row is the RC SHA |
+| 3 | Authorize the in-repo release step: version 0.2.18, CHANGELOG assembly | Hamm | 1 | authorized 2026-12-03 once issue 46 closes (`artifacts/rulings/2026-12-03.md`, "Release step and R2 draft"); the `main` push stays step 8, per SHA |
+| 4 | Version commit: `scripts/bump_version.py` (it also runs `scripts/benchmark_import.py --write`), `scripts/assemble_changelog.py`, the 0.2.18 entry removed from `SOURCE_UNRELEASED_RECORDS` (`tests/test_prose_version_claims_are_live.py:114`), 18-03 relabelled `release-step-0.2.18` | agent | 3 | done in `42c53866` on `_temp_0218-rc`, held (ruling "Release step and R2 draft"); gate 14 then required the 0.2.13 archive move, `9b4e25fd` |
+| 5 | Release records on the clean tree after step 4: `python scripts/measure_peak_memory.py --write`, `scripts/calibrate_vflip2_separation.py` (its raw receipt's `declared_version`, `tests/test_fusion_agreement.py:140-143`), `scripts/calibrate_pooled_laminar_contrast.py --write` (`declared_version`, `tests/test_pooled_laminar_calibration_receipt.py:51`), the curation calibration and the figure registry `jnwb_version` at 0.2.18; then the block row in `artifacts/evidence/0.2.18/blocks.md` (`AGENTS.md` §3) | agent | 1, 4 | records done on `_temp_0218-rc` (`b2534c62`, `266b30ef`, `06f2114b`); the block row waits on step 1 and the 18-02 deletion; the commit carrying it is the RC SHA |
 | 6 | A1 to A4 at the RC SHA | agent | 5 | `jnwb_suite.sh` (stamp); a `-rs` run diffed against §3; the torch class in the D1 venv (§6); the two `build`-job tests locally; harness gate, strict docs build, docs-form tests, the §11 verbosity review, ruff C901 |
-| 7 | A6 closure pass and receipt; A5 before the push | agent | 1, 6 | receipt in one commit; `check_release_readiness(root, head)`; `release_gate.py` with `JNWB_SKIP_CI_CHECK=1` in a clean clone |
+| 7 | A6 closure pass and receipt; A5 before the push | agent | 6 | receipt in one commit; `check_release_readiness(root, head)`; `release_gate.py` with `JNWB_SKIP_CI_CHECK=1` in a clean clone |
 | 8 | `main` push of the receipt commit | Hamm | 7 | authorize the exact SHA |
 | 9 | CI, dashboard and A5 on the `main` push | agent | 8 | every `CI/CD` run success; PASSED lines for the `test`-job class of §3; dashboard run (18-03); `release_gate.py` with no CI skip |
 | 10 | Tag, TestPyPI, PyPI, GitHub release | Hamm | 9 | the tag workflow; then `release_gate.py --published` |

@@ -106,9 +106,7 @@ def test_a_version_every_leg_of_which_is_excluded_is_untested(scratch):
 def test_a_minor_release_may_leave_a_claimed_version_untested(scratch):
     """Since 2026-11-28, at a minor release a claimed version with no leg is not a violation."""
     assert "3.14" in (scratch / "pyproject.toml").read_text(encoding="utf-8"), "fixture must claim 3.14"
-    major, minor, patch = LIVE.split(".")
-    _skew(scratch, "jnwb/__init__.py", f"__version__ = '{LIVE}'",
-          f"__version__ = '{major}.{minor}.{int(patch) + 1}'")
+    _skew(scratch, "jnwb/__init__.py", f"__version__ = '{LIVE}'", "__version__ = '0.2.1'")
     assert [v for v in check_python_floor_consistency(scratch) if "3.14" in v] == []
 
 
