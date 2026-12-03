@@ -51,7 +51,7 @@ def granger(x, y, **kwargs):
 
 
 requires_cuda = pytest.mark.skipif(
-    not backend.torch_cuda_available(), reason="no CUDA device on this machine"
+    not backend.cupy_available(), reason="no CuPy CUDA device on this machine"
 )
 
 
