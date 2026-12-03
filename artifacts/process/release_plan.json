@@ -46,7 +46,8 @@
       ],
       "needs": [
         "Hamm's wave-C rulings: the rule pairs, his files, the stack form, the card specs, the receipts of record, D6",
-        "the GLO figures and results from the Bastos lab"
+        "the GLO figures and results from the Bastos lab",
+        "Hamm's ruling on the corrected CSD method 18-14 proposes, before its code"
       ],
       "items": ["17-134", "17-140", "17-139", "17-141", "17-135", "17-136", "17-137", "17-156", "17-102", "17-151", "17-162", "17-129", "18-14", "18-15"]
     },

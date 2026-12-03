@@ -49,4 +49,4 @@ Writes: `artifacts/process/release_plan.json`; `scripts/build_dashboard.py` if t
 Release: deferred-0.2.18.
 Role: actor. Skill: none. Blocked by: none.
 Writes: `pyproject.toml`.
-- 18-16: `pyproject.toml` `description` reads "Generic Python library for high-density electrophysiology, …"; the repository description is "An agent-ready toolbox for NWB electrophysiology data analysis in Python" (ruled 2026-12-03, queued as metadata maintenance). Check: `grep -n '^description' pyproject.toml` prints the repository description.
+- 18-16: `pyproject.toml` `description` reads "Generic Python library for high-density electrophysiology, …"; the repository description is "An agent-ready toolbox for NWB electrophysiology data analysis in Python" (ruled 2026-12-03, queued as metadata maintenance). Check: `tomllib.loads(Path("pyproject.toml").read_text())["project"]["description"]` equals the repository description.
