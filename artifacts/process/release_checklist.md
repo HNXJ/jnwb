@@ -15,7 +15,7 @@ unless consolidation exposes a material defect (`artifacts/rulings/2026-12-03.md
 
 | Field | Value |
 |---|---|
-| Target | The RC SHA is the merge tip of step 5: a `dev` commit that declares 0.2.18, with every 0.2.18 item closed or carrying `release-step-0.2.18`. A1 to A4 and A6 evaluate the RC SHA. Step 7 records the closure receipt, with any todo-stack update `RECEIPT_MAY_FOLLOW` admits, in one follow-up commit naming the RC SHA; Hamm authorizes that receipt commit's exact SHA for `main`. The CI half of A2 and the full A5 run on that push, before the tag |
+| Target | The RC SHA is the commit that carries step 5's block row: a `dev` commit that declares 0.2.18, with every 0.2.18 item closed or carrying `release-step-0.2.18`. A1 to A4 and A6 evaluate the RC SHA. Step 7 records the closure receipt, with any todo-stack update `RECEIPT_MAY_FOLLOW` admits, in one follow-up commit naming the RC SHA; Hamm authorizes that receipt commit's exact SHA for `main`. The CI half of A2 and the full A5 run on that push, before the tag |
 | Scope | The 0.2.18 row of `release_plan.json`: branch convergence (done: remote heads above; 18-01 closed at `3ceb0761`); issue 46 and pull request 47 (18-02); release-gate and dashboard currency (18-03); the wave-A decisions (ruled 2026-12-02; the 0.2.18 ones landed with their `artifacts/changelog.d/` fragments; the B4 renames, 17-130, are 0.2.19); the external inputs (the isi_cv commits are lost; R2 withdrawn; 15-11 redirected to the omission CSD and MUA layer 4: `artifacts/rulings/2026-12-02.md`) |
 | Acceptance | `AGENTS.md` §11 (full text `artifacts/rulings/standing.md`); A1 to A6 below, each with a receipt at the SHA it names |
 | Excluded | Every roadmap row marked `deferred-0.2.19` or later, including 18-06 (0.2.19), 18-14 and 18-15 (0.2.20); 15-11 ran and keeps its preregistered `does_not` verdict (`artifacts/rulings/2026-12-03.md`); Windows (dropped from CI 2026-11-28); JAX Metal (declared unverified, standing rule §11 condition 2) |
@@ -52,19 +52,18 @@ where this table names.
 
 ## 4. Execution plan
 
-Each agent step: the baseline is the then-current `dev` tip; Neon reviews; a block row in
-`artifacts/evidence/0.2.18/blocks.md` is committed before the suite run (`AGENTS.md` §3); full suite at the
-merge tip; push through `scripts/jnwb_push.sh`. The expensive RC suite runs once, after every merge for the
-candidate has landed.
+Each agent step starts from the then-current `dev` tip and Neon reviews it. Steps 4 and 5 merge without a
+suite run; the full suite runs once, at the RC SHA in step 6, and `scripts/jnwb_push.sh` pushes that stamp.
+Step 7's receipt-only commit pushes on the same stamp.
 
 | Order | Step | Owner | Blocked by | Next action |
 |---|---|---|---|---|
 | 1 | 18-02: close issue 46 | Hamm | none | the agent then deletes 18-02 from the todo stack and the plan |
 | 2 | D1: torch CUDA coverage | Hamm | none | rule §6 D1 |
-| 3 | Authorize the in-repo release step: version 0.2.18, CHANGELOG assembly | Hamm | 1 | rule it as the ruling of 2026-11-30 did for 0.2.17 |
-| 4 | Version commit: `scripts/bump_version.py`, `scripts/assemble_changelog.py`, 18-03 relabelled `release-step-0.2.18` | agent | 3 | one commit |
-| 5 | Release records on the clean tree after step 4: `python scripts/measure_peak_memory.py --write`, `python scripts/benchmark_import.py --write`, `scripts/calibrate_vflip2_separation.py` (its raw receipt's `declared_version`, `tests/test_fusion_agreement.py:140-143`), the curation calibration and the figure registry `jnwb_version` at 0.2.18 | agent | 4 | one commit, Neon review; its merge tip is the RC SHA |
-| 6 | A1 to A4 at the RC SHA | agent | 2, 5 | block row; `jnwb_suite.sh` (stamp); a `-rs` run diffed against §3; the torch class per D1; the two `build`-job tests locally; harness gate, strict docs build, docs-form tests, the §11 verbosity review, ruff C901 |
+| 3 | Authorize the in-repo release step: version 0.2.18, CHANGELOG assembly | Hamm | 1 | authorize the version bump and CHANGELOG assembly on `dev`; the `main` push stays step 8, per SHA |
+| 4 | Version commit: `scripts/bump_version.py` (it also runs `scripts/benchmark_import.py --write`), `scripts/assemble_changelog.py`, the 0.2.18 entry removed from `SOURCE_UNRELEASED_RECORDS` (`tests/test_prose_version_claims_are_live.py:114-116`), 18-03 relabelled `release-step-0.2.18` | agent | 3 | one commit |
+| 5 | Release records on the clean tree after step 4: `python scripts/measure_peak_memory.py --write`, `scripts/calibrate_vflip2_separation.py` (its raw receipt's `declared_version`, `tests/test_fusion_agreement.py:140-143`), the curation calibration and the figure registry `jnwb_version` at 0.2.18; then the block row in `artifacts/evidence/0.2.18/blocks.md` (`AGENTS.md` §3) | agent | 4 | Neon review; the commit carrying the block row is the RC SHA |
+| 6 | A1 to A4 at the RC SHA | agent | 2, 5 | `jnwb_suite.sh` (stamp); a `-rs` run diffed against §3; the torch class per D1; the two `build`-job tests locally; harness gate, strict docs build, docs-form tests, the §11 verbosity review, ruff C901 |
 | 7 | A6 closure pass and receipt; A5 before the push | agent | 6 | receipt in one commit; `check_release_readiness(root, head)`; `release_gate.py` with `JNWB_SKIP_CI_CHECK=1` in a clean clone |
 | 8 | `main` push of the receipt commit | Hamm | 7 | authorize the exact SHA |
 | 9 | CI, dashboard and A5 on the `main` push | agent | 8 | every `CI/CD` run success; PASSED lines for the `test`-job class of §3; dashboard run (18-03); `release_gate.py` with no CI skip |
