@@ -59,7 +59,7 @@ generic strings (fact B2).
 ## The three positions
 
 1. vFLIP2: `jnwb.vflip2_from_lfp(lfp_epochs, fs, contact_spacing=pitch_um)`, `lfp_epochs`
-   (n_contacts, 1000, n_epochs), default `omega_cut` 6. `x_v` is taken from accepted probes only.
+   (n_contacts, round(fs), n_epochs), default `omega_cut` 6. `x_v` is taken from accepted probes only.
    Sensitivity (reported, not in the verdict): the same call on ERP-subtracted epochs (each epoch minus the
    probe's mean epoch), and `|x_v - x_v,sub|` per probe; a median above 200 um is stated as a limitation.
 2. CSD: mean LFP epoch cut to `times_ms <= 150` (the function caps no onset time; this keeps late and offset
