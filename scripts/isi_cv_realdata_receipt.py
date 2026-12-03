@@ -335,7 +335,9 @@ def _dirty_outside(out: pathlib.Path) -> list[str]:
         keep = out.resolve().relative_to(ROOT).as_posix()
     except ValueError:
         keep = None
-    return [line for line in _git("status", "--porcelain").splitlines() if line[3:] != keep]
+    # File by file: a new output folder would otherwise show as one untracked directory.
+    lines = _git("status", "--porcelain", "--untracked-files=all").splitlines()
+    return [line for line in lines if line[3:] != keep]
 
 
 def main(argv=None) -> int:

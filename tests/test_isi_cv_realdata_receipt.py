@@ -301,6 +301,29 @@ def test_write_refuses_a_dirty_tree(tmp_path, capsys, monkeypatch):
     assert "jnwb/unit_quality.py" in cap.err
 
 
+def test_a_new_output_folder_does_not_count_as_dirty(tmp_path, monkeypatch):
+    """In a real repository, the output file alone in a new untracked folder leaves the tree clean;
+    any other untracked file beside it does not."""
+    import subprocess
+
+    repo = tmp_path / "repo"
+    repo.mkdir()
+    subprocess.run(["git", "init", "-q", str(repo)], check=True)
+    (repo / "tracked.txt").write_text("x\n")
+    subprocess.run(["git", "-C", str(repo), "add", "tracked.txt"], check=True)
+    subprocess.run(["git", "-C", str(repo), "-c", "user.name=t", "-c", "user.email=t@t",
+                    "commit", "-q", "-m", "init"], check=True)
+    monkeypatch.setattr(receipt, "ROOT", repo)
+    monkeypatch.setattr(receipt, "_git", lambda *args: subprocess.run(
+        ["git", "-C", str(repo), *args], capture_output=True, text=True, check=True).stdout)
+    out = repo / "new" / "folder" / "receipt.json"
+    out.parent.mkdir(parents=True)
+    out.write_text("{}\n")
+    assert receipt._dirty_outside(out) == []
+    (out.parent / "other.json").write_text("{}\n")
+    assert receipt._dirty_outside(out) == ["?? new/folder/other.json"]
+
+
 def test_write_puts_the_receipt_on_disk_with_a_trailing_lf(tmp_path, capsys):
     out = tmp_path / "nested" / "receipt.json"
     code, cap = _run(capsys, ["--nwb-dir", str(_corpus(tmp_path / "nwb")), "--write", "--out", str(out)])
