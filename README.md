@@ -12,7 +12,7 @@
 
 # jnwb
 
-jnwb is an agent-ready Python toolbox for analyzing Neurodata Without Borders (NWB 2.0+)
+jnwb is an agent-integrated Python toolbox for analyzing Neurodata Without Borders (NWB 2.0+)
 electrophysiology data. It supplies tested operations over NWB files, arrays and metadata
 tables, from event alignment and spectra to laminar depth (CSD and the published vFLIP2),
 statistics and directed connectivity, and a project composes them into its own analysis.

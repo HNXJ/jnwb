@@ -5,7 +5,7 @@ build-backend = "setuptools.build_meta"
 [project]
 name = "jnwb"
 dynamic = ["version"]
-description = "Generic Python library for high-density electrophysiology, time-frequency analysis, and statistical neuroscience on Neurodata Without Borders (NWB) datasets."
+description = "An agent-integrated toolbox for NWB electrophysiology data analysis in Python"
 readme = "README.md"
 license = { text = "MIT" }
 authors = [

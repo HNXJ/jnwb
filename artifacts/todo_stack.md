@@ -43,10 +43,3 @@ Release: deferred-0.2.18.
 Role: jnwb-developer. Skill: none. Blocked by: the 0.2.18 `main` push (Hamm's).
 Writes: `artifacts/process/release_plan.json`; `scripts/build_dashboard.py` if the build fails at the tip.
 - 18-03: `dashboard.yml` was `disabled_manually` from after run 43462038160 (2026-11-13, 9252d0cd) until 2026-12-02, when Hamm's word re-enabled it and the manual run 46817660374 published `739f2302` (gh-pages b733e714; `data.json` names that commit). `build_dashboard.py --out <dir>` passed (rc 0, no `PYTHONPATH`) at this wave's tip after 17-170. Check: the dashboard run on the 0.2.18 `main` push succeeds at that commit.
-
-### 18-16 Package description
-
-Release: deferred-0.2.18.
-Role: actor. Skill: none. Blocked by: none.
-Writes: `pyproject.toml`.
-- 18-16: `pyproject.toml` `description` reads "Generic Python library for high-density electrophysiology, …"; the repository description is "An agent-ready toolbox for NWB electrophysiology data analysis in Python" (ruled 2026-12-03, queued as metadata maintenance). Check: `tomllib.loads(Path("pyproject.toml").read_text())["project"]["description"]` equals the repository description.
