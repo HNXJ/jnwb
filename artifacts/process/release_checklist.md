@@ -6,8 +6,8 @@ tracks them. Scope: `artifacts/process/release_plan.json` (0.2.18 row); item tex
 `artifacts/rulings/standing.md`. The 0.2.17 checklist is `artifacts/archive/0.2.17/release_checklist.md`.
 Update a row in the commit that changes it.
 
-Current (2026-12-03): `origin/dev` is `f5a1a29f`; steps 4 and 5 are held on `_temp_0218-rc` until issue 46
-closes. The todo stack holds 18-02 (blocked: Hamm closes issue 46) and 18-03 (`release-step-0.2.18` on
+Current (2026-12-03): `origin/dev` is `f5a1a29f`; steps 4 and 5 are on `_temp_0218-rc`, ratified 2026-12-03
+(`artifacts/rulings/2026-12-03.md`, "Ratification of steps 4 and 5"); the RC waits on issue 46. The todo stack holds 18-02 (blocked: Hamm closes issue 46) and 18-03 (`release-step-0.2.18` on
 `_temp_0218-rc`; blocked: the 0.2.18 `main` push). The open stack is empty. The block is PREE on the 0.2.18 closure, with no GDSS work
 unless consolidation exposes a material defect (`artifacts/rulings/2026-12-03.md`, "0.2.18 closure").
 
@@ -60,9 +60,9 @@ Step 7's receipt-only commit pushes on the same stamp.
 |---|---|---|---|---|
 | 1 | 18-02: close issue 46 | Hamm | none | the agent then deletes 18-02 from the todo stack and the plan, before the RC SHA (`release_plan.json` may not follow the receipt) |
 | 2 | D1: torch CUDA coverage | Hamm | none | ruled: option 1 (§6) |
-| 3 | Authorize the in-repo release step: version 0.2.18, CHANGELOG assembly | Hamm | 1 | authorized 2026-12-03 once issue 46 closes (`artifacts/rulings/2026-12-03.md`, "Release step and R2 draft"); the `main` push stays step 8, per SHA |
+| 3 | Authorize the in-repo release step: version 0.2.18, CHANGELOG assembly | Hamm | none | authorized 2026-12-03; steps 4 and 5, run before issue 46 closed, ratified (`artifacts/rulings/2026-12-03.md`, "Release step and R2 draft", "Ratification of steps 4 and 5"); the `main` push stays step 8, per SHA |
 | 4 | Version commit: `scripts/bump_version.py` (it also runs `scripts/benchmark_import.py --write`), `scripts/assemble_changelog.py`, the 0.2.18 entry removed from `SOURCE_UNRELEASED_RECORDS` (`tests/test_prose_version_claims_are_live.py:114`), 18-03 relabelled `release-step-0.2.18` | agent | 3 | done in `42c53866` on `_temp_0218-rc`, held (ruling "Release step and R2 draft"); gate 14 then required the 0.2.13 archive move, `9b4e25fd` |
-| 5 | Release records on the clean tree after step 4: `python scripts/measure_peak_memory.py --write`, `scripts/calibrate_vflip2_separation.py` (its raw receipt's `declared_version`, `tests/test_fusion_agreement.py:140-143`), `scripts/calibrate_pooled_laminar_contrast.py --write` (`declared_version`, `tests/test_pooled_laminar_calibration_receipt.py:51`), the curation calibration and the figure registry `jnwb_version` at 0.2.18; then the block row in `artifacts/evidence/0.2.18/blocks.md` (`AGENTS.md` §3) | agent | 1, 4 | records done on `_temp_0218-rc` (`b2534c62`, `266b30ef`, `06f2114b`); the block row waits on step 1 and the 18-02 deletion; the commit carrying it is the RC SHA |
+| 5 | Release records on the clean tree after step 4: `python scripts/measure_peak_memory.py --write`, `scripts/calibrate_vflip2_separation.py` (its raw receipt's `declared_version`, `tests/test_fusion_agreement.py:140-143`), `scripts/calibrate_pooled_laminar_contrast.py --write` (`declared_version`, `tests/test_pooled_laminar_calibration_receipt.py:51`), the curation calibration and the figure registry `jnwb_version` at 0.2.18; then the block row in `artifacts/evidence/0.2.18/blocks.md` (`AGENTS.md` §3) | agent | 1, 4 | records done on `_temp_0218-rc` (`b2534c62`, `266b30ef`, `06f2114b`); the block row waits on step 1 and the 18-02 deletion; then revalidate the records (the receipt tests; `scripts/bump_version.py` with the RC date if it is after 2026-12-03); the commit carrying the block row is the RC SHA |
 | 6 | A1 to A4 at the RC SHA | agent | 5 | `jnwb_suite.sh` (stamp); a `-rs` run diffed against §3; the torch class in the D1 venv (§6); the two `build`-job tests locally; harness gate, strict docs build, docs-form tests, the §11 verbosity review, ruff C901 |
 | 7 | A6 closure pass and receipt; A5 before the push | agent | 6 | receipt in one commit; `check_release_readiness(root, head)`; `release_gate.py` with `JNWB_SKIP_CI_CHECK=1` in a clean clone |
 | 8 | `main` push of the receipt commit | Hamm | 7 | authorize the exact SHA |
