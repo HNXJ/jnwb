@@ -1,0 +1,1 @@
+- `README.md` gains an Agents section (skills, task outcomes, `SKILLS_URL`, MCP), a laminar row and a citation.

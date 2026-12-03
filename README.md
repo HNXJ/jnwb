@@ -10,17 +10,25 @@
   <a href="https://doi.org/10.5281/zenodo.22949846"><img src="https://zenodo.org/badge/DOI/10.5281/zenodo.22949846.svg" alt="DOI"></a>
 </p>
 
-# `jnwb`
+# jnwb
 
-Dataset-agnostic Python library for Neurodata Without Borders (NWB 2.0+) electrophysiology: addressing, spikes, LFP, spectral analysis, statistics, population methods, decoding, connectivity, laminar depth (CSD, the published vFLIP2), filtering, QC, and visualization.
+jnwb is an agent-ready Python toolbox for analyzing Neurodata Without Borders (NWB 2.0+)
+electrophysiology data. It supplies tested operations over NWB files, arrays and metadata
+tables: event alignment, spikes, LFP and spectra, laminar depth (CSD and the published vFLIP2),
+statistics, decoding, directed connectivity, quality control and figures. A project composes
+them into its own analysis and keeps its task structure, condition codes and hypotheses.
 
-**Documentation**: [https://jnwb.readthedocs.io/](https://jnwb.readthedocs.io/) | **Source**: [https://github.com/HNXJ/jnwb](https://github.com/HNXJ/jnwb)
+Researchers call the operations directly. AI agents reach the same operations through skills,
+which route each task to its operations and state the safeguards it has to meet.
 
-`jnwb` provides composable operations over NWB files, arrays, and metadata tables for electrophysiology analysis. Researchers and analysis agents assemble these operations into project-specific workflows; the consuming project defines task structure, condition codes, and experimental hypotheses.
+- **Dataset independence.** No experiment condition names or manuscript results live in the library.
+- **Statistical rigor.** A permutation null names its exchangeability scheme (`global` or
+  `within_group`); `cluster_permutation_test` takes `within_group` when `groups` is given, else
+  `global`. Every function that consumes randomness takes an `rng`.
+- **Signal semantics.** Units, sampling rates, coordinate frames, and 0- vs 1-indexing do not
+  change across a function boundary.
 
-- **Dataset-agnostic.** No experiment condition names or manuscript results live in the library.
-- **Explicit nulls.** Label permutation uses a stated exchangeability scheme (`global` or `within_group`); `cluster_permutation_test` takes `within_group` when `groups` is given, else `global`.
-- **Preserved signal semantics.** Units, sampling rates, coordinate frames, and 0- vs 1-indexing do not change across a function boundary.
+[Documentation](https://jnwb.readthedocs.io/) · [Analyzing with an agent](https://jnwb.readthedocs.io/en/latest/agents/) · [Source](https://github.com/HNXJ/jnwb)
 
 ## Capabilities
 
@@ -29,7 +37,8 @@ Dataset-agnostic Python library for Neurodata Without Borders (NWB 2.0+) electro
 | NWB discovery & events | `inspect`, `events`, `event_onsets`, `unit_spike_times`, `acquisition_channel` |
 | NWB metadata & addressing | `get_all_units_metadata`, `electrode_inventory`, `map_peak_channel_to_area`, `classify_layer_from_depth` |
 | Spiking | `raster_psth`, `compute_response_metrics`, `causal_exp_smooth`, `fit_exponential_onset`, `pairwise_phase_consistency` |
-| LFP & spectral | `compute_psd`, `compute_multitaper_psd`, `band_power`, `complex_tfr`, `aggregate_to_db`, `current_source_density_1d` |
+| LFP & spectral | `compute_psd`, `compute_multitaper_psd`, `band_power`, `complex_tfr`, `aggregate_to_db` |
+| Laminar depth | `vflip2`, `vflip2_from_lfp`, `current_source_density_1d`, `evoked_csd_sink` |
 | Filtering | `bandpass_filter`, `notch_filter` |
 | Statistics | `permute_labels`, `cluster_permutation_test`, `shuffle_pvalue_paired`, `paired_fire_prob_test` |
 | Population & decoding | `jrsa`, `nested_cv_linear_svm`, `compute_population_trajectory` |
@@ -37,6 +46,8 @@ Dataset-agnostic Python library for Neurodata Without Borders (NWB 2.0+) electro
 | Quality control | `channel_correlation_matrix`, `repair_lfp_trials`, `audit_units`, `audit_electrodes` |
 | Waveform classes | `waveform_features`, `normalize_waveforms`, `wavemap`, `wavemap_resolution_sweep` |
 | Visualization | `setup_vector_graphics`, `save_figure_suite`, plotting in `jnwb.vis` |
+
+Every public symbol is in `jnwb.__all__` and on the [API page](https://jnwb.readthedocs.io/en/latest/api/).
 
 ## Installation
 
@@ -47,26 +58,40 @@ pip install jnwb                  # latest published release
 pip install "jnwb[torch,gpu]"     # optional backends
 ```
 
-This checkout is `0.2.17`. To install it from a clone instead of from PyPI:
+This checkout is `0.2.17`. Development install from a clone: `pip install -e ".[test,docs,vis]"`.
+The `vis` extra exports SVG and PNG through kaleido, which needs Chrome or Chromium
+([Install](https://jnwb.readthedocs.io/en/latest/install/)). Core dependencies: `numpy`, `scipy`,
+`pandas`, `h5py`, `pynwb`, `hdmf`, `matplotlib`, `scikit-learn`, `statsmodels`, `joblib`.
 
-```bash
-pip install .                     # or: pip install -e ".[test,docs,vis]" for development
-```
+## Agents
 
-The `vis` extra exports SVG and PNG through kaleido, which needs a Chrome or Chromium: see [Install](https://jnwb.readthedocs.io/en/latest/install/).
+Twelve skills ship in [`skills/`](https://github.com/HNXJ/jnwb/tree/main/skills), each a
+`SKILL.md` with an `agents/openai.yaml` manifest. The router,
+[`skills/jnwb`](https://github.com/HNXJ/jnwb/blob/main/skills/jnwb/SKILL.md), sends each task to
+the domain skill that covers it: NWB data, paradigm, spiking, LFP and spectra, laminar depth,
+statistics, population, connectivity, quality control and figures. Its section 4 holds the
+scientific safeguards: signal classes, logarithm last, causal filtering, and the limits of
+direction and delay claims.
 
-Core dependencies: `numpy`, `scipy`, `pandas`, `h5py`, `pynwb`, `hdmf`, `matplotlib`, `scikit-learn`, `statsmodels`, `joblib`.
+A task ends in one of four outcomes: compose and execute the operations, request a missing
+input, report a failure, or decline an unsupported inference. `jnwb.preflight` checks a plan
+written as a `jnwb.Question` against them before execution.
+
+The wheel omits `skills/`; `jnwb.SKILLS_URL` names the skills tree for the installed version.
+The `mcp` extra adds a read-only NWB inspection server (`python -m jnwb.mcp_server`).
+Start from the [agent entry page](https://github.com/HNXJ/jnwb/blob/main/artifacts/agents.md);
+[`AGENTS.md`](https://github.com/HNXJ/jnwb/blob/main/AGENTS.md) holds the rules for changing jnwb itself.
 
 ## NWB workflow
 
-`jnwb.inspect` lists acquisitions, electrodes, units, and every interval table with column samples. It does not pick a default event table. Event **codes** are opaque labels in a named column (default `codes`). **Onsets** from `jnwb.event_onsets` are in **seconds**. When several interval tables exist, pass `table=` explicitly; jnwb raises rather than guessing.
+`jnwb.inspect` lists acquisitions, electrodes, units, and every interval table with column samples. It does not pick a default event table. Event codes are opaque labels in a named column (default `codes`). Onsets from `jnwb.event_onsets` are in seconds. When several interval tables exist, pass `table=` explicitly; without it jnwb raises.
 
 ```python
 import jnwb
 
 info = jnwb.inspect("session.nwb")
 
-# Read the layout off the inspection rather than assuming it.
+# Read the table layout off the inspection.
 for table in info["interval_tables"]:
     print(table["name"], [column["name"] for column in table["columns"]])
 # trials ['id', 'start_time', 'stimulus', 'stop_time']
@@ -78,6 +103,34 @@ onsets = jnwb.event_onsets(
 ```
 
 The `codes` default, and the errors for a missing column, are on the [Errors](https://jnwb.readthedocs.io/en/latest/errors/) page. On a table with no `codes` column, `events` returns the onsets and warns; `event_onsets` without `codes=` returns them silently.
+
+Onsets are session time. Sample 0 of the LFP is at its `starting_time`, or at its first
+timestamp when the series stores `timestamps` (`starting_time` is `None` and
+`acquisition_channel` raises, so the samples are read from the file):
+
+```python
+import numpy as np
+from pynwb import NWBHDF5IO
+
+spikes = jnwb.unit_spike_times("session.nwb", unit_index=0)
+entry = next(a for a in info["acquisitions"] if a["name"] == "probe_0_lfp")
+if entry["starting_time"] is not None:       # stored with starting_time and rate
+    lfp, fs_hz = jnwb.acquisition_channel("session.nwb", name="probe_0_lfp", channel=0)
+    start_s = entry["starting_time"]
+else:                                        # stored with timestamps, sampled regularly
+    with NWBHDF5IO("session.nwb", "r") as io:
+        series = io.read().acquisition["probe_0_lfp"]
+        t, lfp = series.timestamps[:], series.data[:, 0]   # entry["layout"], raw samples
+    fs_hz, start_s = 1.0 / np.median(np.diff(t)), float(t[0])
+epochs, t_axis_s = jnwb.epoch_continuous(lfp, onsets - start_s, win_s=(-0.1, 0.4), fs=fs_hz)
+```
+
+Unit and electrode census:
+
+```python
+units = jnwb.get_all_units_metadata("session.nwb")
+electrodes = jnwb.electrode_inventory("session.nwb")
+```
 
 Executable walkthroughs: [Read the Docs tutorials](https://jnwb.readthedocs.io/) or `examples/tutorials/`.
 
@@ -104,35 +157,6 @@ lfp = rng.normal(size=1000)
 tfr = jnwb.complex_tfr(lfp, fs=fs, freqs=np.linspace(10.0, 60.0, 10))
 beta = jnwb.band_power(lfp, fs=fs, freq_range=jnwb.CANONICAL_BANDS["beta"], normalize=False)
 print(f"TFR shape: {tfr.shape}, beta power: {beta:.4f}")
-```
-
-Read spikes and LFP for alignment after you have onsets. Onsets are session time; sample 0
-of the LFP is at its `starting_time`, or at its first timestamp when the series stores
-`timestamps` (`starting_time` is `None` and `acquisition_channel` raises, so the samples are
-read from the file):
-
-```python
-import numpy as np
-from pynwb import NWBHDF5IO
-
-spikes = jnwb.unit_spike_times("session.nwb", unit_index=0)
-entry = next(a for a in info["acquisitions"] if a["name"] == "probe_0_lfp")
-if entry["starting_time"] is not None:       # stored with starting_time and rate
-    lfp, fs_hz = jnwb.acquisition_channel("session.nwb", name="probe_0_lfp", channel=0)
-    start_s = entry["starting_time"]
-else:                                        # stored with timestamps, sampled regularly
-    with NWBHDF5IO("session.nwb", "r") as io:
-        series = io.read().acquisition["probe_0_lfp"]
-        t, lfp = series.timestamps[:], series.data[:, 0]   # entry["layout"], raw samples
-    fs_hz, start_s = 1.0 / np.median(np.diff(t)), float(t[0])
-epochs, t_axis_s = jnwb.epoch_continuous(lfp, onsets - start_s, win_s=(-0.1, 0.4), fs=fs_hz)
-```
-
-Unit and electrode census:
-
-```python
-units = jnwb.get_all_units_metadata("session.nwb")
-electrodes = jnwb.electrode_inventory("session.nwb")
 ```
 
 ## More examples
@@ -190,14 +214,18 @@ print(f"accuracy {dec['accuracy']:.2f}, shuffled {null['accuracy']:.2f}, "
 
 ## Documentation
 
-Guides, the public API (every symbol in `jnwb.__all__`), and common mistakes are on [Read the Docs](https://jnwb.readthedocs.io/).
+| Resource | Link |
+| --- | --- |
+| Guides and tutorials | [jnwb.readthedocs.io](https://jnwb.readthedocs.io/) |
+| Public API | [API](https://jnwb.readthedocs.io/en/latest/api/) |
+| Common mistakes | [Common mistakes](https://jnwb.readthedocs.io/en/latest/common_mistakes/) |
+| Changelog | [CHANGELOG.md](https://github.com/HNXJ/jnwb/blob/main/CHANGELOG.md) |
+| Contributing | [CONTRIBUTING.md](https://github.com/HNXJ/jnwb/blob/main/.github/CONTRIBUTING.md); work lands on `dev`, `main` holds releases |
 
-## Contributing
+## Citation
 
-Setup, the checks to run, the branch model and the release procedure are in
-[CONTRIBUTING.md](https://github.com/HNXJ/jnwb/blob/main/.github/CONTRIBUTING.md). Work lands on `dev`; `main` holds releases.
-
-For AI agents: see [Analyzing with an Agent](https://jnwb.readthedocs.io/en/latest/agents/) and the [agent entry page](https://github.com/HNXJ/jnwb/blob/main/artifacts/agents.md).
+DOI: [10.5281/zenodo.22949846](https://doi.org/10.5281/zenodo.22949846) ·
+[`CITATION.cff`](https://github.com/HNXJ/jnwb/blob/main/CITATION.cff)
 
 ## License
 
