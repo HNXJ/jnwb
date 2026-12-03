@@ -21588,8 +21588,8 @@
   }
  ],
  "provenance": {
-  "head": "c450f096532f57ad9023c904fb6655c66797afb5",
-  "script_sha256": "67a48b296b94e02a218da4d9f19d02928e5872a261fba8e6188f12c215e3e2e9",
+  "head": "a4a790490ca8ddf07ad452824d471b8fb1d7a0ce",
+  "producer_sha256": "7d7c9932737188cda05144bd11e86f3b082197fb58662b78837b9d0ecad1b2e9",
   "estimator_sha256": {
    "vflip2_from_lfp": "74c121071b89a0c9ec6899c3716baa9b12ea61f1049b9cc0890c25aff8a6cbef",
    "evoked_csd_sink": "92f0eaa1b631b1a7b1a90a9cb6a87e0057df2f0e2956671f7a2e0899dc009d46",
@@ -21608,6 +21608,6 @@
    "h5py": "3.16.0",
    "pynwb": "4.2.0"
   },
-  "seconds": 381.5
+  "seconds": 285.8
  }
 }
