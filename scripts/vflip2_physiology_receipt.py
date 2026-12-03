@@ -517,7 +517,7 @@ def _build_receipt(args, head: str, started: float) -> dict:
         **out,
         "provenance": {
             "head": head,
-            "script_sha256": sha256_of(pathlib.Path(__file__).resolve()),
+            "producer_sha256": sha256_of(pathlib.Path(__file__).resolve()),
             "estimator_sha256": {name: _xflip_receipt.estimator_sha256(fn) for name, fn in (
                 ("vflip2_from_lfp", jnwb.vflip2_from_lfp), ("evoked_csd_sink", jnwb.evoked_csd_sink),
                 ("epoch_continuous", jnwb.epoch_continuous), ("event_onsets", jnwb.event_onsets))},

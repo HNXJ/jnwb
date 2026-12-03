@@ -17,7 +17,7 @@ from scipy import signal
 
 ROOT = pathlib.Path(__file__).resolve().parents[1]
 if str(ROOT) not in sys.path:
-    sys.path.insert(0, str(ROOT))
+    sys.path.append(str(ROOT))  # needed: the installed-wheel run clears pythonpath
 
 _spec = importlib.util.spec_from_file_location("vflip2_physiology_receipt",
                                                ROOT / "scripts" / "vflip2_physiology_receipt.py")

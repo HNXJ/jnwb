@@ -83,6 +83,7 @@ VFLIP2_RECEIPTS = {
     "vflip2_nuisance.py": nui.EVIDENCE_JSON,
     "vflip2_simulation.py": ROOT / "artifacts" / "evidence" / "0.2.12" / "vflip2_simulation.md",
     "vflip2_sensitivity.py": ROOT / "artifacts" / "evidence" / "0.2.12" / "vflip2_sensitivity.md",
+    "vflip2_physiology_receipt.py": ROOT / "artifacts" / "benchmarks" / "realdata" / "vflip2_physiology_receipt.json",
 }
 
 
