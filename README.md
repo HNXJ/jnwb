@@ -85,7 +85,7 @@ Start from the [agent entry page](https://github.com/HNXJ/jnwb/blob/main/artifac
 
 ## NWB workflow
 
-`jnwb.inspect` lists acquisitions, electrodes, units, and every interval table with column samples. It does not pick a default event table. Event codes are opaque labels in a named column (default `codes`). Onsets from `jnwb.event_onsets` are in seconds. When several interval tables exist, pass `table=` explicitly; without it jnwb raises.
+`jnwb.inspect` lists acquisitions, electrodes, units, and every interval table with column samples. It does not pick a default event table. Event codes are opaque labels in a named column (default `codes`). Onsets from `jnwb.event_onsets` are in seconds. Without `table=`, jnwb reads `trials` when it exists, the only table when there is one, and otherwise raises; pass `table=` for any other table.
 
 ```python
 import jnwb
