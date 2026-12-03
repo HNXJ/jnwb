@@ -16,7 +16,7 @@
       "needs": [
         "Hamm's wave-A rulings (artifacts/process/wave_a_decisions_0.2.18.md)"
       ],
-      "items": ["18-02", "18-03"]
+      "items": ["18-02", "18-03", "18-16"]
     },
     {
       "version": "0.2.19",
@@ -48,7 +48,7 @@
         "Hamm's wave-C rulings: the rule pairs, his files, the stack form, the card specs, the receipts of record, D6",
         "the GLO figures and results from the Bastos lab"
       ],
-      "items": ["17-134", "17-140", "17-139", "17-141", "17-135", "17-136", "17-137", "17-156", "17-102", "17-151", "17-162", "17-129"]
+      "items": ["17-134", "17-140", "17-139", "17-141", "17-135", "17-136", "17-137", "17-156", "17-102", "17-151", "17-162", "17-129", "18-14", "18-15"]
     },
     {
       "version": "0.2.21",
