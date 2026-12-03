@@ -1,0 +1,1050 @@
+{
+  "question": "Does jnwb.isi_cv reproduce the per-unit isi_cv column stored in NWB units tables?",
+  "estimand": "For every unit, the coefficient of variation of its inter-spike intervals, with the unbiased standard deviation (ddof=1), computed by jnwb.isi_cv from the unit's spike times, equals the units/isi_cv value stored in the same file.",
+  "tolerances": {
+    "TOL": 1e-11,
+    "REF_TOL": 1e-12,
+    "control_a_min_fraction": 0.99,
+    "control_b_max_fraction": 0.01,
+    "positive_control_tol": 1e-15
+  },
+  "seed": 20261202,
+  "inputs": [
+    {
+      "file": "sub-C31o_ses-230816.nwb",
+      "bytes": 43597987390,
+      "identifier": "0b7facb3-12f1-46d8-80f6-4a8eebc6c20a",
+      "file_create_date": "2025-12-02T18:47:19.606081+00:00",
+      "isi_cv_attrs": {
+        "description": "Coefficient of variation of inter-spike intervals (computed by the conversion). Recomputed from the cleaned spike_times for units with n_duplicate_spikes_removed > 0.",
+        "namespace": "hdmf-common",
+        "neurodata_type": "VectorData",
+        "object_id": "ec45953b-6b19-4192-a1f2-90df439af8a1"
+      },
+      "n_units": 357,
+      "datasets": {
+        "units/spike_times": {
+          "shape": [
+            28979320
+          ],
+          "dtype": "float64",
+          "sha256": "4f1e5d5ad5e9fec535857f1133a0c33f4dd2b88f6b46468d11333506e02dbbff"
+        },
+        "units/spike_times_index": {
+          "shape": [
+            357
+          ],
+          "dtype": "uint64",
+          "sha256": "763936bc9220a8524fe643eaff7774da0a29351b0cbdeecdeb1b6166a481b21e"
+        },
+        "units/isi_cv": {
+          "shape": [
+            357
+          ],
+          "dtype": "float64",
+          "sha256": "d6322cad3fb94f44e29b1e984fadc96f4edb44e88703d860e7cf50f35180173f"
+        },
+        "units/id": {
+          "shape": [
+            357
+          ],
+          "dtype": "int64",
+          "sha256": "61d0b3177285ddc78c0b17bc2c5de10fadbf0b88ac16ce8231d73ac1096e6f7d"
+        }
+      },
+      "whole_file_hash": "not computed (file sizes)"
+    },
+    {
+      "file": "sub-C31o_ses-230818.nwb",
+      "bytes": 45480177388,
+      "identifier": "db84951e-548f-442d-873f-c803f1aef8fe",
+      "file_create_date": "2025-12-02T20:45:20.498107+00:00",
+      "isi_cv_attrs": {
+        "description": "Coefficient of variation of inter-spike intervals (computed by the conversion). Recomputed from the cleaned spike_times for units with n_duplicate_spikes_removed > 0.",
+        "namespace": "hdmf-common",
+        "neurodata_type": "VectorData",
+        "object_id": "6ba2b91d-9ec8-47ed-bbb2-3091faff831d"
+      },
+      "n_units": 541,
+      "datasets": {
+        "units/spike_times": {
+          "shape": [
+            57892288
+          ],
+          "dtype": "float64",
+          "sha256": "639a5637e4aa4f6f2ea015208e58d08a98da534a9c38680d9a2ea8dd1ce869d7"
+        },
+        "units/spike_times_index": {
+          "shape": [
+            541
+          ],
+          "dtype": "uint64",
+          "sha256": "26e5e370d276c6d35789f94d18fba47379995ca51ac4673e7f97d5663b0da27e"
+        },
+        "units/isi_cv": {
+          "shape": [
+            541
+          ],
+          "dtype": "float64",
+          "sha256": "7389bbb793d98008e901a91cc4745773b1ec82ce689267c870f4595d7cbe27ac"
+        },
+        "units/id": {
+          "shape": [
+            541
+          ],
+          "dtype": "int64",
+          "sha256": "54101f263fc5fa6694eb05b4db19dc49ecc30a3e11f033d6fbcbf56d4cb877eb"
+        }
+      },
+      "whole_file_hash": "not computed (file sizes)"
+    },
+    {
+      "file": "sub-C31o_ses-230823.nwb",
+      "bytes": 50018399033,
+      "identifier": "dad95be2-6285-482f-9a52-6a72b9d38b68",
+      "file_create_date": "2025-12-02T23:15:29.620660+00:00",
+      "isi_cv_attrs": {
+        "description": "Coefficient of variation of inter-spike intervals (computed by the conversion). Recomputed from the cleaned spike_times for units with n_duplicate_spikes_removed > 0.",
+        "namespace": "hdmf-common",
+        "neurodata_type": "VectorData",
+        "object_id": "bfe29042-d1a1-4f27-a6b7-6aadae067e77"
+      },
+      "n_units": 368,
+      "datasets": {
+        "units/spike_times": {
+          "shape": [
+            43371340
+          ],
+          "dtype": "float64",
+          "sha256": "fa6d81c06ead028f0a0ba568275d2b70ae40feade0cbf3392caa1194214bcd6b"
+        },
+        "units/spike_times_index": {
+          "shape": [
+            368
+          ],
+          "dtype": "uint64",
+          "sha256": "de77a23377d5e27b85f817b1dc7d1f43d9631ad0b60f7c7ad3a7d2876eb93156"
+        },
+        "units/isi_cv": {
+          "shape": [
+            368
+          ],
+          "dtype": "float64",
+          "sha256": "24e6c0f581cda55a919b7078ff301b065aa10d58d6daf4b1002d87dd372d26ff"
+        },
+        "units/id": {
+          "shape": [
+            368
+          ],
+          "dtype": "int64",
+          "sha256": "4929108dd686472280aa6c022181a120c55e9d6d22f0c8fb398d9ec9dcfc0c0f"
+        }
+      },
+      "whole_file_hash": "not computed (file sizes)"
+    },
+    {
+      "file": "sub-C31o_ses-230825.nwb",
+      "bytes": 50448754357,
+      "identifier": "e9a548d2-c9d9-4799-9dc6-dd654b5d9fa0",
+      "file_create_date": "2025-12-03T01:37:51.400566+00:00",
+      "isi_cv_attrs": {
+        "description": "Coefficient of variation of inter-spike intervals (computed by the conversion). Recomputed from the cleaned spike_times for units with n_duplicate_spikes_removed > 0.",
+        "namespace": "hdmf-common",
+        "neurodata_type": "VectorData",
+        "object_id": "d39c6d4a-22a7-4143-a9b2-2de1ebd4e288"
+      },
+      "n_units": 491,
+      "datasets": {
+        "units/spike_times": {
+          "shape": [
+            71722805
+          ],
+          "dtype": "float64",
+          "sha256": "c7d295afe98bfe0d6862ad1d8eea9901c649f9682d24a862eae21985d32aa1c2"
+        },
+        "units/spike_times_index": {
+          "shape": [
+            491
+          ],
+          "dtype": "uint64",
+          "sha256": "0a1db1c9a58bc10c23b10d6f7b0afea9fd4173e7354de56d76dbb35e1c804d25"
+        },
+        "units/isi_cv": {
+          "shape": [
+            491
+          ],
+          "dtype": "float64",
+          "sha256": "3c2d85eafaef2126274564ea31cc3bb4570dac50504dcfda6492a7d39eb6add3"
+        },
+        "units/id": {
+          "shape": [
+            491
+          ],
+          "dtype": "int64",
+          "sha256": "aa6683418057d95ee3c2419f537de1fe310a6e3630ead7f38fcafe3a3a715c2e"
+        }
+      },
+      "whole_file_hash": "not computed (file sizes)"
+    },
+    {
+      "file": "sub-C31o_ses-230830.nwb",
+      "bytes": 43049971425,
+      "identifier": "5ccdc9a6-dfd4-4c76-b48b-62bf3751ddd3",
+      "file_create_date": "2025-12-03T04:08:46.098189+00:00",
+      "isi_cv_attrs": {
+        "description": "Coefficient of variation of inter-spike intervals (computed by the conversion). Recomputed from the cleaned spike_times for units with n_duplicate_spikes_removed > 0.",
+        "namespace": "hdmf-common",
+        "neurodata_type": "VectorData",
+        "object_id": "7864003c-ece2-4a9a-8cfe-0b93bf041f22"
+      },
+      "n_units": 774,
+      "datasets": {
+        "units/spike_times": {
+          "shape": [
+            69422068
+          ],
+          "dtype": "float64",
+          "sha256": "60e26e912961d5ad62c72ba247b5313640ece60dd620ee477358f2338935683e"
+        },
+        "units/spike_times_index": {
+          "shape": [
+            774
+          ],
+          "dtype": "uint64",
+          "sha256": "1e0f99dc04921e2b449805ba55649f96b5d38170619866f253c8a83436ece9b8"
+        },
+        "units/isi_cv": {
+          "shape": [
+            774
+          ],
+          "dtype": "float64",
+          "sha256": "0d0a72c4c936e0c3b6d2cacec26a8a4d106a480111b00da2f95360a543c9035a"
+        },
+        "units/id": {
+          "shape": [
+            774
+          ],
+          "dtype": "int64",
+          "sha256": "0198bd2fba2ca42c451139cf4710d898975236bfbed0c9ea2150dac33a105bec"
+        }
+      },
+      "whole_file_hash": "not computed (file sizes)"
+    },
+    {
+      "file": "sub-C31o_ses-230831.nwb",
+      "bytes": 47402738189,
+      "identifier": "838d1ab3-9190-414f-a30a-00c0747742ec",
+      "file_create_date": "2025-12-03T06:25:44.480243+00:00",
+      "isi_cv_attrs": {
+        "description": "Coefficient of variation of inter-spike intervals (computed by the conversion). Recomputed from the cleaned spike_times for units with n_duplicate_spikes_removed > 0.",
+        "namespace": "hdmf-common",
+        "neurodata_type": "VectorData",
+        "object_id": "12ea64a0-d5d3-4ced-981b-f998cc1ea497"
+      },
+      "n_units": 584,
+      "datasets": {
+        "units/spike_times": {
+          "shape": [
+            84276259
+          ],
+          "dtype": "float64",
+          "sha256": "6927c3cf418673861eb8948d90b0d7b84b799df53d6e4109a0430cc8a6b60a54"
+        },
+        "units/spike_times_index": {
+          "shape": [
+            584
+          ],
+          "dtype": "uint64",
+          "sha256": "c34a835ee2a3f38ce0662549154f1cc75a95c7dda5dbe1a16b5094b7998f7f92"
+        },
+        "units/isi_cv": {
+          "shape": [
+            584
+          ],
+          "dtype": "float64",
+          "sha256": "90b850ba372e6ee4b68fe07945b23be4681f3668aef9035024a45750e399a8d3"
+        },
+        "units/id": {
+          "shape": [
+            584
+          ],
+          "dtype": "int64",
+          "sha256": "2c5a55e447cf343a1d7da8cc156504294d88d69fedfc8cb0ce554f355eea2e6a"
+        }
+      },
+      "whole_file_hash": "not computed (file sizes)"
+    },
+    {
+      "file": "sub-C31o_ses-230901.nwb",
+      "bytes": 47065264088,
+      "identifier": "96737f9f-bb3b-49fd-bd9d-64505d7d88d2",
+      "file_create_date": "2025-12-03T08:49:55.837198+00:00",
+      "isi_cv_attrs": {
+        "description": "Coefficient of variation of inter-spike intervals (computed by the conversion). Recomputed from the cleaned spike_times for units with n_duplicate_spikes_removed > 0.",
+        "namespace": "hdmf-common",
+        "neurodata_type": "VectorData",
+        "object_id": "a77b1d76-7807-4e2a-823c-bc05514da887"
+      },
+      "n_units": 696,
+      "datasets": {
+        "units/spike_times": {
+          "shape": [
+            68833044
+          ],
+          "dtype": "float64",
+          "sha256": "6bf954767e2a18a81a0aaa4496f9273d6955deba1ebb0f56ed37bbaa44a934d9"
+        },
+        "units/spike_times_index": {
+          "shape": [
+            696
+          ],
+          "dtype": "uint64",
+          "sha256": "58200d027cdbbb7d1e4ad3929ed65e494ece3aa87c4f9788d3dfbdb7905d1e49"
+        },
+        "units/isi_cv": {
+          "shape": [
+            696
+          ],
+          "dtype": "float64",
+          "sha256": "340498f638c109dc79e5b6efa01c54bdddb1eaab43df054ce91914aceed16a4e"
+        },
+        "units/id": {
+          "shape": [
+            696
+          ],
+          "dtype": "int64",
+          "sha256": "a37b4c316e418fa4defe7e36b4a66e8873befa9918d81037b6f1803a6b66787b"
+        }
+      },
+      "whole_file_hash": "not computed (file sizes)"
+    },
+    {
+      "file": "sub-V182o_ses-260629.nwb",
+      "bytes": 50443610827,
+      "identifier": "sub-V182o_ses-260629",
+      "file_create_date": "2026-06-30T06:02:00.828267-05:00",
+      "isi_cv_attrs": {
+        "description": "Coefficient of variation of inter-spike intervals (computed by the conversion). Recomputed from the cleaned spike_times for units with n_duplicate_spikes_removed > 0.",
+        "namespace": "hdmf-common",
+        "neurodata_type": "VectorData",
+        "object_id": "606120e5-270c-45ef-a2cc-4dec4de2571e"
+      },
+      "n_units": 293,
+      "datasets": {
+        "units/spike_times": {
+          "shape": [
+            21128994
+          ],
+          "dtype": "float64",
+          "sha256": "c4fc9816f6dcce8414afd1c94f8d9c7788ecf417e8a3d24d739b001d90801d14"
+        },
+        "units/spike_times_index": {
+          "shape": [
+            293
+          ],
+          "dtype": "uint64",
+          "sha256": "ba4be5c8ac1289d43ef22efaa695859639d6ddefd07dd51b50741db3c150d8dd"
+        },
+        "units/isi_cv": {
+          "shape": [
+            293
+          ],
+          "dtype": "float64",
+          "sha256": "ddf9b3e57ae2637b0bfb54dfe46baa9c0c5feec7b2236c8dea06c7ba6add6e80"
+        },
+        "units/id": {
+          "shape": [
+            293
+          ],
+          "dtype": "int64",
+          "sha256": "d8562792ff352f8c428c67388d2127df640f1ef00a69c7c0c7a9a2f5e873ce5e"
+        }
+      },
+      "whole_file_hash": "not computed (file sizes)"
+    },
+    {
+      "file": "sub-V182o_ses-260702.nwb",
+      "bytes": 43497994227,
+      "identifier": "sub-V182o_ses-260702",
+      "file_create_date": "2026-07-07T23:25:11.702076-05:00",
+      "isi_cv_attrs": {
+        "description": "Coefficient of variation of inter-spike intervals (computed by the conversion). Recomputed from the cleaned spike_times for units with n_duplicate_spikes_removed > 0.",
+        "namespace": "hdmf-common",
+        "neurodata_type": "VectorData",
+        "object_id": "68458bc9-9b1f-4fc8-8455-b348a8677911"
+      },
+      "n_units": 409,
+      "datasets": {
+        "units/spike_times": {
+          "shape": [
+            31647763
+          ],
+          "dtype": "float64",
+          "sha256": "c40783b3fd73d92242535cfe4899d34af1ad44393117f9364720961dab1a0287"
+        },
+        "units/spike_times_index": {
+          "shape": [
+            409
+          ],
+          "dtype": "uint64",
+          "sha256": "87ca141949429009b80c6645c7b8357c5ef60c3c2bab107c7619cb887d9a2473"
+        },
+        "units/isi_cv": {
+          "shape": [
+            409
+          ],
+          "dtype": "float64",
+          "sha256": "0ce3bb6132e395de01c22756a667af65e0c2288b06e03b6ca4a3a581fc80682c"
+        },
+        "units/id": {
+          "shape": [
+            409
+          ],
+          "dtype": "int64",
+          "sha256": "6494698c9a96c854cfccbe1ca8d4624794ac1801d7ed47ab93ff5e840d884dda"
+        }
+      },
+      "whole_file_hash": "not computed (file sizes)"
+    },
+    {
+      "file": "sub-V182o_ses-260706.nwb",
+      "bytes": 41169098147,
+      "identifier": "sub-V182o_ses-260706",
+      "file_create_date": "2026-07-07T21:06:30.200383-05:00",
+      "isi_cv_attrs": {
+        "description": "Coefficient of variation of inter-spike intervals (computed by the conversion). Recomputed from the cleaned spike_times for units with n_duplicate_spikes_removed > 0.",
+        "namespace": "hdmf-common",
+        "neurodata_type": "VectorData",
+        "object_id": "4a559f7d-4532-410e-8b8e-6703ab30e89c"
+      },
+      "n_units": 212,
+      "datasets": {
+        "units/spike_times": {
+          "shape": [
+            12206529
+          ],
+          "dtype": "float64",
+          "sha256": "f03d3b2c0295143b00bfbcad4535ca48fbfdb44563b9b765c899af959e996b81"
+        },
+        "units/spike_times_index": {
+          "shape": [
+            212
+          ],
+          "dtype": "uint64",
+          "sha256": "20afc985f14753b7a647e6dc8bb92139ed0fcf645a8f3e92a7d26d20c63d86f4"
+        },
+        "units/isi_cv": {
+          "shape": [
+            212
+          ],
+          "dtype": "float64",
+          "sha256": "5dced5f9e1e80688823d07826bf66a7d371f34c0287a84283aa0b90000e4c6e7"
+        },
+        "units/id": {
+          "shape": [
+            212
+          ],
+          "dtype": "int64",
+          "sha256": "fd5f926d3d4f713e1628b8e2934de3a49f321d596f7b6ad37a3ff6d78dd437ad"
+        }
+      },
+      "whole_file_hash": "not computed (file sizes)"
+    },
+    {
+      "file": "sub-V182o_ses-260708.nwb",
+      "bytes": 44115480475,
+      "identifier": "sub-V182o_ses-260708",
+      "file_create_date": "2026-07-09T04:24:38.809842-05:00",
+      "isi_cv_attrs": {
+        "description": "Coefficient of variation of inter-spike intervals (computed by the conversion). Recomputed from the cleaned spike_times for units with n_duplicate_spikes_removed > 0.",
+        "namespace": "hdmf-common",
+        "neurodata_type": "VectorData",
+        "object_id": "a4c26d6d-b3e7-4077-b67c-b45cc5fe5188"
+      },
+      "n_units": 332,
+      "datasets": {
+        "units/spike_times": {
+          "shape": [
+            21143704
+          ],
+          "dtype": "float64",
+          "sha256": "5c3fcb48a1b07aca716aeac132912fd9132930b801e6c69575deccbbe2428439"
+        },
+        "units/spike_times_index": {
+          "shape": [
+            332
+          ],
+          "dtype": "uint64",
+          "sha256": "1a68591363986f54d23696fa63323fd638b2132f66a1f89c0f32617559e9def5"
+        },
+        "units/isi_cv": {
+          "shape": [
+            332
+          ],
+          "dtype": "float64",
+          "sha256": "041d66104a7aded5e2a191c954827094203580c5f7eb851d35b45b9c8d86a663"
+        },
+        "units/id": {
+          "shape": [
+            332
+          ],
+          "dtype": "int64",
+          "sha256": "7cad0189adec7e234adda8f737ea4ad700a0248498b80931996422b5b045425e"
+        }
+      },
+      "whole_file_hash": "not computed (file sizes)"
+    },
+    {
+      "file": "sub-V182o_ses-260710.nwb",
+      "bytes": 42079461473,
+      "identifier": "sub-V182o_ses-260710",
+      "file_create_date": "2026-07-11T02:20:12.796192-05:00",
+      "isi_cv_attrs": {
+        "description": "Coefficient of variation of inter-spike intervals (computed by the conversion). Recomputed from the cleaned spike_times for units with n_duplicate_spikes_removed > 0.",
+        "namespace": "hdmf-common",
+        "neurodata_type": "VectorData",
+        "object_id": "6a982c83-a837-4543-9ea2-fc56a23860ff"
+      },
+      "n_units": 239,
+      "datasets": {
+        "units/spike_times": {
+          "shape": [
+            16212449
+          ],
+          "dtype": "float64",
+          "sha256": "ed06357d6f789a4282b1fabdfa8432d95dc5e77f50912a7423732b5f7a0a3fb5"
+        },
+        "units/spike_times_index": {
+          "shape": [
+            239
+          ],
+          "dtype": "uint64",
+          "sha256": "3edaa386180f5d62bc5b333666d91df69890607e36fc5bd5c4ab917deb3df414"
+        },
+        "units/isi_cv": {
+          "shape": [
+            239
+          ],
+          "dtype": "float64",
+          "sha256": "a4062f24f951d5e5fdda843e98109804418aa3022be1a393c5f8bedcfa332b1c"
+        },
+        "units/id": {
+          "shape": [
+            239
+          ],
+          "dtype": "int64",
+          "sha256": "8675ad9e31fb68173e82c96fa822911dacf82e7495b3ff4bf3b89045326656eb"
+        }
+      },
+      "whole_file_hash": "not computed (file sizes)"
+    },
+    {
+      "file": "sub-V182o_ses-260713.nwb",
+      "bytes": 41756750900,
+      "identifier": "sub-V182o_ses-260713",
+      "file_create_date": "2026-07-14T07:04:40.339777-05:00",
+      "isi_cv_attrs": {
+        "description": "Coefficient of variation of inter-spike intervals (computed by the conversion). Recomputed from the cleaned spike_times for units with n_duplicate_spikes_removed > 0.",
+        "namespace": "hdmf-common",
+        "neurodata_type": "VectorData",
+        "object_id": "3ddee10d-2878-4e6a-b006-06e6c84451a7"
+      },
+      "n_units": 374,
+      "datasets": {
+        "units/spike_times": {
+          "shape": [
+            17410340
+          ],
+          "dtype": "float64",
+          "sha256": "8226841d25e651e8ada2e867dce4c34fdd3774628011baa828f5508dc631a475"
+        },
+        "units/spike_times_index": {
+          "shape": [
+            374
+          ],
+          "dtype": "uint64",
+          "sha256": "2a1f6095453b09ecd653fd16d8c31ec8f6fbadf5ecfafef27e11931e67752ca3"
+        },
+        "units/isi_cv": {
+          "shape": [
+            374
+          ],
+          "dtype": "float64",
+          "sha256": "32316821b775dfb7e4955fecf85fe57622f0f6a69dbea01199451fdf72bb5624"
+        },
+        "units/id": {
+          "shape": [
+            374
+          ],
+          "dtype": "int64",
+          "sha256": "0ef67cbb7ab7f5671af3c94d392696cb9459737c1f7ecbf558bcca32a9ff6c2d"
+        }
+      },
+      "whole_file_hash": "not computed (file sizes)"
+    },
+    {
+      "file": "sub-V182o_ses-260715.nwb",
+      "bytes": 35544288660,
+      "identifier": "sub-V182o_ses-260715",
+      "file_create_date": "2026-07-16T23:54:29.555495-05:00",
+      "isi_cv_attrs": {
+        "description": "Coefficient of variation of inter-spike intervals (computed by the conversion). Recomputed from the cleaned spike_times for units with n_duplicate_spikes_removed > 0.",
+        "namespace": "hdmf-common",
+        "neurodata_type": "VectorData",
+        "object_id": "c209c970-291d-4947-a39d-ce85f185dc60"
+      },
+      "n_units": 480,
+      "datasets": {
+        "units/spike_times": {
+          "shape": [
+            20605457
+          ],
+          "dtype": "float64",
+          "sha256": "f84ffee669beaa8c72b053de285f641642866c602143b95a3f9625d723e0e4bd"
+        },
+        "units/spike_times_index": {
+          "shape": [
+            480
+          ],
+          "dtype": "uint64",
+          "sha256": "67c086049a998f1fd704d958c743f845539ce3d763660618857abb410d5276db"
+        },
+        "units/isi_cv": {
+          "shape": [
+            480
+          ],
+          "dtype": "float64",
+          "sha256": "aab5b0b601026c94f02d7ddeca5864c25eae0f7e5d43713cf027604f1be4d028"
+        },
+        "units/id": {
+          "shape": [
+            480
+          ],
+          "dtype": "int64",
+          "sha256": "18540e693a730044189ffde0720b95275b461e2d5fa743269c8eb7e72f15f4f5"
+        }
+      },
+      "whole_file_hash": "not computed (file sizes)"
+    },
+    {
+      "file": "sub-V182o_ses-260717.nwb",
+      "bytes": 38275391161,
+      "identifier": "sub-V182o_ses-260717",
+      "file_create_date": "2026-07-18T05:00:54.015362-05:00",
+      "isi_cv_attrs": {
+        "description": "Coefficient of variation of inter-spike intervals (computed by the conversion). Recomputed from the cleaned spike_times for units with n_duplicate_spikes_removed > 0.",
+        "namespace": "hdmf-common",
+        "neurodata_type": "VectorData",
+        "object_id": "8548dbeb-c6bb-48db-980d-a230a60b948e"
+      },
+      "n_units": 313,
+      "datasets": {
+        "units/spike_times": {
+          "shape": [
+            15367365
+          ],
+          "dtype": "float64",
+          "sha256": "81b32bf71c687621638f98658ec63976de343b15232888fc05af8745d9a9bae5"
+        },
+        "units/spike_times_index": {
+          "shape": [
+            313
+          ],
+          "dtype": "uint64",
+          "sha256": "917b01e6c8bd115602cbbadb00e84a415eab9ef853eb1af75c257b65e82f25a0"
+        },
+        "units/isi_cv": {
+          "shape": [
+            313
+          ],
+          "dtype": "float64",
+          "sha256": "dea908eb098f86a35b88a4f3f1e2b212836df821f14f5bb23b855caea8d17d39"
+        },
+        "units/id": {
+          "shape": [
+            313
+          ],
+          "dtype": "int64",
+          "sha256": "59c918b5b83519430a2da50a7bd48d2dde22aa3859ac82a4e3ab53e723e48766"
+        }
+      },
+      "whole_file_hash": "not computed (file sizes)"
+    },
+    {
+      "file": "sub-V182o_ses-260722.nwb",
+      "bytes": 37256867253,
+      "identifier": "sub-V182o_ses-260722",
+      "file_create_date": "2026-07-23T06:26:53.607207-05:00",
+      "isi_cv_attrs": {
+        "description": "Coefficient of variation of inter-spike intervals (computed by the conversion). Recomputed from the cleaned spike_times for units with n_duplicate_spikes_removed > 0.",
+        "namespace": "hdmf-common",
+        "neurodata_type": "VectorData",
+        "object_id": "eb50774f-6967-461f-bdb3-863fd66e9966"
+      },
+      "n_units": 252,
+      "datasets": {
+        "units/spike_times": {
+          "shape": [
+            9362491
+          ],
+          "dtype": "float64",
+          "sha256": "d928e7010f8ae4294de8133d7c799295d0a15d9ec1aed7c42e3f94a9a87b3f73"
+        },
+        "units/spike_times_index": {
+          "shape": [
+            252
+          ],
+          "dtype": "uint64",
+          "sha256": "62f570cc99e580317df1920bcb07d31cfbbd3c12c62cb71e781325def9d27a1b"
+        },
+        "units/isi_cv": {
+          "shape": [
+            252
+          ],
+          "dtype": "float64",
+          "sha256": "23cf0e113fe6f128f1722df0b8c9adb5ad465a92f633e90876915a5c808b4f63"
+        },
+        "units/id": {
+          "shape": [
+            252
+          ],
+          "dtype": "int64",
+          "sha256": "29cc3b6fd2ff29f94173012d4483c7d42f99039a4530636fee8e31ee4a498d7e"
+        }
+      },
+      "whole_file_hash": "not computed (file sizes)"
+    },
+    {
+      "file": "sub-V182o_ses-260724.nwb",
+      "bytes": 17557780887,
+      "identifier": "sub-V182o_ses-260724",
+      "file_create_date": "2026-07-24T21:24:42.524965-05:00",
+      "isi_cv_attrs": {
+        "description": "Coefficient of variation of inter-spike intervals (computed by the conversion). Recomputed from the cleaned spike_times for units with n_duplicate_spikes_removed > 0.",
+        "namespace": "hdmf-common",
+        "neurodata_type": "VectorData",
+        "object_id": "2bcb5d06-6fce-450e-937f-2cebaa17988d"
+      },
+      "n_units": 284,
+      "datasets": {
+        "units/spike_times": {
+          "shape": [
+            10343911
+          ],
+          "dtype": "float64",
+          "sha256": "0c561fd4ca9bdcf82a6b91277ba18ac3329ec26a2268e41990e7a546eceb7834"
+        },
+        "units/spike_times_index": {
+          "shape": [
+            284
+          ],
+          "dtype": "uint64",
+          "sha256": "feb4a5c7cf69bfb00962e937514445785d0c667839f1ae8416566025896acf8b"
+        },
+        "units/isi_cv": {
+          "shape": [
+            284
+          ],
+          "dtype": "float64",
+          "sha256": "837bfb931c9b5a99f1e3f67ceb64ea448c5a0c9ec7e48aee6081558bc59b6085"
+        },
+        "units/id": {
+          "shape": [
+            284
+          ],
+          "dtype": "int64",
+          "sha256": "e85cda03dad4da9a898c8107e9bf60c28d319275301ea150994091c6ea19d4a6"
+        }
+      },
+      "whole_file_hash": "not computed (file sizes)"
+    },
+    {
+      "file": "sub-V198o_ses-230629.nwb",
+      "bytes": 4883038020,
+      "identifier": "1557c522-796c-42c7-84d4-a08692a73e13",
+      "file_create_date": "2025-12-03T11:17:13.979267+00:00",
+      "isi_cv_attrs": {
+        "description": "Coefficient of variation of inter-spike intervals (computed by the conversion). Recomputed from the cleaned spike_times for units with n_duplicate_spikes_removed > 0.",
+        "namespace": "hdmf-common",
+        "neurodata_type": "VectorData",
+        "object_id": "2f7fb497-ec32-4b66-bfa4-37c05a440ece"
+      },
+      "n_units": 464,
+      "datasets": {
+        "units/spike_times": {
+          "shape": [
+            6045313
+          ],
+          "dtype": "float64",
+          "sha256": "938c2031d2a3e47f47165fc25eaed700eb35b53d1d7ada30b58e2afbd128162f"
+        },
+        "units/spike_times_index": {
+          "shape": [
+            464
+          ],
+          "dtype": "uint64",
+          "sha256": "cde137d89d6fe45e4699a08fc473beebd87cf8da45003531ccb30ea1d0fb3032"
+        },
+        "units/isi_cv": {
+          "shape": [
+            464
+          ],
+          "dtype": "float64",
+          "sha256": "95d3f6af11ff42133696e1cea345ed8561c14788b7836832fbd2d544b8d27546"
+        },
+        "units/id": {
+          "shape": [
+            464
+          ],
+          "dtype": "int64",
+          "sha256": "ab909b09a5c69ad148a71f33f038e78f4e152fea94f6e3de2e841e4003758b8b"
+        }
+      },
+      "whole_file_hash": "not computed (file sizes)"
+    },
+    {
+      "file": "sub-V198o_ses-230714.nwb",
+      "bytes": 27296743403,
+      "identifier": "f928c1fc-d491-4335-8d32-d3311d5f2929",
+      "file_create_date": "2025-12-03T11:24:37.767145+00:00",
+      "isi_cv_attrs": {
+        "description": "Coefficient of variation of inter-spike intervals (computed by the conversion). Recomputed from the cleaned spike_times for units with n_duplicate_spikes_removed > 0.",
+        "namespace": "hdmf-common",
+        "neurodata_type": "VectorData",
+        "object_id": "a8139e99-b500-44ad-98cb-73ce1ef67da4"
+      },
+      "n_units": 589,
+      "datasets": {
+        "units/spike_times": {
+          "shape": [
+            23471237
+          ],
+          "dtype": "float64",
+          "sha256": "c90b22acedf5fea87e5d279323f6b7bce6168edefe6564afa2aa741dbf45b90c"
+        },
+        "units/spike_times_index": {
+          "shape": [
+            589
+          ],
+          "dtype": "uint64",
+          "sha256": "14168147ce335de96b83fadb35b3b2a219e2a422d686f384b6ec7b7a14b86013"
+        },
+        "units/isi_cv": {
+          "shape": [
+            589
+          ],
+          "dtype": "float64",
+          "sha256": "ff8ee19e475f8748a5a20797a9cfe51f04ccb95e91792e7fae575be1eac11a3d"
+        },
+        "units/id": {
+          "shape": [
+            589
+          ],
+          "dtype": "int64",
+          "sha256": "ab496070ba3856e3db5e199d2f061d08fa9974f464b904a129b152c2a113f742"
+        }
+      },
+      "whole_file_hash": "not computed (file sizes)"
+    },
+    {
+      "file": "sub-V198o_ses-230719.nwb",
+      "bytes": 33050636273,
+      "identifier": "03e26570-d1ef-4171-9c26-46a010d78250",
+      "file_create_date": "2025-12-03T12:51:21.578589+00:00",
+      "isi_cv_attrs": {
+        "description": "Coefficient of variation of inter-spike intervals (computed by the conversion). Recomputed from the cleaned spike_times for units with n_duplicate_spikes_removed > 0.",
+        "namespace": "hdmf-common",
+        "neurodata_type": "VectorData",
+        "object_id": "a8cbb8e0-2e36-4c7b-bfe5-af66aa18afb6"
+      },
+      "n_units": 415,
+      "datasets": {
+        "units/spike_times": {
+          "shape": [
+            17104497
+          ],
+          "dtype": "float64",
+          "sha256": "12b79931bf1cf95f694a0da6259cc6da8a59c31981bc701298d690f53cc87490"
+        },
+        "units/spike_times_index": {
+          "shape": [
+            415
+          ],
+          "dtype": "uint64",
+          "sha256": "8c5cde1f6b9a85f0d00cbd3bda9571b016d16a289400923098bf00a4b0b39f42"
+        },
+        "units/isi_cv": {
+          "shape": [
+            415
+          ],
+          "dtype": "float64",
+          "sha256": "bee07ffb94d123e140857384ea58bce4af290a3c2005f240deaadc88cb7edfca"
+        },
+        "units/id": {
+          "shape": [
+            415
+          ],
+          "dtype": "int64",
+          "sha256": "df26ab4d4a590e80f1e87ab851e06fa07dc5b5c1c8674626a89ea13b244a699b"
+        }
+      },
+      "whole_file_hash": "not computed (file sizes)"
+    },
+    {
+      "file": "sub-V198o_ses-230720.nwb",
+      "bytes": 24321814919,
+      "identifier": "cd57b813-ff83-402c-9b9f-816d60b88b35",
+      "file_create_date": "2025-12-03T14:38:48.796742+00:00",
+      "isi_cv_attrs": {
+        "description": "Coefficient of variation of inter-spike intervals (computed by the conversion). Recomputed from the cleaned spike_times for units with n_duplicate_spikes_removed > 0.",
+        "namespace": "hdmf-common",
+        "neurodata_type": "VectorData",
+        "object_id": "179cb35c-0560-47e1-bc54-2533fb626057"
+      },
+      "n_units": 317,
+      "datasets": {
+        "units/spike_times": {
+          "shape": [
+            21235440
+          ],
+          "dtype": "float64",
+          "sha256": "34b1d135eef98220e8fb10d3fdcb512b0b9ae0062512e56e4419264df3af5493"
+        },
+        "units/spike_times_index": {
+          "shape": [
+            317
+          ],
+          "dtype": "uint64",
+          "sha256": "61e7362147678df0933e29ad09dee1daf655b8b401185b790194b8db4d28af26"
+        },
+        "units/isi_cv": {
+          "shape": [
+            317
+          ],
+          "dtype": "float64",
+          "sha256": "105420543ba5421929b778df85edde018da4c284f54561c149dd87d381947bfc"
+        },
+        "units/id": {
+          "shape": [
+            317
+          ],
+          "dtype": "int64",
+          "sha256": "1bf8ca0f089213d41957a09c9b16272be7816fef5bcce927b57449bd5484a3dd"
+        }
+      },
+      "whole_file_hash": "not computed (file sizes)"
+    },
+    {
+      "file": "sub-V198o_ses-230721.nwb",
+      "bytes": 25889203686,
+      "identifier": "5a254506-6a1c-47e2-a381-9e51441dde83",
+      "file_create_date": "2025-12-03T15:44:52.975268+00:00",
+      "isi_cv_attrs": {
+        "description": "Coefficient of variation of inter-spike intervals (computed by the conversion). Recomputed from the cleaned spike_times for units with n_duplicate_spikes_removed > 0.",
+        "namespace": "hdmf-common",
+        "neurodata_type": "VectorData",
+        "object_id": "d81b7228-34c8-43d1-8ed5-0243c8ea8168"
+      },
+      "n_units": 277,
+      "datasets": {
+        "units/spike_times": {
+          "shape": [
+            18113388
+          ],
+          "dtype": "float64",
+          "sha256": "b46b032618374bef9ee50ff49b2bac31876217fc71642ceaea90760c269a6c2e"
+        },
+        "units/spike_times_index": {
+          "shape": [
+            277
+          ],
+          "dtype": "uint64",
+          "sha256": "de9e16f53ecbf1aede2949bf1cb0f6e27fde7d1fe9d02902b4e0ac858cad5514"
+        },
+        "units/isi_cv": {
+          "shape": [
+            277
+          ],
+          "dtype": "float64",
+          "sha256": "c45c5b711e2dd85b28435a737ae278c6333dfcc710e71796d75459ff2dd8bd44"
+        },
+        "units/id": {
+          "shape": [
+            277
+          ],
+          "dtype": "int64",
+          "sha256": "9d66da4ee9bf125457218714df025186e6f981777ead38684a0990b2e3e9ac6d"
+        }
+      },
+      "whole_file_hash": "not computed (file sizes)"
+    }
+  ],
+  "result": {
+    "n_files": 22,
+    "n_units": 9061,
+    "n_included": 9056,
+    "lib_nan_stored_finite": 0,
+    "stored_nan_lib_finite": 0,
+    "nan_disagreements": 0,
+    "both_nan": 5,
+    "max_abs_diff": 9.947598300641403e-13,
+    "argmax": {
+      "file": "sub-C31o_ses-230831.nwb",
+      "unit_id": 271
+    },
+    "ref_max_abs_diff": 0.0,
+    "ref_nan_pattern_matches": true,
+    "control_a_fraction": 1.0,
+    "control_b_fraction": 0.0,
+    "control_b_files_skipped": 0,
+    "by_stored_origin": {
+      "conversion": {
+        "n_units": 8107,
+        "max_abs_diff": 9.947598300641403e-13
+      },
+      "recomputed_after_duplicate_removal": {
+        "n_units": 949,
+        "max_abs_diff": 0.0
+      }
+    },
+    "positive_controls": {
+      "regular_train": {
+        "value": 0.0,
+        "pass": true
+      },
+      "three_spikes_two_intervals": {
+        "value": 0.47140452079103173,
+        "pass": true
+      },
+      "two_spikes": {
+        "value": null,
+        "pass": true
+      },
+      "zero_mean_interval": {
+        "value": null,
+        "pass": true
+      }
+    },
+    "failed_checks": [],
+    "verdict": "reproduced"
+  },
+  "supersedes": "An earlier receipt, computed from CSV exports (units.csv and isi_features.csv) by a script that no longer exists, reported 9,056 units with max abs diff 9.9e-13; this receipt recomputes from the NWB units tables directly.",
+  "provenance": {
+    "head": "1707a720ff1d8877294792b5c13e29524d082b5e",
+    "script_sha256": "8f759f6a1e353933ea6b5930aa135d2d04975d6069f7554fc657f5bba529484f",
+    "estimator_sha256": {
+      "isi_cv": "96566b8708281ebc40ce2e4e78097af95e8a0b4fc6eec8fb60d2fbc7761b141a"
+    },
+    "jnwb": {
+      "version": "0.2.17",
+      "files": 99,
+      "sha256": "ec6196e9e8fdbf0de6d43018c4779839f4bc9d873c365dc5209164a013e61dc5"
+    },
+    "environment": {
+      "python": "3.14.4",
+      "numpy": "2.5.5",
+      "h5py": "3.16.0"
+    },
+    "seconds": 61.6
+  }
+}

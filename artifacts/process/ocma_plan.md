@@ -89,7 +89,7 @@ pooled; a logarithm before the mean; a receipt not committed.
 
 | Objective | Data | Blocker |
 |---|---|---|
-| 16-12 isi_cv card (9,056 units); 17-144 picks its commits | raw corpus | none once 17-144 lands |
+| 16-12 isi_cv card (9,056 units; receipt `artifacts/benchmarks/realdata/isi_cv_recompute_receipt.json`) | raw corpus | the card itself |
 | 16-12 WaveMAP card | raw corpus | receipt must be computed without jnwb; card definition |
 | 16-12 omission card | raw corpus | card definition; public-dashboard decision |
 | Cards for the four receipts with none | committed receipts | none |
