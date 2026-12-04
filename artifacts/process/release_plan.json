@@ -2,23 +2,6 @@
   "note": "Release plan from 0.2.18 to the end of the 0.2.x series, then 0.3.0. Proposed 2026-11-05; re-divided 2026-12-02 (artifacts/rulings/2026-12-02.md): the work the plan held for 0.2.18 to 0.2.21, a third of the effort each in 0.2.18 to 0.2.20 (S=1, M=3, L=8: 43, 43, 43). Each row's scope becomes that cycle's goals and checklist when the cycle opens; a released row leaves the plan. Items name rows of artifacts/todo_stack.md, artifacts/roadmap.md or artifacts/open_stack.md.",
   "releases": [
     {
-      "version": "0.2.18",
-      "status": "in progress",
-      "theme": "Converge, open requests and estimand decisions",
-      "goal": "The remote holds main, dev and gh-pages only; issue 46 and PR 47 are answered; every estimand choice a function makes silently is named, decided and tested.",
-      "scope": [
-        "Branch convergence: the content of the eight branches deleted 2026-12-02 lands on dev from its bundle or is ruled dropped",
-        "GitHub issue 46 and PR 47: depth-profile resampling and pooled laminar contrast, after the ruling that names them",
-        "Release-gate and dashboard currency; vFLIP2 acceptance numbers and receipts made consistent",
-        "Response z-score ddof, trial-cycle gap, reference row order, gaussian_smooth_rate NaN handling: one decision each, then code",
-        "External inputs requested at the opening: the jaxfne isi_cv commits, the Bastos lab simulation code"
-      ],
-      "needs": [
-        "Hamm's wave-A rulings (artifacts/process/wave_a_decisions_0.2.18.md)"
-      ],
-      "items": ["18-03"]
-    },
-    {
       "version": "0.2.19",
       "status": "planned",
       "theme": "Public surface, claims, CI reach and external validation",
