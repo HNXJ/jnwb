@@ -15,7 +15,7 @@
       "needs": [
         "Hamm's wave-B rulings: tiered CI after a skip audit, the skill rows, the frozen-function re-verification for the renames, the 12-21 criteria"
       ],
-      "items": ["17-130", "17-161", "17-163", "17-169", "17-133", "16-12", "18-06", "12-21"]
+      "items": ["17-130", "17-161", "17-163", "17-169", "17-133", "16-12", "18-06", "12-21", "18-17", "18-18"]
     },
     {
       "version": "0.2.20",
