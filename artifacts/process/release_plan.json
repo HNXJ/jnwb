@@ -1,21 +1,21 @@
 {
-  "note": "Release plan from 0.2.18 to the end of the 0.2.x series, then 0.3.0. Proposed 2026-11-05; re-divided 2026-12-02 (artifacts/rulings/2026-12-02.md): the work the plan held for 0.2.18 to 0.2.21, a third of the effort each in 0.2.18 to 0.2.20 (S=1, M=3, L=8: 43, 43, 43). Each row's scope becomes that cycle's goals and checklist when the cycle opens; a released row leaves the plan. Items name rows of artifacts/todo_stack.md, artifacts/roadmap.md or artifacts/open_stack.md.",
+  "note": "Release plan from 0.2.18 to the end of the 0.2.x series, then 0.3.0. Proposed 2026-11-05; re-divided 2026-12-02 (artifacts/rulings/2026-12-02.md): the work the plan held for 0.2.18 to 0.2.21, a third of the effort each in 0.2.18 to 0.2.20 (S=1, M=3, L=8: 43, 43, 43). 0.2.19 widened 2026-12-04 (artifacts/rulings/2026-12-04.md) by the opening audit to about 187 units: S 19-01, 12-21, 19-02, 18-18, 17-169; L 19-04, 19-09, 19-10, 19-12, 19-13, 19-14, 19-19, 17-130, 17-161, 19-30, 19-31, 19-33, 19-34; M the rest; wave-B decision W1 rules the size. Each row's scope becomes that cycle's goals and checklist when the cycle opens; a released row leaves the plan. Items name rows of artifacts/todo_stack.md, artifacts/roadmap.md or artifacts/open_stack.md.",
   "releases": [
     {
       "version": "0.2.19",
-      "status": "planned",
-      "theme": "Public surface, claims, CI reach and external validation",
-      "goal": "Parameter names carry units, every public claim matches the code, every test runs on some CI leg or is declared, and each external validation is closed or ruled unavailable.",
+      "status": "in progress",
+      "theme": "Defects, speed and form; the omission API; bridges into NWB",
+      "goal": "The opening audit's verified defects are repaired, the hot paths and the suite are faster, CI, scripts, docs, skills, examples and the dashboard are shorter and cover more, parameter names carry units, omission's library requests land, and arrays, MATLAB and MNE recordings and simulation views become NWB.",
       "scope": [
-        "Time and frequency parameters carry unit suffixes; one name per concept, with a deprecation path",
-        "The claim findings of the 0.2.17 critics, pruned of rows 0.2.18 closed",
-        "Tests that skip on every leg run on one leg or are declared; tiered CI",
-        "vflip2 against CSD and MUA layer 4 on the omission probes, delay and direction from a jaxfne field, real-data cards with independent receipts; an input not delivered by the closure pass is ruled closed-unavailable and its claims are cut"
+        "Wave 1: the audit's I/O, analysis, tooling, skill-example and documentation defects; non-finite guards; the evoked_csd_sink documentation",
+        "Wave 2: suite and CI simplification and tiered CI; scripts split; I/O and analysis speed; complexity under 25; examples, README, numerical-changes page, docs structure; dashboard integrity, redesign and real-data cards",
+        "Wave 3: unit-suffixed parameter names; caller paths for compress_fp32; content fingerprint; unit_waveforms; the series unit chain; units_table; bin labels; band tables retired; causal band envelope; exchangeable nulls; raises coverage; claim findings; skills restructure",
+        "Wave 4: a ground-truth NWB writer, a simulation-view writer, and jnwb.devour for arrays, MATLAB and MNE recordings"
       ],
       "needs": [
-        "Hamm's wave-B rulings: tiered CI after a skip audit, the skill rows, the frozen-function re-verification for the renames, the 12-21 criteria"
+        "Hamm's wave-B rulings W1 to W30 (artifacts/process/wave_b_decisions_0.2.19.md), the 12-21 criteria among them"
       ],
-      "items": ["17-130", "17-161", "17-163", "17-169", "17-133", "16-12", "18-06", "12-21", "18-17", "18-18"]
+      "items": ["19-01", "12-21", "19-02", "19-03", "19-04", "18-17", "19-05", "19-06", "19-07", "18-18", "18-06", "19-08", "19-09", "17-133", "19-10", "19-11", "19-12", "19-13", "19-14", "19-15", "19-16", "19-17", "17-169", "19-18", "19-19", "16-12", "17-130", "19-20", "19-21", "19-22", "19-23", "19-24", "19-25", "19-26", "19-27", "19-28", "19-29", "17-161", "17-163", "19-30", "19-31", "19-32", "19-33", "19-34"]
     },
     {
       "version": "0.2.20",
