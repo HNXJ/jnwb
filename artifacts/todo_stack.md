@@ -30,13 +30,6 @@ Item fields: `Release`, `Role`, `Skill`, `Blocked by`, `Writes`, then one bullet
 `ID: defect with numbers. Check: a predicate naming the file and the asserted value.`
 At most eight lines per item.
 
-### 18-02 Issue 46 and pull request 47
-
-Release: deferred-0.2.18.
-Role: jnwb-developer. Skill: `jnwb-laminar`. Blocked by: Hamm closing issue 46. R3 is posted on issue 46 and pull request 47 is closed with R4 (2026-12-02, `artifacts/process/external_requests_0.2.18.md`). The code is done on dev at 8d85542a: both functions, their tests, `api.md` entries and routing rows, and procedure-2 calibration receipts (14 of 14 pass); B2 is option 1, no link.
-Writes: `jnwb/laminar/*.py`, `jnwb/__init__.py`, `tests/test_laminar_pooling.py`, `docs/agents.md` (Q1), `skills/jnwb-laminar/SKILL.md` routing rows, `artifacts/changelog.d/*.added.md`.
-- 18-02: issue 46 (2026-11-29) asks whether `docs/agents.md` links the Bastos lab's MCP analysis agent (`vysha-exe/vFLIP-GLO`, branch `agent/analysis-mcp`), and whether two generic pieces enter jnwb: (a) resampling per-probe depth profiles onto a common grid relative to a crossover; (b) a pooled laminar contrast with within-probe shuffles and a per-probe sign test. Pull request 47 copies the agent under `contrib/` (13 files, +3026) and says not for merge: it imports the website pipeline and holds condition code (B1, B2). Check: issue 46 answered and closed; pull request 47 closed with a pointer to the answer; each admitted function has a synthetic-ground-truth test, an `api.md` entry and a routing row that `tests/test_skills_validation.py` binds.
-
 ### 18-03 Dashboard currency
 
 Release: release-step-0.2.18.

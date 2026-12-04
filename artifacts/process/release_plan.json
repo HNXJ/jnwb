@@ -16,7 +16,7 @@
       "needs": [
         "Hamm's wave-A rulings (artifacts/process/wave_a_decisions_0.2.18.md)"
       ],
-      "items": ["18-02", "18-03"]
+      "items": ["18-03"]
     },
     {
       "version": "0.2.19",

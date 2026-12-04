@@ -7,8 +7,8 @@ tracks them. Scope: `artifacts/process/release_plan.json` (0.2.18 row); item tex
 Update a row in the commit that changes it.
 
 Current (2026-12-03): `origin/dev` is `f5a1a29f`; steps 4 and 5 are on `_temp_0218-rc`, ratified 2026-12-03
-(`artifacts/rulings/2026-12-03.md`, "Ratification of steps 4 and 5"); the RC waits on issue 46. The todo stack holds 18-02 (blocked: Hamm closes issue 46) and 18-03 (`release-step-0.2.18` on
-`_temp_0218-rc`; blocked: the 0.2.18 `main` push). The open stack is empty. The block is PREE on the 0.2.18 closure, with no GDSS work
+(`artifacts/rulings/2026-12-03.md`, "Ratification of steps 4 and 5"); issue 46 closed 2026-12-03 and 18-02 left the stacks. The todo stack holds 18-03
+(`release-step-0.2.18`; blocked: the 0.2.18 `main` push). The open stack is empty. The block is PREE on the 0.2.18 closure, with no GDSS work
 unless consolidation exposes a material defect (`artifacts/rulings/2026-12-03.md`, "0.2.18 closure").
 
 ## 1. RC target
@@ -58,7 +58,7 @@ Step 7's receipt-only commit pushes on the same stamp.
 
 | Order | Step | Owner | Blocked by | Next action |
 |---|---|---|---|---|
-| 1 | 18-02: close issue 46 | Hamm | none | the agent then deletes 18-02 from the todo stack and the plan, before the RC SHA (`release_plan.json` may not follow the receipt) |
+| 1 | 18-02: close issue 46 | Hamm | none | done: closed 2026-12-04T00:34Z with Hamm's approved comment; 18-02 deleted from the todo stack and the plan before the RC SHA |
 | 2 | D1: torch CUDA coverage | Hamm | none | ruled: option 1 (§6) |
 | 3 | Authorize the in-repo release step: version 0.2.18, CHANGELOG assembly | Hamm | none | authorized 2026-12-03; steps 4 and 5, run before issue 46 closed, ratified (`artifacts/rulings/2026-12-03.md`, "Release step and R2 draft", "Ratification of steps 4 and 5"); the `main` push stays step 8, per SHA |
 | 4 | Version commit: `scripts/bump_version.py` (it also runs `scripts/benchmark_import.py --write`), `scripts/assemble_changelog.py`, the 0.2.18 entry removed from `SOURCE_UNRELEASED_RECORDS` (`tests/test_prose_version_claims_are_live.py:114`), 18-03 relabelled `release-step-0.2.18` | agent | 3 | done in `42c53866` on `_temp_0218-rc`, held (ruling "Release step and R2 draft"); gate 14 then required the 0.2.13 archive move, `9b4e25fd` |
