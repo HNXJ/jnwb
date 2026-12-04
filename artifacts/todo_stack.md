@@ -33,6 +33,6 @@ At most eight lines per item.
 ### 18-03 Dashboard currency
 
 Release: release-step-0.2.18.
-Role: jnwb-developer. Skill: none. Blocked by: the 0.2.18 `main` push (Hamm's).
+Role: jnwb-developer. Skill: none. Blocked by: the 0.2.18 tag (Hamm's, checklist step 10).
 Writes: `artifacts/process/release_plan.json`; `scripts/build_dashboard.py` if the build fails at the tip.
-- 18-03: `dashboard.yml` was `disabled_manually` from after run 43462038160 (2026-11-13, 9252d0cd) until 2026-12-02, when Hamm's word re-enabled it and the manual run 46817660374 published `739f2302` (gh-pages b733e714; `data.json` names that commit). `build_dashboard.py --out <dir>` passed (rc 0, no `PYTHONPATH`) at this wave's tip after 17-170. The released 0.2.18 row has left `release_plan.json` (the RC suite at 92d29cb6 failed 40 dashboard tests on it). Check: the dashboard run on the 0.2.18 `main` push succeeds at that commit.
+- 18-03: the released 0.2.18 row left `release_plan.json` (`db85eac2`); the dashboard run on the 0.2.18 `main` push, 47253833507, succeeded at `aac3114a` (gh-pages `682d74ae`; `data.json` names `aac3114a`). Check met; the item leaves with the 0.2.19 opening, after the tag and `release_gate.py --published`.

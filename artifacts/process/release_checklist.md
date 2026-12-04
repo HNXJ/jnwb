@@ -6,9 +6,9 @@ tracks them. Scope: the 0.2.18 row of `artifacts/process/release_plan.json`, whi
 `artifacts/rulings/standing.md`. The 0.2.17 checklist is `artifacts/archive/0.2.17/release_checklist.md`.
 Update a row in the commit that changes it.
 
-Current (2026-12-03): `origin/dev` is `f5a1a29f`; steps 4 and 5 are on `_temp_0218-rc`, ratified 2026-12-03
-(`artifacts/rulings/2026-12-03.md`, "Ratification of steps 4 and 5"); issue 46 closed 2026-12-03 and 18-02 left the stacks. The todo stack holds 18-03
-(`release-step-0.2.18`; blocked: the 0.2.18 `main` push). The open stack is empty. The block is PREE on the 0.2.18 closure, with no GDSS work
+Current (2026-12-03): `main` and `dev` are `aac3114a`, the receipt commit for the RC `4e27afce`, pushed to `main` on Hamm's
+per-SHA word ("Push aac3114a"); steps 4 and 5 ratified 2026-12-03 (`artifacts/rulings/2026-12-03.md`); `_temp_0218-rc` deleted
+after `dev` held it. 18-03's check is met on the `main` push; the item stays as the release step until the tag. Step 10 is Hamm's. The open stack is empty. The block is PREE on the 0.2.18 closure, with no GDSS work
 unless consolidation exposes a material defect (`artifacts/rulings/2026-12-03.md`, "0.2.18 closure").
 
 ## 1. RC target
@@ -48,7 +48,7 @@ where this table names.
 | Declared out of scope | 3 | `test_line_endings_survive_an_edit`, `test_paths`, `test_push_guard` (Windows only) | none in 0.2.18: Windows dropped 2026-11-28 | excluded (§1) |
 | Skips on every leg | 11 | jax absent (3, `test_execution_switch`); torch absent (3: `test_nam`, `test_metadata`, `test_collection_order_stability`); Dryad vFLIP2 data (2, `test_vflip2_from_lfp`); omission not importable (1, `test_addressing`); one interpreter per leg (1, `test_api_md_member_types`); no `py` launcher (1, `test_release_recovery_gates`) | no leg runs them | roadmap 17-133 (deferred-0.2.19), whose ruling waits on this audit |
 | Expected skips | 2 | `test_release_body_gate`: `gh release view v<version>` finds no release before the tag, so it skips at the RC SHA; `test_import_provenance:304`: it checks the copy on `sys.path` against ground truth and skips when no second copy has the same version from a different source | `test_release_body_gate`: `release_gate.py --published` STEP 0d after step 10; `test_import_provenance`: none while no such copy exists | expected |
-| Vacuous by data | 1 | `test_prose_version_claims_are_live`, forward-note expiry: no forward version note exists, so the parameter set is empty | none | correct while the set is empty |
+| Vacuous by data | 2 | `test_prose_version_claims_are_live`: forward-note expiry (no forward version note exists) and unreleased records (`SOURCE_UNRELEASED_RECORDS`, empty since the version commit `42c53866`), so both parameter sets are empty | none | correct while the set is empty |
 
 ## 4. Execution plan
 
@@ -66,7 +66,7 @@ Step 7's receipt-only commit pushes on the same stamp.
 | 6 | A1 to A4 at the RC SHA | agent | 5 | `jnwb_suite.sh` (stamp); a `-rs` run diffed against §3; the torch class in the D1 venv (§6); the two `build`-job tests locally; harness gate, strict docs build, docs-form tests, the §11 verbosity review, ruff C901 |
 | 7 | A6 closure pass and receipt; A5 before the push | agent | 6 | receipt in one commit; `check_release_readiness(root, head)`; `release_gate.py` with `JNWB_SKIP_CI_CHECK=1` in a clean clone |
 | 8 | `main` push of the receipt commit | Hamm | 7 | authorize the exact SHA |
-| 9 | CI, dashboard and A5 on the `main` push | agent | 8 | every `CI/CD` run success; PASSED lines for the `test`-job class of §3; dashboard run (18-03); `release_gate.py` with no CI skip |
+| 9 | CI, dashboard and A5 on the `main` push | agent | 8 | every `CI/CD` run success; PASSED lines for the `test`-job class of §3; dashboard run (18-03); `release_gate.py` with no CI skip; done at `aac3114a`: CI/CD run 47253833511 success on every test leg and the build (installed wheel 11439 passed, 0 failed), publish jobs skipped; the figure comparison 75 passed on the 3.12, 3.15 and pandas-3 legs; dashboard run 47253833507 success, gh-pages `682d74ae` from `aac3114a`; `release_gate.py` rc 0, 0 FAIL, only STEP 0d skipped (no v0.2.18 release before the tag) |
 | 10 | Tag, TestPyPI, PyPI, GitHub release | Hamm | 9 | the tag workflow; then `release_gate.py --published` |
 | 11 | Delete the withdrawn R2 Gmail draft (P1) | Hamm | none | done 2026-12-03 |
 
