@@ -8,7 +8,7 @@ Update a row in the commit that changes it.
 
 Current (2026-12-03): `main` and `dev` are `aac3114a`, the receipt commit for the RC `4e27afce`, pushed to `main` on Hamm's
 per-SHA word ("Push aac3114a"); steps 4 and 5 ratified 2026-12-03 (`artifacts/rulings/2026-12-03.md`); `_temp_0218-rc` deleted
-after `dev` held it. 18-03's check is met on the `main` push; the item stays as the release step until the tag. Step 10 is Hamm's. The open stack is empty. The block is PREE on the 0.2.18 closure, with no GDSS work
+after `dev` held it. 0.2.18 released 2026-12-04 on Hamm's word: tag `v0.2.18` at `aac3114a`, step 10 done. 18-03 leaves with the 0.2.19 opening. The four older local clones (`_jnwb_b`, `_jnwb_plain`, `_jnwb_redclone2`, `_jnwb_temp_dev`) are kept until an audit of their unique commits and untracked files (Hamm 2026-12-04; not release-blocking). The open stack is empty. The block is PREE on the 0.2.18 closure, with no GDSS work
 unless consolidation exposes a material defect (`artifacts/rulings/2026-12-03.md`, "0.2.18 closure").
 
 ## 1. RC target
@@ -67,7 +67,7 @@ Step 7's receipt-only commit pushes on the same stamp.
 | 7 | A6 closure pass and receipt; A5 before the push | agent | 6 | receipt in one commit; `check_release_readiness(root, head)`; `release_gate.py` with `JNWB_SKIP_CI_CHECK=1` in a clean clone |
 | 8 | `main` push of the receipt commit | Hamm | 7 | authorize the exact SHA |
 | 9 | CI, dashboard and A5 on the `main` push | agent | 8 | every `CI/CD` run success; PASSED lines for the `test`-job class of §3; dashboard run (18-03); `release_gate.py` with no CI skip; done at `aac3114a`: CI/CD run 47253833511 success on every test leg and the build (installed wheel 11439 passed, 0 failed), publish jobs skipped; the figure comparison 75 passed on the 3.12, 3.15 and pandas-3 legs; dashboard run 47253833507 success, gh-pages `682d74ae` from `aac3114a`; `release_gate.py` rc 0, 0 FAIL, only STEP 0d skipped (no v0.2.18 release before the tag) |
-| 10 | Tag, TestPyPI, PyPI, GitHub release | Hamm | 9 | the tag workflow; then `release_gate.py --published` |
+| 10 | Tag, TestPyPI, PyPI, GitHub release | Hamm | 9 | the tag workflow; then `release_gate.py --published`; done 2026-12-04: tag `v0.2.18` at `aac3114a`, tag CI/CD run 47381929325 success on every job (TestPyPI and PyPI published and verified, GitHub release created); `release_gate.py --published` rc 0, "RELEASE GATE VERIFIED", STEP 0d PASS; a clean PyPI install passed `pip check` |
 | 11 | Delete the withdrawn R2 Gmail draft (P1) | Hamm | none | done 2026-12-03 |
 
 Stop and report when a gate fails for a reason no step covers, two repair attempts fail, a surprising number

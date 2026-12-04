@@ -35,4 +35,4 @@ At most eight lines per item.
 Release: release-step-0.2.18.
 Role: jnwb-developer. Skill: none. Blocked by: the 0.2.18 tag (Hamm's, checklist step 10).
 Writes: `artifacts/process/release_plan.json`; `scripts/build_dashboard.py` if the build fails at the tip.
-- 18-03: the released 0.2.18 row left `release_plan.json` (`db85eac2`); the dashboard run on the 0.2.18 `main` push, 47253833507, succeeded at `aac3114a` (gh-pages `682d74ae`; `data.json` names `aac3114a`). Check met; the item leaves with the 0.2.19 opening, after the tag and `release_gate.py --published`.
+- 18-03: the released 0.2.18 row left `release_plan.json` (`db85eac2`); the dashboard run on the 0.2.18 `main` push, 47253833507, succeeded at `aac3114a` (gh-pages `682d74ae`; `data.json` names `aac3114a`). Check met; 0.2.18 released 2026-12-04 (tag `v0.2.18`, `aac3114a`; tag CI/CD run 47381929325 success; `release_gate.py --published` rc 0); the item leaves with the 0.2.19 opening.
