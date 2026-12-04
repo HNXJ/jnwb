@@ -12,7 +12,7 @@ marks a validation, which the dashboard lists as not started.
 
 The full text of each item carried here from the todo stack is in
 `artifacts/archive/0.2.10/todo_stack_0.2.10.md`, the stack as it stood when this file opened, or, for
-items 17-144, 15-11, 16-12 and 17-129, in `git show 0eb3651e:artifacts/todo_stack.md`.
+item 17-129, in `git show 0eb3651e:artifacts/todo_stack.md`.
 
 Plan of 2026-12-02 (`artifacts/rulings/2026-12-02.md`, `artifacts/process/release_plan.json`), widened for
 0.2.19 on 2026-12-04 (`artifacts/rulings/2026-12-04.md`): 0.2.19 is in the todo stack; 0.2.20 holds the
@@ -51,16 +51,9 @@ run last, after every cycle item that rewrites their files; 17-129 runs after th
 |---|---|---|---|---|
 | 17-156 | Four cardless-receipt OCMA card specs (was open row `OCMA-5`; moved here 2026-11-22) | four drafts under `artifacts/process/ocma_card_specs/`, each `STATUS: draft-awaiting-Hamm`, with their flags (release mismatch, claim class, `synth_laminar_motif` outside `jnwb.__all__`, SciPy parity wording, Welch crossings) | ruled 2026-11-22 (A4): drafts and open decisions kept; Hamm rules each before card code, at the 0.2.20 opening | deferred-0.2.20 |
 | 17-102 | Showcase and calibration files nothing names | 17 of 24 `openscope_glo/scripts/` (a floor: basename matches only; the folder holds 23 `.py` files and a README) and 8 of 23 `receipts/` (823 KB) named by no tracked file; `curation_calibration_0.2.13_raw.json` (49,820 lines) named by nothing | after 17-156; deferred to 0.2.20 (`artifacts/rulings/2026-11-22.md:33`): files and references kept; the Paper2Agent-GLO figures from the Bastos lab land with it | deferred-0.2.20 |
-| 17-151 | Public docs state the adopted direction (`artifacts/direction.md`) | `README.md`, `docs/index.md`, `docs/architecture.md`, `docs/agents.md` lack the AI-assisted and autonomous analysis direction; Check as in the todo stack at `7ecaf327`; `_temp_consolidated-pending` (bundle in `/mnt/f/jnwb-branch-archive/2026-12-02/`) holds a one-sentence README definition (4d92ab8f, Hamm 2026-11-15) | ruled 2026-11-22 (Hamm, provisional; `artifacts/rulings/2026-11-22.md:13`): off the release-critical path; after 18-02 (`docs/agents.md`) | deferred-0.2.20 |
-| 17-162 | Documentation form findings of the 0.2.17 §11 review | `artifacts/evidence/0.2.17/r2_documentation_review.md` (none blocks): one sentence on 13 pages and one on 11 (tutorial template; one snippet); the Python and CI version sentence in `README.md:43`, `docs/install.md:9`, `docs/index.md:23`; numbered H1s of pages 02 to 10 against nav order 02, 06, 04, 05, 07, 08, 09, 03, and nav labels unlike H1s; "Analyze" group order and Tutorials after 15 Analyze pages; "X is not Y" forms; 40-word table cells in page 10; "cluster permutation" vs "cluster-based" | after 17-100, 17-151 and 17-163, which share the files | deferred-0.2.20 |
-| 17-129 | Prose against the writing style | From P-216-26; landed 2026-11-23 (merge 0621da87, verifier ACCEPT on 368df360): `CONTRIBUTING.md`, `README.md`, `docs/quickstart.md` hold no sentence over 40 words by `tests/test_prose_sentence_length.py`. Left: sentences over 40 words in 8 of 12 skills and `AGENTS.md`, Hamm's files; `docs/agents.md:82-94` repeats `skills/jnwb/SKILL.md:13-25`. Check: no sentence over 40 words in the listed files, by grep; prose added in this cycle uses American spelling | Hamm's ruling D6 (release checklist section 9), at the 0.2.20 opening; runs last, after every documentation and skill edit of 0.2.18 to 0.2.20 | deferred-0.2.20 |
-
-## Fact closure
-
-Items that hold UNHELD facts; signature types before the scans and holder fixes.
-
-| ID | Theme | Defect | Waits | Release |
-|---|---|---|---|---|
+| 17-151 | Public docs state the adopted direction (`artifacts/direction.md`) | `README.md`, `docs/index.md`, `docs/architecture.md`, `docs/agents.md` lack the AI-assisted and autonomous analysis direction; Check as in the todo stack at `7ecaf327`; `_temp_consolidated-pending` (bundle in `<branch-archive>/2026-12-02/`) holds a one-sentence README definition (4d92ab8f, Hamm 2026-11-15) | ruled 2026-11-22 (Hamm, provisional; `artifacts/rulings/2026-11-22.md:13`): off the release-critical path | deferred-0.2.20 |
+| 17-162 | Documentation form findings of the 0.2.17 §11 review | `artifacts/evidence/0.2.17/r2_documentation_review.md` (none blocks): one sentence on 13 pages and one on 11 (tutorial template; one snippet); the Python and CI version sentence in `README.md:43`, `docs/install.md:9`, `docs/index.md:23`; "X is not Y" forms; 40-word table cells in page 10; "cluster permutation" vs "cluster-based" (the H1 prefixes and nav order are 19-17's) | after 17-151 and 17-163, which share the files | deferred-0.2.20 |
+| 17-129 | Prose against the writing style | From P-216-26; landed 2026-11-23 (merge 0621da87, verifier ACCEPT on 368df360): `CONTRIBUTING.md`, `README.md`, `docs/quickstart.md` hold no sentence over 40 words by `tests/test_prose_sentence_length.py`. Left: sentences over 40 words in 8 of 12 skills and `AGENTS.md`, Hamm's files. Check: no sentence over 40 words in the listed files, by grep; prose added in this cycle uses American spelling | Hamm's ruling D6 (release checklist section 9), at the 0.2.20 opening; runs last, after every documentation and skill edit of 0.2.18 to 0.2.20 | deferred-0.2.20 |
 
 ## Public API
 
@@ -69,19 +62,5 @@ Each needs Hamm's ruling before code.
 | ID | Theme | Defect | Waits | Release |
 |---|---|---|---|---|
 | 19-35 | Eye-timed trial events (omission JNWB-021, JNWB-028) | Trial times are event-code times only; the reward pulse lags code 40 by 2 to 130 ms per session, so reward-edge pairing is ambiguous; omission asks for fixation acquisition, break onset and reward pulse beside the code times (`artifacts/evidence/0.2.19/audit_0.2.19.md`, omission input 1e). Check: a ruled spec names the event columns and their source channel; a test recovers planted pulse lags | omission's spec of the channel conventions (fact B2: no corpus convention in jnwb), then Hamm names the API | deferred-0.2.20 |
-| 19-36 | Gaze-break onset (omission JNWB-023) | omission's candidate `scripts/gz_gaze_break.py` has no library form; `gaze_departure_onset` covers departure only | omission's spec and the 0.2.19 repair of `gaze_departure_onset` (19-03, io-12), then Hamm names the API | deferred-0.2.20 |
+| 19-36 | Gaze-break onset (omission JNWB-023) | omission's candidate `scripts/gz_gaze_break.py` has no library form; `gaze_departure_onsets` covers departure only | omission's spec and the 0.2.19 repair of `gaze_departure_onsets` (19-03, io-12), then Hamm names the API | deferred-0.2.20 |
 | 19-37 | Cross-validated functional clustering (omission JNWB-031) | omission cites Jamali et al. (eLife RP102702); jnwb has WaveMAP clustering of waveforms and no cross-validated clustering of response profiles | omission's estimand spec, then Hamm names the API | deferred-0.2.20 |
-
-## NWB reading edges
-
-Reader and integrity edge cases.
-
-| ID | Theme | Defect | Waits | Release |
-|---|---|---|---|---|
-
-## Harness and gates
-
-Gate reach before pruning; guards for the installed-wheel leg.
-
-| ID | Theme | Defect | Waits | Release |
-|---|---|---|---|---|
