@@ -42,10 +42,21 @@ says "mismatch" without them cannot be acted on without a second command.
 from __future__ import annotations
 
 import argparse
+import importlib.util
 import re
 import subprocess
 import sys
 from pathlib import Path
+
+_BOOTSTRAP_PATH = Path(__file__).resolve().with_name("_bootstrap.py")
+if _BOOTSTRAP_PATH.is_file() and (Path(__file__).resolve().with_name("gates") / "boundary.py").is_file():
+    _bs_spec = importlib.util.spec_from_file_location("_scripts_bootstrap", _BOOTSTRAP_PATH)
+    _bs_mod = importlib.util.module_from_spec(_bs_spec)
+    _bs_spec.loader.exec_module(_bs_mod)
+    _bs_mod.ensure_repo_root(Path(__file__).resolve().parents[1])
+    from scripts.gates.boundary import git as _boundary_git  # noqa: E402
+else:
+    _boundary_git = None
 
 #: A distance, not a commit. Refused outright: a packet quoting "216 commits behind" names a
 #: figure that was already stale when it was written.
@@ -56,12 +67,10 @@ _LOOKS_LIKE_A_COMMIT = re.compile(r"^[0-9a-fA-F]{7,40}$")
 
 
 def _git(*args: str, cwd: Path | None = None) -> tuple[int, str]:
-    proc = subprocess.run(
-        ("git",) + args,
-        cwd=str(cwd) if cwd else None,
-        capture_output=True,
-        text=True,
-    )
+    if _boundary_git is not None:
+        proc = _boundary_git(*args, cwd=cwd)
+    else:
+        proc = subprocess.run(("git",) + args, cwd=str(cwd) if cwd else None, capture_output=True, text=True)
     return proc.returncode, (proc.stdout or "").strip() or (proc.stderr or "").strip()
 
 
