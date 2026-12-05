@@ -108,7 +108,7 @@ def morlet_wavelet(
         f0_hz: Center frequency in Hz (must be > 0 and < fs / 2).
         fs: Sampling rate in Hz (must be > 0).
         n_cycles: Number of wavelet cycles (must be > 0).
-        normalization: 'amplitude' (L1-scaled such that a unit cosine 1.0 * cos(2*pi*f0_hz*t)
+        normalization: 'amplitude' (scaled by 2/sum(gauss) such that a unit cosine 1.0 * cos(2*pi*f0_hz*t)
             yields |z| = 1.0 at f0_hz to within 3e-4 at n_cycles 3, 5 and 7, measured at fs
             1000 Hz over f0_hz of 5 to 150 Hz; the error grows below 3 cycles, to about 0.6 at
             n_cycles 1) or 'energy' (L2-normalized such that sum(|w|^2) = 1.0).
