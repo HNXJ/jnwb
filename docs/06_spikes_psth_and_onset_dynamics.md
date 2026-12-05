@@ -1,4 +1,4 @@
-# 06. Spike Extraction, PSTH & Onset Dynamics
+# Spikes & Onset Dynamics
 
 PSTHs, response metrics, spike-LFP phase locking, causal smoothing, onset fitting and population trajectories. The [spiking tutorial](tutorials/03_spiking.md) runs the PSTH, smoothing and onset fit.
 
@@ -58,6 +58,8 @@ print("Binomial p-value:", sig_result["pvalue"])
 # NaN and no classification was made. pvalue still reports the counts test.
 print("Confidence:", sig_result["confidence"])
 ```
+
+`compute_response_metrics` builds the trial firing-rate and z-score dictionary that `classify_response_significance` tests.
 
 ### Spike-LFP Phase Locking (`phase_locking_index`)
 

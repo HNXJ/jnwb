@@ -1,4 +1,4 @@
-# 07. Statistical Inference, Resampling & Null Hypothesis Modeling
+# Statistical Inference & Nulls
 
 Bootstrap intervals, label permutation under a named exchangeability scheme, FDR control, fire-probability tests and trial-cycle detection. The [statistics tutorial](tutorials/05_statistics.md) runs a permutation test.
 
@@ -112,6 +112,8 @@ fire_test = jnwb.paired_fire_prob_test(
 print("Odds Ratio:", fire_test["odds_ratio"])
 print("Shuffle p-value:", fire_test["p_value_fire_shuffle"])
 ```
+
+`fire_indicator` builds the per-trial indicator array for `paired_fire_prob_test`, and `assign_subblock_quartiles` partitions trials into quartiles within each block.
 
 ### Fast Paired & Unpaired Shuffle p-values
 

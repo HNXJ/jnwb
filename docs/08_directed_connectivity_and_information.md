@@ -1,4 +1,4 @@
-# 08. Directed Connectivity, Information Dynamics & Network Topology
+# Directed Connectivity
 
 ## 1. Overview & Directed Invariants
 
@@ -216,7 +216,7 @@ both are bounded above by the entropy of the coarser variable: with 10 ms bins o
 
 ### Pairwise and network-level coupling
 
-`directed_connectivity` is **pairwise** (two signals). `directed_network` takes a mapping of channel labels to signals and returns matrices plus per-pair `DirectedResult` objects.
+`directed_connectivity` is **pairwise** (two signals), and `as_trials` reshapes continuous traces into trial segments. `directed_network` takes a mapping of channel labels to signals and returns matrices plus per-pair `DirectedResult` objects.
 
 ```python
 signals = {"A": X, "B": Y, "C": rng.normal(size=500)}

@@ -1,4 +1,4 @@
-# 05. Artifact Detection & Signal Repair
+# Artifact Detection & Repair
 
 Artifact detection and repair in `jnwb`, for multichannel electrophysiology and trial-segmented LFP/TFR data.
 
@@ -89,7 +89,7 @@ Synthetic probe: `jnwb.channel_correlation_matrix` and `jnwb.bad_channels_from_c
 ## 3. Trial Repair (`jnwb.artifact_repair`)
 
 ### Synchrony Detection and Median Substitution (`repair_lfp_trials`)
-Time-resolved cross-channel synchrony detection on trial-segmented LFP tensors, replacing flagged artifact intervals with the median over all trials passed in, per channel and time sample. No condition matching: call once per condition:
+Time-resolved cross-channel synchrony detection on trial-segmented LFP tensors, replacing flagged artifact intervals with the median over all trials passed in, per channel and time sample. Call once per condition:
 
 ```python
 import jnwb

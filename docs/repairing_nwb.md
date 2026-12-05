@@ -44,7 +44,7 @@ for c in report.columns:
 `probe_column` the defect test reports `"not_tested"`. A file that fails both the defect test and
 the correct-index test is `"inconsistent"`, damaged in some other way.
 
-`repair_ragged_index` is a dry run by default. It refuses unless the old index is exactly the
+`repair_ragged_index` is a dry run by default, returning a `RaggedIndexRepair`. It refuses unless the old index is exactly the
 defect's formula and the corrected index fits the dtype, raising
 `RaggedIndexRepairRefused`; [Errors](errors.md#repairing-a-ragged-index-raggedindexrepairrefused)
 lists every message. To write, name a destination:
@@ -75,7 +75,7 @@ fix is rewriting the file with a wider integer type, not editing the index.
 
 A unit's `waveform_mean` block is sliced by `waveform_mean_index`, or, with no index, is
 `waveform_mean[unit]`, shape `(units, samples, channels)`. Nothing ties the block to the
-unit: blocks stored out of unit order read as another unit's through pynwb, silently. `check_waveform_blocks` compares each block's row amplitudes against the
+unit: blocks stored out of unit order read as another unit's through pynwb, silently. `check_waveform_blocks` returns a `WaveformBlockReport` comparing each block's row amplitudes against the
 unit's stored `amplitude`:
 
 ```python
@@ -110,7 +110,7 @@ difference a per-file read does not show.
 
 ## 4. Continuous data dtype
 
-`float64` takes twice the bytes of `float32`. [`compress_fp32`](coherence_and_tfr.md#streaming-tfr-accumulation-tfraccumulator-nwb-fp32-compression-compress_fp32) makes the cast and verifies it. A cast is irreversible and changes
+`float64` takes twice the bytes of `float32`. [`compress_fp32`](writing_nwb.md#nwb-fp32-compression-compress_fp32) makes the cast and verifies it. A cast is irreversible and changes
 `data_dtype` in `jnwb.inspect`; record it with the file.
 
 ## 5. Validate the result
@@ -127,7 +127,7 @@ report.complete      # no layer skipped (a missing optional dependency skips its
 report.dandi_ready   # read, both pynwb schema layers and the dandi layer ran and passed
 ```
 
-`pip install jnwb[validate]` adds the optional layers' dependencies. The layers, in order:
+`pip install jnwb[validate]` adds the optional layers' dependencies. `validate_nwb` returns an `NWBValidationReport` over `LAYERS`, each a `ValidationLayer`:
 
 | Layer | What it checks | Fails when |
 |---|---|---|

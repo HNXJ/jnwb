@@ -251,3 +251,26 @@ def test_exclude_docs_and_not_in_nav_are_matched_as_gitignore_patterns(tmp_path)
     # `moved_old.md` is declared off the nav but is no redirect, so it stays an orphan.
     assert orphaned_pages(tmp_path / "docs", mkdocs) == {
         "sub/top_only.md", "keep.draft.md", "other.md", "moved_old.md"}
+
+
+def _routing_table_rows(text: str) -> list[str]:
+    lines = text.splitlines()
+    start = next(i for i, line in enumerate(lines) if line.strip() == "| Task | Skill |")
+    rows = []
+    for line in lines[start:]:
+        if not line.strip().startswith("|"):
+            break
+        rows.append(line.strip())
+    return rows
+
+
+def test_agents_md_routing_table_matches_skill():
+    """S12: docs/agents.md routing table matches skills/jnwb/SKILL.md verbatim."""
+    skill_text = (REPO_ROOT / "skills" / "jnwb" / "SKILL.md").read_text(encoding="utf-8")
+    agents_text = (DOCS / "agents.md").read_text(encoding="utf-8")
+    skill_rows = _routing_table_rows(skill_text)
+    agents_rows = _routing_table_rows(agents_text)
+    assert len(skill_rows) >= 5
+    assert agents_rows == skill_rows
+    mutated = agents_text.replace("`jnwb-nwb-data`", "`jnwb-broken`", 1)
+    assert _routing_table_rows(mutated) != skill_rows
