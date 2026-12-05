@@ -8,7 +8,7 @@ import numpy as np
 from .._dictlike import DictAccessMixin
 from scipy import signal
 from .._backend import CUDA, resolve_device, warn_no_gpu_path
-from .._units import require_positive_fs
+from .._units import Default, REQUIRED, require_positive_fs, resolve_unit_alias
 
 
 CANONICAL_VFLIP_BANDS: Dict[str, Tuple[float, float]] = {
@@ -535,11 +535,11 @@ def _acceptance(
 
 def vflip(
     psd: np.ndarray,
-    freqs: np.ndarray,
+    freqs_hz: np.ndarray = Default(REQUIRED),
     *,
-    band_low: Tuple[float, float] = CANONICAL_VFLIP_BANDS["low"],
-    band_high: Tuple[float, float] = CANONICAL_VFLIP_BANDS["high"],
-    contact_spacing: Optional[float] = None,
+    band_low_hz: Tuple[float, float] = Default((8.0, 30.0)),
+    band_high_hz: Tuple[float, float] = Default((50.0, 150.0)),
+    contact_spacing_um: Optional[float] = Default(None),
     probe_geometry: Optional[Any] = None,
     orientation: str = "auto",
     min_support_score: float = 3.75,
@@ -549,6 +549,10 @@ def vflip(
     device: str = "cpu",
     depth_axis: Optional[str] = None,
     shallow_end: Optional[str] = None,
+    freqs: np.ndarray = Default(REQUIRED),
+    band_low: Tuple[float, float] = Default((8.0, 30.0)),
+    band_high: Tuple[float, float] = Default((50.0, 150.0)),
+    contact_spacing: Optional[float] = Default(None),
 ) -> VFlipResult:
     """Vectorized Frequency-based Laminar Identity Profile (vFLIP).
 
@@ -597,11 +601,15 @@ def vflip(
     Args:
         psd: 2D array of power spectral densities, shape `(n_channels, n_freqs)`.
             Must be finite and strictly non-negative.
-        freqs: 1D array of strictly increasing frequency coordinates in Hz, shape `(n_freqs,)`.
-        band_low: Frequency range (f_min, f_max) in Hz for the low-frequency band (default: 8-30 Hz).
-        band_high: Frequency range (f_min, f_max) in Hz for the high-frequency band (default: 50-150 Hz).
-        contact_spacing: Inter-contact spacing (pitch) in micrometers (um). With a
+        freqs_hz: 1D array of strictly increasing frequency coordinates in Hz, shape `(n_freqs,)`.
+            (`freqs` is a deprecated keyword-only alias.)
+        band_low_hz: Frequency range (f_min, f_max) in Hz for the low-frequency band (default: 8-30 Hz).
+            (`band_low` is a deprecated keyword-only alias.)
+        band_high_hz: Frequency range (f_min, f_max) in Hz for the high-frequency band (default: 50-150 Hz).
+            (`band_high` is a deprecated keyword-only alias.)
+        contact_spacing_um: Inter-contact spacing (pitch) in micrometers (um). With a
             `probe_geometry` it defaults to `probe_geometry.nominal_pitch` and must equal it.
+            (`contact_spacing` is a deprecated keyword-only alias.)
         probe_geometry: Optional :class:`jnwb.ProbeGeometry` object validating probe linearity and
             contact ordering along the shaft.
         orientation: Expected shaft orientation relative to the fitted contact order, whose
@@ -673,6 +681,19 @@ def vflip(
         finding the crossing.
     """
     # 1. Parameter validation
+    freqs_hz = resolve_unit_alias(
+        freqs_hz, freqs, canonical_name="freqs_hz", alias_name="freqs", func_name="vflip"
+    )
+    band_low_hz = resolve_unit_alias(
+        band_low_hz, band_low, canonical_name="band_low_hz", alias_name="band_low", func_name="vflip"
+    )
+    band_high_hz = resolve_unit_alias(
+        band_high_hz, band_high, canonical_name="band_high_hz", alias_name="band_high", func_name="vflip"
+    )
+    contact_spacing_um = resolve_unit_alias(
+        contact_spacing_um, contact_spacing,
+        canonical_name="contact_spacing_um", alias_name="contact_spacing", func_name="vflip",
+    )
     if not np.isfinite(min_support_score):
         raise ValueError(f"min_support_score must be a finite float, got {min_support_score}")
 
@@ -691,14 +712,14 @@ def vflip(
     if resolve_device(device, context="vflip", prefer="cupy", stacklevel=3) == CUDA:
         warn_no_gpu_path("vflip", "vflip has no GPU implementation", stacklevel=3)
 
-    freqs_arr = _check_freqs(freqs)
-    mask_low, mask_high, n_low_bins, n_high_bins = _check_bands(freqs_arr, band_low, band_high)
+    freqs_arr = _check_freqs(freqs_hz)
+    mask_low, mask_high, n_low_bins, n_high_bins = _check_bands(freqs_arr, band_low_hz, band_high_hz)
 
     psd_arr, n_channels, n_freqs = _check_psd(psd, freqs_arr)
 
     # Validate geometry
     effective_spacing, order, depth_anchor = _check_geometry(
-        probe_geometry, contact_spacing, depth_axis, shallow_end, n_channels
+        probe_geometry, contact_spacing_um, depth_axis, shallow_end, n_channels
     )
 
     if effective_spacing is not None:
@@ -887,9 +908,9 @@ def vflip_from_lfp(
     window: str = "hann",
     detrend: Union[str, bool] = "constant",
     scaling: str = "density",
-    band_low: Tuple[float, float] = CANONICAL_VFLIP_BANDS["low"],
-    band_high: Tuple[float, float] = CANONICAL_VFLIP_BANDS["high"],
-    contact_spacing: Optional[float] = None,
+    band_low_hz: Tuple[float, float] = Default((8.0, 30.0)),
+    band_high_hz: Tuple[float, float] = Default((50.0, 150.0)),
+    contact_spacing_um: Optional[float] = Default(None),
     probe_geometry: Optional[Any] = None,
     orientation: str = "auto",
     min_support_score: float = 3.75,
@@ -899,6 +920,9 @@ def vflip_from_lfp(
     device: str = "cpu",
     depth_axis: Optional[str] = None,
     shallow_end: Optional[str] = None,
+    band_low: Tuple[float, float] = Default((8.0, 30.0)),
+    band_high: Tuple[float, float] = Default((50.0, 150.0)),
+    contact_spacing: Optional[float] = Default(None),
 ) -> VFlipResult:
     """Vectorized Frequency-based Laminar Identity Profile from raw LFP time series.
 
@@ -925,10 +949,13 @@ def vflip_from_lfp(
         detrend: Specifies how to detrend each segment (default: `'constant'`).
         scaling: Selects between computing power spectral density (`'density'`) and
             power spectrum (`'spectrum'`). Default: `'density'`.
-        band_low: Frequency range (f_min, f_max) in Hz for the low-frequency band (default: 8-30 Hz).
-        band_high: Frequency range (f_min, f_max) in Hz for the high-frequency band (default: 50-150 Hz).
-        contact_spacing: Inter-contact spacing (pitch) in micrometers (um). With a
+        band_low_hz: Frequency range (f_min, f_max) in Hz for the low-frequency band (default: 8-30 Hz).
+            (`band_low` is a deprecated keyword-only alias.)
+        band_high_hz: Frequency range (f_min, f_max) in Hz for the high-frequency band (default: 50-150 Hz).
+            (`band_high` is a deprecated keyword-only alias.)
+        contact_spacing_um: Inter-contact spacing (pitch) in micrometers (um). With a
             `probe_geometry` it defaults to `probe_geometry.nominal_pitch` and must equal it.
+            (`contact_spacing` is a deprecated keyword-only alias.)
         probe_geometry: Optional :class:`jnwb.ProbeGeometry` object validating probe linearity and
             contact ordering along the shaft.
         orientation: Expected shaft orientation relative to the fitted contact order, as in
@@ -989,6 +1016,18 @@ def vflip_from_lfp(
     """
     # 1. Validate inputs
     fs = require_positive_fs(fs, "vflip_from_lfp")
+    band_low_hz = resolve_unit_alias(
+        band_low_hz, band_low,
+        canonical_name="band_low_hz", alias_name="band_low", func_name="vflip_from_lfp",
+    )
+    band_high_hz = resolve_unit_alias(
+        band_high_hz, band_high,
+        canonical_name="band_high_hz", alias_name="band_high", func_name="vflip_from_lfp",
+    )
+    contact_spacing_um = resolve_unit_alias(
+        contact_spacing_um, contact_spacing,
+        canonical_name="contact_spacing_um", alias_name="contact_spacing", func_name="vflip_from_lfp",
+    )
 
     _refuse_a_deep_first_declaration(orientation, depth_axis, shallow_end, "vflip_from_lfp")
     lfp_arr = np.asarray(lfp, dtype=np.float64)
@@ -1053,10 +1092,10 @@ def vflip_from_lfp(
     # 5. Strict composition with vflip
     return vflip(
         psd,
-        freqs,
-        band_low=band_low,
-        band_high=band_high,
-        contact_spacing=contact_spacing,
+        freqs_hz=freqs,
+        band_low_hz=band_low_hz,
+        band_high_hz=band_high_hz,
+        contact_spacing_um=contact_spacing_um,
         probe_geometry=probe_geometry,
         orientation=orientation,
         min_support_score=min_support_score,

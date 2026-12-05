@@ -586,7 +586,7 @@ def _motif_crossings(lo: np.ndarray, hi: np.ndarray, use: np.ndarray, smooth_ch:
 
 def _vflip_on(psd: np.ndarray, freqs: np.ndarray, use: np.ndarray, min_contacts: int
               ) -> Tuple[float, VFlipResult]:
-    v = vflip(psd, freqs, bad_channel_mask=~use, min_channels=int(min_contacts))
+    v = vflip(psd, freqs_hz=freqs, bad_channel_mask=~use, min_channels=int(min_contacts))
     ok = bool(v.accepted and v.crossover_contact is not None)
     return (float(v.crossover_contact) if ok else float("nan")), v
 
@@ -982,7 +982,7 @@ def curate_and_label(
     # in that order, as vFLIP's crossover is. Only the report reads it; the anchor does not.
     v2_reasons = _vflip2_unmet_bounds(float(fs), x.shape[2], pitch)
     v2_skipped = "; ".join(v2_reasons) if v2_reasons else None
-    v2 = None if v2_skipped else vflip2_from_lfp(x.transpose(0, 2, 1), float(fs), contact_spacing=pitch)
+    v2 = None if v2_skipped else vflip2_from_lfp(x.transpose(0, 2, 1), float(fs), contact_spacing_um=pitch)
 
     smooth_ch, lobe_ch = ch(smooth_um), max(2, int(round(ch(min_lobe_um))))
     use = ~unusable

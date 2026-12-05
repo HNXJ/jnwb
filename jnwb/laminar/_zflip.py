@@ -9,7 +9,7 @@ from .._dictlike import DictAccessMixin
 from .._rng import Default, RNGLike, recorded_rng, resolve_seed_alias
 from scipy import signal, stats
 from .._spread import is_constant
-from .._units import require_positive_fs
+from .._units import require_positive_fs, resolve_unit_alias
 from ..permutation import _count_at_least_as_extreme
 from ..spectral import (
     MIN_COHERENCE_NPERSEG,
@@ -468,8 +468,8 @@ def zflip(
     fs: float,
     *,
     orientation: Union[str, VFlip2Result],
-    window: Union[VFlip2Result, Tuple[int, int], None] = None,
-    freq_range: Tuple[float, float] = (15.0, 35.0),
+    rows: Union[VFlip2Result, Tuple[int, int], None] = Default(None),
+    freq_range_hz: Tuple[float, float] = Default((15.0, 35.0)),
     pitch_um: Optional[float] = None,
     nperseg: Optional[int] = None,
     noverlap: Optional[int] = None,
@@ -480,6 +480,8 @@ def zflip(
     alpha: float = 0.05,
     rng: RNGLike = Default(0),
     seed: Any = Default(0),
+    window: Union[VFlip2Result, Tuple[int, int], None] = Default(None),
+    freq_range: Tuple[float, float] = Default((15.0, 35.0)),
 ) -> ZFlipResult:
     r"""Estimate depth phase gradients, and an apparent phase delay and velocity only where phase is linear in frequency.
 
@@ -562,14 +564,16 @@ def zflip(
             higher rows) is ``'superficial_to_deep'`` and ``"inverted"`` is
             ``'deep_to_superficial'``. A rejected result, or one with no window, raises
             ValueError.
-        window: Fit only these contacts: an accepted :class:`VFlip2Result`, whose
+        rows: Fit only these contacts: an accepted :class:`VFlip2Result`, whose
             ``proximal_channel`` and ``distal_channel`` rows are used, or a
             ``(proximal, distal)`` pair of probe rows. Both ends are included, and the pair
             may come in either order; the window keeps the probe's row order, so
             ``orientation`` still names row 0's end. It must lie inside the probe and hold at
             least 3 contacts, and only its rows need be finite. None (default) uses every
             row. The result's ``window`` and ``rejection_reason`` report probe rows.
-        freq_range: `(min_freq, max_freq)` in Hz over which the linear phase slope is fitted.
+            (`window` is a deprecated keyword-only alias.)
+        freq_range_hz: `(min_freq, max_freq)` in Hz over which the linear phase slope is fitted.
+            (`freq_range` is a deprecated keyword-only alias.)
         pitch_um: Inter-contact spacing along the shaft in micrometers (optional).
         nperseg: Welch segment length for STFT; defaults to ``min(max(N // 2, 8), 256)``,
             which keeps at least 2 segments so adjacent wPLI is identifiable.
@@ -622,16 +626,23 @@ def zflip(
         sample-size bias. NeuroImage. doi:10.1016/j.neuroimage.2011.01.055 -- the weighted
         phase lag index of each adjacent contact pair, as in :func:`jnwb.wpli`.
     """
+    rows = resolve_unit_alias(
+        rows, window, canonical_name="rows", alias_name="window", func_name="zflip",
+    )
+    freq_range_hz = resolve_unit_alias(
+        freq_range_hz, freq_range,
+        canonical_name="freq_range_hz", alias_name="freq_range", func_name="zflip",
+    )
     seed = resolve_seed_alias(rng, seed, alias_name='seed', func_name='zflip')
     gen, seed_entropy = recorded_rng(seed, "zflip")
     orientation, orientation_vflip2 = _check_orientation(orientation)
     lfp = np.asarray(lfp_matrix, dtype=float)
     n_channels, n_samples = _check_matrix_shape(lfp)
     # Contact indices below are window rows; row0 turns them into probe rows.
-    window_rows, row0, lfp = _select_window(lfp, window, orientation_vflip2)
+    window_rows, row0, lfp = _select_window(lfp, rows, orientation_vflip2)
     n_channels = lfp.shape[0]
     _check_rate_and_input(fs, pitch_um, lfp)
-    _check_freq_range(freq_range)
+    _check_freq_range(freq_range_hz)
     _check_thresholds(alpha, n_surrogates, min_linearity_r2, min_wpli, min_band_power_fraction)
     n_surrogates = int(n_surrogates)
     nperseg, noverlap = _segmentation(n_samples, nperseg, noverlap)
@@ -645,10 +656,10 @@ def zflip(
         detrend="linear",
     )
 
-    mask = (freqs >= freq_range[0]) & (freqs <= freq_range[1])
+    mask = (freqs >= freq_range_hz[0]) & (freqs <= freq_range_hz[1])
     n_freq_bins = int(np.sum(mask))
     if n_freq_bins < 3:
-        return _too_few_bins_result(n_channels, freq_range, n_freq_bins, pitch_um, orientation,
+        return _too_few_bins_result(n_channels, freq_range_hz, n_freq_bins, pitch_um, orientation,
                                     window_rows)
 
     f_band = freqs[mask]
@@ -756,7 +767,7 @@ def zflip(
         ramp_contacts=ramp_contacts, n_surrogates=n_surrogates, is_sig=is_sig, p_val=p_val,
         alpha=alpha, has_coupling=has_coupling, mean_wpli_val=mean_wpli_val, min_wpli=min_wpli,
         adj_wpli=adj_wpli, pair_p=pair_p, out_of_band_contacts=out_of_band_contacts,
-        min_band_power_fraction=min_band_power_fraction, freq_range=freq_range,
+        min_band_power_fraction=min_band_power_fraction, freq_range=freq_range_hz,
         phase_failed_pairs=phase_failed_pairs, depth_fit_reason=depth_fit_reason)
 
     # Replace non-identifiable individual adjacent delays with NaN
