@@ -5,229 +5,228 @@
   "symbols": 234,
   "torch_loaded": false,
   "cold": {
-    "ms": 4936.7303869948955,
-    "modules": 1266,
+    "ms": 3348.9343319961336,
+    "modules": 1202,
     "version": "0.2.18",
     "symbols": 234,
     "torch_loaded": false,
-    "peak_mb": 94.83433055877686
+    "peak_mb": 94.8308973312378
   },
-  "warm_median_ms": 1133.9529304968892,
-  "warm_mean_ms": 1121.9673663013964,
-  "warm_stdev_ms": 32.47223259295843,
-  "warm_min_ms": 1066.153891995782,
-  "warm_max_ms": 1161.9824210065417,
-  "warm_peak_mb": 80.74733257293701,
-  "modules": 1266,
+  "warm_median_ms": 715.3153620020021,
+  "warm_mean_ms": 718.7269016052596,
+  "warm_stdev_ms": 9.71474485701839,
+  "warm_min_ms": 708.3115200221073,
+  "warm_max_ms": 736.1937320092693,
+  "warm_peak_mb": 77.28779697418213,
+  "modules": 1202,
   "runs": 10,
   "breakdown": {
-    "jnwb_total_ms": 1303.227,
+    "jnwb_total_ms": 721.014,
     "top_jnwb_modules": [
       {
         "name": "jnwb",
-        "self_ms": 0.899,
-        "cum_ms": 1303.227
+        "self_ms": 0.318,
+        "cum_ms": 721.014
       },
       {
         "name": "jnwb.rsa",
-        "self_ms": 1.504,
-        "cum_ms": 778.327
+        "self_ms": 0.752,
+        "cum_ms": 424.909
       },
       {
         "name": "jnwb.jrsa",
-        "self_ms": 0.589,
-        "cum_ms": 323.814
+        "self_ms": 0.32,
+        "cum_ms": 210.458
       },
       {
         "name": "jnwb.permutation",
-        "self_ms": 0.29,
-        "cum_ms": 198.085
-      },
-      {
-        "name": "jnwb.nwb_integrity",
-        "self_ms": 4.938,
-        "cum_ms": 120.863
-      },
-      {
-        "name": "jnwb.addressing",
-        "self_ms": 1.846,
-        "cum_ms": 114.919
-      },
-      {
-        "name": "jnwb.laminar._vflip",
-        "self_ms": 0.044,
-        "cum_ms": 113.074
-      },
-      {
-        "name": "jnwb.laminar",
-        "self_ms": 0.957,
-        "cum_ms": 113.03
-      },
-      {
-        "name": "jnwb.compression",
-        "self_ms": 0.538,
-        "cum_ms": 29.112
-      },
-      {
-        "name": "jnwb._rng",
-        "self_ms": 0.207,
-        "cum_ms": 10.43
-      },
-      {
-        "name": "jnwb.connectivity",
-        "self_ms": 0.421,
-        "cum_ms": 3.376
-      },
-      {
-        "name": "jnwb.spectral",
-        "self_ms": 0.449,
-        "cum_ms": 2.627
-      },
-      {
-        "name": "jnwb.laminar_curation",
-        "self_ms": 2.314,
-        "cum_ms": 2.314
-      },
-      {
-        "name": "jnwb.laminar._vflip",
-        "self_ms": 1.812,
-        "cum_ms": 1.812
-      },
-      {
-        "name": "jnwb.laminar._xflip",
-        "self_ms": 1.711,
-        "cum_ms": 1.711
-      },
-      {
-        "name": "jnwb.nwb_validate",
-        "self_ms": 1.704,
-        "cum_ms": 1.704
-      },
-      {
-        "name": "jnwb.laminar._zflip",
-        "self_ms": 1.633,
-        "cum_ms": 1.633
+        "self_ms": 0.188,
+        "cum_ms": 154.257
       },
       {
         "name": "jnwb.continuous",
-        "self_ms": 1.626,
-        "cum_ms": 1.626
+        "self_ms": 1.474,
+        "cum_ms": 52.987
       },
       {
         "name": "jnwb.wavemap",
-        "self_ms": 1.226,
-        "cum_ms": 1.416
+        "self_ms": 17.468,
+        "cum_ms": 17.608
       },
       {
-        "name": "jnwb.laminar._pooled",
-        "self_ms": 1.403,
-        "cum_ms": 1.403
+        "name": "jnwb._rng",
+        "self_ms": 0.161,
+        "cum_ms": 6.953
+      },
+      {
+        "name": "jnwb.connectivity",
+        "self_ms": 0.201,
+        "cum_ms": 2.325
+      },
+      {
+        "name": "jnwb.spectral",
+        "self_ms": 0.178,
+        "cum_ms": 1.628
+      },
+      {
+        "name": "jnwb.jrsa._result",
+        "self_ms": 0.892,
+        "cum_ms": 0.892
+      },
+      {
+        "name": "jnwb.connectivity._common",
+        "self_ms": 0.784,
+        "cum_ms": 0.784
+      },
+      {
+        "name": "jnwb.tfr",
+        "self_ms": 0.771,
+        "cum_ms": 0.771
+      },
+      {
+        "name": "jnwb.spectral._psd",
+        "self_ms": 0.606,
+        "cum_ms": 0.606
+      },
+      {
+        "name": "jnwb.tfr_accumulator",
+        "self_ms": 0.35,
+        "cum_ms": 0.465
+      },
+      {
+        "name": "jnwb.connectivity._granger",
+        "self_ms": 0.453,
+        "cum_ms": 0.453
+      },
+      {
+        "name": "jnwb._lazy_exports",
+        "self_ms": 0.226,
+        "cum_ms": 0.356
+      },
+      {
+        "name": "jnwb.paths",
+        "self_ms": 0.31,
+        "cum_ms": 0.31
+      },
+      {
+        "name": "jnwb.trajectory",
+        "self_ms": 0.211,
+        "cum_ms": 0.305
+      },
+      {
+        "name": "jnwb.spiking",
+        "self_ms": 0.289,
+        "cum_ms": 0.289
+      },
+      {
+        "name": "jnwb.spectral._coupling",
+        "self_ms": 0.272,
+        "cum_ms": 0.272
       }
     ],
     "top_third_party": [
       {
         "name": "scipy.stats._stats_py",
-        "self_ms": 60.546,
-        "cum_ms": 346.767
-      },
-      {
-        "name": "scipy.spatial.distance",
-        "self_ms": 11.238,
-        "cum_ms": 267.932
-      },
-      {
-        "name": "scipy.spatial",
-        "self_ms": 0.421,
-        "cum_ms": 256.695
-      },
-      {
-        "name": "scipy.spatial._kdtree",
-        "self_ms": 1.008,
-        "cum_ms": 234.729
+        "self_ms": 35.198,
+        "cum_ms": 196.681
       },
       {
         "name": "pandas",
-        "self_ms": 0.498,
-        "cum_ms": 197.237
-      },
-      {
-        "name": "scipy.stats.distributions",
-        "self_ms": 0.714,
-        "cum_ms": 173.636
+        "self_ms": 0.273,
+        "cum_ms": 153.66
       },
       {
         "name": "scipy.spatial.distance",
-        "self_ms": 2.916,
-        "cum_ms": 148.032
+        "self_ms": 0.014,
+        "cum_ms": 137.808
       },
       {
-        "name": "numpy",
-        "self_ms": 1.362,
-        "cum_ms": 111.565
+        "name": "scipy.spatial",
+        "self_ms": 0.184,
+        "cum_ms": 137.794
+      },
+      {
+        "name": "scipy.spatial._kdtree",
+        "self_ms": 0.737,
+        "cum_ms": 123.087
+      },
+      {
+        "name": "scipy.stats.distributions",
+        "self_ms": 0.291,
+        "cum_ms": 99.146
       },
       {
         "name": "pandas.core.api",
-        "self_ms": 0.301,
-        "cum_ms": 109.461
-      },
-      {
-        "name": "scipy.linalg",
-        "self_ms": 0.758,
-        "cum_ms": 103.817
-      },
-      {
-        "name": "scipy.stats._continuous_distns",
-        "self_ms": 71.655,
-        "cum_ms": 102.956
-      },
-      {
-        "name": "numpy.__config__",
-        "self_ms": 0.356,
-        "cum_ms": 92.693
-      },
-      {
-        "name": "numpy._core._multiarray_umath",
-        "self_ms": 0.031,
-        "cum_ms": 92.338
-      },
-      {
-        "name": "numpy._core",
-        "self_ms": 8.755,
-        "cum_ms": 92.307
+        "self_ms": 0.216,
+        "cum_ms": 79.792
       },
       {
         "name": "scipy.spatial._ckdtree",
-        "self_ms": 0.76,
-        "cum_ms": 85.69
+        "self_ms": 0.541,
+        "cum_ms": 69.835
       },
       {
         "name": "scipy.sparse",
-        "self_ms": 0.839,
-        "cum_ms": 84.93
+        "self_ms": 0.396,
+        "cum_ms": 69.295
       },
       {
-        "name": "scipy.signal._support_alternative_backends",
-        "self_ms": 60.997,
-        "cum_ms": 82.921
-      },
-      {
-        "name": "scipy.optimize",
-        "self_ms": 0.611,
-        "cum_ms": 80.572
+        "name": "scipy.stats._continuous_distns",
+        "self_ms": 46.636,
+        "cum_ms": 67.732
       },
       {
         "name": "scipy.sparse._csr",
-        "self_ms": 0.401,
-        "cum_ms": 75.646
+        "self_ms": 0.285,
+        "cum_ms": 60.914
       },
       {
         "name": "scipy.sparse._compressed",
-        "self_ms": 0.718,
-        "cum_ms": 74.969
+        "self_ms": 0.452,
+        "cum_ms": 60.416
+      },
+      {
+        "name": "scipy._lib._util",
+        "self_ms": 0.539,
+        "cum_ms": 59.476
+      },
+      {
+        "name": "scipy._lib._array_api",
+        "self_ms": 0.766,
+        "cum_ms": 58.938
+      },
+      {
+        "name": "scipy.spatial.distance",
+        "self_ms": 2.137,
+        "cum_ms": 52.515
+      },
+      {
+        "name": "scipy.signal._support_alternative_backends",
+        "self_ms": 36.697,
+        "cum_ms": 50.77
+      },
+      {
+        "name": "scipy.optimize",
+        "self_ms": 0.348,
+        "cum_ms": 49.432
+      },
+      {
+        "name": "pandas.core.groupby",
+        "self_ms": 0.096,
+        "cum_ms": 45.907
+      },
+      {
+        "name": "pandas.core.groupby.generic",
+        "self_ms": 1.085,
+        "cum_ms": 45.812
+      },
+      {
+        "name": "scipy._external.array_api_compat.numpy",
+        "self_ms": 0.973,
+        "cum_ms": 42.799
       }
     ],
     "heavy_third_party_roots": [
-      "numpy",
       "pandas",
       "scipy"
     ]

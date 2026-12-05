@@ -23,7 +23,6 @@ than text so a sentence like the one above cannot satisfy or trip it.
 from __future__ import annotations
 
 import ast
-import importlib.util
 import pathlib
 import subprocess
 import sys

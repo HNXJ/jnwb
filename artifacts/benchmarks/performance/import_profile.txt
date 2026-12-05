@@ -8,8 +8,8 @@ interpreter process; see the script docstring for what cold and warm mean.
 
 | Estimand | Time | Peak traced memory | Modules imported |
 |---|---|---|---|
-| Cold (empty bytecode cache, 1 process) | 4937 ms | 94.8 MB | 1266 |
-| Warm (cache reused, median of 10) | 1134 ms (mean 1122, stdev 32, range 1066-1162) | 80.7 MB | 1266 |
+| Cold (empty bytecode cache, 1 process) | 3349 ms | 94.8 MB | 1202 |
+| Warm (cache reused, median of 10) | 715 ms (mean 719, stdev 10, range 708-736) | 77.3 MB | 1202 |
 
 Peak memory is what tracemalloc sees, which excludes allocations made by C extensions.
 It is measured in separate processes from the timings, one per cache state: tracing the

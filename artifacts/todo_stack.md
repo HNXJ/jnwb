@@ -38,26 +38,12 @@ Writes: none in the repository.
 
 ## Wave 2: speed, CI and form
 
-### 17-133 Tests that skip on every CI leg
-
-Release: deferred-0.2.19.
-Role: jnwb-developer. Skill: none. Blocked by: none.
-Writes: `.github/workflows/workflow.yml`, `tests/conftest.py`, the skipping tests, `artifacts/process/release_checklist.md` §3.
-- 17-133: 11 skips run on no leg at the 0.2.18 tip (jax 3, torch 3, Dryad 2, omission 1, one interpreter per leg 1, `py` launcher 1; `artifacts/archive/0.2.18/release_checklist.md` §3); `workflow.yml` installs `.[test,docs,vis,wavemap]`. Check: each skip runs on one leg, fails under a `JNWB_REQUIRE_*` switch, or is declared, and closes on a PASSED line in a CI log or a declaration row.
-
 ### 19-10 Scripts simplification
 
 Release: deferred-0.2.19.
 Role: jnwb-developer. Skill: none. Blocked by: none.
 Writes: `scripts/release_gate.py`, `scripts/release/*.py`, `scripts/_bootstrap.py`, `scripts/harness_gate.py`, `scripts/learning_gate.py`, `scripts/fact_gate.py`, `scripts/build_fact_graph.py`, `scripts/figures/*.py`, the tests that import them.
 - 19-10: a19i-14 `release_gate.py` is 2466 lines; a19i-15 two gates compute the same mapping twice per run; a19i-16 and f12 the path-guard block is copied into 24 scripts and `_git` is defined repeatedly; f10 a stale path literal and the `PLANNED_SKILLS` checks; f11 per-gate wrapper boilerplate; f13 `generate_figures.py` (2719 lines) patches `default_rng` globally. Refactor rule: the touched tests pass before and after. Check: `wc -l scripts/release_gate.py` under 300; `grep -l _SCRIPTS_INIT scripts/*.py` names one file; `harness_gate.py` 22 of 22.
-
-### 19-11 I/O speed
-
-Release: deferred-0.2.19.
-Role: jnwb-developer. Skill: `jnwb-nwb-data`. Blocked by: none.
-Writes: `jnwb/nwb_write.py`, `jnwb/nwb_integrity.py`, `jnwb/addressing.py`, `jnwb/nwb_inspect.py`, `jnwb/nwb_events.py`, `jnwb/__init__.py`, `jnwb/_lazy_exports.py`, their tests.
-- 19-11: io-02 `_rewrite_dataset` reads a dataset whole and hashes each path up to three times; io-08 one h5py read per unit for `waveform_mean`; io-09 per-row lookups disable the O(1) map; io-10 `to_dataframe()` to read five rows; io-17 four unused imports and eager submodules in `jnwb/__init__.py`. Check: outputs byte-identical on the module tests; a spy shows one `_sha256` per path per operation; `python scripts/benchmark_import.py --runs 5` cold import no slower, recorded.
 
 ### 19-12 Analysis speed
 
@@ -80,24 +66,10 @@ Role: jnwb-developer. Skill: none. Blocked by: 19-10 (release-gate edits).
 Writes: `examples/**`, `tests/test_examples.py`, `tests/test_tutorials.py`, `tests/test_examples_quickstart.py`, `tests/test_notebooks.py`, `docs/tutorials/*.md`, `docs/recipes.md`, `skills/jnwb-nwb-data/SKILL.md`, `scripts/figures/generate_figures.py`, `.github/workflows/workflow.yml`, `scripts/release_gate.py`, `tests/test_agents_md_recipes.py`, `tests/test_agents_md.py`, `AGENTS.md` §0 row.
 - 19-14: ge-1 the example tests prepend the checkout to `sys.path`, so the installed-copy leg tests the checkout; ge-2 notebook `01_spectral_and_inference` duplicates the tutorials; ge-3 and ge-6 tutorials 03, 04, 05, 07 and 08 repeat one pipeline; ge-4 and a19d-14 tutorial 06 passes `seed=`; ge-7 three test files run the examples; ge-9 two CLI branches unrun; ge-11, ge-12, a19c-04. Check: one `tests/test_examples.py` runs every example once and asserts `jnwb.__file__` under `JNWB_EXPECTED_PACKAGE_ROOT` when set; `rg "seed=" examples/` empty.
 
-### 19-15 README at most 60 lines
-
-Release: deferred-0.2.19.
-Role: jnwb-developer. Skill: none. Blocked by: none (resolved as C9).
-Writes: `README.md`, `tests/test_prose_sentence_length.py`.
-- 19-15: `README.md` is 233 lines (a19d-03), and `tests/test_prose_sentence_length.py:34` needs at least 20 sentences on it; that floor stays for `CONTRIBUTING.md` and `docs/quickstart.md`, and `README.md` gets its own non-vacuity floor. Check: `wc -l README.md` at most 60; it keeps the `artifacts/agents.md` link (C1) and every sentence gates 8 and 13 read; `harness_gate.py` 22 of 22; a non-writer reviewer ACCEPT (public text).
-
-### 19-16 Numerical changes page and results-change tags
-
-Release: deferred-0.2.19.
-Role: jnwb-developer. Skill: none. Blocked by: none.
-Writes: `artifacts/changelog.d/*.md`, `artifacts/archive/changelog_0.1.0-0.2.9.md`, `docs/numerical_changes.md`, `mkdocs.yml`, `scripts/numerical_changes.py`, `tests/test_changelog_fragments.py`, tests.
-- 19-16: a19d-01 the 0.2.14 to 0.2.18 entries carry 2 `[results change` tags against more numeric changes; a19d-09 no page answers "what changed numerically since X" (omission's docs ask). Check: the audited count of tags is in `CHANGELOG.md` and the commit message; `docs/numerical_changes.md` is generated from the tags, newest first, and a test fails when it drifts from `CHANGELOG.md`.
-
 ### 19-17 Documentation structure
 
 Release: deferred-0.2.19.
-Role: jnwb-developer. Skill: none. Blocked by: 19-16 (same pages).
+Role: jnwb-developer. Skill: none. Blocked by: none.
 Writes: `docs/0*.md`, `docs/10_operation_specifications.md`, `docs/tutorials/*.md`, `docs/index.md`, `docs/architecture.md`, `docs/laminar.md`, `docs/writing_nwb.md`, `docs/common_mistakes.md`, `docs/errors.md`, `docs/unit_quality_example.md`, `docs/agents.md`, `mkdocs.yml`, `scripts/docs_form_gate.py`, `tests/test_docs*.py`.
 - 19-17: a19d-06 the architecture map lists symbols `docs/api.md` already holds; a19d-10 pages of 1400 to 2000 words hold other pages' topics; a19d-11 numeric H1 prefixes against nav labels; a19d-12 `unit_quality_example.md` is a stub; S12 the router table of `skills/jnwb/SKILL.md` is copied into `docs/agents.md` (the copy in `docs/agents.md` follows the skill; no skill line changes). Check: `grep -c "^# [0-9][0-9]\." docs/*.md` 0; a sync test fails on a planted edit to one router copy; `docs_build.py` strict passes.
 
