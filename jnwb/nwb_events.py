@@ -10,7 +10,7 @@ import warnings
 
 import numpy as np
 import pandas as pd
-from pynwb import NWBFile, TimeSeries
+from pynwb import NWBFile, ProcessingModule, TimeSeries
 from pynwb.epoch import TimeIntervals
 
 from jnwb.nwb_inspect import _to_physical
@@ -437,11 +437,19 @@ def event_onsets(
 
 
 def _series_at(nwb: NWBFile, series_path: str) -> TimeSeries:
-    """Return the object at ``series_path`` (``<container>/<name>``), which must be a TimeSeries."""
+    """Return the object at ``series_path``, which must be a TimeSeries.
+
+    A processing module holds its children in ``data_interfaces``, not as attributes.
+    """
     obj: Any = nwb
     for part in series_path.strip("/").split("/"):
         try:
-            obj = obj[part] if isinstance(obj, dict) else getattr(obj, part)
+            if isinstance(obj, dict):
+                obj = obj[part]
+            elif isinstance(obj, ProcessingModule):
+                obj = obj.data_interfaces[part]
+            else:
+                obj = getattr(obj, part)
         except (KeyError, AttributeError) as exc:
             raise KeyError(
                 f"edges_near_events: no object at '{series_path}' (no '{part}')"
@@ -556,8 +564,9 @@ def edges_near_events(
     path_or_nwb:
         NWB path or in-memory file.
     series_path:
-        Path of a TimeSeries in the file, e.g. ``acquisition/photodiode_1_tracking``. A
-        non-TimeSeries object is refused with ``TypeError``.
+        Path of a TimeSeries in the file, e.g. ``acquisition/photodiode_1_tracking`` or
+        ``processing/behavior/photodiode``. A non-TimeSeries object is refused with
+        ``TypeError``.
     events:
         Event times in seconds, on the session clock.
     threshold:

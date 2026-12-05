@@ -1,0 +1,1 @@
+- `jnwb/nwb_events.py`: `edges_near_events` reads a `processing/<module>/<series>` path.

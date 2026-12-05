@@ -692,3 +692,51 @@ class TestTimeIntervalsInProcessingModule:
         assert tuple(bare.codes) == (99,)
         slash = events(path, table="processing/behavior/events", code_column="value")
         assert tuple(slash.codes) == (10, 20, 30)
+
+
+def _write_processing_square_wave(path: Path) -> None:
+    """The square wave under processing/behavior, beside a table that is no TimeSeries."""
+    nwb = pynwb.NWBFile(
+        session_description="edge test",
+        identifier="EDGE_TEST_PROCESSING",
+        session_start_time=datetime(2020, 1, 1, tzinfo=tzutc()),
+    )
+    module = nwb.create_processing_module(name="behavior", description="behavior")
+    module.add(pynwb.TimeSeries(name="photodiode", data=_square_wave(), unit="a.u.",
+                                rate=EDGE_RATE_HZ))
+    table = TimeIntervals(name="flips", description="not a series")
+    table.add_row(start_time=1.0, stop_time=2.0)
+    module.add(table)
+    with NWBHDF5IO(str(path), "w") as io:
+        io.write(nwb)
+
+
+class TestEdgesNearEventsInProcessing:
+    """io-04: a processing/<module>/<series> path raised KeyError on the module's child."""
+
+    def test_a_processing_series_gives_the_acquisition_rows(self, tmp_path):
+        acquired = tmp_path / "square.nwb"
+        _write_square_wave(acquired, rate=True)
+        processed = tmp_path / "processing.nwb"
+        _write_processing_square_wave(processed)
+        expected = edges_near_events(
+            acquired, "acquisition/photodiode", [0.9, 2.1], threshold=0.5, window_s=(0.2, 0.5))
+        assert len(expected) == 2 and np.isfinite(expected["rising_lag_s"]).all()
+        got = edges_near_events(
+            processed, "processing/behavior/photodiode", [0.9, 2.1], threshold=0.5,
+            window_s=(0.2, 0.5))
+        np.testing.assert_array_equal(got.to_numpy(), expected.to_numpy())
+
+    def test_a_processing_table_is_still_refused_as_no_timeseries(self, tmp_path):
+        path = tmp_path / "processing.nwb"
+        _write_processing_square_wave(path)
+        with pytest.raises(TypeError, match="not a TimeSeries"):
+            edges_near_events(
+                path, "processing/behavior/flips", [1.0], threshold=0.5, window_s=(0.1, 0.1))
+
+    def test_a_missing_processing_child_raises_key_error(self, tmp_path):
+        path = tmp_path / "processing.nwb"
+        _write_processing_square_wave(path)
+        with pytest.raises(KeyError, match="no 'absent'"):
+            edges_near_events(
+                path, "processing/behavior/absent", [1.0], threshold=0.5, window_s=(0.1, 0.1))
