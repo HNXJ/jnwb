@@ -799,6 +799,170 @@ def _screen_interval(correct, rng) -> tuple:
     return float(low), float(high)
 
 
+def _extract_screen_metrics(metrics: pd.DataFrame, cols: list[str]) -> tuple[list[str], dict[str, int], np.ndarray]:
+    """Extract numeric metric matrix V and record absent columns."""
+    n = len(metrics)
+    absent = [c for c in cols if c not in metrics.columns]
+    col_index = {c: j for j, c in enumerate([c for c in cols if c in metrics.columns])}
+    V = np.empty((n, len(col_index)), dtype=float)
+    for c, j in col_index.items():
+        try:
+            V[:, j] = metrics[c].to_numpy(dtype=float)
+        except (TypeError, ValueError) as exc:
+            raise ValueError(f"{_SCREEN_NAME}: metric column {c!r} is not numeric.") from exc
+    return absent, col_index, V
+
+
+def _validate_screen_inputs(
+    metrics, labels, session_id, metric_columns, classifier, min_units,
+):
+    """Validate inputs to ``screen_units_against_labels`` and return normalised arrays."""
+    if classifier not in _SCREEN_CLASSIFIERS:
+        raise ValueError(f"{_SCREEN_NAME}: classifier must be 'linear_svm'; got {classifier!r}.")
+    if isinstance(min_units, bool) or not isinstance(min_units, (int, np.integer)) or min_units < 1:
+        raise ValueError(f"{_SCREEN_NAME}: min_units must be a positive int; got {min_units!r}.")
+    if isinstance(metric_columns, str):
+        raise ValueError(
+            f"{_SCREEN_NAME}: metric_columns must be a list of column names, not one string."
+        )
+    cols = list(metric_columns)
+    if not cols or not all(isinstance(c, str) for c in cols) or len(set(cols)) != len(cols):
+        raise ValueError(
+            f"{_SCREEN_NAME}: metric_columns must name one or more distinct columns; got {cols!r}."
+        )
+    if not isinstance(metrics, pd.DataFrame):
+        raise ValueError(f"{_SCREEN_NAME}: metrics must be a pandas DataFrame, one row per unit.")
+    n = len(metrics)
+    labels = np.asarray(labels)
+    session = np.asarray(session_id)
+    # The types as given: np.asarray would turn 1 and "a" into two strings and hide the mix.
+    session_kinds = sorted({type(s).__name__ for s in np.asarray(session_id, dtype=object).ravel()})
+    if labels.shape != (n,) or session.shape != (n,):
+        raise ValueError(
+            f"{_SCREEN_NAME}: labels and session_id need one entry per row ({n}); got shapes "
+            f"{labels.shape} and {session.shape}."
+        )
+    if pd.isna(session).any():
+        raise ValueError(f"{_SCREEN_NAME}: session_id holds a missing id; name every session.")
+    if len(session_kinds) > 1:
+        raise ValueError(
+            f"{_SCREEN_NAME}: session_id holds more than one type ({', '.join(session_kinds)}); "
+            "give every session the same type."
+        )
+    if len(np.unique(session)) < 2:
+        raise ValueError(
+            f"{_SCREEN_NAME}: session_id names {len(np.unique(session))} session(s); the screen "
+            "needs at least two, one held out and one to fit on."
+        )
+    labelled = ~pd.isna(labels)
+    # Dropping the missing labels leaves values with an inferred dtype. An object array of ints
+    # beside None reaches sklearn as 'unknown' and is refused there. The unlabelled rows keep a
+    # placeholder, which is never fitted or scored.
+    kept = pd.Series(labels[labelled].tolist()).infer_objects().to_numpy()
+    labels = np.zeros(n, dtype=kept.dtype)
+    labels[labelled] = kept
+    values = np.unique(labels[labelled])
+    if len(values) != 2:
+        raise ValueError(
+            f"{_SCREEN_NAME}: the labelled units must hold exactly two distinct values; "
+            f"found {len(values)}."
+        )
+    absent, col_index, V = _extract_screen_metrics(metrics, cols)
+    return cols, labels, session, labelled, values, absent, col_index, V
+
+
+def _session_audit_flags(sessions, row_index, col_index, bad, absent):
+    """Compute per-session nonfinite counts and training exclusion flags."""
+    flagged = np.zeros(len(sessions), dtype=bool)
+    nonfinite = []
+    for i in range(len(sessions)):
+        in_s = row_index == i
+        counts = {c: int(bad[in_s, j].sum()) for c, j in col_index.items()}
+        nonfinite.append(counts)
+        flagged[i] = bool(absent) or any(counts.values())
+    return flagged, nonfinite, flagged[row_index]
+
+
+def _screen_session_status(flagged_i: bool, n_lab: int, labels_test, labels_train, V_train, min_units: int) -> str:
+    """Determine the status of one held-out session in ``screen_units_against_labels``."""
+    if flagged_i:
+        return "unaudited_metric"
+    if n_lab < min_units:
+        return "too_few_units"
+    if len(np.unique(labels_test)) < 2:
+        return "single_class"
+    if len(np.unique(labels_train)) < 2:
+        return "single_class_training"
+    if any(is_constant(V_train[:, j]) for j in range(V_train.shape[1])):
+        return "constant_metric"
+    return "success"
+
+
+def _score_one_session(
+    s, in_s, labelled, excluded_row, flagged_i, nonfinite_i,
+    labels, session, V, values, min_units, fit_seed, rng,
+):
+    """Evaluate and score one held-out session."""
+    test = in_s & labelled
+    train = labelled & ~excluded_row & ~in_s
+    n_lab = int(test.sum())
+    status = _screen_session_status(
+        bool(flagged_i), n_lab, labels[test], labels[train], V[train], min_units,
+    )
+    record = {
+        "session": s.item() if hasattr(s, "item") else s,
+        "status": status,
+        "n_units": n_lab,
+        "n_unlabelled": int((in_s & ~labelled).sum()),
+        "balanced_accuracy": _NAN,
+        "kappa": _NAN,
+        "majority_baseline": _NAN,
+        "ci_low": _NAN,
+        "ci_high": _NAN,
+        "excluded_from_training": bool(flagged_i),
+        "nonfinite_counts": nonfinite_i,
+    }
+    if status != "success":
+        return record, None
+    y_true = labels[test]
+    y_pred, _, _ = _fit_predict_linear_svm(
+        V[train], labels[train], V[test], fit_seed, groups_train=session[train]
+    )
+    correct = (y_pred == y_true).astype(float)
+    majority = fold_majority_baseline(labels[train], y_true)
+    record["balanced_accuracy"] = _screen_balanced_accuracy(y_true, y_pred, values)
+    record["kappa"] = _screen_kappa(y_true, y_pred, values)
+    record["majority_baseline"] = majority
+    record["ci_low"], record["ci_high"] = _screen_interval(correct, rng)
+    return record, (y_true, y_pred, correct, majority, n_lab)
+
+
+def _pool_screen_records(parts, values, rng) -> dict:
+    """Aggregate per-session held-out predictions into the pooled summary dict."""
+    if not parts:
+        return {
+            "n_units": 0,
+            "balanced_accuracy": _NAN,
+            "kappa": _NAN,
+            "majority_baseline": _NAN,
+            "ci_low": _NAN,
+            "ci_high": _NAN,
+        }
+    y_true = np.concatenate([p[0] for p in parts])
+    y_pred = np.concatenate([p[1] for p in parts])
+    correct = np.concatenate([p[2] for p in parts])
+    n_pool = len(y_true)
+    ci_low, ci_high = _screen_interval(correct, rng)
+    return {
+        "n_units": n_pool,
+        "balanced_accuracy": _screen_balanced_accuracy(y_true, y_pred, values),
+        "kappa": _screen_kappa(y_true, y_pred, values),
+        "majority_baseline": float(sum(p[3] * p[4] for p in parts) / n_pool),
+        "ci_low": ci_low,
+        "ci_high": ci_high,
+    }
+
+
 def screen_units_against_labels(
     metrics,
     labels,
@@ -877,78 +1041,14 @@ def screen_units_against_labels(
         Psychological Measurement. doi:10.1177/001316446002000104 -- kappa, ``(p_o - p_e) /
         (1 - p_e)``, the chance-corrected agreement the screen reports beside accuracy.
     """
-    if classifier not in _SCREEN_CLASSIFIERS:
-        raise ValueError(f"{_SCREEN_NAME}: classifier must be 'linear_svm'; got {classifier!r}.")
-    if isinstance(min_units, bool) or not isinstance(min_units, (int, np.integer)) \
-            or min_units < 1:
-        raise ValueError(f"{_SCREEN_NAME}: min_units must be a positive int; got {min_units!r}.")
-    if isinstance(metric_columns, str):
-        raise ValueError(
-            f"{_SCREEN_NAME}: metric_columns must be a list of column names, not one string."
-        )
-    cols = list(metric_columns)
-    if not cols or not all(isinstance(c, str) for c in cols) or len(set(cols)) != len(cols):
-        raise ValueError(
-            f"{_SCREEN_NAME}: metric_columns must name one or more distinct columns; got {cols!r}."
-        )
-    if not isinstance(metrics, pd.DataFrame):
-        raise ValueError(f"{_SCREEN_NAME}: metrics must be a pandas DataFrame, one row per unit.")
-    n = len(metrics)
-    labels = np.asarray(labels)
-    session = np.asarray(session_id)
-    # The types as given: np.asarray would turn 1 and "a" into two strings and hide the mix.
-    session_kinds = sorted({type(s).__name__ for s in np.asarray(session_id, dtype=object).ravel()})
-    if labels.shape != (n,) or session.shape != (n,):
-        raise ValueError(
-            f"{_SCREEN_NAME}: labels and session_id need one entry per row ({n}); got shapes "
-            f"{labels.shape} and {session.shape}."
-        )
-    if pd.isna(session).any():
-        raise ValueError(f"{_SCREEN_NAME}: session_id holds a missing id; name every session.")
-    if len(session_kinds) > 1:
-        raise ValueError(
-            f"{_SCREEN_NAME}: session_id holds more than one type ({', '.join(session_kinds)}); "
-            "give every session the same type."
-        )
-    if len(np.unique(session)) < 2:
-        raise ValueError(
-            f"{_SCREEN_NAME}: session_id names {len(np.unique(session))} session(s); the screen "
-            "needs at least two, one held out and one to fit on."
-        )
-    labelled = ~pd.isna(labels)
-    # Dropping the missing labels leaves values with an inferred dtype. An object array of ints
-    # beside None reaches sklearn as 'unknown' and is refused there. The unlabelled rows keep a
-    # placeholder, which is never fitted or scored.
-    kept = pd.Series(labels[labelled].tolist()).infer_objects().to_numpy()
-    labels = np.zeros(n, dtype=kept.dtype)
-    labels[labelled] = kept
-    values = np.unique(labels[labelled])
-    if len(values) != 2:
-        raise ValueError(
-            f"{_SCREEN_NAME}: the labelled units must hold exactly two distinct values; "
-            f"found {len(values)}."
-        )
-
-    absent = [c for c in cols if c not in metrics.columns]
-    col_index = {c: j for j, c in enumerate([c for c in cols if c in metrics.columns])}
-    V = np.empty((n, len(col_index)), dtype=float)
-    for c, j in col_index.items():
-        try:
-            V[:, j] = metrics[c].to_numpy(dtype=float)
-        except (TypeError, ValueError) as exc:
-            raise ValueError(f"{_SCREEN_NAME}: metric column {c!r} is not numeric.") from exc
-    bad = ~np.isfinite(V)
-
+    cols, labels, session, labelled, values, absent, col_index, V = _validate_screen_inputs(
+        metrics, labels, session_id, metric_columns, classifier, min_units,
+    )
     sessions = np.unique(session)
     row_index = np.searchsorted(sessions, session)
-    flagged = np.zeros(len(sessions), dtype=bool)
-    nonfinite = []
-    for i in range(len(sessions)):
-        in_s = row_index == i
-        counts = {c: int(bad[in_s, j].sum()) for c, j in col_index.items()}
-        nonfinite.append(counts)
-        flagged[i] = bool(absent) or any(counts.values())
-    excluded_row = flagged[row_index]
+    flagged, nonfinite, excluded_row = _session_audit_flags(
+        sessions, row_index, col_index, ~np.isfinite(V), absent,
+    )
 
     rng, seed = recorded_rng(rng, _SCREEN_NAME)
     fit_seed = sklearn_random_state(rng, func_name=_SCREEN_NAME)
@@ -956,74 +1056,17 @@ def screen_units_against_labels(
     records = []
     parts = []
     for i, s in enumerate(sessions):
-        in_s = row_index == i
-        test = in_s & labelled
-        train = labelled & ~excluded_row & ~in_s
-        n_lab = int(test.sum())
-        if flagged[i]:
-            status = "unaudited_metric"
-        elif n_lab < min_units:
-            status = "too_few_units"
-        elif len(np.unique(labels[test])) < 2:
-            status = "single_class"
-        elif len(np.unique(labels[train])) < 2:
-            status = "single_class_training"
-        elif any(is_constant(V[train, j]) for j in range(V.shape[1])):
-            status = "constant_metric"
-        else:
-            status = "success"
-        record = {
-            "session": s.item() if hasattr(s, "item") else s,
-            "status": status,
-            "n_units": n_lab,
-            "n_unlabelled": int((in_s & ~labelled).sum()),
-            "balanced_accuracy": _NAN,
-            "kappa": _NAN,
-            "majority_baseline": _NAN,
-            "ci_low": _NAN,
-            "ci_high": _NAN,
-            "excluded_from_training": bool(flagged[i]),
-            "nonfinite_counts": nonfinite[i],
-        }
-        if status == "success":
-            y_true = labels[test]
-            y_pred, _, _ = _fit_predict_linear_svm(
-                V[train], labels[train], V[test], fit_seed, groups_train=session[train]
-            )
-            correct = (y_pred == y_true).astype(float)
-            majority = fold_majority_baseline(labels[train], y_true)
-            record["balanced_accuracy"] = _screen_balanced_accuracy(y_true, y_pred, values)
-            record["kappa"] = _screen_kappa(y_true, y_pred, values)
-            record["majority_baseline"] = majority
-            record["ci_low"], record["ci_high"] = _screen_interval(correct, rng)
-            parts.append((y_true, y_pred, correct, majority, n_lab))
+        record, part = _score_one_session(
+            s, row_index == i, labelled, excluded_row, flagged[i], nonfinite[i],
+            labels, session, V, values, min_units, fit_seed, rng,
+        )
         records.append(record)
-
-    if parts:
-        y_true = np.concatenate([p[0] for p in parts])
-        y_pred = np.concatenate([p[1] for p in parts])
-        correct = np.concatenate([p[2] for p in parts])
-        n_pool = len(y_true)
-        pooled = {
-            "n_units": n_pool,
-            "balanced_accuracy": _screen_balanced_accuracy(y_true, y_pred, values),
-            "kappa": _screen_kappa(y_true, y_pred, values),
-            "majority_baseline": float(sum(p[3] * p[4] for p in parts) / n_pool),
-        }
-        pooled["ci_low"], pooled["ci_high"] = _screen_interval(correct, rng)
-    else:
-        pooled = {
-            "n_units": 0,
-            "balanced_accuracy": _NAN,
-            "kappa": _NAN,
-            "majority_baseline": _NAN,
-            "ci_low": _NAN,
-            "ci_high": _NAN,
-        }
+        if part is not None:
+            parts.append(part)
 
     return {
         "per_session": records,
-        "pooled": pooled,
+        "pooled": _pool_screen_records(parts, values, rng),
         "estimand": SCREEN_ESTIMAND,
         "metric_columns": cols,
         "classifier": classifier,

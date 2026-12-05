@@ -50,7 +50,7 @@ def plot_multi_condition_raster_psth(
         onsets: Dict mapping condition name to 1D array of onset timestamps (seconds).
         win_ms: Window relative to onset in ms (start_ms, end_ms). Its span must be a whole
             number of ``bin_ms`` bins.
-        colors: Dict mapping condition name to hex color.
+        colors: Dict mapping condition name to color (hex or matplotlib named color).
         stim_dur_ms: Stimulus duration in ms for shaded event box.
         bin_ms: Bin width for PSTH in ms.
         max_raster_trials: Maximum trials to plot per condition in raster.
@@ -160,10 +160,12 @@ def plot_multi_condition_raster_psth(
                 )
             )
             # CI upper bound with fill
-            # Hex to rgba conversion
-            hex_c = color.lstrip("#")
-            r, g, b = tuple(int(hex_c[k:k+2], 16) for k in (0, 2, 4))
-            rgba_fill = f"rgba({r}, {g}, {b}, 0.20)"
+            from matplotlib.colors import to_rgba
+            r, g, b, _ = to_rgba(color)
+            rgba_fill = (
+                f"rgba({int(round(r * 255))}, {int(round(g * 255))}, "
+                f"{int(round(b * 255))}, 0.20)"
+            )
 
             canvas.fig.add_trace(
                 go.Scatter(
