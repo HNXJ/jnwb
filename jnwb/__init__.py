@@ -230,6 +230,7 @@ __all__ = [
 
     # Path resolution
     'paths',
+    'nwb_fingerprint',
 
     # I/O and streaming
     'io',
@@ -266,6 +267,7 @@ __all__ = [
     'InvalidOnsetValueError',
     'check_ragged_indices',
     'check_waveform_blocks',
+    'unit_waveforms',
     'repair_ragged_index',
     'RaggedIndexReport',
     'RaggedIndexRepair',
@@ -280,6 +282,7 @@ __all__ = [
     'write_nwb',
     'transform_nwb',
     'repair_nwb',
+    'normalize_series_unit',
     'NWBMutationError',
     'NWBVerificationError',
     'AmbiguousMappingError',

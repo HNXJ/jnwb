@@ -123,3 +123,7 @@ report = jnwb.compress_fp32(
 )
 assert report["verification"]["ok"] is True
 ```
+
+### Normalizing Series Units (`normalize_series_unit`)
+
+`jnwb.normalize_series_unit(src, *, dst, series_path, to_unit="volts", overwrite=False, verify=True)` scales a continuous series and any finite nonzero `offset` from its declared voltage unit to `to_unit` in a new NWB file and verifies the result with `verify_nwb`. Missing or unsupported units raise `ValueError` before anything is written.

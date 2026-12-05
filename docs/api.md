@@ -1,6 +1,6 @@
 # Complete API Reference
 
-All 234 core functions, classes, and constants exported in the top-level jnwb namespace.
+All 237 core functions, classes, and constants exported in the top-level jnwb namespace.
 
 > Generated from `jnwb.__all__`, `inspect.signature`, and runtime docstrings. Do not edit by hand — run `python scripts/generate_api_md.py --write`.
 
@@ -25,7 +25,7 @@ All 234 core functions, classes, and constants exported in the top-level jnwb na
 |---|---|---|
 | jnwb.ProbeGeometry | class | *Extracted contact geometry and spatial properties for an electrode array.* |
 | jnwb.classify_layer_from_depth | function | `(peak_channel_id: float, electrodes_df: pandas.DataFrame, *, depth_unit: str | None = None, threshold: float | None = None, threshold_unit: str | None = None, depth_axis: str | None = None, shallow_end: str | None = None) -> str`<br>*Classify a unit's geometric depth class from electrode z depth.* |
-| jnwb.enrich_units_dataframe | function | `(units_df: pandas.DataFrame, electrodes_df: pandas.DataFrame | None, *, depth_unit: str | None = None, threshold: float | None = None, threshold_unit: str | None = None, depth_axis: str | None = None, shallow_end: str | None = None, stable_threshold: float = 1.0, stable_labels: Collection[str] = ('good', 'sua', 'single', 'stable', 'clean')) -> pandas.DataFrame`<br>*Enrich units DataFrame with standardized area, depth class, and quality flags.* |
+| jnwb.enrich_units_dataframe | function | `(units_df: pandas.DataFrame, electrodes_df: pandas.DataFrame | None, *, channel_col: str | None = None, depth_unit: str | None = None, threshold: float | None = None, threshold_unit: str | None = None, depth_axis: str | None = None, shallow_end: str | None = None, stable_threshold: float = 1.0, stable_labels: Collection[str] = ('good', 'sua', 'single', 'stable', 'clean')) -> pandas.DataFrame`<br>*Enrich units DataFrame with standardized area, depth class, and quality flags.* |
 | jnwb.map_peak_channel_to_area | function | `(peak_channel_id: float, electrodes_df: pandas.DataFrame) -> str | None`<br>*Map peak channel ID to brain area location.* |
 | jnwb.probe_geometry | function | `(electrodes_table: typing.Any, *, probe_name: str | None = None, units: str = 'um', nominal_pitch: float | None = None, pitch_tolerance: float = 0.1, strict_linear: bool = False, stagger_tolerance_um: float = 100.0) -> jnwb.addressing.ProbeGeometry`<br>*Extract contact geometry, linear ordering, and spacing from electrode coordinates.* |
 
@@ -59,7 +59,7 @@ All 234 core functions, classes, and constants exported in the top-level jnwb na
 
 | Symbol | Type | Signature / Description |
 |---|---|---|
-| jnwb.compress_fp32 | function | `(src: str | Path, dst: str | Path | None = None, *, drop_convolved: bool = False, verify: bool = True, n_check: int = 200000, overwrite: bool = False, select: list[str]) -> dict`<br>*Compress one NWB file: cast the select= datasets to float32, chunk, gzip1+shuffle, compact.* |
+| jnwb.compress_fp32 | function | `(src: str | Path, dst: str | Path | None = None, *, drop_convolved: bool | None = None, verify: bool = True, n_check: int = 200000, overwrite: bool = False, select: list[str], paths: Sequence[str]) -> dict`<br>*Compress one NWB file: cast ``select=`` to float32, recompress ``paths=``, compact.* |
 
 ## Module: jnwb.connectivity
 
@@ -175,7 +175,7 @@ All 234 core functions, classes, and constants exported in the top-level jnwb na
 | jnwb.get_all_units_metadata | function | `(nwb_paths: str | pathlib.Path | pynwb.file.NWBFile | List[str | pathlib.Path | pynwb.file.NWBFile], filter_quality: bool = False, quality_threshold: float = 1.0, on_read_error: Literal['skip', 'raise'] = 'skip', *, stable_threshold: float = 1.0, stable_labels: Collection[str] = ('good', 'sua', 'single', 'stable', 'clean'), allow_missing: Sequence[str] | str | None = None) -> pandas.DataFrame`<br>*Extract all units and metadata from one or more NWB files.* |
 | jnwb.get_snr_analysis | function | `(units_df: pandas.DataFrame, snr_threshold: float = 1.0, detail: bool = False) -> Dict`<br>*Analyze SNR distribution and quality.* |
 | jnwb.unit_census_report | function | `(units_df: pandas.DataFrame, group_by: List[str] | None = None) -> pandas.DataFrame`<br>*Generate a census/summary report of units grouped by session, area and depth class.* |
-| jnwb.units_table | function | `(nwb: pynwb.file.NWBFile) -> Tuple[pandas.DataFrame, Dict[str, Dict[str, str]]]`<br>*One row per unit of an open NWB file: identity, probe, peak channel, area, depth class and the waveform features the units table carries.* |
+| jnwb.units_table | function | `(nwb: str | Path | NWBFile, *, channel_col: str | None = None, depth_unit: str | None = None, threshold: float | None = None, threshold_unit: str | None = None, depth_axis: str | None = None, shallow_end: str | None = None) -> Tuple[pandas.DataFrame, Dict[str, Dict[str, str]]]`<br>*One row per unit of an NWB file: identity, probe, peak channel, electrode row, area, depth class and the waveform features the units table carries.* |
 
 ## Module: jnwb.nwb_events
 
@@ -219,6 +219,7 @@ All 234 core functions, classes, and constants exported in the top-level jnwb na
 | jnwb.check_ragged_indices | function | `(path: str | Path, *, table: str = 'units', probe_starts: Sequence[int] | None = None, probe_column: str | None = None) -> RaggedIndexReport`<br>*Check every ``<column>_index`` of one table of an NWB file, without writing.* |
 | jnwb.check_waveform_blocks | function | `(path: str | Path, *, table: str = 'units', rtol: float, atol: float = 0.0, amplitude_scale: float = 1.0) -> WaveformBlockReport`<br>*Check every unit's ``waveform_mean`` block against its stored ``amplitude``.* |
 | jnwb.repair_ragged_index | function | `(path: str | Path, column: str, *, table: str = 'units', probe_starts: Sequence[int] | None = None, probe_column: str | None = None, dry_run: bool = True, output_path: str | Path | None = None, in_place: bool = False, backup_path: str | Path | None = None) -> RaggedIndexRepair`<br>*Correct one ragged index that carries the multi-probe offset defect.* |
+| jnwb.unit_waveforms | function | `(nwb: str | Path | NWBFile, unit_indices: Sequence[int] | None = None, *, table: str = 'units', check_index: bool = True) -> list[np.ndarray]`<br>*Read per-unit ``waveform_mean`` blocks as ``(n_channels, n_samples)`` arrays.* |
 
 ## Module: jnwb.nwb_io
 
@@ -247,6 +248,7 @@ All 234 core functions, classes, and constants exported in the top-level jnwb na
 | jnwb.NWBVerificationError | class | *A written file failed its post-write ``verify_nwb`` check; ``dst`` is left in place.* |
 | jnwb.UndeclaredUnitError | class | *A stored unit string is absent or outside the unit table; a unit is never guessed.* |
 | jnwb.UnidentifiableRepairError | class | *A named repair's identifiability precondition does not hold; nothing is written.* |
+| jnwb.normalize_series_unit | function | `(src: str | Path, *, dst: str | Path, series_path: str, to_unit: str = 'volts', overwrite: bool = False, verify: bool = True) -> MutationReport`<br>*Copy an NWB file with one voltage series converted to ``to_unit``.* |
 | jnwb.repair_nwb | function | `(src: str | Path, *, dst: str | Path, repairs, overwrite: bool = False, verify: bool = True) -> MutationReport`<br>*Make the read path's in-memory repairs persistent and report the repair.* |
 | jnwb.transform_nwb | function | `(src: str | Path, *, dst: str | Path, keep = None, drop = None, cast = None, compression = None, overwrite: bool = False, verify: bool = True) -> MutationReport`<br>*Copy a file with declared changes and report the copy.* |
 | jnwb.verify_nwb | function | `(dst: str | Path, *, against: str | Path | None = None, report: MutationReport | None = None, n_check: int = 200000) -> MutationReport`<br>*Re-read one written NWB file and check it, with or without its source.* |
@@ -278,6 +280,12 @@ All 234 core functions, classes, and constants exported in the top-level jnwb na
 | jnwb.Question | class | *Scientific hypothesis: what are we asking?* |
 | jnwb.Result | class | *Analysis output: statistics, provenance, lineage.* |
 | jnwb.preflight | function | `(question: jnwb.ontology.Question, input_path: str | os.PathLike | None = None) -> jnwb.ontology.Preflight`<br>*Check a planned analysis before it runs and return one of the four outcomes.* |
+
+## Module: jnwb.paths
+
+| Symbol | Type | Signature / Description |
+|---|---|---|
+| jnwb.nwb_fingerprint | function | `(path: str | os.PathLike, *, groups: Iterable[str] | None = None, include_attrs: bool = True, chunk_bytes: int = 8388608) -> str`<br>*Content-addressed SHA-256 fingerprint of an NWB/HDF5 file.* |
 
 ## Module: jnwb.permutation
 

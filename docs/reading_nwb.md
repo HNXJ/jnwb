@@ -93,6 +93,10 @@ print(sliced_data.shape, sliced_data.dtype)
 
 Also accessible as `jnwb.io.stream_npz_array`.
 
+### Content Fingerprinting (`nwb_fingerprint`)
+
+`jnwb.nwb_fingerprint(path, *, groups=None, include_attrs=True)` computes a streaming SHA-256 digest over HDF5 datasets and attributes, so copying a file preserves its fingerprint while editing data or attributes changes it.
+
 ## References
 
 - Teeters et al. (2015)

@@ -17,6 +17,8 @@ SUBMODULES = frozenset({
 OPTIONAL_SUBMODULES: dict[str, str] = {"vis": "vis"}
 
 EXPORT_MODULES: dict[str, str] = {
+    # paths
+    "nwb_fingerprint": "paths",
     # io
     "stream_npz_array": "io",
     # nwb reading, inspection and events (pynwb): deferred so `import jnwb` does not load pynwb,
@@ -123,6 +125,7 @@ EXPORT_MODULES: dict[str, str] = {
     # nwb mutation transforms and repairs
     "transform_nwb": "nwb_write",
     "repair_nwb": "nwb_write",
+    "normalize_series_unit": "nwb_write",
     # the repair vocabulary `repair_nwb` takes: reachable as `jnwb.REPAIRS`, held out of `__all__`
     "REPAIRS": "nwb_write",
     # nwb mutation writer and error hierarchy
@@ -154,6 +157,7 @@ EXPORT_MODULES: dict[str, str] = {
     "WaveformBlockReport": "nwb_integrity",
     "check_ragged_indices": "nwb_integrity",
     "check_waveform_blocks": "nwb_integrity",
+    "unit_waveforms": "nwb_integrity",
     "repair_ragged_index": "nwb_integrity",
     "LAYERS": "nwb_validate",
     "NWBValidationReport": "nwb_validate",

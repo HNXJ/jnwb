@@ -100,6 +100,8 @@ When the median ratio of amplitude to largest block peak-to-peak, over units wit
 amplitude and a finite, nonflat block, is 1000 or more, or 1/1000 or less, the check raises
 `ValueError` for a unit mismatch (microvolts against volts, say) and judges no unit.
 
+`jnwb.unit_waveforms(nwb, unit_indices=None, *, table="units", check_index=True)` reads `(n_channels, n_samples)` waveform blocks per unit from ragged or dense tables and refuses a broken index naming `check_ragged_indices`.
+
 ## 3. Units schema across sessions
 
 Pooling units from several files needs the same columns, dtypes and index layout.

@@ -919,7 +919,7 @@ def unit_waveforms(
     References
     ----------
     Rübel, O., et al. (2022). The Neurodata Without Borders ecosystem for
-    neurophysiological data science. *eLife* 11, e78362.
+    neurophysiological data science. *eLife* 11, e78362. doi:10.7554/eLife.78362
     """
     if isinstance(nwb, (str, Path)):
         return _unit_waveforms_h5(Path(nwb), unit_indices, table, check_index)

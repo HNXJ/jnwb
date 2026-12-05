@@ -54,41 +54,6 @@ Role: jnwb-developer. Skill: per skill. Blocked by: none (B4 ruled 2026-12-02); 
 Writes: `jnwb/**/*.py` signatures with deprecation shims, `skills/*/SKILL.md` routing rows, `artifacts/changelog.d/*.md`, `tests/test_parameter_names.py`.
 - 17-130: 14 time and frequency names lack unit suffixes (36 uses), `fs` against `sampling_rate`, `window` with four meanings, bin width under two names (B4 inventory at ece566c4). Ruled scheme: `_s`, `_ms`, `_hz`, `_um` suffixes; `fs`; `bin_ms`; `window_s`; `rows`; each old name warns for one minor series. Check: a test scans `inspect.signature` of `jnwb.__all__` against the scheme; each old name warns and maps; the skill rows match (`tests/test_skills_validation.py`).
 
-### 19-20 `compress_fp32` takes caller paths
-
-Release: deferred-0.2.19.
-Role: jnwb-developer. Skill: `jnwb-nwb-data`. Blocked by: none.
-Writes: `jnwb/compression.py`, tests, `docs/repairing_nwb.md`, `skills/jnwb-nwb-data/SKILL.md`, `artifacts/changelog.d/*.md`.
-- 19-20: io-03 `jnwb/compression.py:97-107` hardcodes corpus paths under `/processing/spike_train/` (fact B2) and `:692-705` raises KeyError on a standard file with another `/processing` module. Check: `compress_fp32(verify=True)` on an NWB with `/processing/ecephys/LFP` succeeds with no stdout; `grep -n spike_train jnwb/compression.py` empty; the deprecated argument warns.
-
-### 19-21 Content fingerprint
-
-Release: deferred-0.2.19.
-Role: jnwb-developer. Skill: `jnwb-nwb-data`. Blocked by: none.
-Writes: `jnwb/paths.py`, `jnwb/__init__.py`, tests, skill row.
-- 19-21: omission JNWB-026: a plain copy of 22 NWB files marked omission's corpus stale (size and mtime key) and cost 1319 sidecar re-stamps; io-07 `sha256_groups` reads whole arrays, ignores attributes and accepts a bare string. Check: a copy keeps the fingerprint, an attribute edit and a value edit change it; the chunked digest equals the whole-array digest; peak memory on a 1 GB dataset stays under four chunk sizes.
-
-### 19-22 `unit_waveforms`
-
-Release: deferred-0.2.19.
-Role: jnwb-developer. Skill: `jnwb-qc`. Blocked by: none.
-Writes: `jnwb/nwb_integrity.py` or `jnwb/metadata.py`, tests, skill row.
-- 19-22: io-19, omission JNWB-014: `waveform_mean` blocks out of unit order and a corrupt `waveform_mean_index` make omission read HDF5 directly (422 lines). Check: blocks equal a direct HDF5 read on a ragged fixture; a broken index raises naming `check_ragged_indices`.
-
-### 19-23 Series unit chain
-
-Release: deferred-0.2.19.
-Role: jnwb-developer. Skill: `jnwb-nwb-data`. Blocked by: none. `normalize_series_unit` raises `ValueError` until 19-33 activates `UndeclaredUnitError` (W5), which then switches it.
-Writes: `jnwb/nwb_inspect.py`, `jnwb/nwb_write.py`, `jnwb/_declarations.py`, `jnwb/_lazy_exports.py`, tests, skill rows.
-- 19-23: io-20, jx-2, a19c-05, omission JNWB-030: LFP is volts on two sessions and uV on a third at the same stored magnitude, and `inspect` reports no unit, conversion or offset. Check: `inspect()` returns `unit`, `conversion`, `offset` from the stored attributes (`grep -c stored_unit jnwb/nwb_inspect.py` 0); `normalize_series_unit` round-trips uV to volts with values times 1e-6; `RELATIVE_PROXY` warns.
-
-### 19-24 `units_table` reads paths and electrode rows
-
-Release: deferred-0.2.19.
-Role: jnwb-developer. Skill: `jnwb-qc`. Blocked by: none.
-Writes: `jnwb/metadata.py`, tests, skill row.
-- 19-24: io-21, omission JNWB-027: `units_table` takes only an open file and drops the electrodes row, so omission rebuilds the table in three files; the peak-channel label trap (probe offset plus hardware channel) is library work. Check: `units_table(Path)` works; `electrode_row` matches the electrodes table on a two-probe fixture.
-
 ### 19-25 Bin labels
 
 Release: deferred-0.2.19.

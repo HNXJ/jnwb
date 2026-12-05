@@ -498,7 +498,7 @@ def nwb_fingerprint(
 
     References:
         - Rübel, O. et al. (2022). The Neurodata Without Borders ecosystem for
-          neurophysiological data science. *eLife*, 11, e78362.
+          neurophysiological data science. *eLife*, 11, e78362. doi:10.7554/eLife.78362
         - National Institute of Standards and Technology (2015). Secure Hash Standard (SHS),
           FIPS PUB 180-4 (SHA-256).
     """
