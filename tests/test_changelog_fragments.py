@@ -270,3 +270,17 @@ def test_contributing_lists_exactly_the_fragment_categories():
     bullet = text.split("**A changelog fragment**", 1)[1].split("\n- **", 1)[0]
     listed = re.findall(r"`(\w+)`", bullet.split("one of", 1)[1])
     assert listed == list(CATEGORIES), listed
+
+
+def test_results_change_seed_kind_variants():
+    """a19d-02: both [results change] and [results change: <kind>] validate against seed kinds."""
+    from scripts.harness_gate import _changelog_entry_violations
+
+    bad = _changelog_entry_violations(
+        ROOT, 1, "- [results change: invalid] `jnwb/decoding.py`: changed something."
+    )
+    assert any("invalid" in v for v in bad), bad
+    good = _changelog_entry_violations(
+        ROOT, 1, "- [results change: deterministic] `jnwb/decoding.py`: changed something."
+    )
+    assert not good, good

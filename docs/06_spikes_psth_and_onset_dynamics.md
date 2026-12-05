@@ -211,6 +211,13 @@ Each function measures one sorted unit and keeps or rejects none. Sources are in
 | `presence_ratio(spike_times, blocks)` | spikes (s), `[start, stop)` blocks (s) | fraction of blocks with a spike |
 | `isi_cv(spike_times)` | spikes (s) | interval SD over mean |
 | `refractory_contamination(spike_times, *, duration_s, refractory_ms, censored_ms)` | spikes (s) | contaminating fraction, violations, reason |
+| `waveform_halfwidth(waveform, fs)` | mean waveform, `fs` in Hz | half-amplitude duration in ms on peak channel |
+| `repolarization_slope(waveform, fs)` | mean waveform, `fs` in Hz | linear slope after trough on peak channel |
+| `waveform_spread(waveform, *, site_spacing_um)` | mean waveform, `site_spacing_um` | spatial spread across channels above threshold |
+| `amplitude_cutoff(amplitudes)` | spike amplitudes `(n_spikes,)` | estimated fraction of missed spikes |
+| `screen_units_against_labels(features, labels, ...)` | unit features, quality labels | held-out balanced accuracy and Cohen's kappa |
+
+Additional population spiking measures in `jnwb.spiking` include `fleiss_kappa`, `spike_count_correlation`, `noise_correlation`, `fano_factor`, and `network_burst_index` (documented in [API Reference](api.md#module-jnwbspiking)).
 
 `trough_to_peak_ms` runs from the larger extremum to the opposite one after it, so it is never
 negative. The flatness and sharpness thresholds have no default and no published value.

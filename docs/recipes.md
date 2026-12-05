@@ -15,7 +15,6 @@ fs = 1000.0
 spike_times = np.sort(rng.uniform(0.0, 20.0, 4000))          # s
 event_onsets = np.arange(1.0, 19.0, 0.5)                     # s
 lfp = rng.normal(size=4000)                                  # one channel, n_times
-baseline_lfp = rng.normal(size=4000)
 lfp_trials = rng.normal(size=(20, 4000))                     # trials x time
 baseline_trials = rng.normal(size=(20, 4000))
 lfp_ch = rng.normal(size=(8, 4000))                          # channels x time
@@ -32,6 +31,7 @@ fit = jnwb.fit_exponential_onset(t_ms, smooth, t0_bounds_ms=(0.0, 250.0))   # di
 
 # LFP: complex TFR (mask edges with tfr.coi_mask), band power, decibels last
 tfr = jnwb.complex_tfr(lfp, fs=fs, freqs=np.linspace(10, 40, 4))
+valid_power = np.where(tfr.coi_mask, tfr.power, np.nan)
 
 # aggregate_to_db aggregates on the RATIO scale, so it needs the per-trial powers, not one
 # number: band_power returns a float, and `aggregate_over=0` over a float raises AxisError.
@@ -49,8 +49,8 @@ db = jnwb.aggregate_to_db(beta_raw, baseline_raw, how="mean_of_ratios", aggregat
 bad, summary, z = jnwb.bad_channels_from_correlation(jnwb.channel_correlation_matrix(lfp_ch), z_thresh=5.0)
 
 # Directed measures: both return DirectedResult; rng fixes the surrogates
-te = jnwb.transfer_entropy(x, y, n_surrogates=200, rng=42)
-psi = jnwb.phase_slope_index(x, y, fs=fs, bands=(15.0, 30.0))
+te = jnwb.transfer_entropy(x, y, n_surrogates=200, rng=42, signal_class="lfp")
+psi = jnwb.phase_slope_index(x, y, fs=fs, bands=(15.0, 30.0), signal_class="lfp")
 
 # Statistics
 res = jnwb.StatisticalAnalysis.exploratory_compare(g1, g2)   # parametric + bootstrap

@@ -106,7 +106,10 @@ def _format_annotation(annotation: Any) -> str:
     if annotation is inspect.Parameter.empty:
         return ""
     if isinstance(annotation, str):
-        return repr(annotation)
+        text = annotation.strip()
+        while len(text) >= 2 and text[0] == text[-1] and text[0] in ("'", '"'):
+            text = text[1:-1]
+        return text
     if annotation is type(None):
         return "None"
     if isinstance(annotation, types.UnionType):
