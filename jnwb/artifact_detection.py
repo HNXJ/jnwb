@@ -98,6 +98,25 @@ def channel_correlation_matrix(data_ch_by_time: np.ndarray) -> np.ndarray:
     return _pearson_rows(arr)
 
 
+def _offdiag_median_z(corr: np.ndarray) -> Tuple[np.ndarray, np.ndarray, np.ndarray]:
+    """Median off-diagonal entry per row and its robust z-score, flagging all-NaN rows."""
+    n = corr.shape[0]
+    off_diag_mask = ~np.eye(n, dtype=bool)
+    summary = np.empty(n, dtype=float)
+    unconnected = np.zeros(n, dtype=bool)
+    for i in range(n):
+        row = corr[i][off_diag_mask[i]]
+        valid_entries = row[np.isfinite(row)]
+        if len(valid_entries) == 0:
+            summary[i] = np.nan
+            unconnected[i] = True
+        else:
+            summary[i] = float(np.median(valid_entries))
+    z = _robust_z_zero_fallback(summary)
+    z[unconnected] = -np.inf
+    return summary, z, unconnected
+
+
 def bad_channels_from_correlation(corr: np.ndarray, z_thresh: float = 5.0) -> Tuple[np.ndarray, np.ndarray, np.ndarray]:
     """corr: (n_ch, n_ch). Returns (bad_mask, summary_per_channel, z_per_channel).
 
@@ -125,19 +144,7 @@ def bad_channels_from_correlation(corr: np.ndarray, z_thresh: float = 5.0) -> Tu
     n = corr.shape[0]
     if n < 2:
         return np.zeros(n, dtype=bool), np.full(n, np.nan), np.full(n, np.nan)
-    off_diag_mask = ~np.eye(n, dtype=bool)
-    summary = np.empty(n, dtype=float)
-    unconnected = np.zeros(n, dtype=bool)
-    for i in range(n):
-        row = corr[i][off_diag_mask[i]]
-        valid_entries = row[np.isfinite(row)]
-        if len(valid_entries) == 0:
-            summary[i] = np.nan
-            unconnected[i] = True
-        else:
-            summary[i] = float(np.median(valid_entries))
-    z = _robust_z_zero_fallback(summary)
-    z[unconnected] = -np.inf
+    summary, z, unconnected = _offdiag_median_z(corr)
     bad = (z < -z_thresh) | unconnected
     return bad, summary, z
 
@@ -197,19 +204,7 @@ def bad_trials_single_channel(
     if n < 2:
         return np.zeros(n, dtype=bool), np.full(n, np.nan), np.full(n, np.nan)
     corr = trial_correlation_matrix(trial_waveforms)
-    off_diag_mask = ~np.eye(n, dtype=bool)
-    corr_summary = np.empty(n, dtype=float)
-    unconnected = np.zeros(n, dtype=bool)
-    for i in range(n):
-        row = corr[i][off_diag_mask[i]]
-        valid_entries = row[np.isfinite(row)]
-        if len(valid_entries) == 0:
-            corr_summary[i] = np.nan
-            unconnected[i] = True
-        else:
-            corr_summary[i] = float(np.median(valid_entries))
-    corr_z = _robust_z_zero_fallback(corr_summary)
-    corr_z[unconnected] = -np.inf
+    _, corr_z, unconnected = _offdiag_median_z(corr)
     max_amp = np.max(np.abs(trial_waveforms), axis=1)
     amp_z = _robust_z_zero_fallback(max_amp)
     flag = (corr_z < -corr_z_thresh) | (amp_z > amp_z_thresh) | unconnected
