@@ -422,7 +422,7 @@ CASES: tuple[SemanticMutation, ...] = (
         "H8",
         "area-joined-by-row-position-not-channel-identifier",
         "enrich_units_dataframe",
-        "        df['area'] = per_unit.apply(lambda pair: _enrich(*pair)[0])\n",
+        "        df['area'] = [row[0] for row in enriched]\n",
         "        df['area'] = [map_peak_channel_to_area(electrodes_df.index[i], electrodes_df) "
         "for i in range(len(df))]\n",
         (

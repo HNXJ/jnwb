@@ -30,13 +30,13 @@ Releases 0.2.13, 0.2.12, 0.2.11, 0.2.10, 0.2.9, 0.2.8, 0.2.7, 0.2.6.1, 0.2.6, 0.
 - `pyproject.toml` description and `README.md` say "agent-integrated", as the GitHub repository description does.
 - `scripts/ci_inflight.py` vendors the in-flight CI count `jnwb_push.sh` reads; `JNWB_CI_API` overrides its API base.
 - `README.md` gains an Agents section (skills, task outcomes, `SKILLS_URL`, MCP), a laminar row and a citation.
-- [results change: deterministic] `response_zscore` uses baseline SD ddof=1 (`tests/test_estimand_choices.py`).
+- [results change: deterministic] `response_zscore` uses baseline SD ddof=1 (`jnwb/spiking.py`).
 - vFLIP2 docs state null 24/100 and recovery 29/100, both missed (`tests/test_vflip2_public_figures.py`).
 
 ### Fixed
 
 - Six filter, PSD and TFR parameters refuse NaN or Inf by name (`tests/test_nan_passes_sign_guard_scan.py`).
-- [results change: deterministic] `detect_trial_cycles` uses positive gaps only (`tests/test_estimand_choices.py`).
+- [results change: deterministic] `detect_trial_cycles` uses positive gaps only (`jnwb/statistics/_trials.py`).
 
 ## [0.2.17] - 2026-11-30
 

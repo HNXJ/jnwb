@@ -1485,9 +1485,10 @@ def test_workflow_checks_subcommands(tmp_path):
 def test_ci_312_leg_enforces_optional_torch_and_jax():
     """17-133: the 3.12 test leg installs .[torch,jax] and sets JNWB_REQUIRE_TORCH/JAX=1."""
     test_job = _load_workflow()["jobs"]["test"]
-    install_step = next(s for s in test_job["steps"] if s.get("name") == "Install dependencies")
+    opt_step = next(s for s in test_job["steps"] if s.get("name") == "Install optional torch and jax extras")
     run_step = next(s for s in test_job["steps"] if s.get("name") == "Run pytest")
-    assert ".[torch,jax]" in install_step["run"]
+    assert "3.12" in str(opt_step.get("if", ""))
+    assert ".[torch,jax]" in opt_step["run"]
     env = run_step["env"]
     assert "JNWB_REQUIRE_TORCH" in env and "3.12" in str(env["JNWB_REQUIRE_TORCH"])
     assert "JNWB_REQUIRE_JAX" in env and "3.12" in str(env["JNWB_REQUIRE_JAX"])

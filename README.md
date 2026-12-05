@@ -29,7 +29,7 @@ import jnwb
 info = jnwb.inspect("session.nwb")
 table = jnwb.events("session.nwb", table="trials", code_column="stimulus")
 onsets = jnwb.event_onsets("session.nwb", table="trials", code_column="stimulus", codes=["grating"])
-lfp, fs_hz = jnwb.acquisition_channel("session.nwb", name="probe_0_lfp", channel=0)
+lfp, fs_hz = jnwb.acquisition_channel("session.nwb", name="lfp", channel=0)
 spikes = jnwb.unit_spike_times("session.nwb", unit_index=0)
 ```
 

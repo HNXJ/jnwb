@@ -288,7 +288,12 @@ def test_results_change_seed_kind_variants():
 
 def test_numerical_changes_page_matches_generator():
     """a19d-09: docs/numerical_changes.md stays synchronized with CHANGELOG.md."""
-    from scripts import numerical_changes
+    import importlib.util
+
+    spec = importlib.util.spec_from_file_location("numerical_changes", ROOT / "scripts" / "numerical_changes.py")
+    assert spec is not None and spec.loader is not None
+    numerical_changes = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(numerical_changes)
 
     generated = numerical_changes.render()
     on_disk = (ROOT / "docs" / "numerical_changes.md").read_text(encoding="utf-8")

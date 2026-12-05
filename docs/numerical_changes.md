@@ -4,8 +4,8 @@ Release-by-release index of changes that alter numerical outputs, generated from
 
 | Version | Symbol or file | Numerical change | Seed kind |
 |---|---|---|---|
-| `0.2.18` | `response_zscore` (`tests/test_estimand_choices.py`) | `response_zscore` uses baseline SD ddof=1 (`tests/test_estimand_choices.py`) | `deterministic` |
-| `0.2.18` | `detect_trial_cycles` (`tests/test_estimand_choices.py`) | `detect_trial_cycles` uses positive gaps only (`tests/test_estimand_choices.py`) | `deterministic` |
+| `0.2.18` | `response_zscore` (`jnwb/spiking.py`) | `response_zscore` uses baseline SD ddof=1 (`jnwb/spiking.py`) | `deterministic` |
+| `0.2.18` | `detect_trial_cycles` (`jnwb/statistics/_trials.py`) | `detect_trial_cycles` uses positive gaps only (`jnwb/statistics/_trials.py`) | `deterministic` |
 | `0.2.16` | `UnitAnalyzer.psth` (`jnwb/analyzers.py`) | `UnitAnalyzer.psth` counts `[pre, post)`, as `bin_spikes` | `deterministic` |
 | `0.2.16` | `lag_corrected_pvalue` (`jnwb/statistics/_regression.py`) | `lag_corrected_pvalue` is NaN at n_permutations=0 | `deterministic` |
 | `0.2.16` | `quality_metrics` (`jnwb/analyzers.py`) | `quality_metrics` counts a spike an ulp past whole-second span | `deterministic` |

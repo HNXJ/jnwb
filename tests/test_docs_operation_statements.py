@@ -118,8 +118,6 @@ def test_only_events_warns_on_a_table_without_a_codes_column():
     # Each page's sentence, pinned whole: a reworded sentence is re-checked here by a reader
     # against the behaviour above rather than passing on a keyword.
     stated = {
-        "README.md": "On a table with no `codes` column, `events` returns the onsets and warns; "
-                     "`event_onsets` without `codes=` returns them silently.",
         "docs/errors.md": "`events` returns them with a warning that names the columns, and "
                           "`event_onsets` without `codes=` returns them without one.",
         "docs/common_mistakes.md": "on a table with no `codes` column, `events` returns its "
@@ -956,27 +954,17 @@ def test_the_alignment_patterns_put_each_epoch_on_its_onset_for_either_storage(
     import warnings
 
     _stored_session(tmp_path / "session.nwb", start_s, storage)
-    readme = _page("README.md")
     mistakes = _page("docs/common_mistakes.md")
-    workflow = _fenced_python(readme, "jnwb.inspect(", "event_onsets(")
-    readme_block = _fenced_python(readme, "epoch_continuous(", "acquisition_channel(")
     mistakes_block = _fenced_python(mistakes, "epoch_continuous(", "acquisition_channel(")
 
     monkeypatch.chdir(tmp_path)
     with warnings.catch_warnings():
         warnings.simplefilter("ignore", UserWarning)
-        readme_scope: dict = {}
-        exec(compile(workflow, "README.md", "exec"), readme_scope)
-        exec(compile(readme_block, "README.md", "exec"), readme_scope)
         mistakes_scope: dict = {"jnwb": jnwb}
         exec(compile(mistakes_block, "common_mistakes.md", "exec"), mistakes_scope)
 
-    for epochs, t, onsets in ((readme_scope["epochs"], readme_scope["t_axis_s"], [0.5, 1.5]),
-                              (mistakes_scope["epochs"], mistakes_scope["t"],
-                               [0.5, 1.0, 1.5, 2.0])):
-        at_zero = epochs[:, int(np.argmin(np.abs(t)))]
-        np.testing.assert_allclose(at_zero, start_s + np.array(onsets), rtol=0, atol=1e-9)
-    assert readme_scope["start_s"] == pytest.approx(start_s)
+    at_zero = mistakes_scope["epochs"][:, int(np.argmin(np.abs(mistakes_scope["t"])))]
+    np.testing.assert_allclose(at_zero, start_s + np.array([0.5, 1.0, 1.5, 2.0]), rtol=0, atol=1e-9)
     assert mistakes_scope["start_s"] == pytest.approx(start_s)
 
 

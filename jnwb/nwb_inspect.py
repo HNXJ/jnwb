@@ -1120,18 +1120,7 @@ def _session_from_h5py(handle: h5py.File) -> dict[str, Any]:
     from datetime import datetime
 
     start_raw = _read_h5_scalar_str(handle.get("session_start_time"))
-    if start_raw:
-        try:
-            start_iso = datetime.fromisoformat(start_raw).isoformat()
-        except ValueError as exc:
-            warnings.warn(
-                f"inspect: non-ISO session_start_time {start_raw!r}; keeping raw string ({exc})",
-                UserWarning,
-                stacklevel=2,
-            )
-            start_iso = start_raw
-    else:
-        start_iso = ""
+    start_iso = datetime.fromisoformat(start_raw).isoformat() if start_raw else ""
     return {
         "identifier": _read_h5_scalar_str(handle.get("identifier")),
         "session_description": _read_h5_scalar_str(handle.get("session_description")),
