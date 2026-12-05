@@ -64,7 +64,7 @@ Writes: `skills/*/SKILL.md`, `skills/*/references/*.md`, `skills/jnwb-nwb-io/age
 ### 17-163 Claim accuracy findings deferred by the 0.2.17 critics
 
 Release: deferred-0.2.19.
-Role: jnwb-developer. Skill: per skill. Blocked by: 17-130; 19-30 for the skill rows.
+Role: jnwb-developer. Skill: per skill. Blocked by: 19-30 for the skill rows.
 Writes: `docs/0*.md`, `docs/repairing_nwb.md`, `docs/laminar.md`, `docs/common_mistakes.md`, `docs/architecture.md`, `docs/coherence_and_tfr.md`, `skills/*/SKILL.md`, `skills/*/references/*.md`, `artifacts/evidence/0.2.17/claim_swarm_findings.md` (status column).
 - 17-163: 38 rows in `artifacts/evidence/0.2.17/claim_swarm_findings.md`, each with its repair; rows 21, 30, 34, 64 and 68 repeat 0.2.18 items and rows 58, 59 and 64 target assembled fragments: prune them first. Check: each remaining row is repaired or marked with its reason, and `docs_build.py` strict passes.
 
