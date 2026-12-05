@@ -281,6 +281,8 @@ def complex_tfr(
     freqs_arr = np.asarray(freqs, dtype=np.float64)
     if freqs_arr.ndim != 1 or len(freqs_arr) == 0:
         raise ValueError(f"freqs must be a non-empty 1D array, got shape {freqs_arr.shape}")
+    if not np.all(np.isfinite(freqs_arr)):
+        raise ValueError("complex_tfr: freqs must contain only finite values")
     if np.any(freqs_arr <= 0):
         raise ValueError("All frequencies in freqs must be strictly positive")
     if len(freqs_arr) > 1 and np.any(np.diff(freqs_arr) <= 0):

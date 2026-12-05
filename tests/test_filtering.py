@@ -92,3 +92,17 @@ class TestNotchFilter:
         with pytest.raises(ValueError, match="finite"):
             notch_filter(d, fs=1000.0)
 
+
+@pytest.mark.parametrize("high_cut", [np.nan, np.inf, -np.inf])
+def test_nonfinite_param_bandpass_high_cut(high_cut):
+    d = np.ones(200)
+    with pytest.raises(ValueError, match="high_cut"):
+        bandpass_filter(d, fs=1000.0, low_cut=5.0, high_cut=high_cut)
+
+
+@pytest.mark.parametrize("order", [np.nan, np.inf, -np.inf, 0, True])
+def test_nonfinite_param_bandpass_order(order):
+    d = np.ones(200)
+    with pytest.raises(ValueError, match="order"):
+        bandpass_filter(d, fs=1000.0, low_cut=5.0, high_cut=50.0, order=order)
+

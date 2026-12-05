@@ -72,13 +72,14 @@
     {
       "file": "jnwb/spectral/_decibels.py",
       "qualname": "band_power",
-      "sha256": "13a1fb748762d8ab1a7a528ae0d29f16aa84a2d6413501ae1487d994436d368a",
+      "sha256": "9b52bb79a80dbee7c94e29466109c678e55a18420237dd2d0dd265b781dee742",
       "verified_at": "34e9768e5033249d372127e7d3add1c18c98ab26",
       "killed_by": [
         "tests/test_spectral.py::TestBandPowerEstimandIsDocumented::test_band_power_is_the_mean_psd_over_the_band[band0]",
         "tests/test_spectral.py::TestBandPowerEstimandIsDocumented::test_band_power_is_the_mean_psd_over_the_band[band1]",
         "tests/test_spectral.py::TestBandPowerEstimandIsDocumented::test_band_power_is_the_mean_psd_over_the_band[band2]",
-        "tests/test_spectral.py::TestBandPowerEstimandIsDocumented::test_the_value_is_independent_of_the_bandwidth"
+        "tests/test_spectral.py::TestBandPowerEstimandIsDocumented::test_the_value_is_independent_of_the_bandwidth",
+        "tests/test_spectral.py::test_nonfinite_param_band_power_freq_range"
       ]
     },
     {
@@ -119,10 +120,12 @@
     {
       "file": "jnwb/spectral/_psd.py",
       "qualname": "harmonic_analysis",
-      "sha256": "ad7f62695385c227ead2aba0bce203554f79904095f0e8cca36f7351edc303bb",
+      "sha256": "4d06ed648dc426514fa33584121622c30b203441ba9ba2182771b5d12b4bf8b0",
       "verified_at": "34e9768e5033249d372127e7d3add1c18c98ab26",
       "killed_by": [
-        "tests/test_frozen_core_mutants.py::TestHarmonicRatioCountsEveryHigherOrder::test_the_second_harmonic_enters_the_ratio"
+        "tests/test_frozen_core_mutants.py::TestHarmonicRatioCountsEveryHigherOrder::test_the_second_harmonic_enters_the_ratio",
+        "tests/test_spectral.py::test_nonfinite_param_harmonic_analysis_freq_range",
+        "tests/test_spectral.py::test_nonfinite_param_harmonic_orders"
       ]
     },
     {

@@ -5,6 +5,7 @@ import numpy as np
 from scipy import signal
 from .._backend import CPU, resolve_device
 from ._common import (
+    _require_finite_freq_range,
     _require_finite_nonempty_trace,
     _require_two_samples,
     _flat_as_zero,
@@ -415,6 +416,7 @@ def band_power(
         -- the spectrum as the average of windowed periodograms over overlapping segments.
     """
     fs = _resolve_fs(fs, sampling_rate, "band_power")
+    freq_range = _require_finite_freq_range(freq_range, "band_power")
     lfp_trace = _flat_as_zero(_require_two_samples(
         _require_finite_nonempty_trace(lfp_trace, "band_power"), "band_power"))
     if normalize:

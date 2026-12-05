@@ -459,3 +459,9 @@ class TestMorletAdmissibilityAndDtype:
         t = np.arange(500) / 1000.0
         res = complex_tfr(np.cos(2 * np.pi * 10 * t), 1000.0, [10.0], dtype=good_dtype)
         assert np.issubdtype(res.z.dtype, np.complexfloating)
+
+    @pytest.mark.parametrize("bad_freq", [np.nan, np.inf, -np.inf])
+    def test_nonfinite_param_freqs(self, bad_freq):
+        t = np.arange(500) / 1000.0
+        with pytest.raises(ValueError, match="freqs"):
+            complex_tfr(np.cos(2 * np.pi * 10 * t), 1000.0, [10.0, bad_freq])

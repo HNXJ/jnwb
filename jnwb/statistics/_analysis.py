@@ -69,8 +69,8 @@ def _resolve_test_choice(test: str, func_name: str) -> Tuple[bool, bool]:
 
 def _require_draws(count, func_name: str, name: str) -> None:
     """Refuse a bootstrap or permutation count below 1, naming the function and the argument."""
-    if count < 1:
-        raise ValueError(f"{func_name}: {name} must be >= 1, got {count}")
+    if isinstance(count, bool) or not np.isfinite(count) or count < 1:
+        raise ValueError(f"{func_name}: {name} must be finite and >= 1, got {count}")
 
 
 class StatisticalAnalysis:

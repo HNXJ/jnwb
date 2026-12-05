@@ -1148,3 +1148,29 @@ class TestGaussianSmoothNanPolicy:
         np.testing.assert_array_equal(gaussian_smooth_rate(x, self.BIN_MS, 0.0, nan_policy="propagate"), x)
         with pytest.raises(ValueError, match="rate"):
             gaussian_smooth_rate(x, self.BIN_MS, 0.0, nan_policy="raise")
+
+
+@pytest.mark.parametrize("bad_spike", [np.nan, np.inf, -np.inf])
+def test_nonfinite_param_phase_locking_index_unit_spike_times(bad_spike):
+    t = np.linspace(0.0, 1.0, 100)
+    phase = np.zeros_like(t)
+    with pytest.raises(ValueError, match="unit_spike_times"):
+        jnwb.phase_locking_index([0.2, bad_spike], phase, t)
+
+
+def test_nonfinite_param_phase_locking_index_empty_lfp_timestamps():
+    with pytest.raises(ValueError, match="lfp_timestamps"):
+        jnwb.phase_locking_index([0.2], np.array([]), np.array([]))
+
+
+def test_nonfinite_param_phase_locking_index_lfp_phase_shape():
+    t = np.linspace(0.0, 1.0, 100)
+    with pytest.raises(ValueError, match="lfp_phase"):
+        jnwb.phase_locking_index([0.2], np.zeros(50), t)
+
+
+@pytest.mark.parametrize("n_bins", [np.nan, np.inf, 0, True])
+def test_nonfinite_param_phase_locking_index_n_bins(n_bins):
+    t = np.linspace(0.0, 1.0, 100)
+    with pytest.raises(ValueError, match="n_bins"):
+        jnwb.phase_locking_index([0.2], np.zeros_like(t), t, n_bins=n_bins)

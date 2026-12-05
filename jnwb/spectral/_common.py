@@ -6,6 +6,20 @@ from .._spread import is_constant as _is_constant
 from .._units import require_positive_fs as _require_positive_fs
 
 
+def _require_finite_freq_range(freq_range: Tuple[float, float], func_name: str) -> Tuple[float, float]:
+    """Validate ``freq_range`` as a 2-tuple of finite floats with ``lo <= hi``."""
+    try:
+        lo, hi = freq_range
+    except (TypeError, ValueError) as exc:
+        raise ValueError(f"{func_name}: freq_range must be a (low, high) pair; got {freq_range!r}.") from exc
+    if isinstance(lo, bool) or isinstance(hi, bool) or not (np.isfinite(lo) and np.isfinite(hi)):
+        raise ValueError(f"{func_name}: freq_range bounds must be finite; got {freq_range!r}.")
+    lo_f, hi_f = float(lo), float(hi)
+    if lo_f > hi_f:
+        raise ValueError(f"{func_name}: freq_range must have low <= high; got {freq_range!r}.")
+    return lo_f, hi_f
+
+
 def _require_band_bins(
     freqs: np.ndarray, mask: np.ndarray, freq_range: Tuple[float, float], func_name: str
 ) -> None:
