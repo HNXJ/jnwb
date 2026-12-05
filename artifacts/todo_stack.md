@@ -47,13 +47,6 @@ Writes: `artifacts/benchmarks/realdata/*`, `scripts/isi_cv_realdata_receipt.py`,
 
 ## Wave 3: new API
 
-### 17-161 Raises coverage past the public functions' own bodies
-
-Release: deferred-0.2.19.
-Role: jnwb-developer. Skill: none. Blocked by: none.
-Writes: `tests/test_public_raises_documented.py`, docstrings in `jnwb/**/*.py`.
-- 17-161: extended to called helpers, public-class methods and the `jnwb.paths`/`jnwb.testing` exports, the raises check fails with 162 rows (`artifacts/evidence/0.2.18/17-161_walk.md`); ruled B11 option 1: remove the walk's limits except argument guards, then add each reachable raise to its Raises section and table each unreachable one with its reason. Check: the extended test passes, and fails on each planted case B11 names.
-
 ### 19-30 Skills restructure
 
 Release: deferred-0.2.19.

@@ -379,7 +379,7 @@ All 241 core functions, classes, and constants exported in the top-level jnwb na
 | Symbol | Type | Signature / Description |
 |---|---|---|
 | jnwb.TFRAccumulator | class | *Poolable sufficient statistics for complex TFR. Accumulate in float64/complex128.* |
-| jnwb.assert_mergeable | function | `(attrs_a: Dict, attrs_b: Dict) -> None` |
+| jnwb.assert_mergeable | function | `(attrs_a: Dict, attrs_b: Dict) -> None`<br>*Verify two accumulator attribute dicts share matching provenance metadata.* |
 
 ## Module: jnwb.trajectory
 

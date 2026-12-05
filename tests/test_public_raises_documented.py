@@ -50,7 +50,161 @@ _SECTION = re.compile(
 
 #: Per-exception exclusions: (callable_key, exc_name) -> specific reason naming argument guards.
 #: An entry that stops being flagged fails `test_exclusions_are_live`.
-EXCLUDED: dict[tuple[str, str], str] = {}
+EXCLUDED: dict[tuple[str, str], str] = {
+    # Lane A (I/O, metadata, events, paths)
+    ("acquisition_channel", "TypeError"): (
+        "Calls _with_nwb(path_or_nwb, _read) with allow_missing=None and no mode kwarg, "
+        "so nwb_read_io(..., allow_missing=None, load_namespaces=True) never hits nwb_io.py:360."
+    ),
+    ("event_onsets", "ValueError"): (
+        "Calls _with_nwb(path_or_nwb, _build) with allow_missing=None (_normalise_allow_missing(None) "
+        "returns frozenset()) and passes str(path) to nwb_read_io, guarding nwb_io.py:257,319."
+    ),
+    ("events", "TypeError"): (
+        "Calls _extract_onsets(..., codes=None) (_as_code_sequence(None) returns None) and "
+        "_with_nwb(path_or_nwb, _build) with allow_missing=None and no mode kwarg, guarding "
+        "nwb_events.py:204 and nwb_io.py:360."
+    ),
+    ("events", "ValueError"): (
+        "Calls _with_nwb(path_or_nwb, _build) with allow_missing=None and passes str(path) to "
+        "nwb_read_io, guarding nwb_io.py:257,319."
+    ),
+    ("jnwb.paths.describe", "FileNotFoundError"): (
+        "Wraps resolver() calls (nwb_dir, tfr_dir, meta_dir, analysis_dir, conndb_dir) in "
+        "try ... except FileNotFoundError at paths.py:583-587, so paths.py:116,137 never propagate."
+    ),
+    ("jnwb.paths.describe", "ValueError"): (
+        "Calls layer_masks_path() with no arguments, fixing subdir to the valid default "
+        "'publication_visual_review/area_layer_tfr', so paths.py:238,241,244 are unreachable."
+    ),
+    ("resolve_acquisition", "TypeError"): (
+        "Calls _with_nwb(path_or_nwb, _resolve) with allow_missing=None and no mode kwarg, "
+        "guarding nwb_io.py:360."
+    ),
+    ("resolve_acquisition", "ValueError"): (
+        "Calls _with_nwb(path_or_nwb, _resolve) with allow_missing=None and passes str(path) to "
+        "nwb_read_io, guarding nwb_io.py:257,319."
+    ),
+    ("resolve_interval_table", "ValueError"): (
+        "Calls _with_nwb(path_or_nwb, ...) with allow_missing=None and passes str(path) to "
+        "nwb_read_io, guarding nwb_io.py:257,319."
+    ),
+    ("unit_spike_times", "TypeError"): (
+        "Calls _with_nwb(path_or_nwb, _read) with allow_missing=None and no mode kwarg, "
+        "guarding nwb_io.py:360."
+    ),
+    ("unit_spike_times", "ValueError"): (
+        "Calls _with_nwb(path_or_nwb, _read) with allow_missing=None and passes str(path) to "
+        "nwb_read_io, guarding nwb_io.py:257,319."
+    ),
+    ("units_table", "TypeError"): (
+        "Calls _enrich_units_with_rows with default stable_labels and stable_threshold=1.0 "
+        "(guarding addressing.py:51,81) and _with_nwb(nwb, _build) with allow_missing=None and "
+        "no mode kwarg (guarding nwb_io.py:360)."
+    ),
+    ("write_nwb", "FileNotFoundError"): (
+        "Calls verify_nwb(dst_path) immediately after tmp.replace(dst_path) with against=None, "
+        "guarding nwb_write.py:1714,1717."
+    ),
+    ("write_nwb", "ValueError"): (
+        "Calls verify_nwb(dst_path) with against=None, report=None, and n_check=200_000, "
+        "guarding nwb_write.py:1708,1711."
+    ),
+    # Lane B (spectral, laminar, filtering, spiking, tfr_accumulator, trajectory)
+    ("band_power", "TypeError"): (
+        "Defines freq_range_hz=Default((1.0, 90.0)) and freq_range=Default((1.0, 90.0)) and only "
+        "calls resolve_unit_alias with them, so fallback is never _Required/_RngRequired (_units.py:73)."
+    ),
+    ("build_time_resolved_matrix", "TypeError"): (
+        "Defines bin_ms=Default(20.0) and bin_size_ms=Default(20.0) and only calls "
+        "resolve_unit_alias with them, so fallback is never _Required/_RngRequired (_units.py:73)."
+    ),
+    ("compute_population_trajectory", "TypeError"): (
+        "Defines bin_ms=Default(20.0) and bin_size_ms=Default(20.0), calls resolve_unit_alias with "
+        "them, and passes bin_ms=bin_ms to build_time_resolved_matrix (_units.py:73)."
+    ),
+    ("compute_response_metrics", "TypeError"): (
+        "Both resolve_unit_alias calls pass explicit non-REQUIRED default= tuples "
+        "((-0.250, -0.050), (0.0, 0.150)), so _units.py:73 never sees _Required/_RngRequired."
+    ),
+    ("fit_exponential_onset", "TypeError"): (
+        "All four resolve_unit_alias calls pass explicit non-REQUIRED default= values, so "
+        "_units.py:73 never sees _Required/_RngRequired."
+    ),
+    ("harmonic_analysis", "TypeError"): (
+        "Defines freq_range_hz=Default((1.0, 90.0)) and freq_range=Default((1.0, 90.0)) and only "
+        "calls resolve_unit_alias with them, so fallback is never _Required/_RngRequired (_units.py:73)."
+    ),
+    ("imaginary_coherency", "TypeError"): (
+        "Defines freq_range_hz=Default((1.0, 90.0)) and freq_range=Default((1.0, 90.0)) and only "
+        "calls resolve_unit_alias with them, so fallback is never _Required/_RngRequired (_units.py:73)."
+    ),
+    ("notch_filter", "TypeError"): (
+        "Defines freq_hz=Default(60.0) and freq=Default(60.0) and only calls resolve_unit_alias "
+        "with them, so fallback is never _Required/_RngRequired (_units.py:73)."
+    ),
+    ("spectral_tilt", "TypeError"): (
+        "Defines freq_range_hz=Default((1.0, 100.0)) and freq_range=Default((1.0, 100.0)) and only "
+        "calls resolve_unit_alias with them, so fallback is never _Required/_RngRequired (_units.py:73)."
+    ),
+    ("TFRAccumulator.__init__", "ValueError"): (
+        "Only calls _register_trial_averaged on np.zeros(shape, np.float64), which owns its "
+        "memory (buffer.base is None), so tfr_accumulator.py:74 is unreachable."
+    ),
+    ("TFRAccumulator.mean", "ValueError"): (
+        "mean.setter calls _register_trial_averaged(np.array(value, dtype=np.float64)) and mean "
+        "getter calls power(), both allocating fresh arrays (buffer.base is None)."
+    ),
+    ("TFRAccumulator.power", "ValueError"): (
+        "Only calls _register_trial_averaged on np.where(self.n > 0, self._mean, np.nan), which "
+        "allocates a fresh array (buffer.base is None), so tfr_accumulator.py:74 is unreachable."
+    ),
+    ("vflip_from_lfp", "TypeError"): (
+        "All Default parameters have non-REQUIRED defaults and the vflip call passes freqs_hz=freqs, "
+        "so resolve_unit_alias never sees _Required/_RngRequired (_units.py:73)."
+    ),
+    ("wpli", "TypeError"): (
+        "Defines freq_range_hz=Default((1.0, 90.0)) and freq_range=Default((1.0, 90.0)) and only "
+        "calls resolve_unit_alias with them, so fallback is never _Required/_RngRequired (_units.py:73)."
+    ),
+    # Lane C (analyzers, connectivity, statistics)
+    ("PopulationAnalyzer.compare_criteria", "ValueError"): (
+        "Calls StatisticalAnalysis.exploratory_compare with fixed defaults test='both', "
+        "n_bootstrap=2000, and paired=False, guarding _analysis.py:66,76,267,275."
+    ),
+    ("PopulationAnalyzer.distribution_by_area", "ValueError"): (
+        "Calls StatisticalAnalysis.compare_multiple_groups with fixed default test='both', "
+        "guarding _analysis.py:66."
+    ),
+    ("PopulationAnalyzer.network_connectivity", "TypeError"): (
+        "Converts complex correlation_matrix via np.abs(correlation_matrix) before calling "
+        "network_topology, so _network.py:37 is unreachable."
+    ),
+    ("UnitAnalyzer.autocorrelogram", "TypeError"): (
+        "Defines bin_ms=Default(1) and bin_size_ms=Default(1) and only calls resolve_unit_alias "
+        "with them, so fallback is never _Required/_RngRequired (_units.py:73)."
+    ),
+    ("bin_spikes", "TypeError"): (
+        "window_s/window use default=_MISSING (raising ValueError, not TypeError) and "
+        "bin_ms=Default(10.0)/bin_size_ms=Default(10.0) have non-REQUIRED defaults (_units.py:73)."
+    ),
+    ("granger", "_GPUSolveFailed"): (
+        "In except _GPUSolveFailed, retry sets solve_on = CPU at _granger.py:711 before calling "
+        "_fit_all at line 713, so _ols_rss takes _ridge_lstsq instead of _lstsq_gpu (_granger.py:392)."
+    ),
+    ("granger_spectral", "_GPUSolveFailed"): (
+        "Via granger(): retry sets solve_on = CPU at _granger.py:711 before calling _fit_all at "
+        "line 713, so _ols_rss never calls _lstsq_gpu (_granger.py:392)."
+    ),
+    ("granger_time_reversed", "_GPUSolveFailed"): (
+        "Via granger(): retry sets solve_on = CPU at _granger.py:711 before calling _fit_all at "
+        "line 713, so _ols_rss never calls _lstsq_gpu (_granger.py:392)."
+    ),
+    ("spike_mutual_information", "TypeError"): (
+        "Directly and via bin_spikes: bin_ms/bin_size_ms default to 10.0 and time_window_s/window_s "
+        "use default=_MISSING (raising ValueError, not TypeError) (_units.py:73)."
+    ),
+}
 
 
 def raises_section(doc: str | None) -> str:
