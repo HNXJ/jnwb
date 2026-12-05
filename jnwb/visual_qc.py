@@ -144,6 +144,8 @@ def plot_unit_waveforms(
     missing = [u for u in unit_ids if u not in waveforms_dict]
     if missing:
         raise KeyError(f"plot_unit_waveforms: no waveform for unit(s) {missing}")
+    # The validated (waveform, template) of each unit, drawn below without recomputing.
+    validated = {}
     for unit_id in unit_ids:
         raw = waveforms_dict[unit_id]
         if np.ma.isMaskedArray(raw) and np.ma.getmaskarray(raw).any():
@@ -184,6 +186,7 @@ def plot_unit_waveforms(
                     f"channel(s) {dead}; channels='all' draws every channel, so drop them or "
                     "pass channels='peak'."
                 )
+        validated[unit_id] = (waveform, template)
 
     figures = []
     n_units = len(unit_ids)
@@ -201,9 +204,8 @@ def plot_unit_waveforms(
         for idx, unit_id in enumerate(page_units):
             ax = plt.subplot(rows, cols, idx + 1)
 
-            waveform = np.asarray(waveforms_dict[unit_id], dtype=float)
+            waveform, template = validated[unit_id]
             if channels is not None:
-                template = _drawn_template(waveform)
                 if channels == "peak":
                     # The rule of `waveform_features`: the largest max minus min over finite
                     # samples. A flat template draws its first channel.
@@ -266,8 +268,8 @@ def plot_unit_quality_distribution(
             are drawn as given and never rescaled. Pass the unit of your data; the default
             ``"μs"`` is only a label. ``None`` or ``""`` leaves the unit off.
         rng: Seeds the horizontal jitter of the quality-by-area points, which is display only.
-            The default seed draws the positions the figure always drew; an int or a Generator
-            draws others.
+            One stream serves every area in turn, so areas of one size get different offsets;
+            an int or a Generator draws other positions than the default seed.
 
     Returns:
         matplotlib figure
@@ -313,11 +315,12 @@ def plot_unit_quality_distribution(
     ax = axes[1, 1]
     if 'area' in units_df.columns and 'quality' in units_df.columns:
         unique_areas = list(units_df['area'].dropna().unique()[:8])
+        # One stream for every area: rebuilt per area, an int seed repeated its draws.
+        jitter_rng = resolve_rng(rng, func_name='plot_unit_quality_distribution')
         for x_idx, area in enumerate(unique_areas):
             area_units = units_df[units_df['area'] == area]
             q_vals_area = pd.to_numeric(area_units['quality'], errors='coerce').dropna()
             if len(q_vals_area) > 0:
-                jitter_rng = resolve_rng(rng, func_name='plot_unit_quality_distribution')
                 jitter = jitter_rng.uniform(-0.15, 0.15, size=len(q_vals_area))
                 ax.scatter(np.full(len(q_vals_area), x_idx) + jitter, q_vals_area, alpha=0.5, s=20)
 

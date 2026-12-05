@@ -1913,3 +1913,61 @@ class TestJrsaMetricIdentity:
         jr = jnwb.jrsa(x, y, metric="transfer_entropy_histogram_nats", stats=False)
         te = jnwb.transfer_entropy(x, y, n_surrogates=0)
         assert not np.isclose(float(jr.value), float(te.x_to_y), rtol=0.05, atol=0.05)
+
+
+class TestPsiNetworkFdrFamilyIsOneTestPerPair:
+    """PSI returns one lead test per pair (``p_covers_both_directions``), written to both cells
+    of ``p_matrix``. Correcting both cells counted every test twice: a family of N(N-1) where
+    N(N-1)/2 tests ran. A test that passes while the defect stands would compare q against a
+    correction of ``p_matrix[off]``; this one recomputes the correction on the upper triangle."""
+
+    @pytest.mark.parametrize("fdr_method", ["bh", "by"])
+    def test_q_is_the_upper_triangle_correction_mirrored(self, fdr_method):
+        from jnwb.statistics._analysis import StatisticalAnalysis
+
+        rng = np.random.default_rng(11)
+        n_nodes, n_trials, n_times = 4, 20, 256
+        x = rng.standard_normal((n_nodes, n_trials, n_times))
+        for i in range(1, n_nodes):
+            x[i, :, 3:] += 0.5 * i * x[i - 1, :, :-3]
+        out = directed_network(x, method="psi", fs=1000.0, fdr=True, fdr_method=fdr_method,
+                               signal_class="lfp")
+        p, q = out["p_matrix"], out["q_matrix"]
+        upper = np.triu_indices(n_nodes, k=1)
+        assert np.all(np.isfinite(p[upper])), "fixture must give every pair a p-value"
+        np.testing.assert_array_equal(p, p.T)  # one test per pair, written to both cells
+        assert len(np.unique(p[upper])) > 1, "fixture must give distinct p-values"
+        expected = StatisticalAnalysis.fdr_correct(p[upper], method=fdr_method)
+        np.testing.assert_allclose(q[upper], expected, rtol=1e-12)
+        np.testing.assert_array_equal(q, q.T)
+        assert out["fdr_family_size"] == n_nodes * (n_nodes - 1) // 2
+
+
+class TestTransferEntropyHistoryAndCountChecks:
+    """The embedding reads ``max(k, delay + l - 1)`` leading samples (``_te_one_direction``);
+    the length floor used ``max(k, delay * l)`` and refused trials long enough to estimate."""
+
+    def test_a_trial_long_enough_for_the_embedding_is_accepted(self):
+        rng = np.random.default_rng(3)
+        x, y = rng.standard_normal((2, 30, 13))
+        # (k, l, delay) = (1, 2, 2): the embedding starts at sample 3; 13 = 3 + 10 rows.
+        res = transfer_entropy(x, y, k=1, l=2, delay=2, n_surrogates=0, signal_class="lfp")
+        assert np.isfinite(res.x_to_y)
+        with pytest.raises(ValueError, match="each trial has 12 samples"):
+            transfer_entropy(x[:, :12], y[:, :12], k=1, l=2, delay=2, n_surrogates=0,
+                             signal_class="lfp")
+
+    @pytest.mark.parametrize("estimator", ["quantile", "uniform"])
+    @pytest.mark.parametrize("bins", [1, 0])
+    def test_fewer_than_two_bins_is_refused(self, estimator, bins):
+        rng = np.random.default_rng(4)
+        x, y = rng.standard_normal((2, 200))
+        with pytest.raises(ValueError, match="bins"):
+            transfer_entropy(x, y, estimator=estimator, bins=bins, n_surrogates=0,
+                             signal_class="lfp")
+
+    def test_a_negative_surrogate_count_is_refused(self):
+        rng = np.random.default_rng(5)
+        x, y = rng.standard_normal((2, 200))
+        with pytest.raises(ValueError, match="n_surrogates"):
+            transfer_entropy(x, y, n_surrogates=-1, signal_class="lfp")

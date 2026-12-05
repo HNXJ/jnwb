@@ -631,3 +631,16 @@ def test_the_amplitude_cutoff_refuses_undefined_input():
         amplitude_cutoff(np.arange(10.0), num_histogram_bins=1)
     with pytest.raises(ValueError, match="histogram_smoothing_value"):
         amplitude_cutoff(np.arange(10.0), histogram_smoothing_value=0.0)
+
+
+
+def test_spread_refuses_zero_amplitude_on_every_site_left_after_channel_zero():
+    # The unit is on channel 0 only. Channel 0 is dropped as the source drops it, the one site
+    # left (channel 2) is flat, and no site exceeds 12 % of a maximum of 0: the spread came back
+    # 0.0 um, below the documented floor of one site spacing.
+    amp = np.zeros(4)
+    amp[0] = 100.0
+    w = _spread_waveform(amp)
+    assert jnwb.waveform_features(w, 30000.0)["peak_channel"] == 0
+    with pytest.raises(ValueError, match="waveform_spread"):
+        waveform_spread(w, site_spacing_um=20.0)

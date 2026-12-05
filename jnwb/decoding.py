@@ -39,11 +39,11 @@ def _reject_missing_labels(labels: np.ndarray, func_name: str, name: str) -> np.
     0.0. Two exported functions documenting one estimand answered 0.75 and 0.0 for the same
     input, and neither said anything.
 
-    ``nested_cv_linear_svm`` never reached either number -- scikit-learn rejects a NaN ``y``
-    first -- so this closes the direct route to a baseline computed from absent labels, and
-    makes the two agree by refusing rather than by picking one of the two answers. Neither
-    was right: accuracy of predicting the majority class is undefined when some labels name
-    no class.
+    ``nested_cv_linear_svm`` counted the NaN as a third class too, and returned a status that
+    blamed the trial count (one NaN) or the class count (all NaN); it refuses here as well.
+    This closes the direct route to a baseline computed from absent labels, and makes the two
+    agree by refusing rather than by picking one of the two answers. Neither was right:
+    accuracy of predicting the majority class is undefined when some labels name no class.
     """
     labels = np.asarray(labels)
     # Only inexact dtypes can carry NaN or infinity; object and string labels are compared
@@ -263,7 +263,7 @@ def nested_cv_linear_svm(
 
     Raises:
         ValueError: If ``labels`` holds more than two classes, each with at least
-            two trials, or if ``groups`` is not one id per trial, has a missing id or
+            two trials, or a NaN or infinity, or if ``groups`` is not one id per trial, has a missing id or
             a NaN or infinity in a float array, mixes ids that cannot be
             compared, or if a grouped
             outer training set holds a single class.
@@ -280,7 +280,7 @@ def nested_cv_linear_svm(
         so selection does not optimistically bias the reported accuracy.
     """
     X = np.asarray(X, dtype=float)
-    labels = np.asarray(labels)
+    labels = _reject_missing_labels(labels, "nested_cv_linear_svm", "labels")
     grouped = groups is not None
     cv_scheme = "nested_stratified_group" if grouped else "nested_stratified"
     if grouped:

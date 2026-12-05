@@ -406,3 +406,16 @@ def test_duration_and_voltage_units_are_arguments():
     (fig,) = plot_unit_waveforms([0], {0: np.sin(np.linspace(0, 6, 40))}, voltage_unit="mV")
     assert fig.axes[0].get_ylabel() == "Voltage (mV)"
     plt.close(fig)
+
+
+
+def test_two_areas_of_one_size_get_different_jitter_from_one_seed():
+    """The jitter generator was rebuilt from ``rng`` inside the per-area loop, so an int seed
+    gave every area the same draws: two areas of five units sat at identical offsets."""
+    units = _units_df(n=10).assign(area=["V1"] * 5 + ["PFC"] * 5)
+    fig = plot_unit_quality_distribution(units, rng=42)
+    offsets = [c.get_offsets()[:, 0] for c in fig.axes[4].collections]
+    plt.close(fig)
+    assert [o.size for o in offsets] == [5, 5], "fixture must plot two areas of five units"
+    first, second = offsets[0] - 0, offsets[1] - 1
+    assert not np.allclose(first, second)

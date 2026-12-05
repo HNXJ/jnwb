@@ -254,3 +254,42 @@ def test_coherence_runs_the_same_numbers_across_device_and_workers():
             assert np.array_equal(first, second, equal_nan=True)
         else:
             assert first == second
+
+
+
+def test_a_write_that_fails_leaves_no_temporary_file(tmp_path, monkeypatch):
+    """The temporary file was opened before the ``try``, so a failure while writing it (disk
+    full, a value ``np.savez`` refuses) left the ``.tmp`` sibling behind."""
+    import jnwb.execution as execution
+
+    key = jnwb.cache_key("op", [0], {})
+
+    def full_disk(*args, **kwargs):
+        raise OSError(28, "No space left on device")
+
+    monkeypatch.setattr(execution.os, "fsync", full_disk)
+    with pytest.raises(OSError, match="No space left"):
+        jnwb.cache_store(tmp_path, key, 1)
+    assert [p.name for p in tmp_path.iterdir()] == []
+
+
+def test_two_stores_of_one_key_write_distinct_temporary_files(tmp_path, monkeypatch):
+    """The temporary name was the target name plus the process id, so two threads storing one
+    key wrote, and renamed, the same file."""
+    import jnwb.execution as execution
+
+    key = jnwb.cache_key("op", [0], {})
+    real_replace = execution.os.replace
+    sources = []
+
+    def record(src, dst):
+        sources.append(Path(src).name)
+        real_replace(src, dst)
+
+    monkeypatch.setattr(execution.os, "replace", record)
+    jnwb.cache_store(tmp_path, key, 1)
+    jnwb.cache_store(tmp_path, key, 2)
+    assert len(sources) == 2, "precondition: each store renamed once"
+    assert sources[0] != sources[1]
+    assert jnwb.cache_load(tmp_path, key) == 2
+    assert [p.name for p in tmp_path.iterdir() if p.name.endswith(".tmp")] == []

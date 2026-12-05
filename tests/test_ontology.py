@@ -629,3 +629,16 @@ class TestProvenanceRecordsThePackageThatRan:
         assert d["jnwb_version"] == jnwb.__version__
         assert d["jnwb_path"].endswith("jnwb")
         assert d["software_version"] == "0.0.1"
+
+
+
+class TestFigureToDictCarriesEveryField:
+    def test_axes_data_and_layout_are_exported(self, parts):
+        base = parts["Figure"]
+        figure = O.Figure(result=base.result, interpretation=base.interpretation, title="Fig 2",
+                          axes_data={"x": [0.0, 1.0], "y": [2.0, 3.0]},
+                          layout={"width_mm": 89.0})
+        d = figure.to_dict()
+        assert d["axes_data"] == {"x": [0.0, 1.0], "y": [2.0, 3.0]}
+        assert d["layout"] == {"width_mm": 89.0}
+        assert set(d) == {"result", "interpretation", "title", "axes_data", "layout"}

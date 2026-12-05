@@ -142,11 +142,18 @@ def causal_gaussian_smooth(rate: np.ndarray, sigma_bins: float) -> tuple[np.ndar
 
 
 def onset_model(t: np.ndarray, t0: float, tau: float, amplitude: float, baseline: float) -> np.ndarray:
-    """rate(t) = baseline for t < t0, baseline + amplitude*(1-exp(-(t-t0)/tau)) for t >= t0."""
+    """rate(t) = baseline for t < t0, baseline + amplitude*(1-exp(-(t-t0)/tau)) for t >= t0.
+
+    Raises:
+        ValueError: If any argument is not finite, or ``tau`` is not positive (0 gives NaN at
+            ``t0``, a negative ``tau`` grows without bound).
+    """
     refuse_nonfinite_times(t, "onset_model", "t")
     for _name, _value in (("t0", t0), ("tau", tau), ("amplitude", amplitude),
                           ("baseline", baseline)):
         refuse_nonfinite_times(_value, "onset_model", _name)
+    if not tau > 0:
+        raise ValueError(f"onset_model: tau must be positive; got {tau!r}.")
     t = np.asarray(t, dtype=float)
     out = np.full_like(t, baseline, dtype=float)
     mask = t >= t0

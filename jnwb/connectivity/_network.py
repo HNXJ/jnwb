@@ -140,7 +140,10 @@ def directed_network(
         labels: node names (required only when ``signals`` is not a dict)
         fdr: Benjamini-Hochberg across the family of all N*(N-1) ordered pairs.
             The family is the whole matrix — correcting one cell in isolation
-            would imply an undisclosed set.
+            would imply an undisclosed set. An estimator whose one p covers both
+            directions (PSI, ``diagnostics['p_covers_both_directions']``) ran one test
+            per pair: the family is then N*(N-1)/2, the upper triangle, and each q is
+            written to both cells. ``fdr_family_size`` gives the count corrected.
         n_jobs: CPU workers for the pairs. Default 1 (serial); -1 uses every core.
             The result is identical for any n_jobs.
         conditional: condition each Granger pair on all other nodes (``method='granger'``
@@ -262,7 +265,11 @@ def directed_network(
         n_jobs=n_jobs,
     )
     recorded_seeds: Dict[Tuple[str, str], Optional[int]] = {}
+    # Cells (j, i) whose p is the same test as (i, j): PSI runs one lead test per pair.
+    mirrored = np.zeros((n, n), dtype=bool)
     for (i, j), res, s in zip(pairs, pair_results, pair_seeds):
+        if res.diagnostics.get("p_covers_both_directions"):
+            mirrored[j, i] = True
         recorded_seeds[(labels[i], labels[j])] = (
             s if s is not None else res.params.get("surrogate_seed_entropy"))
         matrix[i, j] = res.x_to_y
@@ -281,17 +288,20 @@ def directed_network(
     # The family is the set of off-diagonal p-values that actually reached
     # false_discovery_control, not every off-diagonal cell: an estimator that
     # returns no p-value (TE without surrogates) or a pair that failed leaves
-    # NaN, and those cells are never corrected.
+    # NaN, and those cells are never corrected. A pair whose one p covers both
+    # directions (PSI) enters once, through its (i, j) cell, and its q is mirrored
+    # to (j, i): counting it twice doubled the family to N(N-1).
     fdr_family_size = 0
     if fdr:
         off = ~np.eye(n, dtype=bool)
-        finite = off & np.isfinite(p_matrix)
+        finite = off & ~mirrored & np.isfinite(p_matrix)
         fdr_family_size = int(finite.sum())
         if finite.any():
             from ..statistics._analysis import StatisticalAnalysis  # statistics loads lazily
             q_matrix[finite] = StatisticalAnalysis.fdr_correct(
                 p_matrix[finite], method=fdr_method
             )
+            q_matrix[mirrored] = q_matrix.T[mirrored]
         else:
             # An estimator run without its test (PSI with jackknife=False, TE with
             # n_surrogates=0) returns no p, and the all-NaN q_matrix read as "nothing passed".

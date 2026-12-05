@@ -413,3 +413,12 @@ class TestCausalExpSmoothLatency:
             idx_50 = np.where(smoothed >= 0.5)[0][0]
             delay_50 = (idx_50 - onset_idx) * bin_ms
             assert abs(delay_50 - tau * np.log(2.0)) <= bin_ms * 1.5
+
+
+
+@pytest.mark.parametrize("tau", [0.0, -5.0])
+def test_onset_model_refuses_a_time_constant_that_is_not_positive(tau):
+    # tau = 0 gave NaN at t = t0 (0/0) and a step elsewhere; a negative tau grows without bound.
+    t = np.arange(0.0, 50.0, 1.0)
+    with pytest.raises(ValueError, match="tau"):
+        onset_model(t, 10.0, tau, 1.0, 0.0)

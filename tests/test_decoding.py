@@ -617,3 +617,16 @@ def test_multiclass_bilinear_values_are_the_one_vs_rest_softmax():
     assert np.array_equal(model.predict(X_new), np.argmax(D, axis=1))
     assert model.n_parameters() == 3 * (5 + 7 + 1)
     assert np.mean(model.predict(X_new) == y_new) > 0.8
+
+
+class TestNestedCvRefusesMissingLabels:
+    """``np.unique`` makes NaN a third class: one NaN among 20 labels returned
+    ``insufficient_trials_for_cv`` and two NaNs ``insufficient_classes_for_cv``, a status
+    that blames the trial count for a missing label. Both baselines already refuse."""
+
+    @pytest.mark.parametrize("labels", [[0.0] * 10 + [1.0] * 10 + [np.nan], [np.nan, np.nan]])
+    def test_a_nan_label_raises(self, labels):
+        labels = np.asarray(labels, dtype=float)
+        X = np.random.default_rng(0).standard_normal((labels.size, 3))
+        with pytest.raises(ValueError, match="nested_cv_linear_svm: labels contains"):
+            nested_cv_linear_svm(X, labels, n_splits=3)

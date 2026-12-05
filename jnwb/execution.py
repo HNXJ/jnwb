@@ -16,6 +16,7 @@ import hashlib
 import json
 import os
 import re
+import uuid
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
@@ -212,7 +213,8 @@ def cache_store(cache_dir: str | Path, key: str, value: Any) -> Path:
     lands atomically: bytes go to a temporary sibling file that is flushed and synced, then
     renamed over the target, so a reader never sees a half-written entry. A rename that another
     process briefly holds (a scanner on Windows) is retried for about 1.5 s; a lock that persists
-    raises ``PermissionError``, the previous entry stays and no temporary file is left.
+    raises ``PermissionError``, the previous entry stays and no temporary file is left; a write
+    that fails leaves none either.
     """
     import numpy as np
 
@@ -229,14 +231,14 @@ def cache_store(cache_dir: str | Path, key: str, value: Any) -> Path:
         "__manifest__": np.asarray(json.dumps(manifest, sort_keys=True)),
     }
     payload.update(arrays)
-    tmp_name = f".{target.name}.{os.getpid()}.tmp"
-    tmp = target.parent / tmp_name
-    handle = open(tmp, "wb")
-    with handle:
-        np.savez(handle, **payload)
-        handle.flush()
-        os.fsync(handle.fileno())
+    # A name of its own per call: two threads of one process storing one key shared the
+    # process-id name, and one renamed the other's file. "x" refuses an existing name.
+    tmp = target.parent / f".{target.name}.{os.getpid()}.{uuid.uuid4().hex}.tmp"
     try:
+        with open(tmp, "xb") as handle:
+            np.savez(handle, **payload)
+            handle.flush()
+            os.fsync(handle.fileno())
         _replace_with_retry(tmp, target)
     finally:
         if tmp.exists():
@@ -282,8 +284,7 @@ def cache_load(cache_dir: str | Path, key: str) -> Any:
     target = _path_for(cache_dir, key)
     if not target.is_file():
         return None
-    with open(target, "rb") as handle:
-        archive = np.load(handle, allow_pickle=False)
+    with open(target, "rb") as handle, np.load(handle, allow_pickle=False) as archive:
         stored_key = str(archive["__key__"].reshape(()).tolist())
         stored_version = str(archive["__version__"].reshape(()).tolist())
         if stored_key != key or stored_version != str(_jnwb_version):

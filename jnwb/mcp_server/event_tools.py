@@ -22,16 +22,6 @@ def _table_from_event_group_path(event_group_path: str | None) -> str | None:
     return clean
 
 
-def _mcp_code_column(columns) -> str | None:
-    for col in ("codes", "code", "event_code", "event_codes", "value", "type"):
-        if col in columns:
-            return col
-    for col in columns:
-        if "code" in str(col).lower():
-            return col
-    return None
-
-
 def _events_to_mcp_payload(et) -> Dict[str, Any]:
     rows = []
     stops = et.stop_times
@@ -69,10 +59,9 @@ def get_event_codes_and_timings(
         event_group_path: HDF5 path to the events/trials group, e.g. '/intervals/trials'.
             When omitted: '/intervals/trials', else the file's only interval table, else an
             AmbiguousPath error listing the tables.
-        code_column: Column holding the codes, e.g. 'orientation'. When omitted, the first of
-            'codes', 'code', 'event_code', 'event_codes', 'value', 'type', else a column
-            whose name contains 'code'; a ParseError listing the columns when none matches.
-            A column named here that the table lacks is a ParseError.
+        code_column: Column holding the codes, e.g. 'orientation'. Required: no column is
+            guessed, and an omitted one is a ParseError listing the table's columns. A
+            column named here that the table lacks is a ParseError.
 
     Returns:
         Structured JSON metadata and list of events or error dictionary.
@@ -94,15 +83,14 @@ def get_event_codes_and_timings(
                     "error_type": "PathNotFound",
                 }
             table = resolve_interval_table(nwb, table_arg)
-            df = nwb.intervals[table].to_dataframe()
-            code_col = code_column if code_column is not None else _mcp_code_column(df.columns)
-            if code_col is None:
+            if code_column is None:
+                columns = list(nwb.intervals[table].colnames)
                 return {
-                    "error": f"Could not find a code column in /intervals/{table}; its "
-                             f"columns are {list(df.columns)}. Pass code_column=<name>.",
+                    "error": f"No code column named for /intervals/{table}; its columns are "
+                             f"{columns}. Pass code_column=<name>.",
                     "error_type": "ParseError",
                 }
-            et = events(nwb, table=table, code_column=code_col)
+            et = events(nwb, table=table, code_column=code_column)
         return _events_to_mcp_payload(et)
     except IntervalTableNotFoundError as exc:
         return {"error": str(exc), "error_type": "PathNotFound"}

@@ -284,7 +284,8 @@ def transfer_entropy(
     Raises:
         ValueError: `estimator='symbolic'` (refused: its surrogate null is not calibrated under
             zero-lag mixing); `estimator` is not `'quantile'`, `'uniform'` or `'discrete'`; `k`, `l`
-            or `delay` is below 1; or `bias_correction` is neither `'mm'` nor `None`.
+            or `delay` is below 1; `bias_correction` is neither `'mm'` nor `None`; `bins` is not an
+            integer >= 2 for `'quantile'` or `'uniform'`; or `n_surrogates` is not an integer >= 0.
     """
     _check_signal_class("transfer_entropy", signal_class, 2)
     seed = resolve_seed_alias(rng, seed, alias_name='seed', func_name='transfer_entropy')
@@ -309,10 +310,22 @@ def transfer_entropy(
         raise ValueError(
             f"transfer_entropy: bias_correction must be 'mm' or None; got {bias_correction!r}."
         )
+    if estimator != "discrete" and (
+            isinstance(bins, bool) or not isinstance(bins, (int, np.integer)) or bins < 2):
+        # One bin maps every sample to state 0, and TE is 0 bits whatever the coupling.
+        raise ValueError(
+            f"transfer_entropy: bins must be an integer >= 2 for estimator={estimator!r}; "
+            f"got {bins!r}."
+        )
+    if isinstance(n_surrogates, bool) or not isinstance(n_surrogates, (int, np.integer)) \
+            or n_surrogates < 0:
+        raise ValueError(
+            f"transfer_entropy: n_surrogates must be an integer >= 0; got {n_surrogates!r}."
+        )
 
     x, y = _pair_trials(X, Y, time_axis=time_axis)
-    # The embedding consumes max(k, delay * l) leading samples per trial.
-    _history = max(int(k), int(delay) * int(l))
+    # The embedding starts at sample max(k, delay + l - 1), as `_te_one_direction` reads it.
+    _history = max(int(k), int(delay) + int(l) - 1)
     require_trial_length(
         x, _history, "transfer_entropy", history_name="k/l/delay", time_axis=time_axis
     )

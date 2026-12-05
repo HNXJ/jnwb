@@ -341,7 +341,7 @@ def waveform_spread(waveform, *, site_spacing_um: float, threshold: float = 0.12
     Raises:
         ValueError: If the waveform is not 2-D with at least one channel and two samples,
             holds a NaN or an infinity, or has zero amplitude on every channel; no site
-            above channel 0 is in range;
+            above channel 0 is in range, or every such site has zero amplitude;
             `site_spacing_um` is not finite and positive; `threshold` is not in ``[0, 1)``;
             `site_step` is not a positive integer; `site_range` is not a non-negative
             multiple of `site_step`; or `outlier_z` is not finite and positive.
@@ -373,6 +373,10 @@ def waveform_spread(waveform, *, site_spacing_um: float, threshold: float = 0.12
         raise ValueError(f"{name}: no site is left once channel 0 is dropped, as the source "
                          "drops it; the waveform needs a channel above 0 within site_range.")
     site_amplitudes = amplitudes[sites]
+    if not site_amplitudes.max() > 0:
+        raise ValueError(f"{name}: every site left once channel 0 is dropped has zero amplitude, "
+                         "so no site carries the unit; the waveform needs amplitude on a "
+                         "channel above 0 within site_range.")
     carrying = np.flatnonzero(site_amplitudes > thr * site_amplitudes.max())
     if carrying.size > 1:
         deviation = np.abs(carrying - np.median(carrying))

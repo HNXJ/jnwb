@@ -325,7 +325,7 @@ class Question:
     """
     hypothesis: str
     signals: List[str]  # e.g., ["spike_times"], ["lfp"], ["spike_times", "lfp"]
-    contrast: str  # e.g., "baseline vs response", "AAAB vs AAXB"
+    contrast: str  # e.g., "baseline vs response", "standard vs deviant"
     inference_unit: str  # "unit", "session", "subject"
     metadata: Dict[str, Any] = field(default_factory=dict)
     signal_units: Dict[str, str] = field(default_factory=dict)
@@ -639,6 +639,8 @@ class Figure:
             'result': self.result.to_dict(),
             'interpretation': self.interpretation.to_dict(),
             'title': self.title,
+            'axes_data': self.axes_data,
+            'layout': self.layout,
         }
 
 

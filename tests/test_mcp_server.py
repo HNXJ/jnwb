@@ -121,7 +121,7 @@ class TestMCPServer(unittest.TestCase):
         self.assertEqual(res["error_type"], "FileNotFound")
 
     def test_get_event_codes_and_timings_autodiscover(self):
-        res = get_event_codes_and_timings(self.file_path)
+        res = get_event_codes_and_timings(self.file_path, code_column="code")
         self.assertNotIn("error", res)
         self.assertIn("event_group_path", res)
         self.assertIn("events", res)
@@ -135,7 +135,8 @@ class TestMCPServer(unittest.TestCase):
         self.assertIn("stop_time", first_event)
 
     def test_get_event_codes_and_timings_explicit(self):
-        res = get_event_codes_and_timings(self.file_path, event_group_path="/intervals/stim_events")
+        res = get_event_codes_and_timings(self.file_path, event_group_path="/intervals/stim_events",
+                                          code_column="code")
         self.assertNotIn("error", res)
         self.assertEqual(res["event_group_path"], "/intervals/stim_events")
         self.assertEqual(len(res["events"]), 2)
@@ -417,7 +418,7 @@ class TestMCPServer(unittest.TestCase):
 
         calls = {
             "inspect_nwb": {"file_path": self.file_path},
-            "get_event_codes_and_timings": {"file_path": self.file_path},
+            "get_event_codes_and_timings": {"file_path": self.file_path, "code_column": "code"},
             "prepare_signal_reference": {
                 "file_path": self.file_path,
                 "dataset_path": "/acquisition/ElectricalSeries/data",
@@ -616,6 +617,49 @@ class TestTheDocumentedSurfaceIsTheLiveSurface(unittest.TestCase):
             (package_dir / "custom_tools.py").exists(),
             "custom_tools.py is back; it is a write target inside the install",
         )
+
+
+
+class TestTheCodeColumnIsNamedByTheCaller:
+    """The tool took the first of six names, else any column containing 'code', as the codes:
+    a table with a 'type' column and an 'orientation' code returned the types as codes."""
+
+    def _file(self, tmp_path):
+        path = str(tmp_path / "typed.nwb")
+        nwbfile = pynwb.NWBFile(session_description="typed", identifier="TYPED",
+                                session_start_time=datetime.now(timezone.utc))
+        trials = pynwb.epoch.TimeIntervals(name="trials", description="trials")
+        trials.add_column(name="type", description="trial type")
+        trials.add_column(name="orientation", description="grating orientation")
+        trials.add_row(start_time=1.0, stop_time=2.0, type="go", orientation=45.0)
+        trials.add_row(start_time=3.0, stop_time=4.0, type="nogo", orientation=90.0)
+        nwbfile.add_time_intervals(trials)
+        with pynwb.NWBHDF5IO(path, "w") as io:
+            io.write(nwbfile)
+        return path
+
+    def test_an_omitted_code_column_is_refused_and_lists_the_columns(self, tmp_path):
+        res = get_event_codes_and_timings(self._file(tmp_path))
+        assert res.get("error_type") == "ParseError", res
+        assert "'type'" in res["error"] and "'orientation'" in res["error"], res["error"]
+        assert "code_column=" in res["error"], res["error"]
+
+    def test_a_named_code_column_is_read(self, tmp_path):
+        res = get_event_codes_and_timings(self._file(tmp_path), code_column="orientation")
+        assert "error" not in res, res
+        assert [r["code"] for r in res["events"]] == [45, 90]
+
+
+def test_importing_the_server_without_mcp_names_the_extra(monkeypatch):
+    """Without the `mcp` package the import failed with a bare ModuleNotFoundError for 'mcp',
+    which does not say that `pip install jnwb[mcp]` provides it."""
+    for name in [m for m in sys.modules if m == "jnwb.mcp_server" or m.startswith("jnwb.mcp_server.")]:
+        monkeypatch.delitem(sys.modules, name)
+    for name in [m for m in sys.modules if m == "mcp" or m.startswith("mcp.")]:
+        monkeypatch.delitem(sys.modules, name)
+    monkeypatch.setitem(sys.modules, "mcp", None)
+    with pytest.raises(ImportError, match=re.escape("jnwb[mcp]")):
+        importlib.import_module("jnwb.mcp_server.server")
 
 
 if __name__ == "__main__":

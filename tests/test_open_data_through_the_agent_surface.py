@@ -99,8 +99,8 @@ def test_inspect_nwb_lists_the_series_shapes_and_rates_that_jnwb_inspect_lists(t
 
 def test_get_event_codes_with_the_tutorials_code_column_returns_the_tutorials_events(tutorial):
     """The tutorial codes the gratings by `orientation`. Named as `code_column`, the tool returns
-    the same onsets, stops and codes as `jnwb.events`; without it, no column matches the tool's
-    name rule and it refuses, listing the table's columns."""
+    the same onsets, stops and codes as `jnwb.events`; without it the tool refuses, listing the
+    table's columns."""
     direct = jnwb.events(EXCERPT, table=tutorial.GRATINGS, code_column="orientation")
     assert direct.n_events > 0, "the tutorial's gratings table must hold events"
     table_path = f"/intervals/{tutorial.GRATINGS}"
@@ -119,7 +119,7 @@ def test_get_event_codes_with_the_tutorials_code_column_returns_the_tutorials_ev
 
     refused = get_event_codes_and_timings(str(EXCERPT), event_group_path=table_path)
     assert refused.get("error_type") == "ParseError", refused
-    assert "Could not find a code column" in refused["error"], refused["error"]
+    assert "No code column named" in refused["error"], refused["error"]
     assert "'orientation'" in refused["error"] and "code_column=" in refused["error"], refused
 
     absent = get_event_codes_and_timings(str(EXCERPT), event_group_path=table_path,

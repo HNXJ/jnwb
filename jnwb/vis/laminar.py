@@ -34,6 +34,14 @@ def _depth_axis_title(depth_unit: str) -> str:
     return _DEPTH_AXIS_TITLES[depth_unit]
 
 
+def _ribbon_fill(color: str, alpha: float = 0.15) -> str:
+    """``rgba(...)`` of ``color`` at ``alpha``, so a ribbon takes its line's color."""
+    from matplotlib.colors import to_rgb  # matplotlib loads only when a ribbon is drawn
+
+    r, g, b = (int(round(255 * c)) for c in to_rgb(color))
+    return f"rgba({r}, {g}, {b}, {alpha})"
+
+
 def _warn_if_outside_depths(what: str, value, depths: np.ndarray) -> None:
     """Warn when a depth-valued marker lies outside the depth range, where nothing is drawn for it."""
     if value is None or not np.isfinite(value) or np.min(depths) <= value <= np.max(depths):
@@ -263,8 +271,8 @@ def plot_opposing_gradients(
             ``depths``; no marker when None.
         ci_gamma: [n_depths, 2] array of [ci_lower, ci_upper] for gamma.
         ci_alphabeta: [n_depths, 2] array of [ci_lower, ci_upper] for alpha/beta.
-        gamma_color: Hex color for gamma profile.
-        alphabeta_color: Hex color for alpha/beta profile.
+        gamma_color: Hex color for the gamma profile and its interval ribbon.
+        alphabeta_color: Hex color for the alpha/beta profile and its interval ribbon.
         title: Panel title.
         depth_unit: Unit of ``depths``: ``'mm'``, ``'um'`` or ``'relative'`` (0 = pia,
             1 = white matter). Required; it labels the depth axis. Depths are drawn as given:
@@ -295,7 +303,7 @@ def plot_opposing_gradients(
                 f"{depths.shape}; pass one value per depth."
             )
 
-    # Gamma CI envelope (fill='tonexty')
+    # Gamma CI envelope (fill='tonextx')
     if ci_gamma is not None:
         ci_gamma = np.asarray(ci_gamma, dtype=float)
         if ci_gamma.shape != (depths.size, 2):
@@ -323,8 +331,8 @@ def plot_opposing_gradients(
                 y=depths,
                 mode="lines",
                 line=dict(width=0),
-                fill="tonexty",
-                fillcolor="rgba(192, 57, 43, 0.15)",
+                fill="tonextx",
+                fillcolor=_ribbon_fill(gamma_color),
                 xaxis=x_axis,
                 yaxis=y_axis,
                 showlegend=False,
@@ -358,8 +366,8 @@ def plot_opposing_gradients(
                 y=depths,
                 mode="lines",
                 line=dict(width=0),
-                fill="tonexty",
-                fillcolor="rgba(41, 128, 185, 0.15)",
+                fill="tonextx",
+                fillcolor=_ribbon_fill(alphabeta_color),
                 xaxis=x_axis,
                 yaxis=y_axis,
                 showlegend=False,

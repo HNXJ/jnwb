@@ -877,3 +877,18 @@ def test_decoding_cluster_annotation_names_no_p_value():
                              sig_clusters=[(100.0, 220.0)])
     (note,) = [a.text for a in canvas.fig.layout.annotations if a.text and "cluster" in a.text.lower()]
     assert note == "<b>cluster</b>"
+
+
+
+def test_opposing_gradients_ribbons_take_the_colors_they_were_given():
+    """The two CI ribbons were filled horizontally with tonexty (filling to zero) and fixed RGBA
+    values, so a caller who passed other colors got lines in one color and ribbons in another."""
+    depths = np.linspace(0.0, 1.0, 20)
+    ci = np.column_stack([depths - 0.1, depths + 0.1])
+    canvas = PlotlyPublicationCanvas(layout="1col", height_mm=90.0, rows=1, cols=1)
+    plot_opposing_gradients(canvas, 0, 0, gamma_power=depths, alphabeta_power=depths,
+                            depths=depths, ci_gamma=ci, ci_alphabeta=ci, depth_unit="relative",
+                            gamma_color="#112233", alphabeta_color="#A0B0C0")
+    assert [t.fill for t in canvas.fig.data if t.fill] == ["tonextx", "tonextx"]
+    fills = [t.fillcolor for t in canvas.fig.data if t.fill]
+    assert fills == ["rgba(17, 34, 51, 0.15)", "rgba(160, 176, 192, 0.15)"]
