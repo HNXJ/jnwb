@@ -70,15 +70,12 @@ def _stored_seek_is_reliable() -> bool:
         return False
 
 
-def _stream_slice(
-    f,
+def _build_axis_index_plan(
     shape: Tuple[int, ...],
     fortran_order: bool,
-    dtype: np.dtype,
     slice_tuple: Union[slice, int, Tuple[Union[slice, int], ...]],
-    seekable: bool = False,
-) -> np.ndarray:
-    """Stream sliced elements from an open .npy stream in monotonic element order."""
+) -> tuple[list[tuple[int, int, int]], Tuple[int, ...], Tuple[Union[int, slice], ...], list[int], str]:
+    """Validate ``slice_tuple`` and build the per-axis slice plan and element strides."""
     # NumPy validates the index against a zero-stride array of the same shape, which costs no
     # memory, so every index NumPy rejects raises NumPy's own error (IndexError for too many
     # indices, an out-of-range integer or a non-integer scalar; ValueError for a zero step).
@@ -105,17 +102,126 @@ def _stream_slice(
         else:
             i = int(s) + dim if int(s) < 0 else int(s)
             slices.append(slice(i, i + 1, 1))
-
     while len(slices) < len(shape):
         slices.append(slice(None))
+
     # An integer index removes its axis, as in NumPy; the stream reads it as a length-1 slice.
     drop_int_axes = tuple(
         0 if isinstance(s, (int, np.integer)) else slice(None) for s in items
     )
-
     indices = [s.indices(dim) for s, dim in zip(slices, shape)]
     out_shape = tuple(len(range(*idx)) for idx in indices)
     order = "F" if fortran_order else "C"
+
+    ndim = len(shape)
+    elem_strides = [1] * ndim
+    if fortran_order:
+        for i in range(1, ndim):
+            elem_strides[i] = elem_strides[i - 1] * shape[i - 1]
+    else:
+        for i in range(ndim - 2, -1, -1):
+            elem_strides[i] = elem_strides[i + 1] * shape[i + 1]
+
+    return indices, out_shape, drop_int_axes, elem_strides, order
+
+
+def _forward_to_elem(f, skip, itemsize: int, curr_elem: int, target_elem: int) -> int:
+    """Advance ``f`` from ``curr_elem`` to ``target_elem`` and return the new position."""
+    diff_elems = target_elem - curr_elem
+    if diff_elems < 0:
+        raise ValueError(
+            f"Internal streaming error: target element {target_elem} < current element {curr_elem}"
+        )
+    if diff_elems > 0:
+        skip(f, diff_elems * itemsize)
+        return target_elem
+    return curr_elem
+
+
+def _stream_contiguous_fast_axis(
+    f,
+    skip,
+    out: np.ndarray,
+    ranges: list[range],
+    elem_strides: list[int],
+    fast_axis: int,
+    itemsize: int,
+    dtype: np.dtype,
+) -> None:
+    ndim = len(ranges)
+    fast_range = ranges[fast_axis]
+    block_len = len(fast_range)
+    block_bytes = block_len * itemsize
+    fast_start_elem = fast_range.start * elem_strides[fast_axis]
+
+    other_axes = [ax for ax in range(ndim) if ax != fast_axis]
+    # To preserve monotonic forward streaming, sort other_axes by descending stride so that
+    # the dimension with smallest stride varies in the innermost loop of itertools.product.
+    other_axes.sort(key=lambda ax: elem_strides[ax], reverse=True)
+    # Each outer axis is walked in ascending element order; a negative step is walked
+    # reversed and written to its output position, which the index below computes.
+    other_ranges = [ranges[ax] if ranges[ax].step > 0 else ranges[ax][::-1] for ax in other_axes]
+    other_strides = [elem_strides[ax] for ax in other_axes]
+
+    curr_elem = 0
+    for outer_coords in itertools.product(*other_ranges):
+        outer_elem_offset = sum(c * s for c, s in zip(outer_coords, other_strides))
+        curr_elem = _forward_to_elem(f, skip, itemsize, curr_elem, outer_elem_offset + fast_start_elem)
+
+        coord_map = dict(zip(other_axes, outer_coords))
+        out_slice = [
+            slice(None) if ax == fast_axis else (coord_map[ax] - ranges[ax].start) // ranges[ax].step
+            for ax in range(ndim)
+        ]
+
+        dest_sub = out[tuple(out_slice)]
+        if dest_sub.flags.c_contiguous or dest_sub.flags.f_contiguous:
+            _read_exact(f, dest_sub.data)
+        else:
+            buf = bytearray(block_bytes)
+            _read_exact(f, buf)
+            out[tuple(out_slice)] = np.frombuffer(buf, dtype=dtype)
+        curr_elem += block_len
+
+
+def _stream_elementwise(
+    f,
+    skip,
+    out: np.ndarray,
+    ranges: list[range],
+    elem_strides: list[int],
+    itemsize: int,
+    dtype: np.dtype,
+) -> None:
+    ndim = len(ranges)
+    flat_tasks = [
+        (sum(ranges[ax][out_idx[ax]] * elem_strides[ax] for ax in range(ndim)), out_idx)
+        for out_idx in np.ndindex(*out.shape)
+    ]
+    flat_tasks.sort(key=lambda t: t[0])
+
+    item_buf = bytearray(itemsize)
+    mv_item = memoryview(item_buf)
+    curr_elem = 0
+    for elem_offset, out_idx in flat_tasks:
+        curr_elem = _forward_to_elem(f, skip, itemsize, curr_elem, elem_offset)
+        _read_exact(f, mv_item)
+        curr_elem += 1
+        out[out_idx] = np.frombuffer(item_buf, dtype=dtype)[0]
+
+
+def _stream_slice(
+    f,
+    shape: Tuple[int, ...],
+    fortran_order: bool,
+    dtype: np.dtype,
+    slice_tuple: Union[slice, int, Tuple[Union[slice, int], ...]],
+    seekable: bool = False,
+) -> np.ndarray:
+    """Stream sliced elements from an open .npy stream in monotonic element order."""
+    indices, out_shape, drop_int_axes, elem_strides, order = _build_axis_index_plan(
+        shape, fortran_order, slice_tuple
+    )
 
     if not shape:
         buf = bytearray(dtype.itemsize)
@@ -125,95 +231,31 @@ def _stream_slice(
     if any(s == 0 for s in out_shape):
         return np.empty(out_shape, dtype=dtype, order=order)[drop_int_axes]
 
-    ndim = len(shape)
-    if fortran_order:
-        elem_strides = [1] * ndim
-        for i in range(1, ndim):
-            elem_strides[i] = elem_strides[i - 1] * shape[i - 1]
-    else:
-        elem_strides = [1] * ndim
-        for i in range(ndim - 2, -1, -1):
-            elem_strides[i] = elem_strides[i + 1] * shape[i + 1]
-
     ranges = [range(*idx) for idx in indices]
     itemsize = dtype.itemsize
-
-    fast_axis = 0 if fortran_order else ndim - 1
-    fast_range = ranges[fast_axis]
-    fast_stride = elem_strides[fast_axis]
-    is_fast_contiguous = (fast_range.step == 1 and fast_stride == 1)
+    fast_axis = 0 if fortran_order else len(shape) - 1
+    is_fast_contiguous = (ranges[fast_axis].step == 1 and elem_strides[fast_axis] == 1)
 
     out = np.empty(out_shape, dtype=dtype, order=order)
-    curr_elem = 0
     # A stored entry seeks past what the slice skips, so time follows what is read. A compressed
     # entry has no random access and must be decompressed up to the last selected element.
     skip = _seek_skip if seekable else _read_skip
 
-    def forward_to_elem(target_elem: int) -> None:
-        nonlocal curr_elem
-        diff_elems = target_elem - curr_elem
-        if diff_elems < 0:
-            raise ValueError(
-                f"Internal streaming error: target element {target_elem} < current element {curr_elem}"
-            )
-        if diff_elems > 0:
-            skip(f, diff_elems * itemsize)
-            curr_elem = target_elem
-
-
-    if is_fast_contiguous and len(fast_range) > 0:
-        block_len = len(fast_range)
-        block_bytes = block_len * itemsize
-        fast_start_elem = fast_range.start * fast_stride
-
-        other_axes = [ax for ax in range(ndim) if ax != fast_axis]
-        # To preserve monotonic forward streaming, sort other_axes by descending stride so that
-        # the dimension with smallest stride varies in the innermost loop of itertools.product.
-        other_axes.sort(key=lambda ax: elem_strides[ax], reverse=True)
-        # Each outer axis is walked in ascending element order; a negative step is walked
-        # reversed and written to its output position, which the index below computes.
-        other_ranges = [ranges[ax] if ranges[ax].step > 0 else ranges[ax][::-1] for ax in other_axes]
-        other_strides = [elem_strides[ax] for ax in other_axes]
-
-        for outer_coords in itertools.product(*other_ranges):
-            outer_elem_offset = sum(c * s for c, s in zip(outer_coords, other_strides))
-            target_elem = outer_elem_offset + fast_start_elem
-            forward_to_elem(target_elem)
-
-            coord_map = dict(zip(other_axes, outer_coords))
-            out_slice = []
-            for ax in range(ndim):
-                if ax == fast_axis:
-                    out_slice.append(slice(None))
-                else:
-                    coord = coord_map[ax]
-                    idx_in_out = (coord - ranges[ax].start) // ranges[ax].step
-                    out_slice.append(idx_in_out)
-
-            dest_sub = out[tuple(out_slice)]
-            if dest_sub.flags.c_contiguous or dest_sub.flags.f_contiguous:
-                _read_exact(f, dest_sub.data)
-            else:
-                buf = bytearray(block_bytes)
-                _read_exact(f, buf)
-                out[tuple(out_slice)] = np.frombuffer(buf, dtype=dtype)
-            curr_elem += block_len
+    if is_fast_contiguous and len(ranges[fast_axis]) > 0:
+        _stream_contiguous_fast_axis(f, skip, out, ranges, elem_strides, fast_axis, itemsize, dtype)
     else:
-        flat_tasks = []
-        for out_idx in np.ndindex(*out_shape):
-            elem_offset = sum(ranges[ax][out_idx[ax]] * elem_strides[ax] for ax in range(ndim))
-            flat_tasks.append((elem_offset, out_idx))
-        flat_tasks.sort(key=lambda t: t[0])
-
-        item_buf = bytearray(itemsize)
-        mv_item = memoryview(item_buf)
-        for elem_offset, out_idx in flat_tasks:
-            forward_to_elem(elem_offset)
-            _read_exact(f, mv_item)
-            curr_elem += 1
-            out[out_idx] = np.frombuffer(item_buf, dtype=dtype)[0]
+        _stream_elementwise(f, skip, out, ranges, elem_strides, itemsize, dtype)
 
     return out[drop_int_axes]
+
+
+def _read_npy_header(f) -> tuple[Tuple[int, ...], bool, np.dtype]:
+    version = np.lib.format.read_magic(f)
+    if version == (1, 0):
+        return np.lib.format.read_array_header_1_0(f)
+    if version == (2, 0):
+        return np.lib.format.read_array_header_2_0(f)
+    return np.lib.format._read_array_header(f, version)
 
 
 def stream_npz_array(
@@ -289,13 +331,7 @@ def stream_npz_array(
 
         try:
             with zf.open(entry_name, mode="r") as f:
-                version = np.lib.format.read_magic(f)
-                if version == (1, 0):
-                    shape, fortran_order, dtype = np.lib.format.read_array_header_1_0(f)
-                elif version == (2, 0):
-                    shape, fortran_order, dtype = np.lib.format.read_array_header_2_0(f)
-                else:
-                    shape, fortran_order, dtype = np.lib.format._read_array_header(f, version)
+                shape, fortran_order, dtype = _read_npy_header(f)
 
                 if dtype.hasobject:
                     raise ValueError(
