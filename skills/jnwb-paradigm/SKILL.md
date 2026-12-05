@@ -54,23 +54,53 @@ grouping trials by recording structure, or deciding what a condition code means.
 
 ## 4. Minimal Workflow
 ```python
-# Input: calibration fixture.
-import jnwb
+# Input: self-contained synthetic NWB file.
+import datetime
+import pathlib
+import tempfile
+import numpy as np
 import pandas as pd
+import pynwb
+import jnwb
 
-# session.nwb here is a small synthetic file of known contents; pass your own path.
-name = jnwb.resolve_interval_table("session.nwb", table="test_synth_task")
-rows = jnwb.events("session.nwb", table=name)
-# rows.codes are stored values: name one only where the file or your protocol documents it.
-signal, rate_hz = jnwb.acquisition_channel("session.nwb", name="probe_0_lfp", channel=0)
-epochs, time_axis_s = jnwb.epoch_continuous(signal, rows.onsets, win_s=(-0.1, 0.2), fs=rate_hz)
-cycles = jnwb.detect_trial_cycles(pd.DataFrame({"start_time": rows.onsets}))
+with tempfile.TemporaryDirectory() as tmpdir:
+    path = pathlib.Path(tmpdir) / "session.nwb"
+    nwbfile = pynwb.NWBFile(
+        session_description="synthetic",
+        identifier="synth-02",
+        session_start_time=datetime.datetime(2026, 1, 1, tzinfo=datetime.timezone.utc),
+    )
+    trials = nwbfile.create_time_intervals("test_synth_task", description="synthetic trials")
+    trials.add_column(name="codes", description="trial code")
+    for t0 in (11.0, 12.0, 13.0):
+        trials.add_interval(start_time=t0, stop_time=t0 + 0.5, codes="test-synth-1")
+    nwbfile.add_acquisition(
+        pynwb.TimeSeries(
+            name="probe_0_lfp",
+            data=np.arange(5000, dtype=float)[:, None] * 1e-3,
+            unit="V",
+            starting_time=10.0,
+            rate=1000.0,
+        )
+    )
+    with pynwb.NWBHDF5IO(path, "w") as io:
+        io.write(nwbfile)
+
+    info = jnwb.inspect(path)
+    name = jnwb.resolve_interval_table(path, table="test_synth_task")
+    rows = jnwb.events(path, table=name, code_column="codes")
+    # Subtract the series starting_time before epoching session-clock onsets.
+    t0_s = next(a["starting_time"] for a in info["acquisitions"] if a["name"] == "probe_0_lfp")
+    signal, rate_hz = jnwb.acquisition_channel(path, name="probe_0_lfp", channel=0)
+    epochs, time_axis_s = jnwb.epoch_continuous(
+        signal, rows.onsets - t0_s, win_s=(-0.1, 0.2), fs=rate_hz
+    )
+    cycles = jnwb.detect_trial_cycles(pd.DataFrame({"start_time": rows.onsets}))
 ```
 
 ## 5. Verification
-- Event acceptance matrix: `tests/test_nwb_events.py`.
-- Each epoch's sample at `time_axis_s == 0` comes from the sample nearest its onset; check it on
-  a signal whose value is its own time.
+- Check `not np.isnan(epochs).all()` (verifies `starting_time` alignment).
+- Check `epochs.shape == (len(rows.onsets), len(time_axis_s))`.
 
 ## 6. Documentation
 - [Common mistakes: assuming a schema the file does not have](../../docs/common_mistakes.md)

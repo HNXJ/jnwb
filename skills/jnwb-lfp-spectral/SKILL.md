@@ -25,7 +25,7 @@ The "Laminar depth" routing rows live in [`references/laminar_depth.md`](referen
 
 ## 3. Invariants & Safeguards
 1. **Cone of influence**: check `coi_mask` at edge time points; edge coefficients are contaminated by boundary zero-padding.
-2. **Depth estimates report non-identifiability rather than a number.** `vflip`, `xflip` and `zflip` return `accepted=False` when the data does not support the motif, and `label_layers` then labels every channel `'na'`. Read `accepted` before reading any depth. A crossover contact is a depth on this probe, not an anatomical layer boundary, and `zflip`'s `apparent_velocity_m_s` is an apparent phase velocity, not a conduction velocity.
+2. **Depth estimates report non-identifiability rather than a number.** `vflip`, `xflip` and `zflip` return `accepted=False` when the data does not support the motif, and `label_layers` (on `vflip` results) then labels every channel `'na'`. Read `accepted` before reading any depth. A crossover contact is a depth on this probe, not an anatomical layer boundary, and `zflip`'s `apparent_velocity_m_s` is an apparent phase velocity, not a conduction velocity.
 3. **Logarithm last**: average raw power across trials, divide by baseline, then take $10 \cdot \log_{10}$ once, at the reporting step. Never average decibels.
 4. **Artifact substitution**: `repair_lfp_trials` substitutes the cross-trial median. `info` has no `frac_flagged` key: that value is the second return, and `info.get('frac_flagged', 0)` skips the check silently. The reported value is `max_fraction_trials_flagged_at_a_sample`, and the guard that acts on it is the `max_trial_fraction` argument (default 0.5): a sample flagged on more than that fraction of trials is treated as time-locked signal and never substituted, because past half the median is drawn mostly from flagged trials.
 5. **Band edges**: `jnwb.CANONICAL_BANDS` is theta (4.0, 8.0), alpha (8.0, 14.0), beta (14.0, 30.0), low_gamma (30.0, 50.0) and high_gamma (50.0, 80.0) Hz. The band masks keep a bin when `lo <= f <= hi`, so both edges are inclusive, and a grid bin exactly at a shared edge (8 Hz, when the grid has one) counts in both adjacent bands.
@@ -38,11 +38,11 @@ import numpy as np
 
 fs = 1000.0
 freqs = np.linspace(10.0, 60.0, 6)
-acc = jnwb.TFRAccumulator(shape=(4, len(freqs), 300))
+acc = jnwb.TFRAccumulator(shape=(4, len(freqs), 2000))
 
 rng = np.random.default_rng(42)
 for _ in range(5):
-    trial = rng.normal(size=(4, 300))
+    trial = rng.normal(size=(4, 2000))
     tfr = jnwb.complex_tfr(trial, fs=fs, freqs=freqs)
     acc.add_trial(tfr.z, valid=tfr.coi_mask)
 

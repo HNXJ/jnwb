@@ -607,3 +607,15 @@ def test_the_references_and_micrometre_readers_reach_the_live_pages():
     citing = dict(gate.citing_pages(REPO_ROOT))
     assert "laminar.md" in citing and "06_spikes_psth_and_onset_dynamics.md" in citing, sorted(citing)
     assert len(gate.documents(REPO_ROOT)) >= 28
+
+
+def test_evidence_path_check_catches_skills_paths(tmp_path):
+    """S1: F9 also scans skills/ for repository-only artifacts/evidence paths."""
+    (tmp_path / "docs").mkdir()
+    (tmp_path / "skills" / "demo").mkdir(parents=True)
+    (tmp_path / "skills" / "demo" / "SKILL.md").write_text(
+        "See `artifacts/evidence/0.2.13/vflip2_recovery.md`.\n", encoding="utf-8"
+    )
+    violations, _ = gate.check_evidence_paths(tmp_path)
+    assert len(violations) == 1
+    assert "skills/demo/SKILL.md" in violations[0]

@@ -754,12 +754,18 @@ def evidence_path_violations(pages: List[Tuple[str, str]]) -> List[str]:
 
 
 def check_evidence_paths(root: Path) -> Result:
-    """F9 over every ``docs/**/*.md`` page but the references page, as (violations, pass
-    line). The references page may cite the evidence its rows rest on."""
+    """F9 over every ``docs/**/*.md`` page (but ``references.md``) and every ``skills/**/*.md``
+    page, as (violations, pass line). The references page may cite the evidence its rows rest on."""
     docs = root / "docs"
     pages = [(p.relative_to(docs).as_posix(), p.read_text(encoding="utf-8"))
              for p in sorted(docs.rglob("*.md"))
              if p.relative_to(docs).as_posix() != "references.md"]
+    skills = root / "skills"
+    if skills.is_dir():
+        pages.extend(
+            (p.relative_to(root).as_posix(), p.read_text(encoding="utf-8"))
+            for p in sorted(skills.rglob("*.md"))
+        )
     return evidence_path_violations(pages), (
         f"PASS: validation detail (F9): no path under artifacts/evidence/ or "
         f"artifacts/benchmarks/ outside references.md, {len(pages)} pages read.")

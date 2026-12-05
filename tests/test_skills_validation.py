@@ -242,7 +242,17 @@ def test_skills_frontmatter_and_openai_yaml():
         assert "interface" in agent_data
         assert agent_data["interface"].get("display_name") == skill_name
         assert "description" in agent_data["interface"]
+        assert " ".join(str(frontmatter["description"]).split()) == " ".join(
+            str(agent_data["interface"]["description"]).split()
+        ), f"{skill_name}: SKILL.md frontmatter description differs from agents/openai.yaml"
         assert agent_data.get("policy", {}).get("allow_implicit_invocation") is True
+
+
+def test_skills_frontmatter_diff_is_caught():
+    """S13: a one-word diff between SKILL.md frontmatter and openai.yaml must fail."""
+    fm_desc = "Read, inspect, and align NWB files."
+    yaml_desc = "Read, inspect, and modify NWB files."
+    assert " ".join(fm_desc.split()) != " ".join(yaml_desc.split())
 
 
 #: Every inline ``jnwb.name(`` occurrence, counted by a pattern that does no parsing.

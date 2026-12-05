@@ -43,21 +43,41 @@ The "Compression and storage" routing rows live in [`references/compression_and_
 
 ## 4. Minimal Workflow
 ```python
-# Input: calibration fixture.
+# Input: self-contained synthetic NWB file.
+import datetime
+import pathlib
+import tempfile
+import numpy as np
+import pynwb
 import jnwb
 
-# session.nwb here is a small synthetic file of known contents; pass your own path.
-info = jnwb.inspect("session.nwb")
-table = "test_synth_task"  # from info["interval_tables"]
-onsets = jnwb.event_onsets("session.nwb", table=table, codes=["test-synth-1"])
-spikes = jnwb.unit_spike_times("session.nwb", unit_index=0)
-lfp, fs_hz = jnwb.acquisition_channel("session.nwb", name="probe_0_lfp", channel=0)
+with tempfile.TemporaryDirectory() as tmpdir:
+    path = pathlib.Path(tmpdir) / "session.nwb"
+    nwbfile = pynwb.NWBFile(
+        session_description="synthetic",
+        identifier="synth-01",
+        session_start_time=datetime.datetime(2026, 1, 1, tzinfo=datetime.timezone.utc),
+    )
+    trials = nwbfile.create_time_intervals("test_synth_task", description="synthetic trials")
+    trials.add_column(name="codes", description="trial code")
+    trials.add_interval(start_time=0.5, stop_time=1.0, codes="test-synth-1")
+    nwbfile.add_unit(spike_times=np.array([0.1, 0.4, 0.8]))
+    nwbfile.add_acquisition(
+        pynwb.TimeSeries(name="probe_0_lfp", data=np.zeros((2000, 2)), unit="V", rate=1000.0)
+    )
+    with pynwb.NWBHDF5IO(path, "w") as io:
+        io.write(nwbfile)
+
+    info = jnwb.inspect(path)
+    table = info["interval_tables"][0]["name"]
+    onsets = jnwb.event_onsets(path, table=table, codes=["test-synth-1"], code_column="codes")
+    spikes = jnwb.unit_spike_times(path, unit_index=0)
+    lfp, fs_hz = jnwb.acquisition_channel(path, name="probe_0_lfp", channel=0)
 ```
 
 ## 5. Verification
-- Tutorials under `examples/tutorials/` execute in CI (`tests/test_tutorials.py`).
-- `examples/quickstart_jnwb.py` is the smoke script and `examples/notebooks/01_spectral_and_inference.ipynb` the executed notebook (`tests/test_notebooks.py`).
-- Event/onset acceptance matrix: `tests/test_nwb_events.py`.
+- Round-trip check: `info["units"]["n_rows"] == 1` and `len(onsets) == 1`.
+- Signal check: `fs_hz == 1000.0` and `lfp.ndim == 1`.
 
 ## 6. Documentation
 - [Tutorial: NWB Basics](../../docs/tutorials/01_nwb_basics.md)
