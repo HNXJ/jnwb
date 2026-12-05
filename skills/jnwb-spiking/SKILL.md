@@ -18,11 +18,11 @@ Detailed parameter and error contracts live in [`references/spiking_and_onsets.m
 - Response metrics & significance: `jnwb.compute_response_metrics`, `jnwb.classify_response_significance`
 - Phase locking, correlation, Fano, bursts, wrapper: `jnwb.phase_locking_index`, `jnwb.fleiss_kappa`, `jnwb.spike_count_correlation`, `jnwb.noise_correlation`, `jnwb.fano_factor`, `jnwb.network_burst_index`, `jnwb.UnitAnalyzer()`
 
-Note: `peak_to_mean_contrast` (alias `pli`) is a histogram contrast with a sample-count bias of about 1/sqrt(N) under noise; use `jnwb.pairwise_phase_consistency` on spike phases instead.
+Note: `peak_to_mean_contrast` (alias `pli`) is a histogram contrast with a sample-count bias of about 1/sqrt(N) under noise; use `jnwb.pairwise_phase_consistency` on spike phases instead. With zero spikes, `n_spikes` is 0 and `pli`, `preferred_phase`, `rayleigh_z` and `rayleigh_pvalue` are NaN.
 
 ## 3. Invariants & Safeguards
-1. **Causal Filter Geometry**: Never use acausal Gaussian smoothing when estimating latency. `causal_exp_smooth` operates strictly on past bins ($t \le t_0$).
-1b. **Filter delay belongs to threshold crossings**: Subtract the filter delay only from a latency read as a threshold crossing on the smoothed trace. `jnwb.fit_exponential_onset` is not a threshold crossing, so no filter delay is subtracted from its $t_0$. On a 1 ms unit step at $t_0=100$ ms, the half-amplitude crossing delay scales with `tau_ms` ($+6$, $+16$, $+33$, $+68$ ms at `tau_ms` 10, 25, 50, 100), whereas fitted $t_0$ holds a $\tau$-invariant $-0.9$ ms bias tracking `bin_ms`. Hold `tau_ms` fixed across compared conditions (`docs/common_mistakes.md` §8).
+1. **Causal Filter Geometry**: Never use acausal Gaussian smoothing when estimating latency, and never measure an onset latency on a smoothed trace. `causal_exp_smooth` operates strictly on past bins ($t \le t_0$).
+1b. **Filter delay belongs to threshold crossings**: Subtract the filter delay only from a latency read as a threshold crossing on the smoothed trace. `jnwb.fit_exponential_onset` is not a threshold crossing, so no filter delay is subtracted from its $t_0$. On a 1 ms unit step at $t_0=100$ ms, half-amplitude crossing delays scale with `tau_ms` (`tau_ms=10` +6 ms, `tau_ms=25` +16 ms, `tau_ms=50` +33 ms, `tau_ms=100` +68 ms), whereas fitted $t_0$ holds a $\tau$-invariant $-0.9$ ms bias tracking `bin_ms`. Hold `tau_ms` fixed across compared conditions (`docs/common_mistakes.md` §8).
 2. **Onset Bound Checking**: Check `fit['bound_status']`; mark `'lower'` or `'upper'` as censored, not interior physiological onset.
 3. **Time Base Units**: `st` and `onsets` are in seconds; `win_ms`, `bin_ms`, and `tau_ms` are in milliseconds.
 

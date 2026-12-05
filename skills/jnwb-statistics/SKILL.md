@@ -19,8 +19,8 @@ Detailed parameter, edge-case, and p-floor contracts live in [`references/statis
 
 ## 3. Invariants & Safeguards
 1. **Exchangeability**: for nested/grouped trials, use `scheme="within_group"` with explicit `groups`.
-2. **Exploratory vs confirmatory**: `exploratory_*` report raw p-values (`correction: "none"`). By default it performs two tests; specify `test=`/`method=` for a single pre-registered primary test, or use `confirmatory_compare` / `fdr_correct()`.
-3. **Explicit RNG**: pass `numpy.random.Generator`; never mutate global seed state.
+2. **Exploratory vs confirmatory**: `exploratory_*` report raw p-values (`correction: "none"`), where the test it cannot support reads `statistic` and `pval` NaN, and its `significant_*` flag is False. By default it performs two tests; specify `test=`/`method=` for a single pre-registered primary test, or use `confirmatory_compare` / `fdr_correct()`.
+3. **Explicit RNG**: pass `numpy.random.Generator`; never mutate global seed state. For cluster tests, the cluster's onset, offset, peak and width are not estimates. A single-class label or a constant score has no $R^2$.
 
 ## 4. Minimal Workflow
 ```python

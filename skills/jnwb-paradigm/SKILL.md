@@ -35,8 +35,8 @@ grouping trials by recording structure, or deciding what a condition code means.
 
 ## 3. Invariants & Safeguards
 1. **Condition meaning, strongest evidence first**: (a) file metadata (`inspect(path_or_nwb)` column `description`, stored lookup table, protocol text); (b) caller-supplied mapping with source; (c) structural order/cycles/frequencies (groups trials only, never names them). jnwb treats codes as opaque values.
-2. **Undocumented codes**: report stored value, count, and onsets; never infer a name from value, frequency, or session position.
-3. **One clock**: onsets are session seconds; subtract the series' `starting_time` before `epoch_continuous` (see `jnwb-nwb-data`). Mostly all-NaN epochs with a clock warning indicate misaligned clocks and are reported as failure.
+2. **Undocumented codes**: An undocumented code is reported, never named; value, frequency, or session position is no evidence for a name.
+3. **One clock**: onsets are session seconds; subtract the series' `starting_time` before `epoch_continuous` (`jnwb-nwb-data`). Mostly all-NaN epochs with a clock warning indicate misaligned clocks, and that is reported as a failure, not analyzed.
 4. **Outcomes**: execute when table, code column, and series are known; request `table=` or `code_column=` on ambiguity/missing refusals; report failure on all-NaN epochs; decline to name undocumented codes.
 
 ## 4. Minimal Workflow

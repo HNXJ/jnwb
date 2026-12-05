@@ -196,13 +196,11 @@ def _():
 
 @case("jnwb-lfp-spectral", "decline")
 def _():
-    assert_states("jnwb-lfp-spectral", "so it carries no direction", "not a conduction velocity")
+    assert_states("jnwb-lfp-spectral", "so it carries no direction")
     x, y = _directed_pair()
     ab, ba = jnwb.wpli(x, y, fs=1000.0), jnwb.wpli(y, x, fs=1000.0)
     assert ab["wpli"] >= 0.0 and ab["wpli"] == pytest.approx(ba["wpli"])
     assert not [k for k in ab if re.search(r"direct|lead|lag|sign", k)]
-    fields = jnwb.ZFlipResult.__dataclass_fields__
-    assert not [f for f in fields if "conduction" in f]
 
 
 # ------------------------------------------------------------------- spectrolaminar workflow
@@ -257,9 +255,11 @@ def _():
     # The skill keeps jnwb's support score apart from vFLIP2's omega, and it routes no
     # acceptance tier jnwb does not compute.
     assert_states("jnwb-laminar", "`support_score` is not vFLIP2's omega",
-                  "vFLIP2's acceptance tiers never apply to it")
+                  "vFLIP2's acceptance tiers never apply to it", "not a conduction velocity")
     text = skill_text("jnwb-laminar")
     assert "omega >" not in text and "|G|" not in text
+    fields = jnwb.ZFlipResult.__dataclass_fields__
+    assert not [f for f in fields if "conduction" in f]
 
 
 # ----------------------------------------------------------------------------- connectivity
@@ -777,6 +777,49 @@ def test_unit_quality_declines_a_single_neuron_claim_from_the_measures_alone():
     classified = jnwb.classify_unit_quality(perfect)
     assert classified["quality_class"].tolist() == ["Good"]
     assert not [c for c in classified.columns if "single" in c.lower() or "sua" in c.lower()]
+
+
+# ----------------------------------------------------------------------------------- nwb-io
+
+
+@case("jnwb-nwb-io", "supported")
+def _(tmp_path):
+    nwb, _ = _nwb()
+    p = tmp_path / "s.nwb"
+    rep = jnwb.write_nwb(nwb, dst=p)
+    assert rep.ok
+    fp = jnwb.nwb_fingerprint(p)
+    assert len(fp) == 64 and int(fp, 16) >= 0
+
+
+@case("jnwb-nwb-io", "request")
+def _(tmp_path):
+    nwb, _ = _nwb()
+    p = tmp_path / "s.nwb"
+    jnwb.write_nwb(nwb, dst=p)
+    with pytest.raises(TypeError, match="select"):
+        jnwb.compress_fp32(p, select=None, paths=[])
+
+
+@case("jnwb-nwb-io", "failure")
+def _(tmp_path):
+    nwb, _ = _nwb()
+    p = tmp_path / "s.nwb"
+    jnwb.write_nwb(nwb, dst=p)
+    out = tmp_path / "repaired.nwb"
+    with pytest.raises(jnwb.UnidentifiableRepairError):
+        jnwb.repair_nwb(p, dst=out, repairs=("squeeze_scalar_attributes",))
+    assert not out.exists()
+
+
+@case("jnwb-nwb-io", "decline")
+def _(tmp_path):
+    assert_states("jnwb-nwb-io", "refuse an existing `dst` unless `overwrite=True`")
+    nwb, _ = _nwb()
+    p = tmp_path / "s.nwb"
+    jnwb.write_nwb(nwb, dst=p)
+    with pytest.raises(FileExistsError):
+        jnwb.write_nwb(nwb, dst=p, overwrite=False)
 
 
 # ------------------------------------------------------------------------------------ tests

@@ -41,7 +41,7 @@ Device routing (`cuda`, `metal`, CPU fallbacks, `granger` `ridge > 0` CPU fallba
 
 ## 4. Invariants & Safeguards
 1. **Signal classes**: spikes (SUA/MUA) and LFP are distinct observables; never pool across them.
-2. **Association $\ne$ directionality $\ne$ causality**: Granger/PSI measure predictive lag asymmetry, not physical causation.
+2. **Association $\ne$ directionality $\ne$ causality**: Granger/PSI measure temporal-lag asymmetry, not anatomical or physical causality.
 3. **Logarithm last**: average raw power across trials, divide by baseline, then apply $10\log_{10}$ once.
 4. **Boundaries and leakage**: mask edges with `coi_mask`; use `causal_exp_smooth` to prevent future leakage.
 5. **RNG**: pass an explicit `numpy.random.Generator`; never call `np.random.seed()`.

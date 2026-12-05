@@ -127,7 +127,6 @@ RULINGS = ROOT / "artifacts" / "rulings" / "2026-09-29.md"
 # A module is routed when a skill names it or an ancestor package, or routes an export
 # defined in it; a module that becomes routed fails `test_no_module_exclusion_is_stale`.
 MODULE_EXCLUSIONS = {
-    "jnwb.analyzers": "analyzers",
     "jnwb.bilinear": "unexported",
     "jnwb.gpu_pca": "unexported",
     "jnwb.nam": "unexported",
@@ -158,7 +157,6 @@ EXCLUDED = {
     **{n: "reserved" for n in RESERVED},
     **{n: "ontology" for n in ONTOLOGY},
     **{n: "returned" for n in RETURNED_BY},
-    **{n: "analyzer" for n in ANALYZERS},
     **{n: "constant" for n in CONSTANTS},
     **{n: "namespace" for n in NAMESPACES},
     **{n: "module" for n in MODULES},

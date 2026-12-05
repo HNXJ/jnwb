@@ -11,7 +11,7 @@
 
 ### Spike and cross-modal association
 - `jnwb.spike_mutual_information(spike_times1, spike_times2, time_window_s=None, bin_ms=10.0, estimator="binary_occupancy")`: Mutual information between two spike trains in **bits** ($\log_2$). MI is symmetric regardless of argument order. `time_window_s` is required (`None` or non-integer bin span raises `ValueError`).
-- `jnwb.cross_modal_comparison(tfr_data, spike_data, lag_range_ms=(-500, 500), bin_ms=None, n_permutations=1000, rng=None)`: Cross-modal correlation between `(n_times, n_trials)` series. **`bin_ms` selects which of two estimators runs, and the default is not the lag search.** With `bin_ms=None`, returns zero-lag correlation (`lag_ms=0.0`, no `lag_corrected_pvalue`). With `bin_ms`, sweeps `lag_range_ms` (negative `lag_ms`: LFP leads spikes); read `lag_corrected_pvalue`, and `surrogate_seed_entropy` reproduces the null.
+Cross-modal correlation (`jnwb.cross_modal_comparison`) is routed in [`SKILL.md`](../SKILL.md).
 
 ### Coherence and bias floor
 - `jnwb.partial_coherence(X, Y, Z, *, fs, freq_bands_hz, n_surrogates=50)`: Coherence of X and Y given Z from the Welch cross-spectral inverse; singular matrices raise naming the frequency. Also returns `unconditioned_band_coherence`.

@@ -13,19 +13,16 @@ Directional coupling, lag asymmetry, Granger causality, phase slope index or tra
 
 Detailed parameter and diagnostic contracts live in [`references/directed_and_coupling.md`](references/directed_and_coupling.md).
 
-- Time-domain/spectral/nonparametric/time-reversed Granger: `jnwb.granger`, `jnwb.granger_spectral`, `jnwb.granger_nonparametric`, `jnwb.granger_time_reversed`
-- Phase slope index & transfer entropy: `jnwb.phase_slope_index`, `jnwb.transfer_entropy`
-- Unified/network/topology wrappers: `jnwb.directed_connectivity`, `jnwb.directed_network`, `jnwb.network_topology`
-- Spike & cross-modal association: `jnwb.spike_mutual_information`, `jnwb.cross_modal_comparison`
-- Partial coherence & bias floor: `jnwb.partial_coherence`, `jnwb.coherence_bias_floor`
+- Time-domain/spectral/nonparametric/time-reversed Granger, PSI, transfer entropy, wrappers, `jnwb.spike_mutual_information`, `jnwb.partial_coherence`, `jnwb.coherence_bias_floor`: see [`references/directed_and_coupling.md`](references/directed_and_coupling.md).
+- `jnwb.cross_modal_comparison(tfr_data, spike_data, lag_range_ms=(-500, 500), bin_ms=None, n_permutations=1000, rng=None)`: Cross-modal correlation between `(n_times, n_trials)` series. **`bin_ms` selects which of two estimators runs, and the default is not the lag search.** With `bin_ms=None`, returns zero-lag correlation (`lag_ms=0.0`, there is no `lag_corrected_pvalue` key). With `bin_ms`, sweeps `lag_range_ms` (lag is negative when the LFP leads spikes); you read `lag_corrected_pvalue`, and `surrogate_seed_entropy` reproduces the null.
 
 ## 3. Invariants & Safeguards
-1. **Epistemic language**: Granger, PSI, and transfer entropy give predictive directionality ([`docs/references.md`](../../docs/references.md#directed-connectivity)); never use causal verbs.
+1. **Epistemic language**: Granger, PSI, and transfer entropy give predictive directionality ([`docs/references.md`](../../docs/references.md#directed-connectivity)); never use causal verbs (it does not identify a driver).
 2. **Stationarity**: demean and detrend inputs before time-domain Granger.
 3. **Surrogate nulls**: `granger`, `granger_spectral`, `phase_slope_index`, and `transfer_entropy` permute trials at >=7 trials and circularly shift below that (`params['surrogate_scheme']`).
 4. **Coupling vs direction vs delay**: Unsigned coupling magnitude ([wPLI](../../docs/references.md#coherence-and-phase)) does not determine propagation direction. Direction needs signed phase/slope; delay ($d\phi/df = -2\pi\Delta\tau$) and velocity ($v = \Delta z/\Delta\tau$) require verified linear phase and identifiability criteria.
 5. **Volume conduction**: **No volume-conduction immunity** in [`skills/jnwb/SKILL.md`](../jnwb/SKILL.md) §4 binds every operation here.
-6. **Filtering**: band-pass filtering distorts VAR lag selection; read `per_band` of `granger_spectral` instead.
+6. **Filtering**: band-pass filtering distorts VAR lag selection (`order="auto"` moves to the `max_lag` ceiling); no tested band-pass filter recovers a `granger_spectral` band value, so read `per_band` of `granger_spectral` instead.
 7. **Estimator**: `granger` and `granger_spectral` fit parametric VAR; the nonparametric multitaper estimate of Bastos et al. (2020) and Vezoli et al. (2021) is not implemented, so decline to match their values.
 8. **Distance**: normalize coherence graphs by mean off-pair coherence at the same contact separation before thresholding ([Pitfalls](../../docs/references.md#pitfalls)).
 
@@ -47,7 +44,7 @@ assert res.x_to_y >= 0.0
 
 ## 5. Verification
 - Synthetic unidirectional AR simulations yield $F_{X \to Y} > F_{Y \to X}$.
-- PSI requires broadband input across >=2 frequency bins (`docs/common_mistakes.md` §7); a single sinusoid yields `net = nan`.
+- PSI is positive for the driver and negative for the receiver **over a band wide enough to hold several frequency bins**, on broadband input rather than a sinusoid. On 2000 samples at 1 kHz with a 10 ms delay, a 20 Hz sine over `(18.0, 24.0)` gives `net = nan`, since the band holds one 5.26 Hz bin (an `nperseg` of 190 when it is left unset), while broadband noise over `(15.0, 30.0)` gives `net ≈ 0.64`. When no band has a slope, `net`, `x_to_y` and `y_to_x` are NaN. `docs/common_mistakes.md` section 7 runs this receipt.
 
 ## 6. Documentation
 - [`docs/08_directed_connectivity_and_information.md`](../../docs/08_directed_connectivity_and_information.md)

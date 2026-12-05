@@ -1102,10 +1102,10 @@ def test_api_size_pluralizes_groups():
 
 
 def test_skills_suite_archive_and_no_methods_narrower(data):
-    """D5 & D10: skills count == 12, suite receipt keys, archived releases, no METHODS_NARROWER."""
+    """D5 & D10: skills count == 13, suite receipt keys, archived releases, no METHODS_NARROWER."""
     skill_files = list((REPO_ROOT / "skills").glob("*/SKILL.md"))
-    assert data["skills"]["count"] == len(skill_files) == 12
-    assert len(data["skills"]["items"]) == 12
+    assert data["skills"]["count"] == len(skill_files) == 13
+    assert len(data["skills"]["items"]) == 13
 
     suite = data["suite"]
     assert set(suite) == {"passed", "skipped", "xfailed", "failed", "duration_s", "commit", "coverage"}

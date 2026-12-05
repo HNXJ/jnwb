@@ -307,6 +307,7 @@
     "jnwb-landmark-viz",
     "jnwb-lfp-spectral",
     "jnwb-nwb-data",
+    "jnwb-nwb-io",
     "jnwb-paradigm",
     "jnwb-population",
     "jnwb-qc",

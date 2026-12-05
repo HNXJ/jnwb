@@ -18,7 +18,7 @@ Detailed parameter, CV, and `jrsa` null-scheme contracts live in [`references/de
 - Representational similarity: `jnwb.rdm`, `jnwb.rdm_similarity`, `jnwb.jrsa`
 
 ## 3. Invariants & Safeguards
-1. **No CV leakage**: centering, scaling, and hyperparameter tuning happen inside the training fold.
+1. **No CV leakage**: centering, scaling, and hyperparameter tuning happen inside the training fold; decoding across groups needs each class in at least two groups.
 2. **Majority baseline**: compare accuracy against `majority_baseline_accuracy`, `fold_majority_baseline`, or `majority_baseline`, never $1/K$ on imbalanced classes.
 3. **jRSA alignment**: align condition/trial axes before computing RDMs; name `null` explicitly for axis-0 metrics.
 

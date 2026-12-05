@@ -104,7 +104,7 @@ def test_narrowband_psi_really_does_report_nothing() -> None:
         assert f"net ≈ {net_text}" in text, f"the {page} misquotes the broadband net"
 
 
-@pytest.mark.parametrize("tau_ms, stated_ms", [(25.0, 17), (50.0, 34)])
+@pytest.mark.parametrize("tau_ms, stated_ms", [(25.0, 16), (50.0, 33)])
 def test_causal_smoothing_delays_the_onset_by_what_the_skill_states(
     tau_ms: float, stated_ms: int
 ) -> None:
@@ -124,4 +124,4 @@ def test_causal_smoothing_delays_the_onset_by_what_the_skill_states(
 
     page = (SKILLS / "jnwb-spiking" / "SKILL.md").read_text(encoding="utf-8")
     assert f"`tau_ms={tau_ms:.0f}`" in page, f"the skill does not state the tau_ms={tau_ms} case"
-    assert f"+{stated_ms}$ ms" in page, f"the skill does not state the {stated_ms} ms shift"
+    assert f"+{stated_ms} ms" in page, f"the skill does not state the {stated_ms} ms shift"

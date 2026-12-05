@@ -27,7 +27,7 @@ Panel signatures, rendering, and layout details live in [`references/panel_funct
 ## 3. Invariants & Safeguards
 - **Confidence intervals & error bars**: summary curves carry translucent `fill='tonexty'` CIs; categorical points/prevalences use `error_y` with Clopper-Pearson intervals.
 - **Units**: declare axis units (`Time (ms)`, `Depth (μm)`, `Frequency (Hz)`, `Firing Rate (spikes/s)`, `Spectral Modulation (ΔdB)`); pass required `depth_unit` (`'mm'`, `'um'`, `'relative'`), `value_unit`, and `y_label`. `plot_spectrolaminar_map` requires `[0, 1]` fractions (`relative_power` is a ratio, not `[0, 1]`).
-- **Markers & baselines**: pass recording-computed crossover depths explicitly; draw decoder chance lines at `majority_baseline` / `majority_baseline_accuracy` (`chance_level`), not $1/K$.
+- **Markers & baselines**: No depth is drawn unless the caller passes one (pass recording-computed crossover depths explicitly); draw decoder chance lines at `majority_baseline` / `majority_baseline_accuracy` (`chance_level`), not $1/K$.
 - **Significance**: mark Benjamini-Hochberg FDR ($q_{\text{BH}} \le 0.05$) and cluster permutation bars.
 
 ## 4. Minimal Workflow
