@@ -2429,16 +2429,18 @@ class TestResolvedJnwbDefects:
 
     def test_f2_band_definitions_reconciled(self):
         """F2: TFRAnalyzer.BANDS and spectral.CANONICAL_BANDS agree across all canonical bands."""
+        with pytest.warns(DeprecationWarning, match=r"TFRAnalyzer\.BANDS"):
+            tfr_bands = TFRAnalyzer.BANDS
         for band in ("theta", "alpha", "beta", "low_gamma", "high_gamma"):
-            assert TFRAnalyzer.BANDS[band] == CANONICAL_BANDS[band]
+            assert tfr_bands[band] == CANONICAL_BANDS[band]
 
         # 14.5 Hz is consistently Beta across both tables
         f_probe = 14.5
-        tfr_alpha = TFRAnalyzer.BANDS["alpha"][0] <= f_probe <= TFRAnalyzer.BANDS["alpha"][1]
+        tfr_alpha = tfr_bands["alpha"][0] <= f_probe <= tfr_bands["alpha"][1]
         canonical_alpha = CANONICAL_BANDS["alpha"][0] <= f_probe <= CANONICAL_BANDS["alpha"][1]
         assert tfr_alpha == canonical_alpha == False
 
-        tfr_beta = TFRAnalyzer.BANDS["beta"][0] <= f_probe <= TFRAnalyzer.BANDS["beta"][1]
+        tfr_beta = tfr_bands["beta"][0] <= f_probe <= tfr_bands["beta"][1]
         canonical_beta = CANONICAL_BANDS["beta"][0] <= f_probe <= CANONICAL_BANDS["beta"][1]
         assert tfr_beta == canonical_beta == True
 

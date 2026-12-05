@@ -11,6 +11,7 @@ Changes vs. previous version:
 """
 
 import logging
+import warnings
 from typing import Literal, Optional, Dict, Tuple
 import numpy as np
 from ._backend import CPU, CUDA, resolve_device, torch_cuda_available, warn_device_fallback
@@ -29,18 +30,32 @@ from .spectral import CANONICAL_BANDS
 
 log = logging.getLogger(__name__)
 
+_TFR_DEFAULT_BANDS: Dict[str, Tuple[float, float]] = {
+    'delta': (1.0, 4.0),
+    **CANONICAL_BANDS,
+    'broadband': (1.0, 150.0),
+}
+
+
+class _DeprecatedTFRBands:
+    """Descriptor emitting DeprecationWarning when TFRAnalyzer.BANDS is accessed."""
+
+    def __get__(self, obj, objtype=None) -> Dict[str, Tuple[float, float]]:
+        warnings.warn(
+            "TFRAnalyzer.BANDS is deprecated and will be removed in 0.3.0; "
+            "use jnwb.CANONICAL_BANDS (or pass band_defs= explicitly for 'delta'/'broadband').",
+            DeprecationWarning,
+            stacklevel=2,
+        )
+        return dict(_TFR_DEFAULT_BANDS)
+
 
 class TFRAnalyzer:
     """
     Time-Frequency Representation Analysis.
     """
 
-    # Authoritative band table: CANONICAL_BANDS consolidated with delta and broadband.
-    BANDS = {
-        'delta':      (1.0,   4.0),
-        **CANONICAL_BANDS,
-        'broadband':  (1.0, 150.0),
-    }
+    BANDS = _DeprecatedTFRBands()
 
     @staticmethod
     def extract_band(
@@ -55,12 +70,12 @@ class TFRAnalyzer:
 
         Args:
             tfr_data: TFR array with a frequency axis.
-            band: Band name from BANDS dict (e.g. 'alpha', 'theta').
+            band: Band name from `CANONICAL_BANDS` (or `'delta'` / `'broadband'`, e.g. 'alpha', 'theta').
             freqs: 1D array of sampled frequency coordinates (Hz). Must match
                 tfr_data.shape[freq_axis], be finite, and strictly increasing.
             freq_axis: Axis index for frequency dimension (default 1).
             band_defs: Optional custom band dictionary mapping band name to (f_min, f_max).
-                None uses TFRAnalyzer.BANDS; an empty dictionary is refused.
+                None uses `CANONICAL_BANDS` plus `'delta'` and `'broadband'`; an empty dictionary is refused.
 
         Returns:
             Extracted band power array with frequency dimension reduced via mean.
@@ -72,7 +87,7 @@ class TFRAnalyzer:
         """
         if band_defs is not None and len(band_defs) == 0:
             raise ValueError("band_defs must not be empty; pass None for the default bands.")
-        bands_table = band_defs if band_defs is not None else TFRAnalyzer.BANDS
+        bands_table = band_defs if band_defs is not None else _TFR_DEFAULT_BANDS
         if band not in bands_table:
             raise ValueError(f"Unknown band '{band}'. Valid: {list(bands_table.keys())}")
 

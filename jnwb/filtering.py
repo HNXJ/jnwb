@@ -6,6 +6,8 @@ doubled effective filter order) and causal forward-only filtering (preserves fil
 '''
 from __future__ import annotations
 
+from typing import Tuple
+
 import numpy as np
 from scipy import signal
 
@@ -141,3 +143,125 @@ def notch_filter(
                 f"notch filtering: {err}"
             ) from err
     return signal.sosfilt(sos, arr, axis=axis)
+
+
+def _validate_causal_envelope_args(
+    x: np.ndarray,
+    fs: float,
+    band_hz: Tuple[float, float],
+    smooth_ms: float,
+    axis: int,
+    order: int,
+) -> tuple[np.ndarray, float, float, int]:
+    """Validate and normalize inputs for `causal_band_envelope`."""
+    require_positive_fs(fs, "causal_band_envelope")
+    if isinstance(band_hz, (str, bytes)) or not hasattr(band_hz, "__len__"):
+        raise TypeError("band_hz must be a 2-element sequence (low_hz, high_hz).")
+    if len(band_hz) != 2:
+        raise ValueError(f"band_hz must have length 2; got {len(band_hz)}.")
+    low_raw, high_raw = band_hz
+    if isinstance(low_raw, bool) or isinstance(high_raw, bool):
+        raise TypeError("band_hz entries must be real numbers, not bool.")
+    low_hz, high_hz = float(low_raw), float(high_raw)
+    nyquist = float(fs) / 2.0
+    if not (np.isfinite(low_hz) and np.isfinite(high_hz)):
+        raise ValueError(f"band_hz entries must be finite; got {band_hz}.")
+    if not (0.0 < low_hz < high_hz < nyquist):
+        raise ValueError(
+            f"band_hz must satisfy 0 < low_hz < high_hz < fs / 2 ({nyquist}); got {band_hz}."
+        )
+    if isinstance(smooth_ms, bool):
+        raise TypeError("smooth_ms must be a positive finite number, not bool.")
+    if not isinstance(smooth_ms, (int, float, np.integer, np.floating)):
+        raise TypeError(f"smooth_ms must be a real number; got {type(smooth_ms).__name__}.")
+    smooth_val = float(smooth_ms)
+    if not np.isfinite(smooth_val) or smooth_val <= 0.0:
+        raise ValueError(f"smooth_ms must be finite and strictly positive; got {smooth_ms}.")
+    if isinstance(order, bool) or not isinstance(order, (int, np.integer)):
+        raise TypeError(f"order must be an integer >= 1; got {order!r}.")
+    if order < 1:
+        raise ValueError(f"order must be >= 1; got {order}.")
+    if isinstance(axis, bool) or not isinstance(axis, (int, np.integer)):
+        raise TypeError(f"axis must be an integer; got {axis!r}.")
+    arr = np.asarray(x, dtype=float)
+    if arr.ndim < 1:
+        raise ValueError("x must be at least 1-dimensional.")
+    if axis < -arr.ndim or axis >= arr.ndim:
+        raise ValueError(f"axis {axis} is out of bounds for array of dimension {arr.ndim}.")
+    norm_axis = int(axis) % arr.ndim
+    if arr.shape[norm_axis] == 0:
+        raise ValueError(f"x must be non-empty along axis {axis}.")
+    if not np.isfinite(arr).all():
+        raise ValueError("x must contain only finite values (no NaN or Inf).")
+    return arr, low_hz, high_hz, norm_axis
+
+
+def causal_band_envelope(
+    x: np.ndarray,
+    fs: float,
+    band_hz: Tuple[float, float],
+    *,
+    smooth_ms: float,
+    axis: int = -1,
+    order: int = 4,
+) -> Tuple[np.ndarray, float]:
+    '''Compute a strictly causal bandpass-rectified-smoothed amplitude envelope and its group delay.
+
+    Applies a causal Butterworth SOS bandpass filter, full-wave rectification (`abs`), and a
+    left-edge-padded causal moving-average FIR smoother of duration `smooth_ms`.
+
+    Args:
+        x: Input signal array (`ndim >= 1`), any units, finite, non-empty along `axis`.
+        fs: Sampling rate in Hz; strictly positive and finite.
+        band_hz: `(low_hz, high_hz)` passband edges in Hz with `0 < low_hz < high_hz < fs / 2`.
+        smooth_ms: Required keyword-only causal boxcar smoothing window duration in milliseconds;
+            finite and strictly positive.
+        axis: Sample axis of `x` (default `-1`).
+        order: Butterworth filter order; integer `>= 1` (default `4`).
+
+    Returns:
+        `(envelope, group_delay_ms)`: `envelope` has the same shape and amplitude units as `x`;
+        `group_delay_ms` is the combined bandpass (at band centre frequency) and moving-average
+        group delay in milliseconds.
+
+    Raises:
+        TypeError: `smooth_ms` is missing or bool/non-numeric; `band_hz` is not a 2-element
+            sequence or has bool entries; `order` or `axis` is bool or non-integer.
+        ValueError: `fs` is not finite and positive; `band_hz` does not have length 2 or violates
+            `0 < low_hz < high_hz < fs / 2`; `smooth_ms` is not finite and positive; `order < 1`;
+            `x` has `ndim < 1`, is empty along `axis`, or contains NaN/Inf; or `axis` is out of
+            bounds.
+
+    References:
+        Virtanen, P., et al. (2020). SciPy 1.0: fundamental algorithms for
+        scientific computing in Python. Nat. Methods. doi:10.1038/s41592-019-0686-2
+        -- Butterworth SOS design (`butter`), causal IIR/FIR filtering (`sosfilt`, `lfilter`),
+        and section group delay (`group_delay`).
+    '''
+    arr, low_hz, high_hz, norm_axis = _validate_causal_envelope_args(
+        x, fs, band_hz, smooth_ms, axis, order
+    )
+    fs_val = float(fs)
+    sos = signal.butter(int(order), [low_hz, high_hz], btype="bandpass", fs=fs_val, output="sos")
+    bp = signal.sosfilt(sos, arr, axis=norm_axis)
+    rect = np.abs(bp)
+
+    m = max(1, int(round(float(smooth_ms) * fs_val / 1000.0)))
+    if m > 1:
+        rect_last = np.moveaxis(rect, norm_axis, -1)
+        pad = np.repeat(rect_last[..., :1], m - 1, axis=-1)
+        padded = np.concatenate([pad, rect_last], axis=-1)
+        b_ma = np.full(m, 1.0 / m, dtype=float)
+        smoothed_last = signal.lfilter(b_ma, [1.0], padded, axis=-1)[..., m - 1:]
+        envelope = np.moveaxis(smoothed_last, -1, norm_axis)
+    else:
+        envelope = rect
+
+    f_center = 0.5 * (low_hz + high_hz)
+    sos_delay_samples = sum(
+        float(signal.group_delay((sec[:3], sec[3:]), w=[f_center], fs=fs_val)[1][0])
+        for sec in sos
+    )
+    ma_delay_samples = (m - 1) / 2.0
+    group_delay_ms = float((sos_delay_samples + ma_delay_samples) * 1000.0 / fs_val)
+    return envelope, group_delay_ms
