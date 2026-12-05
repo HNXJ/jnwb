@@ -165,12 +165,11 @@ from pathlib import Path
 from typing import Any, Dict, Optional, Sequence
 
 REPO_ROOT = Path(__file__).resolve().parents[1]
-# Under JNWB_EXPECTED_PACKAGE_ROOT the checkout goes last, for `scripts`, behind the named copy.
-if os.environ.get("JNWB_EXPECTED_PACKAGE_ROOT"):
-    if str(REPO_ROOT) not in sys.path:
-        sys.path.append(str(REPO_ROOT))
-elif str(REPO_ROOT) not in sys.path:
-    sys.path.insert(0, str(REPO_ROOT))
+import importlib.util as _ilu
+_bs_spec = _ilu.spec_from_file_location("_scripts_bootstrap", Path(__file__).resolve().with_name("_bootstrap.py"))
+_bs_mod = _ilu.module_from_spec(_bs_spec)
+_bs_spec.loader.exec_module(_bs_mod)
+_bs_mod.ensure_repo_root(REPO_ROOT)
 
 
 from scripts.computational_contract_gate import EXECUTION_PARAMETERS  # noqa: E402

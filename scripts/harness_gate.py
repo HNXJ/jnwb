@@ -50,12 +50,11 @@ from pathlib import Path
 from typing import Any, Dict, List, Optional, Tuple
 
 REPO_ROOT = Path(__file__).resolve().parents[1]
-# Under JNWB_EXPECTED_PACKAGE_ROOT the checkout goes last, so the copy it names wins.
-if os.environ.get("JNWB_EXPECTED_PACKAGE_ROOT"):
-    if str(REPO_ROOT) not in sys.path:
-        sys.path.append(str(REPO_ROOT))
-elif str(REPO_ROOT) not in sys.path:
-    sys.path.insert(0, str(REPO_ROOT))
+import importlib.util as _ilu
+_bs_spec = _ilu.spec_from_file_location("_scripts_bootstrap", Path(__file__).resolve().with_name("_bootstrap.py"))
+_bs_mod = _ilu.module_from_spec(_bs_spec)
+_bs_spec.loader.exec_module(_bs_mod)
+_bs_mod.ensure_repo_root(REPO_ROOT)
 # The one stack reader, shared with STEP 0a (scripts/stack_parse.py): gates 15 and 17 read the
 # same items, at any heading depth, that STEP 0a reads.
 from scripts.stack_parse import stack_items as _stack_items  # noqa: E402,F401  # read by tests/test_stack_item_length.py, tests/test_stack_metadata_contradictions.py

@@ -38,13 +38,6 @@ Writes: none in the repository.
 
 ## Wave 2: speed, CI and form
 
-### 19-10 Scripts simplification
-
-Release: deferred-0.2.19.
-Role: jnwb-developer. Skill: none. Blocked by: none.
-Writes: `scripts/release_gate.py`, `scripts/release/*.py`, `scripts/_bootstrap.py`, `scripts/harness_gate.py`, `scripts/learning_gate.py`, `scripts/fact_gate.py`, `scripts/build_fact_graph.py`, `scripts/figures/*.py`, the tests that import them.
-- 19-10: a19i-14 `release_gate.py` is 2466 lines; a19i-15 two gates compute the same mapping twice per run; a19i-16 and f12 the path-guard block is copied into 24 scripts and `_git` is defined repeatedly; f10 a stale path literal and the `PLANNED_SKILLS` checks; f11 per-gate wrapper boilerplate; f13 `generate_figures.py` (2719 lines) patches `default_rng` globally. Refactor rule: the touched tests pass before and after. Check: `wc -l scripts/release_gate.py` under 300; `grep -l _SCRIPTS_INIT scripts/*.py` names one file; `harness_gate.py` 22 of 22.
-
 ### 19-12 Analysis speed
 
 Release: deferred-0.2.19.
@@ -62,7 +55,7 @@ Writes: `jnwb/_nwb_common.py`, `jnwb/nwb_io.py`, `jnwb/nwb_write.py`, `jnwb/stat
 ### 19-14 Examples consolidated
 
 Release: deferred-0.2.19.
-Role: jnwb-developer. Skill: none. Blocked by: 19-10 (release-gate edits).
+Role: jnwb-developer. Skill: none. Blocked by: none.
 Writes: `examples/**`, `tests/test_examples.py`, `tests/test_tutorials.py`, `tests/test_examples_quickstart.py`, `tests/test_notebooks.py`, `docs/tutorials/*.md`, `docs/recipes.md`, `skills/jnwb-nwb-data/SKILL.md`, `scripts/figures/generate_figures.py`, `.github/workflows/workflow.yml`, `scripts/release_gate.py`, `tests/test_agents_md_recipes.py`, `tests/test_agents_md.py`, `AGENTS.md` §0 row.
 - 19-14: ge-1 the example tests prepend the checkout to `sys.path`, so the installed-copy leg tests the checkout; ge-2 notebook `01_spectral_and_inference` duplicates the tutorials; ge-3 and ge-6 tutorials 03, 04, 05, 07 and 08 repeat one pipeline; ge-4 and a19d-14 tutorial 06 passes `seed=`; ge-7 three test files run the examples; ge-9 two CLI branches unrun; ge-11, ge-12, a19c-04. Check: one `tests/test_examples.py` runs every example once and asserts `jnwb.__file__` under `JNWB_EXPECTED_PACKAGE_ROOT` when set; `rg "seed=" examples/` empty.
 
