@@ -28,11 +28,12 @@ from __future__ import annotations
 
 import warnings
 from dataclasses import dataclass
-from importlib import metadata
 from pathlib import Path
 from typing import Callable, Literal, Sequence
 
 import h5py
+
+from jnwb._nwb_common import _version
 import numpy as np
 
 LayerStatus = Literal["pass", "fail", "skipped"]
@@ -98,13 +99,6 @@ class NWBValidationReport:
             tail = f" ({x.detail})" if x.detail else ""
             rows.append(f"  {x.name:<13} {x.status:<7} errors={x.n_errors} warnings={x.n_warnings}{tail}")
         return "\n".join(rows)
-
-
-def _version(dist: str) -> str | None:
-    try:
-        return metadata.version(dist)
-    except metadata.PackageNotFoundError:
-        return None
 
 
 def _layer_read(path: Path, cap: int) -> ValidationLayer:

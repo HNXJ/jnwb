@@ -25,6 +25,8 @@ from typing import Any, ContextManager, Iterator, Sequence, Tuple, Union
 import numpy as np
 from pynwb import NWBFile, NWBHDF5IO
 
+from jnwb._nwb_common import _REPAIR_SEQUENCE_ATTRIBUTES as _SEQUENCE_ATTRIBUTES
+
 PathLike = Union[str, Path]
 #: What every path-or-handle entry point in `nwb_events` and `nwb_inspect` accepts.
 NWBInput = Union[PathLike, NWBFile]
@@ -91,13 +93,11 @@ class MissingRequiredNWBFieldError(Exception):
         super().__init__(message)
 
 
-#: Attributes the NWB schema specifies as sequences. A length-1 value of one of these is
-#: a one-element list, not a scalar that happens to be wrapped, so the repair below must
-#: leave it alone. A units table with a single column carries
+#: ``_SEQUENCE_ATTRIBUTES`` is imported from :mod:`jnwb._nwb_common` so both read-time
+#: repair and persistent repair share one definition. A units table with a single column carries
 #: ``colnames = array(['spike_times'])``; collapsing that to the string ``'spike_times'``
 #: made the next ``list(...)`` spell it out, one character per column, and every jnwb
 #: entry point died on a file plain pynwb reads without complaint.
-_SEQUENCE_ATTRIBUTES = frozenset({"colnames"})
 
 
 def _links_to_a_dataset(builder: Any, name: str) -> bool:
@@ -399,7 +399,12 @@ def read_nwb(
         return io.read()
 
 
-def _with_nwb(path_or_nwb: NWBInput, fn):
+def _with_nwb(
+    path_or_nwb: NWBInput,
+    fn,
+    *,
+    allow_missing: Union[Sequence[str], str, None] = None,
+):
     """Call ``fn`` with an open NWBFile, opening and closing ``path_or_nwb`` if needed.
 
     An already-open handle is passed straight through and is not closed here: the caller
@@ -410,5 +415,5 @@ def _with_nwb(path_or_nwb: NWBInput, fn):
     path = Path(path_or_nwb)
     if not path.exists():
         raise FileNotFoundError(f"NWB file not found: {path}")
-    with nwb_read_io(str(path), load_namespaces=True) as io:
+    with nwb_read_io(str(path), allow_missing=allow_missing, load_namespaces=True) as io:
         return fn(io.read())

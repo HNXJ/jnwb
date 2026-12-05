@@ -23,13 +23,13 @@ import tempfile
 import uuid
 import warnings
 from dataclasses import dataclass, field
-from importlib import metadata
 from pathlib import Path
 
 import h5py
 import numpy as np
 from pynwb import NWBFile
 
+from jnwb._nwb_common import _REPAIR_SEQUENCE_ATTRIBUTES, _version
 from jnwb.nwb_io import MissingRequiredNWBFieldError
 from jnwb.ontology import Lineage, Provenance
 from jnwb.paths import sha256_file as _sha256
@@ -107,15 +107,6 @@ class MutationReport:
 def _norm(path: str) -> str:
     """One spelling for a dataset path: no leading, trailing or doubled separators."""
     return posixpath.normpath(path.strip()).lstrip("/")
-
-
-def _version(dist: str) -> str | None:
-    try:
-        return metadata.version(dist)
-    except metadata.PackageNotFoundError as exc:
-        warnings.warn(f"{dist!r} is not installed ({exc}); recording None",
-                      UserWarning, stacklevel=2)
-        return None
 
 
 def _read_check(path: Path) -> MutationCheck:
@@ -350,36 +341,13 @@ def _dataset_equal(first: h5py.Dataset, second: h5py.Dataset, handle_first: h5py
 
 
 def _cast_equal(source: h5py.Dataset, dest: h5py.Dataset, handle_source: h5py.File,
-                handle_dest: h5py.File, n_check: int) -> tuple[bool, str]:
-    """A declared cast equals the cast of the source over the rows checked."""
-    if source.shape != dest.shape:
-        return False, f"shape {dest.shape} vs source {source.shape}"
-    if source.shape == ():
-        expected = np.asarray(source[()]).astype(dest.dtype, copy=False)
-        if not _values_equal(dest[()], expected):
-            return False, "differs from the cast of the source"
-        same, detail = _attrs_equal(source, dest, handle_source, handle_dest, n_check)
-        if not same:
-            return False, detail
-        return True, "equals the cast of the source"
-    n = min(n_check, source.shape[0])
-    expected = np.asarray(source[:n]).astype(dest.dtype, copy=False)
-    got = dest[:n]
-    if not _values_equal(got, expected):
-        return False, "differs from the cast of the source"
-    same, detail = _attrs_equal(source, dest, handle_source, handle_dest, n_check)
-    if not same:
-        return False, detail
-    return True, f"equals the cast of the source over first {n} rows"
+                handle_dest: h5py.File, n_check: int,
+                *, check_attrs: bool = True) -> tuple[bool, str]:
+    """A declared cast equals the cast of the source over the rows checked.
 
-
-def _cast_values_equal(source: h5py.Dataset, dest: h5py.Dataset, n_check: int,
-                       ) -> tuple[bool, str]:
-    """A declared cast compared by values alone: a repair sharing the path owns the attributes.
-
-    ``repair_nwb`` records a dtype repair under both its repair name and ``"cast"``;
-    the repair changed the attributes on purpose, so comparing them would fail the
-    file for carrying out the repair. Only the values must equal the cast.
+    When ``check_attrs`` is False, attributes are not compared: a repair sharing the path
+    (``repair_nwb`` records a dtype repair under both its repair name and ``"cast"``) owns
+    the attributes and changed them on purpose.
     """
     if source.shape != dest.shape:
         return False, f"shape {dest.shape} vs source {source.shape}"
@@ -387,13 +355,18 @@ def _cast_values_equal(source: h5py.Dataset, dest: h5py.Dataset, n_check: int,
         expected = np.asarray(source[()]).astype(dest.dtype, copy=False)
         if not _values_equal(dest[()], expected):
             return False, "differs from the cast of the source"
-        return True, "equals the cast of the source"
-    n = min(n_check, source.shape[0])
-    expected = np.asarray(source[:n]).astype(dest.dtype, copy=False)
-    got = dest[:n]
-    if not _values_equal(got, expected):
-        return False, "differs from the cast of the source"
-    return True, f"equals the cast of the source over first {n} rows"
+        outcome = (True, "equals the cast of the source")
+    else:
+        n = min(n_check, source.shape[0])
+        expected = np.asarray(source[:n]).astype(dest.dtype, copy=False)
+        if not _values_equal(dest[:n], expected):
+            return False, "differs from the cast of the source"
+        outcome = (True, f"equals the cast of the source over first {n} rows")
+    if check_attrs:
+        same, detail = _attrs_equal(source, dest, handle_source, handle_dest, n_check)
+        if not same:
+            return False, detail
+    return outcome
 
 
 def _comparison_checks(dst_path: Path, against_path: Path, report: MutationReport,
@@ -435,15 +408,12 @@ def _comparison_checks(dst_path: Path, against_path: Path, report: MutationRepor
                 continue
             try:
                 if normed in exempt:
-                    if len(exempt[normed]) > 1:
-                        same, detail = _cast_values_equal(first[name], second[name], n_check)
-                        out.append(MutationCheck(f"/{normed} equals the cast of the source",
-                                                 same, detail))
-                    else:
-                        same, detail = _cast_equal(first[name], second[name], first, second,
-                                                   n_check)
-                        out.append(MutationCheck(f"/{normed} equals the cast of the source",
-                                                 same, detail))
+                    same, detail = _cast_equal(
+                        first[name], second[name], first, second, n_check,
+                        check_attrs=len(exempt[normed]) == 1,
+                    )
+                    out.append(MutationCheck(f"/{normed} equals the cast of the source",
+                                             same, detail))
                 else:
                     same, detail = _dataset_equal(first[name], second[name], first,
                                                   second, n_check)
@@ -664,11 +634,6 @@ REPAIR_CATEGORY = "structural repair"
 #: but reachable as ``jnwb.REPAIRS``.
 REPAIRS = ("squeeze_scalar_attributes", "units_colnames", "vector_index_types",
            "waveform_index_dtype")
-
-#: Attribute names the squeeze repair must leave alone: a length-1 value of one of
-#: these is a one-element list, not a wrapped scalar. Mirrors the read path's
-#: ``jnwb.nwb_io._SEQUENCE_ATTRIBUTES``.
-_REPAIR_SEQUENCE_ATTRIBUTES = frozenset({"colnames"})
 
 #: The only storage filters ``transform_nwb`` writes.
 _COMPRESSION_FILTERS = ("gzip",)
