@@ -87,8 +87,12 @@ def _changed_fraction(a: np.ndarray, b: np.ndarray) -> float:
 
 @pytest.fixture(scope="module")
 def regenerated(tmp_path_factory):
-    """The directory the generator wrote, or, when it stopped because the figure font is not
-    registered (its exit status `FONT_MISSING_EXIT`), the message it printed naming the font."""
+    """The directory the generator wrote, or a skip reason when no committed figure matches the
+    running Matplotlib minor version or when the figure font is not registered."""
+    minor = ".".join(matplotlib.__version__.split(".")[:2])
+    committed = sorted(FIGURE_DIR.glob("*.png"))
+    if committed and not any(_software(p).startswith(f"Matplotlib version{minor}.") for p in committed):
+        return f"no committed figure matches Matplotlib {matplotlib.__version__}"
     out = tmp_path_factory.mktemp("figures")
     run = subprocess.run(
         [sys.executable, str(GENERATOR), "--out-dir", str(out)],

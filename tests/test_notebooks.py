@@ -140,14 +140,27 @@ def _run_bounded(path, nb, tmp_path, ipc, kernel_argv):
     return outcome["nb"]
 
 
+@pytest.fixture(scope="module")
+def executed_notebooks(tmp_path_factory):
+    """Execute each notebook once per module so multiple assertion tests share one kernel run."""
+    cache = {}
+    root = tmp_path_factory.mktemp("notebooks")
+    for path in NOTEBOOKS:
+        nb_dir = root / path.stem
+        nb_dir.mkdir(parents=True, exist_ok=True)
+        with pytest.MonkeyPatch.context() as mp:
+            cache[path] = _execute(path, nb_dir, mp)
+    return cache
+
+
 @pytest.mark.parametrize("path", NOTEBOOKS, ids=lambda p: p.name)
-def test_notebook_executes(path, tmp_path, monkeypatch):
-    _execute(path, tmp_path, monkeypatch)
+def test_notebook_executes(path, executed_notebooks):
+    assert executed_notebooks[path] is not None
 
 
-def test_unit_quality_notebook_reaches_each_outcome(tmp_path, monkeypatch):
+def test_unit_quality_notebook_reaches_each_outcome(executed_notebooks):
     """The four outcomes are printed by the notebook, not only reachable by its code."""
-    nb = _execute(NOTEBOOK_DIR / "unit_quality.ipynb", tmp_path, monkeypatch)
+    nb = executed_notebooks[NOTEBOOK_DIR / "unit_quality.ipynb"]
     text = "\n".join(
         "".join(o.get("text", "")) for c in nb.cells if c.cell_type == "code" for o in c.outputs
     )

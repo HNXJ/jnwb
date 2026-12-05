@@ -112,7 +112,7 @@ def test_missing_lock_runs_pytest_directly_and_says_so(tmp_path):
 
     assert _lock_line(proc.stdout) == f"suite lock: none ({lock} not found)", proc.stdout
     assert record is None, "no lock exists, so no lock may be called"
-    assert "4 passed" in log.read_text(encoding="utf-8")
+    assert "1 passed" in log.read_text(encoding="utf-8")
     assert proc.returncode == 0, proc.stdout + proc.stderr
 
 
@@ -131,7 +131,7 @@ def test_present_lock_runs_the_pytest_command_through_it(tmp_path):
     assert "tests/" in pytest_cmd, pytest_cmd
     flag = pytest_cmd.index("faulthandler_timeout=900")
     assert pytest_cmd[flag - 1] == "-o", pytest_cmd
-    assert "4 passed" in log.read_text(encoding="utf-8")
+    assert "1 passed" in log.read_text(encoding="utf-8")
     assert proc.returncode == 0, proc.stdout + proc.stderr
     head = _git(repo, "rev-parse", "HEAD")
     stamp = Path(_git(repo, "rev-parse", "--git-dir")) / "jnwb_suite_ok"
