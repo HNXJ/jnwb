@@ -1104,7 +1104,7 @@ def test_one_observation_per_group_has_no_anova_but_an_eta_squared_of_one():
     # Released blocks move from CHANGELOG.md to the archive, so both are read.
     root = pathlib.Path(__file__).resolve().parents[1]
     changelog = (root / "CHANGELOG.md").read_text(encoding="utf-8") + (
-        root / "artifacts" / "archive" / "changelog_0.1.0-0.2.9.md").read_text(encoding="utf-8")
+        root / "artifacts" / "archive" / "changelog_archive.md").read_text(encoding="utf-8")
     entry = changelog.split("  - `compare_multiple_groups` and `exploratory_multi`", 1)[1]
     entry = entry.split("\n  - ", 1)[0]
     assert "`eta_squared` is 1.0" in " ".join(entry.split()), entry

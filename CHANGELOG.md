@@ -4,7 +4,7 @@ All notable changes to `jnwb` will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
-Releases 0.2.13, 0.2.12, 0.2.11, 0.2.10, 0.2.9, 0.2.8, 0.2.7, 0.2.6.1, 0.2.6, 0.2.5, 0.2.4, 0.1.8 and 0.1.7 to 0.1.0 are archived, verbatim, in [artifacts/archive/changelog_0.1.0-0.2.9.md](artifacts/archive/changelog_0.1.0-0.2.9.md).
+Releases 0.2.13, 0.2.12, 0.2.11, 0.2.10, 0.2.9, 0.2.8, 0.2.7, 0.2.6.1, 0.2.6, 0.2.5, 0.2.4, 0.1.8 and 0.1.7 to 0.1.0 are archived, verbatim, in [artifacts/archive/changelog_archive.md](artifacts/archive/changelog_archive.md).
 
 ## [Unreleased]
 
@@ -30,13 +30,13 @@ Releases 0.2.13, 0.2.12, 0.2.11, 0.2.10, 0.2.9, 0.2.8, 0.2.7, 0.2.6.1, 0.2.6, 0.
 - `pyproject.toml` description and `README.md` say "agent-integrated", as the GitHub repository description does.
 - `scripts/ci_inflight.py` vendors the in-flight CI count `jnwb_push.sh` reads; `JNWB_CI_API` overrides its API base.
 - `README.md` gains an Agents section (skills, task outcomes, `SKILLS_URL`, MCP), a laminar row and a citation.
-- `response_zscore` uses the baseline SD with ddof 1, scaling z by sqrt((n-1)/n) (`tests/test_estimand_choices.py`).
+- [results change: deterministic] `response_zscore` uses baseline SD ddof=1 (`tests/test_estimand_choices.py`).
 - vFLIP2 docs state null 24/100 and recovery 29/100, both missed (`tests/test_vflip2_public_figures.py`).
 
 ### Fixed
 
 - Six filter, PSD and TFR parameters refuse NaN or Inf by name (`tests/test_nan_passes_sign_guard_scan.py`).
-- `detect_trial_cycles`: the gap median counts positive gaps only (`tests/test_estimand_choices.py`).
+- [results change: deterministic] `detect_trial_cycles` uses positive gaps only (`tests/test_estimand_choices.py`).
 
 ## [0.2.17] - 2026-11-30
 
@@ -136,7 +136,7 @@ unconditional recovery is 29 of 100 against a target of at least 90, and the mat
 
 ### Fixed
 
-- `jnwb/statistics/_regression.py`: `lag_corrected_pvalue` is NaN, not 1.0, at `n_permutations=0`.
+- [results change: deterministic] `jnwb/statistics/_regression.py`: `lag_corrected_pvalue` is NaN at n_permutations=0.
 - `jnwb/spiking.py`: a missing `response_zscore` classifies 'undefined' with a UserWarning, not as z = 0.
 - `jnwb/nwb_inspect.py`: `inspect` lists a processing module's `TimeIntervals` in `interval_tables`, with its `module`.
 - `jnwb/nwb_events.py`: `events` and `event_onsets` read it as `table="processing/<module>/<name>"`.
@@ -145,17 +145,17 @@ unconditional recovery is 29 of 100 against a target of at least 90, and the mat
 - `jnwb/metadata.py`: `electrode_inventory` gives the group's name in `group`, not the container's repr.
 - `jnwb/metadata.py`: `unit_census_report` returns an empty report with the usual columns for a file with no units.
 - `jnwb/connectivity/_network.py`: `directed_network` with no `signal_class` warns once at any `n_jobs`.
-- `jnwb/analyzers.py`: `quality_metrics` counts a last spike an ulp past a whole-second span.
+- [results change: deterministic] `jnwb/analyzers.py`: `quality_metrics` counts a spike an ulp past whole-second span.
 - `jnwb/statistics/_analysis.py`: `n_bootstrap` and `n_permutations` below 1 raise `ValueError` by name.
 - `jnwb/statistics/_firing.py`: `paired_fire_prob_test` raises `ValueError` for `n_shuffles` or `n_bootstrap` below 1.
 - `jnwb/statistics/_tests.py`: shuffle p-values reject a bad `alternative` with fewer than two values.
 - `jnwb/statistics/_regression.py`: `cross_modal_comparison` refuses a negative `n_permutations`.
 - `jnwb/nwb_events.py`: `edges_near_events` thresholds physical values, not stored counts.
-- `jnwb/statistics/_firing.py`: `fires_in_window` and `rate_in_window` no longer drop a spike on the start edge.
+- [results change: deterministic] `jnwb/statistics/_firing.py`: `fires_in_window` and `rate_in_window` keep start edge.
 - `jnwb/statistics/_tests.py`: `mann_whitney_p_floor` returns a float at n1 = n2 = 520 instead of `OverflowError`.
 - `jnwb/spiking.py`: `phase_locking_index` raises `ValueError` naming the first non-finite `lfp_timestamps` entry.
-- `jnwb/analyzers.py`: a spike on a `UnitAnalyzer.psth` bin edge counts in the bin that starts there.
-- `jnwb/analyzers.py`: a span just under whole seconds keeps its last `quality_metrics` window (was NaN).
+- [results change: deterministic] `jnwb/analyzers.py`: `UnitAnalyzer.psth` bin-edge spike counts in starting bin.
+- [results change: deterministic] `jnwb/analyzers.py`: `quality_metrics` keeps last window just under whole seconds.
 - `jnwb/statistics/_trials.py`: `assign_subblock_quartiles` raises `ValueError` for `n_quantiles` < 1 and non-integers.
 
 ## [0.2.15] - 2026-10-31
@@ -247,7 +247,7 @@ unconditional recovery is 29 of 100 against a target of at least 90, and the mat
 - `partial_coherence` gains `surrogate_scheme`, `'circular_shift'` (`jnwb/spectral/_coupling.py`).
 - `granger` records the `order='auto'` cap in `params['order_cap']`, warning when below `max_lag` (`_granger.py`).
 - `granger` refuses `max_lag` below 1 with `ValueError` instead of running order 1 (`_granger.py`).
-- `jrsa` corrects only finite p-values: a NaN p no longer makes other q NaN or counts in m (`jnwb/jrsa/_inference.py`).
+- [results change: deterministic] `jnwb/jrsa/_inference.py`: `jrsa` FDR excludes NaN p-values from m and other q.
 - `classify_layer_from_depth` raises ValueError on unknown `depth_unit` or negative `threshold` (`jnwb/addressing.py`).
 - `classify_layer_from_depth` takes a declared `depth_axis` and `shallow_end`, per probe (`jnwb/addressing.py`).
 - `FilteredEphys` under `processing/` is read by its container or series name (`jnwb/nwb_inspect.py`).
@@ -291,16 +291,16 @@ unconditional recovery is 29 of 100 against a target of at least 90, and the mat
 - A refused series says why its file could not be read: the exception class and text (`jnwb/nwb_inspect.py`).
 - `AperiodicFitResult` gains `reason`, the exception behind a failed fit, also in `to_dict()` (`jnwb/spectral/_psd.py`).
 - A singular covariance in a partial correlation warns that its pseudo-inverse was used (`jnwb/laminar/_xflip.py`).
-- `correlate` drops a pair with an infinite value, as with NaN; Pearson r was NaN (`jnwb/statistics/_analysis.py`).
+- [results change: deterministic] `jnwb/statistics/_analysis.py`: `correlate` drops Inf pairs as NaN instead of NaN r.
 - `compare_groups` warns with the count of non-finite values it drops from each group (`jnwb/statistics/_analysis.py`).
 - `bootstrap_ci` warns with the count of non-finite values it drops (`jnwb/statistics/_analysis.py`).
-- Surrogates at 7+ trials draw uniform derangements, so p-values change for a seed (`jnwb/connectivity/_common.py`).
+- [results change: Generator] `jnwb/connectivity/_common.py`: surrogates at 7+ trials draw uniform derangements.
 - `TFRAccumulator.merge` raises ValueError for accumulators of different shapes (`jnwb/tfr_accumulator.py`).
 - `transform_nwb` with `compression=` alone no longer raises on a scalar `starting_time` (`jnwb/nwb_write.py`).
 - `verify_nwb` with `against=` compares group and root attributes, not only dataset attributes (`jnwb/nwb_write.py`).
 - `plot_unit_quality_distribution` gains keyword `rng` for its by-area jitter; default unchanged (`jnwb/visual_qc.py`).
 - `repair_nwb`'s `waveform_index_dtype` skips a uint8 index that already carries its VectorIndex type (`nwb_write.py`).
-- Release 0.2.7 moves to artifacts/archive/changelog_0.1.0-0.2.9.md.
+- Release 0.2.7 moves to artifacts/archive/changelog_archive.md.
 
 ### Deprecated
 

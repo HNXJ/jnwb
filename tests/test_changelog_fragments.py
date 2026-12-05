@@ -43,7 +43,7 @@ from scripts.release_gate import unreleased_entry_lines  # noqa: E402
 
 CHANGELOG_TEXT = (ROOT / "CHANGELOG.md").read_bytes().decode("utf-8")
 # Released blocks older than the ones CHANGELOG.md keeps sit in the archive, after its preface.
-ARCHIVE_TEXT = (ROOT / "artifacts" / "archive" / "changelog_0.1.0-0.2.9.md").read_bytes().decode("utf-8")
+ARCHIVE_TEXT = (ROOT / "artifacts" / "archive" / "changelog_archive.md").read_bytes().decode("utf-8")
 RELEASED_TEXT = CHANGELOG_TEXT + ARCHIVE_TEXT[ARCHIVE_TEXT.index("## ["):]
 HEADING_TO_CATEGORY = {heading: category for category, heading in CATEGORIES.items()}
 
@@ -284,3 +284,16 @@ def test_results_change_seed_kind_variants():
         ROOT, 1, "- [results change: deterministic] `jnwb/decoding.py`: changed something."
     )
     assert not good, good
+
+
+def test_numerical_changes_page_matches_generator():
+    """a19d-09: docs/numerical_changes.md stays synchronized with CHANGELOG.md."""
+    from scripts import numerical_changes
+
+    generated = numerical_changes.render()
+    on_disk = (ROOT / "docs" / "numerical_changes.md").read_text(encoding="utf-8")
+    assert on_disk == generated, "docs/numerical_changes.md drifts from scripts/numerical_changes.py"
+    assert "| `0.2.18` |" in on_disk
+    assert "| `0.2.14` |" in on_disk
+    drifted = numerical_changes.render(changelog_text=CHANGELOG_TEXT + "\n- [results change: deterministic] `jnwb/decoding.py`: x.\n")
+    assert drifted != generated
