@@ -38,33 +38,12 @@ Writes: none in the repository.
 
 ## Wave 1: defects
 
-### 19-03 I/O defects
-
-Release: deferred-0.2.19.
-Role: jnwb-developer. Skill: `jnwb-nwb-data`. Blocked by: none.
-Writes: `jnwb/nwb_write.py`, `jnwb/nwb_events.py`, `jnwb/addressing.py`, `jnwb/continuous.py`, `jnwb/_backend.py`, `jnwb/paths.py`, `jnwb/nwb_inspect.py`, their tests.
-- 19-03: io-01 `transform_nwb` drops datasets without compacting the file; io-04 `_series_at` raises KeyError on a `processing/<module>/<series>` path; io-05 `_area_from_row` returns `''` for `', V1'`; io-11 three dtypes for one call in `continuous.py`; io-12 `effective_rate` and `gaze_departure_onsets` skip `require_positive_fs` and accept unsorted `trial_starts`; io-13 a module-global failure dict in `_backend.py`; io-16 and io-22 the `InspectInput` alias and `resolve_nwb_path` suffix guards. Check: one red-first test per finding in `tests/`, each green after; `dst/src < 0.6` on the io-01 drop probe.
-
-### 19-04 Analysis and module defects
-
-Release: deferred-0.2.19.
-Role: jnwb-developer. Skill: per module. Blocked by: none.
-Writes: `jnwb/vis/laminar.py`, `jnwb/decoding.py`, `jnwb/connectivity/_network.py`, `jnwb/connectivity/_transfer_entropy.py`, `jnwb/execution.py`, `jnwb/onset_fitting.py`, `jnwb/unit_quality.py`, `jnwb/visual_qc.py`, `jnwb/ontology.py`, `jnwb/mcp_server/*.py`, `artifacts/changelog.d/*.md` (W33), their tests; `artifacts/fact_stack.md` only by Hamm (W34 option 2).
-- 19-04: gm-02 CI ribbon fills to zero (`fill` not `tonextx`); gm-03 `nested_cv_linear_svm` accepts NaN labels; gm-05 PSI FDR runs over both triangles of a symmetric p (family N(N-1) instead of N(N-1)/2); gm-06 transfer-entropy history `max(k, delay+l-1)`, `bins>=2`, `n_surrogates>=0`; gm-10 the MCP import names no extra, and a code column is guessed; gm-11 a failed cache write leaves a `.tmp`; gm-13 `onset_model` accepts `tau=0`; gm-16 zero `site_amplitudes` divide; gm-17 one jitter stream reused per area; gm-18 `to_dict` drops two fields. Check: one red-first test per finding in `tests/test_vis.py`, `tests/test_decoding.py`, `tests/test_connectivity.py`, `tests/test_estimator_values_are_pinned.py`, `tests/test_mcp_server.py`, `tests/test_execution_api.py`, `tests/test_onset_fitting.py`, `tests/test_unit_quality.py`, `tests/test_visual_qc.py` or `tests/test_ontology.py`, each named in the commit message; `python -m pytest` on those files `-q` passes.
-
 ### 18-17 Non-finite parameters past 17-164
 
 Release: deferred-0.2.19.
 Role: jnwb-developer. Skill: `jnwb-lfp-spectral`. Blocked by: none.
 Writes: `jnwb/filtering.py`, `jnwb/spectral/_psd.py`, `jnwb/spectral/_decibels.py`, `jnwb/tfr.py`, `jnwb/statistics/*.py`, `jnwb/spiking.py`, `artifacts/process/frozen_validated.json`, their tests.
 - 18-17: the 0.2.18 closure pass (Neon at `de328b1c`) found siblings 17-164 left unguarded: `bandpass_filter(high_cut, order)` pass a NaN to `scipy.signal.butter`; `harmonic_analysis` and `spectral_tilt` accept an infinite `freq_range` bound; `complex_tfr(freqs=[10, nan])` raises naming `f0`. The audit adds A1 (more sites in `_psd.py:201,350`, `tfr.py:281-289`) and gm-04 (`unit_spike_times`, empty `lfp_timestamps`, `lfp_phase` shape). Check: each site raises ValueError naming its parameter, one parametrized test per site.
-
-### 19-05 Tooling defects
-
-Release: deferred-0.2.19.
-Role: jnwb-developer. Skill: none. Blocked by: none.
-Writes: `scripts/fact_graph/*.py`, `scripts/calibrate_curation.py`, `scripts/jnwb_push.sh`, `scripts/version_surfaces.py`, `scripts/reconstruct_state.py`, `scripts/benchmark_import.py`, `scripts/ci_inflight.py`, `scripts/gates/docs.py`, `scripts/figures/figure_registry.py`, `scripts/figures/figure_registry.toml`, `.claude/settings.json`, `.github/CONTRIBUTING.md`, their tests.
-- 19-05: f1 `effects.py` pairs defaults left-aligned; f2 an absolute hook path in `.claude/settings.json:9`; f3 `calibrate_curation.py:490` KeyError on a refused row; f4 three tag regexes; f5 the push wrapper's two-dot diff and missing fetch; f6 two changelog categories only in CONTRIBUTING; f7 and a19i-11 `reconstruct_state.py` queries the GitHub API; f8 `benchmark_import.py` ignores `JNWB_EXPECTED_PACKAGE_ROOT`; f9 asserts as input checks; f15 the registry plural; a19i-10 `scripts/gates/docs.py:343` imports from `tests/`. Check: one red-first test per finding in `tests/test_fact_gate.py` (f1, f9), `tests/test_harness_adversarial_gates.py` (f2, a19i-10), `tests/test_curation_calibration_receipt.py` (f3), `tests/test_jnwb_push.py` (f4, f5), `tests/test_changelog_fragments.py` (f6), `tests/test_state_reconstruction.py` (f7, a19i-11), `tests/test_import_profile_receipt.py` (f8), `tests/test_ci_inflight.py` (f9), `tests/test_figure_registry_current.py` (f15); `python -m pytest` on those files `-q` passes; `grep -rn "from tests\|import tests" scripts/` empty.
 
 ### 19-06 Skill examples that fail
 
@@ -120,14 +99,14 @@ Writes: `.github/workflows/workflow.yml`, `tests/conftest.py`, the skipping test
 ### 19-10 Scripts simplification
 
 Release: deferred-0.2.19.
-Role: jnwb-developer. Skill: none. Blocked by: 19-05 (same scripts).
+Role: jnwb-developer. Skill: none. Blocked by: none.
 Writes: `scripts/release_gate.py`, `scripts/release/*.py`, `scripts/_bootstrap.py`, `scripts/harness_gate.py`, `scripts/learning_gate.py`, `scripts/fact_gate.py`, `scripts/build_fact_graph.py`, `scripts/figures/*.py`, the tests that import them.
 - 19-10: a19i-14 `release_gate.py` is 2466 lines; a19i-15 two gates compute the same mapping twice per run; a19i-16 and f12 the path-guard block is copied into 24 scripts and `_git` is defined repeatedly; f10 a stale path literal and the `PLANNED_SKILLS` checks; f11 per-gate wrapper boilerplate; f13 `generate_figures.py` (2719 lines) patches `default_rng` globally. Refactor rule: the touched tests pass before and after. Check: `wc -l scripts/release_gate.py` under 300; `grep -l _SCRIPTS_INIT scripts/*.py` names one file; `harness_gate.py` 22 of 22.
 
 ### 19-11 I/O speed
 
 Release: deferred-0.2.19.
-Role: jnwb-developer. Skill: `jnwb-nwb-data`. Blocked by: 19-03 (same files).
+Role: jnwb-developer. Skill: `jnwb-nwb-data`. Blocked by: none.
 Writes: `jnwb/nwb_write.py`, `jnwb/nwb_integrity.py`, `jnwb/addressing.py`, `jnwb/nwb_inspect.py`, `jnwb/nwb_events.py`, `jnwb/__init__.py`, `jnwb/_lazy_exports.py`, their tests.
 - 19-11: io-02 `_rewrite_dataset` reads a dataset whole and hashes each path up to three times; io-08 one h5py read per unit for `waveform_mean`; io-09 per-row lookups disable the O(1) map; io-10 `to_dataframe()` to read five rows; io-17 four unused imports and eager submodules in `jnwb/__init__.py`. Check: outputs byte-identical on the module tests; a spy shows one `_sha256` per path per operation; `python scripts/benchmark_import.py --runs 5` cold import no slower, recorded.
 
