@@ -9,6 +9,7 @@ import warnings
 import numpy as np
 from .._dictlike import DictAccessMixin
 from .._rng import recorded_rng
+from .._units import Default, resolve_unit_alias
 from ._vflip2 import LAYER4_THICKNESS_MM, VFlip2Result
 from scipy.cluster.hierarchy import fcluster, linkage
 from scipy.linalg import toeplitz
@@ -936,9 +937,11 @@ def xflip(
     is_corr_matrix: Optional[bool] = None,
     n_samples: Optional[int] = None,
     rng: Optional[Union[np.random.Generator, int]] = None,
-    window: Optional[Union[VFlip2Result, Tuple[int, int]]] = None,
-    contact_spacing: Optional[float] = None,
+    rows: Optional[Union[VFlip2Result, Tuple[int, int]]] = Default(None),
+    contact_spacing_um: Optional[float] = Default(None),
     layer4_thickness_mm: Optional[float] = None,
+    window: Optional[Union[VFlip2Result, Tuple[int, int]]] = Default(None),
+    contact_spacing: Optional[float] = Default(None),
 ) -> XFlipResult:
     """Cross-Channel Laminar Correlation Profile (xFLIP).
 
@@ -1040,15 +1043,16 @@ def xflip(
         rng: An int seed, a NumPy Generator, or None for fresh OS entropy. A `Generator`
             gives up one draw, a child seed the surrogates run on. The seed used is
             returned as `surrogate_seed_entropy`.
-        window: Restricts the call to probe rows `first..last`, inclusive: the raw channels
+        rows: Restricts the call to probe rows `first..last`, inclusive: the raw channels
             before their correlation is computed, or the rows and columns of a matrix. An
             accepted `VFlip2Result` gives its `proximal_channel..distal_channel`; a
             `(proximal, distal)` pair of probe rows is taken in either order, so an inverted
             probe's rows need no reordering. Boundaries are reported in probe rows. Default
-            None: the whole probe.
-        contact_spacing: Inter-contact distance in um. When given, the result carries
+            None: the whole probe. (`window` is a deprecated keyword-only alias.)
+        contact_spacing_um: Inter-contact distance in um. When given, the result carries
             `boundaries_um`, each boundary row times the spacing, measured from probe row 0,
             and `min_block_size` defaults to the layer 4 thickness in contacts.
+            (`contact_spacing` is a deprecated keyword-only alias.)
         layer4_thickness_mm: Layer 4 thickness in mm, default None: `LAYER4_THICKNESS_MM`, as
             `vflip2` uses. It sets the default `min_block_size` only, and only with
             `contact_spacing` and without an explicit `min_block_size`; otherwise it has no effect.
@@ -1069,17 +1073,24 @@ def xflip(
             refused rather than truncated. If `window` is neither a `VFlip2Result` nor a pair
             of ints.
     """
+    rows_arg = resolve_unit_alias(
+        rows, window, canonical_name="rows", alias_name="window", func_name="xflip",
+    )
+    contact_spacing_um = resolve_unit_alias(
+        contact_spacing_um, contact_spacing,
+        canonical_name="contact_spacing_um", alias_name="contact_spacing", func_name="xflip",
+    )
     if method not in ("pearson", "spearman", "partial"):
         raise ValueError(
             f"Unknown correlation method '{method}'. Supported methods: 'pearson', 'spearman', 'partial'."
         )
-    layer4 = _check_layer4_and_spacing(contact_spacing, layer4_thickness_mm)
+    layer4 = _check_layer4_and_spacing(contact_spacing_um, layer4_thickness_mm)
     if min_block_size is None:
         # vflip2's arithmetic for its least proximal-to-distal distance, so the two agree to the last bit.
         # Kept in this body, not a helper: the unit-factor scan of the fact graph reads it here.
         min_block_size = (
-            2 if contact_spacing is None
-            else int(math.ceil(layer4 / (contact_spacing / 1000.0)))
+            2 if contact_spacing_um is None
+            else int(math.ceil(layer4 / (contact_spacing_um / 1000.0)))
         )
     n_surrogates = _check_run_parameters(
         min_block_size, n_blocks, n_surrogates, n_samples, alpha, min_contrast, min_boundary_drop
@@ -1095,7 +1106,7 @@ def xflip(
 
     rows = None
     if not is_corr:
-        raw_data, rows = _raw_probe(arr, channel_axis, window)
+        raw_data, rows = _raw_probe(arr, channel_axis, rows_arg)
         n_channels, n_samples = raw_data.shape
         _refuse_short_window(rows, min_block_size)
         # The partial-correlation warning of _compute_correlation_matrix (stacklevel=2) reports
@@ -1104,12 +1115,12 @@ def xflip(
         with np.errstate(invalid="ignore", divide="ignore"):
             corr = _compute_correlation_matrix(raw_data, method, window=rows)
         resolved_method = method
-        refusal = _flat_channel_refusal(raw_data, corr, rows, contact_spacing, method)
+        refusal = _flat_channel_refusal(raw_data, corr, rows, contact_spacing_um, method)
         if refusal is not None:
             return refusal
     else:
         raw_data = None
-        corr, rows = _matrix_probe(arr, window, min_block_size)
+        corr, rows = _matrix_probe(arr, rows_arg, min_block_size)
         n_channels = corr.shape[0]
         resolved_method = "precomputed"
 
@@ -1121,7 +1132,7 @@ def xflip(
     if n_channels < target_k * min_block_size:
         return _in_probe_rows(
             _too_few_channels(corr, n_channels, target_k, min_block_size, resolved_method),
-            rows, contact_spacing,
+            rows, contact_spacing_um,
         )
 
     # INTENTIONAL BREAK (0.2.7): under `n_blocks=None` the count is the candidate with the
@@ -1214,7 +1225,7 @@ def xflip(
         boundary_drops=boundary_drops,
         surrogate_seed_entropy=seed_entropy if surrogates_run else None,
         null_method=eff_surrogate_method if surrogates_run else None,
-    ), rows, contact_spacing)
+    ), rows, contact_spacing_um)
 
 
 # Tolerances the functions above read at call time. They sit at the end of the module so that

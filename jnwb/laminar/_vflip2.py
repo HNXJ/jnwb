@@ -11,7 +11,7 @@ from scipy import stats
 
 from .._dictlike import DictAccessMixin
 from .._spread import r_squared
-from .._units import require_positive_fs
+from .._units import Default, REQUIRED, require_positive_fs, resolve_unit_alias
 
 #: Layer IVA, IVB and IVC of macaque area 17 in mm (O'Kusky and Colonnier 1982), summed by
 #: vFLIP2.m into the shortest channel window it searches. Summed as vFLIP2.m sums them, each
@@ -224,12 +224,14 @@ def _crossover(lowband, highband, proximal, orientation) -> float:
 
 def vflip2(
     psd: np.ndarray,
-    freqs: np.ndarray,
+    freqs_hz: np.ndarray = Default(REQUIRED),
     *,
-    contact_spacing: float,
+    contact_spacing_um: float = Default(REQUIRED),
     orientation: str = "both",
     layer4_thickness_mm: Optional[float] = None,
     omega_cut: float = OMEGA_CUT,
+    freqs: np.ndarray = Default(REQUIRED),
+    contact_spacing: float = Default(REQUIRED),
 ) -> VFlip2Result:
     """vFLIP2, the spectrolaminar estimator of Major et al. (2025), ported from vFLIP2.m.
 
@@ -278,9 +280,11 @@ def vflip2(
     Args:
         psd: (n_channels, n_freqs) power, rows ordered along the shaft. Rows that are NaN at
             the first frequency are excluded when they lead or trail, as in vFLIP2.m.
-        freqs: (n_freqs,) frequencies in Hz, uniformly spaced, used as given. vFLIP2.m takes
+        freqs_hz: (n_freqs,) frequencies in Hz, uniformly spaced, used as given. vFLIP2.m takes
             column k to be k * freqbinsize Hz; pass that grid to reproduce its output.
-        contact_spacing: Inter-contact distance in micrometers (vFLIP2.m's `intdist` in mm).
+            (`freqs` is a deprecated keyword-only alias.)
+        contact_spacing_um: Inter-contact distance in micrometers (vFLIP2.m's `intdist` in mm).
+            (`contact_spacing` is a deprecated keyword-only alias.)
         orientation: ``"both"`` (default), ``"upright"`` or ``"inverted"``; the last two
             zero the goodness of windows with the other sign, as vFLIP2.m does.
         layer4_thickness_mm: Shortest window, in mm; default `LAYER4_THICKNESS_MM`.
@@ -311,8 +315,15 @@ def vflip2(
         version 8 (2025-11-04, CC0).
         This port matches vFLIP2.m's output on the same input (tests/test_vflip2.py).
     """
+    freqs_hz = resolve_unit_alias(
+        freqs_hz, freqs, canonical_name="freqs_hz", alias_name="freqs", func_name="vflip2"
+    )
+    contact_spacing_um = resolve_unit_alias(
+        contact_spacing_um, contact_spacing,
+        canonical_name="contact_spacing_um", alias_name="contact_spacing", func_name="vflip2",
+    )
     psd = np.asarray(psd, dtype=float)
-    freqs = np.asarray(freqs, dtype=float)
+    freqs = np.asarray(freqs_hz, dtype=float)
     if psd.ndim != 2:
         raise ValueError(f"psd must be 2-D (n_channels, n_freqs), got shape {psd.shape}")
     if freqs.ndim != 1 or freqs.size != psd.shape[1] or freqs.size < 2:
@@ -320,10 +331,10 @@ def vflip2(
     binsize = float(freqs[1] - freqs[0])
     if not (binsize > 0 and np.allclose(np.diff(freqs), binsize, rtol=_FREQ_GRID_RTOL, atol=0)):
         raise ValueError("freqs must be uniformly spaced and increasing")
-    if not (np.isfinite(contact_spacing) and contact_spacing > 0):
-        raise ValueError(f"contact_spacing must be finite and positive, got {contact_spacing}")
-    if contact_spacing > 200:
-        raise ValueError(f"vflip2: contact_spacing must be at most 200 um, got {contact_spacing}")
+    if not (np.isfinite(contact_spacing_um) and contact_spacing_um > 0):
+        raise ValueError(f"contact_spacing_um must be finite and positive, got {contact_spacing_um}")
+    if contact_spacing_um > 200:
+        raise ValueError(f"vflip2: contact_spacing_um must be at most 200 um, got {contact_spacing_um}")
     layer4 = LAYER4_THICKNESS_MM if layer4_thickness_mm is None else float(layer4_thickness_mm)
     if not (np.isfinite(layer4) and layer4 > 0):
         raise ValueError(f"layer4_thickness_mm must be finite and positive, got {layer4}")
@@ -341,7 +352,7 @@ def vflip2(
     if not np.all(np.isfinite(body)) or np.any(body < 0):
         raise ValueError("psd rows must be finite and non-negative")
 
-    intdist = contact_spacing / 1000.0
+    intdist = contact_spacing_um / 1000.0
     step = _matlab_round(0.1 / intdist)
     minrange = int(math.ceil(layer4 / intdist))
     want = _ORIENTATIONS[orientation]
@@ -487,10 +498,11 @@ def vflip2_from_lfp(
     lfp,
     fs: float,
     *,
-    contact_spacing: float,
+    contact_spacing_um: float = Default(REQUIRED),
     orientation: str = "both",
     layer4_thickness_mm: Optional[float] = None,
     omega_cut: float = OMEGA_CUT,
+    contact_spacing: float = Default(REQUIRED),
 ) -> VFlip2Result:
     """vFLIP2 on LFP: vFLIP2.m's Hanning-window PSD, then :func:`vflip2` on it.
 
@@ -522,7 +534,8 @@ def vflip2_from_lfp(
             the Nyquist frequency. A non-integer rate is accepted for trial-cut input.
             Continuous input needs an integer rate: vFLIP2.m reshapes it into trials of `fs`
             samples (line 618).
-        contact_spacing, orientation, layer4_thickness_mm, omega_cut: As :func:`vflip2`.
+        contact_spacing_um, orientation, layer4_thickness_mm, omega_cut: As :func:`vflip2`
+            (`contact_spacing` is a deprecated keyword-only alias for `contact_spacing_um`).
 
     Returns:
         :class:`VFlip2Result`, as :func:`vflip2` on the PSD.
@@ -540,6 +553,11 @@ def vflip2_from_lfp(
         This port matches vFLIP2.m's PSD and output on the same input
         (tests/test_vflip2_from_lfp.py).
     """
+    contact_spacing_um = resolve_unit_alias(
+        contact_spacing_um, contact_spacing,
+        canonical_name="contact_spacing_um", alias_name="contact_spacing",
+        func_name="vflip2_from_lfp",
+    )
     if isinstance(fs, bool) or not isinstance(fs, (int, float, np.integer, np.floating)):
         raise ValueError(f"fs must be a real number, got {fs!r}")
     fs = require_positive_fs(fs, "vflip2_from_lfp")
@@ -578,5 +596,6 @@ def vflip2_from_lfp(
                 f"got shape {lfp.shape}")
     psd = _psd_hanning(trials, fs)
     freqs = np.arange(1, psd.shape[1] + 1, dtype=float)
-    return vflip2(psd, freqs, contact_spacing=contact_spacing, orientation=orientation,
-                  layer4_thickness_mm=layer4_thickness_mm, omega_cut=omega_cut)
+    return vflip2(psd, freqs, contact_spacing_um=contact_spacing_um,
+                  orientation=orientation, layer4_thickness_mm=layer4_thickness_mm,
+                  omega_cut=omega_cut)

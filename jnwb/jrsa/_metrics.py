@@ -522,7 +522,7 @@ def _phase_slope(x1, x2, axis=-1, fs=None, nperseg=None, noverlap=None,
             "ignore", message=r"phase_slope_index: 1 trial\(s\)", category=RuntimeWarning
         )
         res = _psi_impl(
-            a, b, fs=fs, bands=bands, nperseg=nperseg,
+            a, b, fs=fs, bands_hz=bands, nperseg=nperseg,
             noverlap=noverlap, jackknife=jackknife,
             signal_class=kwargs.get("signal_class", "lfp"),
         )

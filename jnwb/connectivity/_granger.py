@@ -10,7 +10,7 @@ from .._backend import CPU, CUDA, resolve_device, warn_device_fallback, warn_no_
 from .._spread import is_constant
 from .._layout import require_trial_length
 from .._rng import Default, RNGLike, resolve_seed_alias
-from .._units import _OMITTED, _check_signal_class, require_positive_fs
+from .._units import REQUIRED, _OMITTED, _check_signal_class, require_positive_fs, resolve_unit_alias
 from scipy import signal, stats
 from ..spectral import CANONICAL_BANDS
 from ..spectral._coupling import MIN_IDENTIFIABLE_SEGMENTS, welch_segment_count
@@ -1024,7 +1024,7 @@ def granger_spectral(
     max_lag: int = 20,
     criterion: str = "bic",
     n_freqs: int = 256,
-    bands: Union[str, Dict[str, Tuple[float, float]], Tuple[float, float], None] = None,
+    bands_hz: Union[str, Dict[str, Tuple[float, float]], Tuple[float, float], None] = Default(None),
     ridge: float = 0.0,
     detrend: Optional[str] = "zscore",
     n_surrogates: int = 0,
@@ -1033,6 +1033,7 @@ def granger_spectral(
     *,
     signal_class: Union[str, Tuple[str, str]] = _OMITTED,
     seed: Any = Default(0),
+    bands: Any = Default(None),
 ) -> DirectedResult:
     """
     Frequency-resolved Granger causality (Geweke, 1982) — directionality per band.
@@ -1058,7 +1059,7 @@ def granger_spectral(
         fs: sampling rate in Hz
         order: VAR order, or ``'auto'`` (selected exactly as in :func:`granger`)
         n_freqs: frequency grid points on [0, Nyquist]
-        bands: ``None`` (whole spectrum), ``'canonical'``, ``(fmin, fmax)``, or a
+        bands_hz: ``None`` (whole spectrum), ``'canonical'``, ``(fmin, fmax)``, or a
             ``{name: (fmin, fmax)}`` dict. Each band reports its mean and its
             peak frequency in both directions.
         n_surrogates: surrogate test (there is no analytic null here); the scheme is
@@ -1067,6 +1068,7 @@ def granger_spectral(
             ``params['surrogate_seed_entropy']`` back as ``rng`` reproduces the p-values
         signal_class: as in :func:`granger`: ``'spikes'`` or ``'lfp'``, or a pair; a mixed pair is
             refused, and omitted the call warns ``FutureWarning``. It changes no number.
+        bands: Deprecated keyword-only alias for ``bands_hz``.
 
     Returns:
         DirectedResult with ``unit='log variance ratio'``,
@@ -1088,9 +1090,13 @@ def granger_spectral(
 
     Raises:
         ValueError: `fs` is None, not finite, or not positive; the VAR residual covariance is
-            degenerate (constant input); or `bands` is a string other than `'canonical'`.
+            degenerate (constant input); or `bands_hz` is a string other than `'canonical'`.
     """
     _check_signal_class("granger_spectral", signal_class, 2)
+    bands_hz = resolve_unit_alias(
+        bands_hz, bands, canonical_name="bands_hz", alias_name="bands",
+        func_name="granger_spectral",
+    )
     seed = resolve_seed_alias(rng, seed, alias_name='seed', func_name='granger_spectral')
     surrogate_rng, seed_entropy = _surrogate_rng(seed, "granger_spectral")
     require_positive_fs(fs, "granger_spectral")
@@ -1136,16 +1142,16 @@ def granger_spectral(
     if radius >= 1.0:
         warnings_all.append(f"var_non_stationary_spectral_radius_{radius:.3f}")
 
-    if bands is None:
+    if bands_hz is None:
         band_map = {"full": (float(freqs[0]), float(freqs[-1]))}
-    elif isinstance(bands, str):
-        if bands != "canonical":
-            raise ValueError(f"bands string must be 'canonical'; got {bands!r}")
+    elif isinstance(bands_hz, str):
+        if bands_hz != "canonical":
+            raise ValueError(f"bands_hz string must be 'canonical'; got {bands_hz!r}")
         band_map = dict(CANONICAL_BANDS)
-    elif isinstance(bands, dict):
-        band_map = {k: (float(v[0]), float(v[1])) for k, v in bands.items()}
+    elif isinstance(bands_hz, dict):
+        band_map = {k: (float(v[0]), float(v[1])) for k, v in bands_hz.items()}
     else:
-        band_map = {"band": (float(bands[0]), float(bands[1]))}
+        band_map = {"band": (float(bands_hz[0]), float(bands_hz[1]))}
 
     per_band: Dict[str, Dict[str, Any]] = {}
     for name, (f_lo, f_hi) in band_map.items():
@@ -1258,13 +1264,14 @@ def granger_nonparametric(
     Y,
     *,
     fs: float,
-    bands,
+    bands_hz=Default(REQUIRED),
     n_freqs: int = 256,
     n_surrogates: int = 0,
     rng: RNGLike = Default(0),
     detrend: Optional[str] = "zscore",
     time_axis: int = -1,
     seed: Any = Default(0),
+    bands: Any = Default(REQUIRED),
 ) -> DirectedResult:
     """
     Frequency-resolved Granger causality by spectral factorization, with no fitted model.
@@ -1283,7 +1290,7 @@ def granger_nonparametric(
     Args:
         X, Y: any signal accepted by :func:`as_trials`, paired to the same ``(n_trials, n_times)``
         fs: sampling rate in Hz
-        bands: required. ``'canonical'``, a ``(fmin, fmax)`` pair, or a ``{name: (fmin, fmax)}`` dict. A
+        bands_hz: required. ``'canonical'``, a ``(fmin, fmax)`` pair, or a ``{name: (fmin, fmax)}`` dict. A
             band holding fewer than two grid points reports NaN and a warning.
         n_freqs: grid points on ``[0, Nyquist]``, at least 2
         n_surrogates: surrogate draws. Each draw destroys the cross-signal alignment of X, then of Y, with
@@ -1293,9 +1300,10 @@ def granger_nonparametric(
         detrend: per-trial detrending, as in :func:`granger`
         time_axis: time axis of a 2-D input
         seed: the old spelling of ``rng``
+        bands: deprecated keyword-only alias for ``bands_hz``.
 
     Raises:
-        ValueError: ``fs`` not positive and finite; ``bands`` None; ``n_freqs`` below 2; X and Y of unequal
+        ValueError: ``fs`` not positive and finite; ``bands_hz`` None; ``n_freqs`` below 2; X and Y of unequal
             shape, or input refused by :func:`as_trials`; fewer than two Welch segments over all trials, the
             message naming ``n_freqs`` and the record length.
         RuntimeError: the factorization does not reach the tolerance within 500 iterations; the message names
@@ -1323,9 +1331,13 @@ def granger_nonparametric(
     seed = resolve_seed_alias(rng, seed, alias_name='seed', func_name='granger_nonparametric')
     surrogate_rng, seed_entropy = _surrogate_rng(seed, "granger_nonparametric")
     require_positive_fs(fs, "granger_nonparametric")
-    if bands is None:
+    bands_hz = resolve_unit_alias(
+        bands_hz, bands, canonical_name="bands_hz", alias_name="bands",
+        func_name="granger_nonparametric",
+    )
+    if bands_hz is None:
         raise ValueError(
-            "granger_nonparametric needs bands: 'canonical', a (fmin, fmax) pair, or a "
+            "granger_nonparametric needs bands_hz: 'canonical', a (fmin, fmax) pair, or a "
             "{name: (fmin, fmax)} dict"
         )
     if isinstance(n_freqs, bool) or not isinstance(n_freqs, (int, np.integer)) or n_freqs < 2:
@@ -1373,14 +1385,14 @@ def granger_nonparametric(
             return float("nan")
         return float(freqs[sel[np.argmax(values[sel])]])
 
-    if isinstance(bands, str):
-        if bands != "canonical":
-            raise ValueError(f"bands string must be 'canonical'; got {bands!r}")
+    if isinstance(bands_hz, str):
+        if bands_hz != "canonical":
+            raise ValueError(f"bands_hz string must be 'canonical'; got {bands_hz!r}")
         band_map = dict(CANONICAL_BANDS)
-    elif isinstance(bands, dict):
-        band_map = {k: (float(v[0]), float(v[1])) for k, v in bands.items()}
+    elif isinstance(bands_hz, dict):
+        band_map = {k: (float(v[0]), float(v[1])) for k, v in bands_hz.items()}
     else:
-        band_map = {"band": (float(bands[0]), float(bands[1]))}
+        band_map = {"band": (float(bands_hz[0]), float(bands_hz[1]))}
 
     per_band: Dict[str, Dict[str, Any]] = {}
     for name, (f_lo, f_hi) in band_map.items():

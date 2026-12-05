@@ -12,13 +12,14 @@ Changes vs. previous version:
 
 import logging
 import warnings
-from typing import Literal, Optional, Dict, Tuple
+from typing import Any, Literal, Optional, Dict, Tuple
 import numpy as np
 from ._backend import CPU, CUDA, resolve_device, torch_cuda_available, warn_device_fallback
 from ._bins import (_count_tolerance, bin_edges, bins_within, check_bin_label, onset_locked_counts,
                     onset_locked_counts_right,
                     onset_window, refuse_nonfinite_times, whole_bin_count)
 from ._rng import DEFAULT_SEED, RNGLike
+from ._units import Default, REQUIRED, resolve_unit_alias
 from .trajectory import _kept_components
 import pandas as pd
 from scipy import stats
@@ -61,9 +62,11 @@ class TFRAnalyzer:
     def extract_band(
         tfr_data: np.ndarray,
         band: str,
-        freqs: np.ndarray,
+        freqs_hz: np.ndarray = Default(None),
         freq_axis: int = 1,
         band_defs: Optional[Dict[str, Tuple[float, float]]] = None,
+        *,
+        freqs: Any = Default(None),
     ) -> np.ndarray:
         """
         Extract frequency band from TFR using explicit frequency coordinates.
@@ -71,20 +74,29 @@ class TFRAnalyzer:
         Args:
             tfr_data: TFR array with a frequency axis.
             band: Band name from `CANONICAL_BANDS` (or `'delta'` / `'broadband'`, e.g. 'alpha', 'theta').
-            freqs: 1D array of sampled frequency coordinates (Hz). Must match
+            freqs_hz: 1D array of sampled frequency coordinates (Hz). Must match
                 tfr_data.shape[freq_axis], be finite, and strictly increasing.
             freq_axis: Axis index for frequency dimension (default 1).
             band_defs: Optional custom band dictionary mapping band name to (f_min, f_max).
                 None uses `CANONICAL_BANDS` plus `'delta'` and `'broadband'`; an empty dictionary is refused.
+            freqs: Deprecated keyword-only alias for ``freqs_hz``.
 
         Returns:
             Extracted band power array with frequency dimension reduced via mean.
 
         Raises:
-            ValueError: If band is unknown, band_defs is empty, freqs is invalid (not 1D,
+            ValueError: If band is unknown, band_defs is empty, freqs_hz is invalid (not 1D,
                 length mismatch, non-finite, not strictly increasing), or if no sampled
                 frequencies fall within the requested band.
         """
+        freqs_hz = resolve_unit_alias(
+            freqs_hz, freqs, canonical_name="freqs_hz", alias_name="freqs",
+            func_name="TFRAnalyzer.extract_band",
+        )
+        if freqs_hz is None:
+            raise TypeError(
+                "TFRAnalyzer.extract_band requires freqs_hz (or deprecated alias freqs)."
+            )
         if band_defs is not None and len(band_defs) == 0:
             raise ValueError("band_defs must not be empty; pass None for the default bands.")
         bands_table = band_defs if band_defs is not None else _TFR_DEFAULT_BANDS
@@ -93,21 +105,21 @@ class TFRAnalyzer:
 
         f_min, f_max = bands_table[band]
 
-        freqs_arr = np.asarray(freqs)
+        freqs_arr = np.asarray(freqs_hz)
         if freqs_arr.ndim != 1:
-            raise ValueError(f"freqs must be a 1D array, got shape {freqs_arr.shape}")
+            raise ValueError(f"freqs_hz must be a 1D array, got shape {freqs_arr.shape}")
 
         n_freq_bins = tfr_data.shape[freq_axis]
         if len(freqs_arr) != n_freq_bins:
             raise ValueError(
-                f"freqs length ({len(freqs_arr)}) must match tfr_data.shape[{freq_axis}] ({n_freq_bins})"
+                f"freqs_hz length ({len(freqs_arr)}) must match tfr_data.shape[{freq_axis}] ({n_freq_bins})"
             )
 
         if not np.all(np.isfinite(freqs_arr)):
-            raise ValueError("freqs must contain only finite values (no NaN or Inf)")
+            raise ValueError("freqs_hz must contain only finite values (no NaN or Inf)")
 
         if len(freqs_arr) > 1 and not np.all(np.diff(freqs_arr) > 0):
-            raise ValueError("freqs must be strictly increasing")
+            raise ValueError("freqs_hz must be strictly increasing")
 
         band_mask = (freqs_arr >= f_min) & (freqs_arr <= f_max)
         idx = np.where(band_mask)[0]
@@ -266,10 +278,12 @@ class TFRAnalyzer:
     def correlate_areas(
         tfr1: np.ndarray,
         tfr2: np.ndarray,
-        freqs: np.ndarray,
+        freqs_hz: np.ndarray = Default(REQUIRED),
         band: str = 'alpha',
         freq_axis: int = 1,
         band_defs: Optional[Dict[str, Tuple[float, float]]] = None,
+        *,
+        freqs: Any = Default(REQUIRED),
     ) -> Dict:
         """
         Inter-area TFR correlation (Pearson r + Spearman rho via StatisticalAnalysis).
@@ -277,16 +291,21 @@ class TFRAnalyzer:
         Args:
             tfr1: TFR from area 1 (ch x freq x time x trials)
             tfr2: TFR from area 2
-            freqs: 1D array of frequency coordinates matching frequency axis
+            freqs_hz: 1D array of frequency coordinates matching frequency axis
             band: Frequency band name (default 'alpha')
             freq_axis: Frequency dimension axis (default 1)
             band_defs: Optional custom band dictionary
+            freqs: Deprecated keyword-only alias for ``freqs_hz``.
 
         Returns:
             Dict with correlation results and interpretation
         """
-        band1 = TFRAnalyzer.extract_band(tfr1, band, freqs=freqs, freq_axis=freq_axis, band_defs=band_defs)
-        band2 = TFRAnalyzer.extract_band(tfr2, band, freqs=freqs, freq_axis=freq_axis, band_defs=band_defs)
+        freqs_hz = resolve_unit_alias(
+            freqs_hz, freqs, canonical_name="freqs_hz", alias_name="freqs",
+            func_name="TFRAnalyzer.correlate_areas",
+        )
+        band1 = TFRAnalyzer.extract_band(tfr1, band, freqs_hz=freqs_hz, freq_axis=freq_axis, band_defs=band_defs)
+        band2 = TFRAnalyzer.extract_band(tfr2, band, freqs_hz=freqs_hz, freq_axis=freq_axis, band_defs=band_defs)
 
         data1 = np.mean(band1, axis=(0, 1))  # (trials,)
         data2 = np.mean(band2, axis=(0, 1))
@@ -344,8 +363,9 @@ class UnitAnalyzer:
 
     @staticmethod
     def psth(spike_times: np.ndarray, trial_onsets: np.ndarray,
-             bin_size_ms: float = 10, *,
+             bin_ms: float = Default(10), *,
              window_ms: Tuple[float, float],
+             bin_size_ms: Any = Default(10),
              label: Literal["center", "right"] = "center",
              rng: RNGLike = DEFAULT_SEED) -> Dict:
         """
@@ -362,9 +382,10 @@ class UnitAnalyzer:
         Args:
             spike_times: Spike times in seconds
             trial_onsets: Trial start times in seconds
-            bin_size_ms: Bin size in milliseconds
+            bin_ms: Bin size in milliseconds
             window_ms: (pre_ms, post_ms) relative to onset, keyword-only. Its span must be a
-                whole number of ``bin_size_ms`` bins.
+                whole number of ``bin_ms`` bins.
+            bin_size_ms: Deprecated keyword-only alias for ``bin_ms``.
             label: ``"center"`` labels each bin at its midpoint. ``"right"`` counts a spike in
                 (t - bin, t] and labels that bin at t, so a spike on the onset lands in the bin
                 labelled 0.
@@ -382,18 +403,22 @@ class UnitAnalyzer:
 
         Raises:
             ValueError: If the span of ``window_ms`` is not a whole multiple of
-                ``bin_size_ms``; the message names the nearest valid windows. Also if a
+                ``bin_ms``; the message names the nearest valid windows. Also if a
                 ``trial_onsets`` entry is not finite; the message names its index.
         """
         check_bin_label(label, "UnitAnalyzer.psth")
+        bin_ms = resolve_unit_alias(
+            bin_ms, bin_size_ms, canonical_name="bin_ms", alias_name="bin_size_ms",
+            func_name="UnitAnalyzer.psth",
+        )
         refuse_nonfinite_times(trial_onsets, "UnitAnalyzer.psth", "trial_onsets")
-        n_bins   = whole_bin_count(window_ms, bin_size_ms, "UnitAnalyzer.psth", "window_ms",
-                                   width_param="bin_size_ms")
+        n_bins   = whole_bin_count(window_ms, bin_ms, "UnitAnalyzer.psth", "window_ms",
+                                   width_param="bin_ms")
         win_sec  = (window_ms[0] / 1000, window_ms[1] / 1000)
-        bin_sec  = bin_size_ms / 1000
+        bin_sec  = bin_ms / 1000
         # start + k * bin in ms, then to seconds, as jnwb.viz.raster_psth builds them. A linspace
         # in seconds put an interior edge a float off, so a spike on that edge fell in the bin before.
-        edges_s = bin_edges(window_ms[0], bin_size_ms, n_bins) / 1000
+        edges_s = bin_edges(window_ms[0], bin_ms, n_bins) / 1000
 
         # spike - onset in [pre, post), as `bin_spikes`, and every selected spike is counted
         # (`onset_locked_counts`). "right" selects (pre, post] for bins (t - w, t].
@@ -414,7 +439,7 @@ class UnitAnalyzer:
             'sem':           sem_psth,
             'bin_centers_ms': bin_centers_ms,
             'label':         label,
-            'bin_size_ms':   bin_size_ms,
+            'bin_size_ms':   bin_ms,
             'n_trials':      len(trial_onsets),
             'bootstrap_ci':  StatisticalAnalysis.bootstrap_ci(np.mean(trial_psths, axis=1),
                                                              rng=rng),
@@ -422,14 +447,15 @@ class UnitAnalyzer:
 
     @staticmethod
     def autocorrelogram(spike_times: np.ndarray, max_lag_ms: float = 100,
-                        bin_size_ms: float = 1, device: str = 'cpu') -> Dict:
+                        bin_ms: float = Default(1), device: str = 'cpu',
+                        *, bin_size_ms: Any = Default(1)) -> Dict:
         """
         Autocorrelogram of one spike train.
 
-        Bins are ``bin_size_ms`` wide and centred on multiples of it. With ``n`` the number
-        of whole bins in ``max_lag_ms``, the histogram spans ``±(n + 1/2) * bin_size_ms``,
+        Bins are ``bin_ms`` wide and centred on multiples of it. With ``n`` the number
+        of whole bins in ``max_lag_ms``, the histogram spans ``±(n + 1/2) * bin_ms``,
         and ``acg`` holds the ``n`` positive-lag bins centred on ``lag_times_ms``,
-        ``bin_size_ms * (1, ..., n)``.
+        ``bin_ms * (1, ..., n)``.
 
         There is no refractory test here. The one this returned was inverted: it took the
         Poisson upper tail of the bin covering about 5.5 to 6.5 ms (centre about 6 ms), so an
@@ -441,8 +467,9 @@ class UnitAnalyzer:
         Args:
             spike_times: Spike times in seconds
             max_lag_ms: Maximum lag in ms
-            bin_size_ms: Bin size in ms
+            bin_ms: Bin size in ms
             device: 'cpu' or 'cuda' (GPU acceleration via CuPy)
+            bin_size_ms: Deprecated keyword-only alias for ``bin_ms``.
 
         Returns:
             Dict with ``acg``, ``lag_times_ms``, ``device_used`` (the device that computed
@@ -451,6 +478,10 @@ class UnitAnalyzer:
         Raises:
             ValueError: If ``spike_times`` holds a NaN or an infinity; drop them first.
         """
+        bin_ms = resolve_unit_alias(
+            bin_ms, bin_size_ms, canonical_name="bin_ms", alias_name="bin_size_ms",
+            func_name="UnitAnalyzer.autocorrelogram",
+        )
         resolved = resolve_device(device, context='UnitAnalyzer.autocorrelogram', prefer='cupy')
         spikes = np.asarray(spike_times, dtype=float)
         n_nonfinite = int(np.count_nonzero(~np.isfinite(spikes)))
@@ -463,7 +494,7 @@ class UnitAnalyzer:
             return {'error': 'Insufficient spikes for ACG', 'n_spikes': len(spike_times)}
 
         max_lag_sec = max_lag_ms / 1000
-        bin_sec     = bin_size_ms / 1000
+        bin_sec     = bin_ms / 1000
 
         ran_on = []
         acg, lag_times = UnitAnalyzer._acg_vectorized(

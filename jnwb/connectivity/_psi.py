@@ -7,7 +7,7 @@ from typing import Any, Dict, List, Optional, Tuple, Union
 import numpy as np
 from numpy.lib.stride_tricks import sliding_window_view
 from .._rng import Default, RNGLike, resolve_seed_alias
-from .._units import _OMITTED, _check_signal_class, require_positive_fs
+from .._units import _OMITTED, _check_signal_class, require_positive_fs, resolve_unit_alias
 from scipy import stats
 from ..spectral import CANONICAL_BANDS
 from ._common import DirectedResult, _surrogate_p, _surrogate_rng, _surrogate_scheme, _surrogate_source
@@ -389,7 +389,7 @@ def phase_slope_index(
     X,
     Y,
     fs: float,
-    bands: Union[str, Dict[str, Tuple[float, float]], Tuple[float, float], None] = None,
+    bands_hz: Union[str, Dict[str, Tuple[float, float]], Tuple[float, float], None] = Default(None),
     nperseg: Optional[int] = None,
     noverlap: Optional[int] = None,
     window: str = "hann",
@@ -401,6 +401,7 @@ def phase_slope_index(
     *,
     signal_class: Union[str, Tuple[str, str]] = _OMITTED,
     seed: Any = Default(0),
+    bands: Any = Default(None),
 ) -> DirectedResult:
     """
     Phase Slope Index (Nolte et al., 2008) — which signal leads in phase.
@@ -449,7 +450,7 @@ def phase_slope_index(
     Args:
         X, Y: (n_times,), (n_trials, n_times), or list of 1-D trials
         fs: sampling rate in Hz (required — PSI is a frequency-domain measure)
-        bands: ``None`` for one estimate over the whole spectrum except DC
+        bands_hz: ``None`` for one estimate over the whole spectrum except DC
             (``df``..``fs/2``); ``'canonical'`` for :data:`CANONICAL_BANDS`; a ``(fmin, fmax)``
             tuple; or a ``{name: (fmin, fmax)}`` dict
         nperseg: Welch segment length in samples. The default is n_times // 4, clipped
@@ -471,6 +472,7 @@ def phase_slope_index(
             ``params['surrogate_seed_entropy']`` back as ``rng`` reproduces the p-values
         signal_class: as in :func:`granger`: ``'spikes'`` or ``'lfp'``, or a pair; a mixed pair is
             refused, and omitted the call warns ``FutureWarning``. It changes no number.
+        bands: deprecated keyword-only alias for ``bands_hz``.
 
     Returns:
         DirectedResult with ``unit='psi'``, ``per_band[name] = {value, z, sd,
@@ -500,6 +502,10 @@ def phase_slope_index(
         ValueError: `fs` is None, not finite, or not positive.
     """
     _check_signal_class("phase_slope_index", signal_class, 2)
+    bands_hz = resolve_unit_alias(
+        bands_hz, bands, canonical_name="bands_hz", alias_name="bands",
+        func_name="phase_slope_index",
+    )
     seed = resolve_seed_alias(rng, seed, alias_name='seed', func_name='phase_slope_index')
     surrogate_rng, seed_entropy = _surrogate_rng(seed, "phase_slope_index")
     require_positive_fs(fs, "phase_slope_index")
@@ -518,7 +524,7 @@ def phase_slope_index(
     n_seg = fx.shape[0]
     df = fs / nperseg
 
-    band_map = _band_map(bands, df, fs)
+    band_map = _band_map(bands_hz, df, fs)
 
     warnings_all: List[str] = []
     if n_seg < 8:
