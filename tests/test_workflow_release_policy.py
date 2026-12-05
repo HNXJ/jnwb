@@ -1480,3 +1480,27 @@ def test_workflow_checks_subcommands(tmp_path):
         encoding="utf-8",
     )
     assert workflow_checks.check_floors_lock(lock_bad, tmp_path / "floors_bad.txt") == ["numpy"]
+
+
+def test_ci_312_leg_enforces_optional_torch_and_jax():
+    """17-133: the 3.12 test leg installs .[torch,jax] and sets JNWB_REQUIRE_TORCH/JAX=1."""
+    test_job = _load_workflow()["jobs"]["test"]
+    install_step = next(s for s in test_job["steps"] if s.get("name") == "Install dependencies")
+    run_step = next(s for s in test_job["steps"] if s.get("name") == "Run pytest")
+    assert ".[torch,jax]" in install_step["run"]
+    env = run_step["env"]
+    assert "JNWB_REQUIRE_TORCH" in env and "3.12" in str(env["JNWB_REQUIRE_TORCH"])
+    assert "JNWB_REQUIRE_JAX" in env and "3.12" in str(env["JNWB_REQUIRE_JAX"])
+
+
+def test_require_optional_fails_when_env_switch_is_set(monkeypatch, require_optional):
+    """17-133: require_optional fails instead of skipping when its env switch is 1."""
+    from _pytest.outcomes import Failed, Skipped
+
+    monkeypatch.delenv("JNWB_REQUIRE_TORCH", raising=False)
+    with pytest.raises(Skipped):
+        require_optional("_nonexistent_pkg_for_17_133_test", "JNWB_REQUIRE_TORCH")
+
+    monkeypatch.setenv("JNWB_REQUIRE_TORCH", "1")
+    with pytest.raises(Failed):
+        require_optional("_nonexistent_pkg_for_17_133_test", "JNWB_REQUIRE_TORCH")

@@ -252,9 +252,9 @@ def failing_gpu(monkeypatch):
 
 
 @pytest.fixture
-def jax_cpu_as_metal(monkeypatch):
+def jax_cpu_as_metal(monkeypatch, require_optional):
     """The Metal code path, run on JAX's CPU platform: what can be verified here."""
-    jax = pytest.importorskip("jax")
+    jax = require_optional("jax", "JNWB_REQUIRE_JAX")
     monkeypatch.setattr(backend, "jax_metal_device", lambda: jax.devices("cpu")[0])
 
 

@@ -64,6 +64,9 @@ mcp = [
 torch = [
     "torch>=2.2.0",
 ]
+jax = [
+    "jax",
+]
 gpu = [
     "cupy-cuda12x",
     "jax",
@@ -107,7 +110,7 @@ docs = [
     "pymdown-extensions>=11.0.1",
 ]
 all = [
-    "jnwb[mcp,torch,gpu,vis,validate,wavemap,test,docs,dashboard]",
+    "jnwb[mcp,torch,jax,gpu,vis,validate,wavemap,test,docs,dashboard]",
 ]
 
 [project.urls]

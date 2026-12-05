@@ -236,6 +236,23 @@ def pytest_collection_modifyitems(config: pytest.Config, items: list[pytest.Item
             item.add_marker(skip)
 
 
+def require_optional(module_name: str, env_var: str, *, allow_module_level: bool = False):
+    """Import ``module_name``, skipping when absent unless ``env_var=1`` is set (then fail)."""
+    import importlib
+
+    try:
+        return importlib.import_module(module_name)
+    except ImportError as exc:
+        if os.environ.get(env_var) == "1":
+            pytest.fail(f"{env_var}=1 is set and {module_name!r} is not importable: {exc}")
+        pytest.skip(f"{module_name} is not installed", allow_module_level=allow_module_level)
+
+
+@pytest.fixture(name="require_optional")
+def _require_optional_fixture():
+    return require_optional
+
+
 def pytest_terminal_summary(terminalreporter, exitstatus, config) -> None:
     """On GitHub Actions, write each failed test as an `::error::` line: job logs need a
     sign-in to read, annotations are public through the checks API (at most 10 per step)."""

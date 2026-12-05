@@ -35,8 +35,18 @@ stack is empty.
 ## 3. Skipped tests against required coverage
 
 Baseline: the 0.2.18 classification at `55a09f98` (`artifacts/archive/0.2.18/release_checklist.md` §3: 105
-skips in eight classes). 17-133 changes the "skips on every leg" class; the table is redone at the RC SHA from a
-`-rs` run, and A2 passes only when every required-coverage skip passes where it names.
+skips in eight classes). `17-133` resolves or declares every skip in the "skips on every leg" class;
+the table is re-verified at the RC SHA from a `-rs` run, and A2 passes only when every required-coverage
+skip passes where it names.
+
+| Skip class (11 every-leg skips) | n | Tests | Resolution (`17-133`) |
+|---|---|---|---|
+| JAX CPU / Metal-on-CPU path | 3 | `tests/test_execution_switch.py` (`jax_cpu_as_metal`) | Runs on CI `ubuntu-latest` Python `3.12` leg (`JNWB_REQUIRE_JAX=1`; fails if `jax` is unimportable) |
+| PyTorch optional tests | 3 | `tests/test_nam.py`, `tests/test_metadata.py`, `tests/test_collection_order_stability.py` | Runs on CI `ubuntu-latest` Python `3.12` leg (`JNWB_REQUIRE_TORCH=1`; fails if `torch` is unimportable) |
+| Dryad vFLIP2 reference | 2 | `tests/test_vflip2_from_lfp.py` | Declared external-data reference (Dryad archive not shipped in repo; verified locally) |
+| Sibling `omission` comparison | 1 | `tests/test_addressing.py:603` | Declared local-only (sibling repo `omission` excluded by one-way boundary B1/B2) |
+| Cross-interpreter type check | 1 | `tests/test_api_md_member_types.py:490` | Declared multi-interpreter check (`test` matrix runs `test_api_md_member_types.py` on both `3.12` and `3.15`) |
+| Python `py` launcher floor check | 1 | `tests/test_release_recovery_gates.py:117` | Declared Windows/launcher check (Windows CI dropped 2026-11-28; `test-floors` runs `3.12.0` directly) |
 
 ## 4. Execution plan
 

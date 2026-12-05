@@ -63,15 +63,11 @@ class TestTheSubsetThatUsedToCrash:
         assert done.returncode == 0, done.stdout + done.stderr
         assert f"{SUBSET_SIZE} tests collected" in done.stdout, done.stdout
 
-    @pytest.mark.skipif(
-        importlib.util.find_spec("torch") is None,
-        reason="the crash needs torch: without it the fallback performs no import and the "
-               "subset passes whether or not any test evicts modules",
-    )
-    def test_the_subset_survives_in_isolation(self):
+    def test_the_subset_survives_in_isolation(self, require_optional):
         """Exit 0 and every test passing. A segfault gives 3221225477 on Windows and 139
         under a POSIX shell, and can arrive after pytest has already printed its summary,
         so the returncode is checked as well as the summary -- neither alone is enough."""
+        require_optional("torch", "JNWB_REQUIRE_TORCH")
         done = _run_pytest(CRASHING_SUBSET)
         assert done.returncode == 0, (
             f"running {CRASHING_SUBSET} in isolation exited {done.returncode}; "
