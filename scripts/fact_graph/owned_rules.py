@@ -44,7 +44,7 @@ R2_EXEMPT: Dict[Tuple[str, str, str], str] = {
         "the one-sided p-value on the side away from the effect",
     ("jnwb/statistics/_tests.py", "clopper_pearson", "1.0 - alpha / 2.0"):
         "the upper Beta quantile of the Clopper-Pearson interval",
-    ("jnwb/testing/synth.py", "synth_laminar_motif",
+    ("jnwb/testing/synth.py", "_laminar_band_weights",
      "1.0 - (ch - c_crossover) / max(n_channels - 1 - c_crossover, 1.0)"):
         "a linear weight across the channels of a synthetic laminar profile",
     ("jnwb/unit_quality.py", "refractory_contamination",

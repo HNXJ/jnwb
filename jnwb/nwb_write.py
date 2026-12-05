@@ -23,13 +23,13 @@ import tempfile
 import uuid
 import warnings
 from dataclasses import dataclass, field
-from importlib import metadata
 from pathlib import Path
 
 import h5py
 import numpy as np
 from pynwb import NWBFile
 
+from jnwb._nwb_common import _REPAIR_SEQUENCE_ATTRIBUTES, _version
 from jnwb.nwb_io import MissingRequiredNWBFieldError
 from jnwb.ontology import Lineage, Provenance
 from jnwb.paths import sha256_file as _sha256
@@ -107,15 +107,6 @@ class MutationReport:
 def _norm(path: str) -> str:
     """One spelling for a dataset path: no leading, trailing or doubled separators."""
     return posixpath.normpath(path.strip()).lstrip("/")
-
-
-def _version(dist: str) -> str | None:
-    try:
-        return metadata.version(dist)
-    except metadata.PackageNotFoundError as exc:
-        warnings.warn(f"{dist!r} is not installed ({exc}); recording None",
-                      UserWarning, stacklevel=2)
-        return None
 
 
 def _read_check(path: Path) -> MutationCheck:
@@ -350,36 +341,13 @@ def _dataset_equal(first: h5py.Dataset, second: h5py.Dataset, handle_first: h5py
 
 
 def _cast_equal(source: h5py.Dataset, dest: h5py.Dataset, handle_source: h5py.File,
-                handle_dest: h5py.File, n_check: int) -> tuple[bool, str]:
-    """A declared cast equals the cast of the source over the rows checked."""
-    if source.shape != dest.shape:
-        return False, f"shape {dest.shape} vs source {source.shape}"
-    if source.shape == ():
-        expected = np.asarray(source[()]).astype(dest.dtype, copy=False)
-        if not _values_equal(dest[()], expected):
-            return False, "differs from the cast of the source"
-        same, detail = _attrs_equal(source, dest, handle_source, handle_dest, n_check)
-        if not same:
-            return False, detail
-        return True, "equals the cast of the source"
-    n = min(n_check, source.shape[0])
-    expected = np.asarray(source[:n]).astype(dest.dtype, copy=False)
-    got = dest[:n]
-    if not _values_equal(got, expected):
-        return False, "differs from the cast of the source"
-    same, detail = _attrs_equal(source, dest, handle_source, handle_dest, n_check)
-    if not same:
-        return False, detail
-    return True, f"equals the cast of the source over first {n} rows"
+                handle_dest: h5py.File, n_check: int,
+                *, check_attrs: bool = True) -> tuple[bool, str]:
+    """A declared cast equals the cast of the source over the rows checked.
 
-
-def _cast_values_equal(source: h5py.Dataset, dest: h5py.Dataset, n_check: int,
-                       ) -> tuple[bool, str]:
-    """A declared cast compared by values alone: a repair sharing the path owns the attributes.
-
-    ``repair_nwb`` records a dtype repair under both its repair name and ``"cast"``;
-    the repair changed the attributes on purpose, so comparing them would fail the
-    file for carrying out the repair. Only the values must equal the cast.
+    When ``check_attrs`` is False, attributes are not compared: a repair sharing the path
+    (``repair_nwb`` records a dtype repair under both its repair name and ``"cast"``) owns
+    the attributes and changed them on purpose.
     """
     if source.shape != dest.shape:
         return False, f"shape {dest.shape} vs source {source.shape}"
@@ -387,105 +355,113 @@ def _cast_values_equal(source: h5py.Dataset, dest: h5py.Dataset, n_check: int,
         expected = np.asarray(source[()]).astype(dest.dtype, copy=False)
         if not _values_equal(dest[()], expected):
             return False, "differs from the cast of the source"
-        return True, "equals the cast of the source"
-    n = min(n_check, source.shape[0])
-    expected = np.asarray(source[:n]).astype(dest.dtype, copy=False)
-    got = dest[:n]
-    if not _values_equal(got, expected):
-        return False, "differs from the cast of the source"
-    return True, f"equals the cast of the source over first {n} rows"
+        outcome = (True, "equals the cast of the source")
+    else:
+        n = min(n_check, source.shape[0])
+        expected = np.asarray(source[:n]).astype(dest.dtype, copy=False)
+        if not _values_equal(dest[:n], expected):
+            return False, "differs from the cast of the source"
+        outcome = (True, f"equals the cast of the source over first {n} rows")
+    if check_attrs:
+        same, detail = _attrs_equal(source, dest, handle_source, handle_dest, n_check)
+        if not same:
+            return False, detail
+    return outcome
+
+
+def _collect_hdf5_paths(handle: h5py.File, kind: type) -> list[str]:
+    paths: list[str] = []
+    handle.visititems(lambda name, obj: paths.append(name) if isinstance(obj, kind) else None)
+    return paths
+
+
+def _compare_datasets(
+    first: h5py.File,
+    second: h5py.File,
+    names: list[str],
+    dst_names: set[str],
+    exempt: dict[str, set[str]],
+    n_check: int,
+) -> list[MutationCheck]:
+    out: list[MutationCheck] = []
+    for name in sorted(names):
+        normed = _norm(name)
+        if normed in IGNORED_DATASETS:
+            continue
+        entry = exempt.get(normed)
+        if entry is not None and CAST_OPERATION not in entry:
+            out.append(MutationCheck(
+                f"/{normed} declared by the report", True,
+                f"operation {sorted(entry)!r}; exempt from byte comparison"))
+            continue
+        if normed not in dst_names:
+            out.append(MutationCheck(
+                f"/{normed} matches the source as declared", False,
+                "unexplained difference: absent from the destination"))
+            continue
+        try:
+            if normed in exempt:
+                same, detail = _cast_equal(
+                    first[name], second[name], first, second, n_check,
+                    check_attrs=len(exempt[normed]) == 1,
+                )
+                out.append(MutationCheck(f"/{normed} equals the cast of the source",
+                                         same, detail))
+            else:
+                same, detail = _dataset_equal(first[name], second[name], first,
+                                              second, n_check)
+                out.append(MutationCheck(
+                    f"/{normed} matches the source as declared", same,
+                    detail if same else f"unexplained difference: {detail}"))
+        except Exception as exc:
+            out.append(MutationCheck(
+                f"/{normed} matches the source as declared", False,
+                f"unexplained difference: unreadable ({type(exc).__name__})"))
+    return out
+
+
+def _compare_groups(
+    first: h5py.File,
+    second: h5py.File,
+    exempt: dict[str, set[str]],
+    n_check: int,
+) -> list[MutationCheck]:
+    out: list[MutationCheck] = []
+    group_names = {_norm(n) for n in _collect_hdf5_paths(first, h5py.Group)}
+    dst_group_names = {""} | {_norm(n) for n in _collect_hdf5_paths(second, h5py.Group)}
+    for normed in sorted({""} | group_names):
+        # A group absent from dst is skipped; the dataset checks above cover what it held.
+        if normed not in dst_group_names:
+            continue
+        if normed in exempt:
+            out.append(MutationCheck(
+                f"/{normed} declared by the report", True,
+                f"operation {sorted(exempt[normed])!r}; exempt from attribute comparison"))
+            continue
+        try:
+            same, detail = _attrs_equal(first["/" + normed], second["/" + normed],
+                                        first, second, n_check)
+            out.append(MutationCheck(
+                f"/{normed} attributes match the source as declared", same,
+                detail if same else f"unexplained difference: {detail}"))
+        except Exception as exc:
+            out.append(MutationCheck(
+                f"/{normed} attributes match the source as declared", False,
+                f"unexplained difference: unreadable ({type(exc).__name__})"))
+    return out
 
 
 def _comparison_checks(dst_path: Path, against_path: Path, report: MutationReport,
                        n_check: int) -> list[MutationCheck]:
-    out: list[MutationCheck] = []
     exempt: dict[str, set[str]] = {}
     for record in report.applied:
         for changed in record.changed:
             exempt.setdefault(_norm(changed), set()).add(record.name)
     with h5py.File(against_path, "r") as first, h5py.File(dst_path, "r") as second:
-        names: list[str] = []
-
-        def visit(name: str, obj) -> None:
-            if isinstance(obj, h5py.Dataset):
-                names.append(name)
-
-        first.visititems(visit)
-        dst_names: set[str] = set()
-
-        def visit_dst(name: str, obj) -> None:
-            if isinstance(obj, h5py.Dataset):
-                dst_names.add(_norm(name))
-
-        second.visititems(visit_dst)
-        for name in sorted(names):
-            normed = _norm(name)
-            if normed in IGNORED_DATASETS:
-                continue
-            entry = exempt.get(normed)
-            if entry is not None and CAST_OPERATION not in entry:
-                out.append(MutationCheck(
-                    f"/{normed} declared by the report", True,
-                    f"operation {sorted(entry)!r}; exempt from byte comparison"))
-                continue
-            if normed not in dst_names:
-                out.append(MutationCheck(
-                    f"/{normed} matches the source as declared", False,
-                    "unexplained difference: absent from the destination"))
-                continue
-            try:
-                if normed in exempt:
-                    if len(exempt[normed]) > 1:
-                        same, detail = _cast_values_equal(first[name], second[name], n_check)
-                        out.append(MutationCheck(f"/{normed} equals the cast of the source",
-                                                 same, detail))
-                    else:
-                        same, detail = _cast_equal(first[name], second[name], first, second,
-                                                   n_check)
-                        out.append(MutationCheck(f"/{normed} equals the cast of the source",
-                                                 same, detail))
-                else:
-                    same, detail = _dataset_equal(first[name], second[name], first,
-                                                  second, n_check)
-                    out.append(MutationCheck(
-                        f"/{normed} matches the source as declared", same,
-                        detail if same else f"unexplained difference: {detail}"))
-            except Exception as exc:
-                out.append(MutationCheck(
-                    f"/{normed} matches the source as declared", False,
-                    f"unexplained difference: unreadable ({type(exc).__name__})"))
-        group_names: list[str] = []
-        dst_group_names: set[str] = {""}
-
-        def visit_group(name: str, obj) -> None:
-            if isinstance(obj, h5py.Group):
-                group_names.append(_norm(name))
-
-        def visit_dst_group(name: str, obj) -> None:
-            if isinstance(obj, h5py.Group):
-                dst_group_names.add(_norm(name))
-
-        first.visititems(visit_group)
-        second.visititems(visit_dst_group)
-        for normed in sorted({""} | set(group_names)):
-            # A group absent from dst is skipped; the dataset checks above cover what it held.
-            if normed not in dst_group_names:
-                continue
-            if normed in exempt:
-                out.append(MutationCheck(
-                    f"/{normed} declared by the report", True,
-                    f"operation {sorted(exempt[normed])!r}; exempt from attribute comparison"))
-                continue
-            try:
-                same, detail = _attrs_equal(first["/" + normed], second["/" + normed],
-                                            first, second, n_check)
-                out.append(MutationCheck(
-                    f"/{normed} attributes match the source as declared", same,
-                    detail if same else f"unexplained difference: {detail}"))
-            except Exception as exc:
-                out.append(MutationCheck(
-                    f"/{normed} attributes match the source as declared", False,
-                    f"unexplained difference: unreadable ({type(exc).__name__})"))
+        names = _collect_hdf5_paths(first, h5py.Dataset)
+        dst_names = {_norm(n) for n in _collect_hdf5_paths(second, h5py.Dataset)}
+        out = _compare_datasets(first, second, names, dst_names, exempt, n_check)
+        out.extend(_compare_groups(first, second, exempt, n_check))
         src_names = {_norm(n) for n in names}
         for normed in sorted(dst_names - src_names):
             if normed in IGNORED_DATASETS or normed in exempt:
@@ -665,11 +641,6 @@ REPAIR_CATEGORY = "structural repair"
 REPAIRS = ("squeeze_scalar_attributes", "units_colnames", "vector_index_types",
            "waveform_index_dtype")
 
-#: Attribute names the squeeze repair must leave alone: a length-1 value of one of
-#: these is a one-element list, not a wrapped scalar. Mirrors the read path's
-#: ``jnwb.nwb_io._SEQUENCE_ATTRIBUTES``.
-_REPAIR_SEQUENCE_ATTRIBUTES = frozenset({"colnames"})
-
 #: The only storage filters ``transform_nwb`` writes.
 _COMPRESSION_FILTERS = ("gzip",)
 
@@ -792,49 +763,30 @@ def _check_cast_dtypes(handle: h5py.File, cast: dict) -> None:
                 f"only floating-point datasets are cast, never integer, boolean or index ones")
 
 
-def _stored_targets(handle: h5py.File) -> list[tuple[str, str]]:
-    """``(referrer, target)`` for every stored object reference and soft or external link.
+def _note_ref(handle: h5py.File, referrer: str, ref, pairs: list[tuple[str, str]]) -> None:
+    if _is_null(ref):
+        return
+    try:
+        pairs.append((referrer, handle[ref].name))
+    except Exception as exc:
+        raise NWBMutationError(
+            f"transform_nwb: {referrer} cannot be dereferenced "
+            f"({type(exc).__name__}); the drop is refused so no dangling "
+            f"reference is written; nothing written") from exc
 
-    A referrer that cannot be dereferenced refuses the drop with
-    ``NWBMutationError`` naming it, instead of being skipped silently.
-    """
-    pairs: list[tuple[str, str]] = []
 
-    def note(referrer: str, ref) -> None:
-        if _is_null(ref):
-            return
-        try:
-            pairs.append((referrer, handle[ref].name))
-        except Exception as exc:
-            raise NWBMutationError(
-                f"transform_nwb: {referrer} cannot be dereferenced "
-                f"({type(exc).__name__}); the drop is refused so no dangling "
-                f"reference is written; nothing written") from exc
-
-    def visit(name: str, obj) -> None:
-        full = "/" + name
-        if isinstance(obj, h5py.Dataset) and h5py.check_dtype(ref=obj.dtype) is not None:
-            try:
-                refs = _stored_refs(obj, 1 << 30)
-            except Exception as exc:
-                raise NWBMutationError(
-                    f"transform_nwb: {full} cannot be read "
-                    f"({type(exc).__name__}); the drop is refused; nothing written") from exc
-            for ref in refs:
-                note(full, ref)
-        for key, value in obj.attrs.items():
-            where = f"attribute {key!r} on {full}"
-            if isinstance(value, h5py.Reference):
-                note(where, value)
-            elif (isinstance(value, np.ndarray) and value.dtype.hasobject and value.size
-                    and isinstance(np.asarray(value).flat[0], h5py.Reference)):
-                for ref in np.asarray(value).flat:
-                    note(where, ref)
-
-    for key, value in handle.attrs.items():
+def _collect_attr_refs(handle: h5py.File, obj, full: str, pairs: list[tuple[str, str]]) -> None:
+    for key, value in obj.attrs.items():
+        where = f"attribute {key!r} on {full}"
         if isinstance(value, h5py.Reference):
-            note(f"attribute {key!r} on /", value)
-    handle.visititems(visit)
+            _note_ref(handle, where, value, pairs)
+        elif (isinstance(value, np.ndarray) and value.dtype.hasobject and value.size
+                and isinstance(np.asarray(value).flat[0], h5py.Reference)):
+            for ref in np.asarray(value).flat:
+                _note_ref(handle, where, ref, pairs)
+
+
+def _collect_link_targets(handle: h5py.File, pairs: list[tuple[str, str]]) -> None:
     stack: list[h5py.Group] = [handle]
     seen = {handle.name}
     while stack:
@@ -859,6 +811,34 @@ def _stored_targets(handle: h5py.File) -> list[tuple[str, str]]:
                     raise NWBMutationError(
                         f"transform_nwb: link {full} cannot be dereferenced "
                         f"({type(exc).__name__}); the drop is refused; nothing written") from exc
+
+
+def _stored_targets(handle: h5py.File) -> list[tuple[str, str]]:
+    """``(referrer, target)`` for every stored object reference and soft or external link.
+
+    A referrer that cannot be dereferenced refuses the drop with
+    ``NWBMutationError`` naming it, instead of being skipped silently.
+    """
+    pairs: list[tuple[str, str]] = []
+
+    def visit(name: str, obj) -> None:
+        full = "/" + name
+        if isinstance(obj, h5py.Dataset) and h5py.check_dtype(ref=obj.dtype) is not None:
+            try:
+                refs = _stored_refs(obj, 1 << 30)
+            except Exception as exc:
+                raise NWBMutationError(
+                    f"transform_nwb: {full} cannot be read "
+                    f"({type(exc).__name__}); the drop is refused; nothing written") from exc
+            for ref in refs:
+                _note_ref(handle, full, ref, pairs)
+        _collect_attr_refs(handle, obj, full, pairs)
+
+    for key, value in handle.attrs.items():
+        if isinstance(value, h5py.Reference):
+            _note_ref(handle, f"attribute {key!r} on /", value, pairs)
+    handle.visititems(visit)
+    _collect_link_targets(handle, pairs)
     return pairs
 
 
@@ -1496,6 +1476,56 @@ def _apply_repairs(dst: h5py.File, plans: dict) -> None:
             new.attrs["target"] = saved_target
 
 
+def _validate_repair_args(
+    src: str | Path,
+    dst: str | Path,
+    repairs,
+    overwrite: bool,
+) -> tuple[list[str], Path, Path]:
+    if repairs is None:
+        raise TypeError(
+            "repairs= is required: pass the repair names from jnwb.REPAIRS, "
+            "e.g. repairs=['units_colnames']")
+    if isinstance(repairs, (str, bytes)):
+        raise TypeError(
+            "repairs= takes a list of repair names, not one string; "
+            f"write repairs=[{repairs!r}]")
+    names = list(dict.fromkeys(repairs))
+    if not names:
+        raise ValueError(
+            "repairs= names no repair; pass at least one name from jnwb.REPAIRS: "
+            f"{list(REPAIRS)}")
+    unknown = [n for n in names if n not in REPAIRS]
+    if unknown:
+        raise ValueError(
+            f"unknown repair {unknown[0]!r}; pass names from jnwb.REPAIRS: {list(REPAIRS)}")
+    src_path = Path(src)
+    dst_path = Path(dst)
+    if src_path.resolve() == dst_path.resolve():
+        raise ValueError(f"repair_nwb: dst resolves to src ({src_path}); the source "
+                         f"is never modified, so name a different dst")
+    if dst_path.exists() and not overwrite:
+        raise FileExistsError(f"destination exists (pass overwrite=True): {dst_path}")
+    return names, src_path, dst_path
+
+
+def _build_repair_applied(names: list[str], plans: dict) -> list[AppliedOperation]:
+    applied: list[AppliedOperation] = []
+    for name in names:
+        if name == "squeeze_scalar_attributes":
+            applied.append(AppliedOperation(
+                name, tuple(p if p.startswith("/") else "/" + p
+                            for p, _ in plans[name])))
+        elif name == "units_colnames":
+            applied.append(AppliedOperation(name, ("units",)))
+        elif name == "vector_index_types":
+            applied.append(AppliedOperation(name, tuple(p for p, _ in plans[name])))
+        elif name == "waveform_index_dtype":
+            applied.append(AppliedOperation(name, tuple(plans[name])))
+            applied.append(AppliedOperation(CAST_OPERATION, tuple(plans[name])))
+    return applied
+
+
 def repair_nwb(src: str | Path, *, dst: str | Path, repairs,
                overwrite: bool = False, verify: bool = True) -> MutationReport:
     """Make the read path's in-memory repairs persistent and report the repair.
@@ -1558,30 +1588,7 @@ def repair_nwb(src: str | Path, *, dst: str | Path, repairs,
     """
     from jnwb.compression import _resolve_references, _structural_copy
 
-    if repairs is None:
-        raise TypeError(
-            "repairs= is required: pass the repair names from jnwb.REPAIRS, "
-            "e.g. repairs=['units_colnames']")
-    if isinstance(repairs, (str, bytes)):
-        raise TypeError(
-            "repairs= takes a list of repair names, not one string; "
-            f"write repairs=[{repairs!r}]")
-    names = list(dict.fromkeys(repairs))
-    if not names:
-        raise ValueError(
-            "repairs= names no repair; pass at least one name from jnwb.REPAIRS: "
-            f"{list(REPAIRS)}")
-    unknown = [n for n in names if n not in REPAIRS]
-    if unknown:
-        raise ValueError(
-            f"unknown repair {unknown[0]!r}; pass names from jnwb.REPAIRS: {list(REPAIRS)}")
-    src_path = Path(src)
-    dst_path = Path(dst)
-    if src_path.resolve() == dst_path.resolve():
-        raise ValueError(f"repair_nwb: dst resolves to src ({src_path}); the source "
-                         f"is never modified, so name a different dst")
-    if dst_path.exists() and not overwrite:
-        raise FileExistsError(f"destination exists (pass overwrite=True): {dst_path}")
+    names, src_path, dst_path = _validate_repair_args(src, dst, repairs, overwrite)
     planners = {
         "squeeze_scalar_attributes": _plan_squeeze_scalar_attributes,
         "units_colnames": _plan_units_colnames,
@@ -1612,19 +1619,7 @@ def repair_nwb(src: str | Path, *, dst: str | Path, repairs,
         tmp_path.replace(dst_path)
     finally:
         tmp_path.unlink(missing_ok=True)
-    applied = []
-    for name in names:
-        if name == "squeeze_scalar_attributes":
-            applied.append(AppliedOperation(
-                name, tuple(p if p.startswith("/") else "/" + p
-                            for p, _ in plans[name])))
-        elif name == "units_colnames":
-            applied.append(AppliedOperation(name, ("units",)))
-        elif name == "vector_index_types":
-            applied.append(AppliedOperation(name, tuple(p for p, _ in plans[name])))
-        elif name == "waveform_index_dtype":
-            applied.append(AppliedOperation(name, tuple(plans[name])))
-            applied.append(AppliedOperation(CAST_OPERATION, tuple(plans[name])))
+    applied = _build_repair_applied(names, plans)
     checks: tuple[MutationCheck, ...] = ()
     if verify:
         preliminary = MutationReport(

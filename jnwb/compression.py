@@ -615,6 +615,128 @@ def _selection_of(src_path: Path, select) -> list[str]:
         return _resolve_selection(src, select)
 
 
+def _cast_selected_datasets(
+    src: h5py.File,
+    dst: h5py.File,
+    cast_paths: list,
+    jnwb_version: str,
+    stats: dict,
+) -> None:
+    written: dict = {}
+    for path in cast_paths:
+        print(f"    {path}")
+        src_ds = src[path]
+        if src_ds in written:
+            # Another hard-link name of a dataset already cast: point it at that one.
+            if path in dst:
+                del dst[path]
+            dst[path] = dst[written[src_ds]]
+            continue
+        written[src_ds] = path
+        chunks = _chunk_shape(src_ds.shape, 16384)
+        max_err = [0.0]
+
+        def fill(ds, src_ds=src_ds, max_err=max_err):
+            block = 1_000_000
+            for start in range(0, src_ds.shape[0], block):
+                stop = min(start + block, src_ds.shape[0])
+                raw = src_ds[start:stop]
+                cast = raw.astype(np.float32)
+                err = float(np.max(np.abs(raw - cast.astype(np.float64)))) if raw.size else 0.0
+                max_err[0] = max(max_err[0], err)
+                ds[start:stop] = cast
+
+        _replace_dataset_data(dst, path, src_ds.shape, np.float32, chunks, FILT, fill)
+        dst[path].attrs["stored_dtype_note"] = (
+            f"cast from {src_ds.dtype} to float32 at write time by {CONVERSION_ENTRY_POINT} "
+            f"v{jnwb_version} on {time.strftime('%Y-%m-%d')}; measured max abs round-trip "
+            f"err {max_err[0]:.6e}"
+        )
+        stats["max_float32_err"] = max(stats["max_float32_err"], max_err[0])
+
+
+def _recompress_dataset_inplace(src: h5py.File, dst: h5py.File, path: str,
+                                chunk_target: int, block: int) -> None:
+    src_ds = src[path]
+    chunks = _chunk_shape(src_ds.shape, chunk_target)
+
+    def fill(ds):
+        for start in range(0, src_ds.shape[0], block):
+            stop = min(start + block, src_ds.shape[0])
+            ds[start:stop] = src_ds[start:stop]
+
+    _replace_dataset_data(dst, path, src_ds.shape, src_ds.dtype, chunks, FILT, fill)
+
+
+def _recompress_spike_datasets(
+    src: h5py.File,
+    dst: h5py.File,
+    src_path: Path,
+    drop_convolved: bool,
+    stats: dict,
+) -> None:
+    processing_populated = "processing" in dst and len(dst["processing"].keys()) > 0
+    for _p in (SPIKE_TRAIN_PATH, CONVOLVED_PATH):
+        if _p in dst:
+            continue
+        if processing_populated:
+            raise KeyError(
+                f"{_p} not found in {src_path.name}, but processing/ is non-empty "
+                f"(contains {sorted(dst['processing'].keys())}) -- this session appears to "
+                "use a structural convention this tool does not recognize. Failing loudly "
+                "rather than silently skipping, per the LFP/MUAE silent-skip incident."
+            )
+        stats.setdefault("absent_optional_datasets", []).append(_p)
+        print(f"  NOTE: {_p} absent and processing/ is empty -- this session stores spikes "
+              "only as units/spike_times (ragged). Nothing to convert there; proceeding.")
+
+    if SPIKE_TRAIN_PATH in dst:
+        _recompress_dataset_inplace(src, dst, SPIKE_TRAIN_PATH, 65536, 2_000_000)
+
+    if not drop_convolved and CONVOLVED_PATH in dst:
+        _recompress_dataset_inplace(src, dst, CONVOLVED_PATH, 16384, 1_000_000)
+
+
+def _collapse_regular_timestamps(
+    src: h5py.File,
+    dst: h5py.File,
+    cast_paths: list,
+    stats: dict,
+) -> None:
+    stats["timestamps_redundant_dropped"] = []
+    stats["timestamps_inconsistent_kept"] = []
+    soft_targets = _soft_link_targets(src)
+    cast_objects = {src[p] for p in cast_paths}
+    for ts_path in _find_timestamp_paths(src):
+        full = "/" + ts_path
+        data = src[ts_path][:]
+        group_path = posixpath.dirname(full) or "/"
+        if group_path not in dst:
+            continue
+        fate, value = _timestamps_fate(src, ts_path, data, soft_targets)
+        if fate == "linked":
+            if src[ts_path] not in cast_objects:   # cast through a soft link or an alias
+                stats["timestamps_kept_linked"].append(ts_path)
+            continue
+        if fate == "irregular":
+            stats["timestamps_kept_irregular"].append(ts_path)
+            continue
+        if fate == "redundant":
+            del dst[ts_path]
+            stats["timestamps_redundant_dropped"].append((ts_path, value))
+            continue
+        if fate == "inconsistent":
+            stats["timestamps_inconsistent_kept"].append((ts_path, value))
+            continue
+        rate = value
+
+        del dst[ts_path]
+        st_ds = dst[group_path].create_dataset("starting_time", data=np.float64(data[0]))
+        st_ds.attrs["rate"] = np.float64(rate)
+        st_ds.attrs["unit"] = src[ts_path].attrs.get("unit", "seconds")
+        stats["timestamps_collapsed"].append((ts_path, rate))
+
+
 def _convert(src_path: Path, dst_path: Path, drop_convolved: bool, cast_paths: list) -> dict:
     """The conversion itself; ``cast_paths`` is the output of :func:`_selection_of`."""
     if drop_convolved:
@@ -649,127 +771,11 @@ def _convert(src_path: Path, dst_path: Path, drop_convolved: bool, cast_paths: l
         print(f"Step 2/3: replacing the selected arrays ({len(cast_paths)} arrays, "
               "float32+chunk+compress), spike_train and convolved_spike_train "
               "(rechunk+compress in place) ...")
-        written: dict = {}
-        for path in cast_paths:
-            print(f"    {path}")
-            src_ds = src[path]
-            if src_ds in written:
-                # Another hard-link name of a dataset already cast: point it at that one.
-                if path in dst:
-                    del dst[path]
-                dst[path] = dst[written[src_ds]]
-                continue
-            written[src_ds] = path
-            chunks = _chunk_shape(src_ds.shape, 16384)
-            max_err = [0.0]
-
-            def fill(ds, src_ds=src_ds, max_err=max_err):
-                block = 1_000_000
-                for start in range(0, src_ds.shape[0], block):
-                    stop = min(start + block, src_ds.shape[0])
-                    raw = src_ds[start:stop]
-                    cast = raw.astype(np.float32)
-                    err = float(np.max(np.abs(raw - cast.astype(np.float64)))) if raw.size else 0.0
-                    max_err[0] = max(max_err[0], err)
-                    ds[start:stop] = cast
-
-            _replace_dataset_data(dst, path, src_ds.shape, np.float32, chunks, FILT, fill)
-            dst[path].attrs["stored_dtype_note"] = (
-                f"cast from {src_ds.dtype} to float32 at write time by {CONVERSION_ENTRY_POINT} "
-                f"v{_jnwb_version} on {time.strftime('%Y-%m-%d')}; measured max abs round-trip "
-                f"err {max_err[0]:.6e}"
-            )
-            stats["max_float32_err"] = max(stats["max_float32_err"], max_err[0])
-
-        # Distinguish LEGITIMATE ABSENCE from an UNKNOWN CONVENTION -- both look like "expected
-        # path missing", but only one is a bug. Found on a nested-layout session whose
-        # `processing/` group is entirely EMPTY: it stores spikes only as units/spike_times
-        # (standard NWB ragged arrays), with no dense binned spike_train matrix at all. That is
-        # a real structural variant of this corpus, not a path this tool failed to recognize,
-        # so failing was wrong. But a NON-empty processing/ that lacks the expected paths WOULD
-        # mean an unrecognized convention, and must still fail loudly rather than silently skip
-        # -- which is the LFP/MUAE incident this guard exists to prevent recurring.
-        processing_populated = "processing" in dst and len(dst["processing"].keys()) > 0
-        for _p in (SPIKE_TRAIN_PATH, CONVOLVED_PATH):
-            if _p in dst:
-                continue
-            if processing_populated:
-                raise KeyError(
-                    f"{_p} not found in {src_path.name}, but processing/ is non-empty "
-                    f"(contains {sorted(dst['processing'].keys())}) -- this session appears to "
-                    "use a structural convention this tool does not recognize. Failing loudly "
-                    "rather than silently skipping, per the LFP/MUAE silent-skip incident."
-                )
-            stats.setdefault("absent_optional_datasets", []).append(_p)
-            print(f"  NOTE: {_p} absent and processing/ is empty -- this session stores spikes "
-                  "only as units/spike_times (ragged). Nothing to convert there; proceeding.")
-
-        if SPIKE_TRAIN_PATH in dst:
-            src_ds = src[SPIKE_TRAIN_PATH]
-            chunks = _chunk_shape(src_ds.shape, 65536)
-
-            def fill_st(ds, src_ds=src_ds):
-                block = 2_000_000
-                for start in range(0, src_ds.shape[0], block):
-                    stop = min(start + block, src_ds.shape[0])
-                    ds[start:stop] = src_ds[start:stop]
-
-            _replace_dataset_data(dst, SPIKE_TRAIN_PATH, src_ds.shape, src_ds.dtype, chunks, FILT, fill_st)
-
-        if not drop_convolved and CONVOLVED_PATH in dst:
-            # Source has NO compression on this array at all -- recompressing in place, with
-            # the data fully intact, is a strict win: smaller on disk, nothing lost.
-            src_ds = src[CONVOLVED_PATH]
-            chunks = _chunk_shape(src_ds.shape, 16384)
-
-            def fill_cv(ds, src_ds=src_ds):
-                block = 1_000_000
-                for start in range(0, src_ds.shape[0], block):
-                    stop = min(start + block, src_ds.shape[0])
-                    ds[start:stop] = src_ds[start:stop]
-
-            _replace_dataset_data(dst, CONVOLVED_PATH, src_ds.shape, src_ds.dtype, chunks, FILT, fill_cv)
+        _cast_selected_datasets(src, dst, cast_paths, _jnwb_version, stats)
+        _recompress_spike_datasets(src, dst, src_path, drop_convolved, stats)
 
         print("Step 3/3: collapsing regular timestamp arrays to starting_time+rate ...")
-        stats["timestamps_redundant_dropped"] = []
-        stats["timestamps_inconsistent_kept"] = []
-        soft_targets = _soft_link_targets(src)
-        cast_objects = {src[p] for p in cast_paths}
-        for ts_path in _find_timestamp_paths(src):
-            full = "/" + ts_path
-            data = src[ts_path][:]
-            group_path = posixpath.dirname(full) or "/"
-            if group_path not in dst:
-                continue
-            # Some sessions ALREADY carry a
-            # starting_time+rate dataset alongside an explicit (redundant) `timestamps` array
-            # for the SAME TimeSeries, copied verbatim by Step 1. Creating a new starting_time
-            # here collides. Verify the existing one is actually consistent with the timestamps
-            # array being collapsed before treating the timestamps array as redundant and
-            # dropping it -- do not assume, since a genuine mismatch would mean they encode
-            # different things and neither should be silently discarded.
-            fate, value = _timestamps_fate(src, ts_path, data, soft_targets)
-            if fate == "linked":
-                if src[ts_path] not in cast_objects:   # cast through a soft link or an alias
-                    stats["timestamps_kept_linked"].append(ts_path)
-                continue
-            if fate == "irregular":
-                stats["timestamps_kept_irregular"].append(ts_path)
-                continue
-            if fate == "redundant":
-                del dst[ts_path]
-                stats["timestamps_redundant_dropped"].append((ts_path, value))
-                continue
-            if fate == "inconsistent":
-                stats["timestamps_inconsistent_kept"].append((ts_path, value))
-                continue
-            rate = value
-
-            del dst[ts_path]
-            st_ds = dst[group_path].create_dataset("starting_time", data=np.float64(data[0]))
-            st_ds.attrs["rate"] = np.float64(rate)
-            st_ds.attrs["unit"] = src[ts_path].attrs.get("unit", "seconds")
-            stats["timestamps_collapsed"].append((ts_path, rate))
+        _collapse_regular_timestamps(src, dst, cast_paths, stats)
 
         dst.attrs["conversion_script"] = CONVERSION_ENTRY_POINT
         # INTENTIONAL BREAK, stated at the change site per the "invariants do not change silently"
