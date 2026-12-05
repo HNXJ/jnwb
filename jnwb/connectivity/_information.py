@@ -24,14 +24,13 @@ def _discrete_mi_from_labels(x: np.ndarray, y: np.ndarray) -> float:
     joint = np.zeros((n_x, n_y), dtype=float)
     np.add.at(joint, (x_inv, y_inv), 1.0)
     p_xy = joint / n
-    p_x = p_xy.sum(axis=1)
-    p_y = p_xy.sum(axis=0)
-    mi = 0.0
-    for i in range(n_x):
-        for j in range(n_y):
-            if p_xy[i, j] > 0 and p_x[i] > 0 and p_y[j] > 0:
-                mi += p_xy[i, j] * np.log2(p_xy[i, j] / (p_x[i] * p_y[j]))
-    return float(mi)
+    p_x = p_xy.sum(axis=1, keepdims=True)
+    p_y = p_xy.sum(axis=0, keepdims=True)
+    nz = p_xy > 0
+    # Wherever p_xy[i, j] > 0, both marginals p_x[i] and p_y[j] are strictly positive.
+    p_nz = p_xy[nz]
+    denom = (p_x * p_y)[nz]
+    return float(np.sum(p_nz * np.log2(p_nz / denom)))
 
 
 def spike_mutual_information(
