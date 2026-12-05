@@ -1,6 +1,6 @@
 # Complete API Reference
 
-All 241 core functions, classes, and constants exported in the top-level jnwb namespace.
+All 242 core functions, classes, and constants exported in the top-level jnwb namespace.
 
 > Generated from `jnwb.__all__`, `inspect.signature`, and runtime docstrings. Do not edit by hand — run `python scripts/generate_api_md.py --write`.
 
@@ -14,6 +14,7 @@ All 241 core functions, classes, and constants exported in the top-level jnwb na
 | jnwb.LAYERS | constant | tuple |
 | jnwb.RELATIVE_POWER_MODELS | constant | tuple |
 | jnwb.SKILLS_URL | constant | str |
+| jnwb.devour | module | *Convert array, MATLAB, and MNE electrophysiology data to NWB via ``jnwb.write_nwb``.* |
 | jnwb.io | module | *Streaming array slice reader for NPZ archives without full-file RAM allocation.* |
 | jnwb.paths | module | *Central path resolution for jnwb.* |
 | jnwb.vis | module | *jnwb.vis -- Publication-grade electrophysiology visualization engine in pure Plotly.* |

@@ -167,6 +167,13 @@ def test_from_arrays_refusals_write_nothing(tmp_path):
 
 
 def test_devour_is_lazy_on_import_jnwb():
+    import os
+    from pathlib import Path
+
+    repo_root = Path(__file__).resolve().parents[1]
+    env = dict(os.environ)
+    if not env.get("JNWB_EXPECTED_PACKAGE_ROOT"):
+        env["PYTHONPATH"] = str(repo_root)
     res = subprocess.run(
         [
             sys.executable,
@@ -175,6 +182,8 @@ def test_devour_is_lazy_on_import_jnwb():
             "fn = jnwb.devour.from_arrays; assert 'jnwb.devour' in sys.modules; "
             "assert callable(fn)",
         ],
+        cwd=None if env.get("JNWB_EXPECTED_PACKAGE_ROOT") else str(repo_root),
+        env=env,
         check=True,
         capture_output=True,
         text=True,

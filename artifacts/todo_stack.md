@@ -49,30 +49,16 @@ Writes: `artifacts/benchmarks/realdata/*`, `scripts/isi_cv_realdata_receipt.py`,
 
 ## Wave 4: bridges
 
-### 19-31 Ground-truth NWB writer
-
-Release: deferred-0.2.19.
-Role: jnwb-developer. Skill: `jnwb-connectivity`. Blocked by: none.
-Writes: `jnwb/testing/ground_truth.py`, `jnwb/testing/synth.py`, `jnwb/testing/nwb_fixtures.py`, tests, docs.
-- 19-31: omission's positive controls (planted lag, rates, layer, phase locking) are built by hand in its tests; jx-5 the synthetic writers bypass `jnwb.write_nwb` and take `seed`; jx-7 unitless output is written as `ElectricalSeries`. Check: tests recover the planted lag (`phase_slope_index`), rate (`rate_in_window`), layer (`map_peak_channel_to_layer`) and kappa > 0 against kappa = 0 (`phase_locking_index`); two rng values differ; unitless series are `TimeSeries` with unit `RELATIVE_PROXY`; `verify_nwb(path).ok`.
-
 ### 19-32 Simulation view to NWB
 
 Release: deferred-0.2.19.
-Role: jnwb-developer. Skill: `jnwb-nwb-data`. Blocked by: 19-31 (provenance conventions).
+Role: jnwb-developer. Skill: `jnwb-nwb-data`. Blocked by: none.
 Writes: the module W7 names, `jnwb/_declarations.py`, `jnwb/_lazy_exports.py`, tests, skill row.
 - 19-32: jaxfne's `to_jnwb` returns a read-only view (spikes, `V_m`, proxies, contact depths 0 to 1, neuron metadata) and its own writer bypasses `jnwb.write_nwb`; proxies are `RELATIVE_PROXY` and uncalibrated; `to_jnwb_trials` returns `JnwbTrials`, written as the `trials` table when the view carries one; `Paradigm` is deferred (W7). Check: a duck-typed view writes an NWB that `verify_nwb` accepts, proxies as `TimeSeries`, spikes in `Units` as float64 s, no electrode geometry invented; a view with trials writes a `trials` table that `jnwb.events` reads; a subprocess with `sys.modules["jaxfne"] = None` passes; `grep -rn jaxfne jnwb/` names no import.
-
-### 19-33 `jnwb.devour` core: arrays to NWB
-
-Release: deferred-0.2.19.
-Role: jnwb-developer. Skill: `jnwb-nwb-data`. Blocked by: none.
-Writes: `jnwb/devour/*.py`, `jnwb/_lazy_exports.py`, `jnwb/_declarations.py`, `jnwb/nwb_write.py` (and `normalize_series_unit`'s error, W10), `scripts/fact_graph/effects.py`, `docs/errors.md`, `docs/writing_nwb.md`, `artifacts/fact_stack.md` (D5, D7, D9 on W5), tests, docs, skill rows.
-- 19-33: no jnwb path takes arrays from another format into NWB; the iEEG notebooks load MATLAB `.mat` with `srate` and MNE. `from_arrays(data, *, fs_hz, unit, channels, ...)` builds the file and persists through `write_nwb`. Check (devour design tests 1, 2, 3, 6, 8): uV input round-trips as volts times 1e-6 through `verify_nwb` and `validate_nwb`; events round-trip through `jnwb.events`; each W4 refusal writes nothing; the report's category is declared; `test_import_lazy.py` passes.
 
 ### 19-34 `jnwb.devour` readers: MATLAB and MNE
 
 Release: deferred-0.2.19.
-Role: jnwb-developer. Skill: `jnwb-nwb-data`. Blocked by: 19-33.
+Role: jnwb-developer. Skill: `jnwb-nwb-data`. Blocked by: none.
 Writes: `jnwb/devour/*.py`, `pyproject.toml` (extra `devour`), tests, docs.
 - 19-34: `from_mat(paths, *, data_key, fs_hz, unit, channels, ...)` for v5 and v7.3 files and `from_mne(raw, ...)` for `BaseRaw`. Check (devour design tests 4, 5, 7): `savemat` v5 and h5py v7.3 fixtures equal `from_arrays` bitwise with the column-major transpose checked; an MNE `RawArray` in volts round-trips at `rtol=1e-12`, `Epochs` refused; with `sys.modules["mne"] = None` the core imports and `from_mne` raises naming the extra.
