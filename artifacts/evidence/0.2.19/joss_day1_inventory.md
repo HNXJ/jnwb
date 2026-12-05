@@ -45,5 +45,5 @@ Baseline ledger: `artifacts/archive/0.2.18/release_checklist.md` §3 (`55a09f98`
 
 ## 3. Existing Publication Assets in `jnwb`
 - **Documentation**: 39 nav pages (`docs_build.py` strict PASS, `docs_form_gate.py` 12/12 PASS), live at `https://jnwb.readthedocs.io/`.
-- **Skills**: 9 shipped skills under `skills/`, verified executable by `tests/test_skill_examples_execute.py` (`19-06`).
+- **Skills**: 12 shipped skills under `skills/`, verified executable by `tests/test_skill_examples_execute.py` (`19-06`).
 - **Validation & calibration evidence**: `artifacts/process/frozen_validated.json`, `artifacts/evidence/0.2.13/` (`vflip2_recovery`, `vflip2_nuisance`), `artifacts/benchmarks/`, and public dashboard (`gh-pages`).
