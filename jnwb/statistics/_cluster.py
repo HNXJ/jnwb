@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 import warnings
-from typing import Dict, List, Optional, Tuple, Union
+from typing import Any, Dict, List, Optional, Tuple, Union
 import numpy as np
 from .._parallel import parallel_map, spawn_seeds
 from .._rng import RNGLike, surrogate_rng
@@ -150,6 +150,130 @@ def _unpaired_perm_t(
     return _finite_t(md, se, constant, exact_m)
 
 
+def _prepare_unpaired_cluster_inputs(
+    X_arr: np.ndarray,
+    Y_arr: np.ndarray,
+    groups: Optional[Union[np.ndarray, Tuple[np.ndarray, np.ndarray]]],
+    scheme: str,
+    rng: np.random.Generator,
+    seed_entropy: Optional[int],
+) -> Dict[str, Any]:
+    """Validate and precompute arrays for independent-sample cluster permutations."""
+    if X_arr.shape[1:] != Y_arr.shape[1:]:
+        raise ValueError(
+            f"Independent cluster permutation requires matching trailing dimensions; "
+            f"got {X_arr.shape[1:]} vs {Y_arr.shape[1:]}."
+        )
+    n1, n2 = X_arr.shape[0], Y_arr.shape[0]
+    if n1 < 2 or n2 < 2:
+        raise ValueError(f"Independent cluster permutation requires at least 2 samples per group; got {n1}, {n2}.")
+    pooled = np.concatenate([X_arr, Y_arr], axis=0)
+    n_total = n1 + n2
+    orig_labels = np.array([0] * n1 + [1] * n2)
+
+    if groups is not None:
+        if isinstance(groups, tuple):
+            if len(groups) != 2:
+                raise ValueError("Tuple groups must have length 2 (groups_X, groups_Y).")
+            gX, gY = np.asarray(groups[0]), np.asarray(groups[1])
+            if gX.shape[0] != n1 or gY.shape[0] != n2:
+                raise ValueError(f"Tuple groups lengths ({gX.shape[0]}, {gY.shape[0]}) do not match ({n1}, {n2}).")
+            pooled_groups = np.concatenate([gX, gY], axis=0)
+        else:
+            pooled_groups = np.asarray(groups)
+            if pooled_groups.shape[0] != n_total:
+                raise ValueError(f"groups length {pooled_groups.shape[0]} != total samples {n_total}.")
+    else:
+        if scheme == "within_group":
+            raise ValueError("scheme='within_group' requires groups to be specified.")
+        pooled_groups = None
+
+    perm_plan = (
+        _within_group_plan(orig_labels, pooled_groups, func_name="permute_labels")[0]
+        if scheme == "within_group"
+        else None
+    )
+    mu = np.mean(pooled, axis=0)
+    pooled_c = pooled - mu
+    pooled_c_sq = pooled_c ** 2
+    return {
+        "rng": rng, "seed_entropy": seed_entropy, "X_arr": X_arr, "Y_arr": Y_arr,
+        "scheme": scheme, "n1": n1, "n2": n2, "orig_labels": orig_labels,
+        "perm_plan": perm_plan, "pooled": pooled, "pooled_c": pooled_c,
+        "pooled_c_sq": pooled_c_sq, "mu": mu,
+        "S_total_c": np.sum(pooled_c, axis=0),
+        "SS_total_c": np.sum(pooled_c_sq, axis=0),
+        "all_const": _is_constant(pooled, axis=0),
+    }
+
+
+def _prepare_cluster_inputs(
+    X: np.ndarray,
+    Y: np.ndarray,
+    paired: bool,
+    groups: Optional[Union[np.ndarray, Tuple[np.ndarray, np.ndarray]]],
+    scheme: Optional[str],
+    threshold: float,
+    n_permutations: int,
+    tail: str,
+    rng: RNGLike,
+) -> Dict[str, Any]:
+    """Validate arguments and prepare arrays and group plan for :func:`cluster_permutation_test`."""
+    if not np.isfinite(threshold) or threshold <= 0:
+        raise ValueError(
+            "cluster_permutation_test: threshold must be finite and strictly positive; "
+            f"got {threshold!r}."
+        )
+    if n_permutations < 1:
+        raise ValueError(f"n_permutations must be >= 1; got {n_permutations}.")
+    if tail not in ("both", "greater", "less"):
+        raise ValueError(f"tail must be 'both', 'greater', or 'less'; got {tail!r}.")
+    rng, seed_entropy = surrogate_rng(rng, "cluster_permutation_test")
+
+    X_arr = np.asarray(X, dtype=float)
+    Y_arr = np.asarray(Y, dtype=float)
+
+    # isfinite, not isnan. An Inf sample used to pass this guard and then drive the
+    # variance at its point to NaN, where `out=np.zeros_like(m)` left the pre-filled 0.0 --
+    # so an infinite observation guaranteed its point joined no cluster. Inf and NaN are
+    # both non-estimable, and are rejected identically.
+    if not (np.isfinite(X_arr).all() and np.isfinite(Y_arr).all()):
+        raise ValueError(
+            "cluster_permutation_test: X and Y must be finite; "
+            "drop or repair NaN or infinite values first."
+        )
+
+    if scheme is None:
+        scheme = "within_group" if groups is not None else "global"
+    elif scheme not in ("global", "within_group"):
+        raise ValueError(f"scheme must be 'global' or 'within_group'; got {scheme!r}.")
+
+    if paired:
+        scheme = "global"
+        if X_arr.shape != Y_arr.shape:
+            raise ValueError(f"Paired cluster permutation requires identical shapes; got {X_arr.shape} vs {Y_arr.shape}.")
+        n_obs = X_arr.shape[0]
+        if n_obs < 2:
+            raise ValueError(f"Paired cluster permutation requires at least 2 samples; got {n_obs}.")
+        diff = X_arr - Y_arr
+        if groups is not None:
+            groups_arr = np.asarray(groups)
+            if groups_arr.shape[0] != n_obs:
+                raise ValueError(f"Paired groups length {groups_arr.shape[0]} != sample count {n_obs}.")
+        return {
+            "rng": rng, "seed_entropy": seed_entropy, "X_arr": X_arr, "Y_arr": Y_arr,
+            "scheme": scheme, "n_obs": n_obs, "diff": diff,
+            "flip_shape": (n_obs, *([1] * (diff.ndim - 1))),
+            "diff_2d": diff.reshape(n_obs, -1),
+            "sum_diff2": np.sum(diff ** 2, axis=0),
+            "zero_diff": (zero_diff := np.all(diff == 0, axis=0)),
+            "abs_const_nz": (abs_const_nz := _is_constant(np.abs(diff), axis=0) & ~zero_diff),
+            "has_abs_const_nz": bool(np.any(abs_const_nz)),
+        }
+
+    return _prepare_unpaired_cluster_inputs(X_arr, Y_arr, groups, scheme, rng, seed_entropy)
+
+
 def cluster_permutation_test(
     X: np.ndarray,
     Y: np.ndarray,
@@ -242,81 +366,15 @@ def cluster_permutation_test(
     """
     from scipy import ndimage
 
-    if not np.isfinite(threshold) or threshold <= 0:
-        raise ValueError(
-            "cluster_permutation_test: threshold must be finite and strictly positive; "
-            f"got {threshold!r}."
-        )
-    if n_permutations < 1:
-        raise ValueError(f"n_permutations must be >= 1; got {n_permutations}.")
-    if tail not in ("both", "greater", "less"):
-        raise ValueError(f"tail must be 'both', 'greater', or 'less'; got {tail!r}.")
-    rng, seed_entropy = surrogate_rng(rng, "cluster_permutation_test")
-
-    X_arr = np.asarray(X, dtype=float)
-    Y_arr = np.asarray(Y, dtype=float)
-
-    # isfinite, not isnan. An Inf sample used to pass this guard and then drive the
-    # variance at its point to NaN, where `out=np.zeros_like(m)` left the pre-filled 0.0 --
-    # so an infinite observation guaranteed its point joined no cluster. Inf and NaN are
-    # both non-estimable, and are rejected identically.
-    if not (np.isfinite(X_arr).all() and np.isfinite(Y_arr).all()):
-        raise ValueError(
-            "cluster_permutation_test: X and Y must be finite; "
-            "drop or repair NaN or infinite values first."
-        )
-
-    if scheme is None:
-        scheme = "within_group" if groups is not None else "global"
-    elif scheme not in ("global", "within_group"):
-        raise ValueError(f"scheme must be 'global' or 'within_group'; got {scheme!r}.")
-
-    if paired:
-        # Sign flips across pairs, with or without `groups`: the null is global.
-        scheme = "global"
-        if X_arr.shape != Y_arr.shape:
-            raise ValueError(f"Paired cluster permutation requires identical shapes; got {X_arr.shape} vs {Y_arr.shape}.")
-        n_obs = X_arr.shape[0]
-        if n_obs < 2:
-            raise ValueError(f"Paired cluster permutation requires at least 2 samples; got {n_obs}.")
-        diff = X_arr - Y_arr
-        if groups is not None:
-            groups_arr = np.asarray(groups)
-            if groups_arr.shape[0] != n_obs:
-                raise ValueError(f"Paired groups length {groups_arr.shape[0]} != sample count {n_obs}.")
-    else:
-        if X_arr.shape[1:] != Y_arr.shape[1:]:
-            raise ValueError(
-                f"Independent cluster permutation requires matching trailing dimensions; "
-                f"got {X_arr.shape[1:]} vs {Y_arr.shape[1:]}."
-            )
-        n1 = X_arr.shape[0]
-        n2 = Y_arr.shape[0]
-        if n1 < 2 or n2 < 2:
-            raise ValueError(f"Independent cluster permutation requires at least 2 samples per group; got {n1}, {n2}.")
-        pooled = np.concatenate([X_arr, Y_arr], axis=0)
-        n_total = n1 + n2
-        orig_labels = np.array([0] * n1 + [1] * n2)
-
-        if groups is not None:
-            if isinstance(groups, tuple):
-                if len(groups) != 2:
-                    raise ValueError("Tuple groups must have length 2 (groups_X, groups_Y).")
-                gX, gY = np.asarray(groups[0]), np.asarray(groups[1])
-                if gX.shape[0] != n1 or gY.shape[0] != n2:
-                    raise ValueError(f"Tuple groups lengths ({gX.shape[0]}, {gY.shape[0]}) do not match ({n1}, {n2}).")
-                pooled_groups = np.concatenate([gX, gY], axis=0)
-            else:
-                pooled_groups = np.asarray(groups)
-                if pooled_groups.shape[0] != n_total:
-                    raise ValueError(f"groups length {pooled_groups.shape[0]} != total samples {n_total}.")
-        else:
-            if scheme == "within_group":
-                raise ValueError("scheme='within_group' requires groups to be specified.")
-            pooled_groups = None
+    prep = _prepare_cluster_inputs(
+        X, Y, paired, groups, scheme, threshold, n_permutations, tail, rng,
+    )
+    rng = prep["rng"]
+    seed_entropy = prep["seed_entropy"]
+    scheme = prep["scheme"]
 
     # 1. Observed statistic map and clusters
-    obs_t = _calc_t_paired(diff) if paired else _calc_t_unpaired(X_arr, Y_arr)
+    obs_t = _calc_t_paired(prep["diff"]) if paired else _calc_t_unpaired(prep["X_arr"], prep["Y_arr"])
     n_degenerate = int(np.isnan(obs_t).sum())
     if n_degenerate:
         warnings.warn(
@@ -328,28 +386,6 @@ def cluster_permutation_test(
         )
     obs_clusters = _extract_clusters(ndimage, obs_t, threshold, tail)
 
-    # 2. Permutation null distribution of extremal cluster statistic
-    flip_shape = (n_obs, *([1] * (diff.ndim - 1))) if paired else ()
-    if paired:
-        diff_2d = diff.reshape(n_obs, -1)
-        sum_diff2 = np.sum(diff ** 2, axis=0)
-        abs_const = _is_constant(np.abs(diff), axis=0)
-        zero_diff = np.all(diff == 0, axis=0)
-        abs_const_nz = abs_const & ~zero_diff
-        has_abs_const_nz = bool(np.any(abs_const_nz))
-    else:
-        perm_plan = (
-            _within_group_plan(orig_labels, pooled_groups, func_name="permute_labels")[0]
-            if scheme == "within_group"
-            else None
-        )
-        mu = np.mean(pooled, axis=0)
-        pooled_c = pooled - mu
-        pooled_c_sq = pooled_c ** 2
-        S_total_c = np.sum(pooled_c, axis=0)
-        SS_total_c = np.sum(pooled_c_sq, axis=0)
-        all_const = _is_constant(pooled, axis=0)
-
     # One seed per permutation, drawn before any worker starts, so permutation b uses
     # the same randomness whether this runs serially or across twelve cores. Advancing
     # the shared generator inside the loop would tie the result to scheduling order.
@@ -359,13 +395,15 @@ def cluster_permutation_test(
         perm_rng = np.random.default_rng(seed)
         if paired:
             p_t = _paired_perm_t(
-                perm_rng, diff, diff_2d, sum_diff2, flip_shape, n_obs,
-                zero_diff, abs_const_nz, has_abs_const_nz,
+                perm_rng, prep["diff"], prep["diff_2d"], prep["sum_diff2"],
+                prep["flip_shape"], prep["n_obs"], prep["zero_diff"],
+                prep["abs_const_nz"], prep["has_abs_const_nz"],
             )
         else:
             p_t = _unpaired_perm_t(
-                perm_rng, orig_labels, perm_plan, pooled, pooled_c, pooled_c_sq,
-                mu, S_total_c, SS_total_c, all_const, n1, n2,
+                perm_rng, prep["orig_labels"], prep["perm_plan"], prep["pooled"],
+                prep["pooled_c"], prep["pooled_c_sq"], prep["mu"], prep["S_total_c"],
+                prep["SS_total_c"], prep["all_const"], prep["n1"], prep["n2"],
             )
 
         # A null draw needs only the extremal sum, never a cluster mask.
