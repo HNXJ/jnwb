@@ -1638,3 +1638,18 @@ class TestIntegration021:
         ci1 = jnwb.clopper_pearson(7, 10, alpha=0.05)
         ci2 = sa.clopper_pearson(7, 10, alpha=0.05)
         assert ci1 == ci2
+
+
+@pytest.mark.parametrize("bad_count", [np.nan, np.inf, -np.inf, 0, True])
+def test_nonfinite_param_require_draws_bootstrap(bad_count):
+    with pytest.raises(ValueError, match="n_bootstrap"):
+        jnwb.StatisticalAnalysis.bootstrap_ci(np.array([1.0, 2.0, 3.0]), n_bootstrap=bad_count, rng=0)
+
+
+@pytest.mark.parametrize("bad_count", [np.nan, np.inf, -np.inf, 0, True])
+def test_nonfinite_param_require_draws_permutation(bad_count):
+    with pytest.raises(ValueError, match="n_permutations"):
+        jnwb.StatisticalAnalysis.permutation_test(
+            np.array([1.0, 2.0, 3.0]), np.array([2.0, 3.0, 4.0]),
+            n_permutations=bad_count, rng=0,
+        )

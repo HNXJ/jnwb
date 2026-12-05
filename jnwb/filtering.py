@@ -53,12 +53,14 @@ def bandpass_filter(
         raise ValueError(f"low_cut must be finite; got {low_cut}.")
     if low_cut <= 0:
         raise ValueError(f"low_cut must be strictly positive; got {low_cut}.")
+    if not np.isfinite(high_cut):
+        raise ValueError(f"bandpass_filter: high_cut must be finite; got {high_cut}.")
     if high_cut >= nyquist:
         raise ValueError(f"high_cut ({high_cut} Hz) must be less than Nyquist frequency ({nyquist} Hz).")
     if low_cut >= high_cut:
         raise ValueError(f"low_cut ({low_cut}) must be strictly less than high_cut ({high_cut}).")
-    if order < 1:
-        raise ValueError(f"Filter order must be at least 1; got {order}.")
+    if isinstance(order, bool) or not np.isfinite(order) or order < 1:
+        raise ValueError(f"Filter order must be finite and at least 1; got {order}.")
 
     arr = np.asarray(data, dtype=float)
     if not np.isfinite(arr).all():

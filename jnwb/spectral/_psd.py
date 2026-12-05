@@ -10,6 +10,7 @@ from .._spread import is_constant as _is_constant, r_squared as _r_squared
 from .._backend import CPU, CUDA, resolve_device, warn_device_fallback
 from ._common import (
     _require_band_bins,
+    _require_finite_freq_range,
     _require_finite_nonempty_trace,
     _require_two_samples,
     _flat_as_zero,
@@ -159,6 +160,11 @@ def harmonic_analysis(
         -- the spectrum as the average of windowed periodograms over overlapping segments.
     """
     fs = _resolve_fs(fs, sampling_rate, "harmonic_analysis")
+    freq_range = _require_finite_freq_range(freq_range, "harmonic_analysis")
+    if isinstance(harmonic_orders, bool) or not np.isfinite(harmonic_orders) or harmonic_orders < 1:
+        raise ValueError(
+            f"harmonic_analysis: harmonic_orders must be finite and >= 1; got {harmonic_orders!r}."
+        )
     lfp_trace = _flat_as_zero(_require_two_samples(
         _require_finite_nonempty_trace(lfp_trace, "harmonic_analysis"), "harmonic_analysis"))
     result = {
@@ -305,6 +311,7 @@ def spectral_tilt(
         -- the spectrum as the average of windowed periodograms over overlapping segments.
     """
     fs = _resolve_fs(fs, sampling_rate, "spectral_tilt")
+    freq_range = _require_finite_freq_range(freq_range, "spectral_tilt")
     lfp_trace = _flat_as_zero(_require_two_samples(
         _require_finite_nonempty_trace(lfp_trace, "spectral_tilt"), "spectral_tilt"))
     # NaN marks a slope the spectrum cannot support. These fields reported 0.0, which reads as

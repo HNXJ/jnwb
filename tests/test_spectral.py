@@ -2441,3 +2441,31 @@ class TestResolvedJnwbDefects:
         tfr_beta = TFRAnalyzer.BANDS["beta"][0] <= f_probe <= TFRAnalyzer.BANDS["beta"][1]
         canonical_beta = CANONICAL_BANDS["beta"][0] <= f_probe <= CANONICAL_BANDS["beta"][1]
         assert tfr_beta == canonical_beta == True
+
+
+@pytest.mark.parametrize("freq_range", [(np.nan, 50.0), (1.0, np.inf), (-np.inf, 50.0), (50.0, 10.0)])
+def test_nonfinite_param_harmonic_analysis_freq_range(freq_range):
+    trace = np.sin(2 * np.pi * 10.0 * np.arange(1000) / 1000.0)
+    with pytest.raises(ValueError, match="freq_range"):
+        jnwb.harmonic_analysis(trace, fs=1000.0, freq_range=freq_range)
+
+
+@pytest.mark.parametrize("harmonic_orders", [np.nan, np.inf, 0, True])
+def test_nonfinite_param_harmonic_orders(harmonic_orders):
+    trace = np.sin(2 * np.pi * 10.0 * np.arange(1000) / 1000.0)
+    with pytest.raises(ValueError, match="harmonic_orders"):
+        jnwb.harmonic_analysis(trace, fs=1000.0, harmonic_orders=harmonic_orders)
+
+
+@pytest.mark.parametrize("freq_range", [(np.nan, 50.0), (1.0, np.inf), (-np.inf, 50.0), (50.0, 10.0)])
+def test_nonfinite_param_spectral_tilt_freq_range(freq_range):
+    trace = np.random.default_rng(0).normal(size=1000)
+    with pytest.raises(ValueError, match="freq_range"):
+        jnwb.spectral_tilt(trace, fs=1000.0, freq_range=freq_range)
+
+
+@pytest.mark.parametrize("freq_range", [(np.nan, 50.0), (1.0, np.inf), (-np.inf, 50.0), (50.0, 10.0)])
+def test_nonfinite_param_band_power_freq_range(freq_range):
+    trace = np.random.default_rng(0).normal(size=1000)
+    with pytest.raises(ValueError, match="freq_range"):
+        jnwb.band_power(trace, fs=1000.0, freq_range=freq_range, normalize=False)

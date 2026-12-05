@@ -426,6 +426,8 @@ def phase_locking_index(
         lists as outdated; circ_rtest itself uses the Zar approximation. The histogram contrast
         (peak_to_mean_contrast) is jnwb's own heuristic, not the paper's.
     """
+    if isinstance(n_bins, bool) or not np.isfinite(n_bins) or n_bins < 1:
+        raise ValueError(f"phase_locking_index: n_bins must be finite and >= 1, got {n_bins!r}.")
     # No spike, no phase: every value field stays NaN until a spike phase is computed.
     result = {
         'peak_to_mean_contrast': float('nan'),
@@ -438,8 +440,16 @@ def phase_locking_index(
     }
 
     lfp_timestamps = np.asarray(lfp_timestamps, dtype=float)
+    if lfp_timestamps.ndim != 1 or lfp_timestamps.size == 0:
+        raise ValueError("phase_locking_index: lfp_timestamps must be a non-empty 1-D array.")
     # A NaN step compares False to 0, so a NaN timestamp passed the ordering check below.
     refuse_nonfinite_times(lfp_timestamps, "phase_locking_index", "lfp_timestamps")
+    lfp_phase = np.asarray(lfp_phase, dtype=float)
+    if lfp_phase.ndim != 1 or lfp_phase.shape != lfp_timestamps.shape:
+        raise ValueError(
+            f"phase_locking_index: lfp_phase shape {lfp_phase.shape} must match "
+            f"lfp_timestamps shape {lfp_timestamps.shape}."
+        )
     steps = np.diff(lfp_timestamps)
     if np.any(steps <= 0):
         # Descending timestamps made the window t_lo > t_hi, so every spike was excluded and
@@ -451,6 +461,8 @@ def phase_locking_index(
             f"({lfp_timestamps[bad]:g} s)."
         )
 
+    unit_spike_times = np.asarray(unit_spike_times, dtype=float)
+    refuse_nonfinite_times(unit_spike_times, "phase_locking_index", "unit_spike_times")
     if len(unit_spike_times) == 0:
         return result
 
@@ -470,7 +482,6 @@ def phase_locking_index(
     # 500 s past the end of a 10 s recording reported rayleigh_z 10.0 -- exactly n, the
     # maximal resultant -- with p = 0.0; mixing five of them with five in-range spikes
     # gave p = 0.0234 where the five real spikes alone give p = 0.8335.
-    unit_spike_times = np.asarray(unit_spike_times, dtype=float)
     t_lo, t_hi = float(lfp_timestamps[0]), float(lfp_timestamps[-1])
     in_range = (unit_spike_times >= t_lo) & (unit_spike_times <= t_hi)
     n_excluded = int((~in_range).sum())
