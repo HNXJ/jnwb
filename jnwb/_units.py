@@ -18,7 +18,9 @@ from typing import Any
 
 import numpy as np
 
-__all__ = ["resolve_unit_alias"]
+from ._rng import Default, REQUIRED, _Required
+
+__all__ = ["Default", "REQUIRED", "resolve_unit_alias"]
 
 
 def require_positive_fs(fs, func_name: str) -> float:
@@ -51,6 +53,32 @@ def require_positive_fs(fs, func_name: str) -> float:
 _MISSING = object()
 
 
+def _values_equal(a: Any, b: Any) -> bool:
+    """Compare two parameter values safely, including NumPy arrays with NaNs."""
+    if a is b:
+        return True
+    if isinstance(a, np.ndarray) or isinstance(b, np.ndarray):
+        arr_a = np.asarray(a)
+        arr_b = np.asarray(b)
+        if arr_a.shape != arr_b.shape:
+            return False
+        if arr_a.dtype.kind in "fc" and arr_b.dtype.kind in "fc":
+            return bool(np.array_equal(arr_a, arr_b, equal_nan=True))
+        return bool(np.array_equal(arr_a, arr_b))
+    try:
+        return bool(a == b)
+    except (TypeError, ValueError):
+        return False
+
+
+def _resolve_missing(fallback: Any, func_name: str, canonical_name: str, alias_name: str) -> Any:
+    if isinstance(fallback, _Required):
+        raise TypeError(f"{func_name} requires {canonical_name} (or deprecated alias {alias_name}).")
+    if fallback is _MISSING:
+        raise ValueError(f"{func_name} requires {canonical_name} (or its alias {alias_name}).")
+    return fallback
+
+
 def resolve_unit_alias(
     canonical_value: Any,
     alias_value: Any,
@@ -59,28 +87,49 @@ def resolve_unit_alias(
     alias_name: str,
     func_name: str,
     default: Any = _MISSING,
+    warn_deprecated: bool = True,
 ) -> Any:
     """Return the single value the caller meant, or say why there isn't one.
 
-    Both names refer to the same quantity in the same unit -- the alias is the older
-    spelling, kept so existing call sites keep working, and it is the *name* that changed,
-    never the unit. Passing both is only an error when they disagree, which mirrors
-    ``_resolve_fs``: repeating yourself is harmless, contradicting yourself is not.
+    Supports both ``Default(...)`` sentinels (distinguishing an omitted argument from
+    an explicit ``None``) and legacy ``None``-sentinel pairs. Passing both names with
+    disagreeing values raises ``ValueError``; passing the deprecated alias emits a
+    ``DeprecationWarning`` when ``warn_deprecated`` is True.
 
     Args:
-        canonical_value: What arrived under the unit-bearing name, or ``None``.
-        alias_value: What arrived under the old name, or ``None``.
-        canonical_name: The unit-bearing parameter name, for the message.
+        canonical_value: What arrived under the canonical name, or ``None`` / ``Default``.
+        alias_value: What arrived under the old name, or ``None`` / ``Default``.
+        canonical_name: The canonical parameter name, for the message.
         alias_name: The old parameter name, for the message.
         func_name: The calling function, so the message names the caller.
-        default: Used when neither was supplied. Omit it to make the parameter required.
+        default: Used when neither was supplied (for ``None``-sentinel callers). Omit
+            it to raise ``ValueError`` when neither was supplied.
+        warn_deprecated: If True (default), emit ``DeprecationWarning`` when the alias
+            is supplied.
 
     Raises:
+        TypeError: If neither was supplied and the canonical default is ``REQUIRED``.
         ValueError: If both were supplied with different values, or if neither was
             supplied and no ``default`` was given.
     """
-    if canonical_value is not None and alias_value is not None:
-        if canonical_value != alias_value:
+    uses_sentinel = isinstance(canonical_value, Default) or isinstance(alias_value, Default)
+    if uses_sentinel:
+        canonical_given = not isinstance(canonical_value, Default)
+        alias_given = not isinstance(alias_value, Default)
+        fallback = canonical_value.value if isinstance(canonical_value, Default) else default
+    else:
+        canonical_given = canonical_value is not None
+        alias_given = alias_value is not None
+        fallback = default
+
+    if alias_given and warn_deprecated:
+        warnings.warn(
+            f"{func_name}: '{alias_name}' is deprecated; use '{canonical_name}' instead.",
+            DeprecationWarning,
+            stacklevel=3,
+        )
+    if canonical_given and alias_given:
+        if not _values_equal(canonical_value, alias_value):
             raise ValueError(
                 f"Conflicting values provided to {func_name}: "
                 f"{canonical_name}={canonical_value!r}, {alias_name}={alias_value!r}. "
@@ -88,15 +137,11 @@ def resolve_unit_alias(
                 f"(prefer {canonical_name}, which carries the unit)."
             )
         return canonical_value
-    if canonical_value is not None:
+    if canonical_given:
         return canonical_value
-    if alias_value is not None:
+    if alias_given:
         return alias_value
-    if default is not _MISSING:
-        return default
-    raise ValueError(
-        f"{func_name} requires {canonical_name} (or its alias {alias_name})."
-    )
+    return _resolve_missing(fallback, func_name, canonical_name, alias_name)
 
 
 class _Required:
