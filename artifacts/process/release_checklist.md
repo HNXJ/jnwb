@@ -44,9 +44,9 @@ skips in eight classes). 17-133 changes the "skips on every leg" class; the tabl
 |---|---|---|---|---|
 | 1 | The 12-21 call and the main-checkout fast-forward (19-02) | Hamm | none | run 19-02 in Hamm's shell |
 | 2 | Wave 1: 19-03 to 18-06 | agent | none | PREE+GDSS blocks, up to three lanes; full suite and push at the wave end |
-| 3 | Wave 2: 19-08 to 16-12 | agent | 2; W24, W26, W29 | as step 2 |
-| 4 | Wave 3: 17-130 to 17-163 | agent | 3; W9 to W23, W29, W30, W32 | as step 2 |
-| 5 | Wave 4: 19-31 to 19-34 | agent | 4; W2 to W8, W21 | as step 2 |
+| 3 | Wave 2: 19-08 to 16-12 | agent | 2 | as step 2 |
+| 4 | Wave 3: 17-130 to 17-163 | agent | 3 | as step 2 |
+| 5 | Wave 4: 19-31 to 19-34 | agent | 4 | as step 2 |
 | 6 | Version commit, release records, RC | agent | 5; Hamm authorizes the release step | as 0.2.18 steps 4 and 5 |
 | 7 | A1 to A6 at the RC; receipt; A5 | agent | 6 | as 0.2.18 steps 6 and 7 |
 | 8 | `main` push, CI, tag, publication | Hamm | 7 | per SHA; `release_gate.py --published` after the tag |
@@ -58,8 +58,8 @@ appears, or only owner-blocked steps remain.
 
 | Item | Evidence | Status |
 |---|---|---|
-| The cycle is about four times its plan row | `release_plan.json` note; W1 | W1 rules it; each wave ends at a pushed `dev`, so a cut after any wave leaves no half-done item |
+| The cycle is about four times its plan row | `release_plan.json` note; W1 | W1 ruled 2026-12-04 (all four waves); each wave ends at a pushed `dev`, so a cut after any wave leaves no half-done item |
 | The main checkout `<main-checkout>` lags `origin/dev` and holds six stale local branches | `ORIG_HEAD.lock: Permission denied` from the agent sandbox (2026-12-04); bundles in `<branch-archive>` | 19-02, Hamm's shell |
 | Frozen functions changed by speed and API items | W29; gate 19 | each re-verified before merge |
 | C901 margin | max 39 (`cluster_permutation_test`) against 40 | 19-13 lowers both |
-| `pandas3` CI leg is non-blocking | `.github/workflows/workflow.yml` | failures are read and recorded in the closure receipt; W26 moves its trigger |
+| `pandas3` CI leg is non-blocking | `.github/workflows/workflow.yml` | failures are read and recorded in the closure receipt; W26 (ruled) moves its trigger |

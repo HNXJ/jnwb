@@ -5,7 +5,7 @@ Prepared 2026-12-04 at `dev` 5c27eb6a from the opening audit, `artifacts/evidenc
 Sections A to C are owner decisions; Section D is resolved by the agent and runs unless you overrule it. Each id
 names the todo items it unblocks.
 
-Ruled 2026-12-04: option 1 for every row, W1 to W34 (Hamm: "All option 1"; `artifacts/rulings/2026-12-04.md`).
+Ruled 2026-12-04: option 1 for every row, W1 to W34 (Hamm: "All option 1"; `artifacts/rulings/2026-12-04.md`); the blockers are discharged in the todo stack.
 
 ## A. Scope and new modules
 
