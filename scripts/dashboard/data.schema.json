@@ -3,7 +3,7 @@
   "title": "jnwb dashboard data",
   "description": "Written by scripts/build_dashboard.py from committed records only. The page renders this file and computes no value of its own; a section whose source is missing is null, never filled in.",
   "type": "object",
-  "required": ["generated", "sources", "release", "releases", "ci", "api", "verified", "performance", "order", "references", "figures", "showcases", "related", "validations", "deferred", "roadmap"],
+  "required": ["generated", "sources", "release", "releases", "ci", "api", "verified", "performance", "order", "references", "figures", "showcases", "related", "validations", "deferred", "roadmap", "suite", "skills"],
   "properties": {
     "generated": {
       "type": "object",
@@ -43,6 +43,7 @@
         "properties": {
           "version": {"type": "string"},
           "date": {"type": "string"},
+          "archived": {"type": "boolean"},
           "counts": {"type": "object", "additionalProperties": {"type": "integer"}, "description": "subsection heading -> bullet count"},
           "entries": {
             "type": "array",
@@ -264,6 +265,42 @@
           }
         }
       }
+    },
+    "suite": {
+      "type": ["object", "null"],
+      "description": "artifacts/benchmarks/performance/suite_receipt.json; null while no receipt exists",
+      "required": ["passed", "skipped", "xfailed", "failed", "duration_s", "commit", "coverage"],
+      "additionalProperties": false,
+      "properties": {
+        "passed": {"type": "integer", "minimum": 0},
+        "skipped": {"type": "integer", "minimum": 0},
+        "xfailed": {"type": "integer", "minimum": 0},
+        "failed": {"type": "integer", "minimum": 0},
+        "duration_s": {"type": "number", "minimum": 0},
+        "commit": {"$ref": "#/$defs/commit"},
+        "coverage": {"type": ["number", "null"]}
+      }
+    },
+    "skills": {
+      "type": ["object", "null"],
+      "description": "Shipped skills from skills/*/SKILL.md; null while no skills directory exists",
+      "required": ["count", "items"],
+      "additionalProperties": false,
+      "properties": {
+        "count": {"type": "integer", "minimum": 0},
+        "items": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": ["name", "description"],
+            "additionalProperties": false,
+            "properties": {
+              "name": {"type": "string"},
+              "description": {"type": "string"}
+            }
+          }
+        }
+      }
     }
   },
   "$defs": {
@@ -300,6 +337,7 @@
         "relation_to_published": {"type": "string"},
         "species": {"enum": ["mouse", "macaque"]},
         "status": {"enum": ["published", "exploratory", "verified"]},
+        "methods_verdict": {"enum": ["reproduces", "partial", "does_not"]},
         "origin": {
           "type": "object",
           "required": ["kind", "author", "issue"],

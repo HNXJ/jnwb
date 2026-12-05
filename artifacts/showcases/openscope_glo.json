@@ -150,6 +150,7 @@
    "relation_to_published": "Uses DANDI 000253, the data of PMC11741236. The paper and its Extended Data show no xxxx comparison across main, randomized and sequenced contexts and no context decoding (PUBLISHED_VS_PROPOSED.md).",
    "species": "mouse",
    "status": "exploratory",
+   "methods_verdict": "partial",
    "dandi": {
     "id": "000253",
     "version": "0.240503.0152",
