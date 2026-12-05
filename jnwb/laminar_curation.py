@@ -913,12 +913,15 @@ def curate_and_label(
         A :class:`LaminarCurationResult`.
 
     Raises:
+        TypeError: If ``rng`` is not an int, a ``numpy.random.Generator``, or ``None``.
         ValueError: On invalid shapes, non-finite data, ``pitch_um``, ``n_windows`` larger
             than the epoch count, ``erp`` without ``erp_times_ms``, or a band
             (``band_low_hz``, ``band_high_hz`` or the ``power_band_hz`` of
             :func:`detect_bad_channels`, default ``(1.0, 150.0)``) that does not end below
             ``fs / 2``; the message names the band. At ``fs`` of 300 Hz or less the default
             bands do not fit: pass bands that do.
+        RuntimeError: If ``compute_xflip=True`` and the homogeneous null's Toeplitz
+            correlation matrix fails Cholesky factorization.
 
     References:
         Mendoza-Halliday, D., et al. (2024). A ubiquitous spectrolaminar motif of local field

@@ -843,6 +843,8 @@ def spike_count_correlation(
         zero-variance units) and ``n_excluded``.
 
     Raises:
+        TypeError: If `window_s` is omitted, passed both positionally and by keyword, or given
+            more than one positional value.
         ValueError: If `spike_times` is a bare array, a spike time is non-finite, `bin_ms` is not
             positive and finite, or the window is not whole bins or is fewer than 3 bins.
 
@@ -1055,6 +1057,8 @@ def fano_factor(
         ``excluded_units`` and ``n_excluded``.
 
     Raises:
+        TypeError: If `window_s` is omitted, passed both positionally and by keyword, or given
+            more than one positional value.
         ValueError: If `spike_times` is a bare array, a time is non-finite, there are fewer than
             two onsets, the window's start is not before its end, or `summary` is not
             ``'mean'`` or ``'median'``.
@@ -1133,6 +1137,8 @@ def network_burst_index(
         ``n_spikes`` and ``n_spikes_in_bursts``.
 
     Raises:
+        TypeError: If `window_s` is omitted, passed both positionally and by keyword, or given
+            more than one positional value.
         ValueError: If `spike_times` is a bare array, a time is non-finite, `bin_ms` or
             `threshold_hz` is not positive and finite, `min_duration_ms` is negative or
             non-finite, or the window is not whole bins.

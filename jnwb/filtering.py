@@ -42,6 +42,7 @@ def bandpass_filter(
         high_cut: Deprecated alias for ``high_cut_hz`` (in Hz).
 
     Raises:
+        TypeError: `low_cut_hz` (and `low_cut`) or `high_cut_hz` (and `high_cut`) is omitted.
         ValueError: `fs` is not finite and positive; `low_cut_hz` is not finite and positive;
             `high_cut_hz` is at or above the Nyquist frequency `fs / 2`; `low_cut_hz` is not below
             `high_cut_hz`; `order` is below 1; `data` holds NaN or Inf; or the signal along `axis` is too short for zero-phase

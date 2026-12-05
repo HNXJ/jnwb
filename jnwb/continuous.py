@@ -475,6 +475,8 @@ def effective_rate(
 
     Raises
     ------
+    TypeError
+        If ``fs`` (and its alias ``rate``) is omitted.
     ValueError
         If ``data`` is not 1-D with at least two samples, holds a NaN or infinite value, or
         ``fs`` is not a positive finite number.

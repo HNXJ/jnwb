@@ -177,6 +177,11 @@ def compute_population_trajectory(
         between CPU and CUDA over ten random 500 x 20 matrices, and a gap of 1e-3 by up to 1e-4.
         The decomposition here is in float64.
 
+    Raises:
+        ValueError: If ``label`` is invalid, ``time_window_ms`` is not a whole multiple of
+            ``bin_ms``, ``bin_ms`` and ``bin_size_ms`` disagree, a ``start_time`` in
+            ``epochs_df`` is non-finite, or ``device`` is unrecognised.
+
     References:
         Cunningham, J. P., & Yu, B. M. (2014). Dimensionality reduction for
         large-scale neural recordings. Nat. Neurosci. doi:10.1038/nn.3776 -- PCA

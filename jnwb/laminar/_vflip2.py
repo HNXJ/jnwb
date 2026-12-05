@@ -301,6 +301,8 @@ def vflip2(
         :class:`VFlip2Result`.
 
     Raises:
+        TypeError: `freqs_hz` (and `freqs`) or `contact_spacing_um` (and `contact_spacing`) is
+            omitted.
         ValueError: `psd` not 2-D, `freqs` not matching or not uniform, a spacing that is
             not finite and positive or above 200 um, a thickness that is not finite and
             positive, an unknown orientation, a NaN row inside the non-NaN rows, a non-NaN
@@ -541,6 +543,7 @@ def vflip2_from_lfp(
         :class:`VFlip2Result`, as :func:`vflip2` on the PSD.
 
     Raises:
+        TypeError: `contact_spacing_um` (and its alias `contact_spacing`) is omitted.
         ValueError: `fs` not finite and positive, below 300 Hz, or not an integer for
             continuous input; `lfp` not 2-D, 3-D or a non-empty list of 2-D trials with one
             channel count; continuous `lfp` shorter than one trial; trials too short for 1 Hz
