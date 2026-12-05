@@ -80,7 +80,7 @@ with tempfile.TemporaryDirectory() as tmpdir:
 - Signal check: `fs_hz == 1000.0` and `lfp.ndim == 1`.
 
 ## 6. Documentation
-- [Tutorial: NWB Basics](../../docs/tutorials/01_nwb_basics.md)
-- [Tutorial: Addressing and metadata](../../docs/tutorials/02_addressing_and_metadata.md)
+- [Tutorial: Your Own File](../../docs/tutorials/00_your_own_file.md)
+- [Tutorial: End-to-End Analysis](../../docs/tutorials/01_end_to_end_analysis.md)
 - [`docs/reading_nwb.md`](../../docs/reading_nwb.md)
 - [`docs/02_paths_addressing_metadata.md`](../../docs/02_paths_addressing_metadata.md)

@@ -135,14 +135,7 @@ def test_the_lag_sign_and_the_corrected_p_are_both_named(phrase):
 
 
 def test_the_statistics_tutorial_declares_the_unit_of_what_it_compares():
-    """The one tutorial whose rendered page carried no unit token.
-
-    The other four include scripts that carry Hz, ms, um or seconds; this one compared two
-    groups introduced as "firing rates or band power" and reported a mean difference in
-    neither.
-    """
-    script = (REPO_ROOT / "examples" / "tutorials" / "05_statistics.py").read_text(
+    """The end-to-end tutorial declares the unit (dB) of what it compares."""
+    script = (REPO_ROOT / "examples" / "tutorials" / "01_end_to_end_analysis.py").read_text(
         encoding="utf-8")
-    assert "firing rates in Hz" in script
-    assert "difference in Hz" in script
-    assert "licenses" in script, "the cluster p is still printed without its caveat"
+    assert " dB" in script

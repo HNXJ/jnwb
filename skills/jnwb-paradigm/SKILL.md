@@ -104,6 +104,6 @@ with tempfile.TemporaryDirectory() as tmpdir:
 
 ## 6. Documentation
 - [Common mistakes: assuming a schema the file does not have](../../docs/common_mistakes.md)
-- [Tutorial: NWB Basics](../../docs/tutorials/01_nwb_basics.md)
+- [Tutorial: End-to-End Analysis](../../docs/tutorials/01_end_to_end_analysis.md)
 - [`docs/errors.md`](../../docs/errors.md)
 - [`docs/07_statistical_inference_and_nulls.md`](../../docs/07_statistical_inference_and_nulls.md)
