@@ -628,9 +628,29 @@ def check_waveform_blocks(path: str | Path, *, table: str = "units",
                 ([0], idx[:-1])).astype(np.int64)
         units = []
         ratios = []  # |amplitude| over the largest peak-to-peak, for each usable unit
+        chunk0 = wm.chunks[0] if getattr(wm, "chunks", None) and wm.chunks[0] else 256
+        slab_rows = max(chunk0, ((2048 + chunk0 - 1) // chunk0) * chunk0)
+        slab_lo = 0
+        slab_hi = 0
+        slab_data = None
         for i in range(n):
             # Rows are channels in both layouts: a dense (sample, channel) block is transposed.
-            block = wm[i].T if dense else wm[starts[i]:idx[i]]
+            if dense:
+                if i >= slab_hi:
+                    slab_lo = i
+                    slab_hi = min(n, slab_lo + slab_rows)
+                    slab_data = np.asarray(wm[slab_lo:slab_hi])
+                block = slab_data[i - slab_lo].T
+            else:
+                s, e = int(starts[i]), int(idx[i])
+                if e - s > slab_rows:
+                    block = np.asarray(wm[s:e])
+                else:
+                    if s < slab_lo or e > slab_hi:
+                        slab_lo = s
+                        slab_hi = min(int(wm.shape[0]), max(e, slab_lo + slab_rows))
+                        slab_data = np.asarray(wm[slab_lo:slab_hi])
+                    block = slab_data[s - slab_lo:e - slab_lo]
             stored = float(amp[i])
             a = stored * scale  # in the units of waveform_mean
             n_rows = int(block.shape[0])

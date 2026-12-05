@@ -63,6 +63,21 @@ class TestDeferredImports:
     def test_viz_not_eager(self):
         _run("jnwb.viz", "setup_vector_graphics")
 
+    def test_nwb_integrity_not_eager(self):
+        _run("jnwb.nwb_integrity", "check_waveform_blocks")
+
+    def test_nwb_validate_not_eager(self):
+        _run("jnwb.nwb_validate", "validate_nwb")
+
+    def test_compression_not_eager(self):
+        _run("jnwb.compression", "compress_fp32")
+
+    def test_laminar_not_eager(self):
+        _run("jnwb.laminar", "vflip2")
+
+    def test_laminar_curation_not_eager(self):
+        _run("jnwb.laminar_curation", "curate_and_label")
+
     def test_documented_nwb_submodule_attributes_resolve_and_stay_deferred(self):
         """`jnwb.nwb_io.read_nwb` is the documented path (docs/reading_nwb.md). Deferring the
         pynwb modules must keep their attributes, and pynwb must stay unloaded until one is used."""

@@ -20,6 +20,7 @@ from __future__ import annotations
 import os
 import posixpath
 import tempfile
+import uuid
 import warnings
 from dataclasses import dataclass, field
 from importlib import metadata
@@ -637,7 +638,7 @@ def write_nwb(nwbfile: NWBFile, *, dst: str | Path,
                 f"write_nwb wrote {dst_path}, and {len(failed)} verification "
                 "check(s) failed; the file is left in place for inspection: "
                 + " | ".join(d[:300] for d in failed))
-    dst_sha = _sha256(dst_path)
+    dst_sha = rep.dst_sha256 if verify else _sha256(dst_path)
     provenance = Provenance(
         software_version=jnwb.__version__, backend="numpy",
         parameters={"overwrite": overwrite, "verify": verify},
@@ -944,43 +945,66 @@ def _rewrite_dataset(dst: h5py.File, path: str, dtype, comp: dict | None) -> Non
     References held elsewhere still name the old object, so the caller runs
     ``_resolve_references`` again afterwards.
     """
+    target_dtype = np.dtype(dtype)
     old = dst[path]
-    values = np.asarray(old[...]).astype(np.dtype(dtype), copy=False)
     attrs = {key: old.attrs[key] for key in old.attrs}
     chunks = old.chunks
-    del dst[path]
-    # A scalar cannot be chunked or filtered, so it keeps its contiguous layout.
-    if comp is not None and old.shape != ():
-        new = dst.create_dataset(path, data=values, dtype=np.dtype(dtype), chunks=True,
-                                 compression="gzip", compression_opts=comp["level"],
-                                 shuffle=comp["shuffle"])
-    elif old.shape == ():
-        new = dst.create_dataset(path, data=values, dtype=np.dtype(dtype))
+    shape = old.shape
+    if shape == ():
+        values = np.asarray(old[...]).astype(target_dtype, copy=False)
+        del dst[path]
+        # A scalar cannot be chunked or filtered, so it keeps its contiguous layout.
+        new = dst.create_dataset(path, data=values, dtype=target_dtype)
     else:
-        new = dst.create_dataset(path, data=values, dtype=np.dtype(dtype), chunks=chunks)
+        tmp_path = f"/_jnwb_rewrite_tmp_{uuid.uuid4().hex}"
+        while tmp_path in dst:
+            tmp_path = f"/_jnwb_rewrite_tmp_{uuid.uuid4().hex}"
+        if comp is not None:
+            new = dst.create_dataset(
+                tmp_path, shape=shape, dtype=target_dtype, chunks=True,
+                compression="gzip", compression_opts=comp["level"],
+                shuffle=comp["shuffle"])
+        else:
+            new = dst.create_dataset(tmp_path, shape=shape, dtype=target_dtype, chunks=chunks)
+        row_bytes = max(1, int(np.prod(shape[1:])) * max(target_dtype.itemsize, old.dtype.itemsize, 1))
+        block = max(1, (8 * 1024 * 1024) // row_bytes)
+        if chunks is not None and chunks[0] > 0:
+            block = max(chunks[0], ((block + chunks[0] - 1) // chunks[0]) * chunks[0])
+        block = min(shape[0], block) if shape[0] > 0 else 1
+        for start in range(0, shape[0], block):
+            stop = min(start + block, shape[0])
+            new[start:stop] = np.asarray(old[start:stop]).astype(target_dtype, copy=False)
+        for key, value in attrs.items():
+            new.attrs[key] = value
+        del dst[path]
+        dst.move(tmp_path, path)
+        return
     for key, value in attrs.items():
         new.attrs[key] = value
 
 
 def _report_and_verify(category: str, src_path: Path, dst_path: Path, applied,
-                       issues, checks, parameters: dict) -> MutationReport:
+                       issues, checks, parameters: dict, *,
+                       src_sha256: str | None = None,
+                       dst_sha256: str | None = None) -> MutationReport:
     """The report every mutating writer returns, verified when asked.
 
     A failed check raises and leaves ``dst`` in place, as ``write_nwb`` does.
     """
     import jnwb
 
-    dst_sha = _sha256(dst_path)
+    src_sha = src_sha256 if src_sha256 is not None else _sha256(src_path)
+    dst_sha = dst_sha256 if dst_sha256 is not None else _sha256(dst_path)
     provenance = Provenance(
         software_version=jnwb.__version__, backend="numpy",
         parameters=parameters,
         environment={"pynwb": _version("pynwb") or "unknown",
                      "hdmf": _version("hdmf") or "unknown"})
-    lineage = Lineage(source_type="NWBFile", source_id=_sha256(src_path),
+    lineage = Lineage(source_type="NWBFile", source_id=src_sha,
                        operation=category)
     report = MutationReport(
         category=category, src=str(src_path), dst=str(dst_path),
-        src_sha256=_sha256(src_path), dst_sha256=dst_sha,
+        src_sha256=src_sha, dst_sha256=dst_sha,
         applied=tuple(applied), checks=tuple(checks), issues=tuple(issues),
         waived=(), provenance=provenance, lineage=lineage, ok=all(c.ok for c in checks))
     if not report.ok:
@@ -1136,7 +1160,9 @@ def transform_nwb(src: str | Path, *, dst: str | Path, keep=None, drop=None, cas
     return _report_and_verify(
         TRANSFORM_CATEGORY, src_path, dst_path, applied, (), checks,
         {"keep": keep, "drop": drop, "cast": {k: str(v) for k, v in cast.items()},
-         "compression": comp, "overwrite": overwrite, "verify": verify})
+         "compression": comp, "overwrite": overwrite, "verify": verify},
+        src_sha256=rep.src_sha256 if verify else None,
+        dst_sha256=rep.dst_sha256 if verify else None)
 
 
 def _require_session_description(handle: h5py.File) -> None:
@@ -1620,7 +1646,9 @@ def repair_nwb(src: str | Path, *, dst: str | Path, repairs,
                 + " | ".join(d[:300] for d in failed))
     return _report_and_verify(
         REPAIR_CATEGORY, src_path, dst_path, applied, issues, checks,
-        {"repairs": names, "overwrite": overwrite, "verify": verify})
+        {"repairs": names, "overwrite": overwrite, "verify": verify},
+        src_sha256=rep.src_sha256 if verify else None,
+        dst_sha256=rep.dst_sha256 if verify else None)
 
 
 def verify_nwb(dst: str | Path, *, against: str | Path | None = None,
@@ -1697,14 +1725,15 @@ def verify_nwb(dst: str | Path, *, against: str | Path | None = None,
                     "compared": against_path is not None},
         environment={"pynwb": _version("pynwb") or "unknown",
                      "hdmf": _version("hdmf") or "unknown"})
+    dst_sha = _sha256(dst_path)
+    src_sha = _sha256(against_path) if against_path is not None else None
     lineage = Lineage(source_type="NWBFile",
-                      source_id=(_sha256(against_path) if against_path is not None
-                                 else _sha256(dst_path)),
+                      source_id=src_sha if src_sha is not None else dst_sha,
                       operation=CATEGORY)
     return MutationReport(
         category=CATEGORY, src=src_text, dst=str(dst_path),
-        src_sha256=_sha256(against_path) if against_path is not None else None,
-        dst_sha256=_sha256(dst_path),
+        src_sha256=src_sha,
+        dst_sha256=dst_sha,
         applied=tuple(report.applied) if report is not None else (),
         checks=tuple(checks), issues=(),
         waived=tuple(report.waived) if report is not None else (),

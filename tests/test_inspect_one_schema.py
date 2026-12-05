@@ -268,3 +268,27 @@ class TestAnObjectWithNoFileBehindIt:
         entry = jnwb.inspect(_build(two_series=True))["processing_continuous"][0]
         assert entry["series"] == ["lfp_alpha", "lfp_beta"]
         assert entry["rate_hz"] is None
+
+    def test_inspect_object_and_file_skip_to_dataframe_and_pynwb_read(self, tmp_path, monkeypatch):
+        """io-10: _inspect_object never calls to_dataframe(); _inspect_file(path) never calls nwb_read_io."""
+        import pynwb
+        import jnwb.nwb_inspect as ni
+
+        in_memory = _build()
+        written = tmp_path / "spy.nwb"
+        with pynwb.NWBHDF5IO(str(written), "w") as io:
+            io.write(in_memory)
+
+        for tbl in list(in_memory.intervals.values()) + [in_memory.electrodes, in_memory.units]:
+            if tbl is not None:
+                monkeypatch.setattr(tbl, "to_dataframe", lambda *a, **kw: (_ for _ in ()).throw(AssertionError("to_dataframe called")))
+
+        def fail_read(*a, **kw):
+            raise AssertionError("nwb_read_io called")
+
+        monkeypatch.setattr(ni, "nwb_read_io", fail_read)
+        mem_schema = jnwb.inspect(in_memory)
+        file_schema = jnwb.inspect(written)
+        assert mem_schema["session"]["identifier"] == file_schema["session"]["identifier"]
+        assert mem_schema["session"]["session_description"] == file_schema["session"]["session_description"]
+        assert mem_schema["session"]["session_start_time"] == file_schema["session"]["session_start_time"]

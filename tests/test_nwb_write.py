@@ -1240,3 +1240,34 @@ def test_transform_drop_reclaims_the_dropped_bytes(tmp_path):
         assert "acquisition/raw/data" in f, "the kept series must stay"
     ratio = dst.stat().st_size / src.stat().st_size
     assert ratio < 0.6, f"dst/src = {ratio:.3f}: the dropped bytes stayed in the file"
+
+
+def test_transform_cast_streams_and_hashes_each_path_once(tmp_path, monkeypatch):
+    """io-02: _rewrite_dataset streams multi-row datasets and verify=True hashes <=1x per path."""
+    from pathlib import Path
+    import jnwb.nwb_write as nw
+
+    src = tmp_path / "src.nwb"
+    dst = tmp_path / "dst.nwb"
+    nwb = _make_nwbfile()
+    with NWBHDF5IO(str(src), "w") as io:
+        io.write(nwb)
+
+    calls: list[Path] = []
+    real_sha256 = nw._sha256
+
+    def counting_sha256(path: Path) -> str:
+        calls.append(Path(path))
+        return real_sha256(path)
+
+    monkeypatch.setattr(nw, "_sha256", counting_sha256)
+    report = transform_nwb(src, dst=dst, cast={"acquisition/raw/data": "float32"}, verify=True)
+    assert report.ok
+    src_calls = sum(1 for p in calls if p == src)
+    dst_calls = sum(1 for p in calls if p == dst)
+    assert src_calls == 1, f"expected 1 src hash, got {src_calls}"
+    assert dst_calls == 1, f"expected 1 dst hash, got {dst_calls}"
+    with h5py.File(dst, "r") as f:
+        assert f["acquisition/raw/data"].dtype == np.float32
+        with h5py.File(src, "r") as sf:
+            np.testing.assert_allclose(f["acquisition/raw/data"][:], sf["acquisition/raw/data"][:].astype(np.float32))

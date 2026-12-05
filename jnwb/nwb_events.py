@@ -175,9 +175,17 @@ def _table_path(name: str) -> str:
     return f"/{name}" if name.startswith("processing/") else f"/intervals/{name}"
 
 
-def _read_interval_dataframe(nwb: NWBFile, table: str) -> tuple[str, pd.DataFrame]:
+def _read_interval_table(nwb: NWBFile, table: str) -> tuple[str, TimeIntervals]:
     name = _resolve_interval_table(nwb, table)
-    return name, _interval_table_object(nwb, name).to_dataframe()
+    return name, _interval_table_object(nwb, name)
+
+
+def _read_column_values(table_obj: Any, col_name: str, n_rows: int) -> list[Any]:
+    col = table_obj[col_name]
+    if hasattr(col, "target"):
+        return [col[i] for i in range(n_rows)]
+    raw = col[:]
+    return raw.tolist() if isinstance(raw, np.ndarray) else list(raw)
 
 
 def _refuse_code_type(code: Any) -> None:
@@ -243,45 +251,51 @@ _DEFAULT_CODE_COLUMN = "codes"
 
 
 def _extract_onsets(
-    df: pd.DataFrame,
+    table_obj: TimeIntervals,
     *,
     codes: CodeSequence | None,
     code_column: str | None,
     onset_column: str,
 ) -> tuple[np.ndarray, tuple[Any, ...], np.ndarray | None]:
-    if onset_column not in df.columns:
+    colnames = list(table_obj.colnames)
+    if onset_column not in colnames:
         raise ColumnNotFoundError(
-            f"Onset column '{onset_column}' not found. Columns: {list(df.columns)}"
+            f"Onset column '{onset_column}' not found. Columns: {colnames}"
         )
 
     wanted = _as_code_sequence(codes)
     if wanted is not None:
-        if code_column is None or code_column not in df.columns:
+        if code_column is None or code_column not in colnames:
             raise ColumnNotFoundError(
-                f"Code column '{code_column}' not found. Columns: {list(df.columns)}"
+                f"Code column '{code_column}' not found. Columns: {colnames}"
             )
         if len(wanted) == 0:
             return (
                 np.asarray([], dtype=np.float64),
                 tuple(),
-                np.asarray([], dtype=np.float64) if "stop_time" in df.columns else None,
+                np.asarray([], dtype=np.float64) if "stop_time" in colnames else None,
             )
-    elif code_column is not None and code_column != "codes" and code_column not in df.columns:
+    elif code_column is not None and code_column != "codes" and code_column not in colnames:
         raise ColumnNotFoundError(
-            f"Code column '{code_column}' not found. Columns: {list(df.columns)}"
+            f"Code column '{code_column}' not found. Columns: {colnames}"
         )
 
-    has_code_col = code_column is not None and code_column in df.columns
+    has_code_col = code_column is not None and code_column in colnames
+    has_stop = "stop_time" in colnames
+    n_rows = len(table_obj)
+    onset_vals = _read_column_values(table_obj, onset_column, n_rows)
+    code_vals = _read_column_values(table_obj, code_column, n_rows) if has_code_col else None
+    stop_vals = _read_column_values(table_obj, "stop_time", n_rows) if has_stop else None
+
     selected_codes: list[Any] = []
     selected_onsets: list[float] = []
     selected_stops: list[float] = []
-    has_stop = "stop_time" in df.columns
 
-    for row_idx, row in df.iterrows():
+    for row_idx in range(n_rows):
         if wanted is not None:
-            if not _row_matches_codes(row[code_column], wanted):
+            if not _row_matches_codes(code_vals[row_idx], wanted):
                 continue
-        onset_raw = row[onset_column]
+        onset_raw = onset_vals[row_idx]
         if pd.isna(onset_raw):
             raise InvalidOnsetValueError(
                 f"Missing onset in column '{onset_column}' at table row {row_idx}"
@@ -292,10 +306,10 @@ def _extract_onsets(
                 f"Non-finite onset in column '{onset_column}' at table row {row_idx}: {onset_raw}"
             )
         if has_code_col:
-            selected_codes.append(_normalize_cell_code(row[code_column]))
+            selected_codes.append(_normalize_cell_code(code_vals[row_idx]))
         selected_onsets.append(onset)
         if has_stop:
-            stop_raw = row["stop_time"]
+            stop_raw = stop_vals[row_idx]
             selected_stops.append(float(stop_raw) if pd.notna(stop_raw) else np.nan)
 
     stop_arr = (
@@ -352,9 +366,10 @@ def events(
         columns. The default `codes` name only warns.
     """
     def _build(nwb: NWBFile) -> EventTable:
-        name, df = _read_interval_dataframe(nwb, table)
+        name, table_obj = _read_interval_table(nwb, table)
+        colnames = list(table_obj.colnames)
         active_code_col = code_column
-        if code_column is not None and code_column not in df.columns:
+        if code_column is not None and code_column not in colnames:
             # A column the caller named explicitly is a stated expectation, so it fails the
             # same way it fails in `event_onsets`. The default name is the one case that is
             # allowed to be absent -- a file from another lab rarely has a column called
@@ -362,18 +377,18 @@ def events(
             # silence, because the column that IS there is what the caller needs next.
             if code_column != _DEFAULT_CODE_COLUMN:
                 raise ColumnNotFoundError(
-                    f"Code column '{code_column}' not found. Columns: {list(df.columns)}"
+                    f"Code column '{code_column}' not found. Columns: {colnames}"
                 )
             warnings.warn(
                 f"No '{_DEFAULT_CODE_COLUMN}' column in interval table '{name}'; "
-                f"returning onsets without codes. Columns: {list(df.columns)}. "
+                f"returning onsets without codes. Columns: {colnames}. "
                 f"Pass code_column= to read one of them as event codes.",
                 UserWarning,
                 stacklevel=3,
             )
             active_code_col = None
         onsets, codes_out, stops = _extract_onsets(
-            df,
+            table_obj,
             codes=None,
             code_column=active_code_col,
             onset_column=onset_column,
@@ -424,9 +439,9 @@ def event_onsets(
         One-dimensional ``float64`` onset times in seconds, table-row order.
     """
     def _build(nwb: NWBFile) -> np.ndarray:
-        name, df = _read_interval_dataframe(nwb, table)
+        name, table_obj = _read_interval_table(nwb, table)
         onsets, _, _ = _extract_onsets(
-            df,
+            table_obj,
             codes=codes,
             code_column=code_column,
             onset_column=onset_column,

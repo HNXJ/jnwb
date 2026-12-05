@@ -376,6 +376,49 @@ def _electrode_row_resolver(electrodes_df: pd.DataFrame, unread: Optional[list] 
     other identifier column, a table with a ``hardware_channel`` column, or none, falls back to
     :func:`_resolve_electrode_row` per call, with the caller's ``unread`` list.
     """
+    if 'hardware_channel' in electrodes_df.columns:
+        hw_col = electrodes_df['hardware_channel']
+        hw_fast = (
+            isinstance(hw_col, pd.Series)
+            and isinstance(hw_col.dtype, np.dtype)
+            and (hw_col.dtype.kind in 'iub' or hw_col.dtype == np.float64)
+        )
+        if not hw_fast:
+            return lambda val: _resolve_electrode_row(val, electrodes_df, unread)
+        group_col = _probe_key_column(electrodes_df)
+        first_hw: dict = {}
+        probes_by_hw: dict = {}
+        is_float = hw_col.dtype.kind == 'f'
+        if group_col is not None:
+            group_vals = electrodes_df[group_col].tolist()
+            for key, idx, gval in zip(hw_col.to_numpy().tolist(), electrodes_df.index, group_vals):
+                if key == -1:
+                    continue
+                first_hw.setdefault(key, idx)
+                probes_by_hw.setdefault(key, set()).add(_probe_label(gval))
+        else:
+            for key, idx in zip(hw_col.to_numpy().tolist(), electrodes_df.index):
+                if key == -1:
+                    continue
+                first_hw.setdefault(key, idx)
+
+        def resolve_hw(val):
+            k = float(val) if is_float else val
+            probes = probes_by_hw.get(k)
+            if probes is not None and len(probes) > 1:
+                _note_unread(
+                    unread,
+                    f"peak_channel_id {val} is the hardware channel of electrodes on "
+                    f"{len(probes)} probes, so no row is named",
+                )
+                return None, None
+            idx = first_hw.get(k, _MISSING)
+            if idx is not _MISSING:
+                return idx, electrodes_df.loc[idx]
+            return None, None
+
+        return resolve_hw
+
     id_col = _identifier_column(electrodes_df)
     fast = id_col is not None and (
         isinstance(electrodes_df[id_col], pd.Series)
@@ -383,7 +426,7 @@ def _electrode_row_resolver(electrodes_df: pd.DataFrame, unread: Optional[list] 
         and (electrodes_df[id_col].dtype.kind in 'iub'
              or electrodes_df[id_col].dtype == np.float64)
     )
-    if not fast or 'hardware_channel' in electrodes_df.columns:
+    if not fast:
         return lambda val: _resolve_electrode_row(val, electrodes_df, unread)
 
     col = electrodes_df[id_col]
@@ -950,12 +993,11 @@ def enrich_units_dataframe(
             )
             return per_channel[cache_key]
 
-        per_unit = pd.Series(list(zip(df['peak_channel_id'], regions)), index=df.index,
-                             dtype=object)
-        df['area'] = per_unit.apply(lambda pair: _enrich(*pair)[0])
-        df['depth_class'] = per_unit.apply(lambda pair: _enrich(*pair)[1])
+        enriched = [_enrich(x, r) for x, r in zip(df['peak_channel_id'].tolist(), regions)]
+        df['area'] = [row[0] for row in enriched]
+        df['depth_class'] = [row[1] for row in enriched]
         if col_group is not None:
-            df['group_name'] = per_unit.apply(lambda pair: _enrich(*pair)[2])
+            df['group_name'] = [row[2] for row in enriched]
         else:
             df['group_name'] = None
     else:
@@ -1074,6 +1116,211 @@ class ProbeGeometry:
     is_staggered: bool = False
 
 
+def _parse_probe_coords(
+    electrodes_table: Any,
+    probe_name: Optional[str],
+    scale: float,
+) -> tuple[np.ndarray, np.ndarray, Optional[str]]:
+    df: Optional[pd.DataFrame] = None
+    coords: Optional[np.ndarray] = None
+    channel_ids: Optional[np.ndarray] = None
+
+    if isinstance(electrodes_table, pd.DataFrame):
+        df = electrodes_table.copy()
+    elif hasattr(electrodes_table, "to_dataframe") and callable(electrodes_table.to_dataframe):
+        df = electrodes_table.to_dataframe()
+    elif isinstance(electrodes_table, (np.ndarray, list, tuple)):
+        arr = np.asarray(electrodes_table, dtype=np.float64)
+        if arr.ndim != 2 or arr.shape[1] != 3:
+            raise ValueError(
+                f"Array coordinates must have shape (n_channels, 3), got {arr.shape}"
+            )
+        coords = arr
+        channel_ids = np.arange(len(arr))
+
+    if df is not None:
+        if len(df) == 0:
+            raise ValueError("Electrodes table is empty")
+
+        group_col = _probe_key_column(df)
+        resolved_probe_name = probe_name
+        if group_col is not None:
+            group_vals = df[group_col].apply(
+                lambda v: getattr(v, "name", str(v)) if pd.notna(v) else None
+            )
+            df["_probe_group_resolved"] = group_vals
+            unique_probes = [p for p in df["_probe_group_resolved"].dropna().unique()]
+
+            if probe_name is not None:
+                df = df[df["_probe_group_resolved"] == probe_name]
+                if len(df) == 0:
+                    raise ValueError(
+                        f"Probe '{probe_name}' not found in electrodes table. Available probes: {unique_probes}"
+                    )
+            else:
+                if len(unique_probes) > 1:
+                    raise ValueError(
+                        f"Multiple probes found in electrodes table: {unique_probes}. "
+                        "Pass probe_name=<name> explicitly to select one."
+                    )
+                if len(unique_probes) == 1:
+                    resolved_probe_name = str(unique_probes[0])
+
+        coord_cols = None
+        for cand_triplet in [("x", "y", "z"), ("rel_x", "rel_y", "rel_z")]:
+            if all(c in df.columns for c in cand_triplet):
+                coord_cols = cand_triplet
+                break
+
+        if coord_cols is None:
+            raise ValueError(
+                f"Electrodes table must contain 3D coordinates ('x', 'y', 'z'). Columns present: {list(df.columns)}"
+            )
+
+        id_col = None
+        for cand_id in ["channel_id", "id", "electrode_id"]:
+            if cand_id in df.columns:
+                id_col = cand_id
+                break
+        if id_col is not None:
+            channel_ids = np.asarray(df[id_col].values)
+        else:
+            channel_ids = np.asarray(df.index.values)
+
+        coords = df[list(coord_cols)].to_numpy(dtype=np.float64)
+    else:
+        resolved_probe_name = probe_name
+
+    if coords is None or channel_ids is None:
+        # This was `assert coords is not None` with no message, so a wrong type raised a
+        # bare AssertionError('') -- and under `python -O` the assert vanished entirely and
+        # the next line ran `coords.shape` on None.
+        raise TypeError(
+            f"probe_geometry: expected an NWB electrodes table, a pandas DataFrame, or an "
+            f"(n_channels, 3) coordinate array; got {type(electrodes_table).__name__}."
+        )
+
+    n_channels = coords.shape[0]
+    if n_channels == 0:
+        raise ValueError("Cannot extract probe geometry from zero contacts")
+
+    if not np.all(np.isfinite(coords)):
+        raise ValueError(
+            "probe_geometry: electrodes_table holds contact coordinates with NaN or "
+            "non-finite values; drop or repair those contacts first."
+        )
+
+    coords_um = coords * scale
+    # Rounded to 6 decimal places to detect exact or near-duplicate duplicates
+    _, unique_indices = np.unique(np.round(coords_um, decimals=6), axis=0, return_index=True)
+    if len(unique_indices) < n_channels:
+        raise ValueError(
+            f"Duplicate contact coordinates detected: {n_channels} channels but only {len(unique_indices)} unique locations"
+        )
+    return coords_um, channel_ids, resolved_probe_name
+
+
+def _fit_probe_shaft_axis(
+    coords_um: np.ndarray,
+) -> tuple[np.ndarray, np.ndarray, np.ndarray, float]:
+    n_channels = coords_um.shape[0]
+    mean_pos = np.mean(coords_um, axis=0)
+    centered = coords_um - mean_pos
+    _, _, vt = np.linalg.svd(centered, full_matrices=False)
+    principal_dir = vt[0]
+    projections = np.dot(centered, principal_dir)
+
+    # Pin the sign of the principal axis to electrode-table row order.
+    row_index = np.arange(n_channels, dtype=np.float64)
+    row_covariance = float(
+        np.dot(projections - projections.mean(), row_index - row_index.mean())
+    )
+    if row_covariance < 0.0:
+        principal_dir = -principal_dir
+    elif row_covariance == 0.0:
+        nonzero = np.flatnonzero(principal_dir)
+        if nonzero.size and principal_dir[nonzero[0]] < 0.0:
+            principal_dir = -principal_dir
+
+    projections = np.dot(centered, principal_dir)
+    linear_order = np.argsort(projections)
+    sorted_proj = projections[linear_order]
+    sorted_coords = coords_um[linear_order]
+
+    # Refine the shaft axis so a lateral stagger cannot tilt it.
+    half = n_channels // 2
+    if half >= 1:
+        lo_centroid = np.mean(sorted_coords[:half], axis=0)
+        hi_centroid = np.mean(sorted_coords[n_channels - half:], axis=0)
+        delta = hi_centroid - lo_centroid
+        delta_norm = float(np.linalg.norm(delta))
+        if delta_norm > 0.0:
+            principal_dir = delta / delta_norm
+            projections = np.dot(centered, principal_dir)
+            linear_order = np.argsort(projections)
+            sorted_proj = projections[linear_order]
+
+    unit_orientation = principal_dir / np.linalg.norm(principal_dir)
+    reconstructed = mean_pos + np.outer(projections, unit_orientation)
+    lateral_offsets = coords_um - reconstructed
+    _, _, lateral_vt = np.linalg.svd(lateral_offsets, full_matrices=False)
+    stagger_um = float(np.ptp(np.dot(lateral_offsets, lateral_vt[0])))
+    return unit_orientation, linear_order, sorted_proj, stagger_um
+
+
+def _check_probe_linearity_and_uniformity(
+    sorted_proj: np.ndarray,
+    stagger_um: float,
+    *,
+    n_channels: int,
+    scale: float,
+    nominal_pitch: Optional[float],
+    pitch_tolerance: float,
+    strict_linear: bool,
+    stagger_tolerance_um: float,
+) -> tuple[float, bool, bool, bool]:
+    axial_steps = np.diff(sorted_proj)
+    axial_span = float(sorted_proj[-1] - sorted_proj[0])
+
+    if nominal_pitch is not None:
+        nom_pitch_um = float(nominal_pitch) * scale
+        if nom_pitch_um <= 0.0 or not np.isfinite(nom_pitch_um):
+            raise ValueError(f"nominal_pitch must be positive and finite, got {nominal_pitch}")
+    else:
+        nom_pitch_um = float(np.median(axial_steps))
+
+    mean_axial_step = axial_span / (n_channels - 1)
+    if mean_axial_step > 0.0:
+        advances_monotonically = bool(
+            np.all(axial_steps >= _MIN_AXIAL_STEP_FRACTION * mean_axial_step)
+        )
+    else:
+        advances_monotonically = False
+    stagger_within_tolerance = bool(stagger_um <= stagger_tolerance_um)
+    is_linear = bool(advances_monotonically and stagger_within_tolerance)
+
+    if strict_linear and not is_linear:
+        if not advances_monotonically:
+            reason = (
+                f"contacts do not advance monotonically along the shaft axis "
+                f"(smallest axial step {float(np.min(axial_steps)):.3f} um against a mean of "
+                f"{mean_axial_step:.3f} um)"
+            )
+        else:
+            reason = (
+                f"lateral extent {stagger_um:.3f} um exceeds stagger tolerance "
+                f"{float(stagger_tolerance_um):.3f} um"
+            )
+        raise ValueError(f"Probe geometry is non-linear: {reason}")
+
+    collinear_tol = (max(pitch_tolerance * nom_pitch_um, _COLLINEAR_TOL_FLOOR_UM)
+                     if nom_pitch_um > 0 else _COLLINEAR_TOL_FLOOR_UM)
+    is_staggered = bool(stagger_um > collinear_tol)
+    pitch_err = np.abs(axial_steps - nom_pitch_um)
+    is_uniform = bool(is_linear and np.all(pitch_err <= (pitch_tolerance * nom_pitch_um + _PITCH_SLACK_UM)))
+    return nom_pitch_um, is_linear, is_uniform, is_staggered
+
+
 def probe_geometry(
     electrodes_table: Any,
     *,
@@ -1154,115 +1401,10 @@ def probe_geometry(
         )
     scale = _DEPTH_UNIT_SCALES[units_norm]
 
-    # 1. Parse input table / coordinates
-    df: Optional[pd.DataFrame] = None
-    coords: Optional[np.ndarray] = None
-    channel_ids: Optional[np.ndarray] = None
-
-    if isinstance(electrodes_table, pd.DataFrame):
-        df = electrodes_table.copy()
-    elif hasattr(electrodes_table, "to_dataframe") and callable(electrodes_table.to_dataframe):
-        df = electrodes_table.to_dataframe()
-    elif isinstance(electrodes_table, (np.ndarray, list, tuple)):
-        arr = np.asarray(electrodes_table, dtype=np.float64)
-        if arr.ndim != 2 or arr.shape[1] != 3:
-            raise ValueError(
-                f"Array coordinates must have shape (n_channels, 3), got {arr.shape}"
-            )
-        coords = arr
-        channel_ids = np.arange(len(arr))
-
-    if df is not None:
-        if len(df) == 0:
-            raise ValueError("Electrodes table is empty")
-
-        # Probe filtering across possible group columns
-        group_col = _probe_key_column(df)
-
-        resolved_probe_name = probe_name
-        if group_col is not None:
-            # Check if group values are PyNWB objects with name attributes
-            group_vals = df[group_col].apply(
-                lambda v: getattr(v, "name", str(v)) if pd.notna(v) else None
-            )
-            df["_probe_group_resolved"] = group_vals
-            unique_probes = [p for p in df["_probe_group_resolved"].dropna().unique()]
-
-            if probe_name is not None:
-                df = df[df["_probe_group_resolved"] == probe_name]
-                if len(df) == 0:
-                    raise ValueError(
-                        f"Probe '{probe_name}' not found in electrodes table. Available probes: {unique_probes}"
-                    )
-            else:
-                if len(unique_probes) > 1:
-                    raise ValueError(
-                        f"Multiple probes found in electrodes table: {unique_probes}. "
-                        "Pass probe_name=<name> explicitly to select one."
-                    )
-                if len(unique_probes) == 1:
-                    resolved_probe_name = str(unique_probes[0])
-
-        # Extract coordinate columns
-        coord_cols = None
-        for cand_triplet in [("x", "y", "z"), ("rel_x", "rel_y", "rel_z")]:
-            if all(c in df.columns for c in cand_triplet):
-                coord_cols = cand_triplet
-                break
-
-        if coord_cols is None:
-            raise ValueError(
-                f"Electrodes table must contain 3D coordinates ('x', 'y', 'z'). Columns present: {list(df.columns)}"
-            )
-
-        # Extract channel identifiers
-        id_col = None
-        for cand_id in ["channel_id", "id", "electrode_id"]:
-            if cand_id in df.columns:
-                id_col = cand_id
-                break
-        if id_col is not None:
-            channel_ids = np.asarray(df[id_col].values)
-        else:
-            channel_ids = np.asarray(df.index.values)
-
-        coords_raw = df[list(coord_cols)].to_numpy(dtype=np.float64)
-        coords = coords_raw
-    else:
-        resolved_probe_name = probe_name
-
-    if coords is None or channel_ids is None:
-        # This was `assert coords is not None` with no message, so a wrong type raised a
-        # bare AssertionError('') -- and under `python -O` the assert vanished entirely and
-        # the next line ran `coords.shape` on None.
-        raise TypeError(
-            f"probe_geometry: expected an NWB electrodes table, a pandas DataFrame, or an "
-            f"(n_channels, 3) coordinate array; got {type(electrodes_table).__name__}."
-        )
-
-    n_channels = coords.shape[0]
-    if n_channels == 0:
-        raise ValueError("Cannot extract probe geometry from zero contacts")
-
-    # 2. Check finiteness
-    if not np.all(np.isfinite(coords)):
-        raise ValueError(
-            "probe_geometry: electrodes_table holds contact coordinates with NaN or "
-            "non-finite values; drop or repair those contacts first."
-        )
-
-    # 3. Scale to micrometers (um)
-    coords_um = coords * scale
-
-    # 4. Check duplicate coordinates
-    # Rounded to 6 decimal places to detect exact or near-duplicate duplicates
-    _, unique_indices = np.unique(np.round(coords_um, decimals=6), axis=0, return_index=True)
-    if len(unique_indices) < n_channels:
-        raise ValueError(
-            f"Duplicate contact coordinates detected: {n_channels} channels but only {len(unique_indices)} unique locations"
-        )
-
-    # 5. Boundary case: n_channels == 1
+    coords_um, channel_ids, resolved_probe_name = _parse_probe_coords(
+        electrodes_table, probe_name, scale
+    )
+    n_channels = coords_um.shape[0]
     if n_channels == 1:
         return ProbeGeometry(
             contact_positions=coords_um,
@@ -1279,145 +1421,17 @@ def probe_geometry(
             is_staggered=False,
         )
 
-    # 6. Assess linearity via Principal Component Analysis (SVD)
-    centered = coords_um - np.mean(coords_um, axis=0)
-    # SVD of centered coordinates: U * S * Vt
-    # coords shape (n, 3); Vt shape (3, 3) where Vt[0] is first principal component direction
-    _, s, vt = np.linalg.svd(centered, full_matrices=False)
-    principal_dir = vt[0]
-
-    # Projections along principal component
-    projections = np.dot(centered, principal_dir)
-
-    # Sort contacts along principal direction
-    linear_order = np.argsort(projections)
-    sorted_proj = projections[linear_order]
-    sorted_coords = coords_um[linear_order]
-
-    # Pin the sign of the principal axis to electrode-table row order.
-    #
-    # A singular vector's sign is arbitrary -- `v` and `-v` describe the same axis -- and which
-    # one LAPACK returns can change under a perturbation far below any physical tolerance. When
-    # it changes, `linear_order` reverses end to end. Measured on the unrepaired module: a
-    # straight 24-contact shaft at 100 um pitch with `z` scaled by `1 - 1e-9` reversed
-    # `linear_order` from `[0..23]` to `[23..0]` and `orientation` from `[0, 0, 1]` to
-    # `[0, 0, -1]`.
-    #
-    # The guard here used to read `if (sorted_proj[-1] - sorted_proj[0]) < 0:`. That branch was
-    # unreachable: `sorted_proj = projections[np.argsort(projections)]` is ascending by
-    # construction, so the difference is non-negative for every possible input. It could not
-    # correct anything, and while it stood the returned ordering was whichever sign LAPACK
-    # happened to produce.
-    #
-    # The informative comparison is against row order, not against the sorted projections.
-    # `jnwb.laminar.vflip` documents `orientation` as being relative to channel indexing, so the
-    # axis must advance with the electrode table.
-    row_index = np.arange(n_channels, dtype=np.float64)
-    row_covariance = float(
-        np.dot(projections - projections.mean(), row_index - row_index.mean())
+    unit_orientation, linear_order, sorted_proj, stagger_um = _fit_probe_shaft_axis(coords_um)
+    nom_pitch_um, is_linear, is_uniform, is_staggered = _check_probe_linearity_and_uniformity(
+        sorted_proj,
+        stagger_um,
+        n_channels=n_channels,
+        scale=scale,
+        nominal_pitch=nominal_pitch,
+        pitch_tolerance=pitch_tolerance,
+        strict_linear=strict_linear,
+        stagger_tolerance_um=stagger_tolerance_um,
     )
-    if row_covariance < 0.0:
-        principal_dir = -principal_dir
-    elif row_covariance == 0.0:
-        # The axis is orthogonal to row order, so row order carries no direction to follow and
-        # the arbitrary LAPACK sign would show through. Fall back to a convention that depends
-        # only on the vector itself: its first non-zero component is positive.
-        nonzero = np.flatnonzero(principal_dir)
-        if nonzero.size and principal_dir[nonzero[0]] < 0.0:
-            principal_dir = -principal_dir
-
-    # Recomputed unconditionally rather than inside each branch: one dot product, and no path
-    # can leave `projections` disagreeing with the `principal_dir` that is returned.
-    projections = np.dot(centered, principal_dir)
-    linear_order = np.argsort(projections)
-    sorted_proj = projections[linear_order]
-    sorted_coords = coords_um[linear_order]
-
-    mean_pos = np.mean(coords_um, axis=0)
-
-    # 6b. Refine the shaft axis so a lateral stagger cannot tilt it.
-    # On a zig-zag shaft the alternating lateral offset is correlated with the contact
-    # index, which pulls the raw principal component off the true shaft axis and leaks
-    # part of the stagger into the measured advance. Averaging each half of the ordered
-    # contacts cancels any repeating lateral pattern, leaving pure advance along the shaft.
-    # This relies on the initial ordering already being by depth, which holds while the
-    # lateral extent stays well under the axial span -- comfortably true for any stagger
-    # inside stagger_tolerance_um, and the geometry is refused as non-linear before the
-    # estimate would degrade.
-    half = n_channels // 2
-    if half >= 1:
-        lo_centroid = np.mean(sorted_coords[:half], axis=0)
-        hi_centroid = np.mean(sorted_coords[n_channels - half:], axis=0)
-        delta = hi_centroid - lo_centroid
-        delta_norm = float(np.linalg.norm(delta))
-        if delta_norm > 0.0:
-            principal_dir = delta / delta_norm
-            projections = np.dot(coords_um - mean_pos, principal_dir)
-            linear_order = np.argsort(projections)
-            sorted_proj = projections[linear_order]
-            sorted_coords = coords_um[linear_order]
-
-    unit_orientation = principal_dir / np.linalg.norm(principal_dir)
-
-    # Reconstructed positions along the linear axis: mean + proj * unit_orientation
-    reconstructed = mean_pos + np.outer(projections, unit_orientation)
-    lateral_offsets = coords_um - reconstructed
-
-    # Lateral extent: how wide the shaft is, measured across its dominant lateral
-    # direction. A single-column shaft is 0; a staggered two-column shaft is the
-    # column separation. This is a stagger, not a departure from linearity.
-    _, _, lateral_vt = np.linalg.svd(lateral_offsets, full_matrices=False)
-    stagger_um = float(np.ptp(np.dot(lateral_offsets, lateral_vt[0])))
-
-    # Advance along the shaft axis between adjacent ordered contacts. Deliberately not
-    # the 3D chord between contacts: on a staggered shaft the chord is the hypotenuse of
-    # (axial step, lateral stagger) and would report the stagger as advance.
-    axial_steps = np.diff(sorted_proj)
-    axial_span = float(sorted_proj[-1] - sorted_proj[0])
-
-    # Derived or explicit nominal pitch in micrometers
-    if nominal_pitch is not None:
-        nom_pitch_um = float(nominal_pitch) * scale
-        if nom_pitch_um <= 0.0 or not np.isfinite(nom_pitch_um):
-            raise ValueError(f"nominal_pitch must be positive and finite, got {nominal_pitch}")
-    else:
-        nom_pitch_um = float(np.median(axial_steps))
-
-    # Linearity condition, in the sense the laminar path needs: contacts must sit at
-    # distinct, monotonically advancing depths along one axis, and their lateral offset
-    # must be a bounded stagger rather than open scatter. Collinearity is not required.
-    mean_axial_step = axial_span / (n_channels - 1)
-    if mean_axial_step > 0.0:
-        advances_monotonically = bool(
-            np.all(axial_steps >= _MIN_AXIAL_STEP_FRACTION * mean_axial_step)
-        )
-    else:
-        advances_monotonically = False
-    stagger_within_tolerance = bool(stagger_um <= stagger_tolerance_um)
-    is_linear = bool(advances_monotonically and stagger_within_tolerance)
-
-    if strict_linear and not is_linear:
-        if not advances_monotonically:
-            reason = (
-                f"contacts do not advance monotonically along the shaft axis "
-                f"(smallest axial step {float(np.min(axial_steps)):.3f} um against a mean of "
-                f"{mean_axial_step:.3f} um)"
-            )
-        else:
-            reason = (
-                f"lateral extent {stagger_um:.3f} um exceeds stagger tolerance "
-                f"{float(stagger_tolerance_um):.3f} um"
-            )
-        raise ValueError(f"Probe geometry is non-linear: {reason}")
-
-    # A shaft is staggered when its lateral extent puts it outside collinearity.
-    collinear_tol = (max(pitch_tolerance * nom_pitch_um, _COLLINEAR_TOL_FLOOR_UM)
-                     if nom_pitch_um > 0 else _COLLINEAR_TOL_FLOOR_UM)
-    is_staggered = bool(stagger_um > collinear_tol)
-
-    # Uniformity condition: axial steps within pitch_tolerance of nominal pitch
-    pitch_err = np.abs(axial_steps - nom_pitch_um)
-    is_uniform = bool(is_linear and np.all(pitch_err <= (pitch_tolerance * nom_pitch_um + _PITCH_SLACK_UM)))
 
     return ProbeGeometry(
         contact_positions=coords_um,
