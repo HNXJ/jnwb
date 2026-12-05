@@ -282,10 +282,24 @@ def test_the_rng_table_names_every_stochastic_function_in_its_one_row():
     assert set(_rng_probes()) == surfaces, "a stochastic function has no probe below"
 
 
+def _write_gt_probe(r):
+    import tempfile
+    from jnwb.testing import GroundTruthSpec, write_ground_truth_nwb
+
+    with tempfile.TemporaryDirectory() as td:
+        return write_ground_truth_nwb(
+            GroundTruthSpec(fs_hz=200.0, duration_s=0.1, n_channels=4),
+            dst=Path(td) / "gt.nwb",
+            rng=r,
+            overwrite=True,
+            verify=False,
+        )
+
+
 def _rng_probes():
     """One minimal call per stochastic function, large enough that it draws from `rng`."""
     import jnwb.testing.synth as synth
-    from jnwb.testing import SynthNWBBuildOptions, build_synth_nwb
+    from jnwb.testing import GroundTruthSpec, SynthNWBBuildOptions, build_ground_truth_nwb, build_synth_nwb
 
     g = np.random.default_rng(9)
     a, b = g.normal(size=30), g.normal(size=30)
@@ -378,6 +392,9 @@ def _rng_probes():
             seed=r, duration_s=2.0, n_trials=2),
         "testing.SynthNWBBuildOptions": lambda r: build_synth_nwb(
             SynthNWBBuildOptions(seed=r, n_events_per_table=3)),
+        "testing.build_ground_truth_nwb": lambda r: build_ground_truth_nwb(
+            GroundTruthSpec(fs_hz=200.0, duration_s=0.1, n_channels=4), rng=r),
+        "testing.write_ground_truth_nwb": _write_gt_probe,
         "wavemap": lambda r: _without_the_extra(
             lambda: jnwb.wavemap(w30, resolution=1.5, embedding=False, rng=r)),
         "wavemap_resolution_sweep": lambda r: _without_the_extra(
