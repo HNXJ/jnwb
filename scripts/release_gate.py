@@ -1,31 +1,26 @@
 """Deterministic Release Gate for jnwb.
 
-Pipeline:
+Pipeline, in the order the steps run:
   0a. Release readiness (state, tree, open/todo stacks, roadmap, closure receipt, main ancestry, facts)
   0. Required release/test tooling present in the active environment
   0b. Declared version unpublished (or --published matches tag build)
   0c. Every declared dependency floor installable on the declared interpreter
   0d. Release body version, Python support and install command match package metadata
   0e. CI concluded success per required leg for HEAD
-  2. Harness pre-flight verification gates; 2a. Recorded mutation gaps hold; 2b. API docs check
-  3-8. Build sdist/wheel, inspect manifests, twine check, install in isolated venv, smoke & tutorials
+  2. Harness pre-flight verification gates
+  2a. Recorded mutation gaps hold at HEAD
+  2b. API docs generator drift check on current and floor interpreters
+  3. Clean distribution build (sdist + wheel)
+  4. Manifest & forbidden-content inspection
+  5. Distribution metadata & README validation (twine check)
+  6. Isolated environment wheel installation & pip check
+  7. Installed-package smoke verification (scripts/smoke_installed.py)
+  8. Every numbered tutorial runs against the installed wheel
   1. Full test suite execution & peak memory check
 """
 from __future__ import annotations
 
-import importlib.util
-import logging
-import os
-import pathlib
-import shutil
-import subprocess
-import sys
-import tarfile
-import tempfile
-import time
-import urllib.error
-import urllib.request
-import zipfile
+import importlib.util, logging, os, pathlib, shutil, subprocess, sys, tarfile, tempfile, time, urllib.error, urllib.request, zipfile
 from typing import List, Tuple
 
 logging.basicConfig(level=logging.INFO, format="%(asctime)s [%(levelname)s] %(message)s")
@@ -39,41 +34,41 @@ _bs_mod.rebind_scripts_package(REPO_ROOT)
 
 from scripts.gates.boundary import git  # noqa: E402
 from scripts.release.body import (  # noqa: E402
-    BODY_CHECKED, BODY_SKIPPED, LiveBodyOutcome, ReleaseMetadata, _GITHUB_REMOTE_RE, _INSTALL_RE,
-    _PY_SUPPORT_RE, _claims_a_floor, _normalize_distribution, _origin_of, _version_tuple,
-    check_live_release_body, check_release_body_claims, github_repository, release_metadata,
-    resolve_github_repository)
+    BODY_CHECKED, BODY_SKIPPED, LiveBodyOutcome, ReleaseMetadata, _GITHUB_REMOTE_RE, _INSTALL_RE, _PY_SUPPORT_RE,
+    _claims_a_floor, _normalize_distribution, _origin_of, _version_tuple, check_live_release_body,
+    check_release_body_claims, github_repository, release_metadata, resolve_github_repository)
 from scripts.release.ci_status import (  # noqa: E402
-    CI_FAILED, CI_UNRESOLVED, CI_VERIFIED, CI_WORKFLOW_PATH, CIOutcome, JobVerdict, PUBLISH_ACTION,
-    SKIP_CI_ENV, _MATRIX_REF, _TWINE_UPLOAD, _continues_on_error, _publishes, check_ci_conclusion,
-    evaluate_ci_jobs, format_leg_table, publication_continue_on_error, required_ci_jobs,
-    select_run_for_commit)
+    CI_FAILED, CI_UNRESOLVED, CI_VERIFIED, CI_WORKFLOW_PATH, CIOutcome, JobVerdict, PUBLISH_ACTION, SKIP_CI_ENV,
+    _MATRIX_REF, _TWINE_UPLOAD, _continues_on_error, _publishes, check_ci_conclusion, evaluate_ci_jobs,
+    format_leg_table, publication_continue_on_error, required_ci_jobs, select_run_for_commit)
 from scripts.release.common import (  # noqa: E402
-    INDEX_SKIPPED, PYPI_JSON_URL, REQUIRED_EXTRAS, SKIP_INDEX_ENV, SKIPPED_CHECKS, TUTORIAL_EXTRAS,
-    _VERSION_RE, _parse_todo_stack, _record_skip, _remove_tree, _split_cells, _text_at,
-    _todo_sections, jnwb_source_version, run_cmd, verified_banner)
+    INDEX_SKIPPED, PYPI_JSON_URL, REQUIRED_EXTRAS, SKIP_INDEX_ENV, SKIPPED_CHECKS, _VERSION_RE, _parse_todo_stack,
+    _record_skip, _remove_tree, _split_cells, _text_at, _todo_sections, jnwb_source_version as _jnwb_source_version,
+    run_cmd, verified_banner)
 from scripts.release.packaging import (  # noqa: E402
     FORBIDDEN_COMPONENTS, FORBIDDEN_SUBSTRINGS, POST_PUBLICATION_FLAG, _FLOOR_RE, _python_excluded,
-    archive_content_digest, build_tag_digests, check_floor_is_installable,
-    check_index_matches_tag_build, check_jnwb_installed, check_resolves_under,
-    check_version_is_not_already_published, declared_dependency_floors, declared_extra_requirements,
-    fetch_served_content_digest, forbidden_entries, interpreter_floor_tag, isolated_env,
+    archive_content_digest, build_tag_digests, check_floor_is_installable, check_index_matches_tag_build,
+    check_resolves_under, check_version_is_not_already_published, declared_dependency_floors,
+    declared_extra_requirements, fetch_served_content_digest, forbidden_entries, interpreter_floor_tag,
     lowest_release_satisfying, package_releases, published_versions, unreleased_entry_lines,
     verify_declared_environment)
 from scripts.release.readiness import (  # noqa: E402
     DEFERRED_VALUE, FIGURE_REGISTRY_PATH, NEXT_CYCLE, OPEN_STACK, PEAK_MEMORY_GROWTH_FLOOR_MIB,
     PEAK_MEMORY_GROWTH_FRACTION, PEAK_MEMORY_PATH, PEAK_MEMORY_PATH_BEFORE_0_2_13, RECEIPT_MAY_FOLLOW,
     RECEIPT_PATH, RECEIPT_PATHS, RECEIPT_PRE_MOVE_PATH, RECEIPT_FINISHED_FIELD, RELEASE_CYCLE,
-    RELEASE_STEP_VALUE, ROADMAP_HEADER, ROADMAP_PATH, STEP_0A_PATHS, TODO_PATH, VERSION_PATH,
-    _BULLET, _ENTRY_START, _RELEASE_TAG_RE, _REQUIRED_MARKER, _ROADMAP_ID, _ROADMAP_RELEASE,
-    _SEPARATOR_CELL, _cells, _finished_row_history, _is_separator, _logical_lines,
-    _names_operation, _open_rows_in, _peak_rows, _previous_release_tag, _receipt_fields,
-    _table_cells, _todo_stack_at, blocker_fixpoint_receipt, check_known_gaps_hold,
-    check_release_facts, check_release_readiness, check_state_is_current, figure_registry_violation,
-    main_ancestry_violations, open_rows, peak_memory_growth_violations, peak_memory_record_violation,
-    receipt_commit_violation, receipt_finished_items, relabelled_after_receipt,
-    required_work_outside_held_items, roadmap_rows, table_data_rows, uncommitted_paths,
-    unassembled_fragments)
+    RELEASE_STEP_VALUE, ROADMAP_HEADER, ROADMAP_PATH, STEP_0A_PATHS, TODO_PATH, VERSION_PATH, _BULLET,
+    _ENTRY_START, _RELEASE_TAG_RE, _REQUIRED_MARKER, _ROADMAP_ID, _ROADMAP_RELEASE, _SEPARATOR_CELL, _cells,
+    _finished_row_history, _is_separator, _logical_lines, _names_operation, _open_rows_in, _peak_rows,
+    _previous_release_tag, _receipt_fields, _table_cells, _todo_stack_at, blocker_fixpoint_receipt,
+    check_known_gaps_hold, check_release_facts, check_release_readiness, check_state_is_current,
+    figure_registry_violation, main_ancestry_violations, open_rows, peak_memory_growth_violations,
+    peak_memory_record_violation, receipt_commit_violation, receipt_finished_items, relabelled_after_receipt,
+    required_work_outside_held_items, roadmap_rows, table_data_rows, uncommitted_paths, unassembled_fragments)
+
+TUTORIAL_EXTRAS = ("vis", "wavemap")
+def jnwb_source_version(root: pathlib.Path | None = None) -> str:
+    """Return the version declared in ``jnwb/__init__.py``."""
+    return _jnwb_source_version(root)
 
 
 def _api_md_check_commands() -> List[List[str]]:
@@ -96,6 +91,17 @@ def probe_jnwb_file(venv_python: str, cwd: str, env: dict) -> str:
     return probe.stdout.strip()
 
 
+def isolated_env() -> dict:
+    """The caller's environment without PYTHONPATH."""
+    return {k: v for k, v in os.environ.items() if k != "PYTHONPATH"}
+
+
+def check_jnwb_installed(purelib: str) -> None:
+    """Exit unless the wheel's jnwb package is under `purelib`, the venv's site-packages."""
+    if not (pathlib.Path(purelib) / "jnwb" / "__init__.py").is_file():
+        raise SystemExit(f"jnwb is not installed in the isolated venv: no jnwb/__init__.py under {purelib}")
+
+
 def install_wheel_in_venv(venv_dir: pathlib.Path, whl: pathlib.Path) -> Tuple[str, str]:
     """Create the isolated venv, install the wheel into it and run pip check."""
     subprocess.run([sys.executable, "-m", "venv", str(venv_dir)], check=True)
@@ -114,8 +120,6 @@ def install_wheel_in_venv(venv_dir: pathlib.Path, whl: pathlib.Path) -> Tuple[st
         sys.exit(check_res.returncode)
     log.info("PASS: pip check verified zero broken requirements.")
     return venv_python, purelib
-
-
 def main() -> None:
     log.info("=== STEP 0a: Checking release readiness (AGENTS.md section 11, condition 3) ===")
     try:
@@ -175,8 +179,7 @@ def main() -> None:
     log.info("release body: repository %s (%s)", repository, how)
     body_outcome = check_live_release_body(metadata, repo=repository)
     if body_outcome.violations:
-        for problem in body_outcome.violations:
-            log.error("release body: %s", problem)
+        for problem in body_outcome.violations: log.error("release body: %s", problem)
         sys.exit(1)
     if body_outcome.status == BODY_SKIPPED:
         log.warning("SKIP: the release body was NOT checked -- %s", body_outcome.detail)
@@ -189,15 +192,13 @@ def main() -> None:
     ci = CIOutcome(CI_UNRESOLVED, "HEAD unresolved", [], []) if head is None else check_ci_conclusion(head)
     if ci.legs:
         log.info("CI legs for %s:", ci.detail)
-        for row in format_leg_table(ci.legs):
-            log.info("%s", row)
+        for row in format_leg_table(ci.legs): log.info("%s", row)
     if ci.status == CI_VERIFIED:
         log.info("PASS: every required CI leg ran and concluded success for %s (%s).", (head or "?")[:12], ci.detail)
     else:
         logger = log.warning if skip_ci else log.error
         logger("%s: %s", "CI is NOT green" if ci.status == CI_FAILED else "CI conclusion unresolved", ci.detail)
-        for problem in ci.violations:
-            logger("  %s", problem)
+        for problem in ci.violations: logger("  %s", problem)
         if skip_ci:
             log.warning("SKIPPED: %s=1 set; tagging without CI evidence.", SKIP_CI_ENV)
             _record_skip(f"CI conclusion (STEP 0e, {SKIP_CI_ENV}=1)")
@@ -215,9 +216,8 @@ def main() -> None:
         log.error("A recorded mutation gap no longer matches the measurement; update `known_gaps` in scripts/mutation_harness.py.")
         sys.exit(1)
 
+    log.info("=== STEP 2b: API docs generator drift check ===")
     for cmd in _api_md_check_commands():
-        label = "current interpreter" if cmd[0] == sys.executable else "Python 3.12 floor"
-        log.info("=== STEP 2b: API docs generator drift check (%s) ===", label)
         run_cmd(cmd)
 
     with tempfile.TemporaryDirectory() as tmpdir:
@@ -231,7 +231,7 @@ def main() -> None:
             log.error("Build failed to produce wheel or sdist!")
             sys.exit(1)
         whl, sdist = wheels[0], sdists[0]
-        log.info("Produced wheel: %s (%s bytes); sdist: %s (%s bytes)", whl.name, f"{whl.stat().st_size:,}", sdist.name, f"{sdist.stat().st_size:,}")
+        log.info("Produced wheel: %s; sdist: %s", whl.name, sdist.name)
 
         log.info("=== STEP 4: Inspecting archive manifests ===")
         with zipfile.ZipFile(whl, "r") as z:
@@ -271,7 +271,8 @@ def main() -> None:
         subprocess.run([venv_python, "-m", "pip", "install", f"{whl}[{','.join(TUTORIAL_EXTRAS)}]"], check=True, env=isolated_env())
         tutorial_env = isolated_env()
         tutorial_env["JNWB_EXPECTED_PACKAGE_ROOT"] = purelib
-        check_resolves_under(probe_jnwb_file(venv_python, str(staging_dir), tutorial_env), purelib)
+        resolved = probe_jnwb_file(venv_python, str(staging_dir), tutorial_env)
+        check_resolves_under(resolved, purelib)
         for tutorial in tutorials:
             res = subprocess.run([venv_python, str(tutorial)], cwd=str(staging_dir), env=tutorial_env, capture_output=True, text=True)
             if res.returncode != 0:
@@ -290,7 +291,5 @@ def main() -> None:
     banner = verified_banner(SKIPPED_CHECKS)
     (log.warning if SKIPPED_CHECKS else log.info)("%s", banner)
     log.info("=============================================================")
-
-
 if __name__ == "__main__":
     main()

@@ -533,19 +533,3 @@ def check_resolves_under(resolved: str, purelib: str) -> None:
         raise SystemExit(f"jnwb resolved to {resolved}, outside the installed package root {purelib}")
 
 
-def isolated_env() -> dict:
-    """The caller's environment without PYTHONPATH. Each process the gate runs in the isolated
-    venv gets it, so a checkout on PYTHONPATH cannot satisfy `import jnwb` there."""
-    return {k: v for k, v in os.environ.items() if k != "PYTHONPATH"}
-
-
-def check_jnwb_installed(purelib: str) -> None:
-    """Exit unless the wheel's jnwb package is under `purelib`, the venv's site-packages.
-
-    pip skips a wheel whose requirement the checkout's egg-info already meets, so an install
-    that reports success does not prove the package reached the venv.
-    """
-    if not (pathlib.Path(purelib) / "jnwb" / "__init__.py").is_file():
-        raise SystemExit(f"jnwb is not installed in the isolated venv: no jnwb/__init__.py under {purelib}")
-
-
