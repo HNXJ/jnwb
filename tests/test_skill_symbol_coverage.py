@@ -42,6 +42,7 @@ ERRORS = [
     "AmbiguousAcquisitionError",
     "AmbiguousIntervalTableError",
     "AmbiguousLayoutError",
+    "AmbiguousMappingError",
     "ChannelIndexError",
     "ColumnNotFoundError",
     "ContainerTypeContradictionWarning",
@@ -55,17 +56,12 @@ ERRORS = [
     "RaggedIndexRepairRefused",
     "SqueezedAttributeWarning",
     "TableNotFoundError",
+    "UndeclaredUnitError",
     "UnidentifiableRepairError",
     "UnitNotFoundError",
 ]
 
-# Errors no routed operation raises yet, reserved for future mutation operations:
-# `transform_nwb` and `repair_nwb` are in jnwb, and `repair_nwb` raises
-# `UnidentifiableRepairError`, now in ERRORS above. docs/errors.md names each one.
-RESERVED = [
-    "AmbiguousMappingError",
-    "UndeclaredUnitError",
-]
+RESERVED: list[str] = []
 
 # The `jnwb.ontology` vocabulary: a data model for describing an analysis, not operations to
 # choose between. No skill routes the module; a reader meets these types in

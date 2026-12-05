@@ -1324,7 +1324,7 @@ class TestNormalizeSeriesUnit:
             np.testing.assert_allclose(f["acquisition/raw_int/data"][:], np.array([[10, 20], [30, 40]]) * 1e-6)
 
     @pytest.mark.parametrize("bad_unit", [None, "", "RELATIVE_PROXY", "n.a.", "pA"])
-    def test_undeclared_or_unsupported_unit_raises_value_error(self, tmp_path, bad_unit):
+    def test_undeclared_or_unsupported_unit_raises_undeclared_unit_error(self, tmp_path, bad_unit):
         from jnwb.nwb_write import UndeclaredUnitError, normalize_series_unit
 
         src = tmp_path / "bad_src.nwb"
@@ -1338,9 +1338,8 @@ class TestNormalizeSeriesUnit:
             else:
                 f["acquisition/raw/data"].attrs["unit"] = bad_unit
 
-        with pytest.raises(ValueError) as exc_info:
+        with pytest.raises(UndeclaredUnitError):
             normalize_series_unit(src, dst=dst, series_path="acquisition/raw", to_unit="volts")
-        assert not isinstance(exc_info.value, UndeclaredUnitError)
         assert not dst.exists()
 
     def test_unknown_to_unit_and_path_refusals(self, tmp_path):

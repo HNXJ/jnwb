@@ -108,6 +108,23 @@ def _reaches_sink(fn: Any, owner: Any, index: Dict[int, Any], sink_ids: set) -> 
     return False
 
 
+def _side_effect_callables(package: Any) -> List[Tuple[str, Any, Any]]:
+    """Public callables on ``package`` plus exported callables of non-optional submodules."""
+    callables = list(_public_callables(package))
+    seen = {id(fn) for _, fn, _ in callables}
+    optional = set(getattr(package, "OPTIONAL_SUBMODULES", ()))
+    for sub_name in sorted(set(getattr(package, "SUBMODULES", ())) - optional):
+        sub = getattr(package, sub_name, None)
+        if sub is None or not hasattr(sub, "__all__"):
+            continue
+        for name in sorted(set(sub.__all__)):
+            obj = getattr(sub, name, None)
+            if inspect.isfunction(obj) and id(obj) not in seen:
+                seen.add(id(obj))
+                callables.append((name, obj, None))
+    return callables
+
+
 def _side_effect_scan(package: Any, sinks: Sequence[str], categories: Sequence[str],
                       kind: str) -> Tuple[int, List[List[str]]]:
     """How many public callables the side-effect rule examined, and each failure, as
@@ -117,7 +134,7 @@ def _side_effect_scan(package: Any, sinks: Sequence[str], categories: Sequence[s
     sink is stale. A callable or sink whose source cannot be read is a finding, never
     a pass."""
     declarations = _declarations.DECLARATIONS
-    callables = _public_callables(package)
+    callables = _side_effect_callables(package)
     index = {id(fn): (qualname, owner) for qualname, fn, owner in callables}
     sink_ids = set()
     examined, found = 0, []
@@ -162,10 +179,10 @@ def cache_side_effects_scan(package: Any,
     return _side_effect_scan(package, CACHE_SINKS, categories, "cache")
 
 
-# ------------------------------------------------------------------------ reserved refusals (facts D5, D7, D9)
+# ------------------------------------------------------------------------ mutation refusals (facts D5, D7, D9)
 
-#: The refusal errors held back for mutation operations that cannot yet name their
-#: mapping or unit: defined, exported and documented reserved, never raised.
+#: The refusal errors for mutation operations that cannot name their mapping or unit:
+#: defined, exported and documented.
 RESERVED_ERRORS: Tuple[str, ...] = (
     "AmbiguousMappingError",
     "UndeclaredUnitError",
@@ -173,9 +190,9 @@ RESERVED_ERRORS: Tuple[str, ...] = (
 
 
 def reserved_errors_scan(package: Any, root: Path) -> Tuple[int, List[List[str]]]:
-    """The two reserved refusal errors, and each missing hold, as sorted [name, reason]
+    """The two mutation refusal errors, and each missing check, as sorted [name, reason]
     pairs. Each is defined in ``jnwb.nwb_write`` subclassing the base mutation error,
-    exported in ``jnwb.__all__``, and named beside ``reserv`` in ``docs/errors.md``."""
+    exported in ``jnwb.__all__``, and documented in ``docs/errors.md``."""
     try:
         module = importlib.import_module("jnwb.nwb_write")
     except ImportError as exc:
@@ -193,8 +210,8 @@ def reserved_errors_scan(package: Any, root: Path) -> Tuple[int, List[List[str]]
             found.append([name, "not defined in jnwb.nwb_write as a mutation error"])
         if name not in getattr(package, "__all__", ()):
             found.append([name, "not exported in jnwb.__all__"])
-        if name not in page or "reserv" not in page.lower():
-            found.append([name, "not documented reserved in docs/errors.md"])
+        if name not in page:
+            found.append([name, "not documented in docs/errors.md"])
     return len(RESERVED_ERRORS), sorted(found)
 
 

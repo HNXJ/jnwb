@@ -136,9 +136,9 @@ def test_the_qc_rows_live_in_one_skill() -> None:
 
 NWB_IO_ROUTES = (
     "jnwb.check_ragged_indices", "jnwb.check_waveform_blocks", "jnwb.compress_fp32",
-    "jnwb.normalize_series_unit", "jnwb.nwb_fingerprint", "jnwb.repair_nwb",
-    "jnwb.repair_ragged_index", "jnwb.transform_nwb", "jnwb.validate_nwb",
-    "jnwb.verify_nwb", "jnwb.write_nwb",
+    "jnwb.devour.from_arrays", "jnwb.normalize_series_unit", "jnwb.nwb_fingerprint",
+    "jnwb.repair_nwb", "jnwb.repair_ragged_index", "jnwb.transform_nwb",
+    "jnwb.validate_nwb", "jnwb.verify_nwb", "jnwb.write_nwb",
 )
 
 
@@ -150,7 +150,8 @@ def test_the_nwb_io_rows_live_in_one_skill() -> None:
     assert left, "no row of jnwb-nwb-data was read; the check would pass on nothing"
     assert not left & set(NWB_IO_ROUTES), f"still routed by jnwb-nwb-data: {left & set(NWB_IO_ROUTES)}"
     for symbol in NWB_IO_ROUTES:
-        assert symbol.removeprefix("jnwb.") in jnwb.__all__, f"{symbol} is not exported"
+        root_name = symbol.removeprefix("jnwb.").split(".")[0]
+        assert root_name in jnwb.__all__, f"{symbol} is not exported"
 
 
 def test_the_row_parser_reads_every_call_a_bullet_routes() -> None:

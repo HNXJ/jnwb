@@ -247,6 +247,7 @@ __all__ = [
     'TFRAccumulator',
     'assert_mergeable',
     'compress_fp32',
+    'devour',
     'inspect',
     'unit_spike_times',
     'acquisition_channel',

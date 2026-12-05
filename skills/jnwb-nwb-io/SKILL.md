@@ -14,6 +14,7 @@ Writing, transforming, repairing, checking integrity, validating, compressing, o
 Detailed parameter contracts live in [`references/io_and_validation.md`](references/io_and_validation.md).
 
 - Write a caller-built `NWBFile` to `dst` and verify: `jnwb.write_nwb`
+- Convert a 2-D ecephys array, channel table, and optional events to NWB: `jnwb.devour.from_arrays`
 - Copy `src` to `dst` with `keep`/`drop`/`cast`/`compression`: `jnwb.transform_nwb`
 - Persist read-path structural repairs to a copy: `jnwb.repair_nwb`
 - Scale a continuous series and `offset` to `to_unit`: `jnwb.normalize_series_unit`

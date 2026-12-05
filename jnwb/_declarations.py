@@ -321,6 +321,15 @@ DECLARATIONS: Dict[str, Declaration] = {
         unit="unitless",
         base="samples at fs Hz",
     ),
+    # Converts 2-D arrays and metadata into NWB via write_nwb.
+    "jnwb.devour._arrays.from_arrays": Declaration(
+        input_class=frozenset(),
+        estimator="",
+        estimand="",
+        unit="",
+        base="",
+        category="convert to NWB",
+    ),
     # Writes a caller-built file; records WRITE_CATEGORY on its report.
     "jnwb.nwb_write.write_nwb": Declaration(
         input_class=frozenset(),
