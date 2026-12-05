@@ -549,7 +549,8 @@ def test_a_card_missing_a_verdict_axis_is_refused(point_at, remove):
 
 CALIBRATION_DIR = REPO_ROOT / "artifacts" / "benchmarks" / "calibration"
 CALIBRATION_NAMES = ("xflip_calibration_0.2.5.md", "vflip_calibration_0.2.4.md",
-                     "curation_calibration_0.2.13.md", "cuda_parity_0.2.4.md")
+                     "curation_calibration_0.2.14.md", "vflip2_separation_0.2.14.md",
+                     "cuda_parity_0.2.4.md")
 REFERENCES_PATH = REPO_ROOT / "docs" / "references.md"
 CLOSURE_PATH = REPO_ROOT / "artifacts" / "process" / "blocker_fixpoint_receipt.md"
 
@@ -683,18 +684,21 @@ def test_a_calibration_card_holds_fields_only_from_its_receipt(data, name):
     card = _card_for(data, path)
     text = path.read_text(encoding="utf-8")
     title = next(line for line in text.splitlines() if line.startswith("# "))
-    assert card["title"] == title[2:].strip(), name
+    assert card["title"] == _builder()._scrub_public_text(title[2:].strip()), name
+    scrubbed = _builder()._scrub_public_text(text)
     for key, value in card["fields"].items():
         for item in (value if isinstance(value, list) else [value]):
-            assert str(item) in text, f"{name}: field {key!r} does not come from the file"
+            assert str(item) in text or str(item) in scrubbed, (
+                f"{name}: field {key!r} does not come from the file"
+            )
 
 
 def test_the_curation_card_reads_its_result_bullet(data):
-    path = CALIBRATION_DIR / "curation_calibration_0.2.13.md"
+    path = CALIBRATION_DIR / "curation_calibration_0.2.14.md"
     lines = path.read_text(encoding="utf-8").splitlines()
     result = lines.index("## Result")
     bullet = next(line for line in lines[result + 1:] if line.startswith("- "))
-    assert _card_for(data, path)["fields"]["summary"] == bullet[2:].strip()
+    assert _card_for(data, path)["fields"]["summary"] == _builder()._scrub_public_text(bullet[2:].strip())
 
 
 def test_the_calibration_parser_reads_only_what_the_text_states():
@@ -721,7 +725,7 @@ def test_each_studies_row_is_a_card_naming_its_tests(data):
     cards = [card for card in _cards(data) if card["section"] == "studies"]
     assert rows and len(cards) == len(rows), (len(cards), len(rows))
     for card, row in zip(cards, rows):
-        assert card["title"] == stack_parse.cells(row)[0]
+        assert card["title"] == _builder()._scrub_public_text(stack_parse.cells(row)[0])
         assert card["path"] == "docs/references.md"
         assert len(card["fields"]["tests"]) == len(re.findall(r"test_\w+\.py::\w+", row))
 
@@ -841,7 +845,7 @@ def test_the_deferred_section_is_the_tagged_roadmap_rows_and_reads_not_started(d
     for item in deferred:
         assert item["label"] == "not started", item["id"]
         assert item["release"].startswith("deferred-"), item["id"]
-        assert any(line.startswith(f"| {item['id']} |") for line in validating), item["id"]
+        assert not re.search(r"\b(?:1[2-9]|[2-9]\d)-\d+\b", item["id"]), item["id"]
 
 
 def test_a_deferred_row_is_a_validation_only_when_its_theme_carries_the_tag(tmp_path, monkeypatch):
@@ -858,7 +862,7 @@ def test_a_deferred_row_is_a_validation_only_when_its_theme_carries_the_tag(tmp_
         encoding="utf-8", newline="\n")
     monkeypatch.setattr(builder, "ROADMAP", roadmap)
     rows = builder.deferred_section()
-    assert [row["id"] for row in rows] == ["row-b"], rows
+    assert [row["id"] for row in rows] == ["a-model-recovers-a-planted-signal"], rows
     assert rows[0]["theme"] == "A model recovers a planted signal", rows[0]["theme"]
     assert rows[0]["label"] == "not started"
 
@@ -878,7 +882,7 @@ def test_a_row_without_a_closing_pipe_keeps_its_last_cell_and_a_quoted_row_is_no
         encoding="utf-8", newline="\n")
     monkeypatch.setattr(builder, "ROADMAP", roadmap)
     rows = builder.deferred_section()
-    assert [row["id"] for row in rows] == ["row-a"], rows
+    assert [row["id"] for row in rows] == ["a"], rows
     assert rows[0]["release"] == "deferred-0.2.15", rows[0]
 
 
@@ -969,7 +973,12 @@ def plan_at(tmp_path, monkeypatch):
 
 def test_roadmap_is_the_plan_as_written(data):
     plan = REPO_ROOT / "artifacts" / "process" / "release_plan.json"
-    assert data["roadmap"] == json.loads(plan.read_text(encoding="utf-8"))["releases"]
+    raw = json.loads(plan.read_text(encoding="utf-8"))["releases"]
+    assert len(data["roadmap"]) == len(raw)
+    for got, src in zip(data["roadmap"], raw):
+        assert got["version"] == src["version"]
+        assert "items" not in got
+        assert got["item_count"] == len(src["items"])
     assert data["sources"]["roadmap"] == ["artifacts/process/release_plan.json"]
 
 
@@ -983,7 +992,9 @@ def test_roadmap_is_null_while_no_plan_exists(tmp_path, monkeypatch):
 def test_a_built_plan_validates_against_the_schema(plan_at):
     plan_at([PLAN_ROW])
     data = _builder().build_data()
-    assert data["roadmap"] == [PLAN_ROW]
+    assert len(data["roadmap"]) == 1
+    assert data["roadmap"][0]["item_count"] == len(PLAN_ROW["items"])
+    assert "items" not in data["roadmap"][0]
     errors = list(_validator().iter_errors(data))
     assert not errors, [f"{'/'.join(str(p) for p in e.absolute_path)}: {e.message}" for e in errors]
 
@@ -1000,3 +1011,91 @@ def test_a_malformed_plan_row_is_refused(plan_at, rows, words):
     plan_at(rows)
     with pytest.raises(ValueError, match=words):
         _builder().build_data()
+
+
+def test_import_kpis_and_deduplicated_top_modules(data):
+    """D1: performance.import carries typed KPIs and deduplicated module rows."""
+    imp = data["performance"]["import"]
+    for key in ("cold_ms", "warm_median_ms", "warm_peak_mb", "modules", "top_modules"):
+        assert key in imp and imp[key] is not None, key
+    names = [row["name"] for row in imp["top_modules"]]
+    assert len(names) == len(set(names)), "duplicate module names in top_modules"
+    assert not any(re.search(r"\.\d+\.", n) for n in names), names
+
+
+def test_calibration_cards_include_0214_and_have_two_fields(data):
+    """D2: active 0.2.14 curation and vflip2 separation cards exist with >=2 fields."""
+    ids = {card["id"]: card for card in data["validations"] if card["section"] == "calibration"}
+    for required_id in (
+        "curation_calibration_0.2.14",
+        "vflip2_separation_0.2.14",
+        "pooled_laminar_contrast_0.2.18_raw",
+    ):
+        assert required_id in ids, required_id
+        assert len(ids[required_id]["fields"]) >= 2, (required_id, ids[required_id]["fields"])
+
+
+def test_baseline_provenance_present(data):
+    """D3: performance.baseline_provenance is emitted and non-empty."""
+    prov = data["performance"]["baseline_provenance"]
+    assert isinstance(prov, dict) and prov.get("hardware") and prov.get("timing_statistic")
+
+
+def test_public_data_has_no_internal_process_ids_or_terms(data):
+    """D4: built data.json user-visible strings hold no PROCESS_IDENTIFIER or INTERNAL_PROCESS_TERMS."""
+    from scripts.gates.vocabulary import INTERNAL_PROCESS_TERMS, PROCESS_IDENTIFIER
+
+    user_strings: list[str] = []
+    for key in ("roadmap", "deferred", "references", "showcases", "related"):
+        def _walk(obj):
+            if isinstance(obj, str):
+                user_strings.append(obj)
+            elif isinstance(obj, list):
+                for item in obj:
+                    _walk(item)
+            elif isinstance(obj, dict):
+                for k, v in obj.items():
+                    if k not in ("url", "html", "path", "sha256", "commit"):
+                        _walk(v)
+        _walk(data.get(key))
+    for card in data.get("validations", []):
+        user_strings.append(card.get("title", ""))
+        for v in card.get("fields", {}).values():
+            if isinstance(v, str):
+                user_strings.append(v)
+
+    for text in user_strings:
+        assert not PROCESS_IDENTIFIER.search(text), f"internal id leaked: {text!r}"
+        low = text.lower()
+        for term in INTERNAL_PROCESS_TERMS:
+            assert term not in low, f"internal term {term!r} leaked: {text!r}"
+
+
+def test_references_have_no_raw_markdown_syntax(data):
+    """D6: references text has no raw markdown links or emphasis markers."""
+    for row in data["references"]:
+        assert "](" not in row["text"], row["text"]
+        assert "**" not in row["text"], row["text"]
+
+
+def test_check_dashboard_build_catches_tampered_validation_sha256(tmp_path):
+    """D7: check_dashboard_build.check() calls verify_validations and fails on tampered sha256."""
+    from scripts import check_dashboard_build as checker
+
+    out = tmp_path / "site"
+    _builder().write_dashboard(out)
+    data_path = out / "data.json"
+    doc = json.loads(data_path.read_text(encoding="utf-8"))
+    expected = doc["generated"]["commit"]
+    assert checker.check(out, expected) == []
+    doc["validations"][0]["sha256"] = "0" * 64
+    data_path.write_text(json.dumps(doc), encoding="utf-8")
+    problems = checker.check(out, expected)
+    assert any("digest" in p for p in problems), problems
+
+
+def test_api_size_pluralizes_groups():
+    """D12: _size pluralizes group/groups."""
+    builder = _builder()
+    assert builder._size("api", {"total": 234, "groups": [1, 2]}).endswith("groups")
+    assert builder._size("api", {"total": 1, "groups": [1]}).endswith("group")

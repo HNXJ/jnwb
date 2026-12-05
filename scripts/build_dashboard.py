@@ -72,8 +72,10 @@ CALIBRATION = BENCHMARKS / "calibration"
 #: The calibration receipts a card reads. Their raw records are not read, so they get no card.
 CALIBRATION_RECEIPTS = (CALIBRATION / "xflip_calibration_0.2.5.md",
                         CALIBRATION / "vflip_calibration_0.2.4.md",
-                        CALIBRATION / "curation_calibration_0.2.13.md",
-                        CALIBRATION / "cuda_parity_0.2.4.md")
+                        CALIBRATION / "curation_calibration_0.2.14.md",
+                        CALIBRATION / "vflip2_separation_0.2.14.md",
+                        CALIBRATION / "cuda_parity_0.2.4.md",
+                        CALIBRATION / "pooled_laminar_contrast_0.2.18_raw.json")
 if str(REPO_ROOT) not in sys.path:
     sys.path.append(str(REPO_ROOT))
 _SCRIPTS_INIT = REPO_ROOT / "scripts" / "__init__.py"
@@ -107,8 +109,9 @@ _MODULE_HEADING = re.compile(r"^### `(jnwb\.[^`]+)`")
 _STUDY_COLUMNS = ["Reference", "Result reproduced", "Receipt"]
 _TEST_ID = re.compile(r"test_\w+\.py::\w+(?:::\w+)*")
 _STATED_COMMIT = re.compile(r"\b[0-9a-f]{40}\b")
+_ESTIMATOR_DIGEST = re.compile(r"SHA-256\s+`?([0-9a-f]{7,64})`?")
 _STATED_DATE = re.compile(r"\b\d{4}-\d{2}-\d{2}\b")
-_RESULT_HEADING = re.compile(r"^#+\s*(?:result|verdict|summary)\b", re.IGNORECASE)
+_RESULT_HEADING = re.compile(r"^#+\s*(?:result|verdict|summary|operating point)\b", re.IGNORECASE)
 #: The Read the Docs version the dashboard links: the newest build of the default branch.
 DOCS_VERSION_PATH = "en/latest/"
 #: The dashboard's name for each replication verdict in the record; the record keeps its own words.
@@ -344,6 +347,8 @@ def performance_section() -> dict | None:
         section["baseline"] = [{"name": name, "time_ms": row["time_ms"], "peak_mb": row["peak_mb"],
                                 "scale": row["scale"]}
                                for name, row in record.items() if not name.startswith("_")]
+        if isinstance(record.get("_provenance"), dict):
+            section["baseline_provenance"] = record["_provenance"]
     else:
         _note(f"{_rel(BASELINE)} is missing; baseline is left out")
     if PEAK_MEMORY.is_file():
@@ -355,7 +360,30 @@ def performance_section() -> dict | None:
     else:
         _note(f"{_rel(PEAK_MEMORY)} is missing; peak_memory is left out")
     if IMPORT_BREAKDOWN.is_file():
-        section["import"] = json.loads(_read(IMPORT_BREAKDOWN))
+        raw_imp = json.loads(_read(IMPORT_BREAKDOWN))
+        cold_ms = raw_imp["cold"]["ms"] if isinstance(raw_imp.get("cold"), dict) else raw_imp.get("cold_ms")
+        seen: dict[str, float] = {}
+        for row in raw_imp.get("breakdown", {}).get("top_jnwb_modules", []):
+            mod = str(row["name"])
+            ms = float(row["cum_ms"])
+            if mod not in seen or ms > seen[mod]:
+                seen[mod] = ms
+        top_modules = [
+            {"name": name, "ms": ms}
+            for name, ms in sorted(seen.items(), key=lambda kv: kv[1], reverse=True)
+        ]
+        section["import"] = {
+            "python": raw_imp.get("python"),
+            "platform": raw_imp.get("platform"),
+            "version": raw_imp.get("version"),
+            "symbols": raw_imp.get("symbols"),
+            "runs": raw_imp.get("runs"),
+            "cold_ms": cold_ms,
+            "warm_median_ms": raw_imp.get("warm_median_ms"),
+            "warm_peak_mb": raw_imp.get("warm_peak_mb"),
+            "modules": raw_imp.get("modules"),
+            "top_modules": top_modules,
+        }
     else:
         _note(f"{_rel(IMPORT_BREAKDOWN)} is missing; import is left out")
     return section or None
@@ -375,6 +403,27 @@ def _first_url(text: str) -> str | None:
                 return target
         start = text.find("](", start + 2)
     return None
+
+
+_MD_LINK = re.compile(r"\[([^\]]+)\]\((https?://[^)]+)\)")
+_INTERNAL_ID_PARENS = re.compile(
+    r"\s*\((?:\d+\.\d+\.\d+-\d+|(?:1[2-9]|[2-9]\d)-\d+|[PTG]-\d+|task-[\w-]+|F-\d+)"
+    r"(?:(?:\s*(?:,|to|and)\s*)(?:\d+\.\d+\.\d+-\d+|(?:1[2-9]|[2-9]\d)-\d+|[PTG]-\d+|task-[\w-]+|F-\d+))*\)"
+)
+_INTERNAL_ID_TOKEN = re.compile(r"\b\d+\.\d+\.\d+-\d+\b|\b(?:1[2-9]|[2-9]\d)-\d+\b|\b[PTG]-\d+\b")
+
+
+def _plain_reference_text(text: str) -> str:
+    cleaned = _MD_LINK.sub(r"\1", text)
+    cleaned = cleaned.replace("**", "").replace("*", "")
+    return cleaned.strip()
+
+
+def _scrub_public_text(text: str) -> str:
+    cleaned = _plain_reference_text(text)
+    cleaned = _INTERNAL_ID_PARENS.sub("", cleaned)
+    cleaned = _INTERNAL_ID_TOKEN.sub("", cleaned)
+    return re.sub(r"\s{2,}", " ", cleaned).strip()
 
 
 def references_section() -> list[dict] | None:
@@ -397,7 +446,7 @@ def references_section() -> list[dict] | None:
         if cells == _METHOD_COLUMNS:
             in_method_table = True
         elif in_method_table and not all(_RULE_CELL.fullmatch(c) for c in cells):
-            rows.append({"text": cells[0], "url": _first_url(cells[0])})
+            rows.append({"text": _plain_reference_text(cells[0]), "url": _first_url(cells[0])})
     return rows
 
 
@@ -618,6 +667,10 @@ def related_section() -> list[dict] | None:
     return entries
 
 
+def _public_slug(text: str) -> str:
+    return re.sub(r"[^a-z0-9]+", "-", text.lower()).strip("-") or "validation"
+
+
 def deferred_section() -> list[dict] | None:
     """The roadmap rows that are validations, each read as not started. A row is one when its
     theme cell ends with the validation tag, and the tag is left off the theme returned; a deferred
@@ -635,8 +688,10 @@ def deferred_section() -> list[dict] | None:
             continue
         if not cells[1].endswith(VALIDATION_TAG):
             continue
-        theme = cells[1][:-len(VALIDATION_TAG)].rstrip()
-        rows.append({"id": cells[0], "theme": theme, "defect": cells[2], "waits": cells[3],
+        theme = _scrub_public_text(cells[1][:-len(VALIDATION_TAG)].rstrip())
+        rows.append({"id": _public_slug(theme), "theme": theme,
+                     "defect": _scrub_public_text(cells[2]),
+                     "waits": _scrub_public_text(cells[3]),
                      "release": cells[4], "label": "not started"})
     return rows
 
@@ -658,6 +713,7 @@ def roadmap_section(declared: str) -> list[dict] | None:
     rows = json.loads(_read(RELEASE_PLAN))["releases"]
     stacks = "\n".join(_read(path) for path in PLAN_ITEM_SOURCES if path.is_file())
     previous: tuple[int, ...] | None = None
+    public_rows: list[dict] = []
     for row in rows:
         version = str(row.get("version", ""))
         if not re.fullmatch(r"\d+\.\d+\.\d+", version):
@@ -673,10 +729,20 @@ def roadmap_section(declared: str) -> list[dict] | None:
                              f"{PLAN_STATUSES}")
         if not row.get("theme") or not row.get("goal"):
             raise ValueError(f"{where}: {version} has no theme or no goal")
-        for item in row.get("items", []):
+        items = row.get("items", [])
+        for item in items:
             if not re.search(rf"(?<![\w-]){re.escape(item)}(?![\w-])", stacks):
                 raise ValueError(f"{where}: {version} names {item}, which no stack contains")
-    return rows
+        public_row = {k: v for k, v in row.items() if k != "items"}
+        for key in ("theme", "goal"):
+            if isinstance(public_row.get(key), str):
+                public_row[key] = _scrub_public_text(public_row[key])
+        for key in ("scope", "needs"):
+            if isinstance(public_row.get(key), list):
+                public_row[key] = [_scrub_public_text(str(x)) for x in public_row[key]]
+        public_row["item_count"] = len(items)
+        public_rows.append(public_row)
+    return public_rows
 
 
 def _digest(path: Path) -> str:
@@ -751,28 +817,43 @@ def _result_summary(text: str) -> str | None:
 
 
 def _calibration_fields(text: str) -> dict:
-    """What a calibration receipt states: a commit or a date written out in it, and the first
-    bullet under its Result heading. A field the receipt does not state is left out."""
+    """What a calibration receipt states: a commit, estimator digest, or date written out in it,
+    and the first bullet under its Result heading. A field the receipt does not state is left out."""
     fields: dict = {}
     commit = _STATED_COMMIT.search(text)
     if commit:
         fields["stated_commit"] = commit.group(0)
+    digest = _ESTIMATOR_DIGEST.search(text)
+    if digest:
+        fields["estimator_digest"] = digest.group(1)
     date = _STATED_DATE.search(text)
     if date:
         fields["stated_date"] = date.group(0)
     summary = _result_summary(text)
     if summary is not None:
-        fields["summary"] = summary
+        fields["summary"] = _scrub_public_text(summary)
     return fields
 
 
 def _calibration_card(path: Path) -> dict:
     rel = _receipt(path, path.stem)
     text = _read(path)
+    if path.suffix == ".json":
+        record = json.loads(text)
+        fields: dict = {}
+        if record.get("head"):
+            fields["stated_commit"] = str(record["head"])
+        est = record.get("estimator_sha256")
+        if isinstance(est, dict) and est:
+            first_key = next(iter(est))
+            fields["estimator_digest"] = str(est[first_key])[:16]
+        if record.get("release"):
+            fields["summary"] = f"release {record['release']} ({len(est) if isinstance(est, dict) else 0} estimators)"
+        return _card(path.stem, "calibration", path, f"Calibration raw receipt: {path.stem}", fields)
     title = _title_line(text)
     if title is None:
         raise ValueError(f"validations: {rel} has no title line")
-    return _card(path.stem, "calibration", path, title, _calibration_fields(text))
+    return _card(path.stem, "calibration", path, _scrub_public_text(title), _calibration_fields(text))
 
 
 def _performance_cards() -> list[dict]:
@@ -816,8 +897,8 @@ def _study_cards() -> list[dict]:
             rows.append(cells)
     if not rows:
         raise ValueError(f"{_rel(REFERENCES)} has no studies table rows")
-    return [_card(f"studies-{number}", "studies", REFERENCES, cells[0],
-                  {"result": cells[1], "tests": _TEST_ID.findall(cells[2])})
+    return [_card(f"studies-{number}", "studies", REFERENCES, _scrub_public_text(cells[0]),
+                  {"result": _scrub_public_text(cells[1]), "tests": _TEST_ID.findall(cells[2])})
             for number, cells in enumerate(rows, 1)]
 
 
@@ -977,7 +1058,9 @@ def _size(name: str, value) -> str:
     if name == "ci":
         return f"{len(value['legs'])} legs"
     if name == "api":
-        return f"{value['total']} symbols in {len(value['groups'])} group"
+        n_groups = len(value["groups"])
+        unit = "group" if n_groups == 1 else "groups"
+        return f"{value['total']} symbols in {n_groups} {unit}"
     if name == "verified":
         return f"{len(value['functions'])} functions"
     if name == "performance":

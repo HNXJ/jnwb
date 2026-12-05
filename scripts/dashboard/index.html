@@ -173,9 +173,9 @@ footer { color: var(--muted); font-size: 12px; text-align: center; padding: 24px
   <section id="performance" role="tabpanel" hidden>
     <h2>Performance</h2>
     <p class="lede">Measured on the machine and commit each record names.</p>
-    <div class="panel"><div id="chart-baseline" class="chart" aria-label="Baseline timings"></div></div>
+    <div class="panel"><div id="chart-baseline" class="chart" aria-label="Baseline timings"></div><div id="baseline-meta" class="sub"></div></div>
     <div class="panel"><div id="chart-peak-memory" class="chart" aria-label="Peak memory"></div><div id="peak-memory-meta" class="sub"></div></div>
-    <div class="panel"><div id="chart-import" class="chart" aria-label="Import cost"></div></div>
+    <div class="panel"><div id="import-kpis" class="sub"></div><div id="chart-import" class="chart" aria-label="Import cost"></div></div>
     <h2>Computational order</h2>
     <div class="toolbar"><input id="order-search" type="search" placeholder="Filter by export" aria-label="Filter computational order"></div>
     <div class="panel table-wrap"><table id="order-table"></table></div>

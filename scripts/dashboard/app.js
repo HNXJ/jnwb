@@ -885,14 +885,25 @@
     });
   }
 
-  function renderBaseline(rows) {
+  function renderBaseline(rows, provenance) {
     var box = document.getElementById('chart-baseline');
+    var meta = document.getElementById('baseline-meta');
+    if (meta) {
+      if (isMissing(provenance)) {
+        setText(meta, undefined);
+      } else {
+        setText(meta, (provenance.python_version || NOT_RECORDED) + ' ' + MIDDOT + ' ' +
+          (provenance.hardware || NOT_RECORDED) + ' ' + MIDDOT + ' ' +
+          (provenance.timing_statistic || ''));
+      }
+    }
     if (!Array.isArray(rows) || !rows.length) {
       setEmpty(box);
       return;
     }
     addChart(box, function (colors) {
       var layout = baseLayout(colors);
+      layout.height = Math.max(320, 26 * rows.length);
       layout.xaxis.title = axisTitle('time_ms (log scale)', colors);
       // The timings span four orders of magnitude; a linear axis hides all but the slowest.
       layout.xaxis.type = 'log';
@@ -905,9 +916,9 @@
           name: 'time_ms',
           x: column(rows, 'time_ms'),
           y: column(rows, 'name'),
-          customdata: column(rows, 'peak_mb'),
+          customdata: rows.map(function (r) { return [r.peak_mb, r.scale]; }),
           marker: { color: colors.accent },
-          hovertemplate: '%{y}<br>time_ms %{x}<br>peak_mb %{customdata}<extra></extra>'
+          hovertemplate: '%{y}<br>time_ms %{x}<br>peak_mb %{customdata[0]}<br>scale %{customdata[1]}<extra></extra>'
         }],
         layout: layout
       };
@@ -980,32 +991,35 @@
 
   function renderImport(imports) {
     var box = document.getElementById('chart-import');
-    var leaves = flatten(imports, '', []);
-    if (!leaves.length) {
+    var kpis = document.getElementById('import-kpis');
+    if (kpis) {
       if (isMissing(imports)) {
-        setEmpty(box);
-        return;
+        setText(kpis, undefined);
+      } else {
+        setText(kpis, 'cold ' + Math.round(imports.cold_ms || 0) + ' ms ' + MIDDOT +
+          ' warm median ' + Math.round(imports.warm_median_ms || 0) + ' ms ' + MIDDOT +
+          ' warm peak ' + (imports.warm_peak_mb != null ? imports.warm_peak_mb.toFixed(1) : NOT_RECORDED) + ' MB ' + MIDDOT +
+          ' modules ' + (imports.modules != null ? imports.modules : NOT_RECORDED));
       }
-      box.textContent = '';
-      var pre = make('pre');
-      pre.textContent = JSON.stringify(imports, null, 2);
-      pre.style.whiteSpace = 'pre-wrap';
-      pre.style.overflowWrap = 'anywhere';
-      box.appendChild(pre);
+    }
+    var modules = !isMissing(imports) && Array.isArray(imports.top_modules) ? imports.top_modules : [];
+    if (!modules.length) {
+      setEmpty(box);
       return;
     }
     addChart(box, function (colors) {
       var layout = baseLayout(colors);
+      layout.xaxis.title = axisTitle('ms', colors);
       layout.yaxis.type = 'category';
       layout.yaxis.autorange = 'reversed';
       return {
         data: [{
           type: 'bar',
           orientation: 'h',
-          x: column(leaves, 'value'),
-          y: column(leaves, 'label'),
+          x: column(modules, 'ms'),
+          y: column(modules, 'name'),
           marker: { color: colors.accent },
-          hovertemplate: '%{y}<br>%{x}<extra></extra>'
+          hovertemplate: '%{y}<br>%{x} ms<extra></extra>'
         }],
         layout: layout
       };
@@ -1013,7 +1027,7 @@
   }
 
   function renderPerformance(data) {
-    renderBaseline(lookup(data, 'performance.baseline'));
+    renderBaseline(lookup(data, 'performance.baseline'), lookup(data, 'performance.baseline_provenance'));
     renderPeakMemory(lookup(data, 'performance.peak_memory'));
     renderImport(lookup(data, 'performance.import'));
   }

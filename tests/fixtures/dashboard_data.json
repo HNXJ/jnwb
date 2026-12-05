@@ -82,6 +82,7 @@
       {"name": "op_a", "time_ms": 1.5, "peak_mb": 2.0, "scale": "synthetic"},
       {"name": "op_b", "time_ms": 0.5, "peak_mb": 1.0, "scale": "synthetic"}
     ],
+    "baseline_provenance": {"python": "8.1", "platform": "os_a", "commit": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb", "date": "2000-01-01"},
     "peak_memory": {
       "jnwb_version": "0.0.0",
       "commit": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
@@ -93,7 +94,18 @@
         {"name": "op_b", "peak_mib": 2.0, "added_mib": 0.5, "added_is": "synthetic"}
       ]
     },
-    "import": {"total_ms": 12.5, "modules": {"op_mod": 4.0}}
+    "import": {
+      "python": "8.1",
+      "platform": "os_a",
+      "version": "0.0.0",
+      "symbols": 2,
+      "runs": 5,
+      "cold_ms": 12.5,
+      "warm_median_ms": 8.0,
+      "warm_peak_mb": 4.5,
+      "modules": 10,
+      "top_modules": [{"name": "op_mod", "ms": 4.0}]
+    }
   },
   "order": [
     {"export": "op_a", "order": "order_a", "evidence": "synthetic"},
@@ -359,6 +371,16 @@
       "links": [{"label": "Synthetic scorecard", "url": "https://example.invalid/scorecard"}]
     }
   ],
+  "deferred": [
+    {
+      "id": "fixture_deferred",
+      "theme": "Synthetic theme",
+      "defect": "Synthetic defect",
+      "waits": "Synthetic wait",
+      "release": "deferred-9.9.1",
+      "label": "not started"
+    }
+  ],
   "roadmap": [
     {
       "version": "9.9.1",
@@ -367,7 +389,7 @@
       "goal": "Synthetic goal.",
       "scope": ["Synthetic scope line"],
       "needs": ["Synthetic need"],
-      "items": []
+      "item_count": 0
     },
     {
       "version": "9.10.0",
@@ -376,7 +398,7 @@
       "goal": "Synthetic scope ruling.",
       "scope": [],
       "needs": [],
-      "items": []
+      "item_count": 0
     }
   ]
 }
