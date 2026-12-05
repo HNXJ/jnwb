@@ -257,6 +257,27 @@ class TestResolveNwbPath:
         assert (tmp_path / "s1_rec.nwb").is_dir()
         assert paths.resolve_nwb_path("s1", nwb_dir_override=tmp_path) == tmp_path / "s1.nwb"
 
+    @pytest.mark.parametrize("suffixes", ["_ks2", b"_ks2"])
+    def test_a_string_of_suffixes_is_refused(self, tmp_path, suffixes):
+        """io-16: a bare string was iterated by character, probing s1_.nwb, s1k.nwb, ..."""
+        (tmp_path / "s1_.nwb").write_bytes(b"x")
+        with pytest.raises(TypeError, match="resolve_nwb_path: suffixes"):
+            paths.resolve_nwb_path("s1", nwb_dir_override=tmp_path, suffixes=suffixes)
+
+    def test_no_suffixes_is_refused(self, tmp_path):
+        """io-16: an empty tuple probed nothing and raised FileNotFoundError naming no path."""
+        (tmp_path / "s1.nwb").write_bytes(b"p")
+        with pytest.raises(ValueError, match="resolve_nwb_path: suffixes"):
+            paths.resolve_nwb_path("s1", nwb_dir_override=tmp_path, suffixes=())
+
+    def test_three_suffixes_return_the_first_existing_file(self, tmp_path):
+        """io-22: the guard leaves a longer probe order working."""
+        (tmp_path / "s1_rec.nwb").write_bytes(b"r")
+        (tmp_path / "s1.nwb").write_bytes(b"p")
+        found = paths.resolve_nwb_path("s1", nwb_dir_override=tmp_path,
+                                       suffixes=("_ks2", "_rec", ""))
+        assert found == tmp_path / "s1_rec.nwb"
+
 
 class TestSha256Groups:
     """17-67: a receipt fingerprints the groups a reader used, not the whole file."""

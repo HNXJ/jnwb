@@ -120,6 +120,8 @@ def epoch_continuous(
         Array of extracted epochs. Shape is ``(n_events, n_window_samples)`` for
         1D input, or ``(n_events, n_window_samples, n_channels)`` for 2D input.
         If ``boundary_policy="drop"``, ``n_events`` may be less than ``len(onsets)``.
+        Under ``boundary_policy="nan"`` integer and boolean ``data`` return ``float64``;
+        otherwise the dtype of ``data`` is kept.
     time_axis_s:
         1D array of time offsets relative to onset in seconds, shape ``(n_window_samples,)``.
     retained_indices:
@@ -171,13 +173,17 @@ def epoch_continuous(
     if boundary_policy not in ("nan", "error", "drop"):
         raise ValueError(f"Unknown boundary_policy: '{boundary_policy}'. Expected 'nan', 'error', or 'drop'")
 
+    # One dtype for every epoch of a call: NaN padding needs a float or complex dtype.
+    out_dtype = (np.dtype(np.float64)
+                 if boundary_policy == "nan" and arr.dtype.kind not in "fc" else arr.dtype)
+
     onsets_arr = np.asarray(onsets)
     if onsets_arr.size == 0:
         empty_ret = np.empty((0,), dtype=np.int64)
         if arr.ndim == 1:
-            empty_epochs = np.empty((0, n_win), dtype=arr.dtype)
+            empty_epochs = np.empty((0, n_win), dtype=out_dtype)
         else:
-            empty_epochs = np.empty((0, n_win, arr.shape[1]), dtype=arr.dtype)
+            empty_epochs = np.empty((0, n_win, arr.shape[1]), dtype=out_dtype)
         return (empty_epochs, time_axis_s, empty_ret) if return_indices else (empty_epochs, time_axis_s)
 
     onsets_f = onsets_arr.astype(np.float64)
@@ -226,7 +232,6 @@ def epoch_continuous(
 
     epochs_list: list[np.ndarray] = []
     retained_list: list[int] = []
-    out_dtype = np.float64 if (boundary_policy == "nan" and np.issubdtype(arr.dtype, np.integer)) else arr.dtype
 
     for event_idx, (idx, onset_val) in enumerate(zip(center_indices, onsets_arr)):
         start = idx + n_pre
@@ -243,9 +248,8 @@ def epoch_continuous(
             elif boundary_policy == "drop":
                 continue
             else:  # "nan"
-                target_dtype = np.float64 if not np.issubdtype(arr.dtype, np.floating) else arr.dtype
                 if arr.ndim == 1:
-                    epoch = np.full((n_win,), np.nan, dtype=target_dtype)
+                    epoch = np.full((n_win,), np.nan, dtype=out_dtype)
                     valid_start = max(0, start)
                     valid_end = min(n_samples, end)
                     if valid_start < valid_end:
@@ -256,7 +260,7 @@ def epoch_continuous(
                     retained_list.append(event_idx)
                 else:
                     n_ch = arr.shape[1]
-                    epoch = np.full((n_win, n_ch), np.nan, dtype=target_dtype)
+                    epoch = np.full((n_win, n_ch), np.nan, dtype=out_dtype)
                     valid_start = max(0, start)
                     valid_end = min(n_samples, end)
                     if valid_start < valid_end:
@@ -469,8 +473,7 @@ def effective_rate(data: np.ndarray | Sequence[float], rate: float) -> Effective
     if not np.all(np.isfinite(x)):
         bad = int(np.flatnonzero(~np.isfinite(x))[0])
         raise ValueError(f"effective_rate: data must be finite; index {bad} is {x[bad]!r}")
-    if not (np.isfinite(rate) and rate > 0):
-        raise ValueError(f"effective_rate: rate must be positive and finite in Hz, got {rate!r}")
+    rate = require_positive_fs(rate, "effective_rate")
 
     same = x[1:] == x[:-1]
     repeat_fraction = float(np.mean(same))
@@ -527,7 +530,8 @@ def gaze_departure_onsets(
     rate:
         Sampling rate of ``gaze`` in Hz, positive and finite.
     trial_starts:
-        1-D array of trial start times in seconds on the gaze clock, where sample 0 is t = 0.
+        1-D array of strictly increasing trial start times in seconds on the gaze clock,
+        where sample 0 is t = 0.
     baseline_window_s:
         ``(start_s, stop_s)`` in seconds relative to each trial start, with ``start_s < stop_s``.
     reference_trials:
@@ -559,12 +563,18 @@ def gaze_departure_onsets(
     refuse_infinite(g, "gaze_departure_onsets", "gaze")
     g = g.reshape(g.shape[0], -1)
     n = g.shape[0]
-    if not (np.isfinite(rate) and rate > 0):
-        raise ValueError(f"gaze_departure_onsets: rate must be positive and finite, got {rate!r}")
+    rate = require_positive_fs(rate, "gaze_departure_onsets")
     starts_s = np.asarray(trial_starts, dtype=np.float64)
     if starts_s.ndim != 1 or starts_s.size == 0 or not np.all(np.isfinite(starts_s)):
         raise ValueError(
             "gaze_departure_onsets: trial_starts must be a non-empty 1-D array of finite seconds"
+        )
+    # Each trial's search ends at the next start, so a start at or before its predecessor
+    # leaves that trial an empty or negative span.
+    if np.any(np.diff(starts_s) <= 0):
+        raise ValueError(
+            f"gaze_departure_onsets: trial_starts must be strictly increasing, got "
+            f"{starts_s.tolist()}"
         )
     refs = np.asarray(reference_trials)
     if refs.size == 0:

@@ -1,0 +1,1 @@
+- `jnwb/paths.py`: `resolve_nwb_path` refuses a bare string of `suffixes` (TypeError) and an empty one (ValueError).

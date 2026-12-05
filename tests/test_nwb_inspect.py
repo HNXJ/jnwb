@@ -1226,3 +1226,10 @@ class TestAFloat32NanFactorIsSkipped:
         assert type(getattr(series, factor)) is make_nan, "fixture must hold the named type"
         data = np.array([1.0, 2.0, 3.0])
         np.testing.assert_array_equal(_to_physical(series, data, 0, 1, "series"), data)
+
+
+def test_inspect_input_alias_is_removed():
+    """io-16: InspectInput was a duplicate alias for NWBInput."""
+    import jnwb.nwb_inspect as mod
+
+    assert not hasattr(mod, "InspectInput")

@@ -476,7 +476,7 @@ def _area_from_row(peak_channel_id, idx, row, electrodes_df: pd.DataFrame,
             areas = parse_probe_areas(loc_str)
 
             if len(areas) <= 1:
-                return loc_str.split(',')[0].strip()
+                return areas[0] if areas else None
     except (ValueError, KeyError, IndexError, TypeError) as e:
         log.debug(f"Failed to map peak channel {peak_channel_id} to area: {e}")
 
@@ -988,9 +988,9 @@ def enrich_units_dataframe(
     # label with no data behind it.
 
     # snr and unit_id are stored as strings (object dtype) in some sessions and float64 in
-    # others. unit_id is an identity key for equality and isin comparisons (session.py
-    # get_spike_times, factories.py dataset_from_session), and a string column fails every
-    # one silently: df['unit_id'] == 156 is False when the stored value is '156.0'.
+    # others. unit_id is an identity key for equality and isin comparisons, and a string
+    # column fails every one silently: df['unit_id'] == 156 is False when the stored value
+    # is '156.0'.
     # Coerced here at the source, but unit_id only when every id is numeric: a text id such as
     # 'u1' would otherwise become NaN. A missing id does not count against the others.
     for col in ['firing_rate', 'waveform_duration', 'snr']:
