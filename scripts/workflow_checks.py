@@ -11,6 +11,7 @@ from __future__ import annotations
 import argparse
 import hashlib
 import json
+import os
 import re
 import sys
 from pathlib import Path
@@ -54,14 +55,17 @@ def wheel_problem(built: Path, fetched: Path) -> str:
     return f"{fetched.name} sha256 {fetched_digest} is not the build artifact's {built_digest}"
 
 
+def _declared_dependency_floors():
+    try:
+        from scripts.release_gate import declared_dependency_floors
+    except ModuleNotFoundError:
+        from release_gate import declared_dependency_floors
+    return declared_dependency_floors()
+
+
 def write_floors_in(out_path: Path = Path("/tmp/floors.in")) -> Path:
     """Write core dependency floor requirements from ``scripts.release_gate`` to ``out_path``."""
-    repo_root = Path(__file__).resolve().parent.parent
-    if str(repo_root) not in sys.path:
-        sys.path.insert(0, str(repo_root))
-    from scripts.release_gate import declared_dependency_floors
-
-    core = [(name, floor) for extra, name, floor in declared_dependency_floors() if not extra]
+    core = [(name, floor) for extra, name, floor in _declared_dependency_floors() if not extra]
     out_path.write_text("".join(f"{name}>={floor}\n" for name, floor in core), encoding="utf-8")
     return out_path
 
@@ -71,12 +75,7 @@ def check_floors_lock(
     out_path: Path = Path("/tmp/floors.txt"),
 ) -> list[str]:
     """Verify resolved versions in ``lock_path`` equal declared floors; write constraints to ``out_path``."""
-    repo_root = Path(__file__).resolve().parent.parent
-    if str(repo_root) not in sys.path:
-        sys.path.insert(0, str(repo_root))
-    from scripts.release_gate import declared_dependency_floors
-
-    core = {n.lower(): f for extra, n, f in declared_dependency_floors() if not extra}
+    core = {n.lower(): f for extra, n, f in _declared_dependency_floors() if not extra}
     pins: dict[str, str] = {}
     for line in lock_path.read_text(encoding="utf-8").splitlines():
         m = re.match(r"([A-Za-z0-9_.\-]+)==(\S+)", line)

@@ -251,12 +251,24 @@ def test_check_refuses_a_data_commit_that_is_not_the_source_sha(tmp_path):
     assert "commit" in (proc.stdout + proc.stderr).lower()
 
 
+def _dashboard_extra() -> list[str]:
+    import tomllib
+    from pathlib import Path
+
+    root = Path(__file__).resolve().parents[1]
+    return tomllib.loads((root / "pyproject.toml").read_text(encoding="utf-8"))["project"][
+        "optional-dependencies"
+    ]["dashboard"]
+
+
 def test_the_built_data_is_validated_with_jsonschema_between_check_and_upload():
     steps = _build(_workflow())["steps"]
     hits = [i for i, s in enumerate(steps) if "data.schema.json" in str(s.get("run", ""))]
     assert len(hits) == 1, f"expected one step validating against the schema, found {hits}"
     run = steps[hits[0]]["run"]
-    assert "jsonschema" in run and "pip install" in run, "the step must install jsonschema"
+    assert "jsonschema" in run, "the step must run jsonschema"
+    assert any(r.startswith("jsonschema") for r in _dashboard_extra()), "dashboard extra must declare jsonschema"
+    assert _step_index(steps, ".[dashboard]") < hits[0], ".[dashboard] must be installed before schema validation"
     assert "$RUNNER_TEMP/site/data.json" in run, "the step must validate the built data.json"
     upload = next(i for i, s in enumerate(steps) if str(s.get("uses", "")).startswith("actions/upload-artifact@"))
     assert _step_index(steps, "scripts/check_dashboard_build.py") < hits[0] < upload
@@ -273,10 +285,12 @@ def test_a_browser_step_pins_playwright_runs_the_route_test_and_must_not_skip_be
     hits = [i for i, s in enumerate(steps) if BROWSER_TEST in str(s.get("run", ""))]
     assert len(hits) == 1, f"expected one step running the route test, found {hits}"
     step = steps[hits[0]]
-    assert 'playwright==1.62.0' in step["run"], "Playwright must be pinned to 1.62.0"
+    extra = _dashboard_extra()
+    assert "playwright==1.62.0" in extra, "dashboard extra must pin playwright==1.62.0"
     assert "python -m playwright install --with-deps chromium" in step["run"]
     # pyproject's addopts passes --dist, which pytest rejects (exit 4) without pytest-xdist.
-    assert "pytest-xdist" in step["run"], "the step must install pytest-xdist for --dist"
+    assert any(r.startswith("pytest-xdist") for r in extra), "dashboard extra must include pytest-xdist for --dist"
+    assert _step_index(steps, ".[dashboard]") < hits[0], ".[dashboard] must be installed before route test"
     assert (step.get("env") or {}).get("JNWB_REQUIRE_BROWSER") == "1", (
         "the step must refuse to skip when Chromium cannot launch")
     upload = next(i for i, s in enumerate(steps) if str(s.get("uses", "")).startswith("actions/upload-artifact@"))

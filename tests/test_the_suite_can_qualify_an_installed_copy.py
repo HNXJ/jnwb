@@ -633,7 +633,11 @@ def test_the_leg_does_not_reinstall_jnwb_from_source() -> None:
 def test_the_test_tooling_is_read_from_pyproject_rather_than_listed_again() -> None:
     """A second copy of the test extra would drift from the first."""
     body = _commands("test suite against the installed wheel")
-    assert "optional-dependencies" in body, "the step does not read the extras from pyproject"
+    checks_src = (ROOT / "scripts" / "workflow_checks.py").read_text(encoding="utf-8")
+    assert (
+        "optional-dependencies" in body
+        or ("workflow_checks.py wheel-test-reqs" in body and "optional-dependencies" in checks_src)
+    ), "the step does not read the extras from pyproject"
     assert "requirements.txt" in body
 
 

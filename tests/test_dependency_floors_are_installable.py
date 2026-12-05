@@ -231,7 +231,7 @@ def test_a_ci_leg_runs_the_suite_at_the_floors_on_the_floor_interpreter() -> Non
     assert setup[0]["with"]["python-version"] == "${{ env.FLOOR_PYTHON }}", setup[0]
     assert "allow-prereleases" not in setup[0]["with"], setup[0]
     body = "\n".join(str(step.get("run", "")) for step in job["steps"])
-    for required in ["declared_dependency_floors", "--resolution lowest-direct"]:
+    for required in ["workflow_checks.py floors-in", "workflow_checks.py floors-check", "--resolution lowest-direct"]:
         assert required in body, f"the floors leg no longer contains {required!r}"
     installs = [line for line in body.splitlines() if "pip install" in line and ".[test" in line]
     assert len(installs) == 1, installs
@@ -261,19 +261,23 @@ def test_a_failing_suite_fails_its_job(job_id: str) -> None:
         assert not SWALLOWED_EXIT.search(run), f"{job_id}: {step.get('name')!r} swallows the exit"
 
 
-def _floor_check_snippet(tmp_path: Path) -> Path:
+def _floor_check_cmd(tmp_path: Path) -> list[str]:
     """The workflow's own check of the resolved floors, with its paths moved to `tmp_path`."""
     yaml = pytest.importorskip("yaml")
     job = yaml.safe_load(
         (ROOT / ".github" / "workflows" / "workflow.yml").read_text(encoding="utf-8")
     )["jobs"]["test-floors"]
     run = next(str(s["run"]) for s in job["steps"] if "floors.lock" in str(s.get("run", "")))
-    snippets = re.findall(r"python - <<'PY'\n(.*?)\n\s*PY\n", run, re.S)
-    code = next(s for s in snippets if "open('/tmp/floors.lock')" in s)
-    code = textwrap.dedent(code).replace("/tmp/", tmp_path.as_posix() + "/")
-    path = tmp_path / "check_floors.py"
-    path.write_text(code, encoding="utf-8")
-    return path
+    assert "scripts/workflow_checks.py floors-check" in run
+    return [
+        sys.executable,
+        str(ROOT / "scripts" / "workflow_checks.py"),
+        "floors-check",
+        "--lock",
+        str(tmp_path / "floors.lock"),
+        "--out",
+        str(tmp_path / "floors.txt"),
+    ]
 
 
 @pytest.mark.parametrize("raise_one", [False, True], ids=["held", "resolved-higher"])
@@ -290,7 +294,7 @@ def test_a_floor_that_resolves_higher_fails_the_leg(tmp_path: Path, raise_one: b
         lock[name] = lock[name] + ".post99"
     (tmp_path / "floors.lock").write_text(
         "".join(f"{n}=={v}\n" for n, v in lock.items()), encoding="utf-8")
-    done = subprocess.run([sys.executable, str(_floor_check_snippet(tmp_path))], cwd=ROOT,
+    done = subprocess.run(_floor_check_cmd(tmp_path), cwd=ROOT,
                           capture_output=True, text=True)
     if raise_one:
         assert done.returncode != 0, done.stdout

@@ -107,7 +107,7 @@ docs = [
     "pymdown-extensions>=11.0.1",
 ]
 all = [
-    "jnwb[mcp,torch,gpu,vis,validate,wavemap,test,docs]",
+    "jnwb[mcp,torch,gpu,vis,validate,wavemap,test,docs,dashboard]",
 ]
 
 [project.urls]

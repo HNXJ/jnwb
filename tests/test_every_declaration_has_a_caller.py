@@ -36,6 +36,8 @@ TEST_EXTRA_CALLERS = {
     "twine": '"twine", "check"',
     "pyyaml": "import yaml",
     "setuptools": "from setuptools import find_namespace_packages",
+    "packaging": "from packaging",
+    "ruff": "ruff check",
     "mcp": "from mcp",
     "nbclient": "nbclient",
     "nbformat": "nbformat",
