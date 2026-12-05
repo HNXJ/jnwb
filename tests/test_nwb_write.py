@@ -1217,3 +1217,26 @@ def test_repair_vector_index_ignores_other_indices(tmp_path):
     with h5py.File(src, "r") as f:
         assert "neurodata_type" not in f["units/spike_times_index"].attrs, \
             "the unlisted index must be left unchanged"
+
+
+def test_transform_drop_reclaims_the_dropped_bytes(tmp_path):
+    """io-01: a drop deleted the dataset from a full copy, so the freed space stayed in dst."""
+    src = tmp_path / "src.nwb"
+    dst = tmp_path / "dst.nwb"
+    nwb = _make_nwbfile()
+    region = nwb.create_electrode_table_region(region=[0, 1, 2, 3], description="all")
+    big = np.random.default_rng(0).standard_normal((200_000, 4))
+    nwb.add_acquisition(ElectricalSeries(
+        name="big", data=big, electrodes=region, rate=1000.0, conversion=1.0,
+        starting_time=0.0))
+    with NWBHDF5IO(str(src), "w") as io:
+        io.write(nwb)
+    with h5py.File(src, "r") as f:
+        assert f["acquisition/big/data"].nbytes == big.nbytes, "the fixture must hold the payload"
+    assert src.stat().st_size > 0.9 * big.nbytes, "the payload must dominate the source"
+    transform_nwb(src, dst=dst, drop=["acquisition/big"])
+    with h5py.File(dst, "r") as f:
+        assert "acquisition/big" not in f, "the dropped series must be gone"
+        assert "acquisition/raw/data" in f, "the kept series must stay"
+    ratio = dst.stat().st_size / src.stat().st_size
+    assert ratio < 0.6, f"dst/src = {ratio:.3f}: the dropped bytes stayed in the file"

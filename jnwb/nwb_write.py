@@ -1052,7 +1052,7 @@ def transform_nwb(src: str | Path, *, dst: str | Path, keep=None, drop=None, cas
         neurophysiological data science. eLife 11, e78362. doi:10.7554/eLife.78362
         -- the NWB format this operation copies.
     """
-    from jnwb.compression import _resolve_references, _structural_copy
+    from jnwb.compression import _resolve_references, _structural_copy, compact
 
     if keep is not None and drop is not None:
         raise ValueError("transform_nwb: keep= and drop= exclude each other; pass one")
@@ -1074,6 +1074,7 @@ def transform_nwb(src: str | Path, *, dst: str | Path, keep=None, drop=None, cas
     handle_tmp, tmp = tempfile.mkstemp(suffix=".nwb", dir=str(dst_path.parent))
     os.close(handle_tmp)
     tmp_path = Path(tmp)
+    packed_path = tmp_path.with_name(tmp_path.stem + ".packed.nwb")
     try:
         with h5py.File(src_path, "r") as src_h, h5py.File(tmp_path, "w") as dst_h:
             _structural_copy(src_h, dst_h)
@@ -1093,15 +1094,19 @@ def transform_nwb(src: str | Path, *, dst: str | Path, keep=None, drop=None, cas
                 _rewrite_dataset(dst_h, "/" + path, dtype, comp)
             with h5py.File(src_path, "r") as src_h:
                 _resolve_references(src_h, dst_h)
-        issues = _schema_issues(tmp_path)
+        # HDF5 never reclaims a deleted object's space, so the dropped and rewritten
+        # datasets still fill the copy; a fresh copy of the live objects holds only those.
+        compact(tmp_path, packed_path)
+        issues = _schema_issues(packed_path)
         if issues:
             raise NWBMutationError(
                 f"transform_nwb: the copy fails schema validation with {len(issues)} "
                 f"error(s); first: {issues[0].message}; nothing written",
                 issues=issues)
-        tmp_path.replace(dst_path)
+        packed_path.replace(dst_path)
     finally:
         tmp_path.unlink(missing_ok=True)
+        packed_path.unlink(missing_ok=True)
     applied = []
     if removed:
         name = "drop" if drop is not None else "keep"
