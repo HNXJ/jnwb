@@ -38,24 +38,10 @@ Writes: none in the repository.
 
 ## Wave 2: speed, CI and form
 
-### 19-08 Suite and test speed
-
-Release: deferred-0.2.19.
-Role: jnwb-developer. Skill: none. Blocked by: none.
-Writes: `scripts/jnwb_suite.sh`, `tests/test_fact_gate.py`, `tests/test_notebooks.py`, `tests/test_generated_figures_are_maintained.py`.
-- 19-08: a19i-01 and a19c-14 the suite runs `-n 12` with unpinned BLAS threads (host limit 11, BLAS 1); a19i-02 three docs-form files run twice; a19i-03 `test_fact_gate.py` rebuilds the fact graph per test; a19i-04 each notebook executes once per test; a19i-05 the figure fixture starts the generator on a mismatched minor. Check: `grep -c "n 12" scripts/jnwb_suite.sh` 0 and `grep -c OPENBLAS_NUM_THREADS=1 scripts/jnwb_suite.sh` 1; the full run's pass count falls by the three files' collected count (`python -m pytest --collect-only -q` on them); the byte-identity test of `tests/test_fact_gate.py` starts one builder subprocess; `unit_quality.ipynb` starts one kernel in `python -m pytest tests/test_notebooks.py -q`; on a mismatched minor `python -m pytest tests/test_generated_figures_are_maintained.py -k committed_figure` starts no generator; `--durations=3` before and after in the commit message.
-
-### 19-09 CI and CD simplification
-
-Release: deferred-0.2.19.
-Role: jnwb-developer. Skill: none. Blocked by: none.
-Writes: `.github/workflows/workflow.yml`, `.github/workflows/dashboard.yml`, `.github/actions/figure-font/*`, `pyproject.toml`, `scripts/ci_pytest.py`, `scripts/workflow_checks.py`, the workflow tests.
-- 19-09: a19i-06 the non-blocking `test-pandas3` leg runs on `main` and tags; a19i-07 the Liberation Sans download repeats in four jobs; a19i-12 `scripts/ci_pytest.py` wraps one pytest call (deleted, C11); a19i-13 ad-hoc `pip install` lines; a19i-17 a tag-only checkout runs on every push; a19i-18 no pip cache on four jobs; a19i-19 three heredocs in the workflow. The 3.12 leg and the explicit harness step stay (C1). Check: the `test-pandas3` job's `if:` names only `workflow_dispatch` and `schedule`; `grep -rc liberation-fonts-ttf .github/workflows` 0 outside the action; `grep -rc ci_pytest .github scripts tests` 0; no workflow `pip install` line names a package outside `.[...]`; the checkout step of `qualified` carries `startsWith(github.ref, 'refs/tags/')`; test-floors, test-pandas3, build and the dashboard job set `cache: pip`; `grep -c "<<'PY'" .github/workflows/workflow.yml` 0; the publication order test passes.
-
 ### 17-133 Tests that skip on every CI leg
 
 Release: deferred-0.2.19.
-Role: jnwb-developer. Skill: none. Blocked by: 19-09 (same workflow file).
+Role: jnwb-developer. Skill: none. Blocked by: none.
 Writes: `.github/workflows/workflow.yml`, `tests/conftest.py`, the skipping tests, `artifacts/process/release_checklist.md` §3.
 - 17-133: 11 skips run on no leg at the 0.2.18 tip (jax 3, torch 3, Dryad 2, omission 1, one interpreter per leg 1, `py` launcher 1; `artifacts/archive/0.2.18/release_checklist.md` §3); `workflow.yml` installs `.[test,docs,vis,wavemap]`. Check: each skip runs on one leg, fails under a `JNWB_REQUIRE_*` switch, or is declared, and closes on a PASSED line in a CI log or a declaration row.
 
@@ -90,7 +76,7 @@ Writes: `jnwb/_nwb_common.py`, `jnwb/nwb_io.py`, `jnwb/nwb_write.py`, `jnwb/stat
 ### 19-14 Examples consolidated
 
 Release: deferred-0.2.19.
-Role: jnwb-developer. Skill: none. Blocked by: 19-09 and 19-10 (workflow and release-gate edits).
+Role: jnwb-developer. Skill: none. Blocked by: 19-10 (release-gate edits).
 Writes: `examples/**`, `tests/test_examples.py`, `tests/test_tutorials.py`, `tests/test_examples_quickstart.py`, `tests/test_notebooks.py`, `docs/tutorials/*.md`, `docs/recipes.md`, `skills/jnwb-nwb-data/SKILL.md`, `scripts/figures/generate_figures.py`, `.github/workflows/workflow.yml`, `scripts/release_gate.py`, `tests/test_agents_md_recipes.py`, `tests/test_agents_md.py`, `AGENTS.md` §0 row.
 - 19-14: ge-1 the example tests prepend the checkout to `sys.path`, so the installed-copy leg tests the checkout; ge-2 notebook `01_spectral_and_inference` duplicates the tutorials; ge-3 and ge-6 tutorials 03, 04, 05, 07 and 08 repeat one pipeline; ge-4 and a19d-14 tutorial 06 passes `seed=`; ge-7 three test files run the examples; ge-9 two CLI branches unrun; ge-11, ge-12, a19c-04. Check: one `tests/test_examples.py` runs every example once and asserts `jnwb.__file__` under `JNWB_EXPECTED_PACKAGE_ROOT` when set; `rg "seed=" examples/` empty.
 
