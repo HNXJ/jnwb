@@ -36,43 +36,6 @@ Role: human ruling. AUTONOMY: none. Skill: none. Blocked by: a shell that can wr
 Writes: none in the repository.
 - 19-02: the main checkout is at `ad611ea3`, an ancestor of `origin/dev` with no unique commits and a clean tree (a19c-13, io-15); six stale local branches there are each held in a verified bundle (`artifacts/archive/0.2.18/release_checklist.md`, §5); the four older clones (`_jnwb_b`, `_jnwb_plain`, `_jnwb_redclone2`, `_jnwb_temp_dev`) stay until their unique commits and untracked files are audited (`artifacts/rulings/2026-12-04.md`; not release-blocking). Check: in `<main-checkout>`, `git merge --ff-only origin/dev` leaves `HEAD` equal to `origin/dev` and `git branch` lists only `main` and `dev`; the clone audit is recorded before any clone is removed.
 
-## Wave 1: defects
-
-### 18-17 Non-finite parameters past 17-164
-
-Release: deferred-0.2.19.
-Role: jnwb-developer. Skill: `jnwb-lfp-spectral`. Blocked by: none.
-Writes: `jnwb/filtering.py`, `jnwb/spectral/_psd.py`, `jnwb/spectral/_decibels.py`, `jnwb/tfr.py`, `jnwb/statistics/*.py`, `jnwb/spiking.py`, `artifacts/process/frozen_validated.json`, their tests.
-- 18-17: the 0.2.18 closure pass (Neon at `de328b1c`) found siblings 17-164 left unguarded: `bandpass_filter(high_cut, order)` pass a NaN to `scipy.signal.butter`; `harmonic_analysis` and `spectral_tilt` accept an infinite `freq_range` bound; `complex_tfr(freqs=[10, nan])` raises naming `f0`. The audit adds A1 (more sites in `_psd.py:201,350`, `tfr.py:281-289`) and gm-04 (`unit_spike_times`, empty `lfp_timestamps`, `lfp_phase` shape). Check: each site raises ValueError naming its parameter, one parametrized test per site.
-
-### 19-06 Skill examples that fail
-
-Release: deferred-0.2.19.
-Role: jnwb-developer. Skill: per skill. Blocked by: none.
-Writes: `skills/jnwb-nwb-data/SKILL.md`, `skills/jnwb-paradigm/SKILL.md`, `skills/jnwb-lfp-spectral/SKILL.md`, `skills/jnwb-statistics/SKILL.md`, `skills/jnwb-landmark-viz/SKILL.md`, `skills/jnwb-laminar/SKILL.md`, `skills/jnwb-laminar/references/motif_crossover_and_layers.md`, `skills/jnwb-lfp-spectral/references/laminar_depth.md`, `skills/jnwb-qc/SKILL.md`, `scripts/docs_form_gate.py`, `tests/test_skills_validation.py`, `tests/test_skill_examples_execute.py`.
-- 19-06: S1 two minimal workflows cite repository-only files; S2 the TFR example is shorter than its COI, so every listed frequency is NaN; S3 the empty-paired claim is wrong (it raises); S4 a phantom `make_subplots` call; S5 epochs miss the `starting_time` subtraction; S6 `label_layers` listed for xflip and zflip; S13 the `openai.yaml` frontmatter is never compared. Check: each example block executes in `tests/test_skill_examples_execute.py` with finite output; `grep -rn make_subplots skills/` empty; a planted `openai.yaml` diff fails the frontmatter test.
-
-### 19-07 Documentation accuracy
-
-Release: deferred-0.2.19.
-Role: jnwb-developer. Skill: none. Blocked by: none.
-Writes: `docs/references.md`, `docs/install.md`, `docs/laminar.md`, `docs/07_statistical_inference_and_nulls.md`, `docs/06_spikes_psth_and_onset_dynamics.md`, `docs/recipes.md`, `docs/tutorials/09_open_data.md`, `scripts/generate_api_md.py`, `scripts/gates/vocabulary.py`, `scripts/docs_form_gate.py`, `examples/tutorials/09_open_data.py`, `examples/notebooks/unit_quality.ipynb`, `tests/test_changelog_fragments.py`, `tests/test_api_md_member_types.py`, `tests/test_docs_form_gate.py`.
-- 19-07: a19d-02 gate 14 misses `[results change: ...]` variants; a19d-04 `docs/references.md:50,189` says jnwb "does not implement" nonparametric Granger, which it does (Welch cross-spectrum); a19d-05 stale 0.2.16 import timings; a19d-07 "ruled 2026" in two public pages; a19d-13 three exports missing from page 06; a19d-15 quoted annotations in `docs/api.md`; ge-5 `docs/recipes.md` calls a removed name and skips the COI mask; ge-8 a stale "splits" comment; ge-10 notebook spelling outside the form gate. Check: each red-first where a gate or test reads it; `grep -c "does not implement" docs/references.md` 0; `docs_build.py` strict passes.
-
-### 18-18 Holm (1979) cited but absent from the references page
-
-Release: deferred-0.2.19.
-Role: jnwb-developer. Skill: none. Blocked by: none.
-Writes: `docs/references.md`.
-- 18-18: `docs/07_statistical_inference_and_nulls.md:289-291` and `jnwb/laminar/_pooled.py:218` cite Holm (1979); `docs/references.md` "Statistics" lacks it (Neon at `de328b1c`; audit a19d-08). Check: the entry, with a Crossref-verified DOI, is in `docs/references.md` and `docs_build.py` strict passes.
-
-### 18-06 `evoked_csd_sink`: shaft ends, pooled baseline and onset floor documented
-
-Release: deferred-0.2.19.
-Role: jnwb-developer. Skill: `jnwb-laminar`. Blocked by: none (ruled 2026-12-03).
-Writes: `jnwb/laminar_curation.py` (docstrings only), `docs/common_mistakes.md`, `tests/test_laminar_curation*.py`.
-- 18-06: on the 15-11 corpus receipt the earliest sink's onset equals the 25 ms floor in 47 of 69 probes and sits within two contacts of a shaft end in 14 of 69; `_csd` repeats end contacts (an end contact's CSD is a first difference) and z-scores against one SD pooled over contacts and times. Ruled 2026-12-03: document, pin, change no output; correction is 18-14. Check: the docstring and `docs/common_mistakes.md` state the three behaviours and their assumptions; tests pin exact outputs on a linear ramp at `smooth_um=0`, a contact-varying baseline SD and a sink starting before `onset_earliest_ms`; `git diff` shows `evoked_csd_sink` and `_csd` unchanged outside docstrings.
-
 ## Wave 2: speed, CI and form
 
 ### 19-08 Suite and test speed
@@ -141,14 +104,14 @@ Writes: `README.md`, `tests/test_prose_sentence_length.py`.
 ### 19-16 Numerical changes page and results-change tags
 
 Release: deferred-0.2.19.
-Role: jnwb-developer. Skill: none. Blocked by: 19-07 (gate 14 regex).
+Role: jnwb-developer. Skill: none. Blocked by: none.
 Writes: `artifacts/changelog.d/*.md`, `artifacts/archive/changelog_0.1.0-0.2.9.md`, `docs/numerical_changes.md`, `mkdocs.yml`, `scripts/numerical_changes.py`, `tests/test_changelog_fragments.py`, tests.
 - 19-16: a19d-01 the 0.2.14 to 0.2.18 entries carry 2 `[results change` tags against more numeric changes; a19d-09 no page answers "what changed numerically since X" (omission's docs ask). Check: the audited count of tags is in `CHANGELOG.md` and the commit message; `docs/numerical_changes.md` is generated from the tags, newest first, and a test fails when it drifts from `CHANGELOG.md`.
 
 ### 19-17 Documentation structure
 
 Release: deferred-0.2.19.
-Role: jnwb-developer. Skill: none. Blocked by: 19-07, 19-16 (same pages).
+Role: jnwb-developer. Skill: none. Blocked by: 19-16 (same pages).
 Writes: `docs/0*.md`, `docs/10_operation_specifications.md`, `docs/tutorials/*.md`, `docs/index.md`, `docs/architecture.md`, `docs/laminar.md`, `docs/writing_nwb.md`, `docs/common_mistakes.md`, `docs/errors.md`, `docs/unit_quality_example.md`, `docs/agents.md`, `mkdocs.yml`, `scripts/docs_form_gate.py`, `tests/test_docs*.py`.
 - 19-17: a19d-06 the architecture map lists symbols `docs/api.md` already holds; a19d-10 pages of 1400 to 2000 words hold other pages' topics; a19d-11 numeric H1 prefixes against nav labels; a19d-12 `unit_quality_example.md` is a stub; S12 the router table of `skills/jnwb/SKILL.md` is copied into `docs/agents.md` (the copy in `docs/agents.md` follows the skill; no skill line changes). Check: `grep -c "^# [0-9][0-9]\." docs/*.md` 0; a sync test fails on a planted edit to one router copy; `docs_build.py` strict passes.
 
@@ -269,7 +232,7 @@ Writes: `tests/test_public_raises_documented.py`, docstrings in `jnwb/**/*.py`.
 ### 19-30 Skills restructure
 
 Release: deferred-0.2.19.
-Role: jnwb-developer. Skill: per skill. Blocked by: 19-06; wave-3 items whose rows it routes.
+Role: jnwb-developer. Skill: per skill. Blocked by: wave-3 items whose rows it routes.
 Writes: `skills/*/SKILL.md`, `skills/*/references/*.md`, `skills/jnwb-nwb-io/agents/openai.yaml`, `artifacts/skills/jnwb-fact-action/SKILL.md`, `artifacts/agents/*.md`, `docs/agents.md`, `docs/10_operation_specifications.md`, `tests/test_skills_validation.py`.
 - 19-30: S7 laminar rows sit in `jnwb-lfp-spectral`; S8 writer rows sit in a reading skill; S9 analyzer classes, `confirmatory_compare` and four `visual_qc` functions have no row; S10 provenance rows in the router; S11 routing bullets of up to 10 lines; S14 and f14 retired terms and history in the fact-action skill and role files. Check: `test_skill_routing_signatures_match_runtime` passes; `grep -rln xflip skills/` names only `jnwb-laminar`; each `SKILL.md` within the W22 cap by `wc -w`.
 
