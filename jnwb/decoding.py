@@ -262,6 +262,7 @@ def nested_cv_linear_svm(
         ``"success"``, where nothing was drawn.
 
     Raises:
+        TypeError: If ``rng`` is not an int seed, a ``numpy.random.Generator``, or ``None``.
         ValueError: If ``labels`` holds more than two classes, each with at least
             two trials, or a NaN or infinity, or if ``groups`` is not one id per trial, has a missing id or
             a NaN or infinity in a float array, mixes ids that cannot be
@@ -492,6 +493,9 @@ def build_inner_validation_partitions(
     Returns:
         Long-format DataFrame, one row per (stratum, outer_fold, inner_fold, trial_id), with
         ``inner_role`` in {"inner_train", "inner_validation", "insufficient_training_groups"}.
+
+    Raises:
+        ValueError: If ``outer_trials["outer_fold"]`` contains a non-finite entry.
     """
     fold = np.asarray(outer_trials["outer_fold"])
     if fold.dtype.kind in "iufc":

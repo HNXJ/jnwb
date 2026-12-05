@@ -141,6 +141,8 @@ def exact_sign_flip(
             - p_floor: minimal attainable non-zero p-value under extreme configuration.
 
     Raises:
+        TypeError: If ``rng`` is not an int seed, a ``numpy.random.Generator``, or ``None``
+            when ``N > 20``.
         ValueError: If diffs is empty, contains non-finite values, or alternative is invalid.
 
     References:
@@ -274,6 +276,7 @@ def shuffle_pvalue_paired(
     pairs, where no null distribution exists.
 
     Raises:
+        TypeError: If ``rng`` is not an int seed, a ``numpy.random.Generator``, or ``None``.
         ValueError: If ``a`` and ``b`` differ in length (they were truncated to the shorter,
             pairing unrelated trials), contain NaN or Inf, ``n_shuffles`` < 1, or ``alternative``
             is not 'two-sided', 'greater' or 'less' (checked even for fewer than two pairs).
@@ -341,6 +344,7 @@ def shuffle_pvalue_unpaired(
     values.
 
     Raises:
+        TypeError: If ``rng`` is not an int seed, a ``numpy.random.Generator``, or ``None``.
         ValueError: If ``a`` or ``b`` contains NaN or Inf, ``n_shuffles`` < 1, or ``alternative``
             is not 'two-sided', 'greater' or 'less' (checked even for fewer than two values).
 

@@ -85,6 +85,7 @@ class TFRAnalyzer:
             Extracted band power array with frequency dimension reduced via mean.
 
         Raises:
+            TypeError: If ``freqs_hz`` (and its deprecated alias ``freqs``) is ``None``.
             ValueError: If band is unknown, band_defs is empty, freqs_hz is invalid (not 1D,
                 length mismatch, non-finite, not strictly increasing), or if no sampled
                 frequencies fall within the requested band.
@@ -216,6 +217,10 @@ class TFRAnalyzer:
             Dict with ``n_tests``, ``n_significant_uncorrected``,
             ``fraction_significant_uncorrected``, ``n_significant_fdr``, ``mean_diff``,
             ``p_values``, ``q_values`` (NaN where p is NaN), ``t_statistics`` and ``summary``.
+
+        Raises:
+            ValueError: If ``tfr1`` and ``tfr2`` differ in spatial shape
+                (``ch × freq × time``).
         """
         if tfr1.shape[:-1] != tfr2.shape[:-1]:
             raise ValueError("TFR spatial shapes must match (ch × freq × time)")
@@ -299,6 +304,11 @@ class TFRAnalyzer:
 
         Returns:
             Dict with correlation results and interpretation
+
+        Raises:
+            TypeError: If neither ``freqs_hz`` nor ``freqs`` is provided, or if it is ``None``.
+            ValueError: If ``freqs_hz`` and ``freqs`` disagree, or if band extraction fails
+                (unknown band, invalid ``band_defs`` or ``freqs_hz``, or no frequencies in band).
         """
         freqs_hz = resolve_unit_alias(
             freqs_hz, freqs, canonical_name="freqs_hz", alias_name="freqs",
@@ -402,6 +412,7 @@ class UnitAnalyzer:
             0, and NumPy and SciPy warn about the empty mean.
 
         Raises:
+            TypeError: If ``rng`` is not an int seed, a ``numpy.random.Generator``, or ``None``.
             ValueError: If the span of ``window_ms`` is not a whole multiple of
                 ``bin_ms``; the message names the nearest valid windows. Also if a
                 ``trial_onsets`` entry is not finite; the message names its index.
@@ -745,6 +756,9 @@ class PopulationAnalyzer:
         Compare two unit populations on a metric (t-test + Mann-Whitney U + Cohen's d).
 
         ``rng`` seeds the bootstrap interval of the mean difference, as in ``exploratory_compare``.
+
+        Raises:
+            TypeError: If ``rng`` is not an int seed, a ``numpy.random.Generator``, or ``None``.
         """
         data1 = pd.to_numeric(units1[metric], errors='coerce').dropna().values
         data2 = pd.to_numeric(units2[metric], errors='coerce').dropna().values

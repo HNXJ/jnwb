@@ -499,6 +499,8 @@ def phase_slope_index(
         one Welch segment, adjacent segments overlapping by ``noverlap``.
 
     Raises:
+        TypeError: If ``rng`` (or deprecated alias ``seed``) is not an int seed, a
+            ``numpy.random.Generator``, or ``None``.
         ValueError: `fs` is None, not finite, or not positive.
     """
     _check_signal_class("phase_slope_index", signal_class, 2)

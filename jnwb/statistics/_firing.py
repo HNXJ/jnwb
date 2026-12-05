@@ -46,6 +46,8 @@ def fires_in_window(spike_times: np.ndarray, onset_s: float, *_positional,
     ``spike_times`` must be sorted ascending.
 
     Raises:
+        TypeError: If ``window_ms`` is omitted, passed both positionally and by keyword,
+            or given multiple positional values.
         ValueError: If the window has non-positive width (this returned False), a bound or
             spike time is not finite, or ``spike_times`` is not sorted.
     """
@@ -60,6 +62,8 @@ def fire_indicator(spike_times: np.ndarray, onsets_s: np.ndarray, *_positional,
     """Vectorized boolean fire indicator, one entry per onset, constant window.
 
     Raises:
+        TypeError: If ``window_ms`` is omitted, passed both positionally and by keyword,
+            or given multiple positional values.
         ValueError: If ``spike_times``, ``window_ms``, or ``onsets_s`` is invalid or non-finite.
     """
     window_ms = _window_from_positional("fire_indicator", "window_ms", window_ms, _positional)
@@ -118,6 +122,7 @@ def paired_fire_prob_test(
         ratio a McNemar-style discordant-pair estimate, neither paper's.
 
     Raises:
+        TypeError: If ``rng`` is not an int seed, a ``numpy.random.Generator``, or ``None``.
         ValueError: `fires_target` and `fires_null` differ in length, or `n_shuffles` or
             `n_bootstrap` is below 1.
     """
@@ -206,6 +211,8 @@ def rate_in_window(spike_times: np.ndarray, onset_s: float, *_positional,
     ``spike_times`` must be sorted ascending.
 
     Raises:
+        TypeError: If ``window_ms`` is omitted, passed both positionally and by keyword,
+            or given multiple positional values.
         ValueError: If the window has non-positive width, ``onset_s``, the window or a spike
             time is not finite, or ``spike_times`` is not sorted. The first two returned 0.0 Hz,
             indistinguishable from a silent unit; unsorted spike times were miscounted.

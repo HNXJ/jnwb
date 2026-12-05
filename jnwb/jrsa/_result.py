@@ -92,7 +92,11 @@ class JRSAResult:
         return _result_plot(self, **kwargs)
 
     def save(self, path: str, fmt: str = "npz"):
-        """Save result to *path* (npz, json, or csv)."""
+        """Save result to *path* (npz, json, or csv).
+
+        Raises:
+            ValueError: If ``fmt`` is not one of ``'npz'``, ``'json'``, or ``'csv'``.
+        """
         return _result_save(self, path, fmt)
 
     def __repr__(self) -> str:  # pragma: no cover

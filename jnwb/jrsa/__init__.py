@@ -371,6 +371,21 @@ def jrsa(
     JRSAResult
         Rich result object with .summary(), .plot(), .save().
 
+    Raises
+    ------
+    ImportError
+        If ``align='dtw'`` without ``dtw-python`` installed, or if a non-Bonferroni
+        ``correction`` is requested when ``statsmodels`` cannot be imported.
+    NotImplementedError
+        If ``align='dtw'`` is passed (reserved for a future alignment path).
+    TypeError
+        If ``rng`` (or ``random_state`` / ``seed``) is invalid, if ``x1`` or ``x2`` is
+        complex, or if metric-specific ``**kwargs`` are unsupported.
+    ValueError
+        If inputs, dimensions, alignment, reduction, windowing, sliding, preprocessing,
+        metric, lag, resampling/null, correction, alternative, backend, device, or
+        ``n_jobs`` arguments are invalid.
+
     References
     ----------
     Kriegeskorte, N., et al. (2008). Representational similarity analysis: connecting the

@@ -195,6 +195,7 @@ def permute_labels(
         A permuted copy of `y`, same shape and dtype.
 
     Raises:
+        TypeError: If ``rng`` is not an int seed, a ``numpy.random.Generator``, or ``None``.
         ValueError: If ``scheme='within_group'`` and ``groups`` holds a NaN or None id.
     """
     y = _validate_labels(y, "permute_labels")

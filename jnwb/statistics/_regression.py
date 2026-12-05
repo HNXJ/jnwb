@@ -46,6 +46,13 @@ def shuffle_r2_ci(
         A single-class label or a constant score has no R^2: every statistic field but
         ``n_shuffle`` is then NaN; ``scheme`` and ``surrogate_seed_entropy`` still name
         the null that ran.
+
+    Raises:
+        TypeError: If ``rng`` (or deprecated alias ``random_state``) is not an int seed, a
+            ``numpy.random.Generator``, or ``None``.
+        ValueError: If ``rng`` and ``random_state`` disagree, ``y_true`` or ``y_score``
+            contains non-finite values or mismatched lengths, ``n_shuffle < 1``, or
+            ``groups`` contains a missing value.
     """
     random_state = resolve_seed_alias(rng, random_state, alias_name='random_state', func_name='shuffle_r2_ci')
     def _r2(y, s):
@@ -205,6 +212,8 @@ def cross_modal_comparison(
         {'error': ...} when inputs are missing or too short.
 
     Raises:
+        TypeError: If ``rng`` (or deprecated alias ``seed``) is not an int seed, a
+            ``numpy.random.Generator``, or ``None``.
         ValueError: `tfr_data` or `spike_data` is empty or holds NaN or Inf; `tfr_data` is 3-D and
             `spike_data` 2-D with mismatched time and trial lengths; `n_permutations` is negative;
             or `bin_ms` is not a positive finite width.
