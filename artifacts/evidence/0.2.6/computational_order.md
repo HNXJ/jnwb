@@ -932,6 +932,7 @@ algorithm column still describes the replaced code for both rows.
 | `clopper_pearson` | scalar input | Arguments are counts, not arrays. Work is two scipy.stats.beta.ppf evaluations, measured flat at 136-140 us/call for n = 10 to 1e18 -- 18 orders of magnitude with no trend. |
 | `devour` | module | Module-valued export: a namespace, not a callable. Nothing to scale. |
 | `io` | module | Module-valued export: a namespace, not a callable. Nothing to scale. |
+| `jaxfne` | module | Module-valued export: a namespace, not a callable. Nothing to scale. |
 | `mann_whitney_p_floor` | scalar input, domain-capped | Cost DOES grow with the numeric value (math.comb is bignum work: 0.58 us at n=5, 48 us at n=512), but float(n_comb) caps the domain: the largest working n1=n2 is 514, and 515 raises OverflowError. At the domain ceiling one call costs 48 us, about 100x below the noise floor, so no admissible size reaches the timing band. |
 | `paths` | module | Module-valued export: a namespace, not a callable. Nothing to scale. |
 | `preflight` | plan description | Reads the fields of one `Question` and loops once over its named signals; it touches no data array, so no data dimension exists to scale. |

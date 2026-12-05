@@ -115,6 +115,7 @@ def test_protocols_match_dummy_objects() -> None:
     )
     assert isinstance(view, SimulationViewLike)
     assert isinstance(trials, SimulationTrialsLike)
+    assert jnwb.jaxfne.write_simulation_view_nwb is write_simulation_view_nwb
 
 
 def test_single_view_ground_truth_roundtrip_and_no_electrodes(tmp_path: Path) -> None:

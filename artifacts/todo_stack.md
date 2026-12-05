@@ -48,17 +48,3 @@ Writes: `artifacts/benchmarks/realdata/*`, `scripts/isi_cv_realdata_receipt.py`,
 ## Wave 3: new API
 
 ## Wave 4: bridges
-
-### 19-32 Simulation view to NWB
-
-Release: deferred-0.2.19.
-Role: jnwb-developer. Skill: `jnwb-nwb-data`. Blocked by: none.
-Writes: the module W7 names, `jnwb/_declarations.py`, `jnwb/_lazy_exports.py`, tests, skill row.
-- 19-32: jaxfne's `to_jnwb` returns a read-only view (spikes, `V_m`, proxies, contact depths 0 to 1, neuron metadata) and its own writer bypasses `jnwb.write_nwb`; proxies are `RELATIVE_PROXY` and uncalibrated; `to_jnwb_trials` returns `JnwbTrials`, written as the `trials` table when the view carries one; `Paradigm` is deferred (W7). Check: a duck-typed view writes an NWB that `verify_nwb` accepts, proxies as `TimeSeries`, spikes in `Units` as float64 s, no electrode geometry invented; a view with trials writes a `trials` table that `jnwb.events` reads; a subprocess with `sys.modules["jaxfne"] = None` passes; `grep -rn jaxfne jnwb/` names no import.
-
-### 19-34 `jnwb.devour` readers: MATLAB and MNE
-
-Release: deferred-0.2.19.
-Role: jnwb-developer. Skill: `jnwb-nwb-data`. Blocked by: none.
-Writes: `jnwb/devour/*.py`, `pyproject.toml` (extra `devour`), tests, docs.
-- 19-34: `from_mat(paths, *, data_key, fs_hz, unit, channels, ...)` for v5 and v7.3 files and `from_mne(raw, ...)` for `BaseRaw`. Check (devour design tests 4, 5, 7): `savemat` v5 and h5py v7.3 fixtures equal `from_arrays` bitwise with the column-major transpose checked; an MNE `RawArray` in volts round-trips at `rtol=1e-12`, `Epochs` refused; with `sys.modules["mne"] = None` the core imports and `from_mne` raises naming the extra.
