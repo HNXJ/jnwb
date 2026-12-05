@@ -234,6 +234,19 @@ def corpus(root: Path) -> List[Tuple[str, str]]:
     examples = root / "examples"
     for script in sorted([*examples.glob("*.py"), *(examples / "tutorials").glob("*.py")]):
         pages.append((script.relative_to(root).as_posix(), script.read_text(encoding="utf-8")))
+    import json
+    for nb in sorted((examples / "notebooks").glob("*.ipynb")):
+        try:
+            cells = json.loads(nb.read_text(encoding="utf-8")).get("cells", [])
+        except (OSError, ValueError):
+            continue
+        md_text = "\n\n".join(
+            "".join(c.get("source", []))
+            for c in cells
+            if c.get("cell_type") == "markdown"
+        )
+        if md_text.strip():
+            pages.append((nb.relative_to(root).as_posix(), md_text))
     return pages
 
 

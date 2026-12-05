@@ -95,9 +95,8 @@ spike-LFP timing claim at millisecond resolution from this file.
 
 ## Layers
 
-`location` holds atlas labels such as `VISpm4` and `VISpm2/3`, one layer each. The tutorial reads
-it by electrode id. `jnwb.map_peak_channel_to_area` keeps `VISpm2/3` whole but still splits a label such as
-`VISp6a/b` into two areas, so it is not used here.
+`location` holds atlas labels such as `VISpm4`, `VISpm2/3`, and `VISp6a/b`. The tutorial reads
+each unit's label directly by electrode id from the electrodes table.
 
 ## What the tutorial checks
 

@@ -514,3 +514,8 @@ class TestAcrossTheMatrix:
         raw = (REPO_ROOT / "docs" / "api.md").read_bytes()
         assert raw.count(b"\r") == 0, "docs/api.md contains CR bytes; it must be LF-only"
         assert raw.endswith(b"\n")
+
+    def test_committed_page_has_no_double_quoted_annotations(self):
+        """a19d-15: stringified annotations must not render as \"'...'\""""
+        text = (REPO_ROOT / "docs" / "api.md").read_text(encoding="utf-8")
+        assert "\"'" not in text, "docs/api.md contains double-quoted stringified annotations"

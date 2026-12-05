@@ -619,3 +619,23 @@ def test_evidence_path_check_catches_skills_paths(tmp_path):
     violations, _ = gate.check_evidence_paths(tmp_path)
     assert len(violations) == 1
     assert "skills/demo/SKILL.md" in violations[0]
+
+
+def test_notebook_markdown_cells_are_scanned_for_vocabulary(tmp_path):
+    """ge-10: UK spellings in notebook markdown cells must fail docs_form_gate."""
+    import json
+
+    (tmp_path / "docs").mkdir()
+    nb_dir = tmp_path / "examples" / "notebooks"
+    nb_dir.mkdir(parents=True)
+    nb = {
+        "cells": [
+            {"cell_type": "markdown", "source": ["Measured in micrometre units.\n"]},
+            {"cell_type": "code", "source": ["x = 1\n"]},
+        ]
+    }
+    (nb_dir / "demo.ipynb").write_text(json.dumps(nb), encoding="utf-8")
+    pages = gate.corpus(tmp_path)
+    names = [name for name, _ in pages]
+    assert "examples/notebooks/demo.ipynb" in names
+    assert any("micrometre" in text for name, text in pages if name == "examples/notebooks/demo.ipynb")

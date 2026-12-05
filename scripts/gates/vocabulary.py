@@ -113,6 +113,7 @@ INTERNAL_PROCESS_TERMS: Tuple[str, ...] = (
     "artifacts/agents/",
     "docs-harness",
     "jnwb-developer",
+    "owner ruling",
 )
 
 
@@ -284,12 +285,20 @@ def _changelog_entry_violations(root: Path, lineno: int, line: str) -> List[str]
             found.append(f"CHANGELOG.md:{lineno} names {name!r}, which is not in the tree.")
         elif name.startswith("test_") and "." not in name and not (root / "tests" / f"{name}.py").is_file():
             found.append(f"CHANGELOG.md:{lineno} names the test {name!r}, which is not in tests/.")
-    if "[results change]" in line and not any(
-            re.search(rf"\b{re.escape(kind)}\b", line) for kind in CHANGELOG_SEED_KINDS):
-        found.append(
-            f"CHANGELOG.md:{lineno} carries [results change] but names neither 'int seed', "
-            "'Generator' nor 'deterministic'."
-        )
+    rc_match = re.search(r"\[results change(?::([^\]]*))?\]", line)
+    if rc_match:
+        kind = (rc_match.group(1) or "").strip()
+        if kind and kind not in CHANGELOG_SEED_KINDS:
+            found.append(
+                f"CHANGELOG.md:{lineno} carries [results change: {kind}] which is neither "
+                "'int seed', 'Generator' nor 'deterministic'."
+            )
+        elif not kind and not any(
+                re.search(rf"\b{re.escape(k)}\b", line) for k in CHANGELOG_SEED_KINDS):
+            found.append(
+                f"CHANGELOG.md:{lineno} carries [results change] but names neither 'int seed', "
+                "'Generator' nor 'deterministic'."
+            )
     return found
 
 

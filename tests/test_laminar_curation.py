@@ -891,3 +891,57 @@ class TestVFlip2Report:
         assert r.vflip2 is not None and r.vflip2.accepted is False
         assert r.vflip2_skipped is None
         assert np.isnan(r.vflip2_distance_um)
+
+
+class TestEvokedCsdSinkPinnedBehaviors1806:
+    """18-06: pin repeated end contacts, pooled baseline SD, and onset_earliest_ms floor."""
+
+    def test_linear_ramp_at_zero_smoothing_gives_nonzero_end_csd_and_zero_interior(self):
+        from jnwb.laminar_curation import _csd
+
+        times_ms = np.arange(-50.0, 100.0, 1.0)
+        n_ch = 10
+        erp = np.zeros((n_ch, times_ms.size), dtype=float)
+        # Constant linear ramp after t=0: interior 2nd difference is 0, ends are non-zero.
+        ramp = np.arange(n_ch, dtype=float)
+        erp[:, times_ms >= 0] = ramp[:, None]
+        usable = np.ones(n_ch, dtype=bool)
+        # 1e-6 gives radius=int(4*1e-6+0.5)=0 (exact identity kernel [1.0]) without
+        # triggering SciPy 1.18.1's ZeroDivisionError at sigma=0.0.
+        c, _, _ = _csd(erp, times_ms, usable, sigma=1e-6, pitch=100.0)
+        post = times_ms >= 0
+        np.testing.assert_allclose(c[1:-1, post], 0.0, atol=1e-12)
+        np.testing.assert_allclose(c[0, post], -1.0, rtol=1e-12)
+        np.testing.assert_allclose(c[-1, post], 1.0, rtol=1e-12)
+
+    def test_contact_varying_baseline_sd_uses_pooled_sd(self):
+        from jnwb.laminar_curation import _csd, evoked_csd_sink
+
+        times_ms = np.arange(-100.0, 150.0, 1.0)
+        n_ch = 10
+        rng = np.random.default_rng(7)
+        erp = np.zeros((n_ch, times_ms.size), dtype=float)
+        base = times_ms < 0
+        # Give contact 2..7 higher baseline noise; keep post-stimulus sink fixed on contact 4.
+        erp[:, base] = rng.normal(0.0, 1.0, size=(n_ch, int(base.sum())))
+        erp[5, base] *= 10.0
+        erp[4, (times_ms >= 50.0) & (times_ms < 90.0)] = 20.0
+        usable = np.ones(n_ch, dtype=bool)
+        # 1e-6 / 1e-4 gives radius=0 (exact unsmoothed identity kernel) across SciPy versions.
+        c, _, pooled_sd = _csd(erp, times_ms, usable, sigma=1e-6, pitch=100.0)
+        win = (times_ms >= 40.0) & (times_ms < 150.0)
+        expected_z = float(-c[:, win].min(axis=1).min() / pooled_sd)
+        res = evoked_csd_sink(erp, times_ms, pitch_um=100.0, smooth_um=1e-4)
+        assert res["strongest_z"] == pytest.approx(expected_z, rel=1e-12)
+
+    def test_sink_starting_before_onset_earliest_ms_is_clamped_to_floor(self):
+        from jnwb.laminar_curation import evoked_csd_sink
+
+        times_ms = np.arange(-50.0, 150.0, 1.0)
+        n_ch = 10
+        rng = np.random.default_rng(3)
+        erp = rng.normal(0.0, 1e-3, size=(n_ch, times_ms.size))
+        # Strong sink starting at 5 ms, well before onset_earliest_ms=25.0.
+        erp[4, (times_ms >= 5.0) & (times_ms < 120.0)] = 5.0
+        res = evoked_csd_sink(erp, times_ms, pitch_um=100.0, smooth_um=1e-4, onset_earliest_ms=25.0)
+        assert res["earliest_onset_ms"] == 25.0
