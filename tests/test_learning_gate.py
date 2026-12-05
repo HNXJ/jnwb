@@ -124,20 +124,12 @@ def test_an_absent_state_file_passes_as_gate_20_passes_it(tmp_path):
 
 
 @pytest.mark.requires_git_checkout
-def test_the_live_generated_rows_are_in_the_generated_state(monkeypatch):
-    import urllib.error
-    import urllib.request
-
+def test_the_live_generated_rows_are_in_the_generated_state():
     from scripts import reconstruct_state
 
     # A tag checkout has no local branch, so only the worktree and defect-class rows are certain.
     rows = lg.generated_rows()
     assert len(rows) >= 2, f"too few generated rows read: {rows}"
-
-    def unreachable(request, timeout=None):
-        raise urllib.error.URLError("tests do not reach the network")
-
-    monkeypatch.setattr(urllib.request, "urlopen", unreachable)
     assert lg.unnamed_rows(reconstruct_state.build(), rows) == []
 
 
@@ -375,9 +367,10 @@ def test_gate_15_pass_line_names_the_base_and_rule_files_when_no_table_exists(mo
 
 
 @pytest.mark.requires_git_checkout
-def test_the_newest_dev_run_row_is_named_but_not_compared_by_gate_20(tmp_path):
+def test_the_suite_stamp_row_is_named_but_not_compared_by_gate_20(tmp_path):
+    """A suite run rewrites the stamp after the state was built; gate 20 must not read it."""
     rows = lg.generated_rows()
-    assert rows and not any("Newest CI run" in row for row in rows), rows
-    for ci_value in ("unknown", "RED: `" + "a" * 12 + "` failure"):
-        state = "\n".join(rows) + f"\n| Newest CI run on `dev` | {ci_value} |\n"
+    assert rows and not any("Suite stamp" in row for row in rows), rows
+    for stamp_value in ("none", "`" + "a" * 12 + "` (not HEAD)"):
+        state = "\n".join(rows) + f"\n| Suite stamp (`jnwb_suite.sh`) | {stamp_value} |\n"
         assert lg.awareness_violations(_tree(tmp_path, {"artifacts/state.md": state})) == []

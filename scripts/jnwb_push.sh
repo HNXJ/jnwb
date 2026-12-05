@@ -35,7 +35,8 @@ RECEIPT_ONLY='^(artifacts/process/blocker_fixpoint_receipt\.md|artifacts/todo_st
 
 if [ "$branch" = "--tag" ]; then
   tag="${3:-}"
-  [[ "$tag" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]] || { echo "refusing: tag must be vX.Y.Z, got '$tag'"; exit 2; }
+  tag_re='^v[0-9]+\.[0-9]+\.[0-9]+((a|b|rc)[0-9]+)?$'
+  [[ "$tag" =~ $tag_re ]] || { echo "refusing: tag must be vX.Y.Z[(a|b|rc)N], got '$tag'"; exit 2; }
   cd "$dir" || exit 2
   git fetch origin main </dev/null || { echo "refusing: fetch of origin/main failed"; exit 1; }
   tip=$(git rev-parse origin/main) || { echo "refusing: origin/main is unreadable"; exit 1; }
@@ -80,19 +81,25 @@ head_unmoved() {
   now=$(git rev-parse HEAD) || { echo "refusing: HEAD does not resolve before the push"; exit 1; }
   [ "$now" = "$head" ] || { echo "refusing: HEAD moved from ${head:0:8} to ${now:0:8} during the checks; rerun the checks at the new HEAD"; exit 1; }
 }
+remote_ref=$(git ls-remote origin "refs/heads/$branch" </dev/null) \
+  || { echo "refusing: ls-remote of origin/$branch failed"; exit 1; }
+if [ -n "$remote_ref" ]; then
+  git fetch origin "$branch" </dev/null || { echo "fetch of origin/$branch failed"; exit 1; }
+fi
 item=""
 if [ "${3:-}" = "--item" ]; then
   item="${4:-}"
   [ -n "$item" ] || { echo "usage: jnwb_push.sh <dir> [branch] [--item <id>]"; exit 2; }
-  # The item's Writes are read from the target, so fetch it first.
-  git fetch origin "$branch" </dev/null || { echo "fetch of origin/$branch failed"; exit 1; }
+  if [ -z "$remote_ref" ]; then
+    git fetch origin "$branch" </dev/null || { echo "fetch of origin/$branch failed"; exit 1; }
+  fi
   python scripts/verify_lane.py --push-item "$item" --target "origin/$branch" --head "$head" || exit 1
 fi
 stamp="$(git rev-parse --git-dir)/jnwb_suite_ok"
 # --no-renames: with renames on, --name-only lists only the new name of a moved file, so a code file moved
 # under artifacts/ (and edited) read as artifacts-only and skipped the suite. quotePath off: a non-ASCII
 # name is listed as written, not quoted, so the artifacts/ match and the receipt-only match both see it.
-changed=$(git -c core.quotePath=false diff --no-renames --name-only "origin/$branch..$head") || { echo "refusing: git diff origin/$branch..$head failed"; exit 1; }
+changed=$(git -c core.quotePath=false diff --no-renames --name-only "origin/$branch...$head") || { echo "refusing: git diff origin/$branch...$head failed"; exit 1; }
 commits=$(git rev-list "origin/$branch..$head") || { echo "refusing: git rev-list origin/$branch..$head failed"; exit 1; }
 if [ -n "$commits" ]; then
   # The suite receipt is the commit jnwb_suite.sh passed at: a full SHA that is on HEAD's history.

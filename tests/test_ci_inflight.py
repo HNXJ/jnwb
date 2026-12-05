@@ -17,6 +17,8 @@ import threading
 from contextlib import contextmanager
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
+import pytest
+
 ROOT = pathlib.Path(__file__).resolve().parents[1]
 INFLIGHT = ROOT / "scripts" / "ci_inflight.py"
 PUSH = ROOT / "scripts" / "jnwb_push.sh"
@@ -70,6 +72,18 @@ def test_a_response_without_workflow_runs_is_malformed(tmp_path):
         proc = _run(tmp_path, api)
     assert proc.returncode == 1, proc.stdout + proc.stderr
     assert proc.stdout.startswith("malformed"), proc.stdout
+
+
+@pytest.mark.parametrize("runs", [[{}], [{"status": "completed"}, "x"], [None], {"a": 1}],
+                         ids=["no-status", "not-a-dict", "null-run", "runs-not-a-list"])
+def test_a_run_without_a_status_is_malformed(tmp_path, runs):
+    """f9: a run lacking ``status`` printed a KeyError traceback and no reason line."""
+    seen: list = []
+    with _serve(json.dumps({"workflow_runs": runs}).encode("utf-8"), seen) as api:
+        proc = _run(tmp_path, api)
+    assert proc.returncode == 1, proc.stdout + proc.stderr
+    assert proc.stdout.startswith("malformed"), proc.stdout + proc.stderr
+    assert "Traceback" not in proc.stderr, proc.stderr
 
 
 def test_an_unreachable_api_is_unreadable(tmp_path):

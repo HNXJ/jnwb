@@ -476,3 +476,90 @@ def test_ci_gate_exits_3_for_a_red_run_and_1_for_no_run(ci_api):
     none = subprocess.run([sys.executable, CI_GATE.as_posix(), "hnxj/jnwb", "dev", "--tip", red_tip],
                           env=env, capture_output=True, text=True, timeout=60, check=False)
     assert none.returncode == 1, none.stdout + none.stderr
+
+
+# --- f4: one tag pattern -------------------------------------------------------------------------
+
+
+def test_the_wrapper_holds_the_one_tag_pattern():
+    from scripts import version_surfaces
+
+    assert f"tag_re='{version_surfaces.TAG_PATTERN}'" in PUSH.read_text(encoding="utf-8")
+
+
+@pytest.mark.parametrize("tag", ["v9.9.9", "v0.2.19rc1", "v0.2.19a2", "v0.2.19b1"])
+def test_a_release_or_pre_release_tag_is_pushed(tmp_path, ci_api, tag):
+    state, url = ci_api
+    repo, bare, tip, _head = _repo(tmp_path)
+    state["body"] = _body([_run("CI/CD", tip, "success")])
+    proc = _run_push(tmp_path, repo, url, args=[repo.as_posix(), "--tag", tag])
+    assert proc.returncode == 0, proc.stdout + proc.stderr
+    assert _git(bare, "rev-parse", f"refs/tags/{tag}") == tip
+
+
+@pytest.mark.parametrize("tag", ["v0.2.19.x", "v0.2.19rc", "v0.2", "0.2.19", "v0.2.19.1", "v0.2.19-rc1"])
+def test_a_tag_outside_the_pattern_is_refused(tmp_path, ci_api, tag):
+    state, url = ci_api
+    repo, bare, tip, _head = _repo(tmp_path)
+    state["body"] = _body([_run("CI/CD", tip, "success")])
+    proc = _run_push(tmp_path, repo, url, args=[repo.as_posix(), "--tag", tag])
+    assert proc.returncode == 2, proc.stdout + proc.stderr
+    assert "refusing: tag must be" in proc.stdout, proc.stdout
+    assert not git("tag", "-l", cwd=bare).stdout.strip()
+
+
+# --- f5: the diff is read against a fetched origin, from the merge base ---------------------------
+
+
+def test_a_stale_stamp_is_refused(tmp_path, ci_api):
+    """The suite ran at origin's tip, before HEAD's code commit: the push is refused."""
+    _state, url = ci_api
+    repo, bare, tip, head = _repo(tmp_path, branch="dev")
+    (repo / ".git" / "jnwb_suite_ok").write_text(tip + "\n", encoding="utf-8")
+    proc = _run_push(tmp_path, repo, url, branch="dev")
+    out = proc.stdout + proc.stderr
+    assert proc.returncode == 1, out
+    assert "no passing jnwb_suite.sh run at" in out, out
+    assert _ref(bare, "dev") == tip, "a push with a stale suite stamp reached the remote"
+
+
+def test_a_local_origin_ref_ahead_of_the_remote_does_not_skip_the_stamp(tmp_path, ci_api):
+    """The local origin/dev names HEAD, while the remote still holds the tip. Unfetched, the
+    wrapper saw no commit to add and skipped the stamp check; fetched, it sees HEAD's commit."""
+    _state, url = ci_api
+    repo, bare, tip, head = _repo(tmp_path, branch="dev")
+    _git(repo, "update-ref", "refs/remotes/origin/dev", head)
+    (repo / ".git" / "jnwb_suite_ok").unlink()
+    proc = _run_push(tmp_path, repo, url, branch="dev")
+    out = proc.stdout + proc.stderr
+    assert proc.returncode == 1, out
+    assert "no passing jnwb_suite.sh run on HEAD's history" in out, out
+    assert _ref(bare, "dev") == tip, "an unfetched origin ref let an unsuited commit through"
+
+
+def test_a_diverged_origin_does_not_hide_an_artifacts_only_push(tmp_path, ci_api):
+    """origin/dev gained a code commit HEAD lacks; HEAD adds only artifacts/. A two-dot diff
+    listed origin's code file as this push's change, so the stack checks were skipped."""
+    _state, url = ci_api
+    repo, bare, tip, _head = _repo(tmp_path, branch="dev")
+    _git(repo, "checkout", "-q", "-b", "other", tip)
+    (repo / "scripts").mkdir()
+    (repo / "scripts" / "x.py").write_text("X = 1\n", encoding="utf-8")
+    _git(repo, "add", "scripts/x.py")
+    _git(repo, "commit", "-q", "-m", "code on origin")
+    other = _git(repo, "rev-parse", "HEAD")
+    _git(repo, "push", "-q", bare.as_posix(), "HEAD:refs/heads/dev")
+    _git(repo, "checkout", "-q", "-B", "dev", tip)
+    _git(repo, "branch", "-q", "-D", "other")
+    (repo / "artifacts").mkdir()
+    (repo / "artifacts" / "note.md").write_text("n\n", encoding="utf-8")
+    _git(repo, "add", "artifacts/note.md")
+    _git(repo, "commit", "-q", "-m", "stack note")
+    head = _git(repo, "rev-parse", "HEAD")
+    _git(repo, "update-ref", "refs/remotes/origin/dev", other)
+    (repo / ".git" / "jnwb_suite_ok").write_text(head + "\n", encoding="utf-8")
+    proc = _run_push(tmp_path, repo, url, branch="dev")
+    out = proc.stdout + proc.stderr
+    assert proc.returncode == 1, out
+    assert "refusing: stack gate (scripts/harness_gate.py) failed" in out, out
+    assert _ref(bare, "dev") == other

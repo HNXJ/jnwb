@@ -6,7 +6,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "python \"D:/repos/jnwb/scripts/push_guard.py\""
+            "command": "\"$(command -v python || command -v python3)\" \"$CLAUDE_PROJECT_DIR/scripts/push_guard.py\""
           }
         ]
       }

@@ -487,7 +487,7 @@ def render(data: dict) -> str:
     flag_text = ", ".join(f"`{name}`" for name in data["flagged"]) or "none"
     counts = ("k_recovered", "k_recovered_ad", "k_accepted")
     unmoved = [name for name, summary in data["summary"].items()
-               if len({tuple(row[k] for k in counts) for row in summary["rows"]}) == 1]
+               if len({tuple(row.get(k) for k in counts) for row in summary["rows"]}) == 1]
     at_default = Counter(str(t.get("anchor_source")) for t in trials
                          if t["planted"] and t["param"] is None and not t["refused"])
     sources = ", ".join(f"{name} {n}" for name, n in sorted(at_default.items())) or "none"

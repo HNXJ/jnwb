@@ -2727,3 +2727,63 @@ def test_a_cite_into_a_missing_file_fails(tmp_path):
 def test_a_table_with_no_line_cite_is_no_pass(tmp_path):
     assert cite_run(tmp_path, "`jnwb.planted(n_surrogates)`")["B3 exceptions"] == [
         "the table holds no line cite, so no cite could be checked"]
+
+
+def test_a_positional_default_pairs_with_the_last_parameters(tmp_path):
+    """f1: ``def f(x, table='trials')`` gives ``table`` its default; left-aligned pairing gave it
+    to ``x`` and lost the site. Positional-only parameters count toward the alignment too."""
+    from scripts.fact_graph import effects
+
+    (tmp_path / "jnwb").mkdir()
+    (tmp_path / "jnwb" / "m.py").write_text(
+        "def f(x, table='trials'):\n    pass\n\n\n"
+        "def g(table, /, code_column='code'):\n    pass\n\n\n"
+        "def h(table='epochs', *, code_column='label'):\n    pass\n",
+        encoding="utf-8")
+    sites = effects._default_guess_sites(tmp_path, ["jnwb/m.py"])
+    assert sorted(sites) == [("code_column", "code", "jnwb.m.g"),
+                             ("code_column", "label", "jnwb.m.h"),
+                             ("table", "epochs", "jnwb.m.h"),
+                             ("table", "trials", "jnwb.m.f")], sites
+
+
+#: f9: each malformed references page and the ValueError it raises, also under ``python -O``.
+REFERENCE_BAD_INPUTS = [
+    ("table", "| Reference | Unknown | Functions |\n|---|---|---|\n", "unknown table header"),
+    ("table", "| Reference | Result implemented | Functions |\n|---|---|---|\n| a | b |\n",
+     "three cells"),
+    ("table", "| a | b | c |\n", "under no header"),
+    ("doi", "no link here", "exactly one DOI link"),
+]
+
+
+@pytest.mark.parametrize("kind, text, message", REFERENCE_BAD_INPUTS)
+def test_a_malformed_references_page_raises_value_error(kind, text, message):
+    from scripts.fact_graph import references
+
+    reader = references.reference_table_rows if kind == "table" else references.reference_row_doi
+    with pytest.raises(ValueError, match=message):
+        reader(text)
+
+
+def test_a_malformed_references_page_raises_under_python_o():
+    """An ``assert`` input check vanishes under ``-O``; the page check must not."""
+    probe = (
+        "import sys\n"
+        f"sys.path.append({str(REPO_ROOT)!r})\n"
+        "from scripts.fact_graph import references\n"
+        f"cases = {REFERENCE_BAD_INPUTS!r}\n"
+        "for kind, text, message in cases:\n"
+        "    reader = references.reference_table_rows if kind == 'table' else references.reference_row_doi\n"
+        "    try:\n"
+        "        reader(text)\n"
+        "    except ValueError as exc:\n"
+        "        if message not in str(exc):\n"
+        "            sys.exit(f'wrong message for {kind}: {exc}')\n"
+        "    else:\n"
+        "        sys.exit(f'no ValueError for {text!r}')\n"
+        "print('ok', len(cases))\n")
+    proc = subprocess.run([sys.executable, "-O", "-c", probe], capture_output=True, text=True,
+                          timeout=120, cwd=str(REPO_ROOT))
+    assert proc.returncode == 0, proc.stdout + proc.stderr
+    assert proc.stdout.strip() == f"ok {len(REFERENCE_BAD_INPUTS)}", proc.stdout

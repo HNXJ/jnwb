@@ -149,8 +149,8 @@ Stage exact paths. `git add .` sweeps in build output and scratch files.
   `skills/` in the same commit.
 - **A changelog fragment** for anything a user would notice: one file,
   `artifacts/changelog.d/<name>.<category>.md`, holding `- ` bullets in the form of `CHANGELOG.md`, with
-  `<category>` one of `breaking`, `added`, `changed`, `deprecated`, `removed`, `fixed`,
-  `security` or `documentation`. Two changes then touch two files and merge without conflict.
+  `<category>` one of `breaking`, `added`, `changed`, `deprecated`, `removed` or `fixed`.
+  Two changes then touch two files and merge without conflict.
   Breaking changes say what breaks and how to keep the old behaviour.
 - **A citation** for a published method, in the docstring and in `docs/references.md`,
   with a DOI you resolved rather than one you recalled.

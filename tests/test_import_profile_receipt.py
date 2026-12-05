@@ -298,3 +298,56 @@ def test_a_peak_just_over_the_threshold_fails_and_names_the_operation(monkeypatc
     monkeypatch.setattr(measure_peak_memory, "build_record", lambda: _peak_record(505.9))
     assert measure_peak_memory.main([]) == 1, capsys.readouterr().out
     assert "FAIL: control_256mib peaked at 505.9 MiB" in capsys.readouterr().out
+
+
+# --- f8: JNWB_EXPECTED_PACKAGE_ROOT names the copy timed; the profile probe runs on request ------
+
+PLANTED_VERSION = "0.0.0+planted"
+
+
+def _planted_site(tmp_path):
+    site = tmp_path / "site"
+    (site / "jnwb").mkdir(parents=True)
+    (site / "jnwb" / "__init__.py").write_text(
+        f"__version__ = {PLANTED_VERSION!r}\n__all__ = []\n", encoding="utf-8")
+    return site
+
+
+def test_the_expected_package_root_is_the_copy_timed(tmp_path, monkeypatch):
+    from scripts import benchmark_import
+
+    site = _planted_site(tmp_path)
+    monkeypatch.setenv("JNWB_EXPECTED_PACKAGE_ROOT", str(site))
+    monkeypatch.setenv("PYTHONPATH", str(site))
+    with tempfile.TemporaryDirectory() as cache:
+        result = benchmark_import._run(cache, PROBE)
+    assert result["version"] == PLANTED_VERSION, result
+    assert "file" not in result, "the import path must not reach the receipt"
+
+
+def test_a_copy_outside_the_expected_root_is_refused(tmp_path, monkeypatch):
+    from scripts import benchmark_import
+
+    site = _planted_site(tmp_path)
+    (tmp_path / "elsewhere").mkdir()
+    monkeypatch.setenv("JNWB_EXPECTED_PACKAGE_ROOT", str(tmp_path / "elsewhere"))
+    monkeypatch.setenv("PYTHONPATH", str(site))
+    with tempfile.TemporaryDirectory() as cache, pytest.raises(SystemExit, match="refusing"):
+        benchmark_import._run(cache, PROBE)
+
+
+def test_the_profile_probe_runs_only_on_request(monkeypatch):
+    from scripts import benchmark_import
+
+    probes = []
+
+    def fake_run(cache_dir, probe=PROBE):
+        probes.append(probe)
+        return {"ms": 1.0, "modules": 1, "version": "v", "symbols": 0, "torch_loaded": False,
+                "peak_mb": 1.0}
+
+    monkeypatch.setattr(benchmark_import, "_run", fake_run)
+    plain = benchmark_import.measure(1)
+    assert benchmark_import.PROFILE_PROBE not in probes and plain["breakdown"] is None, probes
+    benchmark_import.measure(1, profile=True)
+    assert probes.count(benchmark_import.PROFILE_PROBE) == 1

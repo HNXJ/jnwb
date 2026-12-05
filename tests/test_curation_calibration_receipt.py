@@ -393,3 +393,32 @@ def test_every_default_moves_or_is_named_with_its_reason():
     for name in raw["unreached"]:
         assert f"`{name}`" in section
         assert raw["unreached"][name] in section
+
+
+def test_a_refused_row_renders_and_does_not_read_as_unmoved():
+    """f3: a refused row carries no rate counts (``_rows``); the unmoved test indexed them and
+    raised KeyError, so a sweep with any refusal could not render its receipt."""
+    raw = _raw()
+    name = raw["params"][0]
+    rows = raw["summary"][name]["rows"]
+    keep = ("factor", "value", "is_default", "n_planted", "n_null")
+    index = next(i for i, row in enumerate(rows) if not row["is_default"])
+    refused = {k: rows[index][k] for k in keep}
+    refused.update(n_refused=rows[index]["n_planted"], refusals=["planted refusal"])
+    assert "k_recovered" not in refused, "the planted row must carry no rate counts"
+    rows[index] = refused
+    for other in rows:
+        other.update({k: 0 for k in ("k_recovered", "k_recovered_ad", "k_accepted")}
+                     if "k_recovered" in other else {})
+    text = _generator().render(raw)
+    assert "trials refused: planted refusal" in text
+    # Every measured row now gives the same three counts; the refused one gives none, so the
+    # parameter is not counted as unmoved.
+    unmoved_line = next(line for line in text.splitlines()
+                        if line.startswith("- Parameters whose every swept value"))
+    total = len(raw["summary"])
+    unmoved_others = sum(
+        1 for n, s in raw["summary"].items() if n != name
+        and len({tuple(r.get(k) for k in ("k_recovered", "k_recovered_ad", "k_accepted"))
+                 for r in s["rows"]}) == 1)
+    assert unmoved_line.endswith(f"{unmoved_others} of {total}."), unmoved_line

@@ -29,7 +29,7 @@ def main(argv):
         print(f"unreadable: {exc}")
         return 1
     runs = data.get("workflow_runs") if isinstance(data, dict) else None
-    if runs is None:
+    if not isinstance(runs, list) or not all(isinstance(x, dict) and "status" in x for x in runs):
         print("malformed response:", str(data)[:200])
         return 1
     print(sum(x["status"] != "completed" for x in runs))

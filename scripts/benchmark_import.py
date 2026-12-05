@@ -45,6 +45,7 @@ print(json.dumps({
     "version": jnwb.__version__,
     "symbols": len(jnwb.__all__),
     "torch_loaded": "torch" in sys.modules,
+    "file": jnwb.__file__,
 }))
 """
 
@@ -96,10 +97,12 @@ print(json.dumps({
 
 
 def _run(cache_dir: str, probe: str = PROBE) -> dict:
-    repo = str(REPO_ROOT)
-    existing = os.environ.get("PYTHONPATH", "")
-    pythonpath = repo if not existing else f"{repo}{os.pathsep}{existing}"
-    env = dict(os.environ, PYTHONPYCACHEPREFIX=cache_dir, PYTHONPATH=pythonpath)
+    expected_env = os.environ.get("JNWB_EXPECTED_PACKAGE_ROOT")
+    env = dict(os.environ, PYTHONPYCACHEPREFIX=cache_dir)
+    if not expected_env:
+        repo = str(REPO_ROOT)
+        existing = os.environ.get("PYTHONPATH", "")
+        env["PYTHONPATH"] = repo if not existing else f"{repo}{os.pathsep}{existing}"
     # Without a bytecode cache the warm run repeats the cold one.
     env.pop("PYTHONDONTWRITEBYTECODE", None)
     out = subprocess.run(
@@ -110,15 +113,24 @@ def _run(cache_dir: str, probe: str = PROBE) -> dict:
         cwd=tempfile.gettempdir(),
         check=True,
     )
-    return json.loads(out.stdout.strip().splitlines()[-1])
+    data = json.loads(out.stdout.strip().splitlines()[-1])
+    imported_file = data.pop("file", None)
+    if expected_env and imported_file is not None:
+        expected = Path(expected_env).resolve()
+        if expected not in Path(imported_file).resolve().parents:
+            raise SystemExit(
+                f"refusing: imported jnwb from {imported_file}, outside "
+                f"JNWB_EXPECTED_PACKAGE_ROOT={expected_env}"
+            )
+    return data
 
 
-def measure(runs: int) -> dict:
+def measure(runs: int, *, profile: bool = False) -> dict:
     with tempfile.TemporaryDirectory() as cache_dir:
         cold = _run(cache_dir)
         warm = [_run(cache_dir) for _ in range(runs)]
         warm_peak = _run(cache_dir, MEMORY_PROBE)["peak_mb"]
-        breakdown = _run(cache_dir, PROFILE_PROBE)
+        breakdown = _run(cache_dir, PROFILE_PROBE) if profile else None
     # A cold peak needs a cache as empty as the cold timing run had.
     with tempfile.TemporaryDirectory() as cold_cache:
         cold["peak_mb"] = _run(cold_cache, MEMORY_PROBE)["peak_mb"]
@@ -216,7 +228,7 @@ def main() -> int:
         help="also render the importtime attribution tables into the profile",
     )
     args = parser.parse_args()
-    payload = measure(args.runs)
+    payload = measure(args.runs, profile=args.profile or args.write)
     text = render(payload, profile=args.profile)
     print(text)
     if args.write:

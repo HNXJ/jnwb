@@ -29,14 +29,12 @@ from __future__ import annotations
 
 import argparse
 import datetime
-import http.client
 import json
 import pathlib
 import re
 import subprocess
 import os
 import sys
-import urllib.request
 
 REPO_ROOT = pathlib.Path(__file__).resolve().parent.parent
 STATE_PATH = REPO_ROOT / "artifacts" / "state.md"
@@ -55,16 +53,6 @@ def recorded_head(text: str) -> str | None:
 #: Seconds any one command may take. The harness takes about 12 s alone and passed 120 s inside
 #: a parallel suite on a loaded machine; a cap is a hang guard, so it is set far above either.
 COMMAND_TIMEOUT_S = 900
-
-
-#: The public runs API for `dev`: one request, and the newest run is the one the state names.
-CI_RUNS_URL = "https://api.github.com/repos/hnxj/jnwb/actions/runs?branch=dev&per_page=1"
-
-#: Seconds the CI query may take: it reaches the network, and a reader waits on it.
-CI_TIMEOUT_S = 10
-
-#: Conclusions that read red. A run with no conclusion yet reads unknown, never a pass.
-RED_CONCLUSIONS = frozenset({"failure", "timed_out"})
 
 
 def run(*cmd: str, timeout: float | None = None) -> str:
@@ -188,26 +176,27 @@ def branch_rows(base: str = "dev") -> list[str]:
     return rows
 
 
-def newest_dev_run() -> str:
-    """The head SHA and conclusion of the newest CI run on ``dev``, from the public runs API.
+def suite_stamp(git_dir: pathlib.Path | None = None, head: str | None = None) -> str:
+    """The local ``jnwb_suite.sh`` stamp SHA and whether it equals ``head``.
 
-    ``RED`` when the run failed. An unreachable API, a body with no run in ``workflow_runs``, or a
-    run with no conclusion yet reads ``unknown``: never a pass.
+    Returns ``"none"``, ``"unreadable"``, ``"`<12>` (HEAD)"``, or ``"`<12>` (not HEAD)"``.
     """
-    request = urllib.request.Request(CI_RUNS_URL, headers={
-        "Accept": "application/vnd.github+json", "User-Agent": "jnwb-state"})
-    try:
-        with urllib.request.urlopen(request, timeout=CI_TIMEOUT_S) as response:
-            body = json.loads(response.read().decode("utf-8"))
-    except (OSError, ValueError, http.client.HTTPException):
-        return "unknown"
-    runs = body.get("workflow_runs") if isinstance(body, dict) else None
-    newest = runs[0] if isinstance(runs, list) and runs and isinstance(runs[0], dict) else {}
-    sha, conclusion = newest.get("head_sha"), newest.get("conclusion")
-    if not (isinstance(sha, str) and isinstance(conclusion, str)):
-        return "unknown"
-    text = f"`{sha[:12]}` {conclusion}"
-    return f"RED: {text}" if conclusion in RED_CONCLUSIONS else text
+    if git_dir is None:
+        raw_dir = run("git", "rev-parse", "--git-dir")
+        if raw_dir.startswith("UNRESOLVED"):
+            return "none"
+        git_dir = pathlib.Path(raw_dir)
+        if not git_dir.is_absolute():
+            git_dir = REPO_ROOT / git_dir
+    if head is None:
+        head = run("git", "rev-parse", "HEAD")
+    stamp_path = pathlib.Path(git_dir) / "jnwb_suite_ok"
+    if not stamp_path.is_file():
+        return "none"
+    text = stamp_path.read_text(encoding="utf-8").strip()
+    if not re.fullmatch(r"[0-9a-f]{40}", text):
+        return "unreadable"
+    return f"`{text[:12]}` (HEAD)" if text == head else f"`{text[:12]}` (not HEAD)"
 
 
 #: A ledger status that names a landed check, gate, rule or repair; any other status is open.
@@ -366,7 +355,7 @@ that also has jnwb installed imports the installed copy; the probe fails rather 
 
 | Quantity | Value |
 |---|---|
-| Newest CI run on `dev` | {newest_dev_run()} |
+| Suite stamp (`jnwb_suite.sh`) | {suite_stamp(head=head)} |
 | Open defect classes | {open_defect_classes()} |
 
 ## Growth

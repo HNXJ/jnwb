@@ -340,7 +340,7 @@ def check_nwb_onboarding_alignment(repo_root: Optional[Path] = None) -> List[str
     # Each symbol is checked in the skill whose routing row holds it, read with the parser the
     # skill tests use. A fixed skill path passed a tree whose `jnwb.events` row had moved to
     # another skill, because an example line left behind still held the call.
-    from tests.test_skill_router_reach import _ROW_HEAD_END, _routed_operations
+    from scripts.fact_graph._base import _ROW_HEAD_END, routed_operations as _routed_operations
 
     def _row_head(line: str) -> str:
         # The call is read from the row head: up to the colon that ends it, or up to the arrow

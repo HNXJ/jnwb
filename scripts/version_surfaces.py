@@ -25,6 +25,7 @@ PINNED_CLAIMS = [
 INIT = "jnwb/__init__.py"
 VERSION_RE = re.compile(rb"^(__version__ = (['\"]))([^'\"]+)(\2)", re.M)
 DATE_RE = re.compile(rb"^(__release_date__ = (['\"]))([^'\"]+)(\2)", re.M)
+TAG_PATTERN = r"^v[0-9]+\.[0-9]+\.[0-9]+((a|b|rc)[0-9]+)?$"
 PROFILE = "artifacts/benchmarks/performance/import_profile.txt"
 BREAKDOWN = "artifacts/benchmarks/performance/import_breakdown.json"
 PROFILE_RE = re.compile(r"^- jnwb (\S+) \(\d+ public symbols\)", re.M)

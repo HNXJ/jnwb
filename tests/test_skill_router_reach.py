@@ -23,6 +23,7 @@ if str(REPO_ROOT) not in sys.path:
     sys.path.append(str(REPO_ROOT))  # needed: the installed-wheel run clears pythonpath
 
 from scripts import stack_parse  # noqa: E402
+from scripts.fact_graph._base import _ROW_HEAD_END, routed_operations as _routed_operations  # noqa: E402
 
 SKILLS = Path(__file__).resolve().parents[1] / "skills"
 ROUTER = SKILLS / "jnwb" / "SKILL.md"
@@ -70,27 +71,6 @@ def test_a_skill_named_only_outside_the_routing_section_is_unreached() -> None:
     text = "## 1. Trigger\n`jnwb-demo` is mentioned here.\n## 2. Routing\n| a | `jnwb-x` |\n## 3. X\n"
     section = _routing_section(text)
     assert "`jnwb-x`" in section and "`jnwb-demo`" not in section
-
-
-_ROW_HEAD_END = re.compile(r"`:\s")
-
-
-def _routed_operations(text: str) -> list[str]:
-    """Every `jnwb.` operation a routing bullet routes, in order.
-
-    A routing bullet opens with one or more backticked calls and ends its head at the colon
-    after the last of them. Every call in the head is routed by that bullet; a call named in
-    the description after the colon is a mention, not a route. A bullet with no "`: " after a
-    closing tick (the "→" rows, for one) has no such boundary and is read whole.
-    """
-    found: list[str] = []
-    for line in text.splitlines():
-        if not line.startswith("- `jnwb."):
-            continue
-        end = _ROW_HEAD_END.search(line)
-        head = line[: end.start() + 1] if end else line
-        found.extend(re.findall(r"`(jnwb\.[\w.]+)", head))
-    return found
 
 
 def test_each_operation_has_one_routing_row() -> None:

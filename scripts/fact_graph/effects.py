@@ -219,8 +219,12 @@ def _default_guess_sites(root: Path, python: Sequence[str]) -> List[Tuple[str, s
                 if isinstance(child, (ast.FunctionDef, ast.AsyncFunctionDef, ast.ClassDef)):
                     stack.append(child.name)
                     if isinstance(child, (ast.FunctionDef, ast.AsyncFunctionDef)):
-                        slots = list(zip(child.args.args, child.args.defaults)) + list(
-                            zip(child.args.kwonlyargs, child.args.kw_defaults))
+                        positional = list(child.args.posonlyargs) + list(child.args.args)
+                        n_def = len(child.args.defaults)
+                        slots = (
+                            list(zip(positional[len(positional) - n_def:], child.args.defaults))
+                            + list(zip(child.args.kwonlyargs, child.args.kw_defaults))
+                        )
                         for arg, default in slots:
                             if (arg.arg in GUESS_PARAMETERS and isinstance(default, ast.Constant)
                                     and isinstance(default.value, str)):

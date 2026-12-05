@@ -47,11 +47,13 @@ def reference_table_rows(text: str) -> List[Tuple[Tuple[str, ...], str, str, str
         cells = _cells(line)
         if cells and cells[0] == "Reference":
             header = tuple(cells)
-            assert header in (*FUNCTION_HEADERS, CORE_HEADER, REPRODUCTION_HEADER), (
-                f"unknown table header: {line}")
+            if header not in (*FUNCTION_HEADERS, CORE_HEADER, REPRODUCTION_HEADER):
+                raise ValueError(f"unknown table header: {line}")
             continue
-        assert len(cells) == 3, f"a references row does not have three cells: {line[:80]}"
-        assert header is not None, f"a references row sits under no header: {line[:80]}"
+        if len(cells) != 3:
+            raise ValueError(f"a references row does not have three cells: {line[:80]}")
+        if header is None:
+            raise ValueError(f"a references row sits under no header: {line[:80]}")
         rows.append((header, section, cells[0], cells[1], cells[2]))
     return rows
 
@@ -70,7 +72,8 @@ def reference_row_doi(reference_cell: str) -> str:
     """The row's DOI, lowercased; the link text and the link target naming the same DOI is
     checked in ``tests/test_references_resolve.py``."""
     links = PAGE_LINK.findall(reference_cell)
-    assert len(links) == 1, f"a row must carry exactly one DOI link: {reference_cell[:80]}"
+    if len(links) != 1:
+        raise ValueError(f"a row must carry exactly one DOI link: {reference_cell[:80]}")
     return normalize_doi(links[0][0])
 
 

@@ -10,14 +10,13 @@ is no checked-in file, by design.
 
 from __future__ import annotations
 
-import json
+import contextlib
 import os
 import pathlib
 import re
+import socket
 import subprocess
 import sys
-import urllib.error
-import urllib.request
 from unittest import mock
 
 import pytest
@@ -50,18 +49,25 @@ from scripts.reconstruct_state import (  # noqa: E402
     run,
 )
 
-# The CI row reads the network, where a run can finish between two builds.
-_TIMESTAMP_RE = re.compile(r"^(Regenerated .*|\| Newest CI run on `dev` \|.*)$", re.MULTILINE)
+_TIMESTAMP_RE = re.compile(r"^Regenerated .*$", re.MULTILINE)
 
 
 def _without_timestamp(text: str) -> str:
     return _TIMESTAMP_RE.sub("", text)
 
 
+def _refuse_network(*args, **kwargs):
+    raise AssertionError("reconstruct_state reached for the network; it must build offline")
+
+
+@contextlib.contextmanager
 def _offline():
-    """The dev-run row reads the runs API; a test never reaches it, so the row reads unknown."""
-    return mock.patch.object(urllib.request, "urlopen",
-                             side_effect=urllib.error.URLError("tests do not reach the network"))
+    """Any socket lookup or connection in this process fails the build loudly. A refusal the
+    generator could catch as ``OSError`` (an unreachable host) would hide the attempt."""
+    with mock.patch.object(socket, "getaddrinfo", _refuse_network), \
+            mock.patch.object(socket, "create_connection", _refuse_network), \
+            mock.patch.object(socket.socket, "connect", _refuse_network):
+        yield
 
 
 #: Held only for the determinism check. The live `generated` fixture still runs the real harness;
@@ -323,7 +329,7 @@ def test_the_cli_check_runs_without_probing(generated: str):
 
 
 @pytest.mark.requires_git_checkout
-def test_it_reports_worktrees_branches_the_dev_run_and_open_defect_classes(generated: str):
+def test_it_reports_worktrees_branches_the_suite_stamp_and_open_defect_classes(generated: str):
     assert "## Awareness" in generated
     assert f"| `{REPO_ROOT.as_posix()}` |" in generated, "the main worktree must be listed"
     # The checked-out branch, not `dev`: CI on `main` checks out `main`, the only local branch.
@@ -331,89 +337,40 @@ def test_it_reports_worktrees_branches_the_dev_run_and_open_defect_classes(gener
     head.check_returncode()
     branch = head.stdout.strip()
     assert f"| `{branch}` |" in generated or "(detached)" in generated
-    assert "| Newest CI run on `dev` |" in generated
+    assert "| Suite stamp (`jnwb_suite.sh`) |" in generated
     assert "| Open defect classes |" in generated
 
 
-DEV_RUNS_URL = "https://api.github.com/repos/hnxj/jnwb/actions/runs?branch=dev&per_page=1"
+def test_the_build_reaches_no_network():
+    """f7, a19i-11: the state is built offline; the dev CI row queried the GitHub API."""
+    import scripts.reconstruct_state as reconstruct_state
+
+    with _offline(), mock.patch.object(reconstruct_state, "harness_verdict", return_value=_HELD_VERDICT):
+        text = reconstruct_state.build()
+    assert "| HEAD |" in text
+    source = (REPO_ROOT / "scripts" / "reconstruct_state.py").read_text(encoding="utf-8")
+    assert "api.github.com" not in source and "urllib" not in source
 
 
-class _Reply:
-    """One reply from the runs API: a context manager whose body is read."""
-
-    def __init__(self, body: bytes) -> None:
-        self._body = body
-
-    def __enter__(self) -> "_Reply":
-        return self
-
-    def __exit__(self, *exc: object) -> bool:
-        return False
-
-    def read(self) -> bytes:
-        return self._body
+def test_the_offline_guard_catches_a_lookup():
+    """The guard above is not vacuous: a name lookup in this process fails under it."""
+    with _offline(), pytest.raises(AssertionError, match="network"):
+        socket.getaddrinfo("example.invalid", 443)
 
 
-def _runs_api_answers(monkeypatch: pytest.MonkeyPatch, body: object) -> dict:
-    """Replace the network with one reply; the returned dict records the request it was asked."""
-    seen: dict = {}
-    payload = body if isinstance(body, bytes) else json.dumps(body).encode("utf-8")
-
-    def urlopen(request, timeout=None):
-        seen.update(url=request.full_url, timeout=timeout)
-        return _Reply(payload)
-
-    monkeypatch.setattr(urllib.request, "urlopen", urlopen)
-    return seen
-
-
-def _newest_run(conclusion: object, sha: str = "a" * 40) -> dict:
-    return {"workflow_runs": [{"head_sha": sha, "conclusion": conclusion}]}
-
-
-def test_a_failed_dev_run_reads_red_with_its_head_sha(monkeypatch: pytest.MonkeyPatch):
+@pytest.mark.parametrize("stamp, expected", [
+    (None, "none"),
+    ("a" * 40 + "\n", "`aaaaaaaaaaaa` (HEAD)"),
+    ("b" * 40 + "\n", "`bbbbbbbbbbbb` (not HEAD)"),
+    ("HEAD\n", "unreadable"),
+    ("", "unreadable"),
+], ids=["absent", "at-head", "behind", "symbolic", "empty"])
+def test_the_suite_stamp_row_names_the_stamp_and_whether_it_is_head(tmp_path, stamp, expected):
     from scripts import reconstruct_state
 
-    seen = _runs_api_answers(monkeypatch, _newest_run("failure"))
-    assert reconstruct_state.newest_dev_run() == "RED: `aaaaaaaaaaaa` failure"
-    assert seen == {"url": DEV_RUNS_URL, "timeout": 10}, seen
-
-
-def test_a_passing_dev_run_reads_its_sha_and_conclusion(monkeypatch: pytest.MonkeyPatch):
-    from scripts import reconstruct_state
-
-    _runs_api_answers(monkeypatch, _newest_run("success"))
-    assert reconstruct_state.newest_dev_run() == "`aaaaaaaaaaaa` success"
-
-
-def test_a_timed_out_dev_run_still_reads_red(monkeypatch: pytest.MonkeyPatch):
-    from scripts import reconstruct_state
-
-    _runs_api_answers(monkeypatch, _newest_run("timed_out"))
-    assert reconstruct_state.newest_dev_run() == "RED: `aaaaaaaaaaaa` timed_out"
-
-
-def test_an_unreachable_runs_api_reads_unknown_never_a_pass(monkeypatch: pytest.MonkeyPatch):
-    from scripts import reconstruct_state
-
-    def unreachable(request, timeout=None):
-        raise urllib.error.URLError("offline")
-
-    monkeypatch.setattr(urllib.request, "urlopen", unreachable)
-    assert reconstruct_state.newest_dev_run() == "unknown"
-
-
-@pytest.mark.parametrize("body", [
-    {"message": "API rate limit exceeded"},
-    {"workflow_runs": []},
-    b"<html>not the runs API</html>",
-    _newest_run(None),
-])
-def test_a_body_without_a_concluded_run_reads_unknown(monkeypatch: pytest.MonkeyPatch, body):
-    from scripts import reconstruct_state
-
-    _runs_api_answers(monkeypatch, body)
-    assert reconstruct_state.newest_dev_run() == "unknown"
+    if stamp is not None:
+        (tmp_path / "jnwb_suite_ok").write_text(stamp, encoding="utf-8")
+    assert reconstruct_state.suite_stamp(tmp_path, "a" * 40) == expected
 
 
 def test_a_prunable_worktree_and_a_merged_branch_are_named(monkeypatch: pytest.MonkeyPatch):

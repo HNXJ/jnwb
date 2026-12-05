@@ -262,3 +262,11 @@ def test_every_fragment_category_writes_a_heading_gate_14_allows():
     from scripts.harness_gate import CHANGELOG_KINDS
 
     assert list(CATEGORIES.values()) == list(CHANGELOG_KINDS)
+
+
+def test_contributing_lists_exactly_the_fragment_categories():
+    """f6: CONTRIBUTING named `security` and `documentation`, which the assembler refuses."""
+    text = (ROOT / ".github" / "CONTRIBUTING.md").read_text(encoding="utf-8")
+    bullet = text.split("**A changelog fragment**", 1)[1].split("\n- **", 1)[0]
+    listed = re.findall(r"`(\w+)`", bullet.split("one of", 1)[1])
+    assert listed == list(CATEGORIES), listed

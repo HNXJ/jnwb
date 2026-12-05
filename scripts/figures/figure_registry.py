@@ -16,6 +16,26 @@ HERE = Path(__file__).resolve().parent
 REGISTRY = HERE / "figure_registry.toml"
 #: The sources whose bytes decide a figure's drawing and its interactive form.
 CODE_FILES = ("generate_figures.py", "figure_style.py", "figure_interactive.py")
+#: Explicit singular forms for every registered ``n_unit`` (and uninflected nouns).
+SINGULAR: Dict[str, str] = {
+    "channels": "channel",
+    "checks": "check",
+    "conditions": "condition",
+    "contacts": "contact",
+    "data": "data",
+    "interval tables": "interval table",
+    "onsets": "onset",
+    "pairs": "pair",
+    "rows": "row",
+    "series": "series",
+    "signal pairs": "signal pair",
+    "signals": "signal",
+    "spikes": "spike",
+    "trials": "trial",
+    "trials per group": "trial per group",
+    "units": "unit",
+    "waveforms": "waveform",
+}
 
 
 def code_sha256(folder: Path = HERE) -> str:
@@ -27,7 +47,7 @@ def code_sha256(folder: Path = HERE) -> str:
 
 def state_line(entry: Dict[str, Any]) -> str:
     seeds = ", ".join(str(seed) for seed in entry["seeds"]) or "none"
-    unit = entry["n_unit"] if entry["n"] != 1 else entry["n_unit"][:-1]  # units are plural in the generator
+    unit = entry["n_unit"] if entry["n"] != 1 else SINGULAR[entry["n_unit"]]
     return (f"Validation: {entry['status']} | N = {entry['n']:,} {unit} | seed {seeds} | "
             f"input {entry['input_sha256'][:12]} | jnwb {entry['jnwb_version']}")
 

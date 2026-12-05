@@ -33,3 +33,21 @@ _PARENTHESISED = re.compile(r"\([^)]*\)")
 
 class FactSourceError(ValueError):
     """The fact source is malformed; nothing built from it could be trusted."""
+
+
+def routed_operations(text: str) -> list[str]:
+    """Every ``jnwb.`` operation a routing bullet routes, in order.
+
+    A routing bullet opens with one or more backticked calls and ends its head at the colon
+    after the last of them. Every call in the head is routed by that bullet; a call named in
+    the description after the colon is a mention, not a route. A bullet with no "``: ``" after a
+    closing tick (the "→" rows, for one) has no such boundary and is read whole.
+    """
+    found: list[str] = []
+    for line in text.splitlines():
+        if not line.startswith("- `jnwb."):
+            continue
+        end = _ROW_HEAD_END.search(line)
+        head = line[: end.start() + 1] if end else line
+        found.extend(re.findall(r"`(jnwb\.[\w.]+)", head))
+    return found

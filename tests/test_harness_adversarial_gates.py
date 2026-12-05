@@ -2609,3 +2609,104 @@ def test_each_function_that_averages_power_before_db_declares_the_estimand(name)
     assert RAW_POWER_DECLARATION.search(ast.get_docstring(node) or ""), (
         f"{name} averages power before its decibel conversion and declares no raw-power estimand"
     )
+
+
+# --- f2: the push hook resolves from the repository root on any clone -------------------------
+
+SETTINGS = REPO_ROOT / ".claude" / "settings.json"
+#: A drive letter, a user home or any absolute path: each ties the hook to one machine's layout.
+_MACHINE_PATH = re.compile(r"(?<![\w$])(?:[A-Za-z]:[/\\]|/home/|/Users/|~/)")
+
+
+def _bash_hook_commands() -> list:
+    import json
+
+    hooks = json.loads(SETTINGS.read_text(encoding="utf-8"))["hooks"]["PreToolUse"]
+    return [h["command"] for group in hooks if group.get("matcher") == "Bash"
+            for h in group["hooks"] if h.get("type") == "command"]
+
+
+def test_the_settings_hooks_name_no_machine_path():
+    commands = _bash_hook_commands()
+    assert commands, "no Bash PreToolUse hook is wired, so nothing guards a plain push"
+    bad = [c for c in commands if _MACHINE_PATH.search(c)]
+    assert not bad, f"a hook names a drive letter or user path: {bad}"
+    assert all("push_guard.py" in c and "$CLAUDE_PROJECT_DIR" in c for c in commands), commands
+
+
+def test_the_machine_path_pattern_catches_the_layouts_it_names():
+    for planted in ('python "D:/repos/jnwb/scripts/push_guard.py"',
+                    r"python C:\repos\jnwb\scripts\push_guard.py",
+                    "python /home/hamm/jnwb/scripts/push_guard.py", "python ~/jnwb/x.py"):
+        assert _MACHINE_PATH.search(planted), planted
+    assert not _MACHINE_PATH.search('python "$CLAUDE_PROJECT_DIR/scripts/push_guard.py"')
+
+
+@pytest.mark.parametrize("interpreter", ["python", "python3"])
+def test_the_push_hook_runs_the_guard_of_a_clone_anywhere(tmp_path, interpreter):
+    """Run the wired command as the hook runner does: from another directory, with only the
+    clone's root in ``CLAUDE_PROJECT_DIR`` and the interpreter first on PATH under one name (a
+    host may have only ``python3``). A plain push from the clone must come back denied by that
+    clone's own guard."""
+    import json
+    import os
+    import shutil
+    import subprocess
+
+    clone = tmp_path / "some" / "_jnwb_elsewhere"
+    (clone / ".git").mkdir(parents=True)
+    (clone / "jnwb").mkdir()
+    (clone / "jnwb" / "__init__.py").write_text("", encoding="utf-8")
+    (clone / "scripts").mkdir()
+    (clone / "scripts" / "jnwb_push.sh").write_text("#!/usr/bin/env bash\n", encoding="utf-8")
+    shutil.copy(REPO_ROOT / "scripts" / "push_guard.py", clone / "scripts" / "push_guard.py")
+    bin_dir = tmp_path / "bin"
+    bin_dir.mkdir()
+    (bin_dir / interpreter).symlink_to(sys.executable)
+    bash = shutil.which("bash")
+    if bash is None:
+        pytest.skip("no bash")
+    elsewhere = tmp_path / "cwd"
+    elsewhere.mkdir()
+    env = {"PATH": f"{bin_dir}{os.pathsep}{Path(bash).parent}", "CLAUDE_PROJECT_DIR": clone.as_posix(),
+           "HOME": elsewhere.as_posix()}
+    [command] = _bash_hook_commands()
+    for push, denied in (("git push origin dev", True), ("git status", False)):
+        payload = json.dumps({"tool_name": "Bash", "tool_input": {"command": push},
+                              "cwd": clone.as_posix()})
+        proc = subprocess.run([bash, "-c", command], input=payload, capture_output=True, text=True,
+                              env=env, cwd=str(elsewhere), timeout=60)
+        assert proc.returncode == 0, (push, proc.stdout, proc.stderr)
+        if denied:
+            decision = json.loads(proc.stdout)["hookSpecificOutput"]["permissionDecision"]
+            assert decision == "deny", proc.stdout
+        else:
+            assert proc.stdout.strip() == "", proc.stdout
+
+
+# --- a19i-10: no script imports from tests/ -------------------------------------------------
+
+
+def _imports_from_tests(root: Path) -> list:
+    found = []
+    for path in sorted((root / "scripts").rglob("*.py")):
+        tree = ast.parse(path.read_text(encoding="utf-8"), filename=str(path))
+        for node in ast.walk(tree):
+            names = ([node.module or ""] if isinstance(node, ast.ImportFrom) and node.level == 0
+                     else [a.name for a in node.names] if isinstance(node, ast.Import) else [])
+            if any(n == "tests" or n.startswith("tests.") for n in names):
+                found.append(f"{path.relative_to(root).as_posix()}:{node.lineno}")
+    return found
+
+
+def test_no_script_at_any_depth_imports_from_tests():
+    scanned = list((REPO_ROOT / "scripts").rglob("*.py"))
+    assert len(scanned) > 20, f"the scan read only {len(scanned)} scripts"
+    assert _imports_from_tests(REPO_ROOT) == []
+
+
+def test_the_tests_import_scan_finds_a_nested_import(tmp_path):
+    (tmp_path / "scripts" / "gates").mkdir(parents=True)
+    (tmp_path / "scripts" / "gates" / "g.py").write_text(
+        "def f():\n    from tests.test_x import y\n    import tests\n", encoding="utf-8")
+    assert _imports_from_tests(tmp_path) == ["scripts/gates/g.py:2", "scripts/gates/g.py:3"]
