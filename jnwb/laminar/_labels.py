@@ -16,6 +16,141 @@ from ._vflip import VFlipResult, _depth_anchored_order
 LAYER_BOUNDARY_TOL_CONTACTS: float = 1e-6
 
 
+def _validate_range(
+    bounds: Optional[Tuple[float, float]], name: str
+) -> Optional[Tuple[float, float]]:
+    """Validate an optional (min, max) range tuple and return float bounds."""
+    if bounds is None:
+        return None
+    if len(bounds) != 2:
+        label = "min_depth, max_depth" if name == "depth_range_um" else "min_contact, max_contact"
+        raise ValueError(f"{name} must be a 2-tuple ({label}), got {bounds}")
+    lo, hi = float(bounds[0]), float(bounds[1])
+    if lo > hi or not (np.isfinite(lo) and np.isfinite(hi)):
+        raise ValueError(f"{name} bounds must be finite with min <= max, got {bounds}")
+    return lo, hi
+
+
+def _validate_label_layers_inputs(
+    vflip_result: Any,
+    probe_geometry: Any,
+    granular_thickness_um: float,
+    depth_range_um: Optional[Tuple[float, float]],
+    contact_range: Optional[Tuple[float, float]],
+    depth_axis: Optional[str],
+    shallow_end: Optional[str],
+) -> Tuple[list, float, Optional[Tuple[float, float]], Optional[Tuple[float, float]], Any]:
+    """Validate inputs and depth-frame agreement for :func:`label_layers`."""
+    _required = ("accepted", "crossover_contact", "n_channels", "index_space")
+    _missing = [f for f in _required if not hasattr(vflip_result, f)]
+    if _missing:
+        raise TypeError(
+            f"label_layers requires a vflip-style result carrying {list(_required)}; "
+            f"{type(vflip_result).__name__} is missing {_missing}. Layer labelling is defined "
+            "against the spectrolaminar crossover along a linear shaft, so a result from a "
+            "different flip axis cannot be relabelled into it."
+        )
+
+    granular_thickness_um = float(granular_thickness_um)
+    if granular_thickness_um <= 0 or not np.isfinite(granular_thickness_um):
+        raise ValueError(
+            f"granular_thickness_um must be strictly positive and finite (um), got {granular_thickness_um}"
+        )
+
+    d_bounds = _validate_range(depth_range_um, "depth_range_um")
+    c_bounds = _validate_range(contact_range, "contact_range")
+
+    if probe_geometry is None or not getattr(probe_geometry, "is_linear", False):
+        raise ValueError("probe_geometry must describe a linear electrode shaft (is_linear=True)")
+
+    channel_ids = list(probe_geometry.channel_ids)
+    n_geom_channels = len(channel_ids)
+    if n_geom_channels != vflip_result.n_channels:
+        raise ValueError(
+            f"probe_geometry channel count ({n_geom_channels}) does not match "
+            f"vflip_result.n_channels ({vflip_result.n_channels})"
+        )
+
+    # The depth frame. The declaration is validated here, before the rejection path, so an
+    # invalid one raises whatever the fit; and it must be the one the fit was made with,
+    # because a crossover anchored at one end cannot be placed from the other.
+    anchored_order, depth_anchor = _depth_anchored_order(
+        probe_geometry, getattr(probe_geometry, "linear_order", None),
+        depth_axis, shallow_end, "label_layers",
+    )
+    fitted_with = (
+        str(getattr(vflip_result, "depth_anchor", "row_order")),
+        getattr(vflip_result, "depth_axis", None),
+        getattr(vflip_result, "shallow_end", None),
+    )
+    if fitted_with != (depth_anchor, depth_axis, shallow_end):
+        raise ValueError(
+            "label_layers: vflip_result was fitted with depth_anchor="
+            f"{fitted_with[0]!r}, depth_axis={fitted_with[1]!r}, shallow_end={fitted_with[2]!r}, "
+            f"but label_layers was given depth_axis={depth_axis!r}, shallow_end={shallow_end!r}. "
+            "Pass the same depth declaration to both, so the crossover and the contacts share "
+            "one frame."
+        )
+
+    return channel_ids, granular_thickness_um, d_bounds, c_bounds, anchored_order
+
+
+def _resolve_bad_channel_mask(
+    bad_channel_mask: Optional[np.ndarray],
+    vflip_result: Any,
+    n_geom_channels: int,
+) -> Optional[np.ndarray]:
+    """Resolve explicit or result-carried bad-channel mask."""
+    if bad_channel_mask is not None:
+        effective_bad = np.asarray(bad_channel_mask, dtype=bool).ravel()
+        if len(effective_bad) != n_geom_channels:
+            raise ValueError(
+                f"bad_channel_mask length ({len(effective_bad)}) does not match "
+                f"probe_geometry channel count ({n_geom_channels})"
+            )
+        return effective_bad
+    res_bad = getattr(vflip_result, "bad_channel_mask", None)
+    if res_bad is not None and len(res_bad) == n_geom_channels:
+        return np.asarray(res_bad, dtype=bool).ravel()
+    return None
+
+
+def _classify_contact_label(
+    idx: int,
+    effective_bad: Optional[np.ndarray],
+    has_positions: bool,
+    probe_geometry: Any,
+    rank: np.ndarray,
+    n_geom_channels: int,
+    c_bounds: Optional[Tuple[float, float]],
+    d_bounds: Optional[Tuple[float, float]],
+    pitch: float,
+    input_start: float,
+    input_end: float,
+    boundary_tol: float,
+    is_sup_to_deep: bool,
+) -> str:
+    """Assign a single contact's layer label after validation."""
+    if effective_bad is not None and effective_bad[idx]:
+        return "na"
+    if has_positions and not np.all(np.isfinite(probe_geometry.contact_positions[idx])):
+        return "na"
+
+    c_pos = float(rank[idx])
+    if c_pos < 0 or c_pos >= n_geom_channels:
+        return "na"
+    if c_bounds is not None and not (c_bounds[0] <= c_pos <= c_bounds[1]):
+        return "na"
+    if d_bounds is not None and not (d_bounds[0] <= c_pos * pitch <= d_bounds[1]):
+        return "na"
+
+    if (input_start - boundary_tol) <= c_pos <= (input_end + boundary_tol):
+        return "input"
+    if c_pos < input_start:
+        return "superficial" if is_sup_to_deep else "deep"
+    return "deep" if is_sup_to_deep else "superficial"
+
+
 def label_layers(
     vflip_result: VFlipResult,
     probe_geometry: Any,
@@ -112,67 +247,18 @@ def label_layers(
     #
     # Structural and not `isinstance`: any result that genuinely carries this geometry's
     # fields is usable, so the requirement is the fields, not the class.
-    _required = ("accepted", "crossover_contact", "n_channels", "index_space")
-    _missing = [f for f in _required if not hasattr(vflip_result, f)]
-    if _missing:
-        raise TypeError(
-            f"label_layers requires a vflip-style result carrying {list(_required)}; "
-            f"{type(vflip_result).__name__} is missing {_missing}. Layer labelling is defined "
-            "against the spectrolaminar crossover along a linear shaft, so a result from a "
-            "different flip axis cannot be relabelled into it."
+    channel_ids, granular_thickness_um, d_bounds, c_bounds, anchored_order = (
+        _validate_label_layers_inputs(
+            vflip_result,
+            probe_geometry,
+            granular_thickness_um,
+            depth_range_um,
+            contact_range,
+            depth_axis,
+            shallow_end,
         )
-
-    granular_thickness_um = float(granular_thickness_um)
-    if granular_thickness_um <= 0 or not np.isfinite(granular_thickness_um):
-        raise ValueError(
-            f"granular_thickness_um must be strictly positive and finite (um), got {granular_thickness_um}"
-        )
-
-    if depth_range_um is not None:
-        if len(depth_range_um) != 2:
-            raise ValueError(f"depth_range_um must be a 2-tuple (min_depth, max_depth), got {depth_range_um}")
-        min_d, max_d = float(depth_range_um[0]), float(depth_range_um[1])
-        if min_d > max_d or not (np.isfinite(min_d) and np.isfinite(max_d)):
-            raise ValueError(f"depth_range_um bounds must be finite with min <= max, got {depth_range_um}")
-
-    if contact_range is not None:
-        if len(contact_range) != 2:
-            raise ValueError(f"contact_range must be a 2-tuple (min_contact, max_contact), got {contact_range}")
-        min_c, max_c = float(contact_range[0]), float(contact_range[1])
-        if min_c > max_c or not (np.isfinite(min_c) and np.isfinite(max_c)):
-            raise ValueError(f"contact_range bounds must be finite with min <= max, got {contact_range}")
-
-    if probe_geometry is None or not getattr(probe_geometry, "is_linear", False):
-        raise ValueError("probe_geometry must describe a linear electrode shaft (is_linear=True)")
-
-    channel_ids = list(probe_geometry.channel_ids)
+    )
     n_geom_channels = len(channel_ids)
-    if n_geom_channels != vflip_result.n_channels:
-        raise ValueError(
-            f"probe_geometry channel count ({n_geom_channels}) does not match "
-            f"vflip_result.n_channels ({vflip_result.n_channels})"
-        )
-
-    # The depth frame. The declaration is validated here, before the rejection path, so an
-    # invalid one raises whatever the fit; and it must be the one the fit was made with,
-    # because a crossover anchored at one end cannot be placed from the other.
-    anchored_order, depth_anchor = _depth_anchored_order(
-        probe_geometry, getattr(probe_geometry, "linear_order", None),
-        depth_axis, shallow_end, "label_layers",
-    )
-    fitted_with = (
-        str(getattr(vflip_result, "depth_anchor", "row_order")),
-        getattr(vflip_result, "depth_axis", None),
-        getattr(vflip_result, "shallow_end", None),
-    )
-    if fitted_with != (depth_anchor, depth_axis, shallow_end):
-        raise ValueError(
-            "label_layers: vflip_result was fitted with depth_anchor="
-            f"{fitted_with[0]!r}, depth_axis={fitted_with[1]!r}, shallow_end={fitted_with[2]!r}, "
-            f"but label_layers was given depth_axis={depth_axis!r}, shallow_end={shallow_end!r}. "
-            "Pass the same depth declaration to both, so the crossover and the contacts share "
-            "one frame."
-        )
 
     # 2. Strict rejection invariant: unaccepted fits yield all "na"
     if not vflip_result.accepted or vflip_result.crossover_contact is None:
@@ -187,20 +273,7 @@ def label_layers(
         )
     pitch = float(nominal_pitch)
 
-    # Resolve bad channel mask
-    if bad_channel_mask is not None:
-        effective_bad = np.asarray(bad_channel_mask, dtype=bool).ravel()
-        if len(effective_bad) != n_geom_channels:
-            raise ValueError(
-                f"bad_channel_mask length ({len(effective_bad)}) does not match "
-                f"probe_geometry channel count ({n_geom_channels})"
-            )
-    else:
-        res_bad = getattr(vflip_result, "bad_channel_mask", None)
-        if res_bad is not None and len(res_bad) == n_geom_channels:
-            effective_bad = np.asarray(res_bad, dtype=bool).ravel()
-        else:
-            effective_bad = None
+    effective_bad = _resolve_bad_channel_mask(bad_channel_mask, vflip_result, n_geom_channels)
 
     # Number of channels spanning granular layer
     mid_half_span = (granular_thickness_um / 2.0) / pitch
@@ -258,48 +331,11 @@ def label_layers(
             "so the fit is computed in shaft-rank space."
         )
 
-    labels: Dict[Any, str] = {}
     has_positions = hasattr(probe_geometry, "contact_positions") and probe_geometry.contact_positions is not None
-
-    for idx, ch_id in enumerate(channel_ids):
-        # Bad / masked channel exclusion
-        if effective_bad is not None and effective_bad[idx]:
-            labels[ch_id] = "na"
-            continue
-
-        # Contact geometry validity check
-        if has_positions:
-            pos = probe_geometry.contact_positions[idx]
-            if not np.all(np.isfinite(pos)):
-                labels[ch_id] = "na"
-                continue
-
-        c_pos = float(rank[idx])
-
-        # Shaft support bounds
-        if c_pos < 0 or c_pos >= n_geom_channels:
-            labels[ch_id] = "na"
-            continue
-
-        # Contact index range check
-        if contact_range is not None:
-            if not (min_c <= c_pos <= max_c):
-                labels[ch_id] = "na"
-                continue
-
-        # Physical depth range check
-        if depth_range_um is not None:
-            c_depth = c_pos * pitch
-            if not (min_d <= c_depth <= max_d):
-                labels[ch_id] = "na"
-                continue
-
-        # In-bounds cortical layer assignment, on the closed interval documented above
-        if (input_start - boundary_tol) <= c_pos <= (input_end + boundary_tol):
-            labels[ch_id] = "input"
-        elif c_pos < input_start:
-            labels[ch_id] = "superficial" if is_sup_to_deep else "deep"
-        else:  # c_pos > input_end
-            labels[ch_id] = "deep" if is_sup_to_deep else "superficial"
-
-    return labels
+    return {
+        ch_id: _classify_contact_label(
+            idx, effective_bad, has_positions, probe_geometry, rank, n_geom_channels,
+            c_bounds, d_bounds, pitch, input_start, input_end, boundary_tol, is_sup_to_deep,
+        )
+        for idx, ch_id in enumerate(channel_ids)
+    }
