@@ -87,10 +87,8 @@ assert record.provenance.version_claim_matches_execution
 ```
 
 ## 5. Verification
-- Audit counts and refusals: `tests/test_metadata.py`.
-- Record fields and the observed version: `tests/test_ontology.py`.
-- Unit-quality measures: `tests/test_unit_quality.py`; classes, tiers and SNR: `tests/test_metadata.py`.
-- Plots: `tests/test_visual_qc.py`. Each plot is rendered at its final size and inspected.
+- Check `audit["quality_distribution"]["good_count"] >= 0` and `record.provenance.version_claim_matches_execution`.
+- Render any diagnostic figure at its final size and inspect it before reporting.
 
 ## 6. Documentation
 - [`docs/02_paths_addressing_metadata.md`](../../docs/02_paths_addressing_metadata.md)

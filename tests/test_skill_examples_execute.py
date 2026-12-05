@@ -2,7 +2,7 @@
 
 An example that does not run teaches a call that fails; an example that runs on a random draw
 reads, to an agent copying it, like a pattern for real data. So each block opens with one line,
-``# Input: <class>.``, naming one of four input classes, and the class is checked against what the
+``# Input: <class>.``, naming one of five input classes, and the class is checked against what the
 block does:
 
 | Class | The block |
@@ -11,6 +11,7 @@ block does:
 | deterministic array | builds its arrays without a random generator and reads no file |
 | stochastic synthetic | draws its input from ``np.random.default_rng`` |
 | calibration fixture | reads a ``.nwb`` file this test writes from ``jnwb.testing`` (``FIXTURES``) |
+| self-contained synthetic NWB file | writes and reads its own synthetic ``.nwb`` file in a temporary directory |
 
 A skill may route only to public names, and ``jnwb.testing`` is not one, so a fixture example
 names the file and this test writes it. The router's example is the pattern an agent meets first, so it runs on real NWB or a
@@ -24,6 +25,7 @@ import shutil
 import sys
 from pathlib import Path
 
+import numpy as np
 import pytest
 
 REPO_ROOT = Path(__file__).resolve().parents[1]
@@ -33,8 +35,14 @@ SKILLS = REPO_ROOT / "skills"
 ROUTER = "jnwb"
 
 _BLOCK = re.compile(r"^```python\r?\n(.*?)^```", re.S | re.M)
-_DECLARATION = re.compile(r"# Input: (?P<cls>[a-zA-Z ]+)\.")
-CLASSES = ("real NWB", "deterministic array", "stochastic synthetic", "calibration fixture")
+_DECLARATION = re.compile(r"# Input: (?P<cls>[a-zA-Z \-]+)\.")
+CLASSES = (
+    "real NWB",
+    "deterministic array",
+    "stochastic synthetic",
+    "calibration fixture",
+    "self-contained synthetic NWB file",
+)
 _NWB_PATH = re.compile(r"[\"']([^\"']+\.nwb)[\"']")
 _RANDOM = re.compile(r"default_rng\(|np\.random\.|\brandom\.")
 _FIXTURE = re.compile(r"\bjnwb\.testing\b")
@@ -98,6 +106,8 @@ def declaration_mismatches(block: str) -> list[str]:
         missing = [p for p in nwb_paths if not (REPO_ROOT / p).is_file()]
         if not nwb_paths or missing:
             wrong.append(f"declares real NWB but reads no file the repository carries: {missing}")
+    if cls == "self-contained synthetic NWB file" and "NWBHDF5IO" not in block:
+        wrong.append("declares self-contained synthetic NWB file but does not write one with NWBHDF5IO")
     return wrong
 
 
@@ -181,3 +191,52 @@ def test_each_example_executes_outside_the_checkout(block: str, tmp_path: Path,
             exec(code, {"__name__": "__skill_example__"})  # noqa: S102
     finally:
         plt.close("all")
+
+
+def _extract_minimal_workflow(skill_name: str) -> str:
+    text = (SKILLS / skill_name / "SKILL.md").read_text(encoding="utf-8")
+    section = text.split("## 4. Minimal Workflow", 1)[1]
+    match = re.search(r"```python\n(.*?)```", section, re.DOTALL)
+    assert match is not None, f"{skill_name}: missing Python block in Minimal Workflow"
+    return match.group(1)
+
+
+def test_nwb_data_minimal_workflow_executes() -> None:
+    """S1: jnwb-nwb-data minimal workflow executes self-contained with finite output."""
+    ns: dict = {}
+    exec(_extract_minimal_workflow("jnwb-nwb-data"), ns)
+    assert ns["info"]["units"]["n_rows"] == 1
+    assert len(ns["onsets"]) == 1
+    assert np.all(np.isfinite(ns["lfp"]))
+
+
+def test_paradigm_minimal_workflow_executes() -> None:
+    """S1/S5: jnwb-paradigm minimal workflow subtracts starting_time and gives finite epochs."""
+    ns: dict = {}
+    exec(_extract_minimal_workflow("jnwb-paradigm"), ns)
+    assert ns["epochs"].shape == (len(ns["rows"].onsets), len(ns["time_axis_s"]))
+    assert np.all(np.isfinite(ns["epochs"]))
+
+
+def test_lfp_spectral_minimal_workflow_executes() -> None:
+    """S2: jnwb-lfp-spectral minimal workflow is long enough for finite COI-masked TFR."""
+    ns: dict = {}
+    exec(_extract_minimal_workflow("jnwb-lfp-spectral"), ns)
+    for fi in range(ns["power"].shape[1]):
+        assert np.any(np.isfinite(ns["power"][:, fi, :]))
+        assert np.any(np.isfinite(ns["itc"][:, fi, :]))
+
+
+def test_statistics_empty_group_paired_vs_unpaired() -> None:
+    """S3: empty paired group raises ValueError; empty unpaired group returns NaN."""
+    import jnwb
+
+    with pytest.raises(ValueError):
+        jnwb.StatisticalAnalysis.exploratory_compare(
+            np.array([]), np.array([]), paired=True, rng=0
+        )
+    res = jnwb.StatisticalAnalysis.exploratory_compare(
+        np.array([]), np.array([1.0, 2.0]), paired=False, rng=0
+    )
+    assert np.isnan(res["parametric"]["pval"])
+    assert np.isnan(res["non_parametric"]["pval"])
