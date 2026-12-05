@@ -375,3 +375,66 @@ class TestJrsaDtwAlignContract:
         y = rng.normal(size=(3, 40))
         with pytest.raises((ImportError, NotImplementedError), match="dtw"):
             jnwb.jrsa(x, y, metric="pearson", align="dtw", stats=False)
+
+
+class TestJrsaW18AlignDeprecation:
+    def test_align_none_and_default_emit_no_deprecation_warning(self):
+        rng = np.random.default_rng(0)
+        x = rng.normal(size=(3, 40))
+        y = rng.normal(size=(3, 40))
+        with warnings.catch_warnings():
+            warnings.simplefilter("error")
+            r1 = jnwb.jrsa(x, y, metric="pearson", stats=False)
+            r2 = jnwb.jrsa(x, y, metric="pearson", align="none", stats=False)
+        assert np.isfinite(float(r1.value)) and np.isfinite(float(r2.value))
+
+    @pytest.mark.parametrize("mode", ["auto", "downsample", "linear"])
+    def test_align_non_none_emits_deprecation_warning(self, mode):
+        rng = np.random.default_rng(0)
+        x = rng.normal(size=(3, 40))
+        y = rng.normal(size=(3, 40))
+        with pytest.warns(DeprecationWarning, match="alignment modes are deprecated"):
+            jnwb.jrsa(x, y, metric="pearson", align=mode, stats=False)
+
+    def test_align_non_none_with_mismatched_shapes_warns_then_raises(self):
+        rng = np.random.default_rng(0)
+        x = rng.normal(size=(3, 40))
+        y = rng.normal(size=(3, 30))
+        with pytest.warns(DeprecationWarning, match="alignment modes are deprecated"):
+            with pytest.raises(ValueError, match="same shape"):
+                jnwb.jrsa(x, y, metric="pearson", align="downsample", stats=False)
+
+    def test_resample_axis_is_removed(self):
+        import importlib
+        stages = importlib.import_module("jnwb.jrsa._stages")
+        assert not hasattr(stages, "_resample_axis")
+
+
+class TestJrsaW19PhaseSlope:
+    def test_phase_slope_empty_bands_raises(self):
+        rng = np.random.default_rng(0)
+        x = rng.normal(size=256)
+        y = rng.normal(size=256)
+        with pytest.raises(ValueError, match="bands must not be empty"):
+            jnwb.jrsa(x, y, metric="phase_slope", fs=1000.0, bands={}, stats=False)
+
+    def test_phase_slope_multi_band_dict_raises(self):
+        rng = np.random.default_rng(0)
+        x = rng.normal(size=256)
+        y = rng.normal(size=256)
+        with pytest.raises(ValueError, match="accepts at most one band"):
+            jnwb.jrsa(
+                x, y, metric="phase_slope", fs=1000.0,
+                bands={"beta": (14, 30), "gamma": (30, 80)}, stats=False,
+            )
+
+    def test_phase_slope_single_band_runs_without_future_warning(self):
+        rng = np.random.default_rng(0)
+        x = rng.normal(size=2048)
+        y = rng.normal(size=2048)
+        with warnings.catch_warnings():
+            warnings.simplefilter("error")
+            res = jnwb.jrsa(
+                x, y, metric="phase_slope", fs=1000.0, bands=(14, 30), nperseg=256, stats=False
+            )
+        assert np.isfinite(float(res.value))

@@ -37,7 +37,7 @@ class TestApplyTightAutoAxis:
     def test_ylim_expands_with_margin_and_stays_nonnegative(self):
         fig, ax = plt.subplots()
         ax.plot([0, 1], [2.0, 4.0])
-        apply_tight_auto_axis(ax, y_margin=0.1)
+        apply_tight_auto_axis(ax, x_span=(0, 1), y_margin=0.1)
         ymin, ymax = ax.get_ylim()
         assert ymin >= 0
         assert ymax > 4.0
@@ -49,7 +49,7 @@ class TestApplyTightAutoAxis:
         fig, ax = plt.subplots()
         ax.plot([0, 1, 2], [-5.0, 0.0, 3.0])
         assert min(ax.get_lines()[0].get_ydata()) == -5.0  # the fixture must go negative
-        apply_tight_auto_axis(ax, y_margin=0.12)
+        apply_tight_auto_axis(ax, x_span=(0, 2), y_margin=0.12)
         ymin, ymax = ax.get_ylim()
         assert ymin <= -5
         assert ymax >= 3
@@ -59,12 +59,24 @@ class TestApplyTightAutoAxis:
         fig, ax = plt.subplots()
         ax.plot([0, 1], [0.5, 4.0])
         assert min(ax.get_lines()[0].get_ydata()) >= 0  # the fixture must not go negative
-        apply_tight_auto_axis(ax, y_margin=0.5)  # the margin would reach -1.25 without the floor
+        apply_tight_auto_axis(ax, x_span=(0, 1), y_margin=0.5)  # the margin would reach -1.25 without the floor
         assert ax.get_ylim()[0] == 0
+        plt.close(fig)
+
+    def test_omitting_x_span_emits_deprecation_warning(self):
+        fig, ax = plt.subplots()
+        ax.plot([0, 1], [1.0, 2.0])
+        with pytest.warns(DeprecationWarning, match="x_span"):
+            apply_tight_auto_axis(ax)
+        assert ax.get_xlim() == (-500, 4124)
         plt.close(fig)
 
 
 class TestSaveFigureSuite:
+    def test_default_formats_is_immutable_tuple(self):
+        import inspect
+        default = inspect.signature(save_figure_suite).parameters["formats"].default
+        assert default == ("png", "pdf") and isinstance(default, tuple)
     def test_writes_one_file_per_page_and_format(self, tmp_path):
         figs = [plt.figure() for _ in range(2)]
         output_dir = tmp_path / "multi_format"
@@ -103,6 +115,15 @@ class TestResampleOnsets:
         a = resample_onsets(onsets, target_n=20, random_state=7)
         b = resample_onsets(onsets, target_n=20, random_state=7)
         assert np.array_equal(a, b)
+
+    def test_accepts_python_list_onsets(self):
+        out = resample_onsets([1.0, 2.0, 3.0, 4.0], target_n=3, rng=0)
+        assert isinstance(out, np.ndarray) and out.shape == (3,)
+
+    @pytest.mark.parametrize("bad_n", [0, -5, True, False, 2.5, "3"])
+    def test_invalid_target_n_raises(self, bad_n):
+        with pytest.raises(ValueError, match="target_n"):
+            resample_onsets(np.array([1.0, 2.0]), target_n=bad_n, rng=0)
 
 
 class TestRasterPsth:
@@ -179,3 +200,28 @@ class TestRasterPsth:
         assert 1.9 - 2.0 < -0.1
         _, mean, _ = raster_psth(np.array([1.9]), np.array([2.0]), (-100.0, 100.0), 10.0)
         np.testing.assert_array_equal(mean, np.zeros(20))
+
+    def test_label_center_is_default_and_bit_identical(self):
+        st = np.array([0.92, 1.01, 1.06, 1.98, 2.04])
+        onsets = np.array([1.0, 2.0])
+        out_def = raster_psth(st, onsets, (-100.0, 100.0), bin_ms=50.0)
+        out_ctr = raster_psth(st, onsets, (-100.0, 100.0), bin_ms=50.0, label="center")
+        for a, b in zip(out_def, out_ctr):
+            np.testing.assert_array_equal(a, b)
+
+    def test_label_right_shifts_labels_and_puts_t0_in_bin_zero(self):
+        # Interior spikes (-75 ms, +25 ms) stay in same bins; t == 0 lands in bin labelled 0.
+        st = np.array([0.925, 1.0, 1.025])
+        onsets = np.array([1.0])
+        t_ctr, m_ctr, _ = raster_psth(st, onsets, (-100.0, 100.0), bin_ms=50.0, label="center")
+        t_rgt, m_rgt, _ = raster_psth(st, onsets, (-100.0, 100.0), bin_ms=50.0, label="right")
+        np.testing.assert_allclose(t_rgt - t_ctr, 25.0, rtol=1e-12, atol=0.0)
+        assert m_ctr[0] == m_rgt[0] == 20.0
+        assert m_ctr[2] == 40.0 and m_rgt[2] == 20.0
+        idx_zero = int(np.argmin(np.abs(t_rgt)))
+        assert t_rgt[idx_zero] == 0.0
+        assert m_rgt[idx_zero] == 20.0
+
+    def test_invalid_label_raises(self):
+        with pytest.raises(ValueError, match="raster_psth"):
+            raster_psth(np.array([1.0]), np.array([1.0]), (-100.0, 100.0), bin_ms=50.0, label="left")

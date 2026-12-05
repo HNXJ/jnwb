@@ -53,6 +53,30 @@ def right_open_counts(trains, start, end, bin_width, n_bins: int) -> np.ndarray:
     return np.asarray(rows, dtype=float).reshape(len(rows), n_bins)
 
 
+def left_open_counts(trains, start, end, bin_width, n_bins: int) -> np.ndarray:
+    """Spike counts of each train in ``n_bins`` bins from ``start``, every bin left-open.
+
+    Spikes in ``(start, end]`` are binned into ``(edges[i], edges[i + 1]]`` using
+    ``np.searchsorted(edges, s, side="left") - 1``, so a spike at ``edges[i + 1]`` lands in
+    bin ``i`` (labelled at its right edge). Returns a float array ``(n_trains, n_bins)``.
+    """
+    start, end = float(start), float(end)
+    edges = bin_edges(start, bin_width, n_bins)
+    low = np.nextafter(edges[0], np.inf)
+    rows = [
+        np.bincount(
+            np.searchsorted(
+                edges,
+                np.clip(s[(s > start) & (s <= end)], low, edges[-1]),
+                side="left",
+            ) - 1,
+            minlength=n_bins,
+        )
+        for s in trains
+    ]
+    return np.asarray(rows, dtype=float).reshape(len(rows), n_bins)
+
+
 def _first_not_below(st, onsets, w: float, *, inclusive: bool) -> np.ndarray:
     """Per onset, the first index of sorted ``st`` whose ``st - onset`` is not below ``w``.
 

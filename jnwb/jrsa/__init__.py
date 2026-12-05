@@ -72,7 +72,6 @@ from ._stages import (
     _standardize_dimensions,
     _align_dimensions,
     ALIGN_MODES,
-    _resample_axis,
     REDUCTION_OPS,
     _reduce_one,
     _reduce_dimensions,
@@ -114,7 +113,7 @@ def jrsa(
     # tensor semantics
     adim=Default(-1),
     labels=None,
-    align="auto",
+    align="none",
     reduction=None,
     # analysis
     metric="rsa",
@@ -429,6 +428,13 @@ def jrsa(
     permutation_p = _check_test_options(
         align, alternative, null, block_len, metric, stats, permutations
     )
+    if align != "none":
+        warnings.warn(
+            "`jrsa(..., align=...)` alignment modes are deprecated and will be removed in 0.3.0; "
+            "align arrays before calling `jrsa`.",
+            DeprecationWarning,
+            stacklevel=2,
+        )
     _check_sliding_options(
         sliding, step, correction, stats, permutations, permutation_p, lag, bootstrap
     )

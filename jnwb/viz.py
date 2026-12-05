@@ -7,13 +7,20 @@ suites belong in downstream project code.
 """
 
 import logging
+import warnings
 from pathlib import Path
-from typing import Any, List, Tuple, Union
+from typing import Any, List, Literal, Optional, Sequence, Tuple, Union
 
 import numpy as np
 import matplotlib.pyplot as plt
 
-from ._bins import onset_locked_counts, refuse_nonfinite_times, whole_bin_count
+from ._bins import (
+    check_bin_label,
+    onset_locked_counts,
+    onset_locked_counts_right,
+    refuse_nonfinite_times,
+    whole_bin_count,
+)
 from ._rng import Default, RNGLike, resolve_rng, resolve_seed_alias
 
 log = logging.getLogger(__name__)
@@ -30,12 +37,20 @@ def setup_vector_graphics():
     plt.rcParams['font.family'] = 'sans-serif'
 
 
-def apply_tight_auto_axis(ax, x_span: Tuple[float, float] = (-500, 4124), y_margin: float = 0.12):
+def apply_tight_auto_axis(ax, x_span: Optional[Tuple[float, float]] = None, y_margin: float = 0.12):
     """Pin the x-axis to ``x_span`` and fit the y-axis to the plotted lines.
 
     The y lower limit is floored at 0 only when no plotted value is negative. Signed data such
     as z-scores or LFP keeps its negative values in view.
     """
+    if x_span is None:
+        warnings.warn(
+            "Omitting `x_span` in `apply_tight_auto_axis` is deprecated; "
+            "pass `x_span=(xmin, xmax)` explicitly.",
+            DeprecationWarning,
+            stacklevel=2,
+        )
+        x_span = (-500, 4124)
     ax.set_xlim(x_span)
     lines = ax.get_lines()
     if lines:
@@ -56,7 +71,7 @@ def save_figure_suite(
     output_dir: Union[str, Path],
     basename: str,
     dpi: int = 300,
-    formats: List[str] = ['png', 'pdf']
+    formats: Sequence[str] = ("png", "pdf"),
 ) -> None:
     """
     Save a suite of figures to disk with consistent naming.
@@ -101,7 +116,16 @@ def resample_onsets(
 
     ``random_state`` is the old spelling of ``rng`` and still works; passing both
     different values raises.
+
+    Raises:
+        ValueError: If ``target_n`` is not an integer >= 1, or if ``onsets`` contains a
+            non-finite entry.
     """
+    if isinstance(target_n, (bool, np.bool_)) or not isinstance(target_n, (int, np.integer)) or target_n < 1:
+        raise ValueError(
+            f"resample_onsets: target_n must be an integer >= 1, got {target_n!r}"
+        )
+    onsets = np.asarray(onsets)
     if len(onsets) == 0:
         return np.array([])
     refuse_nonfinite_times(onsets, "resample_onsets", "onsets")
@@ -117,7 +141,7 @@ def resample_onsets(
     return onsets[idx]
 
 
-def raster_psth(st, onsets, win_ms, bin_ms: float = 10.0):
+def raster_psth(st, onsets, win_ms, bin_ms: float = 10.0, *, label: Literal["center", "right"] = "center"):
     """Trial-averaged PSTH (mean + SEM firing rate per bin) for a raw spike-time array against
     an explicit onset array -- raw arrays in, no session/unit_id lookup. Distinct from
     :func:`jnwb.spiking.compute_response_metrics`'s single-response-window-scalar contract:
@@ -125,8 +149,9 @@ def raster_psth(st, onsets, win_ms, bin_ms: float = 10.0):
 
     Also distinct from :meth:`jnwb.analyzers.UnitAnalyzer.psth`, which is not a redundant
     duplicate but a different contract: SEM here uses ``ddof=1`` ("real" SEM) vs.
-    ``UnitAnalyzer.psth``'s bootstrap CI, bins are right-open (``<``) here vs.
-    inclusive (``<=``) there, both returned in ms, and the return shape is a plain tuple here vs. a dict
+    ``UnitAnalyzer.psth``'s bootstrap CI; both use right-open ``[t_k, t_{k+1})`` bins under
+    ``label="center"`` and left-open ``(t_{k-1}, t_k]`` bins under ``label="right"``, both
+    returned in ms, and the return shape is a plain tuple here vs. a dict
     there. Prefer this function for a quick trial-averaged rate curve with a plain-tuple
     return; prefer ``UnitAnalyzer.psth`` when you want a bootstrap CI or the analyzer's dict
     contract (e.g. alongside ``UnitAnalyzer.raster``). Both are retained deliberately.
@@ -137,23 +162,28 @@ def raster_psth(st, onsets, win_ms, bin_ms: float = 10.0):
         win_ms: (start_ms, end_ms) window relative to each onset. Its span must be a whole
             number of ``bin_ms`` bins.
         bin_ms: bin width in ms.
+        label: Bin labelling rule: ``"center"`` (default, right-open bins ``[t_k, t_{k+1})``
+            labelled at bin centers) or ``"right"`` (left-open bins ``(t_{k-1}, t_k]``
+            labelled at right edges).
 
     Returns:
-        (bin_centers_ms, mean_rate_hz, sem_rate_hz). With no onsets the mean and SEM are NaN.
+        (bin_labels_ms, mean_rate_hz, sem_rate_hz). With no onsets the mean and SEM are NaN.
 
     Raises:
         ValueError: If ``win_ms`` is not finite with end > start, ``bin_ms`` is not positive,
             or the span of ``win_ms`` is not a whole multiple of ``bin_ms``; the message names
-            the nearest valid windows. Also if an onset is not finite; the message names its index.
+            the nearest valid windows. Also if an onset is not finite; the message names its
+            index. Also if ``label`` is not ``"center"`` or ``"right"``.
 
     References:
         Gerstein, G. L., & Kiang, N. Y.-S. (1960). An approach to the quantitative
         analysis of electrophysiological data from single neurons. Biophys. J.
         doi:10.1016/s0006-3495(60)86872-5 -- the post-stimulus time histogram:
         trial-averaged firing rate in time bins around onset. This returns the
-        full mean-plus-SEM rate curve in right-open millisecond bins, NaN with
+        full mean-plus-SEM rate curve in millisecond bins, NaN with
         no onsets.
     """
+    check_bin_label(label, "raster_psth")
     if not (np.all(np.isfinite(win_ms)) and win_ms[1] > win_ms[0]):
         raise ValueError(f"raster_psth: win_ms={tuple(win_ms)} must be finite with end > start")
     if not (np.isfinite(bin_ms) and bin_ms > 0):
@@ -162,15 +192,21 @@ def raster_psth(st, onsets, win_ms, bin_ms: float = 10.0):
     onsets = np.asarray(onsets, dtype=float)
     refuse_nonfinite_times(onsets, "raster_psth", "onsets")
     edges = win_ms[0] + bin_ms * np.arange(n_bins + 1)
-    centers = edges[:-1] + bin_ms / 2.0
+    labels = edges[1:] if label == "right" else edges[:-1] + bin_ms / 2.0
     if onsets.size == 0:
         # No trials, so no trial average. This returned zeros, which reads as a silent unit.
-        return centers, np.full_like(centers, np.nan), np.full_like(centers, np.nan)
-    # The window is [start, end), selected in seconds and binned in ms. The train is sorted
-    # in float64 first: a float32 train would otherwise be compared in float32 by some NumPy
-    # versions and in float64 by others.
-    counts = onset_locked_counts(st, onsets, win_ms[0] / 1000.0, win_ms[1] / 1000.0, edges,
-                                 1000.0, right_closed=False)
+        return labels, np.full_like(labels, np.nan), np.full_like(labels, np.nan)
+    if label == "right":
+        counts = onset_locked_counts_right(
+            st, onsets, win_ms[0] / 1000.0, win_ms[1] / 1000.0, edges, 1000.0
+        )
+    else:
+        # The window is [start, end), selected in seconds and binned in ms. The train is sorted
+        # in float64 first: a float32 train would otherwise be compared in float32 by some NumPy
+        # versions and in float64 by others.
+        counts = onset_locked_counts(
+            st, onsets, win_ms[0] / 1000.0, win_ms[1] / 1000.0, edges, 1000.0, right_closed=False
+        )
     rate = counts / (bin_ms / 1000.0)
     mean = rate.mean(axis=0)
     # NaN, not zeros. One trial has no dispersion to measure, and a returned 0.0 reads as
@@ -181,4 +217,4 @@ def raster_psth(st, onsets, win_ms, bin_ms: float = 10.0):
         if rate.shape[0] > 1
         else np.full_like(mean, np.nan)
     )
-    return centers, mean, sem
+    return labels, mean, sem

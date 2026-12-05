@@ -8,6 +8,7 @@ jnwb.vis.spiking -- Raster, PSTH and population heatmap panels in pure Plotly.
 
 from __future__ import annotations
 
+import warnings
 from typing import Dict, List, Optional, Sequence, Tuple
 
 import numpy as np
@@ -26,7 +27,7 @@ def plot_multi_condition_raster_psth(
     col_psth: int,
     st: np.ndarray,
     onsets: Dict[str, np.ndarray],
-    win_ms: Tuple[float, float] = (-250.0, 530.0),
+    win_ms: Optional[Tuple[float, float]] = None,
     colors: Optional[Dict[str, str]] = None,
     stim_dur_ms: float = 250.0,
     bin_ms: float = 10.0,
@@ -61,6 +62,14 @@ def plot_multi_condition_raster_psth(
             anything is drawn; the message names the nearest valid windows. Also raised when
             ``colors`` is None and there are more conditions than default colours.
     """
+    if win_ms is None:
+        warnings.warn(
+            "Omitting `win_ms` in `plot_multi_condition_raster_psth` is deprecated; "
+            "pass `win_ms=(start_ms, end_ms)` explicitly.",
+            DeprecationWarning,
+            stacklevel=2,
+        )
+        win_ms = (-250.0, 530.0)
     n_bins = whole_bin_count(win_ms, bin_ms, "plot_multi_condition_raster_psth")
     st = np.asarray(st, dtype=float)
     x_rast, y_rast = canvas.get_axis_names(row_raster, col_raster)

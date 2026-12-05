@@ -28,7 +28,6 @@ from .theme import (
     NATURE_ACCENTS,
     OKABE_ITO,
     TOL_MUTED,
-    apply_publication_theme,
     configure_axis,
     get_publication_layout_template,
 )

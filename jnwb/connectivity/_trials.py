@@ -4,13 +4,16 @@ from __future__ import annotations
 
 import logging
 import warnings
-from typing import Optional, Sequence, Tuple
+from typing import Literal, Optional, Sequence, Tuple
 import numpy as np
 from .._spread import zero_detrend_residue, zscore
 from .._units import resolve_unit_alias
 from .._bins import (
     bin_edges,
+    check_bin_label,
+    left_open_counts,
     onset_locked_counts,
+    onset_locked_counts_right,
     refuse_nonfinite_times,
     right_open_counts,
     whole_bin_count,
@@ -141,6 +144,7 @@ def bin_spikes(
     return_centers: bool = False,
     *,
     window: Optional[Tuple[float, float]] = None,
+    label: Literal["center", "right"] = "center",
 ):
     r"""Bridge spike data into the ``(n_trials, n_bins)`` contract used by every estimator.
 
@@ -167,7 +171,10 @@ def bin_spikes(
         trial_starts: Optional trial-aligned event times (seconds) to epoch a single
             continuous spike train into trials.
         output: ``'count'`` (integer spike count per bin) or ``'rate'`` (spikes / sec = Hz).
-        return_centers: If True, also return 1-D array of bin center coordinates.
+        return_centers: If True, also return 1-D array of bin coordinate labels.
+        label: Bin labelling rule: ``"center"`` (default, right-open bins ``[t_k, t_{k+1})``
+            labelled at bin centers) or ``"right"`` (left-open bins ``(t_k, t_{k+1}]``
+            labelled at right edges).
 
     Returns:
         ``(n_trials, n_bins)`` float array, or ``(array, centers)`` if ``return_centers=True``.
@@ -175,8 +182,10 @@ def bin_spikes(
     Raises:
         ValueError: If the span of ``window_s`` is not a whole multiple of ``bin_size_ms``;
             the message names the nearest valid windows. Also if a ``trial_starts`` entry is
-            not finite; the message names its index.
+            not finite; the message names its index. Also if ``label`` is not ``"center"`` or
+            ``"right"``.
     """
+    check_bin_label(label, "bin_spikes")
     # `window` named no unit while its neighbour `bin_size_ms` did, in the same call.
     # Both are times, one in seconds and one in milliseconds, and only one said so.
     window_s = resolve_unit_alias(
@@ -210,9 +219,12 @@ def bin_spikes(
 
     if trial_starts is not None:
         refuse_nonfinite_times(trial_starts, "bin_spikes", "trial_starts")
-        counts = onset_locked_counts(
-            spike_times, trial_starts, t0, t1, edges, 1.0, right_closed=False
-        )
+        if label == "right":
+            counts = onset_locked_counts_right(spike_times, trial_starts, t0, t1, edges, 1.0)
+        else:
+            counts = onset_locked_counts(
+                spike_times, trial_starts, t0, t1, edges, 1.0, right_closed=False
+            )
     else:
         if isinstance(spike_times, (list, tuple)) and (
             len(spike_times) == 0 or np.ndim(spike_times[0]) >= 1
@@ -220,10 +232,14 @@ def bin_spikes(
             trains = [np.asarray(s, dtype=float).ravel() for s in spike_times]
         else:
             trains = [np.asarray(spike_times, dtype=float).ravel()]
-        counts = right_open_counts(trains, t0, t1, bin_sec, n_bins)
+        if label == "right":
+            counts = left_open_counts(trains, t0, t1, bin_sec, n_bins)
+        else:
+            counts = right_open_counts(trains, t0, t1, bin_sec, n_bins)
     if counts.size == 0:
         raise ValueError("bin_spikes produced no trials")
     out = counts / bin_sec if output == "rate" else counts
     if return_centers:
-        return out, edges[:-1] + bin_sec / 2.0
+        coords = edges[1:] if label == "right" else edges[:-1] + bin_sec / 2.0
+        return out, coords
     return out

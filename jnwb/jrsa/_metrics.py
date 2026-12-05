@@ -489,6 +489,15 @@ def _phase_slope(x1, x2, axis=-1, fs=None, nperseg=None, noverlap=None,
     # PSI delegates to jnwb.connectivity's segmented estimator.
     from ..connectivity import phase_slope_index as _psi_impl
 
+    if bands is not None:
+        if len(bands) == 0:
+            raise ValueError("jrsa(metric='phase_slope'): bands must not be empty")
+        if isinstance(bands, dict) and len(bands) > 1:
+            raise ValueError(
+                "jrsa(metric='phase_slope'): accepts at most one band; "
+                "call phase_slope_index directly for multi-band PSI"
+            )
+
     x1, x2 = _ensure_np(x1, x2 if x2 is not None else x1)
     _require_one_series(x1, "phase_slope", "jnwb.phase_slope_index")
     _require_paired_shape(x1, x2, "phase_slope")
@@ -515,6 +524,7 @@ def _phase_slope(x1, x2, axis=-1, fs=None, nperseg=None, noverlap=None,
         res = _psi_impl(
             a, b, fs=fs, bands=bands, nperseg=nperseg,
             noverlap=noverlap, jackknife=jackknife,
+            signal_class=kwargs.get("signal_class", "lfp"),
         )
     band = next(iter(res.per_band.values()))
     z = band.get("z", np.nan)

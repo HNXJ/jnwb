@@ -1971,3 +1971,82 @@ class TestTransferEntropyHistoryAndCountChecks:
         x, y = rng.standard_normal((2, 200))
         with pytest.raises(ValueError, match="n_surrogates"):
             transfer_entropy(x, y, n_surrogates=-1, signal_class="lfp")
+
+
+class TestBinSpikesLabel:
+    """bin_spikes label='center' (default) vs label='right'."""
+
+    def test_label_center_is_default_and_bit_identical(self):
+        from jnwb.connectivity import bin_spikes
+
+        trains = [np.array([-0.05, 0.02, 0.08]), np.array([-0.03, 0.04])]
+        out_def, t_def = bin_spikes(trains, window_s=(-0.1, 0.1), bin_size_ms=50.0, return_centers=True)
+        out_ctr, t_ctr = bin_spikes(
+            trains, window_s=(-0.1, 0.1), bin_size_ms=50.0, return_centers=True, label="center"
+        )
+        np.testing.assert_array_equal(out_def, out_ctr)
+        np.testing.assert_array_equal(t_def, t_ctr)
+
+        abs_spikes = np.array([0.95, 1.02, 1.08, 1.97, 2.04])
+        starts = np.array([1.0, 2.0])
+        a_def, ta_def = bin_spikes(
+            abs_spikes, window_s=(-0.1, 0.1), bin_size_ms=50.0, trial_starts=starts, return_centers=True
+        )
+        a_ctr, ta_ctr = bin_spikes(
+            abs_spikes,
+            window_s=(-0.1, 0.1),
+            bin_size_ms=50.0,
+            trial_starts=starts,
+            return_centers=True,
+            label="center",
+        )
+        np.testing.assert_array_equal(a_def, a_ctr)
+        np.testing.assert_array_equal(ta_def, ta_ctr)
+
+    def test_label_right_shifts_labels_and_puts_t0_in_bin_zero(self):
+        from jnwb.connectivity import bin_spikes
+
+        # Interior spikes (-0.075, 0.025) stay in the same bins; spike at t == 0 lands in bin labelled 0.
+        trains = [np.array([-0.075, 0.0, 0.025])]
+        c_ctr, t_ctr = bin_spikes(
+            trains, window_s=(-0.1, 0.1), bin_size_ms=50.0, return_centers=True, label="center"
+        )
+        c_rgt, t_rgt = bin_spikes(
+            trains, window_s=(-0.1, 0.1), bin_size_ms=50.0, return_centers=True, label="right"
+        )
+        np.testing.assert_allclose(t_rgt - t_ctr, 0.025, rtol=1e-12, atol=0.0)
+        assert c_ctr[0, 0] == c_rgt[0, 0] == 1.0
+        assert c_ctr[0, 2] == 2.0 and c_rgt[0, 2] == 1.0
+        idx_zero = int(np.argmin(np.abs(t_rgt)))
+        assert t_rgt[idx_zero] == 0.0
+        assert c_rgt[0, idx_zero] == 1.0
+
+        # Trial-starts path
+        a_ctr, ta_ctr = bin_spikes(
+            np.array([0.925, 1.0, 1.025]),
+            window_s=(-0.1, 0.1),
+            bin_size_ms=50.0,
+            trial_starts=np.array([1.0]),
+            return_centers=True,
+            label="center",
+        )
+        a_rgt, ta_rgt = bin_spikes(
+            np.array([0.925, 1.0, 1.025]),
+            window_s=(-0.1, 0.1),
+            bin_size_ms=50.0,
+            trial_starts=np.array([1.0]),
+            return_centers=True,
+            label="right",
+        )
+        np.testing.assert_allclose(ta_rgt - ta_ctr, 0.025, rtol=1e-12, atol=0.0)
+        assert a_ctr[0, 0] == a_rgt[0, 0] == 1.0
+        assert a_ctr[0, 2] == 2.0 and a_rgt[0, 2] == 1.0
+        idx_zero_a = int(np.argmin(np.abs(ta_rgt)))
+        assert ta_rgt[idx_zero_a] == 0.0
+        assert a_rgt[0, idx_zero_a] == 1.0
+
+    def test_invalid_label_raises(self):
+        from jnwb.connectivity import bin_spikes
+
+        with pytest.raises(ValueError, match="bin_spikes"):
+            bin_spikes([np.array([0.0])], window_s=(-0.1, 0.1), bin_size_ms=50.0, label="left")

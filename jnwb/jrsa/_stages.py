@@ -122,11 +122,9 @@ def _standardize_dimensions(x1, x2, adim, labels):
 
 
 def _align_dimensions(x1, x2, axis_map, align, verbose):
-    """Align x1 and x2 along each axis in axis_map."""
+    """Validate DTW reservation; shape matching is enforced in ``_validate_inputs``."""
     aligned_axes = ()
-    if x2 is None:
-        return x1, x2, aligned_axes
-    if align == "none":
+    if x2 is None or align == "none":
         return x1, x2, aligned_axes
     if align == "dtw":
         try:
@@ -134,80 +132,17 @@ def _align_dimensions(x1, x2, axis_map, align, verbose):
         except ImportError as exc:
             raise ImportError(
                 "jrsa align='dtw' requires the optional 'dtw-python' package; "
-                "install it or choose another align mode (e.g. 'downsample')."
+                "install it or align arrays before calling jrsa."
             ) from exc
         raise NotImplementedError(
             "jrsa align='dtw' is reserved for a future DTW alignment path; "
-            "use 'downsample', 'linear', or 'interpolate' today."
+            "align arrays before calling jrsa."
         )
-
-    aligned_axes_list = []
-    for name, ax in axis_map.items():
-        n1, n2 = x1.shape[ax], x2.shape[ax]
-        if n1 == n2:
-            continue
-        x1, x2 = _resample_axis(x1, x2, ax, n1, n2, align)
-        aligned_axes_list.append(ax)
-        if verbose:
-            print(f"[jrsa] aligned axis {ax} ({name}): {n1} → {n2 if n2 < n1 else n1}")
-    return x1, x2, tuple(aligned_axes_list)
+    return x1, x2, aligned_axes
 
 
-#: Alignment algorithms `_resample_axis` implements. `'none'` and `'dtw'` are handled by
-#: `_align_dimensions` before it gets here, so they are not members of this set.
+#: Alignment mode names accepted by ``_check_test_options`` (deprecated except ``'none'``).
 ALIGN_MODES = ("auto", "downsample", "upsample", "nearest", "interpolate", "linear", "cubic")
-
-
-def _resample_axis(x1, x2, axis, n1, n2, align):
-    """Resample one array along *axis* to match the other."""
-    target = min(n1, n2)
-    if align in ("auto", "downsample"):
-        if n1 > target:
-            idx = np.linspace(0, n1 - 1, target, dtype=int)
-            x1 = np.take(x1, idx, axis=axis)
-        if n2 > target:
-            idx = np.linspace(0, n2 - 1, target, dtype=int)
-            x2 = np.take(x2, idx, axis=axis)
-    elif align == "upsample":
-        target = max(n1, n2)
-        if n1 < target:
-            idx = np.round(np.linspace(0, n1 - 1, target)).astype(int)
-            x1 = np.take(x1, idx, axis=axis)
-        if n2 < target:
-            idx = np.round(np.linspace(0, n2 - 1, target)).astype(int)
-            x2 = np.take(x2, idx, axis=axis)
-    elif align in ("interpolate", "linear", "cubic"):
-        # SciPy is a declared dependency. A missing one used to fall back to 'downsample'
-        # while `parameters['align']` echoed the interpolation requested; it now raises.
-        from scipy.interpolate import interp1d
-        kind = "cubic" if align == "cubic" else "linear"
-
-        def _interp(arr, n_src, n_tgt, ax):
-            xold = np.linspace(0, 1, n_src)
-            xnew = np.linspace(0, 1, n_tgt)
-            f = interp1d(xold, arr, axis=ax, kind=kind, fill_value="extrapolate")
-            return f(xnew)
-        if n1 != target:
-            x1 = _interp(x1, n1, target, axis)
-        if n2 != target:
-            x2 = _interp(x2, n2, target, axis)
-    elif align == "nearest":
-        if n1 > target:
-            idx = np.round(np.linspace(0, n1 - 1, target)).astype(int)
-            x1 = np.take(x1, idx, axis=axis)
-        if n2 > target:
-            idx = np.round(np.linspace(0, n2 - 1, target)).astype(int)
-            x2 = np.take(x2, idx, axis=axis)
-    else:
-        # The chain used to end here with no `else`, so an unrecognised `align` returned both
-        # arrays untouched while `_align_dimensions` still appended the axis to `aligned_axes`
-        # and `parameters['align']` echoed the request: a claim that an alignment happened,
-        # over data that was never aligned.
-        raise ValueError(
-            f"jrsa: unrecognized align {align!r}. "
-            f"Valid options: {list(ALIGN_MODES)}."
-        )
-    return x1, x2
 
 
 #: Reductions `reduction={axis_name: op}` accepts. Written out rather than derived from the
