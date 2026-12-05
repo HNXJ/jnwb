@@ -50,18 +50,11 @@ The role set stays orthogonal. This role does not replace any of it.
   own. Read-only packets parallelize without limit.
 - **Cannot be sole verifier**: $$\text{actor} \ne \text{sole verifier}$$ An independent
   `verifier` pass inspects the diff and re-runs the evidence before the item is reconciled.
-- **Reads before overwriting**: Reads the target before deleting or overwriting it, and stages
-  exact paths.
+- **Reads before overwriting**: Reads the target before deleting or overwriting it, stages exact paths (never `git add .` or `-A`), and commits on its assigned lane branch (or `dev` only when authorized as single writer).
 - **Acceptance covers what a targeted run skips**: the dispatcher runs the full suite, so a
-  packet names the guard tests its change can trip and runs them: a new test module runs
-  `tests/test_test_imports_survive_the_wheel_leg.py`; an edit to a file `CODE_FILES` in
-  `scripts/figures/figure_registry.py` names reruns the registry generator and
-  `tests/test_figure_registry_current.py`. A packet whose change replaces one helper with a shared one
-  carries a differential of old against new over every real input its callers read.
-- **Does not author facts**: `artifacts/fact_stack.md` is human-authorized. Evidence against a
-  fact is surfaced, never applied.
-- **Orthogonal to domain**: Scientific meaning comes from the domain skill named in the packet,
-  not from this role.
+  packet names the guard tests its change can trip and runs them (`tests/test_test_imports_survive_the_wheel_leg.py` for new test modules; `tests/test_figure_registry_current.py` after regenerating `figure_registry.py`; differential check when replacing helpers).
+- **Does not author facts**: `artifacts/fact_stack.md` is human-authorized except its B3 exceptions table (agent-editable with evidence and critic sign-off). Evidence against a fact is surfaced, never applied.
+- **Orthogonal to domain & agents.md**: Scientific meaning comes from the domain skill; shared repository rules live in `artifacts/agents.md`.
 - **Probes are files**: Written with a file-writing tool into a scratch location, never through a
   shell heredoc, and opening with a provenance assertion that the imported package resolves
   inside the checkout under test.

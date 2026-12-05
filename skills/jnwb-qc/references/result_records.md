@@ -10,3 +10,8 @@
   whether the two agree.
 - `jnwb.Lineage(source_type, source_id, parents, operation)`: Where an output came from: its
   source, the identifiers of its parents and the operation that made it.
+- `jnwb.ExecutionRecord(device, n_jobs)`: Names what ran where: the device string the backend resolved and the worker count the parallel loop ran with, held beside a result by the caller. The record selects nothing.
+- `jnwb.cache_key(name, inputs, params)`: Builds the hex key for one operation from its name, inputs, and parameters, mixed with the jnwb version, so keys across versions never collide.
+- `jnwb.cache_store(cache_dir, key, value)`: Saves one array, scalar, dict, list, or tuple under `key` in `cache_dir` as an `.npz` archive via atomic temp-file rename. Refuses values that would not load back equal: NumPy scalars or non-str dict keys raise `TypeError`; ints beyond int64, bytes holding NUL, or strs ending in NUL raise `ValueError`.
+- `jnwb.cache_load(cache_dir, key)`: Reads the value stored under `key` in `cache_dir`, or `None` when absent or stale (stored key or version differs).
+- `jnwb.cache_clear(cache_dir)`: Removes entries `cache_store` wrote directly under `cache_dir` and returns the removal count.

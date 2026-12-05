@@ -1,4 +1,0 @@
-### Compression and storage
-
-- `jnwb.compress_fp32(src, dst=None, *, drop_convolved=None, verify=True, n_check=200000, overwrite=False, select, paths)`: `select=` lists floating-point dataset paths to cast to float32, and `paths=` lists dataset paths to recompress in place at source dtype (both required; `[]` is allowed; omitting either or passing `None` raises `TypeError` before anything is written). `drop_convolved` is deprecated and emits `DeprecationWarning`. Naming a regular `timestamps` array (replaced by `starting_time` and `rate`), a missing path, a group, a scalar dataset, or a non-floating dataset in `select=` raises before anything is written. With `verify=True` a failed check raises `RuntimeError` naming it, and the written `dst` is left for inspection.
-- `jnwb.stream_npz_array(file_path, key, slice_tuple=(slice(None, None, None),))`: Memory-bounded slice out of an NPZ archive, compressed or not, without materializing the array.

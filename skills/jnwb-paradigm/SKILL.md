@@ -34,23 +34,10 @@ grouping trials by recording structure, or deciding what a condition code means.
 - `jnwb.detect_trial_cycles(epochs_df, gap_factor=10.0)` and `jnwb.assign_subblock_quartiles(epochs_df, n_quantiles=4)`: Recording-structure labels: cycle boundaries from a gap threshold, and temporal quantile buckets by `start_time` order. Both are grouping variables for `permute_labels` and `cluster_permutation_test`, not results.
 
 ## 3. Invariants & Safeguards
-1. **Condition meaning, strongest evidence first**: (a) metadata the file carries: the code
-   column's `description`, read first from its column record in `jnwb.inspect(path_or_nwb)`
-   (`""` or `None` means the file documents none), a lookup table stored with the session, the
-   protocol text; (b) a
-   mapping the caller supplies with its source; (c) structural inference last: row order,
-   cycles, code frequencies. Structure groups trials; it does not name them. jnwb reads codes
-   as opaque values at every step.
-2. **An undocumented code is reported, never named**: a code that neither the file nor the
-   caller documents is reported as its stored value, with its count and onsets. Its value,
-   frequency or position in the session is no evidence for a name.
-3. **One clock**: onsets are session seconds. Subtract the series' `starting_time` before
-   epoching, as `jnwb-nwb-data` states under "Aligning events to a series". When most epochs
-   are all-NaN with a warning, the onsets are on another clock, and that is reported as a
-   failure, not analyzed.
-4. **Outcomes**: compose and execute when the table, code column and series are known;
-   request `table=` or `code_column=` when a call refuses and names the tables or columns that exist;
-   report failure for all-NaN epochs; decline to name an undocumented code.
+1. **Condition meaning, strongest evidence first**: (a) file metadata (`inspect(path_or_nwb)` column `description`, stored lookup table, protocol text); (b) caller-supplied mapping with source; (c) structural order/cycles/frequencies (groups trials only, never names them). jnwb treats codes as opaque values.
+2. **Undocumented codes**: report stored value, count, and onsets; never infer a name from value, frequency, or session position.
+3. **One clock**: onsets are session seconds; subtract the series' `starting_time` before `epoch_continuous` (see `jnwb-nwb-data`). Mostly all-NaN epochs with a clock warning indicate misaligned clocks and are reported as failure.
+4. **Outcomes**: execute when table, code column, and series are known; request `table=` or `code_column=` on ambiguity/missing refusals; report failure on all-NaN epochs; decline to name undocumented codes.
 
 ## 4. Minimal Workflow
 ```python

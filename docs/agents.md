@@ -81,17 +81,18 @@ the skill that covers it:
 
 | Task | Skill |
 |---|---|
-| NWB files: inspection, event onsets by code, paths, metadata, electrode addressing, census, compression | `jnwb-nwb-data` |
-| Experiment structure: interval tables, event rows, epochs around events, recording cycles, condition meaning from documented metadata | `jnwb-paradigm` |
-| Spike trains: binning, raster, PSTH, onset latency, response significance, spike-field locking, causal smoothing | `jnwb-spiking` |
-| LFP filtering, band power, complex Morlet TFR, multi-trial accumulation, artifact detection and repair (`bad_channels_from_correlation`, `consensus_bad_trials`, `repair_lfp_trials`) | `jnwb-lfp-spectral` |
-| Laminar depth: cortical layers, crossover contacts, CSD, probe geometry | `jnwb-laminar` (crossover, layer labels, curation, aligned workflow); `jnwb-lfp-spectral` (spectra, xFLIP, zFLIP, CSD); `jnwb-nwb-data` for the electrode table |
-| Bootstrap, label/trial permutation, multiple comparisons (FDR), RNG | `jnwb-statistics` |
-| Linear SVM decoding, neural trajectories, jRSA, population geometry | `jnwb-population` |
-| Directed coupling (Granger, PSI, transfer entropy); lag asymmetry, not causation | `jnwb-connectivity` |
-| Matplotlib figures: equal raster trial counts, vector export | `jnwb-figures` |
-| Quality control: unit-quality measures and classes, WaveMAP waveform clustering (`wavemap` extra), unit and electrode table audits, unit-quality plots, result records of what ran on which inputs | `jnwb-qc` |
-| Plotly multi-panel figures with SVG/PNG/HTML export and an argument sidecar (needs the `vis` extra) | `jnwb-landmark-viz` |
+| NWB inspection, event onsets, paths, metadata, electrode addressing, census | `jnwb-nwb-data` |
+| NWB writing, transform, repair, integrity, validation, compression, fingerprint | `jnwb-nwb-io` |
+| Experiment structure, interval tables, events, epochs, cycles, condition metadata | `jnwb-paradigm` |
+| Spike trains, binning, raster/PSTH, onset latency, response tests, locking, smoothing | `jnwb-spiking` |
+| LFP filtering, band power, Morlet TFR, accumulation, artifact detection/repair | `jnwb-lfp-spectral` |
+| Laminar depth: crossover, xFLIP, zFLIP, CSD, layer labels, curation, probe geometry | `jnwb-laminar` (and `jnwb-nwb-data` for electrodes) |
+| Bootstrap, permutations, FDR, RNG | `jnwb-statistics` |
+| Linear SVM decoding, trajectories, jRSA, population geometry | `jnwb-population` |
+| Directed coupling (Granger, PSI, transfer entropy) | `jnwb-connectivity` |
+| Matplotlib figures, equal-trial rasters, vector export | `jnwb-figures` |
+| Quality control: unit metrics/classes, WaveMAP, table audits, visual QC, result records | `jnwb-qc` |
+| Plotly multi-panel figures, SVG/PNG/HTML export, sidecar (`vis` extra) | `jnwb-landmark-viz` |
 
 The scientific safeguards, worth reading even if you never install a skill, are section 4 of
 the [router skill](https://github.com/HNXJ/jnwb/blob/main/skills/jnwb/SKILL.md).

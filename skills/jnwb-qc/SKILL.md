@@ -26,38 +26,13 @@ The "Unit-quality plots" routing rows live in [`references/unit_quality_plots.md
 The "Result records" routing rows live in [`references/result_records.md`](references/result_records.md).
 
 ## 3. Invariants & Safeguards
-1. **An audit counts; it does not certify**: the audits count and summarize columns under the
-   cut-offs the caller passes. State the cut-offs wherever a count is reported.
-2. **An absent column is unaudited**: a summary returned as `{}` means the column was not in
-   the table. Report it as not audited, never as no problem found.
-3. **What ran is observed, not claimed**: report `jnwb_version` and `jnwb_path` as the
-   implementation that ran. A record whose `version_claim_matches_execution` is False names a
-   version that did not run, and that is reported as a failure, not corrected by hand.
-4. **A record does not judge its contents**: provenance and lineage say where a number came
-   from, not that it is correct. No field or method of `Result`, `Provenance` or `Lineage`
-   holds a verdict, and a request to call a result correct, or a table valid, from its record
-   or an audit count is declined.
-5. **Sorter labels are an input, never ground truth**: a sorter's label or quality column is a
-   value to screen against. No measure here, and no agreement with a label, shows that a unit
-   is a single neuron, and a request to call a unit a single neuron from quality measures alone
-   is declined. A measure or class that the input cannot support (NaN, `'Unknown'`) is reported
-   as not estimable, never as a plausible number. The one exception is `classify_unit_quality`: a unit with a measured `quality` or `snr` failure is `'Poor'` even when another metric is undefined. State every cut-off with the class or flag
-   it produced.
-6. **A waveform cluster is not a cell type**: a WaveMAP cluster groups units by mean-waveform
-   shape on one dataset, at one resolution and seed. Resample the units (`wavemap_resolution_sweep`; a
-   new `rng` alone leaves the graph unchanged below 4096 units) and report how well the labels
-   agree before naming a cluster; decline to call a cluster a cell
-   type, or to equate clusters across datasets recorded or filtered differently, from shape
-   alone.
-7. **Outcomes**: compose and execute when the tables, or a result's inputs and parameters, are
-   at hand; request the provenance and lineage a `Result` refuses to be built without; report
-   failure for a version claim that does not match execution; decline a verdict on correctness
-   drawn from a record or an audit count. For unit quality: execute the measures on the
-   waveforms, spike times and cut-offs at hand; request the waveforms, `fs` or geometry a
-   measure lacks; report a measure or class the input cannot support as not estimable;
-   decline "this unit is a single neuron" from quality measures alone. For WaveMAP: execute
-   on aligned, normalized waveforms with a stated resolution; request `fs`, or a resolution
-   when none was chosen; decline a cell-type label from a cluster alone.
+1. **An audit counts; it does not certify**: state the caller-passed cut-offs wherever a count is reported.
+2. **An absent or empty column is unaudited**: a summary returned as `{}` means no finite value of the column was audited (absent or all non-finite/empty). Report it as not audited, never as no problem found.
+3. **What ran is observed, not claimed**: report `jnwb_version` and `jnwb_path` as executed; `version_claim_matches_execution=False` is reported as a failure, not corrected by hand.
+4. **A record does not judge its contents**: `Result`, `Provenance`, and `Lineage` hold no verdict; decline requests to certify correctness or table validity from records or audit counts alone.
+5. **Sorter labels are input, never ground truth**: no quality measure proves single-neuron identity. Unestimable metrics (`NaN`, `'Unknown'`) are reported as not estimable, except `classify_unit_quality`, which assigns `'Poor'` on measured `quality` or `snr` failure. State cut-offs with every class or flag.
+6. **A waveform cluster is not a cell type**: WaveMAP groups waveforms on one dataset/resolution/seed; resample with `wavemap_resolution_sweep` before naming clusters, and decline cell-type or cross-dataset equivalence claims from shape alone.
+7. **Outcomes**: execute when inputs and cut-offs are at hand; request missing `Result` fields (`provenance`, `lineage`), `fs`, or `resolution`; report unestimable metrics or version mismatches; decline single-neuron or cell-type claims from QC/WaveMAP alone.
 
 ## 4. Minimal Workflow
 ```python

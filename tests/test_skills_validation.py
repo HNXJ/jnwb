@@ -36,6 +36,7 @@ import jnwb
 CANONICAL_SKILLS = {
     "jnwb",
     "jnwb-nwb-data",
+    "jnwb-nwb-io",
     "jnwb-paradigm",
     "jnwb-spiking",
     "jnwb-lfp-spectral",
@@ -1894,7 +1895,7 @@ class TestRowsAgainstTheLiveCall:
         sink and source one contact too shallow. The impulse is the discriminator: a unit
         potential on channel 3 alone puts the curvature minimum on output row 2, not row 3.
         """
-        row = _row_text("jnwb-lfp-spectral", "current_source_density_1d")
+        row = _row_text("jnwb-laminar", "current_source_density_1d")
         assert "two fewer channels" in row, row
         assert re.search(r"output row `k` is input channel `k \+ 1`", row), row
 

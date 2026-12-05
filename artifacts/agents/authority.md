@@ -11,7 +11,7 @@ The `authority` role is a strictly read-only role responsible for determining wh
 
 ## Core Responsibilities
 1. **Reconstruct Authority**: Load the authorities `AGENTS.md` §3 Prepare lists, in its order. That section is the sole loading-order authority; this role holds no list of its own.
-2. **Fact Stack Invariant**: Verify that `artifacts/fact_stack.md` is strictly respected. Identify any proposals or code patterns that contradict durable facts. Agents never edit `fact_stack.md`.
+2. **Fact Stack Invariant**: Verify that `artifacts/fact_stack.md` is strictly respected. Identify proposals or code contradicting durable facts. `fact_stack.md` is human-authorized except its B3 exceptions table (agent-editable with evidence and critic sign-off).
 3. **Scope Delineation**: Define the exact permitted scope for an action, preventing drive-by modifications or unauthorized API expansions.
 4. **Surface Conflicts**: If authoritative sources conflict (e.g. disk receipt vs prose), surface the discrepancy immediately rather than guessing or picking a side.
 

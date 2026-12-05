@@ -6,105 +6,48 @@ description: Execution-control kernel for jnwb. Enforces the F -> R -> A -> V ->
 # jnwb-fact-action — Execution-Control Kernel
 
 ## 1. Trigger
-Activate this skill for any substantial, multi-step, or consequential repository work in `jnwb`: implementing or repairing features, investigating reported defects, executing todo stack items, modifying APIs, refactoring, or performing release verification.
-
-Simple, single-domain reference lookups may route directly to domain skills. All multi-step work must route through `jnwb-fact-action`.
+Activate for substantial, multi-step, or consequential work in `jnwb`: features, defect repairs, todo items, API changes, refactoring, or release verification. Single-domain lookups route directly to domain skills.
 
 ## 2. Mandatory Authority Loading Order
-Before inspecting or altering code, an agent MUST load the authorities listed in **`AGENTS.md` §3 Prepare, in the order given there**. That is the sole loading-order authority; this skill carries no list of its own.
-
-That order reaches every project-state slot `AGENTS.md` §2 defines (goal, state, fact, problem, todo). A loading order that leaves a slot unreachable is a different order, and it cannot rank what it never loads.
-
-Ruled 2026-09-19 (06-61, candidate C). This section previously enumerated five sources of its own. The enumeration drifted from `AGENTS.md` §3, which by then named eight, leaving `goal`, `state` and `problem` unreachable to any packet that followed this file — recorded as P-14. The repair is not a corrected copy: a second copy is the mechanism that produced the drift, so there is now one authority and a pointer to it.
+Before inspecting or altering code, load the authorities in **`AGENTS.md` §3 Prepare, in that exact order**. This skill carries no separate list. That order reaches every state slot in `AGENTS.md` §2 (`goal`, `state`, `fact`, `open`, `todo`).
 
 ## 3. Core Epistemic Invariants
 - **High freedom in hypothesis generation; zero freedom in project-fact completion.**
-- Domain priors and background expectations produce probes and hypotheses, NEVER project facts.
-- Unknown project facts remain unknown until established by live empirical receipts.
-- `fact_stack.md` is strictly human-authorized. Agents may read, test, and challenge facts using evidence, but MUST NOT autonomously add, edit, or delete facts. If evidence contradicts a fact, stop and surface the conflict to Hamm.
-- **Verification Independence**: For material scientific, API, packaging, or harness work:
-  $$\text{actor} \ne \text{sole verifier}$$
-  The actor implementing a change cannot be the sole party verifying its validity. An independent verification step or verifier role must inspect the diff and empirical tests.
-- **Evidence Reconciliation**: Conflicting conclusions between delegated roles or evaluations are resolved strictly through empirical receipts and discriminating tests, never through voting or consensus.
+- Priors generate probes and hypotheses, never project facts; unknown facts remain unknown until established by live empirical receipts.
+- `fact_stack.md` is human-authorized (except its B3 exceptions table, which is agent-editable with evidence and critic sign-off): agents MUST NOT autonomously add, edit, or delete facts. On conflict with evidence, stop and surface to Hamm.
+- **Verification Independence**: $\text{actor} \ne \text{sole verifier}$. An independent verifier inspects the diff and empirical tests.
+- **Evidence Reconciliation**: Conflicting conclusions are resolved strictly through empirical receipts and discriminating tests, never through voting or consensus.
 
 ## 4. Execution Cycle: F -> R -> A -> V -> S
 
-The execution loop formalizes $W = P(RG)^N S$:
+Formalizes $W = P(RG)^N S$ (and PREE+GDSS discipline: Plan, Reproduce, Execute, Evidence; Gate, Diff, Suite, Seal):
 
-### F — Frame
-- Load authorities per §2, which delegates the order to `AGENTS.md` §3 Prepare.
-- Identify the exact todo item from `artifacts/todo_stack.md`.
-- Reconstruct the estimand, units, coordinate frames, boundaries, and acceptance criteria.
-- Select the relevant domain skill (`role` $\perp$ `domain`).
+- **F — Frame**: Load `AGENTS.md` §3 Prepare; identify the todo item (`artifacts/todo_stack.md`) and any `artifacts/open_stack.md` blockers; reconstruct estimand, units, frames, boundaries, and acceptance; pick domain skill (`role` $\perp$ `domain`).
+- **R — Review & Reproduce**: Inspect live code/tests; formulate discriminating probes; reproduce baseline or defect on disk and keep the pre-change receipt.
+- **A — Action**: Apply the smallest justified, reversible change advancing acceptance; preserve unrelated code and invariants; no drive-by edits.
+- **V — Verification**: Run targeted regression/adversarial tests; re-derive key quantities from data; inspect exact diff and run `artifacts/skills/jnwb-review` checks.
+- **S — Seal & Reconcile**: Delete finished `todo_stack.md` items; update `open_stack.md` per `AGENTS.md` §11; sync docs/skills/gates; run `python scripts/harness_gate.py`; stage exact paths and commit on the lane branch (or `dev` when single-writer); run `scripts/jnwb_suite.sh` on a clean tree before `scripts/jnwb_push.sh`.
 
-### R — Review & Reproduce
-- Inspect live code and tests before making any changes.
-- Formulate discriminating probes for competing hypotheses.
-- Reproduce the baseline state or failure mode mechanically on disk. Collect the pre-change receipt.
+## 5. Delegation Protocol (Role $\perp$ Domain)
 
-### A — Action (Smallest Justified)
-- Design and apply the smallest justified, reversible change that advances the acceptance criteria.
-- Preserve unrelated code and verified invariants.
-- No drive-by edits, cosmetic refactoring, or unauthorized API expansions.
-
-### V — Verification (Independent)
-- Execute targeted regression and adversarial tests.
-- Re-derive key numerical quantities from data rather than summaries.
-- Ensure independent verification: inspect the exact diff and assert that all invariants hold.
-- Apply the checks `artifacts/skills/jnwb-review` lists for each changed artifact.
-
-### S — Seal & Reconcile
-- Reconcile the todo stack: delete completed items from `artifacts/todo_stack.md`.
-- Keep documentation, skills, and gates synchronized.
-- Run `python scripts/harness_gate.py`, then commit the checkpoint on `dev`.
-- Run the suite through the wrapper `AGENTS.md` section 6 names on the committed tree (it stamps only a clean tree), then push only through the push wrapper it names, and verify clean status.
-
-## 5. Delegation Protocol (Role ⊥ Domain)
-When delegating sub-tasks to separate subagents or roles, decouple the role from the domain skill. Every delegated packet must follow the standard contract:
+Packets follow:
 
 ```text
 ROLE: authority | critic | actor | verifier | docs-harness | jnwb-developer
-DOMAIN SKILL: <canonical domain skill, e.g. jnwb-nwb-data>
-GOAL: <precise outcome>
-TODO ITEM: <item from todo_stack.md>
+DOMAIN SKILL: <canonical domain skill>
+GOAL: <outcome>
+TODO ITEM: <todo_stack.md item>
 AUTHORITIES: <receipts / files>
 RELEVANT FACTS: <from fact_stack.md>
-BASELINE COMMIT: <the SHA this packet was written against>
-OBSERVED BASELINE: <reproduced behavior before change>
+BASELINE COMMIT: <SHA checked first in Prepare; mismatch stops packet>
+OBSERVED BASELINE: <reproduced baseline>
 INVARIANTS: <preserved properties>
-ALLOWED SCOPE: <exact files permitted to change>
-ACCEPTANCE: <concrete passing criteria>
+ALLOWED SCOPE: <exact permitted paths>
+ACCEPTANCE: <passing criteria; whole-suite if test files added/moved/renamed>
 STOP CONDITIONS: <when to stop and surface>
 ```
 
-`BASELINE COMMIT` is the one field a packet must act on before it reads anything else. Verifying
-it is the first step of Prepare in `AGENTS.md` §3, which defines both the comparison and the
-remedy and is the only place either is written down; this skill adds only that the check is not
-optional and that a mismatch stops the packet rather than being worked around. Two fields are
-needed rather than one because `OBSERVED BASELINE` records the behaviour a packet reproduced and
-says nothing about whether it reproduced it on the right tree, which is how P-28 survived three
-fan-outs with that field already in the contract.
-
-`ACCEPTANCE` must name a whole-suite run whenever `ALLOWED SCOPE` permits adding, renaming or
-moving a test file. A scoped selector cannot observe a rule that a different module enforces,
-so an acceptance built from the harness gate and the packet's own test module is satisfiable
-while such a rule is broken. Measured: a provenance assertion added to `tests/test_compression.py`
-violated the reservation in `tests/test_the_suite_can_qualify_an_installed_copy.py` that only
-`test_import_provenance.py` may assert which installation is under test; the gate reported 14
-of 14 and the packet's own module passed, and only the whole suite failed. This is a rule about
-what an acceptance must be able to detect, not a rule that every packet runs everything: a
-packet whose scope cannot reach a test file does not need it.
-
-The converse binds too: `ALLOWED SCOPE` must permit a test file whenever `ACCEPTANCE` requires a
-discriminator proven by mutation. A discriminator is a test, so a packet that demands one while
-scoping the change to a single non-test file states two conditions that cannot both be met, and
-the agent has to choose which instruction to break. Measured: the 06-93 packet scoped the change
-to `skills/jnwb-spiking/SKILL.md` "and nothing else" and required six mutants and a killed
-assertion each; the lane wrote the discriminator into `tests/test_skills_validation.py`, judged
-correctly, and had to report the excursion for ratification instead of reporting its result.
-A packet that forces that choice is defective whichever way the agent resolves it.
-
-Every delegated result must return:
+`ALLOWED SCOPE` must include a test file whenever `ACCEPTANCE` requires a mutation-tested discriminator. Returns must include:
 
 ```text
 RESULT: PASS | DEFECT | BLOCKED
@@ -112,9 +55,9 @@ CLAIMS:
   - statement: <claim>
     class: observed | derived | inferred | assumed | unknown
     evidence: <command + output receipt>
-SMALLEST ACTION: <justified action taken or proposed>
+SMALLEST ACTION: <justified action>
 VERIFICATION: <independent verification commands and receipts>
-UNRESOLVED: <open material issues or conflicts>
+UNRESOLVED: <open issues or conflicts>
 ```
 
 ## 6. Verification

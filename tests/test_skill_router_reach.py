@@ -106,10 +106,14 @@ def test_the_paradigm_rows_live_in_one_skill() -> None:
 #: records, which no skill routed before.
 QC_ROUTES = (
     "jnwb.assign_quality_tier", "jnwb.audit_electrodes", "jnwb.audit_units",
-    "jnwb.classify_unit_quality", "jnwb.enrich_units_dataframe", "jnwb.get_snr_analysis",
-    "jnwb.isi_cv", "jnwb.Lineage", "jnwb.presence_ratio", "jnwb.Provenance",
-    "jnwb.refractory_contamination", "jnwb.Result", "jnwb.spatial_derivative_sharpness",
-    "jnwb.visual_qc", "jnwb.waveform_features", "jnwb.waveform_flatness", "jnwb.waveform_snr",
+    "jnwb.cache_clear", "jnwb.cache_key", "jnwb.cache_load", "jnwb.cache_store",
+    "jnwb.classify_unit_quality", "jnwb.enrich_units_dataframe", "jnwb.ExecutionRecord",
+    "jnwb.get_snr_analysis", "jnwb.isi_cv", "jnwb.Lineage", "jnwb.presence_ratio",
+    "jnwb.Provenance", "jnwb.refractory_contamination", "jnwb.Result",
+    "jnwb.spatial_derivative_sharpness", "jnwb.visual_qc",
+    "jnwb.visual_qc.compare_session_quality", "jnwb.visual_qc.plot_noise_vs_signal",
+    "jnwb.visual_qc.plot_unit_quality_distribution", "jnwb.visual_qc.plot_unit_waveforms",
+    "jnwb.waveform_features", "jnwb.waveform_flatness", "jnwb.waveform_snr",
     "jnwb.align_waveforms", "jnwb.normalize_waveforms", "jnwb.wavemap",
     "jnwb.wavemap_resolution_sweep", "jnwb.WaveMAPResult",
     "jnwb.waveform_halfwidth", "jnwb.repolarization_slope", "jnwb.waveform_spread",
@@ -126,6 +130,26 @@ def test_the_qc_rows_live_in_one_skill() -> None:
         assert left, f"no row of {source} was read; the check would pass on nothing"
         assert not left & set(QC_ROUTES), f"still routed by {source}: {left & set(QC_ROUTES)}"
     for symbol in QC_ROUTES:
+        root_name = symbol.removeprefix("jnwb.").split(".")[0]
+        assert root_name in jnwb.__all__, f"{symbol} is not exported"
+
+
+NWB_IO_ROUTES = (
+    "jnwb.check_ragged_indices", "jnwb.check_waveform_blocks", "jnwb.compress_fp32",
+    "jnwb.normalize_series_unit", "jnwb.nwb_fingerprint", "jnwb.repair_nwb",
+    "jnwb.repair_ragged_index", "jnwb.transform_nwb", "jnwb.validate_nwb",
+    "jnwb.verify_nwb", "jnwb.write_nwb",
+)
+
+
+def test_the_nwb_io_rows_live_in_one_skill() -> None:
+    """Each row `jnwb-nwb-io` routes is there once, and has left `jnwb-nwb-data`."""
+    taken = _routed_operations(_skill_corpus("jnwb-nwb-io"))
+    assert sorted(taken) == sorted(NWB_IO_ROUTES), f"jnwb-nwb-io routes {sorted(taken)}"
+    left = set(_routed_operations(_skill_corpus("jnwb-nwb-data")))
+    assert left, "no row of jnwb-nwb-data was read; the check would pass on nothing"
+    assert not left & set(NWB_IO_ROUTES), f"still routed by jnwb-nwb-data: {left & set(NWB_IO_ROUTES)}"
+    for symbol in NWB_IO_ROUTES:
         assert symbol.removeprefix("jnwb.") in jnwb.__all__, f"{symbol} is not exported"
 
 

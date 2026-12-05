@@ -182,3 +182,11 @@ reformat or `git add -A` while they exist).
 
 The stops bind at `max` because continuing past any of them would require inventing authority.
 The listed non-stops are the work itself, not a reason to hand it back.
+
+## `artifacts/skills/jnwb-fact-action`, delegation incidents
+
+Moved from `artifacts/skills/jnwb-fact-action/SKILL.md` (0.2.19, S14):
+
+- **P-14 (2026-09-19, 06-61)**: `jnwb-fact-action` previously listed five authorities of its own while `AGENTS.md` §3 listed eight, leaving `goal`, `state`, and the open-issues slot unreachable. Repaired by pointing solely to `AGENTS.md` §3 Prepare.
+- **P-28**: `OBSERVED BASELINE` recorded reproduced behaviour without verifying the checkout SHA, allowing packets to run against stale trees across three fan-outs; `BASELINE COMMIT` is checked first in Prepare.
+- **Scoped-test & discriminator mismatches**: Adding a provenance check in `tests/test_compression.py` broke a whole-suite reservation in `tests/test_the_suite_can_qualify_an_installed_copy.py` while scoped runs passed; conversely, `06-93` scoped a change to `skills/jnwb-spiking/SKILL.md` while requiring six killed mutants (requiring a test-file discriminator). Both motivate requiring whole-suite acceptance when test files are in scope and test-file scope when discriminators are required.
