@@ -1243,3 +1243,12 @@ def test_enrich_without_a_region_stays_quiet_when_the_channel_is_absent():
         warnings.simplefilter("error", UserWarning)
         out = enrich_units_dataframe(pd.DataFrame({"peak_channel_id": [99.0]}), elec)
     assert out["area"].isna().all()
+
+
+@pytest.mark.parametrize("label, area", [(", V1", "V1"), ("///", None), (" , ", None)])
+def test_a_label_with_one_or_no_area_field_maps_to_that_field(label, area):
+    """io-05: ', V1' mapped to '' (the empty field before the comma) instead of 'V1'."""
+    assert parse_probe_areas(label) == (() if area is None else (area,)), \
+        "the fixture label must parse to at most one area"
+    elec = pd.DataFrame({"location": [label]}, index=[0])
+    assert map_peak_channel_to_area(0, elec) == area

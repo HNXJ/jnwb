@@ -1,0 +1,1 @@
+- `jnwb/addressing.py`: a location with one area field (`', V1'`) maps to that area, and one with none to None.
