@@ -70,6 +70,7 @@ MODULE_DISPOSITION: Dict[str, Disposition] = {
     "_dictlike": "module-internal",
     "_lazy_exports": "module-internal",
     "_layout": "module-internal",
+    "_nwb_common": "module-internal",
     "_parallel": "module-internal",
     "_precision": "module-internal",
     "_rng": "module-internal",

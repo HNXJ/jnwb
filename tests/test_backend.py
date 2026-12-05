@@ -180,10 +180,20 @@ class TestCallSitesAreRouted:
 
     def test_routed_modules_import_the_shared_resolver(self):
         import importlib
+        import pathlib
 
+        root = pathlib.Path(__file__).resolve().parents[1] / "jnwb"
         for name in self.ROUTED_MODULES:
             module = importlib.import_module(f"jnwb.{name}")
-            assert hasattr(module, "resolve_device"), (
+            has_resolver = hasattr(module, "resolve_device")
+            if not has_resolver and hasattr(module, "__path__"):
+                for sub in sorted((root / name).glob("*.py")):
+                    if sub.name == "__init__.py":
+                        continue
+                    if hasattr(importlib.import_module(f"jnwb.{name}.{sub.stem}"), "resolve_device"):
+                        has_resolver = True
+                        break
+            assert has_resolver, (
                 f"jnwb.{name} does not route its device decision through _backend"
             )
 

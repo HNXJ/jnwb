@@ -243,6 +243,7 @@
     "_dictlike",
     "_layout",
     "_lazy_exports",
+    "_nwb_common",
     "_parallel",
     "_precision",
     "_rng",

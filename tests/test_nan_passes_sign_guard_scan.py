@@ -55,13 +55,13 @@ ALLOWED: dict[tuple[str, str, str], str] = {
 KNOWN_SITES = [
     ("spectral/_reference.py", "voltage_curvature_1d", "pitch_um", False),
     ("spectral/_reference.py", "current_source_density_1d", "conductivity_s_per_m", False),
-    ("statistics/_cluster.py", "cluster_permutation_test", "threshold", False),
+    ("statistics/_cluster.py", "_prepare_cluster_inputs", "threshold", False),
     ("laminar/_labels.py", "label_layers", "nominal_pitch", False),
     ("filtering.py", "bandpass_filter", "fs", False),
     ("filtering.py", "notch_filter", "fs", False),
-    ("continuous.py", "epoch_continuous", "fs", False),
-    ("tfr.py", "complex_tfr", "fs", False),
-    ("testing/synth.py", "synth_laminar_motif", "fs", False),
+    ("continuous.py", "_validate_epoch_inputs", "fs", False),
+    ("tfr.py", "_validate_tfr_inputs", "fs", False),
+    ("testing/synth.py", "_validate_laminar_motif_params", "fs", False),
 ]
 
 

@@ -659,7 +659,7 @@ ACCEPTED_CHAIN_ELSE = {
      ("mean_of_ratios", "ratio_of_means"), 1):
         "model is checked against RELATIVE_POWER_MODELS and raises; the else is the "
         "'log_ratio' branch.",
-    ("nwb_write.py", "repair_nwb", "CHAIN_NO_ELSE", "name",
+    ("nwb_write.py", "_build_repair_applied", "CHAIN_NO_ELSE", "name",
      ("squeeze_scalar_attributes", "units_colnames", "vector_index_types",
       "waveform_index_dtype"), 1):
         "repairs= is checked against REPAIRS and raises on any other name before the loop; "
@@ -691,13 +691,6 @@ ACCEPTED_HANDLER_RECOVERY = {
     ("spectral/_coupling.py", "cross_area_coherence", "Exception", ("computed",), False, 1):
         "GPU coherence -> CPU wholesale; the handler rebinds device_used = 'cpu', so the "
         "recorded device follows the value.",
-    ("jrsa/_stages.py", "_reduce_one", "AttributeError", (), True, 1):
-        "cupy.median -> cupy.percentile(50) inside _reduce_one. The 50th percentile with "
-        "linear interpolation IS the median; same number, different call. The label stays "
-        "true.",
-    ("jrsa/_stages.py", "_apply_preprocessing._prep", "ImportError", ("arr_cpu",), False, 1):
-        "scipy.signal.detrend(type='linear') -> degree-1 polyfit subtraction. Both are the "
-        "least-squares linear detrend; scipy's own implementation is the same normal equations.",
     ("jrsa/_stages.py", "_apply_preprocessing._prep", "ImportError", ("arr",), False, 1):
         "Same detrend equivalence on the non-GPU path.",
     ("jrsa/_backends.py", "_ensure_np", "(RuntimeError, TypeError, ValueError)", ("a",), False, 1):
@@ -811,9 +804,9 @@ ACCEPTED_HANDLER_RECOVERY = {
         "per mode). Returns AperiodicFitResult(accepted=False) with every estimate None, the "
         "requested mode, and reason set to the exception's class and text -- the declared "
         "refusal shape, with its cause recorded.",
-    ("nwb_validate.py", "_version", "metadata.PackageNotFoundError", (), True, 1):
-        "A distribution that is not installed reports None in the versions table; absence, "
-        "not a plausible substitute.",
+    ("_nwb_common.py", "_version", "metadata.PackageNotFoundError", (), True, 1):
+        "A distribution that is not installed reports None in the versions table (with a "
+        "UserWarning when warn_missing=True); absence, not a plausible substitute.",
     ("nwb_validate.py", "_layer_read", "Exception", (), True, 1):
         "The failure is the finding: the layer returns status 'fail' carrying the exception "
         "type and text, filed under its own layer name. Nothing is substituted for the result.",
@@ -854,9 +847,6 @@ ACCEPTED_HANDLER_RECOVERY = {
         "A target reference that will not dereference is a dangling one: resolved stays None "
         "and the index is repointed to its derived target. A resolving reference to a "
         "different dataset refuses with UnidentifiableRepairError, so no value is invented.",
-    ("nwb_write.py", "_version", "metadata.PackageNotFoundError", (), True, 1):
-        "A distribution that is not installed records None, with a UserWarning, and the "
-        "caller files it as 'unknown' in the provenance environment. Absence, reported.",
 }
 
 
