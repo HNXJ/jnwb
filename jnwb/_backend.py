@@ -49,6 +49,7 @@ and computes on the CPU through the same call that handles CUDA.
 from __future__ import annotations
 
 import warnings
+from contextvars import ContextVar
 from typing import Optional, Sequence
 
 import numpy as np
@@ -75,11 +76,12 @@ METAL = "metal"
 DEFAULT_SUPPORTS = (CPU, CUDA)
 
 
-#: The ``OSError`` each backend's last probe raised, by backend name. One that
-#: :func:`_is_loader_error` accepts is a shared library that failed to load, which on a
-#: machine with a GPU is usually a clash with a CUDA library another package loaded first
-#: in the same process.
-_LOAD_FAILURES: dict = {}
+#: The ``OSError`` each backend's probe raised during the current :func:`resolve_device`
+#: call, by backend name; ``None`` outside one. One that :func:`_is_loader_error` accepts
+#: is a shared library that failed to load, which on a machine with a GPU is usually a
+#: clash with a CUDA library another package loaded first in the same process. A context
+#: variable, so concurrent resolutions each read only their own probes.
+_LOAD_FAILURES: ContextVar[Optional[dict]] = ContextVar("_LOAD_FAILURES", default=None)
 
 
 def _probe(backend: str, probe) -> bool:
@@ -87,7 +89,9 @@ def _probe(backend: str, probe) -> bool:
     try:
         available = bool(probe())
     except OSError as exc:
-        _LOAD_FAILURES[backend] = exc
+        failures = _LOAD_FAILURES.get()
+        if failures is not None:
+            failures[backend] = exc
         return False
     except (ImportError, RuntimeError, AttributeError):
         return False
@@ -260,14 +264,19 @@ def resolve_device(
             return CPU
         return METAL
 
-    # Only this probe's failures may name the cause, not an earlier call's.
-    _LOAD_FAILURES.clear()
-    if gpu_available(prefer=prefer):
+    # Only this call's probes may name the cause, not an earlier or concurrent call's.
+    load_failures: dict = {}
+    token = _LOAD_FAILURES.set(load_failures)
+    try:
+        available = gpu_available(prefer=prefer)
+    finally:
+        _LOAD_FAILURES.reset(token)
+    if available:
         return CUDA
 
     backend = {"cupy": "CuPy", "torch": "PyTorch"}.get(prefer, "CuPy or PyTorch")
-    failed = [(name, _LOAD_FAILURES[name]) for name in ("CuPy", "PyTorch")
-              if name in backend and name in _LOAD_FAILURES]
+    failed = [(name, load_failures[name]) for name in ("CuPy", "PyTorch")
+              if name in backend and name in load_failures]
     if failed:
         # The conflict advice is for a loader error only; a PermissionError on the
         # library, say, is a different fault and its text is the whole message.

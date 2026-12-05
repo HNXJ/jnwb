@@ -299,3 +299,43 @@ class TestComplexTfrDevice:
             out = tfr.complex_tfr(self._data(), fs=1000.0, freqs=freqs, device="cuda")
         assert out.device == CPU
         np.testing.assert_array_equal(out.z, tfr.complex_tfr(self._data(), fs=1000.0, freqs=freqs).z)
+
+
+def test_concurrent_resolutions_each_name_only_their_own_load_failure(monkeypatch):
+    """io-13: one module-level failure dict served every thread, so a second resolution's
+    clear and write replaced the first's cause before the first read it."""
+    import threading
+    from types import SimpleNamespace
+
+    import jnwb._backend as backend
+
+    both_probed = threading.Barrier(2, timeout=10)
+
+    def cupy_unloadable():
+        raise OSError(f"cannot open shared object in {threading.current_thread().name}")
+
+    def torch_absent():
+        both_probed.wait()
+        raise ImportError("no torch")
+
+    seen = []
+    monkeypatch.setattr(backend, "_cupy_device_count", cupy_unloadable)
+    monkeypatch.setattr(backend, "_torch_cuda", torch_absent)
+    monkeypatch.setattr(backend, "warnings", SimpleNamespace(
+        warn=lambda message, *a, **k: seen.append((threading.current_thread().name, message))))
+    results = {}
+
+    def resolve():
+        results[threading.current_thread().name] = backend.resolve_device("cuda", context="t")
+
+    threads = [threading.Thread(target=resolve, name=name) for name in ("lane-a", "lane-b")]
+    for thread in threads:
+        thread.start()
+    for thread in threads:
+        thread.join(timeout=20)
+    assert results == {"lane-a": CPU, "lane-b": CPU}
+    assert sorted(name for name, _ in seen) == ["lane-a", "lane-b"], seen
+    for name, message in seen:
+        assert f"cannot open shared object in {name}" in message, (name, message)
+        other = "lane-b" if name == "lane-a" else "lane-a"
+        assert other not in message, (name, message)
