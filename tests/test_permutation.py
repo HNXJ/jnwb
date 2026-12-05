@@ -436,3 +436,209 @@ class TestSchemeNamedInResult:
         assert np.isfinite(flat["p_val"]), "the fixture must draw a null"
         assert flat["scheme"] == "global"
         assert grouped["scheme"] == "within_group"
+
+
+class TestCircularShiftTrials:
+    def test_preserves_within_trial_circular_autocorrelation_and_honors_shift_bounds(self):
+        from jnwb.permutation import circular_shift_trials
+
+        rng = np.random.default_rng(123)
+        data = rng.normal(size=(5, 40))
+        shifted = circular_shift_trials(data, rng=7, min_shift=4, max_shift=12, axis=-1)
+        assert shifted.shape == data.shape
+
+        # Circular autocorrelation at all lags is invariant under circular shift per trial.
+        for i in range(data.shape[0]):
+            ac_orig = np.fft.ifft(np.abs(np.fft.fft(data[i])) ** 2).real
+            ac_shift = np.fft.ifft(np.abs(np.fft.fft(shifted[i])) ** 2).real
+            np.testing.assert_allclose(ac_shift, ac_orig, rtol=1e-12, atol=1e-12)
+
+            # Verify the shift applied to row i is in [4, 12).
+            matches = [k for k in range(4, 12) if np.array_equal(np.roll(data[i], k), shifted[i])]
+            assert len(matches) == 1
+
+    def test_1d_and_seed_reproducibility(self):
+        from jnwb.permutation import circular_shift_trials
+
+        x = np.arange(20, dtype=float)
+        a = circular_shift_trials(x, rng=11)
+        b = circular_shift_trials(x, rng=11)
+        c = circular_shift_trials(x, rng=12)
+        np.testing.assert_array_equal(a, b)
+        assert not np.array_equal(a, c)
+
+    def test_validation_errors(self):
+        from jnwb.permutation import circular_shift_trials
+
+        with pytest.raises(TypeError, match="rng"):
+            circular_shift_trials(np.arange(10.0))
+        with pytest.raises(ValueError, match="finite"):
+            circular_shift_trials(np.array([1.0, np.nan, 3.0]), rng=0)
+        with pytest.raises(ValueError, match="finite"):
+            circular_shift_trials(np.array([1.0, np.inf, 3.0]), rng=0)
+        with pytest.raises(ValueError):
+            circular_shift_trials(np.empty((2, 0)), rng=0, axis=-1)
+        with pytest.raises(ValueError):
+            circular_shift_trials(np.arange(5.0), rng=0, min_shift=-1)
+        with pytest.raises(ValueError):
+            circular_shift_trials(np.arange(5.0), rng=0, min_shift=3, max_shift=3)
+        with pytest.raises(ValueError):
+            circular_shift_trials(np.arange(5.0), rng=0, min_shift=0, max_shift=6)
+
+
+class TestTrialBlockPermutation:
+    def test_preserves_block_membership_and_within_group_counts(self):
+        from jnwb.permutation import trial_block_permutation
+
+        labels = np.array([0, 0, 1, 1, 0, 0, 1, 1, 0, 0, 1, 1])
+        blocks = np.array([0, 0, 1, 1, 2, 2, 3, 3, 4, 4, 5, 5])
+        groups = np.array([0, 0, 0, 0, 0, 0, 1, 1, 1, 1, 1, 1])
+
+        out = trial_block_permutation(labels, blocks, groups=groups, rng=9)
+        assert out.shape == labels.shape
+
+        # Each block remains constant-valued after permutation.
+        for b in np.unique(blocks):
+            vals = out[blocks == b]
+            assert np.all(vals == vals[0])
+
+        # Within each group, label counts are preserved.
+        for g in np.unique(groups):
+            np.testing.assert_array_equal(np.sort(out[groups == g]), np.sort(labels[groups == g]))
+
+        # Different seeds differ; same seed reproduces.
+        np.testing.assert_array_equal(
+            out, trial_block_permutation(labels, blocks, groups=groups, rng=9)
+        )
+        out2 = trial_block_permutation(labels, blocks, groups=groups, rng=10)
+        assert not np.array_equal(out, out2)
+
+    def test_groups_none_permutes_across_all_blocks(self):
+        from jnwb.permutation import trial_block_permutation
+
+        labels = np.array([0, 0, 1, 1, 0, 0, 1, 1])
+        blocks = np.array([0, 0, 1, 1, 2, 2, 3, 3])
+        out = trial_block_permutation(labels, blocks, rng=4)
+        for b in np.unique(blocks):
+            vals = out[blocks == b]
+            assert np.all(vals == vals[0])
+        np.testing.assert_array_equal(np.sort(out), np.sort(labels))
+
+    def test_refuses_mixed_label_or_cross_group_or_invalid_inputs(self):
+        from jnwb.permutation import trial_block_permutation
+
+        with pytest.raises(TypeError, match="rng"):
+            trial_block_permutation([0, 0, 1, 1], [0, 0, 1, 1])
+        with pytest.raises(ValueError, match="more than one label"):
+            trial_block_permutation([0, 1, 1, 1], [0, 0, 1, 1], rng=0)
+        with pytest.raises(ValueError, match="more than one group"):
+            trial_block_permutation([0, 0, 1, 1], [0, 0, 1, 1], groups=[0, 1, 0, 0], rng=0)
+        with pytest.raises(ValueError):
+            trial_block_permutation([], [], rng=0)
+        with pytest.raises(ValueError):
+            trial_block_permutation([0, 0, 1], [0, 0], rng=0)
+        with pytest.raises(ValueError):
+            trial_block_permutation([0, 0, 1, 1], [0, None, 1, 1], rng=0)
+        with pytest.raises(ValueError):
+            trial_block_permutation([0, 0, 1, 1], [0, 0, 1, 1], groups=[0, 0, np.nan, 1], rng=0)
+        with pytest.raises(ValueError):
+            trial_block_permutation([0, 0, 1, 1], [0, 0, 1, 1], rng=float("nan"))
+
+
+class TestMatchedEmptyTimeNull:
+    def test_exact_count_sorted_inside_span_outside_exclusions(self):
+        from jnwb.permutation import matched_empty_time_null
+
+        events = np.array([1.0, 2.5, 4.0, 7.5, 9.0, 12.0, 15.0, 18.0])
+        excludes = [(2.0, 5.0), (4.5, 6.0), (10.0, 14.0)]
+        out = matched_empty_time_null(
+            events, (0.0, 20.0), exclude_windows=excludes, rng=42
+        )
+        assert out.shape == (len(events),)
+        assert np.all(np.diff(out) >= 0.0)
+        assert np.all((out >= 0.0) & (out <= 20.0))
+        for w0, w1 in excludes:
+            assert not np.any((out > w0) & (out < w1))
+
+        # Reproducibility and seed sensitivity.
+        np.testing.assert_array_equal(
+            out,
+            matched_empty_time_null(events, (0.0, 20.0), exclude_windows=excludes, rng=42),
+        )
+        other = matched_empty_time_null(events, (0.0, 20.0), exclude_windows=excludes, rng=43)
+        assert not np.array_equal(out, other)
+
+    def test_min_gap_s_and_n_events(self):
+        from jnwb.permutation import matched_empty_time_null
+
+        events = np.array([0.5, 1.5])
+        out = matched_empty_time_null(
+            events,
+            (10.0, 20.0),
+            exclude_windows=[(12.0, 13.0)],
+            n_events=15,
+            min_gap_s=0.25,
+            rng=5,
+        )
+        assert out.shape == (15,)
+        assert np.all(np.diff(out) >= 0.25)
+        assert not np.any((out > 12.0) & (out < 13.0))
+
+    def test_validation_errors(self):
+        from jnwb.permutation import matched_empty_time_null
+
+        with pytest.raises(TypeError, match="rng"):
+            matched_empty_time_null(np.array([1.0, 2.0]), (0.0, 10.0))
+        with pytest.raises(ValueError, match="event_times"):
+            matched_empty_time_null(np.array([1.0, np.nan]), (0.0, 10.0), rng=0)
+        with pytest.raises(ValueError):
+            matched_empty_time_null(np.array([1.0]), (5.0, 5.0), rng=0)
+        with pytest.raises(ValueError):
+            matched_empty_time_null(np.array([1.0]), (0.0, 10.0), exclude_windows=[(4.0, 2.0)], rng=0)
+        with pytest.raises(ValueError):
+            matched_empty_time_null(np.array([1.0]), (0.0, 10.0), min_gap_s=-0.1, rng=0)
+        with pytest.raises(ValueError):
+            matched_empty_time_null(
+                np.array([1.0, 2.0]), (0.0, 10.0), exclude_windows=[(0.0, 10.0)], rng=0
+            )
+        with pytest.raises(ValueError):
+            matched_empty_time_null(
+                np.array([1.0, 2.0, 3.0]), (0.0, 1.0), min_gap_s=0.6, rng=0
+            )
+
+
+class TestPrivateCallersBitIdentical:
+    def test_surrogate_source_circular_shift_bit_identical(self):
+        from jnwb.connectivity._common import _surrogate_source
+
+        a = np.arange(5 * 30, dtype=float).reshape(5, 30)
+        got = _surrogate_source(a, np.random.default_rng(17))
+        ref_rng = np.random.default_rng(17)
+        lo = max(1, 30 // 10)
+        expected = np.empty_like(a)
+        for i in range(5):
+            expected[i] = np.roll(a[i], int(ref_rng.integers(lo, max(lo + 1, 30 - lo))))
+        np.testing.assert_array_equal(got, expected)
+
+    def test_null_index_circular_shift_bit_identical(self):
+        from jnwb.jrsa._inference import _null_index
+
+        got = _null_index(np.random.default_rng(23), 25, "circular_shift", None)
+        ref_rng = np.random.default_rng(23)
+        expected = np.roll(np.arange(25), int(ref_rng.integers(0, 25)))
+        np.testing.assert_array_equal(got, expected)
+
+    def test_cross_modal_comparison_bit_identical(self):
+        from jnwb.statistics._regression import cross_modal_comparison
+
+        gen = np.random.default_rng(99)
+        tfr = gen.normal(size=100)
+        spk = gen.normal(size=100)
+        res = cross_modal_comparison(
+            tfr, spk, bin_ms=10.0, lag_range_ms=(-100.0, 100.0), n_permutations=25, seed=7
+        )
+        # Pinned pre-refactor values for seed=7 on this fixture.
+        assert res["lag_corrected_pvalue"] == pytest.approx(0.8846153846153846, rel=0, abs=0)
+        assert res["lag_ms"] == pytest.approx(-10.0, rel=0, abs=0)
+        assert res["surrogate_seed_entropy"] == 7
+

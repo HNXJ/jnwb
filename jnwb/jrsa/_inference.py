@@ -5,7 +5,7 @@ from __future__ import annotations
 import numpy as np
 from .._parallel import parallel_map
 from .._spread import percentile_interval
-from ..permutation import _count_at_least_as_extreme, _p_from_count
+from ..permutation import _count_at_least_as_extreme, _p_from_count, circular_shift_trials
 
 
 #: Accepted values of `null=`. None resolves per metric inside `jrsa`.
@@ -44,8 +44,7 @@ def _null_index(local_rng, n, scheme, block_len):
         # that are uniform over the whole group of n rotations; leaving the identity out
         # reports 1 / (n_perm + 1) for an observed value above every rotation, where the
         # right answer is 1/n -- 0.0005 against 0.17 on a 6-sample axis.
-        k = int(local_rng.integers(0, n))
-        return np.roll(np.arange(n), k)
+        return circular_shift_trials(np.arange(n), rng=local_rng, min_shift=0, max_shift=n, axis=0)
     starts = np.arange(0, n, block_len)
     order = local_rng.permutation(len(starts))
     return np.concatenate([np.arange(starts[i], min(starts[i] + block_len, n)) for i in order])

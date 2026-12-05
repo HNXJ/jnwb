@@ -11,7 +11,7 @@ Every call site MUST name a `scheme` explicitly -- there is no default. A bare
 from __future__ import annotations
 
 import hashlib
-from typing import Any, Iterable, Optional
+from typing import Any, Iterable, Optional, Sequence, Tuple
 
 import numpy as np
 
@@ -210,7 +210,7 @@ def permute_labels(
     return _permute_from_plan(y, permutable_indices, rng)
 
 
-def _block_structure(labels, groups, blocks):
+def _block_structure(labels, groups, blocks, *, func_name: str = "build_permutation_plan"):
     """Block code per sample, and the first sample of each block, in code order.
 
     A block must carry one label and lie inside one group. A block that breaks either rule is
@@ -222,13 +222,13 @@ def _block_structure(labels, groups, blocks):
     multi = np.flatnonzero(by_block["label"].nunique(dropna=False).to_numpy() > 1)
     if multi.size:
         raise ValueError(
-            f"build_permutation_plan: blocks={block_ids[multi[0]]!r} holds more than one label; "
+            f"{func_name}: blocks={block_ids[multi[0]]!r} holds more than one label; "
             "a label that varies inside a block cannot be permuted as one unit."
         )
     spanning = np.flatnonzero(by_block["group"].nunique(dropna=False).to_numpy() > 1)
     if spanning.size:
         raise ValueError(
-            f"build_permutation_plan: blocks={block_ids[spanning[0]]!r} spans more than one "
+            f"{func_name}: blocks={block_ids[spanning[0]]!r} spans more than one "
             "group; a block must lie inside one group."
         )
     _, first = np.unique(codes, return_index=True)
@@ -365,3 +365,307 @@ def build_permutation_plan(
         "n_permutable_groups": int(n_permutable),
         "n_distinct_draws": int(manifest["label_digest"].nunique()),
     }
+
+
+def _resolve_required_rng(rng: RNGLike, func_name: str) -> np.random.Generator:
+    """Resolve a required ``rng`` argument, refusing an omitted ``Default(REQUIRED)``."""
+    if isinstance(rng, Default):
+        raise TypeError(
+            f"{func_name}: rng is required; pass an int seed, a numpy.random.Generator, or None."
+        )
+    return resolve_rng(rng, func_name=func_name)
+
+
+def _validate_shift_bounds(min_shift: int, max_shift: Optional[int], n: int) -> Tuple[int, int]:
+    """Validate ``0 <= min_shift < max_shift <= n`` for integer shift bounds."""
+    if isinstance(min_shift, (bool, np.bool_)) or not isinstance(min_shift, (int, np.integer)):
+        raise ValueError(f"circular_shift_trials: min_shift must be an int; got {min_shift!r}.")
+    hi = n if max_shift is None else max_shift
+    if isinstance(hi, (bool, np.bool_)) or not isinstance(hi, (int, np.integer)):
+        raise ValueError(
+            f"circular_shift_trials: max_shift must be an int or None; got {max_shift!r}."
+        )
+    lo_i, hi_i = int(min_shift), int(hi)
+    if not (0 <= lo_i < hi_i <= n):
+        raise ValueError(
+            f"circular_shift_trials: require 0 <= min_shift < max_shift <= {n}; "
+            f"got min_shift={lo_i}, max_shift={hi_i}."
+        )
+    return lo_i, hi_i
+
+
+def circular_shift_trials(
+    data: np.ndarray,
+    *,
+    rng: RNGLike = Default(REQUIRED),
+    min_shift: int = 0,
+    max_shift: Optional[int] = None,
+    axis: int = -1,
+) -> np.ndarray:
+    """Circularly shift each slice independently along ``axis`` by a uniform integer shift.
+
+    Draws an integer shift uniformly from ``[min_shift, max_shift)`` for each slice along
+    ``axis`` and applies :func:`numpy.roll`. Preserves within-trial autocorrelation while
+    breaking cross-trial or cross-series temporal alignment.
+
+    Args:
+        data: Input array of at least 1 dimension.
+        rng: Required random source: an ``int`` seed, a :class:`numpy.random.Generator`,
+            or ``None`` for fresh OS entropy.
+        min_shift: Inclusive lower bound on the integer shift (default 0).
+        max_shift: Exclusive upper bound on the integer shift; defaults to ``n``, the
+            length of ``data`` along ``axis``.
+        axis: Axis along which to circularly shift each slice (default -1).
+
+    Returns:
+        Circularly shifted copy of ``data`` with the same shape and dtype.
+
+    Raises:
+        TypeError: If ``rng`` is omitted or not an int seed, a Generator, or None.
+        ValueError: If ``data`` is 0-D, empty along ``axis``, or contains NaN/Inf; if
+            ``axis`` is out of bounds; or if ``min_shift`` / ``max_shift`` are invalid or
+            violate ``0 <= min_shift < max_shift <= n``.
+
+    References:
+        Pitman, E. J. G. (1937). Significance tests which may be applied to samples from any
+        populations. Supplement to the Journal of the Royal Statistical Society, 4(1),
+        119-130. doi:10.2307/2984124
+    """
+    gen = _resolve_required_rng(rng, "circular_shift_trials")
+    arr = np.asarray(data)
+    if arr.ndim == 0:
+        raise ValueError("circular_shift_trials: data must be at least 1-D.")
+    if axis < -arr.ndim or axis >= arr.ndim:
+        raise ValueError(
+            f"circular_shift_trials: axis {axis} is out of bounds for {arr.ndim}-D data."
+        )
+    ax = axis % arr.ndim
+    n = arr.shape[ax]
+    if n < 1:
+        raise ValueError("circular_shift_trials: data must be non-empty along axis.")
+    if arr.dtype.kind in "fc" and not np.all(np.isfinite(arr)):
+        raise ValueError("circular_shift_trials: data must be finite (no NaN or Inf).")
+    lo, hi = _validate_shift_bounds(min_shift, max_shift, n)
+    if arr.ndim == 1:
+        return np.roll(arr, int(gen.integers(lo, hi)))
+    moved = np.moveaxis(arr, ax, -1)
+    out = np.empty_like(moved)
+    for idx in np.ndindex(moved.shape[:-1]):
+        out[idx] = np.roll(moved[idx], int(gen.integers(lo, hi)))
+    return np.moveaxis(out, -1, ax)
+
+
+def trial_block_permutation(
+    labels: Iterable[object],
+    blocks: Iterable[object],
+    *,
+    groups: Optional[Iterable[object]] = None,
+    rng: RNGLike = Default(REQUIRED),
+) -> np.ndarray:
+    """Permute intact blocks of labels while preserving block and group structure.
+
+    Each block must carry a single constant label and lie inside a single group. When
+    ``groups`` is ``None``, all blocks share one group and are permuted globally.
+
+    Args:
+        labels: 1-D sequence of sample labels.
+        blocks: 1-D sequence of block identifiers, same length as ``labels``.
+        groups: Optional 1-D sequence of group identifiers, same length as ``labels``.
+        rng: Required random source: an ``int`` seed, a :class:`numpy.random.Generator`,
+            or ``None`` for fresh OS entropy.
+
+    Returns:
+        Permuted 1-D label array of the same length as ``labels``.
+
+    Raises:
+        TypeError: If ``rng`` is omitted or not an int seed, a Generator, or None.
+        ValueError: If inputs are empty, have mismatched lengths, or contain NaN/None;
+            if ``rng`` is non-finite; if any block carries more than one label or spans
+            more than one group; or if no group holds more than one distinct block label.
+
+    References:
+        Pitman, E. J. G. (1937). Significance tests which may be applied to samples from any
+        populations. Supplement to the Journal of the Royal Statistical Society, 4(1),
+        119-130. doi:10.2307/2984124
+    """
+    if isinstance(rng, float) and not np.isfinite(rng):
+        raise ValueError(
+            "trial_block_permutation: rng is non-finite; pass an int seed, a Generator, "
+            "or None for fresh entropy."
+        )
+    gen = _resolve_required_rng(rng, "trial_block_permutation")
+    y = np.asarray(list(labels))
+    block_array = np.asarray(list(blocks))
+    if y.ndim != 1 or y.size == 0:
+        raise ValueError("trial_block_permutation: labels must be a non-empty 1-D sequence.")
+    if block_array.ndim != 1 or block_array.shape != y.shape:
+        raise ValueError(
+            f"trial_block_permutation: blocks must be 1-D with length {len(y)}; "
+            f"got shape {block_array.shape}."
+        )
+    if int(np.count_nonzero(pd.isna(block_array))):
+        raise ValueError("trial_block_permutation: blocks must not contain NaN or None.")
+    y = _validate_labels(y, "trial_block_permutation")
+    if groups is None:
+        group_array = np.zeros(len(y), dtype=int)
+    else:
+        group_array = np.asarray(list(groups))
+        if group_array.ndim != 1 or group_array.shape != y.shape:
+            raise ValueError(
+                f"trial_block_permutation: groups must be 1-D with length {len(y)}; "
+                f"got shape {group_array.shape}."
+            )
+        _refuse_missing_groups(group_array, "trial_block_permutation")
+    codes, first = _block_structure(
+        y, group_array, block_array, func_name="trial_block_permutation"
+    )
+    return _permute_blocks(y, group_array, codes, first, gen)
+
+
+def _admissible_intervals(
+    t_start: float,
+    t_end: float,
+    exclude_windows: Optional[Sequence[Tuple[float, float]]],
+) -> list[Tuple[float, float]]:
+    """Subtract and merge ``exclude_windows`` from ``[t_start, t_end]``."""
+    if not exclude_windows:
+        return [(t_start, t_end)]
+    clipped = []
+    for win in exclude_windows:
+        if len(win) != 2:
+            raise ValueError("matched_empty_time_null: each exclude window must have 2 elements.")
+        w0, w1 = float(win[0]), float(win[1])
+        if not (np.isfinite(w0) and np.isfinite(w1)) or w1 < w0:
+            raise ValueError(
+                f"matched_empty_time_null: invalid exclude window ({w0!r}, {w1!r}); "
+                "require finite bounds with w1 >= w0."
+            )
+        c0, c1 = max(t_start, w0), min(t_end, w1)
+        if c1 > c0:
+            clipped.append((c0, c1))
+    if not clipped:
+        return [(t_start, t_end)]
+    clipped.sort(key=lambda pair: pair[0])
+    merged = [clipped[0]]
+    for c0, c1 in clipped[1:]:
+        prev0, prev1 = merged[-1]
+        if c0 <= prev1:
+            merged[-1] = (prev0, max(prev1, c1))
+        else:
+            merged.append((c0, c1))
+    admissible = []
+    cursor = t_start
+    for c0, c1 in merged:
+        if c0 > cursor:
+            admissible.append((cursor, c0))
+        cursor = max(cursor, c1)
+    if cursor < t_end:
+        admissible.append((cursor, t_end))
+    if not admissible:
+        raise ValueError(
+            "matched_empty_time_null: exclude_windows cover the entire recording_span."
+        )
+    return admissible
+
+
+def matched_empty_time_null(
+    event_times: np.ndarray,
+    recording_span: Tuple[float, float],
+    *,
+    exclude_windows: Optional[Sequence[Tuple[float, float]]] = None,
+    n_events: Optional[int] = None,
+    min_gap_s: float = 0.0,
+    rng: RNGLike = Default(REQUIRED),
+) -> np.ndarray:
+    """Draw sorted uniform timestamps from the admissible subset of ``recording_span``.
+
+    Constructs a matched null point process by subtracting and merging ``exclude_windows``
+    (clipped to ``recording_span``) and drawing ``k = len(event_times)`` (or ``n_events``)
+    sorted timestamps uniformly over the remaining admissible intervals, optionally
+    enforcing a minimum inter-event gap ``min_gap_s``.
+
+    Args:
+        event_times: 1-D array of observed event times (used for default event count).
+        recording_span: Tuple ``(t_start, t_end)`` with finite bounds and ``t_end > t_start``.
+        exclude_windows: Optional sequence of ``(w0, w1)`` windows to exclude.
+        n_events: Optional non-negative integer overriding ``len(event_times)``.
+        min_gap_s: Minimum gap in seconds between consecutive drawn timestamps (default 0.0).
+        rng: Required random source: an ``int`` seed, a :class:`numpy.random.Generator`,
+            or ``None`` for fresh OS entropy.
+
+    Returns:
+        Sorted 1-D float array of ``k`` drawn timestamps inside the admissible span.
+
+    Raises:
+        TypeError: If ``rng`` is omitted or not an int seed, a Generator, or None.
+        ValueError: If ``event_times`` is not 1-D or contains non-finite values; if
+            ``recording_span`` is invalid; if any exclude window is non-finite or has
+            ``w1 < w0``; if ``min_gap_s`` is non-finite or negative; if ``n_events`` is
+            negative; if exclusions cover the entire span; or if the admissible span
+            cannot fit ``k`` events with ``min_gap_s``.
+
+    References:
+        Pitman, E. J. G. (1937). Significance tests which may be applied to samples from any
+        populations. Supplement to the Journal of the Royal Statistical Society, 4(1),
+        119-130. doi:10.2307/2984124
+    """
+    gen = _resolve_required_rng(rng, "matched_empty_time_null")
+    et = np.asarray(event_times, dtype=float)
+    if et.ndim != 1:
+        raise ValueError("matched_empty_time_null: event_times must be 1-D.")
+    refuse_nonfinite_times(et, "matched_empty_time_null", "event_times")
+    if n_events is None:
+        k = int(len(et))
+    elif (
+        isinstance(n_events, (bool, np.bool_))
+        or not isinstance(n_events, (int, np.integer))
+        or n_events < 0
+    ):
+        raise ValueError(
+            f"matched_empty_time_null: n_events must be a non-negative int; got {n_events!r}."
+        )
+    else:
+        k = int(n_events)
+    if len(recording_span) != 2:
+        raise ValueError("matched_empty_time_null: recording_span must be a 2-tuple (start, end).")
+    t_start, t_end = float(recording_span[0]), float(recording_span[1])
+    if not (np.isfinite(t_start) and np.isfinite(t_end)) or t_end <= t_start:
+        raise ValueError(
+            f"matched_empty_time_null: recording_span=({t_start!r}, {t_end!r}) must be finite "
+            "with end > start."
+        )
+    if isinstance(min_gap_s, (bool, np.bool_)):
+        raise ValueError(
+            f"matched_empty_time_null: min_gap_s must be a non-negative float; got {min_gap_s!r}."
+        )
+    min_gap = float(min_gap_s)
+    if not np.isfinite(min_gap) or min_gap < 0.0:
+        raise ValueError(
+            f"matched_empty_time_null: min_gap_s must be finite and >= 0; got {min_gap_s!r}."
+        )
+    admissible = _admissible_intervals(t_start, t_end, exclude_windows)
+    if k == 0:
+        return np.empty(0, dtype=float)
+    starts = np.array([a for a, _ in admissible], dtype=float)
+    lengths = np.array([b - a for a, b in admissible], dtype=float)
+    total_len = float(lengths.sum())
+    slack = total_len - (k - 1) * min_gap if k > 1 and min_gap > 0.0 else total_len
+    if slack < 0.0:
+        raise ValueError(
+            f"matched_empty_time_null: admissible span {total_len:.6g} cannot fit {k} events "
+            f"with min_gap_s={min_gap:.6g}."
+        )
+    u = np.sort(gen.uniform(0.0, slack, size=k))
+    if k > 1 and min_gap > 0.0:
+        u = u + np.arange(k, dtype=float) * min_gap
+    cum = np.cumsum(lengths)
+    offsets = cum - lengths
+    idx = np.minimum(np.searchsorted(cum, u, side="right"), len(admissible) - 1)
+    out = np.sort(starts[idx] + (u - offsets[idx]))
+    if k > 1 and min_gap > 0.0:
+        for i in range(1, k):
+            if out[i] - out[i - 1] < min_gap:
+                out[i] = out[i - 1] + min_gap
+                if out[i] - out[i - 1] < min_gap:
+                    out[i] = np.nextafter(out[i], np.inf)
+    return out
