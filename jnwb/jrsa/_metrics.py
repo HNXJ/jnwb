@@ -23,7 +23,7 @@ def _pearson(x1, x2, axis=-1, **kwargs):
         )
     n = len(a)
     from jnwb.statistics import StatisticalAnalysis
-    res = StatisticalAnalysis.exploratory_correlate(a, b)
+    res = StatisticalAnalysis.exploratory_correlate(a, b, method="pearson")
     if "error" in res:
         raise ValueError(f"_pearson: cannot compute correlation ({res['error']}, n={n})")
     p_info = res["parametric"]
@@ -43,7 +43,7 @@ def _spearman(x1, x2, axis=-1, **kwargs):
         )
     n = len(a)
     from jnwb.statistics import StatisticalAnalysis
-    res = StatisticalAnalysis.exploratory_correlate(a, b)
+    res = StatisticalAnalysis.exploratory_correlate(a, b, method="spearman")
     if "error" in res:
         raise ValueError(f"_spearman: cannot compute correlation ({res['error']}, n={n})")
     np_info = res["non_parametric"]
@@ -202,12 +202,38 @@ def _rv(x1, x2, axis=-1, **kwargs):
     return np.float64(rv), np.float64(rv), np.float64(rv), None, None
 
 
+_HSIC_X_CACHE: list = []
+_HSIC_X_CACHE_MAX = 8
+
+
+def _hsic_x_kernel(X: np.ndarray, sigma: float):
+    """Return ``(Kx, row_sum_kx, sum_kx)`` for ``X`` and ``sigma``, cached across permutations."""
+    for i, (cached_X, cached_sigma, Kx, row_sum_kx, sum_kx) in enumerate(_HSIC_X_CACHE):
+        if cached_sigma == sigma and cached_X.shape == X.shape and np.array_equal(cached_X, X):
+            if i > 0:
+                _HSIC_X_CACHE.insert(0, _HSIC_X_CACHE.pop(i))
+            return Kx, row_sum_kx, sum_kx
+    from scipy.spatial.distance import cdist
+    Kx = np.exp(-cdist(X, X, "sqeuclidean") / (2 * sigma ** 2))
+    if not np.allclose(Kx, Kx.T):
+        raise ValueError("HSIC optimization requires symmetric kernel matrices.")
+    row_sum_kx = np.sum(Kx, axis=1)
+    sum_kx = float(np.sum(row_sum_kx))
+    _HSIC_X_CACHE.insert(0, (X.copy(), sigma, Kx, row_sum_kx, sum_kx))
+    if len(_HSIC_X_CACHE) > _HSIC_X_CACHE_MAX:
+        _HSIC_X_CACHE.pop()
+    return Kx, row_sum_kx, sum_kx
+
+
 def _hsic(x1, x2, axis=-1, sigma=1.0, **kwargs):
     """Hilbert-Schmidt Independence Criterion with efficient centering.
     Avoids explicit dense centering matrix allocation.
     Assumes symmetric kernels (like the default Gaussian RBF) such that K^T = K
     and trace(Kx @ Ky) = sum(Kx * Ky).
     """
+    sigma_f = float(sigma)
+    if not np.isfinite(sigma_f) or sigma_f <= 0:
+        raise ValueError(f"_hsic: sigma must be finite and > 0, got {sigma!r}")
     x1, x2 = _ensure_np(x1, x2 if x2 is not None else x1)
     from scipy.spatial.distance import cdist
     # Both sides need the same (n_samples, n_features) shape: cdist rejects anything else, and
@@ -216,23 +242,24 @@ def _hsic(x1, x2, axis=-1, sigma=1.0, **kwargs):
     Y = x2 if x2.ndim == 2 else x2.reshape(x2.shape[0], -1)
     _require_same_rows("_hsic", X, Y)
     m = X.shape[0]
+    if m < 2:
+        raise ValueError(f"_hsic: requires at least 2 observations, got {m}")
 
-    Kx = np.exp(-cdist(X, X, "sqeuclidean") / (2 * sigma ** 2))
-    Ky = np.exp(-cdist(Y, Y, "sqeuclidean") / (2 * sigma ** 2))
-    
+    Kx, row_sum_kx, sum_kx = _hsic_x_kernel(X, sigma_f)
+    Ky = np.exp(-cdist(Y, Y, "sqeuclidean") / (2 * sigma_f ** 2))
+
     # Assert kernel symmetry to avoid silent failure on non-symmetric custom kernels
-    if not (np.allclose(Kx, Kx.T) and np.allclose(Ky, Ky.T)):
-         raise ValueError("HSIC optimization requires symmetric kernel matrices.")
-    
+    if not np.allclose(Ky, Ky.T):
+        raise ValueError("HSIC optimization requires symmetric kernel matrices.")
+
     # Tr(Kx @ H @ Ky @ H) where H = I - 1/m * J.
     # Tr(Kx @ H @ Ky @ H) = Tr(Kx @ Ky) - 2/m * sum(Kx @ Ky) + 1/m^2 * sum(Kx) * sum(Ky) (fully centered trace).
     # Since kernels are symmetric, Tr(Kx @ Ky) = sum(Kx * Ky).
-    tr_kx_ky = np.sum(Kx * Ky)
-    row_sum_kx = np.sum(Kx, axis=1)
+    tr_kx_ky = np.einsum("ij,ij->", Kx, Ky)
     col_sum_ky = np.sum(Ky, axis=0)
     term2 = (2.0 / m) * np.dot(row_sum_kx, col_sum_ky)
-    term3 = (1.0 / (m ** 2)) * np.sum(Kx) * np.sum(Ky)
-    
+    term3 = (1.0 / (m ** 2)) * sum_kx * np.sum(col_sum_ky)
+
     hsic_val = (tr_kx_ky - term2 + term3) / ((m - 1) ** 2)
     return np.float64(hsic_val), np.float64(hsic_val), np.float64(hsic_val), None, None
 

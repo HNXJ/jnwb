@@ -12,15 +12,10 @@ from ..permutation import _count_at_least_as_extreme
 from ._tests import _tie_tolerance
 
 
-def _spike_window_bounds(spike_times, onset_s, window_ms, func_name):
-    """Validate a spike-window query; return ``(spike_times, start_s, stop_s)``.
-
-    The bounds are in seconds, relative to the onset, for :func:`onset_window`. A reversed or
-    zero-width window returned 0 Hz or "did not fire", indistinguishable from a measurement, and
-    ``searchsorted`` silently miscounted unsorted spike times.
-    """
-    if not (np.isfinite(onset_s) and np.all(np.isfinite(window_ms))):
-        raise ValueError(f"{func_name}: onset_s={onset_s} and window_ms={window_ms} must be finite")
+def _validate_spike_window(spike_times, window_ms, func_name):
+    """Validate ``window_ms`` and ``spike_times`` once; return ``(spike_times, start_s, stop_s)``."""
+    if not np.all(np.isfinite(window_ms)):
+        raise ValueError(f"{func_name}: window_ms={window_ms} must be finite")
     if window_ms[1] <= window_ms[0]:
         raise ValueError(f"{func_name}: window_ms={tuple(window_ms)} has non-positive width")
     spike_times = np.asarray(spike_times, dtype=float)
@@ -29,6 +24,18 @@ def _spike_window_bounds(spike_times, onset_s, window_ms, func_name):
     if spike_times.size > 1 and np.any(np.diff(spike_times) < 0):
         raise ValueError(f"{func_name}: spike_times must be sorted ascending")
     return spike_times, window_ms[0] / 1000.0, window_ms[1] / 1000.0
+
+
+def _spike_window_bounds(spike_times, onset_s, window_ms, func_name):
+    """Validate a spike-window query; return ``(spike_times, start_s, stop_s)``.
+
+    The bounds are in seconds, relative to the onset, for :func:`onset_window`. A reversed or
+    zero-width window returned 0 Hz or "did not fire", indistinguishable from a measurement, and
+    ``searchsorted`` silently miscounted unsorted spike times.
+    """
+    if not np.isfinite(onset_s):
+        raise ValueError(f"{func_name}: onset_s={onset_s} and window_ms={window_ms} must be finite")
+    return _validate_spike_window(spike_times, window_ms, func_name)
 
 
 def fires_in_window(spike_times: np.ndarray, onset_s: float, *_positional,
@@ -52,9 +59,14 @@ def fire_indicator(spike_times: np.ndarray, onsets_s: np.ndarray, *_positional,
                    window_ms=_REQUIRED) -> np.ndarray:
     """Vectorized boolean fire indicator, one entry per onset, constant window."""
     window_ms = _window_from_positional("fire_indicator", "window_ms", window_ms, _positional)
-    return np.asarray(
-        [fires_in_window(spike_times, float(o), window_ms=window_ms) for o in onsets_s], dtype=bool
-    )
+    spike_times, start_s, stop_s = _validate_spike_window(spike_times, window_ms, "fire_indicator")
+    onsets_arr = np.asarray(onsets_s, dtype=float).ravel()
+    if not np.all(np.isfinite(onsets_arr)):
+        raise ValueError("fire_indicator: onsets_s must be finite")
+    if onsets_arr.size == 0:
+        return np.zeros(0, dtype=bool)
+    lo, hi = onset_window(spike_times, onsets_arr, start_s, stop_s)
+    return np.asarray(hi > lo, dtype=bool)
 
 
 def paired_fire_prob_test(

@@ -11,8 +11,8 @@ import numpy as np
 import pandas as pd
 
 from ._backend import CPU, CUDA, resolve_device, warn_device_fallback
-from ._bins import (bin_edges, check_bin_label, onset_locked_counts_right, refuse_nonfinite_times,
-                    right_open_counts, whole_bin_count)
+from ._bins import (bin_edges, check_bin_label, onset_locked_counts, onset_locked_counts_right,
+                    refuse_nonfinite_times, whole_bin_count)
 from ._spread import zscore
 from .gpu_pca import _svd_numpy, pin_component_signs
 
@@ -95,8 +95,8 @@ def build_time_resolved_matrix(
         if label == "right":
             X[:, j, :] = onset_locked_counts_right(st, onsets, start_sec, end_sec, edges, 1.0)
         else:
-            X[:, j, :] = right_open_counts((st - onset for onset in onsets),
-                                           start_sec, end_sec, bin_sec, n_bins)
+            X[:, j, :] = onset_locked_counts(st, onsets, start_sec, end_sec, edges, 1.0,
+                                             right_closed=False)
 
     return X, unit_ids, bin_centers
 

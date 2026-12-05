@@ -225,6 +225,8 @@ def rdm_similarity(
         res = stats.spearmanr(v1, v2)
         return float(res.statistic), float(res.pvalue)
     elif metric_lower == "pearson":
+        if len(v1) < 2:
+            return float("nan"), float("nan")
         res = stats.pearsonr(v1, v2)
         return float(res.statistic), float(res.pvalue)
     elif metric_lower == "kendall":

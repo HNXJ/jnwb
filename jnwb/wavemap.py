@@ -53,6 +53,7 @@ References:
 from __future__ import annotations
 
 from dataclasses import dataclass
+from types import SimpleNamespace
 from typing import Any, Dict, Optional, Sequence, Tuple
 
 import numpy as np
@@ -226,7 +227,28 @@ def _louvain(graph, resolution: float, seed: int) -> Tuple[np.ndarray, float]:
     return labels, float(nx.community.modularity(G, comms, weight="weight"))
 
 
-def _umap(x: np.ndarray, n_neighbors: int, min_dist: float, metric: str, seed: int):
+def _umap(x: np.ndarray, n_neighbors: int, min_dist: Optional[float], metric: str, seed: int):
+    """Build the UMAP fuzzy simplicial graph without fitting a 2-D layout."""
+    from sklearn.utils import check_random_state
+    import umap.distances as dist
+    from umap.umap_ import fuzzy_simplicial_set, nearest_neighbors
+
+    x32 = np.asarray(x, dtype=np.float32)
+    rs = check_random_state(seed)
+    if x32.shape[0] < 4096 and not callable(metric) and metric in dist.named_distances:
+        dmat = dist.numba_aware_pairwise_distances(x32, metric=dist.named_distances[metric])
+        knn_indices, knn_dists, _ = nearest_neighbors(
+            dmat, n_neighbors, "precomputed", {}, False, rs
+        )
+        graph, _, _ = fuzzy_simplicial_set(
+            dmat, n_neighbors, rs, "precomputed", {}, knn_indices, knn_dists, False
+        )
+    else:
+        graph, _, _ = fuzzy_simplicial_set(x32, n_neighbors, rs, metric)
+    return SimpleNamespace(graph_=graph)
+
+
+def _umap_embed(x: np.ndarray, n_neighbors: int, min_dist: float, metric: str, seed: int):
     import umap
 
     return umap.UMAP(n_neighbors=n_neighbors, min_dist=min_dist, metric=metric,
@@ -290,7 +312,11 @@ def wavemap(waveforms, *, resolution: float, n_neighbors: int = 20, min_dist: fl
     gen = resolve_rng(rng, func_name=name)
     _require_extra(name)
     umap_seed, louvain_seed = _seeds(gen)
-    reducer = _umap(x, int(n_neighbors), float(min_dist), metric, umap_seed)
+    reducer = (
+        _umap_embed(x, int(n_neighbors), float(min_dist), metric, umap_seed)
+        if embedding
+        else _umap(x, int(n_neighbors), None, metric, umap_seed)
+    )
     labels, q = _louvain(reducer.graph_, resolution, louvain_seed)
     emb = np.asarray(reducer.transform(x)) if embedding else None
     return WaveMAPResult(labels=labels, n_clusters=int(labels.max()) + 1, modularity=q,
@@ -365,7 +391,7 @@ def wavemap_resolution_sweep(waveforms, resolutions: Sequence[float], *, n_runs:
         idx = gen.permutation(x.shape[0])[:n_sub]
         umap_seed, louvain_seed = _seeds(gen)
         units[r], seeds[r] = idx, (umap_seed, louvain_seed)
-        graph = _umap(x[idx], int(n_neighbors), 0.1, metric, umap_seed).graph_
+        graph = _umap(x[idx], int(n_neighbors), None, metric, umap_seed).graph_
         for i, t in enumerate(res):
             labels, q[i, r] = _louvain(graph, float(t), louvain_seed)
             counts = np.bincount(labels)

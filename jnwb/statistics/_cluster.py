@@ -8,7 +8,11 @@ import numpy as np
 from .._parallel import parallel_map, spawn_seeds
 from .._rng import RNGLike, surrogate_rng
 from .._spread import is_constant as _is_constant
-from ..permutation import _count_at_least_as_extreme, permute_labels
+from ..permutation import (
+    _count_at_least_as_extreme,
+    _permute_from_plan,
+    _within_group_plan,
+)
 
 
 def cluster_permutation_test(
@@ -268,6 +272,25 @@ def cluster_permutation_test(
 
     # 2. Permutation null distribution of extremal cluster statistic
     flip_shape = (n_obs, *([1] * (diff.ndim - 1))) if paired else ()
+    if paired:
+        diff_2d = diff.reshape(n_obs, -1)
+        sum_diff2 = np.sum(diff ** 2, axis=0)
+        abs_const = _is_constant(np.abs(diff), axis=0)
+        zero_diff = np.all(diff == 0, axis=0)
+        abs_const_nz = abs_const & ~zero_diff
+        has_abs_const_nz = bool(np.any(abs_const_nz))
+    else:
+        perm_plan = (
+            _within_group_plan(orig_labels, pooled_groups, func_name="permute_labels")[0]
+            if scheme == "within_group"
+            else None
+        )
+        mu = np.mean(pooled, axis=0)
+        pooled_c = pooled - mu
+        pooled_c_sq = pooled_c ** 2
+        S_total_c = np.sum(pooled_c, axis=0)
+        SS_total_c = np.sum(pooled_c_sq, axis=0)
+        all_const = _is_constant(pooled, axis=0)
 
     # One seed per permutation, drawn before any worker starts, so permutation b uses
     # the same randomness whether this runs serially or across twelve cores. Advancing
@@ -278,18 +301,50 @@ def cluster_permutation_test(
         perm_rng = np.random.default_rng(seed)
         if paired:
             flips = perm_rng.choice([-1.0, 1.0], size=flip_shape)
-            p_t = _calc_t_paired(diff * flips)
+            sum_d = (flips.ravel() @ diff_2d).reshape(diff.shape[1:])
+            m = sum_d / n_obs
+            v = np.maximum(sum_diff2 - sum_d * m, 0.0) / (n_obs - 1)
+            se = np.sqrt(v / n_obs)
+            constant = zero_diff
+            exact_m = np.zeros_like(m)
+            if has_abs_const_nz:
+                sub_d = diff[:, abs_const_nz] * flips.reshape(n_obs, 1)
+                c_nz = _is_constant(sub_d, axis=0)
+                constant = zero_diff.copy()
+                constant[abs_const_nz] = c_nz
+                exact_m[abs_const_nz] = np.where(c_nz, sub_d[0], 0.0)
+            p_t = _finite_t(m, se, constant, exact_m)
         else:
-            # Delegate permutation strictly to canonical permute_labels
-            p_labels = permute_labels(
-                orig_labels,
-                groups=pooled_groups,
-                scheme=scheme,
-                rng=perm_rng,
-            )
+            if perm_plan is not None:
+                p_labels = _permute_from_plan(orig_labels, perm_plan, perm_rng)
+            else:
+                p_labels = perm_rng.permutation(orig_labels)
             idx0 = np.flatnonzero(p_labels == 0)
             idx1 = np.flatnonzero(p_labels == 1)
-            p_t = _calc_t_unpaired(pooled[idx0], pooled[idx1])
+            s1 = np.sum(pooled_c[idx0], axis=0)
+            ss1 = np.sum(pooled_c_sq[idx0], axis=0)
+            s2 = S_total_c - s1
+            ss2 = SS_total_c - ss1
+            m1 = s1 / n1
+            m2 = s2 / n2
+            v1 = np.maximum(ss1 - s1 * m1, 0.0) / (n1 - 1)
+            v2 = np.maximum(ss2 - s2 * m2, 0.0) / (n2 - 1)
+            se = np.sqrt(v1 / n1 + v2 / n2)
+            md = m1 - m2
+            suspected = all_const | (se <= 1e-12 * (np.abs(md) + np.abs(mu) + 1e-30))
+            if np.any(suspected):
+                constant = np.zeros(md.shape, dtype=bool)
+                sub = pooled[:, suspected]
+                constant[suspected] = (
+                    _is_constant(sub[idx0], axis=0) & _is_constant(sub[idx1], axis=0)
+                )
+                exact_m = np.zeros_like(md)
+                if np.any(constant):
+                    exact_m[constant] = pooled[idx0[0], constant] - pooled[idx1[0], constant]
+            else:
+                constant = all_const
+                exact_m = md
+            p_t = _finite_t(md, se, constant, exact_m)
 
         # A null draw needs only the extremal sum, never a cluster mask.
         return _extremal_cluster_stat(p_t)

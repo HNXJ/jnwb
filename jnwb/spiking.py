@@ -750,7 +750,7 @@ def _unit_counts(trains: List[np.ndarray], window_s, bin_ms: float) -> np.ndarra
         raise ValueError(f"bin_ms must be positive and finite, got {bin_ms}.")
     if not trains:
         return np.zeros((0, 0))
-    return np.vstack([bin_spikes([u], window_s=window_s, bin_size_ms=bin_ms) for u in trains])
+    return bin_spikes(trains, window_s=window_s, bin_size_ms=bin_ms)
 
 
 def fleiss_kappa(counts: np.ndarray) -> float:

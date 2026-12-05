@@ -498,7 +498,7 @@ def build_inner_validation_partitions(
         refuse_nonfinite_times(
             fold, "build_inner_validation_partitions", "outer_trials[outer_fold]"
         )
-    rows: list = []
+    chunks: list = []
     for key, group in outer_trials.groupby(list(analysis_cols), sort=True, dropna=False):
         if not isinstance(key, tuple):
             key = (key,)
@@ -507,43 +507,47 @@ def build_inner_validation_partitions(
             train = group[group["outer_fold"] != outer_fold]
             train_groups = sorted(train["outer_group"].unique().tolist())
             if len(train_groups) < 2:
-                rows.append(
-                    {
-                        **key_values,
-                        "outer_fold": int(outer_fold),
-                        "inner_fold": -1,
-                        "trial_id": -1,
-                        "inner_role": "insufficient_training_groups",
-                        "inner_group": None,
-                        "trial_group": None,
-                        "validation_group": None,
-                    }
+                chunks.append(
+                    pd.DataFrame(
+                        [
+                            {
+                                **key_values,
+                                "outer_fold": int(outer_fold),
+                                "inner_fold": -1,
+                                "trial_id": -1,
+                                "inner_role": "insufficient_training_groups",
+                                "inner_group": None,
+                                "trial_group": None,
+                                "validation_group": None,
+                            }
+                        ]
+                    )
                 )
                 continue
+            trial_ids = train["trial_id"].to_numpy(dtype=int)
+            trial_groups = train["outer_group"].to_numpy()
             for inner_fold, inner_group in enumerate(train_groups):
-                for _, trial in train.iterrows():
-                    rows.append(
+                # `outer_group` is an opaque label (e.g. 'c2'), never coerced to int.
+                roles = np.where(
+                    trial_groups == inner_group, "inner_validation", "inner_train"
+                )
+                chunks.append(
+                    pd.DataFrame(
                         {
                             **key_values,
                             "outer_fold": int(outer_fold),
                             "inner_fold": int(inner_fold),
-                            "trial_id": int(trial["trial_id"]),
-                            "inner_role": (
-                                "inner_validation"
-                                if trial["outer_group"] == inner_group
-                                else "inner_train"
-                            ),
-                            # These were `int(...)`. `assign_outer_folds` accepts
-                            # string group ids and reports `outer_fold_status="valid"`,
-                            # and then its own documented successor raised
-                            # `invalid literal for int() with base 10: 'c2'` on that
-                            # output. The group id is an opaque label, not a number.
+                            "trial_id": trial_ids,
+                            "inner_role": roles,
                             "inner_group": inner_group,
-                            "trial_group": trial["outer_group"],
+                            "trial_group": trial_groups,
                             "validation_group": inner_group,
                         }
                     )
-    return pd.DataFrame(rows)
+                )
+    if not chunks:
+        return pd.DataFrame()
+    return pd.concat(chunks, ignore_index=True)
 
 
 def build_representation_ladder(
