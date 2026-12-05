@@ -33,7 +33,7 @@ import shutil
 import uuid
 from dataclasses import dataclass
 from pathlib import Path
-from typing import Any, Literal, Sequence
+from typing import Any, Iterator, Literal, Sequence
 
 import h5py
 import numpy as np
@@ -474,6 +474,151 @@ class WaveformBlockReport:
         return sum(u.status == "unknown" for u in self.units)
 
 
+def _validate_waveform_cutoffs(rtol: float, atol: float,
+                               amplitude_scale: float) -> tuple[float, float, float]:
+    rtol = _finite_cutoff(rtol, "rtol", "check_waveform_blocks")
+    atol = _finite_cutoff(atol, "atol", "check_waveform_blocks")
+    if not rtol >= 0:
+        raise ValueError(
+            f"check_waveform_blocks: rtol must be >= 0, not {rtol!r}")
+    if not atol >= 0:
+        raise ValueError(
+            f"check_waveform_blocks: atol must be >= 0, not {atol!r}")
+    amplitude_scale = _finite_cutoff(amplitude_scale, "amplitude_scale", "check_waveform_blocks")
+    if not amplitude_scale > 0:
+        raise ValueError(
+            f"check_waveform_blocks: amplitude_scale must be > 0, not {amplitude_scale!r}")
+    return rtol, atol, float(amplitude_scale)
+
+
+def _load_waveform_table(g: h5py.Group, table: str) -> tuple[
+    bool, h5py.Dataset, np.ndarray, np.ndarray, np.ndarray | None,
+    np.ndarray | None, np.ndarray | None, int,
+]:
+    def _refuse(message: str) -> ValueError:
+        return ValueError(f"{table}: {message}")
+
+    dense = "waveform_mean_index" not in g
+    needed = (("waveform_mean", "amplitude") if dense
+              else ("waveform_mean", "waveform_mean_index", "amplitude"))
+    for col in needed:
+        if col not in g or not isinstance(g[col], h5py.Dataset):
+            raise KeyError(f"{table} has no column {col!r}")
+    wm, amp_ds = g["waveform_mean"], g["amplitude"]
+    if dense and wm.ndim != 3:
+        raise _refuse(f"waveform_mean has shape {wm.shape} with no waveform_mean_index; "
+                      "the dense layout needs the electrodes axis (units, samples, channels) "
+                      "in NWB schema order, so these blocks cannot be attributed")
+    if not dense and wm.ndim != 2:
+        raise _refuse(f"waveform_mean has shape {wm.shape}; a mean-waveform block "
+                      "is (channels, samples), so these rows cannot be attributed")
+    if amp_ds.dtype.kind not in "fiub":
+        raise _refuse(f"amplitude has dtype {amp_ds.dtype}, not numeric; a stored "
+                      "amplitude it cannot be compared with is not a reference")
+    if dense:
+        if amp_ds.ndim != 1:
+            raise _refuse(f"amplitude has shape {amp_ds.shape}; a dense waveform_mean "
+                          "counts its units by one amplitude per unit")
+        n = int(amp_ds.shape[0])
+        if wm.shape[0] != n:
+            raise _refuse(f"waveform_mean has {wm.shape[0]} units on its first axis, "
+                          f"but amplitude has {n}; the dense layout is (units, samples, "
+                          "channels) in NWB schema order")
+        idx = starts = None
+    else:
+        wmi = g["waveform_mean_index"]
+        if not np.issubdtype(wmi.dtype, np.integer):
+            raise _refuse(f"waveform_mean_index has dtype {wmi.dtype}, not integer; "
+                          "its slices cannot be taken")
+        idx = wmi[()].astype(np.int64)
+        n = int(idx.size)
+        if np.any(idx < 0) or np.any(np.diff(idx) < 0) or np.any(idx > wm.shape[0]):
+            raise _refuse("waveform_mean_index is negative, decreasing, or out of bounds; "
+                          "slices taken through it attribute the wrong rows")
+        starts = np.zeros(0, dtype=np.int64) if n == 0 else np.concatenate(
+            ([0], idx[:-1])).astype(np.int64)
+    amp = np.asarray(amp_ds[()], dtype=np.float64)
+    if amp.shape != (n,):
+        raise _refuse(f"amplitude holds {amp.size} values for {n} units; a column "
+                      "with no one value per unit is not a reference")
+    ids = (g["id"][()] if "id" in g and isinstance(g["id"], h5py.Dataset)
+           else np.arange(n))
+    if ids.shape != (n,):
+        raise _refuse(f"id holds {ids.size} values for {n} units")
+    pc = (g["peak_channel_id"][()]
+          if "peak_channel_id" in g and isinstance(g["peak_channel_id"], h5py.Dataset)
+          else None)
+    if pc is not None and pc.shape != (n,):
+        raise _refuse(f"peak_channel_id holds {pc.size} values for {n} units")
+    return dense, wm, amp, ids, pc, idx, starts, n
+
+
+def _iter_waveform_blocks(
+    wm: h5py.Dataset,
+    dense: bool,
+    n: int,
+    idx: np.ndarray | None,
+    starts: np.ndarray | None,
+) -> Iterator[tuple[int, np.ndarray]]:
+    chunk0 = wm.chunks[0] if getattr(wm, "chunks", None) and wm.chunks[0] else 256
+    slab_rows = max(chunk0, ((2048 + chunk0 - 1) // chunk0) * chunk0)
+    slab_lo = 0
+    slab_hi = 0
+    slab_data = None
+    for i in range(n):
+        # Rows are channels in both layouts: a dense (sample, channel) block is transposed.
+        if dense:
+            if i >= slab_hi:
+                slab_lo = i
+                slab_hi = min(n, slab_lo + slab_rows)
+                slab_data = np.asarray(wm[slab_lo:slab_hi])
+            yield i, slab_data[i - slab_lo].T
+            continue
+        assert starts is not None and idx is not None
+        s, e = int(starts[i]), int(idx[i])
+        if s == e:
+            yield i, np.empty((0, wm.shape[1]), dtype=wm.dtype)
+        elif e - s > slab_rows:
+            yield i, np.asarray(wm[s:e])
+        else:
+            if slab_data is None or s < slab_lo or e > slab_hi:
+                slab_lo = s
+                slab_hi = min(int(wm.shape[0]), max(e, slab_lo + slab_rows))
+                slab_data = np.asarray(wm[slab_lo:slab_hi])
+            yield i, slab_data[s - slab_lo:e - slab_lo]
+
+
+def _check_unit_waveform_block(
+    i: int,
+    uid: Any,
+    prow: Any,
+    block: np.ndarray,
+    stored: float,
+    scale: float,
+    rtol: float,
+    atol: float,
+    ratios: list[float],
+) -> WaveformBlockCheck:
+    a = stored * scale  # in the units of waveform_mean
+    n_rows = int(block.shape[0])
+    if n_rows == 0 or not np.isfinite(a) or block.shape[1] == 0:
+        return WaveformBlockCheck(
+            i, int(uid), "unknown", None, None, 0, stored, None, prow)
+    ptp = block.max(axis=1) - block.min(axis=1)
+    if a != 0 and np.isfinite(block).all() and ptp.max() > 0:
+        ratios.append(abs(a) / float(ptp.max()))
+    dev = np.abs(ptp - a)
+    limit = atol + rtol * abs(a)
+    matched = next((j for j in range(n_rows) if dev[j] <= limit), None)
+    finite = np.isfinite(ptp)
+    largest = int(np.argmax(np.where(finite, ptp, -np.inf))) if finite.any() else None
+    # Over the finite rows only: one NaN row would otherwise make the minimum NaN.
+    best = float(dev[finite].min()) if finite.any() else float(dev.min())
+    return WaveformBlockCheck(
+        i, int(uid), "owned" if matched is not None else "unowned", matched,
+        largest, n_rows, stored, best, prow)
+
+
 def check_waveform_blocks(path: str | Path, *, table: str = "units",
                           rtol: float, atol: float = 0.0,
                           amplitude_scale: float = 1.0) -> WaveformBlockReport:
@@ -555,132 +700,25 @@ def check_waveform_blocks(path: str | Path, *, table: str = "units",
     suspect, since slices taken through a wrong index attribute the wrong rows.
     """
 
-    def _refuse(message: str) -> ValueError:
-        return ValueError(f"{table}: {message}")
-
-    rtol = _finite_cutoff(rtol, "rtol", "check_waveform_blocks")
-    atol = _finite_cutoff(atol, "atol", "check_waveform_blocks")
-    if not rtol >= 0:
-        raise ValueError(
-            f"check_waveform_blocks: rtol must be >= 0, not {rtol!r}")
-    if not atol >= 0:
-        raise ValueError(
-            f"check_waveform_blocks: atol must be >= 0, not {atol!r}")
-    amplitude_scale = _finite_cutoff(amplitude_scale, "amplitude_scale", "check_waveform_blocks")
-    if not amplitude_scale > 0:
-        raise ValueError(
-            f"check_waveform_blocks: amplitude_scale must be > 0, not {amplitude_scale!r}")
-    scale = float(amplitude_scale)
+    rtol, atol, scale = _validate_waveform_cutoffs(rtol, atol, amplitude_scale)
     path = Path(path)
     with h5py.File(path, "r") as f:
         g = _group(f, table)
-        dense = "waveform_mean_index" not in g
-        needed = (("waveform_mean", "amplitude") if dense
-                  else ("waveform_mean", "waveform_mean_index", "amplitude"))
-        for col in needed:
-            if col not in g or not isinstance(g[col], h5py.Dataset):
-                raise KeyError(f"{table} has no column {col!r}")
-        wm, amp_ds = g["waveform_mean"], g["amplitude"]
-        if dense and wm.ndim != 3:
-            raise _refuse(f"waveform_mean has shape {wm.shape} with no waveform_mean_index; "
-                          "the dense layout needs the electrodes axis (units, samples, channels) "
-                          "in NWB schema order, so these blocks cannot be attributed")
-        if not dense and wm.ndim != 2:
-            raise _refuse(f"waveform_mean has shape {wm.shape}; a mean-waveform block "
-                          "is (channels, samples), so these rows cannot be attributed")
-        if amp_ds.dtype.kind not in "fiub":
-            raise _refuse(f"amplitude has dtype {amp_ds.dtype}, not numeric; a stored "
-                          "amplitude it cannot be compared with is not a reference")
-        if dense:
-            if amp_ds.ndim != 1:
-                raise _refuse(f"amplitude has shape {amp_ds.shape}; a dense waveform_mean "
-                              "counts its units by one amplitude per unit")
-            n = int(amp_ds.shape[0])
-            if wm.shape[0] != n:
-                raise _refuse(f"waveform_mean has {wm.shape[0]} units on its first axis, "
-                              f"but amplitude has {n}; the dense layout is (units, samples, "
-                              "channels) in NWB schema order")
-        else:
-            wmi = g["waveform_mean_index"]
-            if not np.issubdtype(wmi.dtype, np.integer):
-                raise _refuse(f"waveform_mean_index has dtype {wmi.dtype}, not integer; "
-                              "its slices cannot be taken")
-            idx = wmi[()].astype(np.int64)
-            n = int(idx.size)
-            if np.any(idx < 0) or np.any(np.diff(idx) < 0) or np.any(idx > wm.shape[0]):
-                raise _refuse("waveform_mean_index is negative, decreasing, or out of bounds; "
-                              "slices taken through it attribute the wrong rows")
-        amp = np.asarray(amp_ds[()], dtype=np.float64)
-        if amp.shape != (n,):
-            raise _refuse(f"amplitude holds {amp.size} values for {n} units; a column "
-                          "with no one value per unit is not a reference")
-        ids = (g["id"][()] if "id" in g and isinstance(g["id"], h5py.Dataset)
-               else np.arange(n))
-        if ids.shape != (n,):
-            raise _refuse(f"id holds {ids.size} values for {n} units")
-        pc = (g["peak_channel_id"][()]
-              if "peak_channel_id" in g and isinstance(g["peak_channel_id"], h5py.Dataset)
-              else None)
-        if pc is not None and pc.shape != (n,):
-            raise _refuse(f"peak_channel_id holds {pc.size} values for {n} units")
-        if not dense:
-            starts = np.zeros(0, dtype=np.int64) if n == 0 else np.concatenate(
-                ([0], idx[:-1])).astype(np.int64)
+        dense, wm, amp, ids, pc, idx, starts, n = _load_waveform_table(g, table)
         units = []
-        ratios = []  # |amplitude| over the largest peak-to-peak, for each usable unit
-        chunk0 = wm.chunks[0] if getattr(wm, "chunks", None) and wm.chunks[0] else 256
-        slab_rows = max(chunk0, ((2048 + chunk0 - 1) // chunk0) * chunk0)
-        slab_lo = 0
-        slab_hi = 0
-        slab_data = None
-        for i in range(n):
-            # Rows are channels in both layouts: a dense (sample, channel) block is transposed.
-            if dense:
-                if i >= slab_hi:
-                    slab_lo = i
-                    slab_hi = min(n, slab_lo + slab_rows)
-                    slab_data = np.asarray(wm[slab_lo:slab_hi])
-                block = slab_data[i - slab_lo].T
-            else:
-                s, e = int(starts[i]), int(idx[i])
-                if s == e:
-                    block = np.empty((0, wm.shape[1]), dtype=wm.dtype)
-                elif e - s > slab_rows:
-                    block = np.asarray(wm[s:e])
-                else:
-                    if slab_data is None or s < slab_lo or e > slab_hi:
-                        slab_lo = s
-                        slab_hi = min(int(wm.shape[0]), max(e, slab_lo + slab_rows))
-                        slab_data = np.asarray(wm[slab_lo:slab_hi])
-                    block = slab_data[s - slab_lo:e - slab_lo]
+        ratios: list[float] = []  # |amplitude| over the largest peak-to-peak, for each usable unit
+        for i, block in _iter_waveform_blocks(wm, dense, n, idx, starts):
             stored = float(amp[i])
-            a = stored * scale  # in the units of waveform_mean
-            n_rows = int(block.shape[0])
             prow = None if pc is None else (
                 pc[i].item() if isinstance(pc[i], np.generic) else pc[i])
             uid = ids[i].item() if isinstance(ids[i], np.generic) else ids[i]
-            if n_rows == 0 or not np.isfinite(a) or block.shape[1] == 0:
-                units.append(WaveformBlockCheck(
-                    i, int(uid), "unknown", None, None, 0, stored, None, prow))
-                continue
-            ptp = block.max(axis=1) - block.min(axis=1)
-            if a != 0 and np.isfinite(block).all() and ptp.max() > 0:
-                ratios.append(abs(a) / float(ptp.max()))
-            dev = np.abs(ptp - a)
-            limit = atol + rtol * abs(a)
-            matched = next((j for j in range(n_rows) if dev[j] <= limit), None)
-            finite = np.isfinite(ptp)
-            largest = int(np.argmax(np.where(finite, ptp, -np.inf))) if finite.any() else None
-            # Over the finite rows only: one NaN row would otherwise make the minimum NaN.
-            best = float(dev[finite].min()) if finite.any() else float(dev.min())
-            units.append(WaveformBlockCheck(
-                i, int(uid), "owned" if matched is not None else "unowned", matched,
-                largest, n_rows, stored, best, prow))
+            units.append(_check_unit_waveform_block(
+                i, uid, prow, block, stored, scale, rtol, atol, ratios))
         if ratios:
             median = float(np.median(ratios))
             if median >= 1000 or median <= 1 / 1000:
-                raise _refuse(
-                    "the median ratio of stored amplitude to largest block peak-to-peak is "
+                raise ValueError(
+                    f"{table}: the median ratio of stored amplitude to largest block peak-to-peak is "
                     f"{median:.3g} over {len(ratios)} usable units, outside 1/1000 to 1000: "
                     "a unit mismatch between amplitude and waveform_mean, for example "
                     "microvolts against volts. No unit was judged; pass amplitude_scale "

@@ -857,6 +857,99 @@ def _depth_class_from_row(peak_channel_id, row, electrodes_df: pd.DataFrame,
     return "Unknown"
 
 
+def _standardize_unit_id_col(df: pd.DataFrame) -> pd.DataFrame:
+    if 'cluster_id' in df.columns and 'unit_id' not in df.columns:
+        df = df.rename(columns={'cluster_id': 'unit_id'})
+    if 'unit_id' not in df.columns:
+        if df.index.name == 'id' or df.index.name is None:
+            df['unit_id'] = df.index
+        else:
+            df['unit_id'] = np.arange(len(df))
+    return df
+
+
+def _enrich_anatomical_columns(
+    df: pd.DataFrame,
+    electrodes_df: Optional[pd.DataFrame],
+    depth_unit: Optional[str],
+    threshold: Optional[float],
+    threshold_unit: Optional[str],
+    depth_axis: Optional[str],
+    shallow_end: Optional[str],
+) -> None:
+    unread: list = []
+    if electrodes_df is not None and len(electrodes_df) > 0 and 'peak_channel_id' in df.columns:
+        # Units share channels, so each channel is resolved and classified once and every
+        # unit on it reads the cached answer: the per-unit step is a dict lookup instead of
+        # three comparisons over the whole electrode table. A unit with an ``electrodes`` region
+        # gets its row from the region, so its answer is cached with the region too.
+        col_group = _probe_key_column(electrodes_df)
+        resolve = _electrode_row_resolver(electrodes_df, unread)
+        has_region = 'electrodes' in df.columns
+        regions = df['electrodes'].tolist() if has_region else [None] * len(df)
+        probe_cache: dict = {}
+        per_channel: dict = {}
+
+        def _enrich(x, region):
+            key = _channel_key(x, unread)
+            region_ids = _region_ids(region) if has_region else None
+            cache_key = key if not has_region else (key, region_ids)
+            if cache_key in per_channel:
+                return per_channel[cache_key]
+            if key is None:
+                idx, row = None, None
+            elif has_region:
+                idx, row = _region_electrode_row(region_ids, key, electrodes_df)
+            else:
+                idx, row = resolve(key)
+            per_channel[cache_key] = (
+                _area_from_row(x, idx, row, electrodes_df, probe_cache),
+                _depth_class_from_row(x, row, electrodes_df, depth_unit, threshold,
+                                      threshold_unit, unread, depth_axis, shallow_end),
+                _probe_label(row.get(col_group)) if row is not None and col_group is not None else None,
+            )
+            return per_channel[cache_key]
+
+        enriched = [_enrich(x, r) for x, r in zip(df['peak_channel_id'].tolist(), regions)]
+        df['area'] = [row[0] for row in enriched]
+        df['depth_class'] = [row[1] for row in enriched]
+        df['group_name'] = [row[2] for row in enriched] if col_group is not None else None
+    else:
+        filled = [col for col in ('area', 'depth_class', 'group_name') if col not in df.columns]
+        if (filled and electrodes_df is not None and len(electrodes_df) > 0
+                and 'peak_channel_id' not in df.columns):
+            warnings.warn(
+                f"enrich_units_dataframe: units_df has no 'peak_channel_id' column, so no unit "
+                f"can be joined to the electrodes table, and the columns {filled} are filled on "
+                "every row: None for area and group_name, 'Unknown' for depth_class.",
+                UserWarning,
+                stacklevel=3,
+            )
+        if 'area' not in df.columns:
+            df['area'] = None
+        if 'depth_class' not in df.columns:
+            df['depth_class'] = 'Unknown'
+        if 'group_name' not in df.columns:
+            df['group_name'] = None
+    _warn_unread("enrich_units_dataframe", unread)
+
+
+def _coerce_numeric_unit_columns(df: pd.DataFrame) -> None:
+    # snr and unit_id are stored as strings (object dtype) in some sessions and float64 in
+    # others. unit_id is an identity key for equality and isin comparisons, and a string
+    # column fails every one silently: df['unit_id'] == 156 is False when the stored value
+    # is '156.0'.
+    # Coerced here at the source, but unit_id only when every id is numeric: a text id such as
+    # 'u1' would otherwise become NaN. A missing id does not count against the others.
+    for col in ['firing_rate', 'waveform_duration', 'snr']:
+        if col in df.columns:
+            df[col] = pd.to_numeric(df[col], errors='coerce')
+    if 'unit_id' in df.columns:
+        numeric_ids = pd.to_numeric(df['unit_id'], errors='coerce')
+        if (numeric_ids.notna() | df['unit_id'].isna()).all():
+            df['unit_id'] = numeric_ids
+
+
 def enrich_units_dataframe(
     units_df: pd.DataFrame,
     electrodes_df: Optional[pd.DataFrame],
@@ -946,78 +1039,10 @@ def enrich_units_dataframe(
     _refuse_repeated_columns(units_df, reads, "enrich_units_dataframe")
     df = units_df.copy()
 
-    # 1. Standardize unit_id column
-    if 'cluster_id' in df.columns and 'unit_id' not in df.columns:
-        df = df.rename(columns={'cluster_id': 'unit_id'})
-    
-    # If the index is 'id' or unnamed and representing unit indices, expose unit_id
-    if 'unit_id' not in df.columns:
-        if df.index.name == 'id' or df.index.name is None:
-            df['unit_id'] = df.index
-        else:
-            df['unit_id'] = np.arange(len(df))
-
-    # 2. Enrich anatomical mapping if electrodes_df is provided
-    unread: list = []
-    if electrodes_df is not None and len(electrodes_df) > 0 and 'peak_channel_id' in df.columns:
-        # Units share channels, so each channel is resolved and classified once and every
-        # unit on it reads the cached answer: the per-unit step is a dict lookup instead of
-        # three comparisons over the whole electrode table. A unit with an ``electrodes`` region
-        # gets its row from the region, so its answer is cached with the region too.
-        col_group = _probe_key_column(electrodes_df)
-        resolve = _electrode_row_resolver(electrodes_df, unread)
-        has_region = 'electrodes' in df.columns
-        regions = df['electrodes'].tolist() if has_region else [None] * len(df)
-        probe_cache: dict = {}
-        per_channel: dict = {}
-
-        def _enrich(x, region):
-            key = _channel_key(x, unread)
-            region_ids = _region_ids(region) if has_region else None
-            cache_key = key if not has_region else (key, region_ids)
-            try:
-                return per_channel[cache_key]
-            except KeyError:
-                pass
-            if key is None:
-                idx, row = None, None
-            elif has_region:
-                idx, row = _region_electrode_row(region_ids, key, electrodes_df)
-            else:
-                idx, row = resolve(key)
-            per_channel[cache_key] = (
-                _area_from_row(x, idx, row, electrodes_df, probe_cache),
-                _depth_class_from_row(x, row, electrodes_df, depth_unit, threshold,
-                                      threshold_unit, unread, depth_axis, shallow_end),
-                _probe_label(row.get(col_group)) if row is not None and col_group is not None else None,
-            )
-            return per_channel[cache_key]
-
-        enriched = [_enrich(x, r) for x, r in zip(df['peak_channel_id'].tolist(), regions)]
-        df['area'] = [row[0] for row in enriched]
-        df['depth_class'] = [row[1] for row in enriched]
-        if col_group is not None:
-            df['group_name'] = [row[2] for row in enriched]
-        else:
-            df['group_name'] = None
-    else:
-        filled = [col for col in ('area', 'depth_class', 'group_name') if col not in df.columns]
-        if (filled and electrodes_df is not None and len(electrodes_df) > 0
-                and 'peak_channel_id' not in df.columns):
-            warnings.warn(
-                f"enrich_units_dataframe: units_df has no 'peak_channel_id' column, so no unit "
-                f"can be joined to the electrodes table, and the columns {filled} are filled on "
-                "every row: None for area and group_name, 'Unknown' for depth_class.",
-                UserWarning,
-                stacklevel=2,
-            )
-        if 'area' not in df.columns:
-            df['area'] = None
-        if 'depth_class' not in df.columns:
-            df['depth_class'] = 'Unknown'
-        if 'group_name' not in df.columns:
-            df['group_name'] = None
-    _warn_unread("enrich_units_dataframe", unread)
+    df = _standardize_unit_id_col(df)
+    _enrich_anatomical_columns(
+        df, electrodes_df, depth_unit, threshold, threshold_unit, depth_axis, shallow_end
+    )
 
     # 3. Handle quality and stable flags: quality >= stable_threshold for numeric codes,
     # membership in stable_labels for text labels; both are the caller's to set.
@@ -1029,24 +1054,10 @@ def enrich_units_dataframe(
     # to derive stability from, so no `is_stable` is added: an all-<NA> column would be a
     # label with no data behind it.
 
-    # snr and unit_id are stored as strings (object dtype) in some sessions and float64 in
-    # others. unit_id is an identity key for equality and isin comparisons, and a string
-    # column fails every one silently: df['unit_id'] == 156 is False when the stored value
-    # is '156.0'.
-    # Coerced here at the source, but unit_id only when every id is numeric: a text id such as
-    # 'u1' would otherwise become NaN. A missing id does not count against the others.
-    for col in ['firing_rate', 'waveform_duration', 'snr']:
-        if col in df.columns:
-            df[col] = pd.to_numeric(df[col], errors='coerce')
-    if 'unit_id' in df.columns:
-        numeric_ids = pd.to_numeric(df['unit_id'], errors='coerce')
-        if (numeric_ids.notna() | df['unit_id'].isna()).all():
-            df['unit_id'] = numeric_ids
+    _coerce_numeric_unit_columns(df)
 
     # Ensure clean RangeIndex (0 to N-1) to guarantee row-position lookup in get_spike_times
-    df = df.reset_index(drop=True)
-
-    return df
+    return df.reset_index(drop=True)
 
 
 # Smallest advance along the shaft axis, as a fraction of the mean advance, that still
@@ -1116,89 +1127,80 @@ class ProbeGeometry:
     is_staggered: bool = False
 
 
-def _parse_probe_coords(
+def _extract_probe_dataframe(
     electrodes_table: Any,
-    probe_name: Optional[str],
-    scale: float,
-) -> tuple[np.ndarray, np.ndarray, Optional[str]]:
-    df: Optional[pd.DataFrame] = None
-    coords: Optional[np.ndarray] = None
-    channel_ids: Optional[np.ndarray] = None
-
+) -> tuple[Optional[pd.DataFrame], Optional[np.ndarray], Optional[np.ndarray]]:
     if isinstance(electrodes_table, pd.DataFrame):
-        df = electrodes_table.copy()
-    elif hasattr(electrodes_table, "to_dataframe") and callable(electrodes_table.to_dataframe):
-        df = electrodes_table.to_dataframe()
-    elif isinstance(electrodes_table, (np.ndarray, list, tuple)):
+        return electrodes_table.copy(), None, None
+    if hasattr(electrodes_table, "to_dataframe") and callable(electrodes_table.to_dataframe):
+        return electrodes_table.to_dataframe(), None, None
+    if isinstance(electrodes_table, (np.ndarray, list, tuple)):
         arr = np.asarray(electrodes_table, dtype=np.float64)
         if arr.ndim != 2 or arr.shape[1] != 3:
             raise ValueError(
                 f"Array coordinates must have shape (n_channels, 3), got {arr.shape}"
             )
-        coords = arr
-        channel_ids = np.arange(len(arr))
+        return None, arr, np.arange(len(arr))
+    raise TypeError(
+        f"probe_geometry: expected an NWB electrodes table, a pandas DataFrame, or an "
+        f"(n_channels, 3) coordinate array; got {type(electrodes_table).__name__}."
+    )
 
-    if df is not None:
-        if len(df) == 0:
-            raise ValueError("Electrodes table is empty")
 
-        group_col = _probe_key_column(df)
-        resolved_probe_name = probe_name
-        if group_col is not None:
-            group_vals = df[group_col].apply(
-                lambda v: getattr(v, "name", str(v)) if pd.notna(v) else None
-            )
-            df["_probe_group_resolved"] = group_vals
-            unique_probes = [p for p in df["_probe_group_resolved"].dropna().unique()]
+def _filter_probe_dataframe(
+    df: pd.DataFrame,
+    probe_name: Optional[str],
+) -> tuple[np.ndarray, np.ndarray, Optional[str]]:
+    if len(df) == 0:
+        raise ValueError("Electrodes table is empty")
 
-            if probe_name is not None:
-                df = df[df["_probe_group_resolved"] == probe_name]
-                if len(df) == 0:
-                    raise ValueError(
-                        f"Probe '{probe_name}' not found in electrodes table. Available probes: {unique_probes}"
-                    )
-            else:
-                if len(unique_probes) > 1:
-                    raise ValueError(
-                        f"Multiple probes found in electrodes table: {unique_probes}. "
-                        "Pass probe_name=<name> explicitly to select one."
-                    )
-                if len(unique_probes) == 1:
-                    resolved_probe_name = str(unique_probes[0])
-
-        coord_cols = None
-        for cand_triplet in [("x", "y", "z"), ("rel_x", "rel_y", "rel_z")]:
-            if all(c in df.columns for c in cand_triplet):
-                coord_cols = cand_triplet
-                break
-
-        if coord_cols is None:
+    group_col = _probe_key_column(df)
+    resolved_probe_name = probe_name
+    if group_col is not None:
+        df["_probe_group_resolved"] = df[group_col].apply(
+            lambda v: getattr(v, "name", str(v)) if pd.notna(v) else None
+        )
+        unique_probes = [p for p in df["_probe_group_resolved"].dropna().unique()]
+        if probe_name is not None:
+            df = df[df["_probe_group_resolved"] == probe_name]
+            if len(df) == 0:
+                raise ValueError(
+                    f"Probe '{probe_name}' not found in electrodes table. Available probes: {unique_probes}"
+                )
+        elif len(unique_probes) > 1:
             raise ValueError(
-                f"Electrodes table must contain 3D coordinates ('x', 'y', 'z'). Columns present: {list(df.columns)}"
+                f"Multiple probes found in electrodes table: {unique_probes}. "
+                "Pass probe_name=<name> explicitly to select one."
             )
+        elif len(unique_probes) == 1:
+            resolved_probe_name = str(unique_probes[0])
 
-        id_col = None
-        for cand_id in ["channel_id", "id", "electrode_id"]:
-            if cand_id in df.columns:
-                id_col = cand_id
-                break
-        if id_col is not None:
-            channel_ids = np.asarray(df[id_col].values)
-        else:
-            channel_ids = np.asarray(df.index.values)
+    coord_cols = next(
+        (t for t in (("x", "y", "z"), ("rel_x", "rel_y", "rel_z")) if all(c in df.columns for c in t)),
+        None,
+    )
+    if coord_cols is None:
+        raise ValueError(
+            f"Electrodes table must contain 3D coordinates ('x', 'y', 'z'). Columns present: {list(df.columns)}"
+        )
 
-        coords = df[list(coord_cols)].to_numpy(dtype=np.float64)
+    id_col = next((c for c in ("channel_id", "id", "electrode_id") if c in df.columns), None)
+    channel_ids = np.asarray(df[id_col].values if id_col is not None else df.index.values)
+    coords = df[list(coord_cols)].to_numpy(dtype=np.float64)
+    return coords, channel_ids, resolved_probe_name
+
+
+def _parse_probe_coords(
+    electrodes_table: Any,
+    probe_name: Optional[str],
+    scale: float,
+) -> tuple[np.ndarray, np.ndarray, Optional[str]]:
+    df, coords, channel_ids = _extract_probe_dataframe(electrodes_table)
+    if df is not None:
+        coords, channel_ids, resolved_probe_name = _filter_probe_dataframe(df, probe_name)
     else:
         resolved_probe_name = probe_name
-
-    if coords is None or channel_ids is None:
-        # This was `assert coords is not None` with no message, so a wrong type raised a
-        # bare AssertionError('') -- and under `python -O` the assert vanished entirely and
-        # the next line ran `coords.shape` on None.
-        raise TypeError(
-            f"probe_geometry: expected an NWB electrodes table, a pandas DataFrame, or an "
-            f"(n_channels, 3) coordinate array; got {type(electrodes_table).__name__}."
-        )
+    assert coords is not None and channel_ids is not None
 
     n_channels = coords.shape[0]
     if n_channels == 0:
