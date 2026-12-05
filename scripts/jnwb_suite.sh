@@ -11,6 +11,7 @@
 # On a pass over a tree with no tracked or untracked changes whose HEAD did not move, writes the full sha to
 # <git-dir>/jnwb_suite_ok, which jnwb_push.sh requires.
 set -o pipefail
+export OPENBLAS_NUM_THREADS=1 OMP_NUM_THREADS=1 MKL_NUM_THREADS=1
 dir="$1"; log="$2"; basetemp="$3"
 [ -d "$dir" ] && [ -n "$log" ] || { echo "usage: jnwb_suite.sh <dir> <log> [basetemp]"; exit 2; }
 cd "$dir" || exit 2
@@ -30,7 +31,12 @@ fi
 echo "doc-form tests passed"
 python scripts/reconstruct_state.py >/dev/null || { echo "reconstruct failed"; exit 2; }
 python scripts/reconstruct_state.py --check >/dev/null || { echo "state check failed"; exit 2; }
-pytest_cmd=(python -m pytest tests/ -q -n 12 -p no:cacheprovider -rf -o faulthandler_timeout=900)
+pytest_cmd=(
+  python -m pytest tests/ -q -n "${JNWB_WORKERS:-11}" -p no:cacheprovider -rf -o faulthandler_timeout=900
+  --ignore=tests/test_changelog_fragments.py
+  --ignore=tests/test_docs_form_gate.py
+  --ignore=tests/test_documentation_form.py
+)
 [ -n "$basetemp" ] && pytest_cmd+=(--basetemp "$basetemp")
 lock="${JNWB_SUITE_LOCK:-$HOME/.claude/bin/suite_lock.py}"
 if [ -f "$lock" ]; then

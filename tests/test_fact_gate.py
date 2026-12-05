@@ -73,22 +73,27 @@ def fact_source(tables=build_fact_graph.FACT_TABLES, header=FACT_HEADER, rows=No
     return "".join(f"## {t}\n\n{header}{row}\n" for t, row in zip(tables, rows))
 
 
-def test_two_builds_in_separate_processes_are_byte_identical(tmp_path):
+def _build_graph_json(out: Path, hashseed: str) -> str:
+    """Build the live fact graph in a fresh subprocess under ``hashseed`` and return its sha256."""
+    env = {k: v for k, v in os.environ.items() if k != "JNWB_EXPECTED_PACKAGE_ROOT"}
+    env["PYTHONHASHSEED"] = hashseed
+    done = subprocess.run([sys.executable, str(BUILDER), "--out", str(out)], cwd=REPO_ROOT,
+                          env=env, capture_output=True, text=True, timeout=900)
+    assert done.returncode == 0, done.stderr
+    raw = out.read_bytes()
+    assert b"\r\n" not in raw
+    return hashlib.sha256(raw).hexdigest()
+
+
+@pytest.fixture(scope="module")
+def _seed1_graph_digest(tmp_path_factory):
+    return _build_graph_json(tmp_path_factory.mktemp("fact_seed1") / "fact_graph_1.json", "1")
+
+
+def test_two_builds_in_separate_processes_are_byte_identical(tmp_path, _seed1_graph_digest):
     """Different hash seeds reorder every set; the output must not follow them."""
-    digests = []
-    for seed in ("1", "2"):
-        out = tmp_path / f"fact_graph_{seed}.json"
-        # The builder run by path imports this checkout, whichever copy the suite is testing.
-        env = {k: v for k, v in os.environ.items() if k != "JNWB_EXPECTED_PACKAGE_ROOT"}
-        env["PYTHONHASHSEED"] = seed
-        # One build takes about 20 s alone on the Windows host (17-127) and minutes under load;
-        # the timeout guards a hang, not the speed.
-        done = subprocess.run([sys.executable, str(BUILDER), "--out", str(out)], cwd=REPO_ROOT,
-                              env=env, capture_output=True, text=True, timeout=900)
-        assert done.returncode == 0, done.stderr
-        digests.append(hashlib.sha256(out.read_bytes()).hexdigest())
-    assert digests[0] == digests[1]
-    assert b"\r\n" not in out.read_bytes()
+    digest2 = _build_graph_json(tmp_path / "fact_graph_2.json", "2")
+    assert _seed1_graph_digest == digest2
 
 
 def test_a_routed_operation_with_no_test_is_violated():
