@@ -51,6 +51,7 @@ __all__ = [
     "resolve_nwb_path",
     "sha256_file",
     "sha256_groups",
+    "nwb_fingerprint",
     "require",
     "describe",
 ]
@@ -276,48 +277,253 @@ def _frame(data: bytes) -> bytes:
     return len(data).to_bytes(8, "little") + data
 
 
-def sha256_groups(path: str | os.PathLike, groups: Iterable[str]) -> str:
-    """SHA-256 hex digest of every dataset under the named HDF5 groups of ``path``.
+def _validate_chunk_bytes(chunk_bytes: int) -> None:
+    if isinstance(chunk_bytes, bool) or not isinstance(chunk_bytes, int) or chunk_bytes < 1:
+        raise ValueError(f"chunk_bytes must be a positive integer, got {chunk_bytes!r}")
 
-    Each dataset contributes its path in the file, its shape, its dtype and its bytes.
-    Datasets are hashed in sorted path order, so the order of ``groups`` changes nothing.
-    Datasets outside the named groups, file attributes and timestamps do not contribute.
 
-    Raises:
-        KeyError: If the file holds no group of a given name; the message names it.
-        ValueError: If ``groups`` is empty; there is nothing to hash.
-    """
+def _validate_groups(groups: Iterable[str]) -> list[str]:
+    if isinstance(groups, (str, bytes)):
+        raise TypeError(
+            f"groups must be an iterable of group/dataset names, not a bare "
+            f"{type(groups).__name__}: {groups!r}"
+        )
+    group_list = list(groups)
+    if not group_list:
+        raise ValueError("groups is empty; name at least one group or dataset to hash")
+    return group_list
+
+
+def _encode_obj_element(f, val) -> bytes:
+    import h5py
+
+    if isinstance(val, h5py.Reference):
+        return b"REF:" + (f[val].name.encode("utf-8") if val else b"<NULL_REF>")
+    if isinstance(val, bytes):
+        return b"B:" + val
+    if isinstance(val, str):
+        return b"S:" + val.encode("utf-8")
+    return b"R:" + repr(val).encode("utf-8")
+
+
+def _encode_attr_value(f, val) -> bytes:
     import h5py
     import numpy as np
 
-    groups = list(groups)
-    if not groups:
-        raise ValueError("sha256_groups: groups is empty; name at least one group to hash")
+    if isinstance(val, h5py.Reference):
+        return b"REF:" + (f[val].name.encode("utf-8") if val else b"<NULL_REF>")
+    if isinstance(val, np.ndarray):
+        parts = [_frame(val.dtype.str.encode("utf-8")), _frame(repr(val.shape).encode("utf-8"))]
+        if val.dtype.kind == "O":
+            for elem in val.ravel():
+                parts.append(_frame(_encode_obj_element(f, elem)))
+        else:
+            parts.append(_frame(np.ascontiguousarray(val).tobytes()))
+        return b"ARR:" + b"".join(parts)
+    if isinstance(val, (bytes, np.bytes_)):
+        return b"B:" + bytes(val)
+    if isinstance(val, (str, np.str_)):
+        return b"S:" + str(val).encode("utf-8")
+    if isinstance(val, np.generic):
+        return b"NP:" + val.dtype.str.encode("utf-8") + b":" + val.tobytes()
+    return b"R:" + repr(val).encode("utf-8")
 
-    found: dict[str, h5py.Dataset] = {}
+
+def _hash_attrs(h, f, path: str, obj) -> None:
+    keys = sorted(obj.attrs.keys())
+    h.update(_frame(b"ATTRS:" + path.encode("utf-8")))
+    h.update(len(keys).to_bytes(8, "little"))
+    for k in keys:
+        h.update(_frame(str(k).encode("utf-8")))
+        h.update(_frame(_encode_attr_value(f, obj.attrs[k])))
+
+
+def _hash_dataset(h, f, name: str, ds, chunk_bytes: int) -> None:
+    import math
+    import numpy as np
+
+    h.update(_frame(repr((name, tuple(ds.shape), ds.dtype.str)).encode("utf-8")))
+    if ds.ndim == 0:
+        val = ds[()]
+        if ds.dtype.kind == "O":
+            h.update(_frame(_encode_obj_element(f, val)))
+        else:
+            raw = np.ascontiguousarray(np.asarray(val)).tobytes()
+            h.update(_frame(raw))
+        return
+
+    n_rows = int(ds.shape[0])
+    row_elems = math.prod(ds.shape[1:]) if ds.ndim > 1 else 1
+    elem_bytes = max(1, int(ds.dtype.itemsize))
+    row_bytes = max(1, row_elems * elem_bytes)
+    step = max(1, chunk_bytes // row_bytes)
+
+    if ds.dtype.kind == "O":
+        if n_rows > 0 and row_elems > 0:
+            for start in range(0, n_rows, step):
+                stop = min(start + step, n_rows)
+                chunk = np.asarray(ds[start:stop])
+                for elem in chunk.ravel():
+                    h.update(_frame(_encode_obj_element(f, elem)))
+        return
+
+    total_bytes = n_rows * row_elems * int(ds.dtype.itemsize)
+    h.update(total_bytes.to_bytes(8, "little"))
+    if n_rows > 0 and row_elems > 0:
+        for start in range(0, n_rows, step):
+            stop = min(start + step, n_rows)
+            chunk = np.ascontiguousarray(ds[start:stop])
+            h.update(chunk.tobytes())
+
+
+def _collect_nodes(f, groups: list[str], path: str | os.PathLike) -> tuple[dict, dict]:
+    import h5py
+
+    found_groups: dict = {}
+    found_datasets: dict = {}
+    for group in groups:
+        if group not in f:
+            raise KeyError(f"sha256_groups: no group {group!r} in {path}")
+        node = f[group]
+        if isinstance(node, h5py.Dataset):
+            found_datasets[node.name] = node
+        else:
+            found_groups[node.name] = node
+
+            def collect(_name, obj):
+                if isinstance(obj, h5py.Dataset):
+                    found_datasets[obj.name] = obj
+                elif isinstance(obj, h5py.Group):
+                    found_groups[obj.name] = obj
+
+            node.visititems(collect)
+    return found_groups, found_datasets
+
+
+def _hash_hdf5_nodes(
+    h,
+    f,
+    group_names: list[str],
+    path: str | os.PathLike,
+    *,
+    include_attrs: bool,
+    include_root_attrs: bool,
+    chunk_bytes: int,
+) -> None:
+    if include_attrs and include_root_attrs:
+        _hash_attrs(h, f, "/", f)
+    found_groups, found_datasets = _collect_nodes(f, group_names, path)
+    if include_attrs:
+        for gname in sorted(found_groups):
+            _hash_attrs(h, f, gname, found_groups[gname])
+    for dname in sorted(found_datasets):
+        ds = found_datasets[dname]
+        if include_attrs:
+            _hash_attrs(h, f, dname, ds)
+        _hash_dataset(h, f, dname, ds, chunk_bytes)
+
+
+def sha256_groups(
+    path: str | os.PathLike,
+    groups: Iterable[str],
+    *,
+    include_attrs: bool = False,
+    chunk_bytes: int = 8 * 1024 * 1024,
+) -> str:
+    """SHA-256 hex digest of every dataset under the named HDF5 groups of ``path``.
+
+    Each dataset contributes its path in the file, its shape, its dtype and its bytes,
+    streamed in bounded axis-0 chunks so large datasets do not require full-array allocation.
+    ``h5py.Reference`` values are dereferenced to their target path so copied or repacked
+    files produce identical digests. Datasets are hashed in sorted path order, so the order
+    of ``groups`` changes nothing.
+
+    Args:
+        path: Path to the HDF5/NWB file.
+        groups: Non-empty iterable of top-level or nested group/dataset names.
+        include_attrs: When True, deterministically hash attributes on visited groups and
+            datasets.
+        chunk_bytes: Target memory budget in bytes per axis-0 read chunk (positive integer).
+
+    Raises:
+        FileNotFoundError: If ``path`` does not exist.
+        KeyError: If the file holds no group or dataset of a given name; the message names it.
+        TypeError: If ``groups`` is a bare ``str`` or ``bytes``.
+        ValueError: If ``groups`` is empty or ``chunk_bytes`` is not a positive integer.
+    """
+    import h5py
+
+    _validate_chunk_bytes(chunk_bytes)
+    group_list = _validate_groups(groups)
+    h = hashlib.sha256()
     with h5py.File(path, "r") as f:
-        for group in groups:
-            if group not in f:
-                raise KeyError(f"sha256_groups: no group {group!r} in {path}")
-            node = f[group]
-            if isinstance(node, h5py.Dataset):
-                found[node.name] = node
-            else:
-                def collect(_name, obj):
-                    if isinstance(obj, h5py.Dataset):
-                        found[obj.name] = obj
-                node.visititems(collect)
-        h = hashlib.sha256()
-        for name in sorted(found):
-            ds = found[name]
-            values = np.asarray(ds[()])
-            if values.dtype.kind == "O":
-                payload = [repr(v).encode("utf-8") for v in values.ravel()]
-            else:
-                payload = [np.ascontiguousarray(values).tobytes()]
-            h.update(_frame(repr((name, tuple(ds.shape), ds.dtype.str)).encode("utf-8")))
-            for part in payload:
-                h.update(_frame(part))
+        _hash_hdf5_nodes(
+            h,
+            f,
+            group_list,
+            path,
+            include_attrs=include_attrs,
+            include_root_attrs=False,
+            chunk_bytes=chunk_bytes,
+        )
+    return h.hexdigest()
+
+
+def nwb_fingerprint(
+    path: str | os.PathLike,
+    *,
+    groups: Iterable[str] | None = None,
+    include_attrs: bool = True,
+    chunk_bytes: int = 8 * 1024 * 1024,
+) -> str:
+    """Content-addressed SHA-256 fingerprint of an NWB/HDF5 file.
+
+    Hashes dataset shapes, dtypes, and contents (with ``h5py.Reference`` values dereferenced
+    to target paths) and, by default, group/dataset attributes, independent of file-level
+    HDF5 storage layout, chunking, compression, or filesystem timestamps.
+
+    Args:
+        path: Path to the NWB/HDF5 file.
+        groups: Optional non-empty iterable of group/dataset names to restrict the
+            fingerprint to; when ``None``, hashes root attributes (if ``include_attrs``)
+            and all sorted top-level keys of the file.
+        include_attrs: When True (default), include sorted attributes on visited objects.
+        chunk_bytes: Target memory budget in bytes per axis-0 read chunk (positive integer).
+
+    Raises:
+        FileNotFoundError: If ``path`` does not exist.
+        KeyError: If ``groups`` names a group or dataset absent from ``path``.
+        TypeError: If ``groups`` is a bare ``str`` or ``bytes``.
+        ValueError: If ``groups`` is empty or ``chunk_bytes`` is not a positive integer.
+
+    References:
+        - Rübel, O. et al. (2022). The Neurodata Without Borders ecosystem for
+          neurophysiological data science. *eLife*, 11, e78362.
+        - National Institute of Standards and Technology (2015). Secure Hash Standard (SHS),
+          FIPS PUB 180-4 (SHA-256).
+    """
+    import h5py
+
+    _validate_chunk_bytes(chunk_bytes)
+    if groups is not None:
+        return sha256_groups(
+            path,
+            groups,
+            include_attrs=include_attrs,
+            chunk_bytes=chunk_bytes,
+        )
+    h = hashlib.sha256()
+    with h5py.File(path, "r") as f:
+        top_keys = sorted(f.keys())
+        _hash_hdf5_nodes(
+            h,
+            f,
+            top_keys,
+            path,
+            include_attrs=include_attrs,
+            include_root_attrs=True,
+            chunk_bytes=chunk_bytes,
+        )
     return h.hexdigest()
 
 

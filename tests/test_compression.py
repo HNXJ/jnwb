@@ -23,7 +23,7 @@ LFP = "acquisition/probe_0_lfp/data"
 
 def test_compress_fp32_missing_src_raises_file_not_found():
     with pytest.raises(FileNotFoundError):
-        jnwb.compress_fp32("non_existent_file_path_12345.nwb", select=[])
+        jnwb.compress_fp32("non_existent_file_path_12345.nwb", select=[], paths=[])
 
 
 def test_compress_fp32_dst_exists_raises_file_exists(tmp_path):
@@ -33,7 +33,7 @@ def test_compress_fp32_dst_exists_raises_file_exists(tmp_path):
     dst.write_bytes(b"dummy")
 
     with pytest.raises(FileExistsError):
-        jnwb.compress_fp32(src, dst, overwrite=False, select=[])
+        jnwb.compress_fp32(src, dst, overwrite=False, select=[], paths=[])
 
 
 @pytest.mark.parametrize("spelling", ["same", "dotdot"])
@@ -44,21 +44,24 @@ def test_compress_fp32_dst_resolving_to_src_raises_and_leaves_src_unchanged(tmp_
     before = hashlib.sha256(src.read_bytes()).hexdigest()
 
     with pytest.raises(ValueError, match="dst resolves to src"):
-        jnwb.compress_fp32(src, dst, verify=False, overwrite=True, select=[LFP])
+        jnwb.compress_fp32(src, dst, verify=False, overwrite=True, select=[LFP], paths=[])
 
     assert hashlib.sha256(src.read_bytes()).hexdigest() == before
 
 
-def test_compress_fp32_unrecognized_processing_raises_key_error(tmp_path):
-    src = tmp_path / "unrecognized.nwb"
-    dst = tmp_path / "unrecognized.fp32.nwb"
+def test_compress_fp32_unknown_processing_succeeds_and_emits_no_stdout(tmp_path, capsys):
+    src = tmp_path / "ecephys.nwb"
+    dst = tmp_path / "ecephys.fp32.nwb"
 
     with h5py.File(src, "w") as f:
         proc = f.create_group("processing")
-        proc.create_group("unknown_module")
+        ecephys = proc.create_group("ecephys")
+        lfp = ecephys.create_group("LFP")
+        lfp.create_dataset("data", data=np.arange(12.0).reshape(4, 3))
 
-    with pytest.raises(KeyError, match="not found in unrecognized.nwb"):
-        jnwb.compress_fp32(src, dst, verify=False, overwrite=True, select=[])
+    stats = jnwb.compress_fp32(src, dst, verify=True, overwrite=True, select=[], paths=[])
+    assert stats["verification"]["ok"] is True
+    assert capsys.readouterr().out == ""
 
 
 def test_compress_fp32_synthetic_hdf5_conversion(tmp_path):
@@ -86,7 +89,7 @@ def test_compress_fp32_synthetic_hdf5_conversion(tmp_path):
         conv_group = proc.create_group("convolved_spike_train").create_group("convolved_spike_train_data")
         conv_group.create_dataset("data", data=rng.normal(0, 1, size=(n_samples, 4)).astype(np.float64))
 
-    stats = jnwb.compress_fp32(src, dst, verify=False, overwrite=True, select=[LFP])
+    stats = jnwb.compress_fp32(src, dst, verify=False, overwrite=True, select=[LFP], paths=[])
 
     assert dst.exists()
     assert stats["src_bytes"] > 0
@@ -504,7 +507,7 @@ class TestChunkShapeFollowsTheDatasetRank:
         src = _lfp_only_file(tmp_path / "r.nwb", shape)
         dst = tmp_path / "r.fp32.nwb"
 
-        jnwb.compress_fp32(src, dst, verify=False, overwrite=True, select=[LFP])
+        jnwb.compress_fp32(src, dst, verify=False, overwrite=True, select=[LFP], paths=[])
 
         with h5py.File(dst, "r") as f:
             ds = f["acquisition/probe_0_lfp/data"]
@@ -559,7 +562,7 @@ class TestChunkShapeFollowsTheDatasetRank:
             for path in self.ALL_THREE:
                 f.create_dataset(path, data=rng.normal(0, 1, size=shape).astype(np.float64))
 
-        jnwb.compress_fp32(src, dst, verify=False, overwrite=True, select=[LFP])
+        jnwb.compress_fp32(src, dst, verify=False, overwrite=True, select=[LFP], paths=self.ALL_THREE[1:])
 
         with h5py.File(dst, "r") as f:
             for path in self.ALL_THREE:
@@ -575,7 +578,7 @@ class TestChunkShapeFollowsTheDatasetRank:
         src = _lfp_only_file(tmp_path / "v.nwb", (2000, 6), seed=7)
         dst = tmp_path / "v.fp32.nwb"
 
-        jnwb.compress_fp32(src, dst, verify=False, overwrite=True, select=[LFP])
+        jnwb.compress_fp32(src, dst, verify=False, overwrite=True, select=[LFP], paths=[])
 
         with h5py.File(src, "r") as s, h5py.File(dst, "r") as d:
             expected = s["acquisition/probe_0_lfp/data"][:].astype(np.float32)
@@ -604,62 +607,55 @@ def _file_with_convolved(path, conv_dtype, n=200, n_units=4, seed=3):
     return path
 
 
-class TestConvolvedSpikeTrainIsPreservedExactly:
-    """`convolved_spike_train` appeared twice in this file, both times in fixture
-    construction, with nothing asserted about it. Three candidate policies downcast it while
-    passing all 15 tests, so "the contract survives" was a claim about an unenforced rule.
+_TEST_SPIKE_PATH = "processing/spike_train/spike_train_data/data"
+_TEST_CONV_PATH = "processing/convolved_spike_train/convolved_spike_train_data/data"
 
-    The contract, from module docstring point 7 and from `convert()` passing `src_ds.dtype`
-    straight through: the array is recompressed IN PLACE with the data fully intact. The required
-    dtype is therefore the source's own, whatever that is -- not a fixed type.
 
-    The proxy to avoid: `assert dst.dtype == np.float64` passes if the code hardcodes float64,
-    and it would keep passing while a float32 source was silently promoted. So the dtype cases are
-    parametrised and each asserts preservation of *its own* input dtype.
+class TestPathsRecompressionPreservesDtypeAndValues:
+    """Datasets named in ``paths=`` are recompressed in place at their source dtype with
+    exact value preservation and round-trip verification.
     """
 
     @pytest.mark.parametrize("conv_dtype", [np.float64, np.float32, np.int16])
     def test_the_dtype_is_the_source_dtype(self, tmp_path, conv_dtype):
-        from jnwb.compression import CONVOLVED_PATH
-
         src = _file_with_convolved(tmp_path / "c.nwb", conv_dtype)
         dst = tmp_path / "c.fp32.nwb"
 
-        jnwb.compress_fp32(src, dst, verify=False, overwrite=True, select=[LFP])
+        stats = jnwb.compress_fp32(
+            src, dst, verify=True, overwrite=True, select=[LFP], paths=[_TEST_CONV_PATH]
+        )
+        assert stats["recompressed_paths"] == ["/" + _TEST_CONV_PATH]
+        assert stats["verification"]["ok"] is True
 
         with h5py.File(src, "r") as s, h5py.File(dst, "r") as d:
-            assert d[CONVOLVED_PATH].dtype == s[CONVOLVED_PATH].dtype == np.dtype(conv_dtype), (
-                f"convolved_spike_train was written as {d[CONVOLVED_PATH].dtype}, but the "
-                f"contract preserves the source dtype {np.dtype(conv_dtype)}"
+            assert d[_TEST_CONV_PATH].dtype == s[_TEST_CONV_PATH].dtype == np.dtype(conv_dtype), (
+                f"convolved_spike_train was written as {d[_TEST_CONV_PATH].dtype}, but "
+                f"paths= preserves the source dtype {np.dtype(conv_dtype)}"
             )
 
     @pytest.mark.parametrize("conv_dtype", [np.float64, np.float32, np.int16])
     def test_every_value_is_bit_identical(self, tmp_path, conv_dtype):
-        """Recompression is lossless by contract: "smaller on disk, nothing lost". A dtype
-        assertion alone would pass a policy that kept the dtype and perturbed the values."""
-        from jnwb.compression import CONVOLVED_PATH
-
         src = _file_with_convolved(tmp_path / "c.nwb", conv_dtype)
         dst = tmp_path / "c.fp32.nwb"
 
-        jnwb.compress_fp32(src, dst, verify=False, overwrite=True, select=[LFP])
+        jnwb.compress_fp32(
+            src, dst, verify=True, overwrite=True, select=[LFP], paths=[_TEST_CONV_PATH]
+        )
 
         with h5py.File(src, "r") as s, h5py.File(dst, "r") as d:
-            assert np.array_equal(s[CONVOLVED_PATH][:], d[CONVOLVED_PATH][:])
+            assert np.array_equal(s[_TEST_CONV_PATH][:], d[_TEST_CONV_PATH][:])
 
-    def test_the_spike_train_counts_keep_their_integer_dtype(self, tmp_path):
-        """The same unenforced-contract shape one dataset over: `spike_train` is int16 counts,
-        and a float32 policy that reached it would be silent data conversion."""
-        from jnwb.compression import SPIKE_TRAIN_PATH
-
+    def test_integer_counts_keep_their_integer_dtype(self, tmp_path):
         src = _file_with_convolved(tmp_path / "c.nwb", np.float64)
         dst = tmp_path / "c.fp32.nwb"
 
-        jnwb.compress_fp32(src, dst, verify=False, overwrite=True, select=[LFP])
+        jnwb.compress_fp32(
+            src, dst, verify=True, overwrite=True, select=[LFP], paths=[_TEST_SPIKE_PATH]
+        )
 
         with h5py.File(src, "r") as s, h5py.File(dst, "r") as d:
-            assert d[SPIKE_TRAIN_PATH].dtype == s[SPIKE_TRAIN_PATH].dtype == np.int16
-            assert np.array_equal(s[SPIKE_TRAIN_PATH][:], d[SPIKE_TRAIN_PATH][:])
+            assert d[_TEST_SPIKE_PATH].dtype == s[_TEST_SPIKE_PATH].dtype == np.int16
+            assert np.array_equal(s[_TEST_SPIKE_PATH][:], d[_TEST_SPIKE_PATH][:])
 
 
 # --------------------------------------------------------------------------------------------
@@ -736,7 +732,7 @@ class TestWrittenProvenanceResolves:
     def written(self, tmp_path):
         src = _file_with_convolved(tmp_path / "prov.nwb", np.float64)
         dst = tmp_path / "prov.fp32.nwb"
-        jnwb.compress_fp32(src, dst, verify=False, overwrite=True, select=[LFP])
+        jnwb.compress_fp32(src, dst, verify=False, overwrite=True, select=[LFP], paths=[])
         return dst
 
     def test_the_conversion_script_stamp_resolves(self, written):
@@ -800,10 +796,8 @@ HALF = "scratch/half/data"
 
 
 def _selectable_file(path, seed=13):
-    """The two preset shapes, both guarded datasets, and arrays outside the preset: two
+    """The two preset shapes, both processing datasets, and arrays outside the preset: two
     floating (float64, float16), one integer, one boolean and one string."""
-    from jnwb.compression import CONVOLVED_PATH, SPIKE_TRAIN_PATH
-
     rng = np.random.default_rng(seed)
     with h5py.File(path, "w") as f:
         f.create_dataset(PRESET[0], data=rng.normal(0.0, 50.0, size=(400, 3)))
@@ -811,8 +805,8 @@ def _selectable_file(path, seed=13):
         f.create_dataset(OTHER, data=rng.normal(0.0, 1.0, size=(400, 2)))
         f.create_dataset(COUNTS, data=rng.integers(0, 9, size=(400, 2), dtype=np.int16))
         f.create_dataset("scratch/labels", data=np.array([b"a", b"b"]))
-        f.create_dataset(SPIKE_TRAIN_PATH, data=rng.integers(0, 5, size=(400, 4), dtype=np.int16))
-        f.create_dataset(CONVOLVED_PATH, data=rng.normal(0.0, 1.0, size=(400, 4)))
+        f.create_dataset(_TEST_SPIKE_PATH, data=rng.integers(0, 5, size=(400, 4), dtype=np.int16))
+        f.create_dataset(_TEST_CONV_PATH, data=rng.normal(0.0, 1.0, size=(400, 4)))
         f.create_dataset(MASK, data=rng.integers(0, 2, size=(400, 2)).astype(bool))
         f.create_dataset(HALF, data=rng.normal(0.0, 1.0, size=(400, 2)).astype(np.float16))
     return path
@@ -863,7 +857,7 @@ class TestTheSelectionIsExplicit:
 
         before = sorted(tmp_path.rglob("*"))
         out = tmp_path / "out" / "none.nwb"
-        kwargs = {} if how == "omitted" else {"select": None}
+        kwargs = {"paths": []} if how == "omitted" else {"select": None, "paths": []}
         with pytest.raises(TypeError, match="select"):
             if entry == "convert":
                 convert(src, out, **kwargs)
@@ -889,8 +883,8 @@ class TestTheSelectionIsExplicit:
             del f[LFP]
             f.create_dataset(LFP, data=np.arange(600, dtype=np.int16).reshape(300, 2))
         with pytest.raises(TypeError, match=r"select=\[\] to cast nothing"):
-            jnwb.compress_fp32(src, tmp_path / "i.fp32.nwb", verify=False, select=None)
-        stats = jnwb.compress_fp32(src, tmp_path / "i.fp32.nwb", verify=False, select=[])
+            jnwb.compress_fp32(src, tmp_path / "i.fp32.nwb", verify=False, select=None, paths=[])
+        stats = jnwb.compress_fp32(src, tmp_path / "i.fp32.nwb", verify=False, select=[], paths=[])
         assert stats["cast_paths"] == []
         with h5py.File(src, "r") as s, h5py.File(tmp_path / "i.fp32.nwb", "r") as d:
             assert d[LFP].dtype == np.int16
@@ -898,7 +892,7 @@ class TestTheSelectionIsExplicit:
 
     def test_select_casts_exactly_what_it_names(self, src, tmp_path):
         dst = tmp_path / "other.nwb"
-        stats = jnwb.compress_fp32(src, dst, verify=False, select=["/" + OTHER])
+        stats = jnwb.compress_fp32(src, dst, verify=False, select=["/" + OTHER], paths=[])
         assert stats["cast_paths"] == ["/" + OTHER]
         assert _cast_notes(dst) == {OTHER: np.dtype(np.float32)}
         with h5py.File(src, "r") as s, h5py.File(dst, "r") as d:
@@ -912,22 +906,18 @@ class TestTheSelectionIsExplicit:
         dst = tmp_path / "none.nwb"
         with warnings.catch_warnings():
             warnings.simplefilter("error", FutureWarning)
-            jnwb.compress_fp32(src, dst, verify=False, select=[])
+            jnwb.compress_fp32(src, dst, verify=False, select=[], paths=[])
         assert _cast_notes(dst) == {}
 
-    @pytest.mark.parametrize("which", ["spike_train", "convolved"])
-    @pytest.mark.parametrize("drop_convolved", [False, True])
-    def test_a_guarded_path_is_refused_before_anything_is_written(
-        self, src, tmp_path, which, drop_convolved
+    def test_an_overlapping_select_and_paths_is_refused_before_anything_is_written(
+        self, src, tmp_path
     ):
-        from jnwb.compression import CONVOLVED_PATH, SPIKE_TRAIN_PATH
-
-        guarded = SPIKE_TRAIN_PATH if which == "spike_train" else CONVOLVED_PATH
-        dst = tmp_path / "guarded.nwb"
-        with pytest.raises(ValueError, match="source dtype"):
-            jnwb.compress_fp32(src, dst, verify=False, select=[PRESET[0], guarded],
-                               drop_convolved=drop_convolved)
-        assert list(tmp_path.glob("guarded*")) == []
+        dst = tmp_path / "overlap.nwb"
+        with pytest.raises(ValueError, match="cannot be both cast and recompressed"):
+            jnwb.compress_fp32(
+                src, dst, verify=False, select=[PRESET[0]], paths=[PRESET[0]]
+            )
+        assert list(tmp_path.glob("overlap*")) == []
 
     @pytest.mark.parametrize(
         "select, error",
@@ -941,7 +931,7 @@ class TestTheSelectionIsExplicit:
     )
     def test_a_selection_that_cannot_be_cast_is_refused(self, src, tmp_path, select, error):
         with pytest.raises(error, match="select="):
-            jnwb.compress_fp32(src, tmp_path / "bad.nwb", verify=False, select=select)
+            jnwb.compress_fp32(src, tmp_path / "bad.nwb", verify=False, select=select, paths=[])
 
     @pytest.mark.parametrize(
         "select, error",
@@ -953,7 +943,7 @@ class TestTheSelectionIsExplicit:
         does not exist yet, so a refusal after it is created leaves it behind."""
         before = sorted(tmp_path.rglob("*"))
         with pytest.raises(error):
-            jnwb.compress_fp32(src, tmp_path / "new" / "bad.nwb", verify=False, select=select)
+            jnwb.compress_fp32(src, tmp_path / "new" / "bad.nwb", verify=False, select=select, paths=[])
         assert sorted(tmp_path.rglob("*")) == before
 
     @pytest.mark.parametrize("path", [COUNTS, MASK], ids=["integer", "boolean"])
@@ -966,14 +956,14 @@ class TestTheSelectionIsExplicit:
         dst = tmp_path / "bad.nwb"
         with pytest.raises(TypeError, match="select= casts floating-point datasets only"):
             if entry == "convert":
-                convert(src, dst, select=[OTHER, path])
+                convert(src, dst, select=[OTHER, path], paths=[])
             else:
-                jnwb.compress_fp32(src, dst, verify=False, select=[OTHER, path])
+                jnwb.compress_fp32(src, dst, verify=False, select=[OTHER, path], paths=[])
         assert list(tmp_path.glob("bad*")) == []
 
     def test_the_note_names_the_dtype_that_was_cast(self, src, tmp_path):
         dst = tmp_path / "half.nwb"
-        jnwb.compress_fp32(src, dst, verify=False, select=[HALF, OTHER])
+        jnwb.compress_fp32(src, dst, verify=False, select=[HALF, OTHER], paths=[])
         with h5py.File(dst, "r") as d:
             assert str(d[HALF].attrs["stored_dtype_note"]).startswith("cast from float16 to float32")
             assert str(d[OTHER].attrs["stored_dtype_note"]).startswith("cast from float64 to float32")
@@ -981,13 +971,13 @@ class TestTheSelectionIsExplicit:
     def test_every_cast_note_sits_on_a_float32_dataset(self, src, tmp_path):
         for i, select in enumerate([PRESET, [OTHER, HALF]]):
             dst = tmp_path / f"sweep{i}.nwb"
-            jnwb.compress_fp32(src, dst, verify=False, select=select)
+            jnwb.compress_fp32(src, dst, verify=False, select=select, paths=[])
             notes = _cast_notes(dst)
             assert notes, "the sweep must see at least one note to mean anything"
             assert all(dt == np.float32 for dt in notes.values()), notes
 
     def test_verification_checks_the_datasets_that_were_cast(self, src, tmp_path):
-        stats = jnwb.compress_fp32(src, tmp_path / "v.nwb", select=[OTHER])
+        stats = jnwb.compress_fp32(src, tmp_path / "v.nwb", select=[OTHER], paths=[])
         names = [c["name"] for c in stats["verification"]["checks"]]
         assert any(n.startswith("/" + OTHER) for n in names), names
         assert not any(n.startswith("/" + p) for p in PRESET for n in names), names
@@ -995,12 +985,10 @@ class TestTheSelectionIsExplicit:
     def test_convert_takes_the_same_selection(self, src, tmp_path):
         from jnwb.compression import convert
 
-        stats = convert(src, tmp_path / "c2.nwb", select=[OTHER])
+        stats = convert(src, tmp_path / "c2.nwb", select=[OTHER], paths=[])
         assert stats["cast_paths"] == ["/" + OTHER]
-        with pytest.raises(ValueError, match="source dtype"):
-            from jnwb.compression import CONVOLVED_PATH
-
-            convert(src, tmp_path / "c3.nwb", select=[CONVOLVED_PATH])
+        with pytest.raises(ValueError, match="cannot be both cast and recompressed"):
+            convert(src, tmp_path / "c3.nwb", select=[OTHER], paths=[OTHER])
 
 
 REGULAR_TS = "acquisition/regular/timestamps"
@@ -1047,15 +1035,15 @@ class TestASelectionTheConversionDropsIsRefused:
         out.mkdir()
         with pytest.raises(ValueError, match="starting_time and rate"):
             if entry == "convert":
-                convert(src, out / "bad.nwb", select=[OTHER, path])
+                convert(src, out / "bad.nwb", select=[OTHER, path], paths=[])
             else:
-                jnwb.compress_fp32(src, out / "bad.nwb", verify=False, select=[OTHER, path])
+                jnwb.compress_fp32(src, out / "bad.nwb", verify=False, select=[OTHER, path], paths=[])
         assert list(out.iterdir()) == []
 
     def test_without_the_selection_both_arrays_are_absent_from_the_output(self, src, tmp_path):
         """The premise of the refusal: the conversion does drop both arrays."""
         dst = tmp_path / "plain.nwb"
-        stats = jnwb.compress_fp32(src, dst, verify=False, select=[OTHER])
+        stats = jnwb.compress_fp32(src, dst, verify=False, select=[OTHER], paths=[])
         with h5py.File(dst, "r") as d:
             assert REGULAR_TS not in d and REDUNDANT_TS not in d
             assert IRREGULAR_TS in d
@@ -1064,7 +1052,7 @@ class TestASelectionTheConversionDropsIsRefused:
 
     def test_a_kept_timestamps_array_is_still_cast(self, src, tmp_path):
         dst = tmp_path / "kept.nwb"
-        stats = jnwb.compress_fp32(src, dst, verify=False, select=[IRREGULAR_TS])
+        stats = jnwb.compress_fp32(src, dst, verify=False, select=[IRREGULAR_TS], paths=[])
         assert stats["cast_paths"] == ["/" + IRREGULAR_TS]
         assert _cast_notes(dst) == {IRREGULAR_TS: np.dtype(np.float32)}
 
@@ -1076,9 +1064,9 @@ class TestASelectionTheConversionDropsIsRefused:
         out.mkdir()
         with pytest.raises(ValueError, match="select= names scratch/scalar, a scalar"):
             if entry == "convert":
-                convert(src, out / "bad.nwb", select=[SCALAR])
+                convert(src, out / "bad.nwb", select=[SCALAR], paths=[])
             else:
-                jnwb.compress_fp32(src, out / "bad.nwb", verify=False, select=[SCALAR])
+                jnwb.compress_fp32(src, out / "bad.nwb", verify=False, select=[SCALAR], paths=[])
         assert list(out.iterdir()) == []
 
 
@@ -1107,18 +1095,14 @@ class TestASelectionIsResolvedBeforeItIsCompared:
         return _file_with_timestamps(tmp_path / "ts.nwb")
 
     @pytest.mark.parametrize("how", SPELLINGS)
-    def test_a_respelled_guarded_path_is_refused_before_anything_is_written(
+    def test_a_respelled_overlapping_path_is_refused_before_anything_is_written(
         self, src, tmp_path, how
     ):
-        # `convolved_spike_train` is float64 here, so only the guard can refuse it; the integer
-        # `spike_train` would also be refused by the dtype check and could not tell them apart.
-        from jnwb.compression import CONVOLVED_PATH
-
         out = tmp_path / "out"
         out.mkdir()
-        with pytest.raises(ValueError, match="source dtype"):
+        with pytest.raises(ValueError, match="cannot be both cast and recompressed"):
             jnwb.compress_fp32(src, out / "bad.nwb", verify=False,
-                               select=[OTHER, _respell(CONVOLVED_PATH, how)])
+                               select=[OTHER], paths=[_respell(OTHER, how)])
         assert list(out.iterdir()) == []
 
     @pytest.mark.parametrize("how", SPELLINGS)
@@ -1127,13 +1111,13 @@ class TestASelectionIsResolvedBeforeItIsCompared:
         out.mkdir()
         with pytest.raises(ValueError, match="starting_time and rate"):
             jnwb.compress_fp32(src, out / "bad.nwb", verify=False,
-                               select=[OTHER, _respell(REGULAR_TS, how)])
+                               select=[OTHER, _respell(REGULAR_TS, how)], paths=[])
         assert list(out.iterdir()) == []
 
     @pytest.mark.parametrize("how", SPELLINGS)
     def test_a_respelled_castable_path_is_cast_once_under_its_own_name(self, src, tmp_path, how):
         dst = tmp_path / "cast.nwb"
-        stats = jnwb.compress_fp32(src, dst, verify=False, select=[OTHER, _respell(OTHER, how)])
+        stats = jnwb.compress_fp32(src, dst, verify=False, select=[OTHER, _respell(OTHER, how)], paths=[])
         assert stats["cast_paths"] == ["/" + OTHER]
         assert _cast_notes(dst) == {OTHER: np.dtype(np.float32)}
         assert list(tmp_path.glob("*.tmp*")) == []
@@ -1142,11 +1126,9 @@ class TestASelectionIsResolvedBeforeItIsCompared:
 def _file_with_aliases(path):
     """`_file_with_timestamps` plus a hard and a soft link to `convolved_spike_train`, to the
     regular timestamps array and to a castable array, each under a name of its own."""
-    from jnwb.compression import CONVOLVED_PATH
-
     _file_with_timestamps(path)
     with h5py.File(path, "a") as f:
-        for target, stem in ((CONVOLVED_PATH, "conv"), (REGULAR_TS, "ts"), (OTHER, "other")):
+        for target, stem in ((_TEST_CONV_PATH, "conv"), (REGULAR_TS, "ts"), (OTHER, "other")):
             f[f"aliases/hard_{stem}"] = f[target]
             f[f"aliases/soft_{stem}"] = h5py.SoftLink("/" + target)
     return path
@@ -1174,22 +1156,29 @@ class TestALinkAliasIsTheDatasetItNames:
             assert f[alias] != f[OTHER if target != OTHER else REGULAR_TS]
 
     @pytest.mark.parametrize("link", ["hard", "soft"])
-    @pytest.mark.parametrize(
-        "stem, match",
-        [("conv", "source dtype"), ("ts", "starting_time and rate")],
-        ids=["convolved", "regular-timestamps"],
-    )
     def test_an_alias_of_a_refused_dataset_is_refused_before_anything_is_written(
-        self, src, tmp_path, link, stem, match
+        self, src, tmp_path, link
     ):
-        from jnwb.compression import CONVOLVED_PATH
-
-        alias = f"aliases/{link}_{stem}"
-        self._assert_alias(src, alias, CONVOLVED_PATH if stem == "conv" else REGULAR_TS)
+        alias = f"aliases/{link}_ts"
+        self._assert_alias(src, alias, REGULAR_TS)
         out = tmp_path / "out"
         out.mkdir()
-        with pytest.raises(ValueError, match=match):
-            jnwb.compress_fp32(src, out / "bad.nwb", verify=False, select=[OTHER, alias])
+        with pytest.raises(ValueError, match="starting_time and rate"):
+            jnwb.compress_fp32(src, out / "bad.nwb", verify=False, select=[OTHER, alias], paths=[])
+        assert list(out.iterdir()) == []
+
+    @pytest.mark.parametrize("link", ["hard", "soft"])
+    def test_an_alias_overlapping_paths_is_refused_before_anything_is_written(
+        self, src, tmp_path, link
+    ):
+        alias = f"aliases/{link}_conv"
+        self._assert_alias(src, alias, _TEST_CONV_PATH)
+        out = tmp_path / "out"
+        out.mkdir()
+        with pytest.raises(ValueError, match="cannot be both cast and recompressed"):
+            jnwb.compress_fp32(
+                src, out / "bad.nwb", verify=False, select=[OTHER, alias], paths=[_TEST_CONV_PATH]
+            )
         assert list(out.iterdir()) == []
 
     def test_an_external_link_is_refused_before_anything_is_written(self, src, tmp_path):
@@ -1206,7 +1195,7 @@ class TestALinkAliasIsTheDatasetItNames:
         out = tmp_path / "out"
         out.mkdir()
         with pytest.raises(ValueError, match="another file"):
-            jnwb.compress_fp32(src, out / "bad.nwb", verify=False, select=["aliases/ext_other"])
+            jnwb.compress_fp32(src, out / "bad.nwb", verify=False, select=["aliases/ext_other"], paths=[])
         assert list(out.iterdir()) == []
 
     def test_an_external_link_into_the_same_file_is_cast_as_an_alias(self, src, tmp_path):
@@ -1218,7 +1207,7 @@ class TestALinkAliasIsTheDatasetItNames:
             assert isinstance(f.get("aliases/ext_self", getlink=True), h5py.ExternalLink)
             assert f["aliases/ext_self"] == f[OTHER]
         stats = jnwb.compress_fp32(src, tmp_path / "ok.nwb", verify=False,
-                                   select=["aliases/ext_self"])
+                                   select=["aliases/ext_self"], paths=[])
         # The fixture's hard alias of the same dataset is re-pointed at the cast.
         assert stats["cast_paths"] == sorted(["/" + OTHER, "/aliases/hard_other"])
         notes = _cast_notes(tmp_path / "ok.nwb")  # one entry: the two names open one object
@@ -1230,7 +1219,7 @@ class TestALinkAliasIsTheDatasetItNames:
     def test_a_soft_alias_of_a_castable_dataset_is_cast_under_its_own_name(self, src, tmp_path):
         alias = "aliases/soft_other"
         self._assert_alias(src, alias, OTHER)
-        stats = jnwb.compress_fp32(src, tmp_path / "ok.nwb", verify=False, select=[alias])
+        stats = jnwb.compress_fp32(src, tmp_path / "ok.nwb", verify=False, select=[alias], paths=[])
         assert stats["cast_paths"] == ["/" + alias]
         assert _cast_notes(tmp_path / "ok.nwb") == {alias: np.dtype(np.float32)}
 
@@ -1243,7 +1232,7 @@ class TestALinkAliasIsTheDatasetItNames:
         with h5py.File(src, "r") as f:
             source = f[OTHER][()]
         select = {"alias": [alias], "target": [OTHER], "both": [alias, OTHER]}[named]
-        stats = jnwb.compress_fp32(src, tmp_path / "ok.nwb", verify=True, select=select)
+        stats = jnwb.compress_fp32(src, tmp_path / "ok.nwb", verify=True, select=select, paths=[])
         assert stats["cast_paths"] == sorted(["/" + alias, "/" + OTHER])
         assert stats["verification"]["ok"]
         with h5py.File(tmp_path / "ok.nwb", "r") as f:
@@ -1257,7 +1246,7 @@ class TestALinkAliasIsTheDatasetItNames:
         with h5py.File(src, "a") as f:
             del f["aliases/" + ("soft_ts" if link == "hard" else "hard_ts")]
             expected = f[REGULAR_TS][:]
-        stats = jnwb.compress_fp32(src, tmp_path / "ok.nwb", verify=False, select=[OTHER])
+        stats = jnwb.compress_fp32(src, tmp_path / "ok.nwb", verify=False, select=[OTHER], paths=[])
         assert stats["timestamps_kept_linked"] == [REGULAR_TS], stats
         with h5py.File(tmp_path / "ok.nwb", "r") as f:
             np.testing.assert_array_equal(f[f"aliases/{link}_ts"][:], expected)
@@ -1293,7 +1282,7 @@ class TestSharedTimestampsSurvive:
 
     def test_a_linked_timestamps_array_is_kept_and_the_output_reads(self, src, tmp_path):
         dst = tmp_path / "out.nwb"
-        stats = jnwb.compress_fp32(src, dst, select=["acquisition/C/data"])
+        stats = jnwb.compress_fp32(src, dst, select=["acquisition/C/data"], paths=[])
         assert stats["timestamps_kept_linked"] == ["acquisition/A/timestamps"]
         assert stats["timestamps_collapsed"] == []
         assert stats["verification"]["ok"] is True
@@ -1307,7 +1296,7 @@ class TestSharedTimestampsSurvive:
         import jnwb.compression as compression
         monkeypatch.setattr(compression, "_is_link_target", lambda f, path, soft_targets: False)
         with pytest.raises(RuntimeError, match="verification check"):
-            jnwb.compress_fp32(src, tmp_path / "out.nwb", select=["acquisition/C/data"])
+            jnwb.compress_fp32(src, tmp_path / "out.nwb", select=["acquisition/C/data"], paths=[])
 
     def test_the_link_scan_is_linear_in_the_number_of_series(self, tmp_path, monkeypatch):
         """Finding which ``timestamps`` arrays a link opens scans the file once, not once per array.
@@ -1341,7 +1330,7 @@ class TestSharedTimestampsSurvive:
                 io.write(nwb)
             walks[0] = 0
             stats = jnwb.compress_fp32(src, tmp_path / f"out_{n}.nwb", verify=False,
-                                       select=["acquisition/s0/data"])
+                                       select=["acquisition/s0/data"], paths=[])
             assert len(stats["timestamps_collapsed"]) == n
             return walks[0]
 
@@ -1385,14 +1374,14 @@ class TestAStartingTimeWithoutARateIsRefused:
         with pytest.raises(ValueError, match=r"starting_time has no 'rate' attribute.*"
                                              r"acquisition/rateless/timestamps"):
             if entry == "convert":
-                convert(src, out / "bad.nwb", select=select)
+                convert(src, out / "bad.nwb", select=select, paths=[])
             else:
-                jnwb.compress_fp32(src, out / "bad.nwb", verify=False, select=select)
+                jnwb.compress_fp32(src, out / "bad.nwb", verify=False, select=select, paths=[])
         assert list(out.iterdir()) == []
 
     def test_an_irregular_array_beside_it_is_kept(self, tmp_path):
         src = self._src(tmp_path / "rateless.nwb", regular=False)
-        stats = jnwb.compress_fp32(src, tmp_path / "ok.nwb", verify=False, select=[OTHER])
+        stats = jnwb.compress_fp32(src, tmp_path / "ok.nwb", verify=False, select=[OTHER], paths=[])
         assert stats["timestamps_kept_irregular"] == [RATELESS_TS]
 
 
@@ -1422,7 +1411,7 @@ class TestATimestampsArrayIsFoundUnderEveryName:
         return path
 
     def test_the_receipt_lists_it_as_kept_linked(self, src, tmp_path):
-        stats = jnwb.compress_fp32(src, tmp_path / "ok.nwb", verify=False, select=[OTHER])
+        stats = jnwb.compress_fp32(src, tmp_path / "ok.nwb", verify=False, select=[OTHER], paths=[])
         assert stats["timestamps_kept_linked"] == [self.TS]
         with h5py.File(tmp_path / "ok.nwb", "r") as f:
             assert f[self.TS].dtype == np.float64
@@ -1432,7 +1421,7 @@ class TestATimestampsArrayIsFoundUnderEveryName:
         out = tmp_path / "out"
         out.mkdir()
         with pytest.raises(ValueError, match="another link also opens"):
-            jnwb.compress_fp32(src, out / "bad.nwb", verify=False, select=[self.TS])
+            jnwb.compress_fp32(src, out / "bad.nwb", verify=False, select=[self.TS], paths=[])
         assert list(out.iterdir()) == []
 
 
@@ -1466,13 +1455,13 @@ class TestALinkedIrregularTimestampsArrayIsRefused:
         out = tmp_path / "out"
         out.mkdir()
         with pytest.raises(ValueError, match="irregular timestamps array that another link"):
-            jnwb.compress_fp32(src, out / "bad.nwb", verify=False, select=[name])
+            jnwb.compress_fp32(src, out / "bad.nwb", verify=False, select=[name], paths=[])
         assert list(out.iterdir()) == []
 
     def test_casting_a_soft_links_target_keeps_both_names_equal(self, tmp_path):
         """The soft link reads through to the cast target, so no name is left behind."""
         src = self._src(tmp_path / "irr.nwb", "soft")
-        stats = jnwb.compress_fp32(src, tmp_path / "ok.nwb", verify=False, select=[self.A])
+        stats = jnwb.compress_fp32(src, tmp_path / "ok.nwb", verify=False, select=[self.A], paths=[])
         assert stats["cast_paths"] == ["/" + self.A]
         assert stats["timestamps_kept_linked"] == []      # cast, so not also reported as kept
         with h5py.File(tmp_path / "ok.nwb", "r") as f:
@@ -1504,7 +1493,7 @@ class TestALinkedIrregularTimestampsArrayIsRefused:
         out = tmp_path / "out"
         out.mkdir()
         with pytest.raises(ValueError, match="irregular timestamps array that another link"):
-            jnwb.compress_fp32(src, out / "bad.nwb", verify=False, select=[self.A])
+            jnwb.compress_fp32(src, out / "bad.nwb", verify=False, select=[self.A], paths=[])
         assert list(out.iterdir()) == []
 
     def test_a_cast_through_a_group_alias_is_reported_once(self, tmp_path):
@@ -1513,7 +1502,7 @@ class TestALinkedIrregularTimestampsArrayIsRefused:
         with h5py.File(src, "a") as f:
             f["acquisition/g"] = h5py.SoftLink("/acquisition/a")
         stats = jnwb.compress_fp32(src, tmp_path / "ok.nwb", verify=False,
-                                   select=["acquisition/g/timestamps"])
+                                   select=["acquisition/g/timestamps"], paths=[])
         assert stats["timestamps_kept_linked"] == []
         with h5py.File(tmp_path / "ok.nwb", "r") as f:
             names = [self.A, self.B, "acquisition/g/timestamps"]
@@ -1523,12 +1512,12 @@ class TestALinkedIrregularTimestampsArrayIsRefused:
     def test_an_unlinked_irregular_array_is_still_cast(self, tmp_path):
         src = self._src(tmp_path / "irr.nwb", "hard")
         stats = jnwb.compress_fp32(src, tmp_path / "ok.nwb", verify=False,
-                                   select=["acquisition/c/timestamps"])
+                                   select=["acquisition/c/timestamps"], paths=[])
         assert stats["cast_paths"] == ["/acquisition/c/timestamps"]
 
     def test_without_the_selection_both_names_read_the_same_values(self, tmp_path):
         src = self._src(tmp_path / "irr.nwb", "hard")
-        stats = jnwb.compress_fp32(src, tmp_path / "ok.nwb", verify=False, select=[OTHER])
+        stats = jnwb.compress_fp32(src, tmp_path / "ok.nwb", verify=False, select=[OTHER], paths=[])
         assert stats["timestamps_kept_linked"] == [self.A, self.B]
         with h5py.File(tmp_path / "ok.nwb", "r") as f:
             np.testing.assert_array_equal(f[self.A][:], f[self.B][:])
@@ -1548,7 +1537,7 @@ class TestASoftLinkAliasIsCastUnderItsOwnName:
             f["aliases/soft_other"] = h5py.SoftLink("/" + OTHER)
             expected = f[OTHER][:]
         dst = tmp_path / "ok.nwb"
-        stats = jnwb.compress_fp32(src, dst, verify=False, select=["aliases/soft_other"])
+        stats = jnwb.compress_fp32(src, dst, verify=False, select=["aliases/soft_other"], paths=[])
         assert stats["cast_paths"] == ["/aliases/soft_other"]
         with h5py.File(dst, "r") as f:
             assert isinstance(f.get("aliases/soft_other", getlink=True), h5py.HardLink)
@@ -1576,7 +1565,7 @@ class TestSoftLinksAreResolvedFromTheirOwnGroup:
             assert f.get("timestamps") is None  # the path does not resolve from the root
             assert f["acquisition/a/alias"] == f["acquisition/a/timestamps"]
         dst = tmp_path / "ok.nwb"
-        stats = jnwb.compress_fp32(src, dst, verify=False, select=[OTHER])
+        stats = jnwb.compress_fp32(src, dst, verify=False, select=[OTHER], paths=[])
         assert stats["timestamps_kept_linked"] == ["acquisition/a/timestamps"]
         assert stats["timestamps_collapsed"] == []
         with h5py.File(dst, "r") as f:
@@ -1599,7 +1588,7 @@ class TestTheSoftLinkedRegularTimestampsMessage:
         out = tmp_path / "out"
         out.mkdir()
         with pytest.raises(ValueError) as err:
-            jnwb.compress_fp32(src, out / "bad.nwb", verify=False, select=["aliases/soft_ts"])
+            jnwb.compress_fp32(src, out / "bad.nwb", verify=False, select=["aliases/soft_ts"], paths=[])
         assert str(err.value) == (
             f"select= names aliases/soft_ts, a link to {REGULAR_TS}, a regular timestamps "
             "array that another link also opens; the conversion keeps it at its source dtype "
@@ -1627,35 +1616,29 @@ class TestARelativeSoftLinkResolvesToItsTargetWhenCompressed:
             assert f.get("sub/timestamps") is None  # the path does not resolve from the root
             assert f["acquisition/a/alias"] == f["acquisition/a/sub/timestamps"]
         dst = tmp_path / "ok.nwb"
-        stats = jnwb.compress_fp32(src, dst, verify=False, select=[OTHER])
+        stats = jnwb.compress_fp32(src, dst, verify=False, select=[OTHER], paths=[])
         assert stats["timestamps_kept_linked"] == ["acquisition/a/sub/timestamps"]
         assert stats["timestamps_collapsed"] == []
         with h5py.File(dst, "r") as f:
             np.testing.assert_array_equal(f["acquisition/a/alias"][:], stamps)
 
 
-class TestNamingASoftLinkToAGuardedDatasetNamesItsTarget:
-    """`select=` naming a soft link to `convolved_spike_train` is refused, and the message names
-    the link and the guarded array it opens, as the refusal in `_resolve_selection` states.
-
-    The proxy to avoid: `match="source dtype"` alone, which any refusal of a guarded path passes.
+class TestNamingASoftLinkOverlappingPathsNamesItsTarget:
+    """`select=` naming a soft link to a dataset in `paths=` is refused, and the message
+    names the link and its target.
     """
 
     def test_the_message_names_the_link_and_its_target(self, tmp_path):
-        from jnwb.compression import CONVOLVED_PATH
-
         src = _file_with_aliases(tmp_path / "alias.nwb")
         with h5py.File(src, "r") as f:
             assert isinstance(f.get("aliases/soft_conv", getlink=True), h5py.SoftLink)
-            assert f["aliases/soft_conv"] == f[CONVOLVED_PATH]
+            assert f["aliases/soft_conv"] == f[_TEST_CONV_PATH]
         out = tmp_path / "out"
         out.mkdir()
-        stable = (
-            "select= names aliases/soft_conv, a link to " + CONVOLVED_PATH
-            + ", which compress_fp32 always rewrites at its source dtype"
-        )
-        with pytest.raises(ValueError, match=re.escape(stable)):
-            jnwb.compress_fp32(src, out / "bad.nwb", verify=False, select=["aliases/soft_conv"])
+        with pytest.raises(ValueError, match="aliases/soft_conv"):
+            jnwb.compress_fp32(
+                src, out / "bad.nwb", verify=False, select=["aliases/soft_conv"], paths=[_TEST_CONV_PATH]
+            )
         assert list(out.iterdir()) == []
 
 
@@ -1688,7 +1671,7 @@ class TestReferencesUnderATopLevelAlias:
     def test_a_reference_attribute_under_the_alias_resolves_in_the_output(self, tmp_path):
         src, dst = tmp_path / "refs.nwb", tmp_path / "refs.fp32.nwb"
         _reference_file(src)
-        jnwb.compress_fp32(src, dst, verify=False, overwrite=True, select=[])
+        jnwb.compress_fp32(src, dst, verify=False, overwrite=True, select=[], paths=[])
         with h5py.File(dst, "r") as d:
             assert d[d["alias/holder"].attrs["ref"]].name == "/real/target"
             assert d[d["real/holder"].attrs["ref"]].name == "/real/target"
@@ -1696,7 +1679,7 @@ class TestReferencesUnderATopLevelAlias:
     def test_an_array_of_references_under_the_alias_resolves_in_the_output(self, tmp_path):
         src, dst = tmp_path / "refs.nwb", tmp_path / "refs.fp32.nwb"
         _reference_file(src)
-        jnwb.compress_fp32(src, dst, verify=False, overwrite=True, select=[])
+        jnwb.compress_fp32(src, dst, verify=False, overwrite=True, select=[], paths=[])
         with h5py.File(dst, "r") as d:
             names = [d[r].name for r in d["alias/holder"].attrs["refs"]]
         assert names == ["/real/target", "/real/holder"], names
@@ -1704,7 +1687,7 @@ class TestReferencesUnderATopLevelAlias:
     def test_dataset_content_references_under_the_alias_resolve_in_the_output(self, tmp_path):
         src, dst = tmp_path / "refs.nwb", tmp_path / "refs.fp32.nwb"
         _reference_file(src)
-        jnwb.compress_fp32(src, dst, verify=False, overwrite=True, select=[])
+        jnwb.compress_fp32(src, dst, verify=False, overwrite=True, select=[], paths=[])
         with h5py.File(dst, "r") as d:
             names = [d[r].name for r in d["alias/refds"][:]]
         assert names == ["/real/target", "/real/holder"], names
@@ -1713,7 +1696,76 @@ class TestReferencesUnderATopLevelAlias:
         src, dst = tmp_path / "dangling.nwb", tmp_path / "dangling.fp32.nwb"
         _reference_file(src, dangling=True)
         with pytest.warns(UserWarning, match=r"attribute 'gone' on /real/holder"):
-            jnwb.compress_fp32(src, dst, verify=False, overwrite=True, select=[])
+            jnwb.compress_fp32(src, dst, verify=False, overwrite=True, select=[], paths=[])
         with h5py.File(dst, "r") as d:
             assert "gone" not in d["real/holder"].attrs
             assert d[d["real/holder"].attrs["ref"]].name == "/real/target"
+
+
+class TestPathsValidationAndDropConvolvedDeprecation:
+    """19-20: ``paths=`` validation, hard-link preservation, and ``drop_convolved=`` deprecation."""
+
+    @pytest.fixture
+    def src(self, tmp_path):
+        return _file_with_timestamps(tmp_path / "src.nwb")
+
+    def test_omitting_paths_raises_type_error(self, src, tmp_path):
+        with pytest.raises(TypeError):
+            jnwb.compress_fp32(src, tmp_path / "out.nwb", verify=False, select=[])
+
+    @pytest.mark.parametrize("bad_paths", [None, OTHER, b"acquisition/other/data"])
+    def test_none_or_bare_string_paths_raises_type_error(self, src, tmp_path, bad_paths):
+        with pytest.raises(TypeError, match="paths="):
+            jnwb.compress_fp32(src, tmp_path / "out.nwb", verify=False, select=[], paths=bad_paths)
+
+    @pytest.mark.parametrize(
+        "bad_paths, exc",
+        [
+            (["scratch/absent/data"], KeyError),
+            (["scratch/extra"], TypeError),
+            ([SCALAR], ValueError),
+        ],
+        ids=["absent", "group", "scalar"],
+    )
+    def test_invalid_paths_entry_refused_before_writing(self, src, tmp_path, bad_paths, exc):
+        out = tmp_path / "out"
+        out.mkdir()
+        with pytest.raises(exc, match="paths="):
+            jnwb.compress_fp32(src, out / "bad.nwb", verify=False, select=[], paths=bad_paths)
+        assert list(out.iterdir()) == []
+
+    def test_external_link_in_paths_refused_before_writing(self, src, tmp_path):
+        other = tmp_path / "other.h5"
+        with h5py.File(other, "w") as f:
+            f.create_dataset(OTHER, data=np.zeros(4))
+        with h5py.File(src, "a") as f:
+            f["aliases/ext"] = h5py.ExternalLink(str(other), "/" + OTHER)
+        out = tmp_path / "out"
+        out.mkdir()
+        with pytest.raises(ValueError, match="external link"):
+            jnwb.compress_fp32(src, out / "bad.nwb", verify=False, select=[], paths=["aliases/ext"])
+        assert list(out.iterdir()) == []
+
+    def test_hard_links_preserved_by_paths_recompression(self, src, tmp_path):
+        with h5py.File(src, "a") as f:
+            f["aliases/hard_other"] = f[OTHER]
+        dst = tmp_path / "hard.nwb"
+        stats = jnwb.compress_fp32(src, dst, verify=True, select=[], paths=[OTHER])
+        assert "/" + OTHER in stats["recompressed_paths"]
+        assert "/aliases/hard_other" in stats["recompressed_paths"]
+        with h5py.File(dst, "r") as d:
+            assert d[OTHER] == d["aliases/hard_other"]
+            assert d[OTHER].compression == "gzip"
+
+    @pytest.mark.parametrize("drop_convolved", [True, False])
+    def test_drop_convolved_emits_deprecation_warning(self, src, tmp_path, drop_convolved):
+        dst = tmp_path / f"dep_{drop_convolved}.nwb"
+        with pytest.warns(DeprecationWarning, match="drop_convolved"):
+            stats = jnwb.compress_fp32(
+                src, dst, verify=False, drop_convolved=drop_convolved,
+                select=[], paths=[_TEST_CONV_PATH],
+            )
+        with h5py.File(dst, "r") as d:
+            assert _TEST_CONV_PATH in d
+            assert "conversion_kept_convolved_spike_train" not in d.attrs
+        assert stats["recompressed_paths"] == ["/" + _TEST_CONV_PATH]

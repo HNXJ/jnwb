@@ -1,0 +1,1 @@
+- `jnwb/compression.py`: `compress_fp32` and `convert` now require `paths=` for datasets to recompress in place at their source dtype (removing hardcoded `spike_train` / `convolved_spike_train` paths and `/processing` inspection), deprecate `drop_convolved=` with `DeprecationWarning`, and route progress messages through `logging` instead of `print()`.

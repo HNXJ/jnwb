@@ -4,12 +4,13 @@ Public entry point: :func:`compress_fp32`.
 
     import jnwb
     lfp = ["acquisition/probe_0_lfp/data"]
-    stats = jnwb.compress_fp32("path/to/session.nwb", select=lfp)           # -> alongside, .fp32.nwb
-    stats = jnwb.compress_fp32(src, dst, select=lfp)                        # explicit destination
-    stats = jnwb.compress_fp32(src, dst, select=lfp, verify=False)          # skip verification
+    stats = jnwb.compress_fp32("path/to/session.nwb", select=lfp, paths=[])  # -> alongside, .fp32.nwb
+    stats = jnwb.compress_fp32(src, dst, select=lfp, paths=[])               # explicit destination
+    stats = jnwb.compress_fp32(src, dst, select=lfp, paths=[], verify=False) # skip verification
 
 ``select=`` is required and names the datasets to cast to float32; ``select=[]`` casts nothing
-and still chunks, compresses and compacts the file.
+and still chunks, compresses and compacts the file. ``paths=`` is required and names datasets to
+recompress in place at their source dtype; ``paths=[]`` recompresses none.
 
 Applies float32 to the datasets named in ``select=``,
 chunking, gzip1+shuffle everywhere, regular `timestamps` arrays collapsed to `starting_time`+`rate` --
@@ -47,8 +48,8 @@ nesting vary independently (flat `probe_N_lfp/data` vs an extra `probe_N_lfp_dat
 Hardcoded paths validated on one layout silently matched nothing on another, which would have
 shipped a "successful" conversion that never compressed the dominant data type. The caller
 therefore names the datasets to cast in ``select=``, and each is checked to exist and be
-floating before anything is written; spike-train paths remain constants but raise loudly if
-absent rather than skipping silently.
+floating before anything is written; caller-specified datasets to recompress in place at their
+source dtype are passed in ``paths=``.
 
 **5. Some sessions already carry `starting_time` alongside a redundant `timestamps` array.**
 Creating a second one collides. The redundant array is dropped only after reconstructing
@@ -59,24 +60,21 @@ BOTH are kept and the mismatch recorded, since which is authoritative is not kno
 fails `pynwb` read on the UNTOUCHED original (Device description/manufacturer stored as
 1-element arrays rather than scalar strings). Faithfully preserving a pre-existing defect is
 correct behavior; demanding strict validity would block forever on data this tool did not break.
-
-**7. `convolved_spike_train` is KEPT by default, deviating from the spec.** The spec says to
-drop it and "store the kernel params instead" -- but no kernel parameters are recorded anywhere
-in these files or this codebase, so dropping it is irreversible data loss of 17-21% of the file,
-not compression. It is recompressed in place instead (the source stores it uncompressed), which
-is a strict win. `drop_convolved=True` forces the spec behavior and warns loudly.
 """
 
 from __future__ import annotations
 
+import logging
 import posixpath
-import sys
 import time
 import warnings
+from collections.abc import Sequence
 from pathlib import Path
 
 import h5py
 import numpy as np
+
+log = logging.getLogger(__name__)
 
 _ROUNDTRIP_MAX_ERR = 1e-6  # round-trip error still called redundant; numerical, no external source
 
@@ -94,17 +92,6 @@ FILT = dict(compression="gzip", compression_opts=1, shuffle=True)
 # write corrects it.
 CONVERSION_ENTRY_POINT = "jnwb.compress_fp32"
 
-SPIKE_TRAIN_PATH = "processing/spike_train/spike_train_data/data"
-CONVOLVED_PATH = "processing/convolved_spike_train/convolved_spike_train_data/data"
-# Verified identical across audited multi-session files, unlike the LFP/MUAE layouts,
-# so these stay as constants -- but convert() asserts they exist rather than silently skipping,
-# so a fourth session with yet another convention fails LOUDLY instead of repeating the LFP bug.
-
-# convert() rewrites these two at their source dtype after the cast loop, and the rewrite keeps
-# the attributes the loop stamped. A cast of either would be undone while its "cast to float32"
-# note survived on a dataset that was never cast, so `select=` refuses them rather than
-# returning that no-op.
-_GUARDED_PATHS = frozenset({SPIKE_TRAIN_PATH, CONVOLVED_PATH})
 
 def _require_selection(select) -> None:
     """Refuse ``select=None`` before any file is opened or written."""
@@ -115,13 +102,25 @@ def _require_selection(select) -> None:
         )
 
 
+def _require_paths(paths) -> None:
+    """Refuse ``paths=None`` or bare string/bytes before any file is opened or written."""
+    if paths is None:
+        raise TypeError(
+            "paths= is required: pass the dataset paths to recompress in place at their "
+            "source dtype, or paths=[] to recompress none"
+        )
+    if isinstance(paths, (str, bytes)):
+        raise TypeError(
+            "paths= takes a sequence of dataset paths, not one string; write paths=[path]"
+        )
+
+
 def _resolve_selection(src: h5py.File, select) -> list[str]:
     """The datasets to cast: exactly ``select``.
 
-    Every named path must be a dataset in ``src`` with a floating dtype, and
-    must not be a path convert() rewrites afterwards. Anything else raises before a byte is
-    written, because it would otherwise end as a silent no-op or a receipt for a cast that did
-    not happen.
+    Every named path must be a dataset in ``src`` with a floating dtype. Anything else raises
+    before a byte is written, because it would otherwise end as a silent no-op or a receipt
+    for a cast that did not happen.
 
     Each entry is resolved to the name HDF5 gives the object it opens, and every check compares
     that name rather than the caller's spelling: ``a//b``, ``a/./b`` and ``a/b/`` all open
@@ -152,20 +151,12 @@ def _resolve_selection(src: h5py.File, select) -> list[str]:
             )
         resolved.add(obj.name)
     paths = sorted(resolved)
-    guarded = [src[g] for g in sorted(_GUARDED_PATHS) if g in src]
     timestamp_paths = _find_timestamp_paths(src)
     soft_targets = _soft_link_targets(src)
     _refuse_a_rateless_starting_time(src, timestamp_paths, soft_targets)
     for path in paths:
         rel = path[1:]
         obj = src[path]
-        same = next((g.name[1:] for g in guarded if g == obj), None)
-        if rel in _GUARDED_PATHS or same is not None:
-            link = f", a link to {same}" if same not in (None, rel) else ""
-            raise ValueError(
-                f"select= names {rel}{link}, which compress_fp32 always rewrites at its source "
-                "dtype; it cannot be cast to float32. Remove it from select=."
-            )
         if not isinstance(obj, h5py.Dataset):
             raise TypeError(f"select= names {rel}, which is a group, not a dataset")
         if obj.dtype.kind != "f":
@@ -217,6 +208,44 @@ def _resolve_selection(src: h5py.File, select) -> list[str]:
     hard = [p for p in paths if isinstance(src.get(p, getlink=True), h5py.HardLink)]
     names = _hard_link_names(src, [src[p] for p in hard])
     return sorted(set(paths) | {n for p in hard for n in names.get(src[p], ())})
+
+
+def _resolve_paths(src: h5py.File, paths, cast_paths: list[str]) -> list[str]:
+    """Resolve and validate ``paths=`` (datasets to recompress in place at source dtype)."""
+    _require_paths(paths)
+    cast_objs = {src[p]: p for p in cast_paths}
+    resolved: set[str] = set()
+    for entry in paths:
+        requested = "/" + str(entry).lstrip("/")
+        if requested not in src:
+            raise KeyError(
+                f"paths= names {str(entry)}, which is not in {Path(src.filename).name}"
+            )
+        obj = src[requested]
+        if Path(obj.file.filename).resolve() != Path(src.filename).resolve():
+            raise ValueError(
+                f"paths= names {str(entry)}, an external link into another file "
+                f"({Path(obj.file.filename).name}); compress_fp32 recompresses datasets of "
+                f"{Path(src.filename).name} only."
+            )
+        if not isinstance(obj, h5py.Dataset):
+            raise TypeError(f"paths= names {obj.name[1:]}, which is a group, not a dataset")
+        if obj.ndim == 0:
+            raise ValueError(
+                f"paths= names {obj.name[1:]}, a scalar (rank-0) dataset; "
+                "paths= recompresses arrays only"
+            )
+        if obj in cast_objs:
+            raise ValueError(
+                f"paths= names {obj.name[1:]}, which resolves to the same dataset as "
+                f"{cast_objs[obj][1:]} in select=; a dataset cannot be both cast and "
+                "recompressed in place."
+            )
+        resolved.add(obj.name)
+    recompress_paths = sorted(resolved)
+    hard = [p for p in recompress_paths if isinstance(src.get(p, getlink=True), h5py.HardLink)]
+    names = _hard_link_names(src, [src[p] for p in hard])
+    return sorted(set(recompress_paths) | {n for p in hard for n in names.get(src[p], ())})
 
 # Every `timestamps` array in the source that is regular gets collapsed. Discovered by scan,
 # not hardcoded, since a session can carry extra tracked signals (eye/pupil/reward/photodiode).
@@ -603,16 +632,34 @@ def compact(src_path: Path, dst_path: Path) -> int:
         return _structural_copy(s, d)
 
 
-def convert(src_path: Path, dst_path: Path, drop_convolved: bool = False, *, select) -> dict:
-    """Convert ``src_path`` into ``dst_path``; ``select`` is as in :func:`compress_fp32`."""
-    return _convert(src_path, dst_path, drop_convolved, _selection_of(src_path, select))
+def convert(
+    src_path: Path,
+    dst_path: Path,
+    drop_convolved: "bool | None" = None,
+    *,
+    select,
+    paths,
+) -> dict:
+    """Convert ``src_path`` into ``dst_path``; ``select`` and ``paths`` are as in :func:`compress_fp32`."""
+    if drop_convolved is not None:
+        warnings.warn(
+            "drop_convolved= is deprecated and has no effect; use paths= to recompress "
+            "datasets in place or transform_nwb(drop=...) to drop datasets.",
+            DeprecationWarning,
+            stacklevel=2,
+        )
+    cast_paths, recompress_paths = _selection_of(src_path, select, paths)
+    return _convert(src_path, dst_path, cast_paths, recompress_paths)
 
 
-def _selection_of(src_path: Path, select) -> list[str]:
-    """:func:`_resolve_selection` on the file at ``src_path``; opens it read-only."""
+def _selection_of(src_path: Path, select, paths) -> tuple[list[str], list[str]]:
+    """:func:`_resolve_selection` and :func:`_resolve_paths` on ``src_path``; opens read-only."""
     _require_selection(select)
+    _require_paths(paths)
     with h5py.File(src_path, "r") as src:
-        return _resolve_selection(src, select)
+        cast_paths = _resolve_selection(src, select)
+        recompress_paths = _resolve_paths(src, paths, cast_paths)
+    return cast_paths, recompress_paths
 
 
 def _cast_selected_datasets(
@@ -624,7 +671,7 @@ def _cast_selected_datasets(
 ) -> None:
     written: dict = {}
     for path in cast_paths:
-        print(f"    {path}")
+        log.info("    %s", path)
         src_ds = src[path]
         if src_ds in written:
             # Another hard-link name of a dataset already cast: point it at that one.
@@ -668,33 +715,23 @@ def _recompress_dataset_inplace(src: h5py.File, dst: h5py.File, path: str,
     _replace_dataset_data(dst, path, src_ds.shape, src_ds.dtype, chunks, FILT, fill)
 
 
-def _recompress_spike_datasets(
+def _recompress_datasets(
     src: h5py.File,
     dst: h5py.File,
-    src_path: Path,
-    drop_convolved: bool,
-    stats: dict,
+    recompress_paths: Sequence[str],
 ) -> None:
-    processing_populated = "processing" in dst and len(dst["processing"].keys()) > 0
-    for _p in (SPIKE_TRAIN_PATH, CONVOLVED_PATH):
-        if _p in dst:
+    """Recompress ``recompress_paths`` in place at their source dtype, preserving hard links."""
+    written: dict = {}
+    for path in recompress_paths:
+        log.info("    %s (in place)", path)
+        src_ds = src[path]
+        if src_ds in written:
+            if path in dst:
+                del dst[path]
+            dst[path] = dst[written[src_ds]]
             continue
-        if processing_populated:
-            raise KeyError(
-                f"{_p} not found in {src_path.name}, but processing/ is non-empty "
-                f"(contains {sorted(dst['processing'].keys())}) -- this session appears to "
-                "use a structural convention this tool does not recognize. Failing loudly "
-                "rather than silently skipping, per the LFP/MUAE silent-skip incident."
-            )
-        stats.setdefault("absent_optional_datasets", []).append(_p)
-        print(f"  NOTE: {_p} absent and processing/ is empty -- this session stores spikes "
-              "only as units/spike_times (ragged). Nothing to convert there; proceeding.")
-
-    if SPIKE_TRAIN_PATH in dst:
-        _recompress_dataset_inplace(src, dst, SPIKE_TRAIN_PATH, 65536, 2_000_000)
-
-    if not drop_convolved and CONVOLVED_PATH in dst:
-        _recompress_dataset_inplace(src, dst, CONVOLVED_PATH, 16384, 1_000_000)
+        written[src_ds] = path
+        _recompress_dataset_inplace(src, dst, path, 16384, 1_000_000)
 
 
 def _collapse_regular_timestamps(
@@ -737,17 +774,21 @@ def _collapse_regular_timestamps(
         stats["timestamps_collapsed"].append((ts_path, rate))
 
 
-def _convert(src_path: Path, dst_path: Path, drop_convolved: bool, cast_paths: list) -> dict:
-    """The conversion itself; ``cast_paths`` is the output of :func:`_selection_of`."""
-    if drop_convolved:
-        print("!! --drop-convolved-spike-train forces the spec's original behavior. "
-              "No kernel parameters are recoverable for this array (see the "
-              "module docstring). This is DATA LOSS, not compression. Proceeding because you "
-              "asked explicitly.", file=sys.stderr)
-
-    stats = {"max_float32_err": 0.0, "cast_paths": list(cast_paths),
-             "timestamps_collapsed": [], "timestamps_kept_irregular": [],
-             "timestamps_kept_linked": []}
+def _convert(
+    src_path: Path,
+    dst_path: Path,
+    cast_paths: list,
+    recompress_paths: Sequence[str] = (),
+) -> dict:
+    """The conversion itself; ``cast_paths`` and ``recompress_paths`` come from :func:`_selection_of`."""
+    stats = {
+        "max_float32_err": 0.0,
+        "cast_paths": list(cast_paths),
+        "recompressed_paths": list(recompress_paths),
+        "timestamps_collapsed": [],
+        "timestamps_kept_irregular": [],
+        "timestamps_kept_linked": [],
+    }
     t0 = time.time()
 
     # Imported at call time, not module scope: `jnwb/__init__.py` imports this module, so a
@@ -758,23 +799,21 @@ def _convert(src_path: Path, dst_path: Path, drop_convolved: bool, cast_paths: l
     # the delete+recreate steps below (see module docstring). Compacted into dst_path at the end.
     bloated_path = dst_path.with_name(dst_path.stem + ".bloated.tmp" + dst_path.suffix)
     with h5py.File(src_path, "r") as src, h5py.File(bloated_path, "w") as dst:
-        print("Step 1/3: full reference-safe copy (per-group + explicit reference repair) ...")
+        log.info("Step 1/3: full reference-safe copy (per-group + explicit reference repair) ...")
         t1 = time.time()
         n_fixed = _structural_copy(src, dst)
-        print(f"  done in {time.time()-t1:.1f}s ({n_fixed} references repaired)")
+        log.info("  done in %.1fs (%d references repaired)", time.time() - t1, n_fixed)
 
-        if drop_convolved and CONVOLVED_PATH in dst:
-            n_bytes = dst[CONVOLVED_PATH].dtype.itemsize * int(np.prod(dst[CONVOLVED_PATH].shape))
-            del dst[CONVOLVED_PATH]
-            stats["convolved_dropped_bytes"] = n_bytes
-
-        print(f"Step 2/3: replacing the selected arrays ({len(cast_paths)} arrays, "
-              "float32+chunk+compress), spike_train and convolved_spike_train "
-              "(rechunk+compress in place) ...")
+        log.info(
+            "Step 2/3: replacing %d selected arrays (float32+chunk+compress) and "
+            "recompressing %d arrays in place ...",
+            len(cast_paths),
+            len(recompress_paths),
+        )
         _cast_selected_datasets(src, dst, cast_paths, _jnwb_version, stats)
-        _recompress_spike_datasets(src, dst, src_path, drop_convolved, stats)
+        _recompress_datasets(src, dst, recompress_paths)
 
-        print("Step 3/3: collapsing regular timestamp arrays to starting_time+rate ...")
+        log.info("Step 3/3: collapsing regular timestamp arrays to starting_time+rate ...")
         _collapse_regular_timestamps(src, dst, cast_paths, stats)
 
         dst.attrs["conversion_script"] = CONVERSION_ENTRY_POINT
@@ -784,15 +823,14 @@ def _convert(src_path: Path, dst_path: Path, drop_convolved: bool, cast_paths: l
         dst.attrs["conversion_script_version"] = _jnwb_version
         dst.attrs["conversion_date"] = time.strftime("%Y-%m-%d")
         dst.attrs["conversion_source_file"] = str(src_path)
-        dst.attrs["conversion_kept_convolved_spike_train"] = not drop_convolved
 
     stats["bloated_bytes"] = bloated_path.stat().st_size
 
-    print("Step 4/4: compacting (h5py-native h5repack equivalent -- see module docstring) ...")
+    log.info("Step 4/4: compacting (h5py-native h5repack equivalent -- see module docstring) ...")
     t2 = time.time()
     compact(bloated_path, dst_path)
     bloated_path.unlink()
-    print(f"  done in {time.time()-t2:.1f}s")
+    log.info("  done in %.1fs", time.time() - t2)
 
     stats["elapsed_s"] = time.time() - t0
     stats["src_bytes"] = src_path.stat().st_size
@@ -808,6 +846,7 @@ def verify_roundtrip(
     *,
     collapsed: list,
     cast: list,
+    recompressed: "Sequence[str]" = (),
 ) -> dict:
     """Byte-level sampling of the transformed datasets, PLUS a real pynwb parse -- v1's bug was
     invisible to byte comparison alone, so the pynwb read is not optional.
@@ -820,9 +859,11 @@ def verify_roundtrip(
     ``cast`` is ``stats["cast_paths"]``, the datasets actually cast, and is required: a check
     over any other set would report arrays that were never cast and skip the ones that were.
     Each cast dataset must be in both files, be float32, have the source's shape and equal the
-    float32 cast of the source over the rows checked. A cast path absent from either file, or a
-    collapsed group without ``starting_time`` in the destination or ``timestamps`` in the
-    source, is a failed check.
+    float32 cast of the source over the rows checked. ``recompressed`` is
+    ``stats["recompressed_paths"]``, verified at its source dtype and exact values over the
+    first ``n_check`` rows. A cast or recompressed path absent from either file, or a collapsed
+    group without ``starting_time`` in the destination or ``timestamps`` in the source, is a
+    failed check.
     """
     results = {"ok": True, "checks": []}
 
@@ -851,15 +892,22 @@ def verify_roundtrip(
             eq = np.array_equal(dst_ds[:n], expected, equal_nan=True)
             rec(f"{path} first {n} rows equal the float32 cast", eq, "exact" if eq else "MISMATCH")
 
-        if SPIKE_TRAIN_PATH in s and SPIKE_TRAIN_PATH in d:
-            n = min(n_check, s[SPIKE_TRAIN_PATH].shape[0])
-            eq = np.array_equal(s[SPIKE_TRAIN_PATH][:n], d[SPIKE_TRAIN_PATH][:n])
-            rec(f"{SPIKE_TRAIN_PATH} first {n} rows exact match", eq, "exact" if eq else "MISMATCH")
-
-        if CONVOLVED_PATH in s and CONVOLVED_PATH in d:
-            n = min(n_check, s[CONVOLVED_PATH].shape[0])
-            eq = np.array_equal(s[CONVOLVED_PATH][:n], d[CONVOLVED_PATH][:n])
-            rec(f"{CONVOLVED_PATH} first {n} rows exact match (kept, recompressed)", eq, "exact" if eq else "MISMATCH")
+        for path in recompressed:
+            if path not in s:
+                rec(f"{path} present in the source", False, "MISSING")
+                continue
+            if path not in d:
+                rec(f"{path} present in the destination", False, "MISSING")
+                continue
+            src_ds, dst_ds = s[path], d[path]
+            rec(f"{path} dtype preserved ({src_ds.dtype})", dst_ds.dtype == src_ds.dtype,
+                str(dst_ds.dtype))
+            rec(f"{path} shape matches the source", dst_ds.shape == src_ds.shape,
+                f"{dst_ds.shape} vs {src_ds.shape}")
+            n = min(n_check, src_ds.shape[0])
+            eq_kwargs = {"equal_nan": True} if src_ds.dtype.kind == "f" else {}
+            eq = np.array_equal(src_ds[:n], dst_ds[:n], **eq_kwargs)
+            rec(f"{path} first {n} rows exact match", eq, "exact" if eq else "MISMATCH")
 
         for path in ["units/id", "electrodes/id"]:
             if path in s and path in d:
@@ -936,13 +984,14 @@ def compress_fp32(
     src: "str | Path",
     dst: "str | Path | None" = None,
     *,
-    drop_convolved: bool = False,
+    drop_convolved: "bool | None" = None,
     verify: bool = True,
     n_check: int = 200_000,
     overwrite: bool = False,
     select: "list[str]",
+    paths: "Sequence[str]",
 ) -> dict:
-    """Compress one NWB file: cast the select= datasets to float32, chunk, gzip1+shuffle, compact.
+    """Compress one NWB file: cast ``select=`` to float32, recompress ``paths=``, compact.
 
     Args:
         src: path to the NWB file to compress. Never modified.
@@ -959,18 +1008,23 @@ def compress_fp32(
             holding one, keeps its source dtype under that link. The cast is IRREVERSIBLE.
             Required: omitting it or passing ``None``
             raises ``TypeError`` before anything is written.
-        drop_convolved: drop ``convolved_spike_train`` rather than recompressing it. This is
-            IRREVERSIBLE DATA LOSS on this corpus (no kernel parameters are recorded anywhere
-            to regenerate it from) -- see point 7 in the module docstring. Warns loudly.
+        paths: dataset paths to recompress in place at their source dtype with gzip1+shuffle,
+            or ``[]`` to recompress none. Required: omitting it, passing ``None``, or passing
+            a bare string/bytes raises ``TypeError`` before anything is written. Must not
+            resolve to the same HDF5 object as any entry in ``select``.
+        drop_convolved: deprecated and has no effect; passing a non-``None`` value emits
+            ``DeprecationWarning``. Use ``paths=`` to recompress datasets in place or
+            :func:`jnwb.transform_nwb` (``drop=...``) to drop datasets.
         verify: run round-trip verification (byte samples + pynwb parse) after converting.
         n_check: rows sampled per array during verification.
         overwrite: allow writing over an existing ``dst``.
 
     Returns:
         dict of conversion stats -- ``src_bytes``, ``dst_bytes``, ``ratio``, ``elapsed_s``,
-        ``cast_paths``, ``max_float32_err``, ``compaction_reclaimed_bytes``, the timestamp
-        dispositions, and (when ``verify``) ``verification`` with per-check results and an
-        overall ``ok`` flag. ``ok`` is True in every returned dict: a failed check raises.
+        ``cast_paths``, ``recompressed_paths``, ``max_float32_err``,
+        ``compaction_reclaimed_bytes``, the timestamp dispositions, and (when ``verify``)
+        ``verification`` with per-check results and an overall ``ok`` flag. ``ok`` is True in
+        every returned dict: a failed check raises.
         A regular ``timestamps`` array that another link also opens (pynwb writes shared
         timestamps as a soft link) is kept as it is and listed in ``timestamps_kept_linked``,
         so the link still resolves. An irregular one is kept and listed the same way, unless
@@ -979,28 +1033,34 @@ def compress_fp32(
     Raises:
         FileNotFoundError: ``src`` does not exist.
         FileExistsError: ``dst`` exists and ``overwrite`` is False.
-        KeyError: the file uses a structural convention this tool does not recognize -- raised
-            rather than silently skipping the affected arrays -- or ``select`` names a path that
-            is not in ``src``.
-        ValueError: ``select`` names ``spike_train`` or ``convolved_spike_train``, which are
-            always rewritten at their source dtype; a regular ``timestamps`` array, which the
-            conversion replaces with ``starting_time`` and ``rate``; a regular ``timestamps``
-            array that another link also opens, which is kept at its source dtype; an irregular
-            one that a cast would leave reading differently under another name, which is one
-            named through a soft-link alias, with a second hard link, or opened by a top-level
-            soft link directly or through a group when another link also opens it (naming all
-            its names at once is refused as well, since a cast would end the link); or a scalar dataset. A hard or soft link to
-            either of the first two is refused
-            like its target. Also raised when a regular ``timestamps`` array sits beside a
-            ``starting_time`` that has no ``rate`` attribute, and when ``dst`` resolves to
-            ``src``, which is never modified. Every one of these refusals
-            comes before anything is written.
-        TypeError: ``select`` is omitted, ``None`` or a single string, or names a group or a
-            dataset whose dtype is not floating, an integer or boolean one included.
+        KeyError: ``select`` or ``paths`` names a path that is not in ``src``.
+        ValueError: ``select`` names a regular ``timestamps`` array, which the conversion
+            replaces with ``starting_time`` and ``rate``; a regular ``timestamps`` array that
+            another link also opens, which is kept at its source dtype; an irregular one that
+            a cast would leave reading differently under another name, which is one named
+            through a soft-link alias, with a second hard link, or opened by a top-level soft
+            link directly or through a group when another link also opens it (naming all its
+            names at once is refused as well, since a cast would end the link); or a scalar
+            dataset. Also raised when ``paths`` names a scalar dataset, an external link, or
+            a dataset that resolves to the same HDF5 object as an entry in ``select``; when a
+            regular ``timestamps`` array sits beside a ``starting_time`` that has no ``rate``
+            attribute; or when ``dst`` resolves to ``src``, which is never modified. Every one
+            of these refusals comes before anything is written.
+        TypeError: ``select`` or ``paths`` is omitted, ``None``, a single string/bytes, or
+            non-iterable; ``select`` or ``paths`` names a group; or ``select`` names a dataset
+            whose dtype is not floating, an integer or boolean one included.
         RuntimeError: ``verify`` is True and a verification check failed. ``dst`` has been
             written and is left in place for inspection; the message names every failed check.
     """
     _require_selection(select)
+    _require_paths(paths)
+    if drop_convolved is not None:
+        warnings.warn(
+            "drop_convolved= is deprecated and has no effect; use paths= to recompress "
+            "datasets in place or transform_nwb(drop=...) to drop datasets.",
+            DeprecationWarning,
+            stacklevel=2,
+        )
     src = Path(src)
     if not src.exists():
         raise FileNotFoundError(f"source NWB not found: {src}")
@@ -1010,17 +1070,17 @@ def compress_fp32(
                          f"modified, so name a different dst")
     if dst.exists() and not overwrite:
         raise FileExistsError(f"destination exists (pass overwrite=True): {dst}")
-    cast_paths = _selection_of(src, select)
+    cast_paths, recompress_paths = _selection_of(src, select, paths)
     dst.parent.mkdir(parents=True, exist_ok=True)
 
-    stats = _convert(src, dst, drop_convolved, cast_paths)
+    stats = _convert(src, dst, cast_paths, recompress_paths)
     stats["ratio"] = stats["src_bytes"] / stats["dst_bytes"] if stats["dst_bytes"] else float("nan")
     stats["src_path"] = str(src)
     stats["dst_path"] = str(dst)
     if verify:
         stats["verification"] = verify_roundtrip(
             src, dst, n_check=n_check, collapsed=stats["timestamps_collapsed"],
-            cast=stats["cast_paths"],
+            cast=stats["cast_paths"], recompressed=stats["recompressed_paths"],
         )
         if not stats["verification"]["ok"]:
             failed = [f"{c['name']}: {c['detail']}" for c in stats["verification"]["checks"]

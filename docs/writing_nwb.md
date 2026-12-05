@@ -113,13 +113,13 @@ A container-type contradiction is reported in the report's `issues`, never rewri
 
 ### NWB fp32 Compression (`compress_fp32`)
 
-`jnwb.compress_fp32` casts the datasets named in `select=` to `float32` inside an NWB file, irreversibly (path I/O, not in-memory array quantization). `select=` is required; omitting it raises `TypeError` before writing; `select=[]` casts nothing:
+`jnwb.compress_fp32` casts the datasets named in `select=` to `float32` inside an NWB file and recompresses the datasets named in `paths=` in place at their source dtype, irreversibly (path I/O, not in-memory array quantization). Both `select=` and `paths=` are required; omitting either raises `TypeError` before writing; `select=[]` casts nothing and `paths=[]` recompresses none:
 
 ```python
-# src and dst are filesystem paths to .nwb files; select names datasets by their path in the file
+# src and dst are filesystem paths to .nwb files; select names datasets to cast, paths names datasets to recompress in place
 report = jnwb.compress_fp32(
     "raw_session.nwb", "compressed_session.nwb",
-    select=["acquisition/probe_0_lfp/data"], verify=True,
+    select=["acquisition/probe_0_lfp/data"], paths=[], verify=True,
 )
 assert report["verification"]["ok"] is True
 ```

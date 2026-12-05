@@ -1,0 +1,1 @@
+- `jnwb/paths.py`: added `nwb_fingerprint` for content-addressed SHA-256 fingerprinting of NWB/HDF5 files (including attributes and dereferenced `h5py.Reference` values) and upgraded `sha256_groups` to stream datasets in bounded `chunk_bytes` axis-0 chunks with `include_attrs` and reference dereferencing.

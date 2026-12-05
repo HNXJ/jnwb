@@ -323,3 +323,135 @@ class TestSha256Groups:
         with pytest.raises(KeyError, match="stimulus"):
             paths.sha256_groups(a, ["units", "stimulus"])
 
+    @pytest.mark.parametrize("bad_groups", ["units", b"units"])
+    def test_bare_string_or_bytes_groups_raises_type_error(self, tmp_path, bad_groups):
+        a = self._nwb(tmp_path / "a.nwb")
+        with pytest.raises(TypeError, match="groups"):
+            paths.sha256_groups(a, bad_groups)
+
+    @pytest.mark.parametrize("bad_chunk", [0, -1, True, 1.5])
+    def test_invalid_chunk_bytes_raises_value_error(self, tmp_path, bad_chunk):
+        a = self._nwb(tmp_path / "a.nwb")
+        with pytest.raises(ValueError, match="chunk_bytes"):
+            paths.sha256_groups(a, ["units"], chunk_bytes=bad_chunk)
+
+
+class TestNwbFingerprint:
+    """19-21: content-addressed SHA-256 fingerprint across storage layouts and references."""
+
+    @staticmethod
+    def _make_rich_nwb(path, *, unit="volts", val_offset=0.0):
+        import h5py
+        import numpy as np
+
+        with h5py.File(path, "w") as f:
+            f.attrs["session_description"] = "test"
+            acq = f.create_group("acquisition")
+            ts = acq.create_group("lfp")
+            ds = ts.create_dataset(
+                "data", data=(np.arange(60, dtype=np.float64).reshape(20, 3) + val_offset)
+            )
+            ds.attrs["unit"] = unit
+            ts.create_dataset("scalar", data=np.float64(3.25))
+            ts.create_dataset("empty", shape=(0, 3), dtype=np.float64)
+            units = f.create_group("units")
+            units.create_dataset(
+                "labels", data=["u0", "u1", "u2"], dtype=h5py.string_dtype()
+            )
+            units.create_dataset(
+                "target_ref",
+                data=np.array([ds.ref, h5py.Reference()], dtype=h5py.ref_dtype),
+                dtype=h5py.ref_dtype,
+            )
+            ts.attrs["units_ref"] = units.ref
+        return path
+
+    def test_file_copy_and_structural_copy_preserve_fingerprint(self, tmp_path):
+        import os
+        import shutil
+        import h5py
+        import numpy as np
+
+        src = self._make_rich_nwb(tmp_path / "src.nwb")
+        copied = tmp_path / "copied.nwb"
+        shutil.copy2(src, copied)
+        os.utime(copied, (1_700_000_000, 1_700_000_000))
+
+        repacked = tmp_path / "repacked.nwb"
+        with h5py.File(src, "r") as s, h5py.File(repacked, "w") as d:
+            for k, v in s.attrs.items():
+                d.attrs[k] = v
+            # Recreate in reverse order so HDF5 object addresses and refs differ from src
+            units = d.create_group("units")
+            units.create_dataset(
+                "labels", data=s["units/labels"][:], dtype=h5py.string_dtype()
+            )
+            acq = d.create_group("acquisition")
+            ts = acq.create_group("lfp")
+            ts.create_dataset("empty", shape=(0, 3), dtype=np.float64)
+            ts.create_dataset("scalar", data=s["acquisition/lfp/scalar"][()])
+            ds = ts.create_dataset(
+                "data", data=s["acquisition/lfp/data"][:], chunks=(5, 3), compression="gzip"
+            )
+            ds.attrs["unit"] = s["acquisition/lfp/data"].attrs["unit"]
+            ts.attrs["units_ref"] = units.ref
+            units.create_dataset(
+                "target_ref",
+                data=np.array([ds.ref, h5py.Reference()], dtype=h5py.ref_dtype),
+                dtype=h5py.ref_dtype,
+            )
+
+        fp_src = paths.nwb_fingerprint(src)
+        assert fp_src == paths.nwb_fingerprint(copied)
+        assert fp_src == paths.nwb_fingerprint(repacked)
+
+    def test_dataset_value_and_attribute_edits_change_fingerprint(self, tmp_path):
+        base = self._make_rich_nwb(tmp_path / "base.nwb")
+        val_edited = self._make_rich_nwb(tmp_path / "val.nwb", val_offset=1.0)
+        attr_edited = self._make_rich_nwb(tmp_path / "attr.nwb", unit="millivolts")
+
+        fp_base = paths.nwb_fingerprint(base)
+        assert fp_base != paths.nwb_fingerprint(val_edited)
+        assert fp_base != paths.nwb_fingerprint(attr_edited)
+
+    @pytest.mark.parametrize("bad_groups", ["units", b"units"])
+    def test_bare_string_groups_raises_type_error(self, tmp_path, bad_groups):
+        base = self._make_rich_nwb(tmp_path / "base.nwb")
+        with pytest.raises(TypeError, match="groups"):
+            paths.nwb_fingerprint(base, groups=bad_groups)
+
+    def test_chunked_digest_matches_whole_array_digest(self, tmp_path):
+        base = self._make_rich_nwb(tmp_path / "base.nwb")
+        fp_small = paths.nwb_fingerprint(base, chunk_bytes=64)
+        fp_whole = paths.nwb_fingerprint(base, chunk_bytes=10**9)
+        assert fp_small == fp_whole
+
+        grp_small = paths.sha256_groups(base, ["acquisition", "units"], include_attrs=True, chunk_bytes=64)
+        grp_whole = paths.sha256_groups(base, ["acquisition", "units"], include_attrs=True, chunk_bytes=10**9)
+        assert grp_small == grp_whole
+
+    def test_streaming_peak_memory_bounded_on_1gb_dataset(self, tmp_path):
+        import tracemalloc
+        import h5py
+
+        big = tmp_path / "big_sparse.nwb"
+        with h5py.File(big, "w") as f:
+            f.create_dataset(
+                "acquisition/big/data",
+                shape=(134_217_728,),
+                dtype="float64",
+                chunks=(65536,),
+                compression="gzip",
+                fillvalue=0.0,
+            )
+        chunk_bytes = 4 * 1024 * 1024
+        tracemalloc.start()
+        try:
+            fp = paths.nwb_fingerprint(big, chunk_bytes=chunk_bytes)
+            _, peak = tracemalloc.get_traced_memory()
+        finally:
+            tracemalloc.stop()
+
+        assert len(fp) == 64
+        assert peak < 4 * chunk_bytes, f"Peak memory {peak} exceeded {4 * chunk_bytes}"
+
