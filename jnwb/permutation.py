@@ -112,6 +112,59 @@ def _refuse_missing_groups(groups, func_name: str) -> None:
         )
 
 
+def _within_group_plan(y, groups, *, func_name: str = "permute_labels"):
+    """Validate ``y``/``groups`` and pre-index permutable groups for within-group shuffles.
+
+    Returns ``(permutable_indices, n_unique_groups)`` where ``permutable_indices`` is a list
+    of 1-D index arrays in ``np.unique(groups)`` order for groups holding >1 distinct label.
+    """
+    if groups is None:
+        raise ValueError("scheme='within_group' requires groups")
+    groups = np.asarray(groups)
+    if groups.shape[0] != y.shape[0]:
+        raise ValueError(f"groups length {groups.shape[0]} != y length {y.shape[0]}")
+    _refuse_missing_groups(groups, func_name)
+    unique_groups = np.unique(groups)
+    permutable_indices = []
+    for g in unique_groups:
+        idx = np.flatnonzero(groups == g)
+        if len(np.unique(y[idx])) > 1:
+            permutable_indices.append(idx)
+    if not permutable_indices:
+        raise ValueError(
+            "scheme='within_group' has no exchangeability for this design: every group "
+            "carries a single distinct label, so every permutation is the identity and any "
+            "p-value computed from it would be 1.0 by construction. Labels are nested "
+            "within groups here; permute at the group level instead (permute the labels "
+            "attached to whole groups), or use scheme='global' if no grouping structure "
+            "constrains the analysis."
+        )
+    return permutable_indices, int(len(unique_groups))
+
+
+def _permute_from_plan(y: np.ndarray, permutable_indices, rng: np.random.Generator) -> np.ndarray:
+    """Permute ``y`` in-place copy using pre-indexed group slices."""
+    out = y.copy()
+    for idx in permutable_indices:
+        out[idx] = rng.permutation(y[idx])
+    return out
+
+
+def _validate_labels(y, func_name: str) -> np.ndarray:
+    """Validate label array ``y`` for non-finite or missing entries."""
+    y = np.asarray(y)
+    if y.dtype.kind in "fc":
+        refuse_nonfinite_times(y, func_name, "y")
+    else:
+        missing = int(np.count_nonzero(pd.isna(y)))
+        if missing:
+            raise ValueError(
+                f"{func_name}: y holds {missing} missing label(s) (NaN or None); give "
+                "every sample a label first, since a missing label matches no condition."
+            )
+    return y
+
+
 def permute_labels(
     y,
     *,
@@ -144,16 +197,7 @@ def permute_labels(
     Raises:
         ValueError: If ``scheme='within_group'`` and ``groups`` holds a NaN or None id.
     """
-    y = np.asarray(y)
-    if y.dtype.kind in "fc":
-        refuse_nonfinite_times(y, "permute_labels", "y")
-    else:
-        missing = int(np.count_nonzero(pd.isna(y)))
-        if missing:
-            raise ValueError(
-                f"permute_labels: y holds {missing} missing label(s) (NaN or None); give "
-                "every sample a label first, since a missing label matches no condition."
-            )
+    y = _validate_labels(y, "permute_labels")
     if scheme not in SCHEMES:
         raise ValueError(f"scheme must be one of {SCHEMES}, got {scheme!r}")
     rng = resolve_rng(rng, func_name="permute_labels")
@@ -162,37 +206,8 @@ def permute_labels(
         return rng.permutation(y)
 
     # scheme == "within_group"
-    if groups is None:
-        raise ValueError("scheme='within_group' requires groups")
-    groups = np.asarray(groups)
-    if groups.shape[0] != y.shape[0]:
-        raise ValueError(f"groups length {groups.shape[0]} != y length {y.shape[0]}")
-    _refuse_missing_groups(groups, "permute_labels")
-    # A group holding a single distinct label cannot be permuted: rng.permutation of a
-    # constant is that constant. If NO group holds two distinct labels -- the nested design
-    # where each group carries exactly one condition -- every draw is the original labelling
-    # and the null is a point mass, so any test built on it returns p = 1.0 by construction.
-    # This used to happen silently: 1000 of 1000 draws came back identical, and
-    # build_permutation_plan emitted a 500-row manifest carrying a single distinct digest.
-    # Within-group exchangeability genuinely does not exist for that design, so say so
-    # instead of returning a vacuous null.
-    permutable = [g for g in np.unique(groups)
-                  if len(np.unique(y[groups == g])) > 1]
-    if not permutable:
-        raise ValueError(
-            "scheme='within_group' has no exchangeability for this design: every group "
-            "carries a single distinct label, so every permutation is the identity and any "
-            "p-value computed from it would be 1.0 by construction. Labels are nested "
-            "within groups here; permute at the group level instead (permute the labels "
-            "attached to whole groups), or use scheme='global' if no grouping structure "
-            "constrains the analysis."
-        )
-
-    out = y.copy()
-    for g in permutable:
-        idx = np.flatnonzero(groups == g)
-        out[idx] = rng.permutation(y[idx])
-    return out
+    permutable_indices, _ = _within_group_plan(y, groups, func_name="permute_labels")
+    return _permute_from_plan(y, permutable_indices, rng)
 
 
 def _block_structure(labels, groups, blocks):
@@ -302,27 +317,40 @@ def build_permutation_plan(
         block_plan = _block_structure(y, group_array, block_array)
     if n_permutations < 1:
         raise ValueError("n_permutations must be positive")
+    y = _validate_labels(y, "permute_labels")
+    if block_plan is None:
+        permutable_indices, n_groups = _within_group_plan(
+            y, group_array, func_name="permute_labels"
+        )
+        n_permutable = len(permutable_indices)
+    else:
+        codes, first = block_plan
+        block_y = y[first]
+        block_perm_indices, _ = _within_group_plan(
+            block_y, group_array[first], func_name="permute_labels"
+        )
+        unique_groups = np.unique(group_array)
+        n_groups = int(len(unique_groups))
+        n_permutable = sum(
+            len(np.unique(y[group_array == g])) > 1 for g in unique_groups
+        )
+    n_samples = int(len(y))
     draws = []
     for permutation in range(n_permutations):
         draw_seed = int(seed + permutation)
         draw_rng = np.random.default_rng(draw_seed)
         if block_plan is None:
-            permuted = permute_labels(
-                y,
-                groups=group_array,
-                scheme="within_group",
-                rng=draw_rng,
-            )
+            permuted = _permute_from_plan(y, permutable_indices, draw_rng)
         else:
-            permuted = _permute_blocks(y, group_array, *block_plan, draw_rng)
+            permuted = _permute_from_plan(block_y, block_perm_indices, draw_rng)[codes]
         digest = hashlib.sha256(np.ascontiguousarray(permuted).tobytes()).hexdigest()
         draws.append(
             {
                 "permutation": permutation,
                 "seed": draw_seed,
                 "label_digest": digest,
-                "n_samples": int(len(y)),
-                "n_groups": int(len(np.unique(group_array))),
+                "n_samples": n_samples,
+                "n_groups": n_groups,
             }
         )
     manifest = pd.DataFrame(draws)
@@ -334,8 +362,6 @@ def build_permutation_plan(
         "group_composition_preserved": True,
         # How much null there actually is. A manifest of n_permutations rows says nothing
         # about whether the draws differ from each other or from the observed labelling.
-        "n_permutable_groups": int(sum(
-            len(np.unique(y[group_array == g])) > 1 for g in np.unique(group_array)
-        )),
+        "n_permutable_groups": int(n_permutable),
         "n_distinct_draws": int(manifest["label_digest"].nunique()),
     }
