@@ -135,7 +135,7 @@ lossless is. A page over its ceiling justifies the excess in one sentence or is 
 | Kind | Ceiling | Why this number |
 |---|---|---|
 | Landing (`index.md`) | 400 words | it routes a reader; it does not teach one |
-| Task (`install`, `quickstart`, `recipes`, `errors`, `common_mistakes`, `agents`) | 900 words | `quickstart` at 836 and `recipes` at 352 sit under it |
+| Task (`install`, `quickstart`, `recipes`, `errors`, `common_mistakes`, `agents`) | 900 words | `quickstart` at 780 and `recipes` at 352 sit under it |
 | Concept (`02`–`09`, `architecture`, `reading_nwb`, `repairing_nwb`, `coherence_and_tfr`, `laminar`, `vis`) | 1200 words | 4 of 14 sit under 1200 |
 | Reference (`api.md`, `numerical_changes.md`, `references.md`, `10_operation_specifications.md`, `glossary`) | none | length is a function of the API's size, and trimming it removes facts |
 | Included (`tutorials/*`) | none | the page is a wrapper; the script it includes is the content |
@@ -147,11 +147,11 @@ Thirteen pages sit over their ceiling, and each owes the one sentence the rule a
 | Page | Words | Why the excess stands |
 |---|---|---|
 | `common_mistakes` | 3518 | fourteen failure modes, each with a wrong form, a correct form and the reason, and the nine-row table of coupling and direction pitfalls; cutting one removes a failure mode rather than words; the causal-step and narrowband-PSI figures and their captions add 154 words |
-| `02_paths_addressing_metadata` | 1378 | three subsystems — addressing, unit metadata, the query ontology — and the unit-to-layer composition adds a worked example of three calls |
-| `03_representational_similarity_jrsa` | 1487 | the metric list, the direction table, the permutation nulls with their measured rejection rates and the window recipe each state a way to read a number wrongly, the standalone RDM section says its p is not a relatedness test, and the save paragraph says what each file format holds; the RDM and jRSA-trace figure and its caption add 75 words |
-| `04_spectral_analysis_and_tfr` | 1297 | the decibel section states two estimands, the rejected third and the negative-input guard; each is a separate way to get a wrong number; the spectra figure and its caption add words |
+| `02_paths_addressing_metadata` | 1380 | three subsystems — addressing, unit metadata, the query ontology — and the unit-to-layer composition adds a worked example of three calls |
+| `03_representational_similarity_jrsa` | 1490 | the metric list, the direction table, the permutation nulls with their measured rejection rates and the window recipe each state a way to read a number wrongly, the standalone RDM section says its p is not a relatedness test, and the save paragraph says what each file format holds; the RDM and jRSA-trace figure and its caption add 75 words |
+| `04_spectral_analysis_and_tfr` | 1295 | the decibel section states two estimands, the rejected third and the negative-input guard; each is a separate way to get a wrong number; the spectra figure and its caption add words |
 | `06_spikes_psth_and_onset_dynamics` | 1769 | PSTH and response tests, phase locking, onset fitting, trajectories, unit quality measures and WaveMAP share a page, and the page sat at 1199 words before the unit quality table; the phase-locking figure and its caption add 87 words |
-| `07_statistical_inference_and_nulls` | 1675 | the cluster-permutation figure and its caption add 114 words; the section's limit on what a significant cluster licenses applies to the cluster the figure outlines; §6 on `effective_sample_size` (lag-by-lag truncation and AR(2) overestimate) adds 95 words; §7 on the pooled laminar contrast (its nulls, exchangeability and limits, which `laminar` points to) adds 244 words |
+| `07_statistical_inference_and_nulls` | 1677 | the cluster-permutation figure and its caption add 114 words; the section's limit on what a significant cluster licenses applies to the cluster the figure outlines; §6 on `effective_sample_size` (lag-by-lag truncation and AR(2) overestimate) adds 95 words; §7 on the pooled laminar contrast (its nulls, exchangeability and limits, which `laminar` points to) adds 244 words |
 | `08_directed_connectivity_and_information` | 1419 | the spectral Granger figure and its caption add 72 words, showing one directional estimate on a synthetic pair |
 | `09_decoding_and_visual_qc` | 1483 | combines population decoding, unit-quality plots, vector graphics standards, and the merged unit-quality notebook example with its waveform figure |
 | `laminar` | 1797 | holds vFLIP, vFLIP2, xFLIP, `curate_and_label`, and `zflip` (whose identifiability criteria and limits cannot be trimmed without losing what the numbers license) |

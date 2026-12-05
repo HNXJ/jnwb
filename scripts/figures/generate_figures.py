@@ -286,6 +286,8 @@ def main(argv=None):
     parser.add_argument("--only", nargs="+", choices=sorted(FIGURES), default=sorted(FIGURES))
     parser.add_argument("--vis", action="store_true",
                         help="write the plotting page's sealed jnwb.vis example, and no figure")
+    parser.add_argument("--quickstart", action="store_true",
+                        help="write the 6-panel quickstart figure into examples/figures/ (or --out-dir)")
     parser.add_argument("--interactive", type=Path, metavar="DIR",
                         help="write each figure's Plotly HTML to DIR, where every panel converts")
     parser.add_argument("--write-registry", action="store_true",
@@ -293,6 +295,11 @@ def main(argv=None):
     args = parser.parse_args(argv)
     if args.interactive or args.write_registry:
         interactive_run(args)
+        return
+    if args.quickstart:
+        import _figs_quickstart
+
+        _figs_quickstart.main(args.out_dir if args.out_dir != FIGURE_DIR else None)
         return
     try:
         style.check_font()

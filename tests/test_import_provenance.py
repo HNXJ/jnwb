@@ -81,14 +81,17 @@ PROBE = "\n".join([
 def test_an_example_run_as_documented_imports_the_package_under_test(script: Path) -> None:
     """The two tests above describe the interpreter pytest runs in. An example is another.
 
-    The probe runs from the script's own directory, so `sys.path[0]` is what running the
-    script gives it, and it executes the script's real prologue up to and including its
-    `import jnwb` -- the checkout guard included. Everything after that import, which is
-    where the figures and the NWB fixtures are, is not run.
+    The probe runs from the script's own directory, passing `PYTHONPATH` for checkout runs
+    while installed runs (`JNWB_EXPECTED_PACKAGE_ROOT`) leave it unset, and executes the
+    script's real prologue up to and including its `import jnwb`.
     """
+    env = os.environ.copy()
+    if not env.get("JNWB_EXPECTED_PACKAGE_ROOT"):
+        env["PYTHONPATH"] = os.pathsep.join([str(REPO_ROOT), env.get("PYTHONPATH", "")]).rstrip(os.pathsep)
     result = subprocess.run(
         [sys.executable, "-c", PROBE, str(script)],
         cwd=script.parent,
+        env=env,
         capture_output=True,
         text=True,
         timeout=120,
@@ -104,9 +107,9 @@ def test_an_example_run_as_documented_imports_the_package_under_test(script: Pat
 
 def test_the_quickstart_prints_its_provenance_before_anything_else() -> None:
     """The example a reader actually runs has to say which package produced the figure."""
-    source = (REPO_ROOT / "examples" / "quickstart_jnwb.py").read_text(encoding="utf-8")
+    source = (REPO_ROOT / "scripts" / "figures" / "_figs_quickstart.py").read_text(encoding="utf-8")
     body = source.partition("def main(")[2]
-    assert body, "quickstart_jnwb.py has no main()"
+    assert body, "_figs_quickstart.py has no main()"
     first_print = body.find("print(")
     assert first_print != -1, "main() prints nothing"
     line = body[first_print : body.index(")", first_print) + 1]

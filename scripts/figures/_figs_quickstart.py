@@ -1,65 +1,22 @@
-"""Runnable tour of the `jnwb` public API, rendered as one figure.
-
-    python examples/quickstart_jnwb.py
-
-WHAT THIS IS
-    Six operations from the library, each run on a SIMULATED signal whose ground truth is known,
-    so every panel can show what the function recovered NEXT TO what it should have recovered.
-    That makes it a smoke test as well as documentation: if a panel stops matching its ground
-    truth, something in the library moved.
-
-WHY SIMULATED, AND HOW IT IS MARKED
-    Real NWB recordings are not distributable with the repo, and a documentation figure must run
-    for anyone who has just cloned it. Every panel is therefore generated from synthetic data and
-    is labelled SIMULATED in the figure itself, per this repo's rule that synthetic content is
-    never presented as measured. No number here is an empirical result about any dataset.
-
-STYLE
-    Palette, fonts, size tiers, line widths and the figure width come from
-    `scripts/figures/figure_style.py`, the module every documentation figure uses, so the script
-    runs from a checkout.
-
-OUTPUT
-    examples/figures/jnwb_quickstart.{svg,png} and jnwb_quickstart.dark.png. Two runs write the
-    same bytes: the SVG carries no date and its element ids come from a fixed salt.
-"""
+"""Quickstart 6-panel simulated figure renderer, called via ``generate_figures.py --quickstart``."""
 from __future__ import annotations
 
 import os
-import sys
 import textwrap
 from pathlib import Path
 
-# Python puts THIS directory on sys.path, not the repository root, so a plain
-# `import jnwb` resolves to whatever happens to be installed. Running this file from a
-# checkout while an older jnwb sits in site-packages renders a figure of that older
-# library, and every panel still says CORRECT. Prefer the checkout this file belongs to.
-# A run that is deliberately qualifying an installed copy says so with
-# JNWB_EXPECTED_PACKAGE_ROOT, and then this guard stands aside.
-_CHECKOUT = Path(__file__).resolve().parents[1]
-if not os.environ.get("JNWB_EXPECTED_PACKAGE_ROOT") and (
-    _CHECKOUT / "jnwb" / "__init__.py"
-).exists():
-    sys.path.insert(0, str(_CHECKOUT))
-if str(_CHECKOUT / "scripts" / "figures") not in sys.path:
-    sys.path.append(str(_CHECKOUT / "scripts" / "figures"))
-
 import matplotlib
 matplotlib.use("Agg")
-import matplotlib.pyplot as plt          # noqa: E402
-import numpy as np                       # noqa: E402
+import matplotlib.pyplot as plt
+import numpy as np
 
-import figure_style as style             # noqa: E402
-import jnwb                              # noqa: E402
+import figure_style as style
+import jnwb
 
 FS = 1000.0
-OUT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "figures")
-#: Seeds the SVG element ids, so two runs write the same file.
+OUT = str(Path(__file__).resolve().parents[2] / "examples" / "figures")
 SVG_SALT = "jnwb-quickstart"
 
-#: Ink per theme. The figure is drawn on a transparent background twice: the light theme writes
-#: jnwb_quickstart.{svg,png} and the dark theme jnwb_quickstart.dark.png. Series colors are not
-#: here: they come from `scripts/figures/figure_style.py`, one palette for both themes.
 THEMES = {
     "light": {"FG": "#2d2d2d", "FG2": "#555555", "FG3": "#2d2d2d", "FAINT": "#8a8a8a",
               "stem": "jnwb_quickstart", "formats": ("svg", "png")},
@@ -68,7 +25,6 @@ THEMES = {
 }
 INKS = ("FG", "FG2", "FG3", "FAINT")
 FG, FG2, FG3, FAINT = (THEMES["light"][k] for k in INKS)
-
 
 def _signed(value: float) -> str:
     """One decimal with its sign, and zero printed as +0.0 rather than -0.0."""
@@ -265,13 +221,12 @@ PANELS = [
 CAPTION_WIDTH = 48
 
 
-def main() -> None:
-    # Which jnwb is this? Run as `python examples/quickstart_jnwb.py`, Python puts
-    # `examples/` on sys.path and not the repository root, so `import jnwb` resolves to
-    # whatever is installed rather than to the checkout this file sits in. Printing it
-    # turns a silent substitution into a visible one.
+def main(out_dir: str | Path | None = None) -> None:
+    # Which jnwb is this? Run via `python scripts/figures/generate_figures.py --quickstart`,
+    # printing the resolved package turns a silent substitution into a visible one.
     print(f"jnwb {jnwb.__version__} from {os.path.dirname(jnwb.__file__)}")
-    os.makedirs(OUT, exist_ok=True)
+    target_dir = str(out_dir) if out_dir is not None else OUT
+    os.makedirs(target_dir, exist_ok=True)
     global FG, FG2, FG3, FAINT
     for theme in THEMES.values():
         FG, FG2, FG3, FAINT = (theme[k] for k in INKS)
@@ -300,7 +255,7 @@ def main() -> None:
                              "result about any recording.", ha="center", fontsize=style.LABEL,
                  color=FG, style="italic")
         for ext in theme["formats"]:
-            p = os.path.join(OUT, f"{theme['stem']}.{ext}")
+            p = os.path.join(target_dir, f"{theme['stem']}.{ext}")
             # An SVG records its creation date unless told not to; a PNG records none.
             fig.savefig(p, dpi=style.DPI, metadata={"Date": None} if ext == "svg" else None)
             print(f"wrote {p}")

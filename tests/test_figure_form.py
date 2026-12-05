@@ -7,7 +7,7 @@ every fixed colour a generator writes reads on both page backgrounds) is read on
 `scripts/docs_form_gate.py`; this module reads the pixels and the drawn figures.
 
 Every figure the documentation generators draw (`scripts/figures/generate_figures.py` and
-`examples/quickstart_jnwb.py`) is drawn here in both themes and inspected as drawn:
+`scripts/figures/_figs_quickstart.py`) is drawn here in both themes and inspected as drawn:
 
 | Check | Holds when |
 |---|---|
@@ -34,7 +34,7 @@ Every figure the documentation generators draw (`scripts/figures/generate_figure
 | minus sign | no drawn text puts an ASCII hyphen where a minus belongs |
 | variables | a legend entry for a named variable has that variable's colour, in every figure |
 
-The generators are `scripts/figures/generate_figures.py` and `examples/quickstart_jnwb.py`; the open-data
+The generators are `scripts/figures/generate_figures.py` and `scripts/figures/_figs_quickstart.py`; the open-data
 figure (fig21) is drawn by the first from the tutorial's analysis of its excerpt. Each check is
 first shown to reject a figure built to break it.
 """
@@ -804,11 +804,7 @@ AWAITING.update({("displayed size at the mobile width", embed): _MOBILE_TEXT_TOO
     "08_directed_connectivity_and_information.md:fig17_spectral_granger.png",
     "09_decoding_and_visual_qc.md:fig07_population_decoding.png",
     "09_open_data.md:fig21_open_data_psth_db.png",
-    "03_spiking.md:fig27_spiking_psth_onset.png",
-    "04_lfp_and_spectral.md:fig28_lfp_spectral_wpli.png",
-    "05_statistics.md:fig24_statistics_groups_cluster.png",
-    "06_laminar.md:fig25_laminar_csd_flips.png",
-    "07_ensembles.md:fig26_ensembles_rdm_decoding.png",
+    "02_laminar.md:fig25_laminar_csd_flips.png",
     "coherence_and_tfr.md:fig05_complex_tfr_coi.png",
     "coherence_and_tfr.md:fig12_coherence_zero_lag.png",
     "common_mistakes.md:fig14_causal_vs_gaussian_step.png",

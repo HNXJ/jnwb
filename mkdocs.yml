@@ -92,14 +92,8 @@ nav:
       - Recipes: recipes.md
 
   - Tutorials:
-      - NWB Basics: tutorials/01_nwb_basics.md
-      - Addressing & Metadata: tutorials/02_addressing_and_metadata.md
-      - Spiking Dynamics: tutorials/03_spiking.md
-      - LFP & Spectral: tutorials/04_lfp_and_spectral.md
-      - Statistical Inference: tutorials/05_statistics.md
-      - Laminar Analysis: tutorials/06_laminar.md
-      - Ensembles & Decoding: tutorials/07_ensembles.md
-      - End-to-End Workflow: tutorials/08_end_to_end_pipeline.md
+      - End-to-End Analysis: tutorials/01_end_to_end_analysis.md
+      - Laminar Analysis: tutorials/02_laminar.md
       - Open Data: tutorials/09_open_data.md
       - WaveMAP: tutorials/10_wavemap.md
 

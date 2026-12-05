@@ -168,7 +168,7 @@ def tree(tmp_path: Path) -> Path:
         (tmp_path / "docs" / "assets" / asset).parent.mkdir(parents=True, exist_ok=True)
         (tmp_path / "docs" / "assets" / asset).write_bytes(b"\x89PNG")
     _write(tmp_path / "scripts" / "figures" / "generate_figures.py", GENERATOR)
-    _write(tmp_path / "examples" / "quickstart_jnwb.py", GENERATOR)
+    _write(tmp_path / "scripts" / "figures" / "_figs_quickstart.py", GENERATOR)
     _write(tmp_path / "scripts" / "figures" / "figure_style.py", GENERATOR)
     _write(tmp_path / "mkdocs.yml", MKDOCS)
     return tmp_path
@@ -215,7 +215,7 @@ def _unsuffixed_image(rel: str) -> Callable[[Path], None]:
 NAV = "mkdocs.yml"
 PAGE_A = "docs/a.md"
 TUTORIAL = "docs/tutorials/t1.md"
-QUICKSTART = "examples/quickstart_jnwb.py"
+QUICKSTART = "scripts/figures/_figs_quickstart.py"
 
 SEEDS = {
     "superseded form": ("vocabulary", _append(PAGE_A, "\nThe trace colour is fixed.\n"),
@@ -297,9 +297,9 @@ SEEDS = {
         "skills/demo/SKILL.md: 'it is worth noting'"),
     "superseded form in the quickstart": (
         "vocabulary", _append(QUICKSTART, "\n# Six primitives from the library.\n"),
-        "examples/quickstart_jnwb.py: 'primitives'"),
+        "scripts/figures/_figs_quickstart.py: 'primitives'"),
     "slop term in the quickstart": ("slop lexicon", _append(QUICKSTART, "\n# We delve in.\n"),
-                                    "examples/quickstart_jnwb.py: 'delve'"),
+                                    "scripts/figures/_figs_quickstart.py: 'delve'"),
     "slop lexicon missing": ("slop lexicon",
                              _replace("docs/documentation_form.md", "## Slop lexicon",
                                       "## Removed"),
@@ -530,7 +530,7 @@ def test_the_gate_reads_the_tutorial_pages():
     """Bypass: the tutorial pages leave the corpus, and F1, F2 and F5 pass over their prose."""
     for pages in (gate.corpus(REPO_ROOT), gate.f2_pages(REPO_ROOT)):
         tutorials = [name for name, _ in pages if name.startswith("tutorials/")]
-        assert len(tutorials) >= 9, tutorials
+        assert len(tutorials) >= 5, tutorials
 
 
 def test_the_gate_imports_nothing_from_the_tests():
@@ -621,13 +621,12 @@ def test_evidence_path_check_catches_skills_paths(tmp_path):
     assert "skills/demo/SKILL.md" in violations[0]
 
 
-def test_notebook_markdown_cells_are_scanned_for_vocabulary(tmp_path):
+def test_notebook_markdown_cells_are_scanned_for_vocabulary(tree):
     """ge-10: UK spellings in notebook markdown cells must fail docs_form_gate."""
     import json
 
-    (tmp_path / "docs").mkdir()
-    nb_dir = tmp_path / "examples" / "notebooks"
-    nb_dir.mkdir(parents=True)
+    nb_dir = tree / "examples" / "notebooks"
+    nb_dir.mkdir(parents=True, exist_ok=True)
     nb = {
         "cells": [
             {"cell_type": "markdown", "source": ["Measured in micrometre units.\n"]},
@@ -635,7 +634,5 @@ def test_notebook_markdown_cells_are_scanned_for_vocabulary(tmp_path):
         ]
     }
     (nb_dir / "demo.ipynb").write_text(json.dumps(nb), encoding="utf-8")
-    pages = gate.corpus(tmp_path)
-    names = [name for name, _ in pages]
-    assert "examples/notebooks/demo.ipynb" in names
-    assert any("micrometre" in text for name, text in pages if name == "examples/notebooks/demo.ipynb")
+    violations, _ = gate.check_micrometres(tree)
+    assert any("examples/notebooks/demo.ipynb" in v and "micrometre" in v for v in violations), violations

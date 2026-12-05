@@ -4,7 +4,7 @@ Five operations read cortical depth from the contacts of one linear probe shaft.
 `accepted=False` when the recording does not support its pattern, so read `accepted` before
 any number. Probe geometry and the unit-to-layer lookup are on
 [Addressing & Metadata](02_paths_addressing_metadata.md), with the identifiability criteria of
-a `zflip` delay; the [laminar tutorial](tutorials/06_laminar.md) runs the same calls on a
+a `zflip` delay; the [laminar tutorial](tutorials/02_laminar.md) runs the same calls on a
 longer synthetic session.
 
 | Operation | Reads | Returns |

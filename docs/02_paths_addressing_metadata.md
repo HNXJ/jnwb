@@ -1,6 +1,6 @@
 # Addressing & Metadata
 
-Anatomical addressing (channel $\to$ area, depth $\to$ depth class), unit quality audits and the query ontology. The [addressing tutorial](tutorials/02_addressing_and_metadata.md) runs the addressing, and [Laminar Depth](laminar.md) covers `vflip`, `curate_and_label` and `zflip`. Data roots and streaming reads are on [Reading NWB Data](reading_nwb.md).
+Anatomical addressing (`electrode_inventory`, channel $\to$ area, depth $\to$ depth class), unit quality audits and the query ontology. The [your-own-file tutorial](tutorials/00_your_own_file.md) discovers layout and metadata, and [Laminar Depth](laminar.md) covers `vflip`, `curate_and_label` and `zflip`. Data roots and streaming reads are on [Reading NWB Data](reading_nwb.md).
 
 ---
 

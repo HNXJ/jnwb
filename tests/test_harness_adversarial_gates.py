@@ -1560,7 +1560,7 @@ class TestGate6RecursiveCoverage:
         repository no longer has -- green tests covering nothing.
         """
         from scripts.harness_gate import DATASET_SCAN_ROOT_DOCS
-        for rel in ["README.md", ".github/CONTRIBUTING.md", "examples/quickstart_jnwb.py"]:
+        for rel in ["README.md", ".github/CONTRIBUTING.md", "examples/tutorials/00_your_own_file.py"]:
             assert (REPO_ROOT / rel).exists(), f"probe target missing: {rel}"
         assert "README.md" in DATASET_SCAN_ROOT_DOCS
 

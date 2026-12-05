@@ -1,6 +1,6 @@
 # Statistical Inference & Nulls
 
-Bootstrap intervals, label permutation under a named exchangeability scheme, FDR control, fire-probability tests and trial-cycle detection. The [statistics tutorial](tutorials/05_statistics.md) runs a permutation test.
+Bootstrap intervals, label permutation under a named exchangeability scheme, FDR control, fire-probability tests and trial-cycle detection. The [End-to-End tutorial](tutorials/01_end_to_end_analysis.md) runs paired testing and FDR control.
 
 ---
 

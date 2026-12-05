@@ -1,6 +1,6 @@
 # Spectra & Decibels
 
-Power spectra, band power, decibel formation, spectral tilt, referencing, CSD and filtering. Coherence and Morlet TFRs are on [Coherence & TFR](coherence_and_tfr.md). The [LFP and spectral tutorial](tutorials/04_lfp_and_spectral.md) runs the spectra, band power and decibels.
+Power spectra, band power, decibel formation, spectral tilt, referencing, CSD and filtering. Coherence and Morlet TFRs are on [Coherence & TFR](coherence_and_tfr.md). The [End-to-End tutorial](tutorials/01_end_to_end_analysis.md) runs the spectra, band power and decibels.
 
 ---
 

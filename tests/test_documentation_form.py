@@ -69,7 +69,7 @@ def test_the_corpus_reaches_the_authored_pages():
         "its bare name -- the distinction is what says the fix goes to the generator"
     )
     tutorials = {n for n in names if n.startswith("tutorials/")}
-    assert len(tutorials) >= 9, (
+    assert len(tutorials) >= 5, (
         f"the tutorial pages fell out of the corpus: {sorted(tutorials)}; their own prose is "
         "read, and the script each includes is read as its own surface"
     )
@@ -97,7 +97,7 @@ def test_the_corpus_reaches_the_three_surfaces_it_used_to_exclude():
     comments = [n for n in names if n.endswith("(code comments)")]
 
     assert len(skills) >= 8, f"the skill corpus collapsed to {sorted(skills)}"
-    assert len(tutorials) >= 9, f"the tutorial corpus collapsed to {sorted(tutorials)}"
+    assert len(tutorials) >= 5, f"the tutorial corpus collapsed to {sorted(tutorials)}"
     assert comments, "no fenced code comments collected from any page"
     assert f"docs/{GENERATED}" in names, "the generated reference fell out of the corpus"
 

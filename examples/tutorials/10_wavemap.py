@@ -23,7 +23,6 @@ interpretation of Lee et al. (2021) are not part of this tutorial.
 from __future__ import annotations
 
 import json
-import os
 import sys
 import tempfile
 from pathlib import Path
@@ -31,18 +30,10 @@ from pathlib import Path
 import h5py
 import numpy as np
 
-# This file is run from a checkout, so prefer that checkout over any installed jnwb, as tutorial
-# 09 does. A run that is deliberately qualifying an installed copy sets JNWB_EXPECTED_PACKAGE_ROOT.
-_CHECKOUT = Path(__file__).resolve().parents[2]
-if not os.environ.get("JNWB_EXPECTED_PACKAGE_ROOT") and (
-    _CHECKOUT / "jnwb" / "__init__.py"
-).exists():
-    sys.path.insert(0, str(_CHECKOUT))
-
 import jnwb
 from jnwb import vis
 
-EXCERPT = _CHECKOUT / "examples" / "data" / "dandi000253_excerpt.nwb"
+EXCERPT = Path(__file__).resolve().parents[2] / "examples" / "data" / "dandi000253_excerpt.nwb"
 PROVENANCE = EXCERPT.with_name("dandi000253_excerpt.provenance.json")
 
 RESOLUTIONS = (0.5, 1.0, 1.5, 2.0, 2.5)
@@ -87,10 +78,11 @@ def main() -> None:
     # 1. Align on the trough. A unit whose window leaves the stored samples is marked invalid,
     #    and a row that does not normalize (a flat trace) is dropped. Nothing is padded.
     aligned, valid = jnwb.align_waveforms(raw, fs)
-    finite = np.all(np.isfinite(jnwb.normalize_waveforms(aligned[valid])), axis=1)
+    norm_valid = jnwb.normalize_waveforms(aligned[valid])
+    finite = np.all(np.isfinite(norm_valid), axis=1)
     used = np.flatnonzero(valid)[finite]
     aligned = aligned[used]
-    x = jnwb.normalize_waveforms(aligned)
+    x = norm_valid[finite]
     print(f"{int(valid.sum())} units have their window inside the stored samples; "
           f"{used.size} have finite normalized waveforms")
     assert used.size > 2 * MIN_CLUSTER, "too few units to cluster"
@@ -119,11 +111,10 @@ def main() -> None:
     # A cluster is not a cell type: each one is a shape group at this resolution, and the
     # colors tie the embedding (panel A) to the mean normalized waveform of the group (panel B).
     canvas = vis.plot_wavemap(result, aligned)
-    normalized = jnwb.normalize_waveforms(aligned)
     for trace in canvas.fig.data:
         if trace.xaxis == "x2":
             k = int(trace.legendgroup.split()[1])
-            assert np.allclose(trace.y, normalized[result.labels == k].mean(axis=0)), k
+            assert np.allclose(trace.y, x[result.labels == k].mean(axis=0)), k
 
     if len(sys.argv) > 1:
         out = Path(sys.argv[1])

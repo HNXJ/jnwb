@@ -102,7 +102,7 @@ LIGHT_ONLY_PAGES: Dict[str, str] = {
 #: The sources that write a figure colour, relative to the root: the figure generators and the
 #: style module that holds the palette they draw with.
 GENERATORS: Tuple[Path, ...] = (Path("scripts") / "figures" / "generate_figures.py",
-                                Path("examples") / "quickstart_jnwb.py",
+                                Path("scripts") / "figures" / "_figs_quickstart.py",
                                 Path("scripts") / "figures" / "figure_style.py")
 
 #: A themed figure on a page, as a Markdown image line or an `<img>` tag: (stem, ".dark", scheme).
@@ -201,7 +201,7 @@ def corpus(root: Path) -> List[Tuple[str, str]]:
     | `docs/api.md` | readers of the reference | the generator or a docstring |
     | `skills/*/SKILL.md` and `skills/*/references/*.md` | agents routing to the library | the skill file |
     | `examples/tutorials/*.py` | readers of the tutorials | the script |
-    | `examples/*.py` | readers who run the quickstart | the script |
+    | `scripts/figures/_figs_quickstart.py` | readers who run `--quickstart` | the script |
 
     A tutorial page is its own prose around a ``--8<--`` include of the script; the include is
     stripped from the prose and the script is scanned as its own surface. The generated
@@ -232,6 +232,9 @@ def corpus(root: Path) -> List[Tuple[str, str]]:
     examples = root / "examples"
     for script in sorted([*examples.glob("*.py"), *(examples / "tutorials").glob("*.py")]):
         pages.append((script.relative_to(root).as_posix(), script.read_text(encoding="utf-8")))
+    quickstart = root / "scripts" / "figures" / "_figs_quickstart.py"
+    if quickstart.is_file():
+        pages.append((quickstart.relative_to(root).as_posix(), quickstart.read_text(encoding="utf-8")))
     import json
     for nb in sorted((examples / "notebooks").glob("*.ipynb")):
         try:
@@ -1049,11 +1052,30 @@ def micrometre_units(text: str) -> List[Tuple[int, str]]:
 
 
 def check_micrometres(root: Path) -> Result:
+    import json
+
     pages = documents(root)
     violations = [f"{name}:{number}: {unit} is a unit in prose; write micrometers (F14)"
                   for name, text in pages for number, unit in micrometre_units(text)]
+    nb_dir = root / "examples" / "notebooks"
+    nb_count = 0
+    if nb_dir.is_dir():
+        for nb_path in sorted(nb_dir.glob("*.ipynb")):
+            nb_count += 1
+            nb = json.loads(nb_path.read_text(encoding="utf-8"))
+            rel = nb_path.relative_to(root).as_posix()
+            for idx, cell in enumerate(nb.get("cells", [])):
+                if cell.get("cell_type") != "markdown":
+                    continue
+                src = cell.get("source", "")
+                text = "".join(src) if isinstance(src, list) else str(src)
+                for number, unit in micrometre_units(text):
+                    violations.append(f"{rel}#cell{idx}:{number}: {unit} is a unit in prose; write micrometers (F14)")
+                for number, line in unfenced_lines(text):
+                    if re.search(r"\bmicrometres?\b", _prose_units(line), re.I):
+                        violations.append(f"{rel}#cell{idx}:{number}: write micrometer, not micrometre (F14)")
     return violations, (
-        f"PASS: micrometers (F14): no micrometre unit in the prose of {len(pages)} pages.")
+        f"PASS: micrometers (F14): no micrometre unit in the prose of {len(pages)} pages and {nb_count} notebooks.")
 
 
 # ---------------------------------------------------------------------------------- runner
