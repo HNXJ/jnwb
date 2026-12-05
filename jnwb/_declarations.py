@@ -339,6 +339,24 @@ DECLARATIONS: Dict[str, Declaration] = {
         base="",
         category="convert to NWB",
     ),
+    # Converts MATLAB .mat (v5/v7 and HDF5 v7.3) files into NWB via from_arrays.
+    "jnwb.devour._mat.from_mat": Declaration(
+        input_class=frozenset(),
+        estimator="",
+        estimand="",
+        unit="",
+        base="",
+        category="convert to NWB",
+    ),
+    # Converts MNE BaseRaw recordings into NWB via from_arrays.
+    "jnwb.devour._mne.from_mne": Declaration(
+        input_class=frozenset(),
+        estimator="",
+        estimand="",
+        unit="",
+        base="",
+        category="convert to NWB",
+    ),
     # Writes a caller-built file; records WRITE_CATEGORY on its report.
     "jnwb.nwb_write.write_nwb": Declaration(
         input_class=frozenset(),

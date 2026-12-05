@@ -46,8 +46,8 @@ a `MutationReport`.
 
 | Subclass | Raised by | When |
 |---|---|---|
-| `AmbiguousMappingError` | `jnwb.devour.from_arrays` | square `data` with `layout="auto"` or `None` |
-| `UndeclaredUnitError` | `jnwb.devour.from_arrays`, `normalize_series_unit` | missing or unsupported voltage `unit` |
+| `AmbiguousMappingError` | `jnwb.devour.from_arrays`, `jnwb.devour.from_mat` | square `data` with `layout="auto"` or `None` |
+| `UndeclaredUnitError` | `jnwb.devour.from_arrays`, `jnwb.devour.from_mat`, `jnwb.devour.from_mne`, `normalize_series_unit` | missing, unsupported, or non-volt unit |
 | `UnidentifiableRepairError` | `repair_nwb` | named repair precondition fails or changes nothing |
 
 ## Copying a file with declared changes
@@ -146,3 +146,8 @@ assert report["verification"]["ok"] is True
 - **TimeSeries only:** continuous proxies (`lfp_proxy`, `csd_proxy`, `phi_e_proxy`) are written as `pynwb.TimeSeries` (never `ElectricalSeries`) with `unit=field_level`, raising `UndeclaredUnitError` when any proxy array is present without a non-empty `field_level`. `V_m` and `sources` are also written as `TimeSeries`.
 - **No electrodes table:** normalized `contact_depths` and simulation metadata are recorded as JSON in `nwb.notes`; `nwb.electrodes` is not created.
 - **Spikes and trials:** `spike_times_s` is written to `nwb.units` as finite sorted `float64` seconds. When trials are supplied, per-trial arrays are concatenated in time, spike times are shifted by `i * dur_s - trial.t0_s`, and a `trials` interval table (`trial_id`, `condition_label`) is added.
+
+## Converting MATLAB `.mat` and MNE `BaseRaw` to NWB
+
+- **`jnwb.devour.from_mat`:** loads one or more `.mat` files (v5/v7 via `scipy.io.loadmat` or HDF5 v7.3 via `h5py`, transposing 2-D v7.3 datasets to undo MATLAB column-major storage), resolves flat or nested `data_key` paths (`"a/b"` or `"a.b"`), concatenates along time, and delegates to `jnwb.devour.from_arrays`. Both `.nii`/`.nii.gz` inputs and `dst` are declined with `NotImplementedError` naming `BIDS`.
+- **`jnwb.devour.from_mne`:** converts an MNE `BaseRaw` instance (`BaseEpochs` and `Evoked` raise `TypeError`) in Volts (`layout="channel_by_time"`). Requires `mne` (`pip install jnwb[devour]`), volt-based channel types (`UndeclaredUnitError` otherwise, unless narrowed with `picks`), explicit channel location metadata, and a timezone-aware `session_start_time` (or `raw.info["meas_date"]`). Supports `(n_events, 3)` integer event arrays with optional `event_id` labels.

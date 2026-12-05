@@ -29,6 +29,8 @@ MODULE_DISPOSITION: Dict[str, Disposition] = {
     "decoding": "public",
     "devour": "public",
     "devour._arrays": "module-internal",
+    "devour._mat": "module-internal",
+    "devour._mne": "module-internal",
     "filtering": "public",
     "io": "public",
     "jaxfne": "public",

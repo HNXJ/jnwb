@@ -110,8 +110,11 @@ docs = [
     "mkdocs-material>=9.7.7",
     "pymdown-extensions>=11.0.1",
 ]
+devour = [
+    "mne>=1.8",
+]
 all = [
-    "jnwb[mcp,torch,jax,gpu,vis,validate,wavemap,test,docs,dashboard]",
+    "jnwb[mcp,torch,jax,gpu,vis,validate,wavemap,test,docs,dashboard,devour]",
 ]
 
 [project.urls]

@@ -16,6 +16,8 @@ Detailed parameter contracts live in [`references/io_and_validation.md`](referen
 - Write a caller-built `NWBFile` to `dst` and verify: `jnwb.write_nwb`
 - Convert a 2-D ecephys array, channel table, and optional events to NWB: `jnwb.devour.from_arrays`
 - Convert a duck-typed simulation view or trial collection to NWB: `jnwb.jaxfne.write_simulation_view_nwb`
+- Convert one or more MATLAB `.mat` files (v5/v7 or HDF5 v7.3) to NWB: `jnwb.devour.from_mat`
+- Convert an MNE `BaseRaw` recording to NWB: `jnwb.devour.from_mne`
 - Copy `src` to `dst` with `keep`/`drop`/`cast`/`compression`: `jnwb.transform_nwb`
 - Persist read-path structural repairs to a copy: `jnwb.repair_nwb`
 - Scale a continuous series and `offset` to `to_unit`: `jnwb.normalize_series_unit`
