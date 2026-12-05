@@ -125,12 +125,12 @@ def _within_group_plan(y, groups, *, func_name: str = "permute_labels"):
         raise ValueError(f"groups length {groups.shape[0]} != y length {y.shape[0]}")
     _refuse_missing_groups(groups, func_name)
     unique_groups = np.unique(groups)
-    permutable_indices = []
+    permutable = []
     for g in unique_groups:
         idx = np.flatnonzero(groups == g)
         if len(np.unique(y[idx])) > 1:
-            permutable_indices.append(idx)
-    if not permutable_indices:
+            permutable.append(idx)
+    if not permutable:
         raise ValueError(
             "scheme='within_group' has no exchangeability for this design: every group "
             "carries a single distinct label, so every permutation is the identity and any "
@@ -139,7 +139,7 @@ def _within_group_plan(y, groups, *, func_name: str = "permute_labels"):
             "attached to whole groups), or use scheme='global' if no grouping structure "
             "constrains the analysis."
         )
-    return permutable_indices, int(len(unique_groups))
+    return permutable, int(len(unique_groups))
 
 
 def _permute_from_plan(y: np.ndarray, permutable_indices, rng: np.random.Generator) -> np.ndarray:

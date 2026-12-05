@@ -224,33 +224,6 @@ def _partial_coherence_from_matrix(
     )
 
 
-def _partial_coherence_spectrum(channels, spectra) -> Tuple[np.ndarray, np.ndarray]:
-    """Partial coherence of ``channels[0]`` and ``channels[1]`` given the rest (Dahlhaus, 2000).
-
-    Builds the Welch cross-spectral matrix S(f) of every channel on the same segments, then
-    returns ``|G_01|^2 / (G_00 G_11)`` with ``G = S^-1`` at each frequency. S is scaled to a
-    unit diagonal before the inverse, which leaves the partial coherence unchanged and makes
-    the singularity test independent of the channels' units. Raises ``ValueError`` at the
-    first frequency where the scaled matrix is singular.
-    """
-    n = len(channels)
-    freqs = None
-    matrix = None
-    for i in range(n):
-        for j in range(i, n):
-            f, pxx, _, sxy = spectra(channels[i], channels[j])
-            if matrix is None:
-                freqs = f
-                matrix = np.zeros((len(f), n, n), dtype=complex)
-            if i == j:
-                matrix[:, i, i] = pxx
-            else:
-                matrix[:, i, j] = sxy
-                matrix[:, j, i] = np.conj(sxy)
-
-    return freqs, _partial_coherence_from_matrix(matrix, freqs)
-
-
 def _random_derangement(n: int, rng: np.random.Generator) -> np.ndarray:
     """A uniform random derangement of ``range(n)``: no index maps to itself.
 

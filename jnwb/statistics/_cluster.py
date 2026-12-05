@@ -15,6 +15,141 @@ from ..permutation import (
 )
 
 
+def _finite_t(m: np.ndarray, se: np.ndarray, constant: np.ndarray,
+              exact_m: np.ndarray) -> np.ndarray:
+    """t = m / se, answering zero-SE points as 0.0 (zero diff) or NaN (constant non-zero diff)."""
+    degenerate = constant | ~(se > 0)
+    t = np.divide(m, se, out=np.zeros_like(m), where=~degenerate)
+    if np.any(degenerate):
+        m_d = np.where(constant, exact_m, m)
+        t = np.where(degenerate, np.where(m_d == 0, 0.0, np.nan), t)
+    return t
+
+
+def _calc_t_paired(d: np.ndarray) -> np.ndarray:
+    n = d.shape[0]
+    m = np.mean(d, axis=0)
+    v = np.var(d, axis=0, ddof=1)
+    se = np.sqrt(v / n)
+    return _finite_t(m, se, _is_constant(d, axis=0), d[0])
+
+
+def _calc_t_unpaired(x1: np.ndarray, x2: np.ndarray) -> np.ndarray:
+    n_a, n_b = x1.shape[0], x2.shape[0]
+    m1, m2 = np.mean(x1, axis=0), np.mean(x2, axis=0)
+    v1, v2 = np.var(x1, axis=0, ddof=1), np.var(x2, axis=0, ddof=1)
+    se = np.sqrt(v1 / n_a + v2 / n_b)
+    constant = _is_constant(x1, axis=0) & _is_constant(x2, axis=0)
+    return _finite_t(m1 - m2, se, constant, x1[0] - x2[0])
+
+
+def _labelled_maps(ndimage, t_map: np.ndarray, threshold: float, tail: str) -> List[Tuple[np.ndarray, int]]:
+    maps = []
+    if tail in ("both", "greater"):
+        maps.append(ndimage.label(t_map > threshold))
+    if tail in ("both", "less"):
+        maps.append(ndimage.label(t_map < -threshold))
+    return maps
+
+
+def _cluster_sums(t_map: np.ndarray, labeled: np.ndarray, n_labels: int) -> List[float]:
+    """Sum of ``t_map`` over each label ``1..n_labels``, in label order."""
+    flat = labeled.ravel()
+    points = np.flatnonzero(flat)
+    points = points[np.argsort(flat[points], kind="stable")]
+    values = t_map.ravel()[points]
+    bounds = np.concatenate(([0], np.cumsum(np.bincount(flat[points], minlength=n_labels + 1)[1:])))
+    return [float(np.sum(values[bounds[i]:bounds[i + 1]])) for i in range(n_labels)]
+
+
+def _extract_clusters(ndimage, t_map: np.ndarray, threshold: float, tail: str) -> List[Tuple[float, np.ndarray]]:
+    found = []
+    for labeled, n_labels in _labelled_maps(ndimage, t_map, threshold, tail):
+        sums = _cluster_sums(t_map, labeled, n_labels)
+        found.extend((s, labeled == i) for i, s in enumerate(sums, start=1))
+    return found
+
+
+def _extremal_cluster_stat(ndimage, t_map: np.ndarray, threshold: float, tail: str) -> float:
+    sums = [s for labeled, n_labels in _labelled_maps(ndimage, t_map, threshold, tail)
+            for s in _cluster_sums(t_map, labeled, n_labels)]
+    if len(sums) == 0:
+        return 0.0
+    if tail == "greater":
+        return max(sums)
+    if tail == "less":
+        return min(sums)
+    return max(abs(s) for s in sums)
+
+
+def _paired_perm_t(
+    perm_rng: np.random.Generator,
+    diff: np.ndarray,
+    diff_2d: np.ndarray,
+    sum_diff2: np.ndarray,
+    flip_shape: tuple,
+    n_obs: int,
+    zero_diff: np.ndarray,
+    abs_const_nz: np.ndarray,
+    has_abs_const_nz: bool,
+) -> np.ndarray:
+    flips = perm_rng.choice([-1.0, 1.0], size=flip_shape)
+    sum_d = (flips.ravel() @ diff_2d).reshape(diff.shape[1:])
+    m = sum_d / n_obs
+    v = np.maximum(sum_diff2 - sum_d * m, 0.0) / (n_obs - 1)
+    se = np.sqrt(v / n_obs)
+    constant = zero_diff
+    exact_m = np.zeros_like(m)
+    if has_abs_const_nz:
+        sub_d = diff[:, abs_const_nz] * flips.reshape(n_obs, 1)
+        c_nz = _is_constant(sub_d, axis=0)
+        constant = zero_diff.copy()
+        constant[abs_const_nz] = c_nz
+        exact_m[abs_const_nz] = np.where(c_nz, sub_d[0], 0.0)
+    return _finite_t(m, se, constant, exact_m)
+
+
+def _unpaired_perm_t(
+    perm_rng: np.random.Generator,
+    orig_labels: np.ndarray,
+    perm_plan,
+    pooled: np.ndarray,
+    pooled_c: np.ndarray,
+    pooled_c_sq: np.ndarray,
+    mu: np.ndarray,
+    S_total_c: np.ndarray,
+    SS_total_c: np.ndarray,
+    all_const: np.ndarray,
+    n1: int,
+    n2: int,
+) -> np.ndarray:
+    p_labels = _permute_from_plan(orig_labels, perm_plan, perm_rng) if perm_plan is not None else perm_rng.permutation(orig_labels)
+    idx0 = np.flatnonzero(p_labels == 0)
+    idx1 = np.flatnonzero(p_labels == 1)
+    s1 = np.sum(pooled_c[idx0], axis=0)
+    ss1 = np.sum(pooled_c_sq[idx0], axis=0)
+    s2 = S_total_c - s1
+    ss2 = SS_total_c - ss1
+    m1 = s1 / n1
+    m2 = s2 / n2
+    v1 = np.maximum(ss1 - s1 * m1, 0.0) / (n1 - 1)
+    v2 = np.maximum(ss2 - s2 * m2, 0.0) / (n2 - 1)
+    se = np.sqrt(v1 / n1 + v2 / n2)
+    md = m1 - m2
+    suspected = all_const | (se <= 1e-12 * (np.abs(md) + np.abs(mu) + 1e-30))
+    if np.any(suspected):
+        constant = np.zeros(md.shape, dtype=bool)
+        sub = pooled[:, suspected]
+        constant[suspected] = _is_constant(sub[idx0], axis=0) & _is_constant(sub[idx1], axis=0)
+        exact_m = np.zeros_like(md)
+        if np.any(constant):
+            exact_m[constant] = pooled[idx0[0], constant] - pooled[idx1[0], constant]
+    else:
+        constant = all_const
+        exact_m = md
+    return _finite_t(md, se, constant, exact_m)
+
+
 def cluster_permutation_test(
     X: np.ndarray,
     Y: np.ndarray,
@@ -180,83 +315,6 @@ def cluster_permutation_test(
                 raise ValueError("scheme='within_group' requires groups to be specified.")
             pooled_groups = None
 
-    def _finite_t(m: np.ndarray, se: np.ndarray, constant: np.ndarray,
-                  exact_m: np.ndarray) -> np.ndarray:
-        """t = m / se, with the zero-standard-error points answered rather than zero-filled.
-
-        Zero standard error makes the statistic 0/0. A difference that is exactly zero in
-        every observation is an *observed* zero and stays 0.0. A constant non-zero
-        difference is perfectly consistent and its t is unbounded; 0.0 was the most wrong
-        available answer there, reporting the strongest possible effect as no effect, so
-        that point is now NaN and is reported as non-estimable instead.
-
-        ``constant`` marks the points whose data have no spread, tested exactly, and
-        ``exact_m`` is their difference: the computed ``se`` and ``m`` of constant data are
-        rounding residue (about 1e-17 for 0.3), which made the t there 1e16 or any value.
-        """
-        degenerate = constant | ~(se > 0)
-        t = np.divide(m, se, out=np.zeros_like(m), where=~degenerate)
-        if np.any(degenerate):
-            m_d = np.where(constant, exact_m, m)
-            t = np.where(degenerate, np.where(m_d == 0, 0.0, np.nan), t)
-        return t
-
-    def _calc_t_paired(d: np.ndarray) -> np.ndarray:
-        n = d.shape[0]
-        m = np.mean(d, axis=0)
-        v = np.var(d, axis=0, ddof=1)
-        se = np.sqrt(v / n)
-        return _finite_t(m, se, _is_constant(d, axis=0), d[0])
-
-    def _calc_t_unpaired(x1: np.ndarray, x2: np.ndarray) -> np.ndarray:
-        n_a, n_b = x1.shape[0], x2.shape[0]
-        m1, m2 = np.mean(x1, axis=0), np.mean(x2, axis=0)
-        v1, v2 = np.var(x1, axis=0, ddof=1), np.var(x2, axis=0, ddof=1)
-        se = np.sqrt(v1 / n_a + v2 / n_b)
-        constant = _is_constant(x1, axis=0) & _is_constant(x2, axis=0)
-        return _finite_t(m1 - m2, se, constant, x1[0] - x2[0])
-
-    def _labelled_maps(t_map: np.ndarray) -> List[Tuple[np.ndarray, int]]:
-        maps = []
-        if tail in ("both", "greater"):
-            maps.append(ndimage.label(t_map > threshold))
-        if tail in ("both", "less"):
-            maps.append(ndimage.label(t_map < -threshold))
-        return maps
-
-    def _cluster_sums(t_map: np.ndarray, labeled: np.ndarray, n_labels: int) -> List[float]:
-        """The sum of ``t_map`` over each label ``1..n_labels``, in label order.
-
-        One stable sort of the S labelled points and one sum per contiguous run: O(M + S
-        log S) for a map of M points, where a full-map mask per cluster was O(K M). The
-        stable sort keeps each cluster's points in C order, so each run is the array
-        ``t_map[labeled == i]`` itself and its sum is bitwise the same.
-        """
-        flat = labeled.ravel()
-        points = np.flatnonzero(flat)
-        points = points[np.argsort(flat[points], kind="stable")]
-        values = t_map.ravel()[points]
-        bounds = np.concatenate(([0], np.cumsum(np.bincount(flat[points], minlength=n_labels + 1)[1:])))
-        return [float(np.sum(values[bounds[i]:bounds[i + 1]])) for i in range(n_labels)]
-
-    def _extract_clusters(t_map: np.ndarray) -> List[Tuple[float, np.ndarray]]:
-        found = []
-        for labeled, n_labels in _labelled_maps(t_map):
-            sums = _cluster_sums(t_map, labeled, n_labels)
-            found.extend((s, labeled == i) for i, s in enumerate(sums, start=1))
-        return found
-
-    def _extremal_cluster_stat(t_map: np.ndarray) -> float:
-        sums = [s for labeled, n_labels in _labelled_maps(t_map)
-                for s in _cluster_sums(t_map, labeled, n_labels)]
-        if len(sums) == 0:
-            return 0.0
-        if tail == "greater":
-            return max(sums)
-        if tail == "less":
-            return min(sums)
-        return max(abs(s) for s in sums)
-
     # 1. Observed statistic map and clusters
     obs_t = _calc_t_paired(diff) if paired else _calc_t_unpaired(X_arr, Y_arr)
     n_degenerate = int(np.isnan(obs_t).sum())
@@ -268,7 +326,7 @@ def cluster_permutation_test(
             RuntimeWarning,
             stacklevel=2,
         )
-    obs_clusters = _extract_clusters(obs_t)
+    obs_clusters = _extract_clusters(ndimage, obs_t, threshold, tail)
 
     # 2. Permutation null distribution of extremal cluster statistic
     flip_shape = (n_obs, *([1] * (diff.ndim - 1))) if paired else ()
@@ -300,54 +358,18 @@ def cluster_permutation_test(
     def _one_permutation(seed: np.random.SeedSequence) -> float:
         perm_rng = np.random.default_rng(seed)
         if paired:
-            flips = perm_rng.choice([-1.0, 1.0], size=flip_shape)
-            sum_d = (flips.ravel() @ diff_2d).reshape(diff.shape[1:])
-            m = sum_d / n_obs
-            v = np.maximum(sum_diff2 - sum_d * m, 0.0) / (n_obs - 1)
-            se = np.sqrt(v / n_obs)
-            constant = zero_diff
-            exact_m = np.zeros_like(m)
-            if has_abs_const_nz:
-                sub_d = diff[:, abs_const_nz] * flips.reshape(n_obs, 1)
-                c_nz = _is_constant(sub_d, axis=0)
-                constant = zero_diff.copy()
-                constant[abs_const_nz] = c_nz
-                exact_m[abs_const_nz] = np.where(c_nz, sub_d[0], 0.0)
-            p_t = _finite_t(m, se, constant, exact_m)
+            p_t = _paired_perm_t(
+                perm_rng, diff, diff_2d, sum_diff2, flip_shape, n_obs,
+                zero_diff, abs_const_nz, has_abs_const_nz,
+            )
         else:
-            if perm_plan is not None:
-                p_labels = _permute_from_plan(orig_labels, perm_plan, perm_rng)
-            else:
-                p_labels = perm_rng.permutation(orig_labels)
-            idx0 = np.flatnonzero(p_labels == 0)
-            idx1 = np.flatnonzero(p_labels == 1)
-            s1 = np.sum(pooled_c[idx0], axis=0)
-            ss1 = np.sum(pooled_c_sq[idx0], axis=0)
-            s2 = S_total_c - s1
-            ss2 = SS_total_c - ss1
-            m1 = s1 / n1
-            m2 = s2 / n2
-            v1 = np.maximum(ss1 - s1 * m1, 0.0) / (n1 - 1)
-            v2 = np.maximum(ss2 - s2 * m2, 0.0) / (n2 - 1)
-            se = np.sqrt(v1 / n1 + v2 / n2)
-            md = m1 - m2
-            suspected = all_const | (se <= 1e-12 * (np.abs(md) + np.abs(mu) + 1e-30))
-            if np.any(suspected):
-                constant = np.zeros(md.shape, dtype=bool)
-                sub = pooled[:, suspected]
-                constant[suspected] = (
-                    _is_constant(sub[idx0], axis=0) & _is_constant(sub[idx1], axis=0)
-                )
-                exact_m = np.zeros_like(md)
-                if np.any(constant):
-                    exact_m[constant] = pooled[idx0[0], constant] - pooled[idx1[0], constant]
-            else:
-                constant = all_const
-                exact_m = md
-            p_t = _finite_t(md, se, constant, exact_m)
+            p_t = _unpaired_perm_t(
+                perm_rng, orig_labels, perm_plan, pooled, pooled_c, pooled_c_sq,
+                mu, S_total_c, SS_total_c, all_const, n1, n2,
+            )
 
         # A null draw needs only the extremal sum, never a cluster mask.
-        return _extremal_cluster_stat(p_t)
+        return _extremal_cluster_stat(ndimage, p_t, threshold, tail)
 
     max_null_stats = np.asarray(
         parallel_map(_one_permutation, permutation_seeds, n_jobs=n_jobs), dtype=float

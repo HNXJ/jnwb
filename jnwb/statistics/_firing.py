@@ -57,7 +57,11 @@ def fires_in_window(spike_times: np.ndarray, onset_s: float, *_positional,
 
 def fire_indicator(spike_times: np.ndarray, onsets_s: np.ndarray, *_positional,
                    window_ms=_REQUIRED) -> np.ndarray:
-    """Vectorized boolean fire indicator, one entry per onset, constant window."""
+    """Vectorized boolean fire indicator, one entry per onset, constant window.
+
+    Raises:
+        ValueError: If ``spike_times``, ``window_ms``, or ``onsets_s`` is invalid or non-finite.
+    """
     window_ms = _window_from_positional("fire_indicator", "window_ms", window_ms, _positional)
     spike_times, start_s, stop_s = _validate_spike_window(spike_times, window_ms, "fire_indicator")
     onsets_arr = np.asarray(onsets_s, dtype=float).ravel()
