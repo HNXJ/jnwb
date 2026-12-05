@@ -209,9 +209,22 @@ def test_one_ci_leg_compares_the_figures_at_the_version_that_wrote_them():
 def test_every_leg_that_runs_the_suite_installs_the_figure_font_first():
     """The figures are drawn in Liberation Sans, which no runner has: a leg that ran the
     comparison without it would stop on the missing font. Each job that runs the suite
-    downloads the one pinned release tarball, checks its sha256, extracts it and
-    exports `JNWB_FIGURE_FONT_DIR` through `$GITHUB_ENV` before its first pytest step."""
+    invokes the local composite action ``./.github/actions/figure-font`` before its first
+    pytest step, and that action downloads the pinned tarball, checks its sha256, extracts it
+    and exports ``JNWB_FIGURE_FONT_DIR`` through ``$GITHUB_ENV``."""
     import yaml
+
+    action_file = REPO_ROOT / ".github" / "actions" / "figure-font" / "action.yml"
+    assert action_file.is_file(), f"missing composite action: {action_file}"
+    action_steps = yaml.safe_load(action_file.read_text(encoding="utf-8"))["runs"]["steps"]
+    font_steps = [s for s in action_steps if FONT_URL in str(s.get("run", ""))]
+    assert len(font_steps) == 1, f"composite action must download {FONT_URL}"
+    step = font_steps[0]
+    install = step["run"]
+    assert step.get("shell") == "bash", "the font step must run in bash"
+    assert f"{FONT_SHA256}  " in install and "sha256sum -c" in install, "the download is not checked"
+    assert "tar xzf" in install
+    assert re.search(rf"{FONT_DIR_ENV}=\S+\s*>>\s*\"?\$GITHUB_ENV", install), "the font directory is not exported"
 
     jobs = yaml.safe_load(WORKFLOW.read_text(encoding="utf-8"))["jobs"]
     checked = []
@@ -222,12 +235,6 @@ def test_every_leg_that_runs_the_suite_installs_the_figure_font_first():
         if not runs:
             continue
         checked.append(name)
-        fonts = [i for i, s in enumerate(steps) if FONT_URL in str(s.get("run", ""))]
-        assert fonts and fonts[0] < runs[0], f"job {name} runs the suite without installing the font first"
-        step = steps[fonts[0]]
-        install = step["run"]
-        assert step.get("shell") == "bash", f"job {name}: the font step must run in bash on every leg"
-        assert f"{FONT_SHA256}  " in install and "sha256sum -c" in install, f"job {name}: the download is not checked"
-        assert "tar xzf" in install
-        assert re.search(rf"{FONT_DIR_ENV}=\S+\s*>>\s*\"?\$GITHUB_ENV", install), f"job {name} does not export the font directory"
+        fonts = [i for i, s in enumerate(steps) if s.get("uses") == "./.github/actions/figure-font"]
+        assert fonts and fonts[0] < runs[0], f"job {name} runs the suite without invoking ./.github/actions/figure-font first"
     assert {"test", "test-floors", "build"} <= set(checked), checked
