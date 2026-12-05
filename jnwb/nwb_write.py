@@ -635,6 +635,9 @@ TRANSFORM_CATEGORY = "copy or transform"
 #: The mutation category ``repair_nwb`` records on its report.
 REPAIR_CATEGORY = "structural repair"
 
+#: The mutation category ``normalize_series_unit`` records on its report.
+NORMALIZE_CATEGORY = "normalize declared units or layouts"
+
 #: The repairs ``repair_nwb`` takes by name: the four the read path applies today.
 #: Held out of ``__all__``: it is an argument vocabulary, not an operation to route,
 #: but reachable as ``jnwb.REPAIRS``.
@@ -919,7 +922,8 @@ def _delete_unkept(dst: h5py.File, final: list[str], removed: list[str],
     _prune_emptied(dst, removed)
 
 
-def _rewrite_dataset(dst: h5py.File, path: str, dtype, comp: dict | None) -> None:
+def _rewrite_dataset(dst: h5py.File, path: str, dtype, comp: dict | None,
+                     scale: float = 1.0) -> None:
     """Replace one dataset's values and dtype, keeping its attributes.
 
     References held elsewhere still name the old object, so the caller runs
@@ -931,7 +935,8 @@ def _rewrite_dataset(dst: h5py.File, path: str, dtype, comp: dict | None) -> Non
     chunks = old.chunks
     shape = old.shape
     if shape == ():
-        values = np.asarray(old[...]).astype(target_dtype, copy=False)
+        raw = np.asarray(old[...], dtype=np.float64) * scale if scale != 1.0 else np.asarray(old[...])
+        values = raw.astype(target_dtype, copy=False)
         del dst[path]
         # A scalar cannot be chunked or filtered, so it keeps its contiguous layout.
         new = dst.create_dataset(path, data=values, dtype=target_dtype)
@@ -953,7 +958,9 @@ def _rewrite_dataset(dst: h5py.File, path: str, dtype, comp: dict | None) -> Non
         block = min(shape[0], block) if shape[0] > 0 else 1
         for start in range(0, shape[0], block):
             stop = min(start + block, shape[0])
-            new[start:stop] = np.asarray(old[start:stop]).astype(target_dtype, copy=False)
+            chunk = (np.asarray(old[start:stop], dtype=np.float64) * scale
+                     if scale != 1.0 else np.asarray(old[start:stop]))
+            new[start:stop] = chunk.astype(target_dtype, copy=False)
         for key, value in attrs.items():
             new.attrs[key] = value
         del dst[path]
@@ -1733,3 +1740,196 @@ def verify_nwb(dst: str | Path, *, against: str | Path | None = None,
         checks=tuple(checks), issues=(),
         waived=tuple(report.waived) if report is not None else (),
         provenance=provenance, lineage=lineage, ok=ok)
+
+
+_VOLTAGE_UNITS: dict[str, tuple[float, str]] = {
+    "volts": (1.0, "volts"),
+    "volt": (1.0, "volts"),
+    "V": (1.0, "volts"),
+    "millivolts": (1e-3, "millivolts"),
+    "millivolt": (1e-3, "millivolts"),
+    "mV": (1e-3, "millivolts"),
+    "microvolts": (1e-6, "microvolts"),
+    "microvolt": (1e-6, "microvolts"),
+    "uV": (1e-6, "microvolts"),
+    "\u00b5V": (1e-6, "microvolts"),
+    "\u03bcV": (1e-6, "microvolts"),
+    "nanovolts": (1e-9, "nanovolts"),
+    "nanovolt": (1e-9, "nanovolts"),
+    "nV": (1e-9, "nanovolts"),
+}
+
+
+def _resolve_series_data_path(handle: h5py.File, series_path: str) -> tuple[str, str]:
+    """Return ``(data_path, stored_unit)`` for a series group or its ``data`` dataset."""
+    normed = _norm(series_path)
+    if not normed or normed not in handle:
+        raise KeyError(f"normalize_series_unit: series_path {series_path!r} not found")
+    obj = handle[normed]
+    if isinstance(obj, h5py.Group):
+        if "data" not in obj:
+            raise KeyError(f"normalize_series_unit: no 'data' dataset under /{normed}")
+        data_ds = obj["data"]
+        if not isinstance(data_ds, h5py.Dataset):
+            raise TypeError(f"normalize_series_unit: /{normed}/data is not a dataset")
+        data_path = f"{normed}/data"
+    elif isinstance(obj, h5py.Dataset):
+        data_ds = obj
+        data_path = normed
+    else:
+        raise TypeError(f"normalize_series_unit: /{normed} is neither a group nor a dataset")
+    raw_unit = data_ds.attrs.get("unit")
+    if raw_unit is None:
+        raise ValueError(f"normalize_series_unit: /{data_path} has no stored 'unit' attribute")
+    stored_unit = (raw_unit.decode("utf-8", errors="replace")
+                   if isinstance(raw_unit, (bytes, np.bytes_)) else str(raw_unit))
+    if stored_unit not in _VOLTAGE_UNITS:
+        raise ValueError(
+            f"normalize_series_unit: /{data_path} has unsupported or undeclared unit {stored_unit!r}"
+        )
+    return data_path, stored_unit
+
+
+def _scale_series_data(dst: h5py.File, path: str, scale: float, to_unit: str) -> None:
+    """Scale ``data`` (and nonzero finite ``offset``) by ``scale`` and set ``unit``."""
+    ds = dst[path]
+    if scale != 1.0:
+        target_dtype = np.dtype(np.float64) if ds.dtype.kind != "f" else ds.dtype
+        _rewrite_dataset(dst, path, target_dtype, None, scale=scale)
+        ds = dst[path]
+    ds.attrs["unit"] = to_unit
+    if scale != 1.0 and "offset" in ds.attrs:
+        off_raw = ds.attrs["offset"]
+        off_arr = np.asarray(off_raw)
+        if off_arr.size == 1:
+            off_val = float(off_arr.item())
+            if np.isfinite(off_val) and off_val != 0.0:
+                ds.attrs["offset"] = (
+                    type(off_raw)(off_val * scale)
+                    if isinstance(off_raw, np.floating) else float(off_val * scale)
+                )
+
+
+def normalize_series_unit(
+    src: str | Path,
+    *,
+    dst: str | Path,
+    series_path: str,
+    to_unit: str = "volts",
+    overwrite: bool = False,
+    verify: bool = True,
+) -> MutationReport:
+    """Copy an NWB file with one voltage series converted to ``to_unit``.
+
+    Parameters
+    ----------
+    src : str or pathlib.Path
+        Source NWB file path.
+    dst : str or pathlib.Path
+        Destination NWB file path; must differ from ``src``.
+    series_path : str
+        HDF5 path to the series group (e.g. ``"acquisition/lfp"``) or its ``data``
+        dataset (e.g. ``"acquisition/lfp/data"``).
+    to_unit : str, default ``"volts"``
+        Target voltage unit name or symbol (``volts``/``V``, ``millivolts``/``mV``,
+        ``microvolts``/``uV``/``µV``/``μV``, ``nanovolts``/``nV``).
+    overwrite : bool, default False
+        Whether to overwrite an existing ``dst``.
+    verify : bool, default True
+        Whether to run :func:`verify_nwb` on ``dst`` against ``src``.
+
+    Returns
+    -------
+    MutationReport
+        Report with ``category == NORMALIZE_CATEGORY`` and the normalized dataset recorded.
+
+    Raises
+    ------
+    FileNotFoundError
+        ``src`` does not exist.
+    FileExistsError
+        ``dst`` exists and ``overwrite`` is False.
+    KeyError
+        ``series_path`` or its ``data`` dataset is absent from ``src``.
+    TypeError
+        ``series_path`` or its ``data`` member is not a valid dataset/group.
+    ValueError
+        ``dst`` resolves to ``src``, ``to_unit`` is unsupported, or the stored ``unit``
+        attribute is missing, empty, ``"RELATIVE_PROXY"``, ``"n.a."``, or unsupported.
+    NWBMutationError
+        The written copy fails NWB schema validation.
+    NWBVerificationError
+        ``verify`` is True and a post-write check failed; ``dst`` is left in place.
+
+    References
+    ----------
+    Rübel, O., et al. (2022). The Neurodata Without Borders ecosystem for
+    neurophysiological data science. eLife 11, e78362. doi:10.7554/eLife.78362
+    """
+    from jnwb.compression import _resolve_references, _structural_copy
+
+    src_path = Path(src)
+    dst_path = Path(dst)
+    if not src_path.is_file():
+        raise FileNotFoundError(f"normalize_series_unit: source not found: {src_path}")
+    if src_path.resolve() == dst_path.resolve():
+        raise ValueError(
+            f"normalize_series_unit: dst resolves to src ({src_path}); name a different dst"
+        )
+    if dst_path.exists() and not overwrite:
+        raise FileExistsError(f"destination exists (pass overwrite=True): {dst_path}")
+    if to_unit not in _VOLTAGE_UNITS:
+        raise ValueError(f"normalize_series_unit: unsupported target unit {to_unit!r}")
+    dst_scale, canonical_to_unit = _VOLTAGE_UNITS[to_unit]
+
+    with h5py.File(src_path, "r") as handle:
+        data_path, src_unit = _resolve_series_data_path(handle, series_path)
+    src_scale, _ = _VOLTAGE_UNITS[src_unit]
+    scale = src_scale / dst_scale
+
+    dst_path.parent.mkdir(parents=True, exist_ok=True)
+    handle_tmp, tmp = tempfile.mkstemp(suffix=".nwb", dir=str(dst_path.parent))
+    os.close(handle_tmp)
+    tmp_path = Path(tmp)
+    try:
+        with h5py.File(src_path, "r") as src_h, h5py.File(tmp_path, "w") as dst_h:
+            _structural_copy(src_h, dst_h)
+        with h5py.File(tmp_path, "r+") as dst_h:
+            _scale_series_data(dst_h, "/" + data_path, scale, canonical_to_unit)
+            with h5py.File(src_path, "r") as src_h:
+                _resolve_references(src_h, dst_h)
+        issues = _schema_issues(tmp_path)
+        if issues:
+            raise NWBMutationError(
+                f"normalize_series_unit: the copy fails schema validation with {len(issues)} "
+                f"error(s); first: {issues[0].message}; nothing written",
+                issues=issues)
+        tmp_path.replace(dst_path)
+    finally:
+        tmp_path.unlink(missing_ok=True)
+
+    applied = (AppliedOperation("normalize_unit", ("/" + data_path,)),)
+    checks: tuple[MutationCheck, ...] = ()
+    if verify:
+        preliminary = MutationReport(
+            category=NORMALIZE_CATEGORY, src=str(src_path), dst=str(dst_path),
+            src_sha256=None, dst_sha256=None, applied=applied,
+            checks=(), issues=(), waived=(),
+            provenance=Provenance(software_version="normalize_series_unit", backend="numpy"),
+            lineage=Lineage(source_type="NWBFile", source_id="normalize_series_unit",
+                            operation=NORMALIZE_CATEGORY),
+            ok=True)
+        rep = verify_nwb(dst_path, against=src_path, report=preliminary)
+        checks = rep.checks
+        if not rep.ok:
+            failed = [f"{c.name}: {c.detail}" for c in checks if not c.ok]
+            raise NWBVerificationError(
+                f"normalize_series_unit wrote {dst_path}, and {len(failed)} verification "
+                "check(s) failed; the file is left in place for inspection: "
+                + " | ".join(d[:300] for d in failed))
+    return _report_and_verify(
+        NORMALIZE_CATEGORY, src_path, dst_path, applied, (), checks,
+        {"series_path": series_path, "to_unit": to_unit,
+         "overwrite": overwrite, "verify": verify},
+        src_sha256=rep.src_sha256 if verify else None,
+        dst_sha256=rep.dst_sha256 if verify else None)

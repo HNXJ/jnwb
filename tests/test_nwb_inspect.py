@@ -1233,3 +1233,48 @@ def test_inspect_input_alias_is_removed():
     import jnwb.nwb_inspect as mod
 
     assert not hasattr(mod, "InspectInput")
+
+
+class TestInspectSeriesUnitConversionOffset:
+    """19-23: inspect() reports unit, conversion, offset consistently across path and object."""
+
+    def test_uv_and_relative_proxy_units_and_warning(self, tmp_path):
+        import sys
+        import warnings
+        from pathlib import Path
+
+        from pynwb import NWBHDF5IO, TimeSeries
+        from pynwb.ecephys import ElectricalSeries
+
+        nwb = _nwb("unit_chain")
+        nwb.add_acquisition(ElectricalSeries(
+            name="lfp_uv", data=np.arange(20.0).reshape(10, 2),
+            electrodes=_region(nwb, 2), rate=1000.0, conversion=1e-6, offset=0.5))
+        nwb.add_acquisition(TimeSeries(
+            name="lfp_proxy", data=np.arange(10.0), unit="RELATIVE_PROXY",
+            rate=500.0, conversion=2.0, offset=-1.0))
+        path = _written(tmp_path / "unit_chain.nwb", nwb)
+        with h5py.File(path, "r+") as f:
+            f["acquisition/lfp_uv/data"].attrs["unit"] = "uV"
+
+        from_path = inspect(path)
+        with NWBHDF5IO(path, "r") as io:
+            from_obj = inspect(io.read())
+        assert from_path == from_obj
+        by_name = {e["name"]: e for e in from_path["acquisitions"]}
+        assert by_name["lfp_uv"]["unit"] == "uV"
+        assert by_name["lfp_uv"]["conversion"] == pytest.approx(1e-6)
+        assert by_name["lfp_uv"]["offset"] == pytest.approx(0.5)
+        assert by_name["lfp_proxy"]["unit"] == "RELATIVE_PROXY"
+        assert by_name["lfp_proxy"]["conversion"] == pytest.approx(2.0)
+        assert by_name["lfp_proxy"]["offset"] == pytest.approx(-1.0)
+
+        with warnings.catch_warnings(record=True) as caught:
+            warnings.simplefilter("always")
+            call_line = sys._getframe().f_lineno + 1
+            acquisition_channel(path, "lfp_proxy")
+        proxy_warns = [w for w in caught
+                       if issubclass(w.category, UserWarning) and "RELATIVE_PROXY" in str(w.message)]
+        assert len(proxy_warns) == 1
+        assert Path(proxy_warns[0].filename).resolve() == Path(__file__).resolve()
+        assert proxy_warns[0].lineno == call_line

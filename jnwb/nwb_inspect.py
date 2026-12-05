@@ -307,6 +307,7 @@ def _resolve_layout(
 CONTINUOUS_KEYS = (
     "name", "path", "neurodata_type", "packaging", "series",
     "data_path", "data_shape", "data_dtype", "layout", "rate_hz", "starting_time",
+    "unit", "conversion", "offset",
 )
 
 
@@ -392,6 +393,35 @@ def _unknown_type(obj: h5py.Group, ndt: str) -> str | None:
 def _series_unit(data_ds: h5py.Dataset) -> str | None:
     """The `unit` recorded beside one series' `data`, or ``None`` when it carries none."""
     raw = data_ds.attrs.get("unit")
+    return None if raw is None else _decode_bytes_replace(raw)
+
+
+def _scalar_float(val: Any) -> float | None:
+    """Scalar float from an object attribute, or ``None`` when absent or NaN."""
+    if val is None:
+        return None
+    f = float(val)
+    return None if np.isnan(f) else f
+
+
+def _scalar_float_attr(obj: h5py.Dataset | h5py.Group, attr: str) -> float | None:
+    """Scalar float attribute on an HDF5 object, or ``None`` when absent or NaN."""
+    raw = obj.attrs.get(attr)
+    if raw is None:
+        return None
+    arr = np.asarray(raw)
+    if arr.size != 1:
+        return None
+    val = float(arr.item())
+    return None if np.isnan(val) else val
+
+
+def _series_object_unit(series: Any) -> str | None:
+    """Unit string for a pynwb series: HDF5 ``data.attrs['unit']`` when backed, else ``series.unit``."""
+    data = getattr(series, "data", None)
+    if isinstance(data, h5py.Dataset):
+        return _series_unit(data)
+    raw = getattr(series, "unit", None)
     return None if raw is None else _decode_bytes_replace(raw)
 
 
@@ -511,6 +541,9 @@ def _continuous_entry_h5py(group: h5py.Group, name: str, path: str) -> dict[str,
         "layout": None,
         "rate_hz": None,
         "starting_time": None,
+        "unit": None,
+        "conversion": None,
+        "offset": None,
     }
     # Several series under one container is a question, not an answer: which one is "the"
     # rate, shape and path? The caller names the series it wants.
@@ -529,6 +562,9 @@ def _continuous_entry_h5py(group: h5py.Group, name: str, path: str) -> dict[str,
         if isinstance(st, h5py.Dataset) and st.shape == ():
             start = float(st[()])
             entry["starting_time"] = None if np.isnan(start) else start
+        entry["unit"] = _series_unit(data_ds)
+        entry["conversion"] = _scalar_float_attr(data_ds, "conversion")
+        entry["offset"] = _scalar_float_attr(data_ds, "offset")
     return entry
 
 
@@ -1078,6 +1114,8 @@ def acquisition_channel(
         When the series' ``starting_time`` is not 0. Sample 0 is at ``starting_time`` in
         session time, so subtract it from session-time event onsets before
         :func:`epoch_continuous`. :func:`inspect` reports it per series as ``starting_time``.
+        Also emitted when the series' stored ``unit`` is ``"RELATIVE_PROXY"``, indicating
+        an uncalibrated relative proxy rather than physical voltage.
 
     Raises
     ------
@@ -1104,6 +1142,13 @@ def acquisition_channel(
         # Warned before the array is read and scaled, so the caller sees the contradiction
         # even if reading the slice then fails for an unrelated reason.
         _warn_if_declared_unit_contradicts_storage(series, acq_name, channel)
+        if _series_object_unit(series) == "RELATIVE_PROXY":
+            warnings.warn(
+                f"acquisition_channel: series '{acq_name}' stores unit 'RELATIVE_PROXY', "
+                "which is an uncalibrated relative proxy rather than physical voltage.",
+                UserWarning,
+                stacklevel=4,
+            )
 
         data, n = _read_channel_slice(series, acq_name, channel)
         data = _to_physical(series, data, channel, n, acq_name)
@@ -1180,6 +1225,9 @@ def _continuous_entry_pynwb(obj: Any, name: str, path: str) -> dict[str, Any]:
         "layout": None,
         "rate_hz": None,
         "starting_time": None,
+        "unit": None,
+        "conversion": None,
+        "offset": None,
     }
     if not members:
         return entry
@@ -1212,6 +1260,9 @@ def _continuous_entry_pynwb(obj: Any, name: str, path: str) -> dict[str, Any]:
     if rate is not None and not (isinstance(rate, float) and np.isnan(rate)):
         entry["rate_hz"] = float(rate)
     entry["starting_time"] = _starting_time_s(series)
+    entry["unit"] = _series_object_unit(series)
+    entry["conversion"] = _scalar_float(getattr(series, "conversion", None))
+    entry["offset"] = _scalar_float(getattr(series, "offset", None))
     return entry
 
 

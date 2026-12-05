@@ -1271,3 +1271,98 @@ def test_transform_cast_streams_and_hashes_each_path_once(tmp_path, monkeypatch)
         assert f["acquisition/raw/data"].dtype == np.float32
         with h5py.File(src, "r") as sf:
             np.testing.assert_allclose(f["acquisition/raw/data"][:], sf["acquisition/raw/data"][:].astype(np.float32))
+
+
+class TestNormalizeSeriesUnit:
+    """19-23: normalize_series_unit scales voltage units and refuses undeclared ones."""
+
+    def test_uv_to_volts_round_trip(self, tmp_path):
+        from jnwb.nwb_inspect import inspect
+        from jnwb.nwb_write import NORMALIZE_CATEGORY, normalize_series_unit
+
+        src = tmp_path / "src.nwb"
+        dst = tmp_path / "dst.nwb"
+        nwb = _make_nwbfile()
+        with NWBHDF5IO(str(src), "w") as io:
+            io.write(nwb)
+        with h5py.File(src, "r+") as f:
+            f["acquisition/raw/data"].attrs["unit"] = "uV"
+            f["acquisition/raw/data"].attrs["offset"] = 1000.0
+            orig = f["acquisition/raw/data"][:].copy()
+
+        report = normalize_series_unit(src, dst=dst, series_path="acquisition/raw", to_unit="volts")
+        assert report.ok
+        assert report.category == NORMALIZE_CATEGORY == "normalize declared units or layouts"
+        assert verify_nwb(dst).ok
+        info = inspect(dst)
+        entry = next(e for e in info["acquisitions"] if e["name"] == "raw")
+        assert entry["unit"] == "volts"
+        assert entry["offset"] == pytest.approx(1000.0 * 1e-6)
+        with h5py.File(dst, "r") as f:
+            np.testing.assert_allclose(f["acquisition/raw/data"][:], orig * 1e-6)
+
+    def test_int_dtype_promotes_to_float64(self, tmp_path):
+        from pynwb.ecephys import ElectricalSeries
+        from jnwb.nwb_write import normalize_series_unit
+
+        src = tmp_path / "int_src.nwb"
+        dst = tmp_path / "int_dst.nwb"
+        nwb = _make_nwbfile()
+        region = nwb.create_electrode_table_region([0, 1], "two")
+        nwb.add_acquisition(ElectricalSeries(
+            name="raw_int", data=np.array([[10, 20], [30, 40]], dtype=np.int16),
+            electrodes=region, rate=1000.0))
+        with NWBHDF5IO(str(src), "w") as io:
+            io.write(nwb)
+        with h5py.File(src, "r+") as f:
+            f["acquisition/raw_int/data"].attrs["unit"] = "uV"
+
+        report = normalize_series_unit(src, dst=dst, series_path="acquisition/raw_int/data", to_unit="volts")
+        assert report.ok
+        with h5py.File(dst, "r") as f:
+            assert f["acquisition/raw_int/data"].dtype == np.float64
+            np.testing.assert_allclose(f["acquisition/raw_int/data"][:], np.array([[10, 20], [30, 40]]) * 1e-6)
+
+    @pytest.mark.parametrize("bad_unit", [None, "", "RELATIVE_PROXY", "n.a.", "pA"])
+    def test_undeclared_or_unsupported_unit_raises_value_error(self, tmp_path, bad_unit):
+        from jnwb.nwb_write import UndeclaredUnitError, normalize_series_unit
+
+        src = tmp_path / "bad_src.nwb"
+        dst = tmp_path / "bad_dst.nwb"
+        nwb = _make_nwbfile()
+        with NWBHDF5IO(str(src), "w") as io:
+            io.write(nwb)
+        with h5py.File(src, "r+") as f:
+            if bad_unit is None:
+                del f["acquisition/raw/data"].attrs["unit"]
+            else:
+                f["acquisition/raw/data"].attrs["unit"] = bad_unit
+
+        with pytest.raises(ValueError) as exc_info:
+            normalize_series_unit(src, dst=dst, series_path="acquisition/raw", to_unit="volts")
+        assert not isinstance(exc_info.value, UndeclaredUnitError)
+        assert not dst.exists()
+
+    def test_unknown_to_unit_and_path_refusals(self, tmp_path):
+        from jnwb.nwb_write import UndeclaredUnitError, normalize_series_unit
+
+        src = tmp_path / "src.nwb"
+        dst = tmp_path / "dst.nwb"
+        nwb = _make_nwbfile()
+        with NWBHDF5IO(str(src), "w") as io:
+            io.write(nwb)
+
+        with pytest.raises(FileNotFoundError):
+            normalize_series_unit(tmp_path / "missing.nwb", dst=dst, series_path="acquisition/raw")
+        with pytest.raises(ValueError):
+            normalize_series_unit(src, dst=src, series_path="acquisition/raw")
+        with pytest.raises(ValueError) as exc_info:
+            normalize_series_unit(src, dst=dst, series_path="acquisition/raw", to_unit="bogus")
+        assert not isinstance(exc_info.value, UndeclaredUnitError)
+        with pytest.raises(KeyError):
+            normalize_series_unit(src, dst=dst, series_path="acquisition/nope")
+        assert not dst.exists()
+
+        dst.write_bytes(b"placeholder")
+        with pytest.raises(FileExistsError):
+            normalize_series_unit(src, dst=dst, series_path="acquisition/raw", overwrite=False)
