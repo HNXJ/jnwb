@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Full jnwb suite with artifacts/state.md regenerated at the current HEAD first.
-# Usage: jnwb_suite.sh <repo-or-lane-dir> <log-file> [basetemp]
+# Usage: jnwb_suite.sh <repo-or-lane-dir> <log-file> [basetemp] [--write-receipt]
 # The optional basetemp goes to pytest as an explicit argument, so it never leaks into
 # the harness's subprocess pytest calls (a PYTEST_ADDOPTS env var would). A basetemp on the
 # repo's own drive keeps the mutation test's clone hardlinked; across drives it copies.
@@ -12,8 +12,17 @@
 # <git-dir>/jnwb_suite_ok, which jnwb_push.sh requires.
 set -o pipefail
 export OPENBLAS_NUM_THREADS=1 OMP_NUM_THREADS=1 MKL_NUM_THREADS=1
-dir="$1"; log="$2"; basetemp="$3"
-[ -d "$dir" ] && [ -n "$log" ] || { echo "usage: jnwb_suite.sh <dir> <log> [basetemp]"; exit 2; }
+write_receipt=0
+pos=()
+for arg in "$@"; do
+  if [ "$arg" = "--write-receipt" ]; then
+    write_receipt=1
+  else
+    pos+=("$arg")
+  fi
+done
+dir="${pos[0]:-}"; log="${pos[1]:-}"; basetemp="${pos[2]:-}"
+[ -d "$dir" ] && [ -n "$log" ] || { echo "usage: jnwb_suite.sh <dir> <log> [basetemp] [--write-receipt]"; exit 2; }
 cd "$dir" || exit 2
 head=$(git rev-parse HEAD) || { echo "git could not resolve HEAD; no suite run"; exit 2; }
 stamp="$(git rev-parse --git-dir)/jnwb_suite_ok"
@@ -49,6 +58,9 @@ fi
 rc=$?
 echo "head=${head:0:8} suite_rc=$rc"
 grep -E "^FAILED|passed|failed" "$log" | tail -8
+if [ $write_receipt -eq 1 ]; then
+  python scripts/write_suite_receipt.py "$log" "$head" artifacts/benchmarks/performance/suite_receipt.json
+fi
 if [ "$(git rev-parse HEAD)" != "$head" ]; then
   echo "WARNING: HEAD moved during the run"
 elif [ $rc -eq 0 ] && [ -z "$(git status --porcelain --untracked-files=all 2>/dev/null || echo failed)" ]; then

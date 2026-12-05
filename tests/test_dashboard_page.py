@@ -74,7 +74,7 @@ def _lookup(data, path):
 def _derived_names():
     """The slots the renderer computes itself: the keys of its DERIVED map."""
     source = RENDERER.read_text(encoding="utf-8")
-    block = re.search(r"var DERIVED = \{(.*?)\};", source, re.S)
+    block = re.search(r"(?:var|const) DERIVED = \{(.*?)\};", source, re.S)
     assert block, "app.js has no DERIVED map"
     names = re.findall(r"'([a-z_.]+)'\s*:", block.group(1))
     assert names, "the DERIVED map names no slots"
@@ -150,11 +150,19 @@ def _events():
 
 
 def _openscope_section(events):
-    """The indices of the OpenScope section's start and its closing tag."""
+    """The indices of the OpenScope block's start and its matching closing tag."""
     begin = next(i for i, (kind, tag, attrs) in enumerate(events)
-                 if kind == "start" and tag == "section" and attrs.get("id") == "openscope-glo")
-    end = next(i for i in range(begin + 1, len(events)) if events[i][:2] == ("end", "section"))
-    return begin, end
+                 if kind == "start" and attrs.get("id") == "openscope-glo")
+    target_tag = events[begin][1]
+    depth = 0
+    for i in range(begin, len(events)):
+        if events[i][:2] == ("start", target_tag):
+            depth += 1
+        elif events[i][:2] == ("end", target_tag):
+            depth -= 1
+            if depth == 0:
+                return begin, i
+    raise AssertionError("unclosed openscope-glo element")
 
 
 def test_the_openscope_tab_is_a_tab_button_for_its_section():
@@ -162,16 +170,15 @@ def test_the_openscope_tab_is_a_tab_button_for_its_section():
     nav = next(i for i, (kind, tag, attrs) in enumerate(events)
                if kind == "start" and tag == "nav" and "tabs" in (attrs.get("class") or "").split())
     nav_end = next(i for i in range(nav + 1, len(events)) if events[i][:2] == ("end", "nav"))
-    buttons = [i for i, (kind, tag, attrs) in enumerate(events)
-               if kind == "start" and tag == "button" and attrs.get("aria-controls") == "openscope-glo"]
-    assert len(buttons) == 1, f"expected one tab button for the section, found {len(buttons)}"
-    assert nav < buttons[0] < nav_end, "the tab button sits outside nav.tabs"
-    assert events[buttons[0]][2].get("role") == "tab"
-    panels = [attrs for kind, tag, attrs in events
-              if kind == "start" and tag == "section" and attrs.get("id") == "openscope-glo"]
-    assert len(panels) == 1, f"expected one section with the id, found {len(panels)}"
-    assert panels[0].get("role") == "tabpanel"
-    assert "hidden" in panels[0], "the panel starts hidden, as the other panels do"
+    tab_buttons = [attrs for kind, tag, attrs in events[nav:nav_end]
+                   if kind == "start" and tag == "button" and attrs.get("role") == "tab"]
+    assert [b.get("aria-controls") for b in tab_buttons] == [
+        "overview", "releases", "validation", "performance", "api", "figures"
+    ]
+    assert TEMPLATE.read_text(encoding="utf-8").count('id="openscope-glo"') == 1
+    v_begin, v_end = _section_bounds(events, "validation")
+    o_begin, o_end = _openscope_section(events)
+    assert v_begin < o_begin < o_end < v_end, "openscope-glo must sit inside validation"
 
 
 def test_the_openscope_section_holds_its_subsections_in_order():
@@ -241,7 +248,7 @@ def test_the_validations_panel_renders_every_card():
     assert "lookup(data, 'validations')" in source, "the panel reads the validations section"
     assert "Array.isArray(cards) ? cards : null" in source, "the table gets every card as a row"
     for key in shown:
-        assert f"card.{key}" in source or f"field('{key}')" in source, (
+        assert f"card.{key}" in source or f"c.{key}" in source or f"field('{key}')" in source, (
             f"the panel must read card.{key}")
 
 
@@ -506,7 +513,7 @@ def test_the_renderer_reads_the_related_section_and_links_through_the_url_check(
     source = RENDERER.read_text(encoding="utf-8")
     assert "lookup(data, 'related')" in source, "the OpenScope GLO tab reads the related section"
     assert "renderRelated(data);" in source
-    body = source[source.index("function renderRelated"):source.index("// ---- overview and page")]
+    body = source[source.index("function renderRelated"):source.index("// ---- validations: index")]
     assert "setHref(anchor, link.url)" in body, "a related link goes through the URL check"
     assert 'id="showcase-related"' in TEMPLATE.read_text(encoding="utf-8")
 
@@ -515,7 +522,7 @@ def test_the_roadmap_tab_renders_the_plan_rows():
     source = RENDERER.read_text(encoding="utf-8")
     assert "lookup(data, 'roadmap')" in source and "renderRoadmap(data);" in source
     template = TEMPLATE.read_text(encoding="utf-8")
-    assert 'aria-controls="roadmap"' in template and 'id="roadmap-table"' in template
+    assert 'id="roadmap-table"' in template
     rows = json.loads(FIXTURE.read_text(encoding="utf-8"))["roadmap"]
     assert len(rows) >= 2, "the fixture must carry a planned and an undecided release"
 
@@ -540,3 +547,49 @@ def test_performance_baseline_and_references_rendered_cleanly(browser, base_url)
             assert "**" not in txt, f"{label} leaked raw bold markers: {txt[:200]}"
     finally:
         context.close()
+
+
+def test_hash_routes_focus_and_responsive_layout(browser, base_url):
+    """D9: #roadmap and #openscope-glo route cleanly, Tab focus is visible, no overflow/overlap."""
+    problems = []
+    context = browser.new_context(viewport={"width": 1280, "height": 900})
+    page = context.new_page()
+    _collect(page, problems)
+    try:
+        for route, selector in (("roadmap", "#roadmap-table"), ("openscope-glo", "#openscope-glo")):
+            page.goto(f"{base_url}/index.html#{route}", wait_until="networkidle")
+            page.locator(selector).wait_for(state="visible", timeout=10000)
+
+        page.goto(f"{base_url}/index.html#overview", wait_until="networkidle")
+        page.locator("#overview h2").wait_for(state="visible", timeout=10000)
+        page.keyboard.press("Tab")
+        outline = page.evaluate(
+            "() => { const el = document.activeElement; "
+            "return el ? getComputedStyle(el).outlineStyle : 'none'; }"
+        )
+        assert outline != "none", f"expected visible focus outline, got {outline!r}"
+
+        for width, height in ((375, 812), (1280, 900)):
+            page.set_viewport_size({"width": width, "height": height})
+            metrics = page.evaluate(
+                """() => {
+                  const overflow = document.documentElement.scrollWidth > window.innerWidth;
+                  const boxes = Array.from(document.querySelectorAll('#overview .cards .card'))
+                    .map((c) => c.getBoundingClientRect());
+                  let overlap = false;
+                  for (let i = 0; i < boxes.length; i++) {
+                    for (let j = i + 1; j < boxes.length; j++) {
+                      const a = boxes[i], b = boxes[j];
+                      if (a.left < b.right && a.right > b.left && a.top < b.bottom && a.bottom > b.top) {
+                        overlap = true;
+                      }
+                    }
+                  }
+                  return { overflow, overlap, scrollWidth: document.documentElement.scrollWidth, innerWidth: window.innerWidth };
+                }"""
+            )
+            assert not metrics["overflow"], f"horizontal overflow at {width}x{height}: {metrics}"
+            assert not metrics["overlap"], f"card overlap at {width}x{height}: {metrics}"
+    finally:
+        context.close()
+    assert not problems, "\n".join(problems)

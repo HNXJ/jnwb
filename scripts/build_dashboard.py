@@ -21,7 +21,7 @@ computes and checks none of its values.
 replication in ``showcases`` carries a ``label``: the dashboard's name for the record's verdict.
 Each also carries ``paper``, ``library`` and ``methods``: the relation to the paper, the frozen-register
 coverage of the functions it lists, and the methods outcome, which follows the record's verdict
-except where a rerun covered only part of the scope.
+or the entry's ``methods_verdict`` when narrower.
 
     python scripts/build_dashboard.py --out <dir>    # writes <dir>/data.json and the page
 """
@@ -49,12 +49,15 @@ APP_PATH = DASHBOARD / "app.js"
 PYPROJECT = REPO_ROOT / "pyproject.toml"
 INIT_PATH = REPO_ROOT / "jnwb" / "__init__.py"
 CHANGELOG = REPO_ROOT / "CHANGELOG.md"
+CHANGELOG_ARCHIVE = REPO_ROOT / "artifacts" / "archive" / "changelog_archive.md"
 WORKFLOW = REPO_ROOT / ".github" / "workflows" / "workflow.yml"
 FROZEN = REPO_ROOT / "artifacts" / "process" / "frozen_validated.json"
+SKILLS_DIR = REPO_ROOT / "skills"
 BENCHMARKS = REPO_ROOT / "artifacts" / "benchmarks"
 BASELINE = BENCHMARKS / "performance" / "baseline_performance.json"
 PEAK_MEMORY = BENCHMARKS / "performance" / "peak_memory.json"
 IMPORT_BREAKDOWN = BENCHMARKS / "performance" / "import_breakdown.json"
+SUITE_RECEIPT = BENCHMARKS / "performance" / "suite_receipt.json"
 REFERENCES = REPO_ROOT / "docs" / "references.md"
 ASSETS = REPO_ROOT / "docs" / "assets"
 FIGURES = ASSETS / "figures"
@@ -87,9 +90,9 @@ from scripts.stack_parse import cells as _cells  # noqa: E402
 from scripts.gates.boundary import git  # noqa: E402
 CLOSURE_RECEIPT = REPO_ROOT / CLOSURE_RECEIPT_PATH
 VALIDATION_HTML = ASSETS / "validations"
-SECTIONS =("generated", "release", "releases", "ci", "api", "verified", "performance",
+SECTIONS = ("generated", "release", "releases", "ci", "api", "verified", "performance",
             "order", "references", "figures", "showcases", "related", "validations", "deferred",
-            "roadmap")
+            "roadmap", "suite", "skills")
 
 _VERSION_LINE = re.compile(r"^## \[(?P<version>[^\]]+)\](?: - (?P<date>\S+))?$")
 _INIT_VERSION = re.compile(r"^__version__\s*=\s*['\"]([^'\"]+)['\"]", re.MULTILINE)
@@ -115,9 +118,6 @@ PAPER_VERDICTS = ("not applicable", "reproduces", "partial", "does_not")
 #: The library verdicts the frozen-register coverage computes: every listed function covered,
 #: some covered, none covered.
 LIBRARY_VERDICTS = ("verified", "partial", "unverified")
-#: Entries whose methods verdict is narrower than the record's verdict, by entry id. The
-#: replication's own note already states the narrower scope and is kept as the reason.
-METHODS_NARROWER = {"glo_s1_allunits": "partial"}
 #: A roadmap row is a validation when its theme cell ends with this tag; the tag is left off the
 #: theme the dashboard shows.
 VALIDATION_TAG = "(validation)"
@@ -222,18 +222,29 @@ def parse_changelog(path: Path) -> list[dict]:
     return releases
 
 
-def docs_base() -> str | None:
+def _load_pyproject() -> dict:
+    return tomllib.loads(_read(PYPROJECT))
+
+
+def _load_docs_pages() -> list[tuple[Path, str]]:
+    if not DOCS.is_dir():
+        return []
+    return [(page, _read(page)) for page in sorted(DOCS.glob("*.md")) if page.name != "index.md"]
+
+
+def docs_base(project: dict | None = None) -> str | None:
     """The Read the Docs address pages hang from. The bare host redirects only its root; every
     other page lives under a version path, so a link built on the host is a 404."""
-    url = tomllib.loads(_read(PYPROJECT))["project"].get("urls", {}).get("Documentation")
+    data = project if project is not None else _load_pyproject()
+    url = data["project"].get("urls", {}).get("Documentation")
     if url is None:
         return None
     url = url.rstrip("/") + "/"
     return url if "/en/" in url else url + DOCS_VERSION_PATH
 
 
-def release_section(releases: list[dict]) -> dict:
-    project = tomllib.loads(_read(PYPROJECT))
+def release_section(releases: list[dict], project: dict | None = None) -> dict:
+    project = project if project is not None else _load_pyproject()
     attr = project["tool"]["setuptools"]["dynamic"]["version"]["attr"]
     if attr != "jnwb.__version__":
         raise RuntimeError(f"pyproject reads its version from {attr}, not jnwb.__version__")
@@ -247,8 +258,9 @@ def release_section(releases: list[dict]) -> dict:
     name = project["project"]["name"]
     urls = project["project"].get("urls", {})
     links = {"pypi": f"https://pypi.org/project/{name}/{version}/"}
-    if docs_base() is not None:
-        links["docs"] = docs_base()
+    base = docs_base(project)
+    if base is not None:
+        links["docs"] = base
     if "Homepage" in urls:
         links["repo"] = urls["Homepage"]
         links["changelog"] = f"{urls['Homepage']}/blob/main/CHANGELOG.md"
@@ -483,20 +495,24 @@ def order_section() -> list[dict] | None:
     return rows
 
 
-def _explaining_page(light_name: str) -> Path | None:
+def _explaining_page(light_name: str,
+                     docs_pages: list[tuple[Path, str]] | None = None) -> Path | None:
     """The first docs page, in name order, that embeds the figure. The landing page links several
     figures without explaining them, so it is not searched."""
-    for page in sorted(DOCS.glob("*.md")):
-        if page.name != "index.md" and light_name in _read(page):
+    pages = docs_pages if docs_pages is not None else _load_docs_pages()
+    for page, content in pages:
+        if light_name in content:
             return page
     return None
 
 
-def figures_section() -> list[dict]:
+def figures_section(docs_pages: list[tuple[Path, str]] | None = None,
+                    base: str | None = None) -> list[dict]:
     if not FIGURES.is_dir():
         raise FileNotFoundError(f"{_rel(FIGURES)} is missing; figures cannot be null")
     pairs: list[dict] = []
-    base = docs_base()
+    pages = docs_pages if docs_pages is not None else _load_docs_pages()
+    base = base if base is not None else docs_base()
     for light in sorted(FIGURES.glob("*.png")):
         if light.name.endswith(".dark.png"):
             continue
@@ -504,7 +520,7 @@ def figures_section() -> list[dict]:
         if not dark.is_file():
             _note(f"{light.name} has no dark twin; left out")
             continue
-        page = _explaining_page(light.name)
+        page = _explaining_page(light.name, pages)
         pairs.append({"id": light.stem, "title": light.stem, "light": f"assets/{light.name}",
                       "dark": f"assets/{dark.name}",
                       "docs_page": f"{base}{page.stem}/" if page and base else None})
@@ -568,7 +584,7 @@ def showcases_section() -> dict | None:
     listing no functions, an asset without its SHA-256. Each replication keeps its record
     verdict and label and gains ``paper`` (the entry's stated relation to the paper),
     ``library`` (the frozen-register coverage of the functions the entry lists) and ``methods``
-    (the record's verdict, or the narrower one METHODS_NARROWER names). The data schema holds
+    (the record's verdict, or the entry's ``methods_verdict`` when narrower). The data schema holds
     the rest of the shape.
     """
     if not SHOWCASE_RECORD.is_file():
@@ -597,6 +613,7 @@ def showcases_section() -> dict | None:
         functions = entry.get("jnwb", {}).get("functions")
         if not functions:
             raise ValueError(f"{where}: entry {ident!r} lists no functions")
+        methods_override = entry.get("methods_verdict")
         for row in entry["replications"]:
             if "verdict" not in row:
                 raise ValueError(f"{where}: entry {ident!r} has a replication without a verdict")
@@ -604,12 +621,12 @@ def showcases_section() -> dict | None:
                 raise ValueError(f"{where}: entry {ident!r} has verdict {row['verdict']!r}, "
                                  "which has no dashboard label")
             row["label"] = VERDICT_LABELS[row["verdict"]]
-            methods = METHODS_NARROWER.get(ident, row["verdict"])
+            methods = methods_override or row["verdict"]
             if methods not in VERDICT_LABELS:
                 raise ValueError(f"{where}: entry {ident!r} has methods verdict {methods!r}, "
                                  "which has no dashboard label")
             row["methods"] = {"verdict": methods}
-            if ident in METHODS_NARROWER:
+            if methods != row["verdict"]:
                 row["methods"]["reason"] = row["note"]
             paper = {"verdict": "not applicable", "reason": relation}
             if paper["verdict"] not in PAPER_VERDICTS:
@@ -957,27 +974,77 @@ def verify_validations(out_dir: Path) -> list[str]:
     return messages
 
 
+def suite_section() -> dict | None:
+    if not SUITE_RECEIPT.is_file():
+        _note(f"{_rel(SUITE_RECEIPT)} is missing; suite is null")
+        return None
+    receipt = json.loads(_read(SUITE_RECEIPT))
+    receipt.setdefault("coverage", None)
+    return receipt
+
+
+def _skill_frontmatter(text: str) -> dict:
+    lines = text.splitlines()
+    if not lines or lines[0].strip() != "---":
+        return {}
+    end = next((i for i in range(1, len(lines)) if lines[i].strip() == "---"), None)
+    if end is None:
+        return {}
+    return yaml.safe_load("\n".join(lines[1:end])) or {}
+
+
+def skills_section() -> dict | None:
+    if not SKILLS_DIR.is_dir():
+        _note(f"{_rel(SKILLS_DIR)} is missing; skills is null")
+        return None
+    items: list[dict] = []
+    for skill_md in sorted(SKILLS_DIR.glob("*/SKILL.md")):
+        meta = _skill_frontmatter(_read(skill_md))
+        name = str(meta.get("name") or skill_md.parent.name).strip()
+        desc = _scrub_public_text(str(meta.get("description") or ""))
+        items.append({"name": name, "description": desc})
+    return {"count": len(items), "items": items}
+
+
+def _all_releases() -> list[dict]:
+    releases = parse_changelog(CHANGELOG)
+    if CHANGELOG_ARCHIVE.is_file():
+        seen = {r["version"] for r in releases}
+        for entry in parse_changelog(CHANGELOG_ARCHIVE):
+            if entry["version"] not in seen:
+                entry["archived"] = True
+                releases.append(entry)
+                seen.add(entry["version"])
+    return releases
+
+
 def build_data() -> dict:
     """The data.json object. A section whose source is absent is null, as its docstring says."""
-    releases = parse_changelog(CHANGELOG)
+    project = _load_pyproject()
+    docs_pages = _load_docs_pages()
+    base = docs_base(project)
+    releases = _all_releases()
+    release = release_section(releases, project)
     ci = ci_section()
     api = api_section()
     verified = verified_section()
     performance = performance_section()
     references = references_section()
     order = order_section()
-    figures = figures_section()
+    figures = figures_section(docs_pages, base)
     showcases = showcases_section()
     related = related_section()
     validations = validations_section()
     deferred = deferred_section()
-    roadmap = roadmap_section(release_section(releases)["version"])
+    roadmap = roadmap_section(release["version"])
+    suite = suite_section()
+    skills = skills_section()
     pages = sorted({_rel(page) for figure in figures
-                    if (page := _explaining_page(Path(figure["light"]).name))})
+                    if (page := _explaining_page(Path(figure["light"]).name, docs_pages))})
     sources = {
         "generated": [".git"],
         "release": _present(PYPROJECT, INIT_PATH, CHANGELOG),
-        "releases": _present(CHANGELOG),
+        "releases": _present(CHANGELOG, CHANGELOG_ARCHIVE),
         "ci": _present(WORKFLOW) if ci else [],
         "api": _present(INIT_PATH) if api else [],
         "verified": _present(FROZEN) if verified else [],
@@ -990,11 +1057,13 @@ def build_data() -> dict:
         "validations": list(dict.fromkeys(card["path"] for card in validations)),
         "deferred": _present(ROADMAP) if deferred is not None else [],
         "roadmap": _present(RELEASE_PLAN) if roadmap is not None else [],
+        "suite": _present(SUITE_RECEIPT) if suite is not None else [],
+        "skills": sorted(_rel(p) for p in SKILLS_DIR.glob("*/SKILL.md")) if skills else [],
     }
     return {
         "generated": generated_section(),
         "sources": sources,
-        "release": release_section(releases),
+        "release": release,
         "releases": releases,
         "ci": ci,
         "api": api,
@@ -1008,6 +1077,8 @@ def build_data() -> dict:
         "validations": validations,
         "deferred": deferred,
         "roadmap": roadmap,
+        "suite": suite,
+        "skills": skills,
     }
 
 
@@ -1068,6 +1139,10 @@ def _size(name: str, value) -> str:
         return f"{len(value)} cards"
     if name in ("deferred", "roadmap"):
         return f"{len(value)} rows"
+    if name == "suite":
+        return f"{value['passed']} passed, {value['failed']} failed"
+    if name == "skills":
+        return f"{value['count']} skills"
     return "present"
 
 

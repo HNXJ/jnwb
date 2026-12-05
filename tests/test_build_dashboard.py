@@ -1099,3 +1099,22 @@ def test_api_size_pluralizes_groups():
     builder = _builder()
     assert builder._size("api", {"total": 234, "groups": [1, 2]}).endswith("groups")
     assert builder._size("api", {"total": 1, "groups": [1]}).endswith("group")
+
+
+def test_skills_suite_archive_and_no_methods_narrower(data):
+    """D5 & D10: skills count == 12, suite receipt keys, archived releases, no METHODS_NARROWER."""
+    skill_files = list((REPO_ROOT / "skills").glob("*/SKILL.md"))
+    assert data["skills"]["count"] == len(skill_files) == 12
+    assert len(data["skills"]["items"]) == 12
+
+    suite = data["suite"]
+    assert set(suite) == {"passed", "skipped", "xfailed", "failed", "duration_s", "commit", "coverage"}
+    assert suite["failed"] == 0 and suite["passed"] > 0
+
+    assert any(r.get("archived") for r in data["releases"]), "expected archived releases"
+
+    builder_src = (REPO_ROOT / "scripts" / "build_dashboard.py").read_text(encoding="utf-8")
+    assert "METHODS_NARROWER" not in builder_src
+    allunits = next(e for e in data["showcases"]["entries"] if e["id"] == "glo_s1_allunits")
+    assert allunits["replications"][0]["methods"]["verdict"] == "partial"
+    assert allunits["replications"][0]["methods"]["reason"] == allunits["replications"][0]["note"]

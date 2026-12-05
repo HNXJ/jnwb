@@ -400,5 +400,20 @@
       "needs": [],
       "item_count": 0
     }
-  ]
+  ],
+  "suite": {
+    "passed": 100,
+    "skipped": 2,
+    "xfailed": 1,
+    "failed": 0,
+    "duration_s": 12.3,
+    "commit": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+    "coverage": null
+  },
+  "skills": {
+    "count": 1,
+    "items": [
+      {"name": "op-skill", "description": "Synthetic shipped skill."}
+    ]
+  }
 }
