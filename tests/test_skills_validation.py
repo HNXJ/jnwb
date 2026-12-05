@@ -216,43 +216,59 @@ def test_canonical_skills_directories_exist():
     assert actual_skills == CANONICAL_SKILLS, f"Skills mismatch: {actual_skills ^ CANONICAL_SKILLS}"
 
 
+def _check_skill_frontmatter_and_yaml(skill_path: Path) -> None:
+    """Verify one skill directory has valid matching SKILL.md frontmatter and agents/openai.yaml."""
+    skill_name = skill_path.name
+    skill_md = skill_path / "SKILL.md"
+    agent_yaml = skill_path / "agents" / "openai.yaml"
+
+    assert skill_md.exists(), f"Missing SKILL.md for {skill_name}"
+    assert agent_yaml.exists(), f"Missing agents/openai.yaml for {skill_name}"
+
+    text = skill_md.read_text(encoding="utf-8")
+    assert text.startswith("---"), f"{skill_name}/SKILL.md missing frontmatter start"
+    parts = text.split("---", 2)
+    assert len(parts) >= 3, f"{skill_name}/SKILL.md malformed frontmatter"
+    frontmatter = _yaml_load(parts[1])
+    assert isinstance(frontmatter, dict)
+    assert frontmatter.get("name") == skill_name
+    assert "description" in frontmatter and len(frontmatter["description"]) > 10
+
+    agent_data = _yaml_load(agent_yaml.read_text(encoding="utf-8"))
+    assert isinstance(agent_data, dict)
+    assert "interface" in agent_data
+    assert agent_data["interface"].get("display_name") == skill_name
+    assert "description" in agent_data["interface"]
+    assert " ".join(str(frontmatter["description"]).split()) == " ".join(
+        str(agent_data["interface"]["description"]).split()
+    ), f"{skill_name}: SKILL.md frontmatter description differs from agents/openai.yaml"
+    assert agent_data.get("policy", {}).get("allow_implicit_invocation") is True
+
+
 def test_skills_frontmatter_and_openai_yaml():
     """Verify each skill has valid YAML frontmatter in SKILL.md and agents/openai.yaml."""
     for skill_name in CANONICAL_SKILLS:
-        skill_path = SKILLS_DIR / skill_name
-        skill_md = skill_path / "SKILL.md"
-        agent_yaml = skill_path / "agents" / "openai.yaml"
-
-        assert skill_md.exists(), f"Missing SKILL.md for {skill_name}"
-        assert agent_yaml.exists(), f"Missing agents/openai.yaml for {skill_name}"
-
-        # Parse frontmatter from SKILL.md
-        text = skill_md.read_text(encoding="utf-8")
-        assert text.startswith("---"), f"{skill_name}/SKILL.md missing frontmatter start"
-        parts = text.split("---", 2)
-        assert len(parts) >= 3, f"{skill_name}/SKILL.md malformed frontmatter"
-        frontmatter = _yaml_load(parts[1])
-        assert isinstance(frontmatter, dict)
-        assert frontmatter.get("name") == skill_name
-        assert "description" in frontmatter and len(frontmatter["description"]) > 10
-
-        # Parse agents/openai.yaml
-        agent_data = _yaml_load(agent_yaml.read_text(encoding="utf-8"))
-        assert isinstance(agent_data, dict)
-        assert "interface" in agent_data
-        assert agent_data["interface"].get("display_name") == skill_name
-        assert "description" in agent_data["interface"]
-        assert " ".join(str(frontmatter["description"]).split()) == " ".join(
-            str(agent_data["interface"]["description"]).split()
-        ), f"{skill_name}: SKILL.md frontmatter description differs from agents/openai.yaml"
-        assert agent_data.get("policy", {}).get("allow_implicit_invocation") is True
+        _check_skill_frontmatter_and_yaml(SKILLS_DIR / skill_name)
 
 
-def test_skills_frontmatter_diff_is_caught():
+def test_skills_frontmatter_diff_is_caught(tmp_path: Path):
     """S13: a one-word diff between SKILL.md frontmatter and openai.yaml must fail."""
-    fm_desc = "Read, inspect, and align NWB files."
-    yaml_desc = "Read, inspect, and modify NWB files."
-    assert " ".join(fm_desc.split()) != " ".join(yaml_desc.split())
+    skill_dir = tmp_path / "jnwb-sample"
+    (skill_dir / "agents").mkdir(parents=True)
+    (skill_dir / "SKILL.md").write_text(
+        "---\nname: jnwb-sample\ndescription: Read, inspect, and align NWB files.\n---\n",
+        encoding="utf-8",
+    )
+    (skill_dir / "agents" / "openai.yaml").write_text(
+        "interface:\n"
+        "  display_name: jnwb-sample\n"
+        "  description: Read, inspect, and modify NWB files.\n"
+        "policy:\n"
+        "  allow_implicit_invocation: true\n",
+        encoding="utf-8",
+    )
+    with pytest.raises(AssertionError, match="differs from agents/openai.yaml"):
+        _check_skill_frontmatter_and_yaml(skill_dir)
 
 
 #: Every inline ``jnwb.name(`` occurrence, counted by a pattern that does no parsing.
