@@ -10,9 +10,8 @@ counted "missing" as a class and scored it, while `fold_majority_baseline` picke
 NaN as the majority class and then tested it with `y_test == nan`, false everywhere. Neither
 answer was right, so the repair refuses the input rather than choosing between them.
 
-`nested_cv_linear_svm` never reached either number -- scikit-learn rejects a NaN `y` before
-the baseline is computed -- so what is closed here is the direct route, and the test below
-records that the pipeline's own behaviour is unchanged.
+`nested_cv_linear_svm` now rejects non-finite labels directly through `_reject_missing_labels`
+before computing a baseline, so both the direct route and the pipeline agree.
 """
 
 from __future__ import annotations
@@ -105,12 +104,12 @@ class TestTheBehaviourThatWasAlreadyPinnedIsUnchanged:
 
 class TestThePipelineIsUnchanged:
     def test_nan_labels_still_fail_before_a_baseline_is_computed(self):
-        """Recorded, not repaired: scikit-learn already rejects a NaN `y`."""
+        """`nested_cv_linear_svm` rejects non-finite labels directly via `_reject_missing_labels`."""
         rng = np.random.default_rng(0)
         labels = np.array([0.0] * 10 + [1.0] * 10)
         features = rng.standard_normal((20, 4)) + labels[:, None] * 2.0
         labels[:3] = np.nan
-        with pytest.raises(ValueError, match="NaN"):
+        with pytest.raises(ValueError, match="non-finite label"):
             jnwb.nested_cv_linear_svm(features, labels, n_splits=3)
 
     def test_clean_labels_still_report_a_baseline(self):

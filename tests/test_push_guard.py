@@ -1176,9 +1176,11 @@ def test_a_push_whose_diff_cannot_be_read_is_refused(tmp_path, ci_api):
     state, url = ci_api
     repo, bare, home = _scaffold(tmp_path)
     _commit_artifacts_only(repo)
+    old_dev = _remote_ref(bare, "refs/heads/dev")
+    _git(bare, "update-ref", "-d", "refs/heads/dev")
     _git(repo, "update-ref", "-d", "refs/remotes/origin/dev")
     head = _git(repo, "rev-parse", "HEAD")
-    state["body"] = _body([_run("CI/CD", _remote_ref(bare, "refs/heads/dev"), "success")])
+    state["body"] = _body([_run("CI/CD", old_dev, "success")])
     proc = _wrapper(repo, home, url, "dev")
     out = proc.stdout + proc.stderr
     assert proc.returncode != 0, out
