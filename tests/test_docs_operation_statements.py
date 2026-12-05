@@ -312,6 +312,11 @@ def _rng_probes():
             a, b, n_permutations=20, rng=r),
         "cluster_permutation_test": lambda r: jnwb.cluster_permutation_test(
             x8, y8, n_permutations=20, rng=r),
+        "circular_shift_trials": lambda r: jnwb.circular_shift_trials(x8, rng=r),
+        "matched_empty_time_null": lambda r: jnwb.matched_empty_time_null(
+            np.array([1.0, 2.0, 3.0]), (0.0, 10.0), rng=r),
+        "trial_block_permutation": lambda r: jnwb.trial_block_permutation(
+            np.repeat(np.arange(10) % 2, 4), np.repeat(np.arange(10), 4), rng=r),
         "cross_area_coherence": lambda r: jnwb.cross_area_coherence(
             s1, s2, fs=1000.0, freq_bands="canonical", n_surrogates=5, rng=r),
         "cross_modal_comparison": lambda r: jnwb.cross_modal_comparison(

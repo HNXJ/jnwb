@@ -47,6 +47,8 @@ FINITENESS_HELPERS = {
 ALLOWED: dict[tuple[str, str, str], str] = {
     ("laminar/_zflip.py", "_check_thresholds", "n_surrogates"):
         "int(n_surrogates) in the same test raises on NaN and Inf before the sign comparison.",
+    ("permutation.py", "matched_empty_time_null", "n_events"):
+        "not isinstance(n_events, (int, np.integer)) in the same test refuses NaN and float before the sign comparison.",
 }
 
 # Sites where a NaN once passed a sign guard: (path, function, name, held in ALLOWED).

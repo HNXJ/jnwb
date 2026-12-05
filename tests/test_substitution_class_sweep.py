@@ -1222,27 +1222,19 @@ class TestTheRepairsFoundByThisSweep:
         assert vals["max"] != vals["min"], vals
 
     def test_an_unrecognised_align_raises_rather_than_resampling_silently(self):
-        """Latent hit, the same structural status as the recorded defect.
-
-        ``_resample_axis``'s ``if/elif`` chain over ``align`` ended without an ``else``, so an
-        unrecognised value returned both arrays untouched while ``_align_dimensions`` appended
-        the axis to ``aligned_axes`` -- a claim that an alignment happened. Latent because
-        ``jrsa()`` rejects unequal shapes before ``_align_dimensions`` can resample anything;
-        reached here through the private function, which is where the defect lives.
-        """
-        from jnwb.jrsa import _align_dimensions
+        """Unrecognised ``align=`` values are refused rather than silently falling back."""
         rng = np.random.default_rng(0)
         a1, a2 = rng.normal(size=(8, 40)), rng.normal(size=(8, 25))
         with pytest.raises(ValueError, match="bogus"):
-            _align_dimensions(a1, a2, {"aligned": 1}, "bogus", False)
+            jnwb.jrsa(a1, a2, adim=-1, align="bogus", metric="pearson", stats="none")
 
-    def test_a_recognised_align_still_aligns(self):
-        from jnwb.jrsa import _align_dimensions
+    def test_deprecated_align_refuses_unequal_shapes(self):
+        """Deprecated resampling modes no longer resize unequal shapes silently."""
         rng = np.random.default_rng(0)
         a1, a2 = rng.normal(size=(8, 40)), rng.normal(size=(8, 25))
-        o1, o2, axes = _align_dimensions(a1, a2, {"aligned": 1}, "downsample", False)
-        assert o1.shape == o2.shape == (8, 25)
-        assert axes == (1,)
+        with pytest.warns(DeprecationWarning, match="deprecated"):
+            with pytest.raises(ValueError):
+                jnwb.jrsa(a1, a2, adim=-1, align="downsample", metric="pearson", stats="none")
 
     def test_aligned_axes_is_never_claimed_without_a_resample(self):
         """The claim that made the silent no-op plausible."""
