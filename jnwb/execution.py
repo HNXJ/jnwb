@@ -42,6 +42,12 @@ class ExecutionRecord:
     n_jobs: int
 
     def __post_init__(self) -> None:
+        """Validate `device` and `n_jobs`.
+
+        Raises:
+            TypeError: `device` is not a `str`, or `n_jobs` is a `bool` or not an `int`.
+            ValueError: `n_jobs` is less than 1.
+        """
         if not isinstance(self.device, str):
             raise TypeError(f"device must be a string, got {type(self.device).__name__}")
         if isinstance(self.n_jobs, bool) or not isinstance(self.n_jobs, int):
@@ -107,6 +113,7 @@ def cache_key(name: str, inputs: Any, params: dict) -> str:
     A value with no canonical form raises ``TypeError`` naming its type.
 
     Raises:
+        TypeError: `inputs` or `params` contains a value with no canonical form.
         ValueError: `name` is not a non-empty string, or `params` is not a dict.
     """
     # top-level `from jnwb import __version__` would be a circular import.
@@ -215,6 +222,12 @@ def cache_store(cache_dir: str | Path, key: str, value: Any) -> Path:
     process briefly holds (a scanner on Windows) is retried for about 1.5 s; a lock that persists
     raises ``PermissionError``, the previous entry stays and no temporary file is left; a write
     that fails leaves none either.
+
+    Raises:
+        TypeError: `value` contains an unsupported type, a NumPy scalar, an object array,
+            or a dict key that is not a `str`.
+        ValueError: `key` is invalid, an integer overflows int64, `bytes` contains a NUL byte,
+            or a `str` ends with a NUL character.
     """
     import numpy as np
 
@@ -275,6 +288,9 @@ def cache_load(cache_dir: str | Path, key: str) -> Any:
     key or stored version differs from the requested key or the running jnwb version
     never reads as a hit. A present entry from this version that cannot be read
     raises, so a corrupt file never reads as a value.
+
+    Raises:
+        ValueError: `key` is invalid or the stored manifest is unreadable.
     """
     import numpy as np
 

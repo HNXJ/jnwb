@@ -392,6 +392,14 @@ class Preflight:
     OUTCOMES: ClassVar[Tuple[str, ...]] = ("supported", "request", "failure", "decline")
 
     def __post_init__(self):
+        """Validate outcome, reason, missing fields, and input SHA-256/path pairing.
+
+        Raises:
+            ValueError: `outcome` is unknown, `reason` or an element of `missing` is blank,
+                `missing` is inconsistent with `outcome == 'request'`, `input_sha256` and
+                `input_path` are not both set or both empty, or `input_sha256` is not a
+                64-character lowercase hex digest.
+        """
         if self.outcome not in self.OUTCOMES:
             raise ValueError(f"outcome={self.outcome!r} is not one of {self.OUTCOMES}")
         if not isinstance(self.reason, str) or not self.reason.strip():

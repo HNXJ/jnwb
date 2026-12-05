@@ -127,6 +127,12 @@ def resolve_interval_table(path_or_nwb: NWBInput, table: str | None = None) -> s
 
     Raises:
         TypeError: `path_or_nwb` is neither a path (`str` or `Path`) nor an open `pynwb.NWBFile`.
+        FileNotFoundError: `path_or_nwb` is a path that does not exist.
+        MissingRequiredNWBFieldError: The file lacks a required field (such as
+            `session_description`).
+        IntervalTableNotFoundError: No interval table exists, or `table` is not found.
+        AmbiguousIntervalTableError: `table` is omitted, `trials` is absent, and multiple
+            interval tables exist.
     """
     if not isinstance(path_or_nwb, (NWBFile, str, Path)):
         raise TypeError(
@@ -361,9 +367,19 @@ def events(
 
     Raises
     ------
+    FileNotFoundError
+        `path_or_nwb` is a path that does not exist.
+    MissingRequiredNWBFieldError
+        The file lacks a required field (such as `session_description`).
+    IntervalTableNotFoundError
+        No interval table exists, or `table` is not found.
+    AmbiguousIntervalTableError
+        `table` is omitted, `trials` is absent, and multiple interval tables exist.
     ColumnNotFoundError
         `code_column` is given explicitly and is not a column of the table; the message lists the
         columns. The default `codes` name only warns.
+    InvalidOnsetValueError
+        An onset value is missing or non-finite.
     """
     def _build(nwb: NWBFile) -> EventTable:
         name, table_obj = _read_interval_table(nwb, table)
@@ -437,6 +453,23 @@ def event_onsets(
     -------
     numpy.ndarray
         One-dimensional ``float64`` onset times in seconds, table-row order.
+
+    Raises
+    ------
+    FileNotFoundError
+        `path_or_nwb` is a path that does not exist.
+    MissingRequiredNWBFieldError
+        The file lacks a required field (such as `session_description`).
+    IntervalTableNotFoundError
+        No interval table exists, or `table` is not found.
+    AmbiguousIntervalTableError
+        `table` is omitted, `trials` is absent, and multiple interval tables exist.
+    ColumnNotFoundError
+        `onset_column` or `code_column` is not a column of the table.
+    TypeError
+        `codes` contains a `bytes` or `bool` value.
+    InvalidOnsetValueError
+        An onset value in a matching row is missing or non-finite.
     """
     def _build(nwb: NWBFile) -> np.ndarray:
         name, table_obj = _read_interval_table(nwb, table)
@@ -603,6 +636,14 @@ def edges_near_events(
 
     Raises
     ------
+    FileNotFoundError
+        `path_or_nwb` is a path that does not exist.
+    MissingRequiredNWBFieldError
+        The file lacks a required field (such as `session_description`).
+    KeyError
+        `series_path` does not resolve to an object in the file.
+    TypeError
+        The object at `series_path` is not a `TimeSeries`.
     ValueError
         `threshold` is not finite.
     """

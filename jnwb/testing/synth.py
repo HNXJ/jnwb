@@ -77,6 +77,10 @@ def synth_white_noise(
 
     Returns:
         NumPy array of Gaussian white noise with the requested shape.
+
+    Raises:
+        ValueError: `scale` is negative or non-finite.
+        TypeError: `rng` is not an int seed, `numpy.random.Generator`, or `None`.
     """
     scale = float(scale)
     if scale < 0 or not np.isfinite(scale):
@@ -118,6 +122,12 @@ def synth_ar_noise(
     Returns:
         1D array of shape `(n_samples,)` if `n_channels == 1`, or 2D array of shape
         `(n_channels, n_samples)` if `n_channels > 1`.
+
+    Raises:
+        ValueError: `n_samples`, `n_channels`, `fs`, or `sigma_innov` is non-positive or
+            non-finite, both `tau_s` and `poles` are given, `poles` is empty or unstable,
+            or `tau_s` is non-positive or non-finite.
+        TypeError: `rng` is not an int seed, `numpy.random.Generator`, or `None`.
     """
     if n_samples <= 0:
         raise ValueError(f"n_samples must be strictly positive, got {n_samples}")
@@ -198,6 +208,11 @@ def synth_periodic_response(
     Returns:
         Array of shape `(n_trials, n_samples)` if `n_channels == 1`, or
         `(n_trials, n_channels, n_samples)` if `n_channels > 1`.
+
+    Raises:
+        ValueError: `n_trials`, `n_samples`, or `fs` is non-positive or non-finite, or
+            `freq_hz` is outside `(0, fs / 2)`.
+        TypeError: `rng` is not an int seed, `numpy.random.Generator`, or `None`.
     """
     if n_trials <= 0:
         raise ValueError(f"n_trials must be strictly positive, got {n_trials}")
@@ -261,6 +276,11 @@ def synth_correlation_blocks(
         - `data`: `(n_channels, n_samples)` array of synthesized correlated time series.
         - `true_labels`: `(n_channels,)` integer array of block membership (0, 1, ...).
         - `true_corr`: `(n_channels, n_channels)` theoretical correlation matrix.
+
+    Raises:
+        ValueError: `block_sizes` is empty or contains a non-positive entry, `n_samples` is
+            `<= 1`, or `within_corr` / `between_corr` is outside `[-1, 1]`.
+        TypeError: `rng` is not an int seed, `numpy.random.Generator`, or `None`.
     """
     sizes = [int(s) for s in block_sizes]
     if len(sizes) == 0 or any(s <= 0 for s in sizes):
@@ -329,6 +349,10 @@ def synth_phase_gradient(
 
     Returns:
         Array of shape `(n_channels, n_samples)`.
+
+    Raises:
+        ValueError: `n_channels`, `n_samples`, or `fs` is non-positive or non-finite.
+        TypeError: `rng` is not an int seed, `numpy.random.Generator`, or `None`.
     """
     if n_channels <= 0:
         raise ValueError(f"n_channels must be strictly positive, got {n_channels}")
@@ -372,6 +396,10 @@ def synth_unequal_groups(
 
     Returns:
         `(group1, group2)` with shapes `(n_trials_1, n_features)` and `(n_trials_2, n_features)`.
+
+    Raises:
+        ValueError: `n_trials_1`, `n_trials_2`, or `n_features` is non-positive.
+        TypeError: `rng` is not an int seed, `numpy.random.Generator`, or `None`.
     """
     if n_trials_1 <= 0 or n_trials_2 <= 0:
         raise ValueError("Sample sizes must be strictly positive")
@@ -468,6 +496,11 @@ def synth_laminar_motif(
 
     Returns:
         SynthLaminarReceipt containing LFP array, geometry, and analytical ground-truth.
+
+    Raises:
+        ValueError: A dimension, `fs`, `c_crossover`, `orientation`, or band limit is invalid.
+        TypeError: `rng` is not an int seed, `numpy.random.Generator`, or `None`, or a
+            frequency bound is not a real number.
     """
     g_low, g_high, b_low, b_high = _validate_laminar_motif_params(
         n_channels, n_samples, fs, c_crossover, orientation, gamma_freq, beta_freq
@@ -564,6 +597,13 @@ def synth_vflip2_crossover(
 
     Returns:
         SynthVFlip2Receipt with the probe and its ground truth.
+
+    Raises:
+        ValueError: `n_channels < 4`, `n_samples < 64`, `fs` is invalid or puts the high
+            band at or above Nyquist, `z0` is out of range, `snr < 0` or non-finite, or
+            `tau_s <= 0` or non-finite.
+        TypeError: `z0` is not an integer contact index, or `rng` is not an int seed,
+            `numpy.random.Generator`, or `None`.
     """
     if n_channels < 4:
         raise ValueError(f"n_channels must be at least 4; got {n_channels}")
@@ -700,6 +740,12 @@ def build_canonical_tutorial_nwb(
 
     Returns:
         `(nwbfile, ground_truth)`: The PyNWB NWBFile instance and ground-truth parameters dictionary.
+
+    Raises:
+        ValueError: `n_channels`, `n_samples`, `fs`, `duration_s`, `n_trials`, or a
+            band/rate parameter is invalid.
+        TypeError: `seed` is not an int seed, `numpy.random.Generator`, or `None`, or a
+            frequency bound is not a real number.
     """
     import pynwb
     from datetime import datetime

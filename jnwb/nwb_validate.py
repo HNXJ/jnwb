@@ -70,6 +70,11 @@ class NWBValidationReport:
     layers: tuple[ValidationLayer, ...]
 
     def layer(self, name: str) -> ValidationLayer:
+        """Return the validation layer named `name`.
+
+        Raises:
+            KeyError: No layer named `name` is in `self.layers`.
+        """
         for lay in self.layers:
             if lay.name == name:
                 return lay

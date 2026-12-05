@@ -327,6 +327,11 @@ def _add_auxiliary_intervals(nwb: NWBFile, n_rows: int = 3) -> None:
 
 
 def build_synth_nwb(options: SynthNWBBuildOptions | None = None) -> tuple[NWBFile, SynthNWBReceipt]:
+    """Build an in-memory synthetic NWBFile and its ground-truth receipt.
+
+    Raises:
+        TypeError: `options.seed` is not an int seed, `numpy.random.Generator`, or `None`.
+    """
     opts = options or SynthNWBBuildOptions()
     n_events = opts.n_events_per_table
 
@@ -404,6 +409,11 @@ def write_synth_nwb(
     path: Union[str, Path],
     options: SynthNWBBuildOptions | None = None,
 ) -> SynthNWBReceipt:
+    """Write a synthetic NWBFile to `path` and return its ground-truth receipt.
+
+    Raises:
+        TypeError: `options.seed` is not an int seed, `numpy.random.Generator`, or `None`.
+    """
     nwb, receipt = build_synth_nwb(options)
     path = Path(path)
     path.parent.mkdir(parents=True, exist_ok=True)

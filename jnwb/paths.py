@@ -105,6 +105,9 @@ def nwb_dir(override: str | os.PathLike | None = None) -> Path:
     Precedence: explicit ``override`` > ``$JNWB_NWB_DIR`` >
     :data:`DEFAULT_NWB_DIR` (``None`` by design -- there is no machine- or project-generic default).
     Raises ``FileNotFoundError`` naming the env var when none of those resolve to a path.
+
+    Raises:
+        FileNotFoundError: No directory is configured via `override` or `$JNWB_NWB_DIR`.
     """
     if override is not None:
         return Path(override)
@@ -122,6 +125,9 @@ def analysis_dir(*parts: str, override: str | os.PathLike | None = None) -> Path
     Precedence: explicit ``override`` > ``$JNWB_ANALYSIS_DIR`` >
     :data:`DEFAULT_ANALYSIS_DIR` (``None`` by design).
     Raises ``FileNotFoundError`` naming the env var when none of those resolve to a path.
+
+    Raises:
+        FileNotFoundError: No directory is configured via `override` or `$JNWB_ANALYSIS_DIR`.
     """
     if override is not None:
         root = Path(override)
@@ -158,6 +164,9 @@ def tfr_dir(override: str | os.PathLike | None = None) -> Path:
     """Directory holding precomputed TFR arrays.
 
     Precedence: explicit ``override`` > ``$JNWB_TFR_DIR`` > ``<analysis_dir>/tfr_arrays``.
+
+    Raises:
+        FileNotFoundError: Neither `override`, `$JNWB_TFR_DIR`, nor `$JNWB_ANALYSIS_DIR` is set.
     """
     return _configured_dir(override, ENV_TFR_DIR, TFR_SUBDIR)
 
@@ -166,6 +175,9 @@ def meta_dir(override: str | os.PathLike | None = None) -> Path:
     """Directory holding session metadata sidecars (channel maps, layer exports).
 
     Precedence: explicit ``override`` > ``$JNWB_META_DIR`` > ``<analysis_dir>/metadata``.
+
+    Raises:
+        FileNotFoundError: Neither `override`, `$JNWB_META_DIR`, nor `$JNWB_ANALYSIS_DIR` is set.
     """
     return _configured_dir(override, ENV_META_DIR, META_SUBDIR)
 
@@ -174,6 +186,9 @@ def conndb_dir(override: str | os.PathLike | None = None) -> Path:
     """Directory holding connectivity databases, incl. layer assignments.
 
     Precedence: explicit ``override`` > ``$JNWB_CONNDB_DIR`` > ``<analysis_dir>/connectivity_databases``.
+
+    Raises:
+        FileNotFoundError: Neither `override`, `$JNWB_CONNDB_DIR`, nor `$JNWB_ANALYSIS_DIR` is set.
     """
     return _configured_dir(override, ENV_CONNDB_DIR, CONNDB_SUBDIR)
 
@@ -245,6 +260,11 @@ def resolve_nwb_path(
     another naming scheme: a non-empty sequence of strings. A bare ``str`` or ``bytes``
     raises ``TypeError``, since it would be probed one character at a time; an empty
     sequence raises ``ValueError``.
+
+    Raises:
+        TypeError: `suffixes` is a bare `str` or `bytes`.
+        ValueError: `suffixes` is empty.
+        FileNotFoundError: No NWB directory is configured or none of the probed paths exist.
     """
     if isinstance(suffixes, (str, bytes)):
         raise TypeError(f"resolve_nwb_path: suffixes must be a sequence of strings, not a "
@@ -534,6 +554,9 @@ def require(path: str | os.PathLike, what: str, env_var: str | None = None) -> P
         path: The resolved path to check.
         what: Human-readable description, e.g. ``"NWB session directory"``.
         env_var: Environment variable that would override it, if any.
+
+    Raises:
+        FileNotFoundError: `path` does not exist.
     """
     p = Path(path)
     if p.exists():

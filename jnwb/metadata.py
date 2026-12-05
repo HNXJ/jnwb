@@ -202,6 +202,10 @@ def get_all_units_metadata(
         {'incomplete.nwb': ('session_description',)}
 
     Raises:
+        FileNotFoundError: An input path does not exist.
+        MissingRequiredNWBFieldError: An input file lacks a required field (such as
+            ``session_description``) not waived by `allow_missing`, when
+            `on_read_error='raise'`.
         OSError, ValueError, KeyError, TypeError, RuntimeError: a file read error, re-raised
             unchanged when `on_read_error='raise'`.
         RuntimeError: no units were extracted and at least one path failed to read.
@@ -337,6 +341,8 @@ def units_table(
 
     Raises:
         FileNotFoundError: a path input does not exist.
+        MissingRequiredNWBFieldError: a path input lacks a required field (such as
+            ``session_description``).
         KeyError: ``channel_col`` was explicitly passed and is absent from the units table.
         ValueError: the file has no units table (a missing table is not an empty cohort), or
             depth arguments are invalid.
@@ -594,6 +600,9 @@ def unit_census_report(
         group means skip it. An infinite ``firing_rate`` is refused. A frame with no columns
         (a file with no units table) gives an empty report with the same columns.
 
+    Raises:
+        ValueError: ``units_df['firing_rate']`` contains an infinite value.
+
     Example:
         >>> census = unit_census_report(all_units)
         >>> by_area = unit_census_report(all_units, group_by=['area'])
@@ -691,6 +700,7 @@ def get_snr_analysis(
         a missing (NaN), non-numeric or infinite SNR is undefined and left out of every entry.
 
     Raises:
+        TypeError: ``snr_threshold`` is ``None``, a ``bool``, or not a real number.
         ValueError: ``snr_threshold`` is NaN or infinite, or ``snr``, or with ``detail=True``
             ``session_id``, occurs more than once in ``units_df``.
 
@@ -751,6 +761,9 @@ def electrode_inventory(
         >>> fef_channels = inv[inv['area'] == 'FEF']
 
     Raises:
+        FileNotFoundError: An input path does not exist.
+        MissingRequiredNWBFieldError: An input file lacks a required field (such as
+            ``session_description``), when `on_read_error='raise'`.
         OSError, ValueError, KeyError, TypeError, RuntimeError: a file read error, re-raised
             unchanged when `on_read_error='raise'`.
         RuntimeError: no electrodes were extracted and at least one path failed to read.
@@ -969,6 +982,10 @@ def audit_electrodes(elec_df: pd.DataFrame, units_df: Optional[pd.DataFrame] = N
         Dict with total_electrodes, areas_represented, units_assigned, assignment_rate.
         A NaN ``units_df`` peak_channel_id is missing: that unit counts as unassigned.
         An infinite peak_channel_id is refused.
+
+    Raises:
+        ValueError: ``units_df['peak_channel_id']`` contains an infinite value, or a
+            multi-area ``location`` lacks a probe column or matching probe key.
     """
     if units_df is not None and "peak_channel_id" in units_df.columns:
         peak = pd.to_numeric(units_df["peak_channel_id"], errors="coerce")
@@ -1065,6 +1082,8 @@ def assign_quality_tier(
         Series of {'mua', 'stable', 'unstable', 'unknown'}, same index as ``quality``.
 
     Raises:
+        TypeError: `stable_labels` is a bare `str` or `bytes`, or `presence_threshold`,
+            `snr_threshold`, or `stable_threshold` is `None`, a `bool`, or not a real number.
         ValueError: a Series in `trial_presence_fraction` or `snr` does not cover the units of
             `quality` (missing, duplicated or extra labels that cannot be aligned); a masked array
             has masked entries; or an array's length differs from the number of units in `quality`.

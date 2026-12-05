@@ -1054,6 +1054,8 @@ def transform_nwb(src: str | Path, *, dst: str | Path, keep=None, drop=None, cas
         the referrer; or schema validation failing before the move.
     FileExistsError
         ``dst`` exists and ``overwrite`` is False.
+    FileNotFoundError
+        ``src`` does not exist.
     NWBVerificationError
         ``verify`` is True and a post-write check failed; ``dst`` is left in place
         for inspection.
@@ -1582,6 +1584,8 @@ def repair_nwb(src: str | Path, *, dst: str | Path, repairs,
         is unknown.
     FileExistsError
         ``dst`` exists and ``overwrite`` is False.
+    FileNotFoundError
+        ``src`` does not exist.
     NWBMutationError
         The repaired copy fails NWB schema validation; nothing is written.
     NWBVerificationError

@@ -314,7 +314,7 @@ def repair_ragged_index(path: str | Path, column: str, *, table: str = "units",
         ``backup_path`` exists (a dry run skips the two backup checks); or the input is not writable under ``in_place=True``. After the
         write to the copy and before anything is replaced, when the re-read index is not the
         corrected index or does not pass ``check_ragged_indices``.
-    KeyError, ValueError
+    TableNotFoundError, KeyError, ValueError
         As ``check_ragged_indices``.
     OSError
         From h5py or the file system, after the copy and backup are removed.

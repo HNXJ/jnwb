@@ -790,6 +790,9 @@ def resolve_acquisition(path_or_nwb: NWBInput, name: str | None = None) -> str:
     - otherwise raise :class:`AmbiguousAcquisitionError`.
 
     Raises:
+        FileNotFoundError: `path_or_nwb` is a path that does not exist.
+        MissingRequiredNWBFieldError: The file lacks a required field (such as
+            `session_description`).
         AcquisitionNotFoundError: the file holds no acquisition or processing continuous series, or
             `name` names none of them.
         AmbiguousAcquisitionError: `name` is omitted and several continuous series exist; `name`
@@ -890,6 +893,10 @@ def unit_spike_times(path_or_nwb: NWBInput, unit_index: int = 0) -> np.ndarray:
 
     Raises
     ------
+    FileNotFoundError
+        `path_or_nwb` is a path that does not exist.
+    MissingRequiredNWBFieldError
+        The file lacks a required field (such as `session_description`).
     UnitNotFoundError
         the file has no units table, `unit_index` is outside `0..n_units - 1`, or the units table
         has no `spike_times` column.
@@ -1119,9 +1126,16 @@ def acquisition_channel(
 
     Raises
     ------
+    FileNotFoundError
+        `path_or_nwb` is a path that does not exist.
+    MissingRequiredNWBFieldError
+        The file lacks a required field (such as `session_description`).
     AcquisitionNotFoundError
         The series has no readable data array, stores timestamps instead of a rate, or has a
         rate that is not finite and positive.
+    AmbiguousAcquisitionError
+        The series or container name is ambiguous across acquisitions, processing modules, or
+        container members.
     ChannelIndexError
         ``channel`` is out of range, or not 0 for a 1D series.
     AmbiguousLayoutError

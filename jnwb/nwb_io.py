@@ -351,6 +351,9 @@ def nwb_read_io(
 
     Raises:
         TypeError: `mode` is passed. Write NWB files with `pynwb.NWBHDF5IO`.
+        ValueError: `path` is non-finite, or `allow_missing` names an unknown field.
+        MissingRequiredNWBFieldError: A required field (such as `session_description`) is
+            missing and not waived by `allow_missing`, or cannot be waived.
     """
     _refuse_nonfinite_path(path, "nwb_read_io")
     if "mode" in kwargs or (isinstance(allow_missing, str) and allow_missing in _HDF5_MODES):
@@ -394,6 +397,12 @@ def read_nwb(
     The file is closed when this returns, so values pynwb loaded while reading, such as
     ``session_description``, are readable and HDF5-backed datasets are not. Read those inside
     :func:`nwb_read_io`, which takes the same ``allow_missing``.
+
+    Raises:
+        TypeError: `mode` is passed. Write NWB files with `pynwb.NWBHDF5IO`.
+        ValueError: `path` is non-finite, or `allow_missing` names an unknown field.
+        MissingRequiredNWBFieldError: A required field (such as `session_description`) is
+            missing and not waived by `allow_missing`, or cannot be waived.
     """
     with nwb_read_io(path, allow_missing=allow_missing, **kwargs) as io:
         return io.read()
