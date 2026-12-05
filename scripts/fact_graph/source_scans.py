@@ -82,7 +82,6 @@ S9_EXCUSED: Dict[Tuple[str, str], str] = {
     ("jnwb/io.py", "_stored_seek_is_reliable"): "seek probe, same values either way",
     ("jnwb/jrsa/_backends.py", "_ensure_np"): "retry: np.asarray converts or raises",
     ("jnwb/jrsa/_result.py", "JRSAResult.__repr__"): "repr only",
-    ("jnwb/jrsa/_stages.py", "_reduce_one"): "same number by percentile 50",
     ("jnwb/laminar/_xflip.py", "_window_rows"): "raise on the next line",
     ("jnwb/laminar/_xflip.py", "_homogeneous_factor"): "raise after the jitter loop",
     ("jnwb/laminar/_zflip.py", "_window_rows"): "raise on the next line",
