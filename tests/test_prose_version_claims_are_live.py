@@ -35,7 +35,7 @@ from scripts.version_surfaces import PINNED_CLAIMS  # noqa: E402
 
 # Files whose version mentions are history rather than claims about this release: a changelog
 # records what past versions did, and an audit note names the version it audited.
-HISTORICAL = {"CHANGELOG.md", "AGENTS.md"}
+HISTORICAL = {"CHANGELOG.md", "AGENTS.md", "numerical_changes.md"}
 
 # Four parts as well as three: with three, a patch release such as 0.2.6.1 read as 0.2.6.
 VERSION_IN_PROSE = re.compile(r"\b0\.\d+\.\d+(?:\.\d+)?\b")

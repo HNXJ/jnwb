@@ -133,6 +133,7 @@ nav:
 
   - Look up:
       - Public API: api.md
+      - Numerical Changes: numerical_changes.md
       - Operation Specifications: 10_operation_specifications.md
       - References: references.md
       - Glossary: glossary.md

@@ -1,0 +1,22 @@
+# Numerical changes
+
+Release-by-release index of changes that alter numerical outputs, generated from the `[results change]` entries in `CHANGELOG.md` and `artifacts/archive/changelog_archive.md`.
+
+| Version | Symbol or file | Numerical change | Seed kind |
+|---|---|---|---|
+| `0.2.18` | `response_zscore` (`tests/test_estimand_choices.py`) | `response_zscore` uses baseline SD ddof=1 (`tests/test_estimand_choices.py`) | `deterministic` |
+| `0.2.18` | `detect_trial_cycles` (`tests/test_estimand_choices.py`) | `detect_trial_cycles` uses positive gaps only (`tests/test_estimand_choices.py`) | `deterministic` |
+| `0.2.16` | `UnitAnalyzer.psth` (`jnwb/analyzers.py`) | `UnitAnalyzer.psth` counts `[pre, post)`, as `bin_spikes` | `deterministic` |
+| `0.2.16` | `lag_corrected_pvalue` (`jnwb/statistics/_regression.py`) | `lag_corrected_pvalue` is NaN at n_permutations=0 | `deterministic` |
+| `0.2.16` | `quality_metrics` (`jnwb/analyzers.py`) | `quality_metrics` counts a spike an ulp past whole-second span | `deterministic` |
+| `0.2.16` | `fires_in_window` (`jnwb/statistics/_firing.py`) | `fires_in_window` and `rate_in_window` keep start edge | `deterministic` |
+| `0.2.16` | `UnitAnalyzer.psth` (`jnwb/analyzers.py`) | `UnitAnalyzer.psth` bin-edge spike counts in starting bin | `deterministic` |
+| `0.2.16` | `quality_metrics` (`jnwb/analyzers.py`) | `quality_metrics` keeps last window just under whole seconds | `deterministic` |
+| `0.2.14` | `jrsa` (`jnwb/jrsa/_inference.py`) | `jrsa` FDR excludes NaN p-values from m and other q | `deterministic` |
+| `0.2.14` | `jnwb/statistics/_analysis.py` | bootstrap interval bounds move up to 3e-16 relative | `deterministic` |
+| `0.2.14` | `correlate` (`jnwb/statistics/_analysis.py`) | `correlate` drops Inf pairs as NaN instead of NaN r | `deterministic` |
+| `0.2.14` | `jnwb/connectivity/_common.py` | surrogates at 7+ trials draw uniform derangements | `Generator` |
+| `0.2.13` | `jnwb/continuous.py` | window edges are containment bounds, not rounded to even | `deterministic` |
+| `0.2.13` | `fuse_laminar_anchors` | jnwb/laminar_curation.py: `fuse_laminar_anchors` grades A as B with both landmarks | `deterministic` |
+| `0.2.12` | `xflip` | jnwb/laminar/_xflip.py: `xflip` defaults to a homogeneous null; p-values move at a fixed int seed | `unspecified` |
+| `0.2.12` | `curate_and_label` | jnwb/laminar_curation.py: `curate_and_label`'s xFLIP p-values follow that null at a fixed int seed | `unspecified` |

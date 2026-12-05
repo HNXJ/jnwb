@@ -321,7 +321,7 @@ class TestDeprecatedFactoriesAreRemoved:
         root = Path(__file__).resolve().parents[1]
         # Released blocks move from CHANGELOG.md to the archive, so both hold the announcement.
         announced = (root / "CHANGELOG.md").read_text(encoding="utf-8") + (
-            root / "artifacts" / "archive" / "changelog_0.1.0-0.2.9.md"
+            root / "artifacts" / "archive" / "changelog_archive.md"
         ).read_text(encoding="utf-8")
         assert name in announced, (
             "a public API change is announced in CHANGELOG.md or its archive"

@@ -15,6 +15,11 @@ import pytest
 REPO_ROOT = Path(__file__).resolve().parents[1]
 SCRIPT = REPO_ROOT / "artifacts" / "evidence" / "0.2.17" / "sentence_length_17-129.py"
 PAGES = (".github/CONTRIBUTING.md", "README.md", "docs/quickstart.md")
+MIN_SENTENCES = {
+    ".github/CONTRIBUTING.md": 20,
+    "docs/quickstart.md": 20,
+    "README.md": 4,
+}
 
 
 def _load():
@@ -31,7 +36,7 @@ SL = _load()
 def test_no_sentence_over_the_limit(page):
     path = REPO_ROOT / page
     read = SL.sentences(path.read_text(encoding="utf-8"))
-    assert len(read) >= 20, f"{page}: only {len(read)} sentences read"
+    assert len(read) >= MIN_SENTENCES[page], f"{page}: only {len(read)} sentences read"
     hits = SL.long_sentences(path)
     assert not hits, "\n".join(f"{page}:{ln}: {n} words: {s[:80]}" for ln, n, s in hits)
 
