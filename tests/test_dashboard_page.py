@@ -82,17 +82,10 @@ def _derived_names():
 
 
 def test_fixture_validates_against_schema():
+    import jsonschema
+
     schema = json.loads(SCHEMA.read_text(encoding="utf-8"))
     data = json.loads(FIXTURE.read_text(encoding="utf-8"))
-    try:
-        import jsonschema
-    except ImportError:
-        jsonschema = None
-    if jsonschema is None:
-        # Without jsonschema only the top-level required keys are checked.
-        missing = [key for key in schema["required"] if key not in data]
-        assert not missing, f"fixture lacks required keys: {missing}"
-        return
     errors = sorted(
         jsonschema.Draft202012Validator(schema).iter_errors(data),
         key=lambda error: [str(part) for part in error.absolute_path],
@@ -322,6 +315,9 @@ class _QuietHandler(SimpleHTTPRequestHandler):
 @pytest.fixture(scope="module")
 def site(tmp_path_factory):
     """The dashboard built into a temporary directory by the builder the workflow runs."""
+    override = os.environ.get("JNWB_DASHBOARD_SITE")
+    if override:
+        return Path(override)
     if str(ROOT) not in sys.path:
         sys.path.append(str(ROOT))  # needed: the installed-wheel run clears pythonpath
     out = tmp_path_factory.mktemp("browser") / "site"
@@ -522,3 +518,25 @@ def test_the_roadmap_tab_renders_the_plan_rows():
     assert 'aria-controls="roadmap"' in template and 'id="roadmap-table"' in template
     rows = json.loads(FIXTURE.read_text(encoding="utf-8"))["roadmap"]
     assert len(rows) >= 2, "the fixture must carry a planned and an undecided release"
+
+
+def test_performance_baseline_and_references_rendered_cleanly(browser, base_url):
+    """D3 & D6: baseline chart height >= 500px with provenance; references/validations have no raw markdown."""
+    context = browser.new_context(viewport={"width": 1280, "height": 900})
+    page = context.new_page()
+    try:
+        page.goto(f"{base_url}/#performance", wait_until="networkidle")
+        page.wait_for_selector("#baseline-meta")
+        meta = page.locator("#baseline-meta").inner_text().strip()
+        assert meta, "baseline provenance text is empty"
+        box = page.locator("#chart-baseline").bounding_box()
+        assert box is not None and box["height"] >= 500, box
+
+        page.goto(f"{base_url}/#validation", wait_until="networkidle")
+        refs_text = page.locator("#references").inner_text()
+        val_text = page.locator("#validation-table").inner_text()
+        for label, txt in (("references", refs_text), ("validation-table", val_text)):
+            assert "](" not in txt, f"{label} leaked raw markdown link: {txt[:200]}"
+            assert "**" not in txt, f"{label} leaked raw bold markers: {txt[:200]}"
+    finally:
+        context.close()

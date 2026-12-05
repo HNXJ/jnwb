@@ -3,7 +3,7 @@
   "title": "jnwb dashboard data",
   "description": "Written by scripts/build_dashboard.py from committed records only. The page renders this file and computes no value of its own; a section whose source is missing is null, never filled in.",
   "type": "object",
-  "required": ["generated", "sources", "release", "releases", "ci", "api", "verified", "performance", "order", "references", "figures", "showcases", "validations"],
+  "required": ["generated", "sources", "release", "releases", "ci", "api", "verified", "performance", "order", "references", "figures", "showcases", "related", "validations", "deferred", "roadmap"],
   "properties": {
     "generated": {
       "type": "object",
@@ -107,6 +107,7 @@
     },
     "performance": {
       "type": ["object", "null"],
+      "required": ["baseline", "baseline_provenance"],
       "properties": {
         "baseline": {
           "type": "array",
@@ -116,6 +117,10 @@
             "required": ["name", "time_ms", "peak_mb", "scale"],
             "properties": {"name": {"type": "string"}, "time_ms": {"type": "number"}, "peak_mb": {"type": "number"}, "scale": {"type": "string"}}
           }
+        },
+        "baseline_provenance": {
+          "type": ["object", "null"],
+          "description": "Provenance metadata from baseline_performance.json"
         },
         "peak_memory": {
           "type": ["object", "null"],
@@ -133,7 +138,30 @@
             }
           }
         },
-        "import": {"type": ["object", "null"], "description": "artifacts/benchmarks/performance/import_breakdown.json, as recorded"}
+        "import": {
+          "type": ["object", "null"],
+          "description": "artifacts/benchmarks/performance/import_breakdown.json, normalized",
+          "required": ["cold_ms", "warm_median_ms", "warm_peak_mb", "modules", "top_modules"],
+          "properties": {
+            "python": {"type": ["string", "null"]},
+            "platform": {"type": ["string", "null"]},
+            "version": {"type": ["string", "null"]},
+            "symbols": {"type": ["integer", "null"]},
+            "runs": {"type": ["integer", "null"]},
+            "cold_ms": {"type": ["number", "null"]},
+            "warm_median_ms": {"type": ["number", "null"]},
+            "warm_peak_mb": {"type": ["number", "null"]},
+            "modules": {"type": ["integer", "null"]},
+            "top_modules": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "required": ["name", "ms"],
+                "properties": {"name": {"type": "string"}, "ms": {"type": "number"}}
+              }
+            }
+          }
+        }
       }
     },
     "order": {
@@ -200,7 +228,7 @@
       "description": "artifacts/process/release_plan.json releases, as recorded: one row per release later than the declared version, in ascending order. Null while no plan exists.",
       "items": {
         "type": "object",
-        "required": ["version", "status", "theme", "goal", "scope", "needs", "items"],
+        "required": ["version", "status", "theme", "goal", "scope", "needs", "item_count"],
         "additionalProperties": false,
         "properties": {
           "version": {"type": "string", "pattern": "^\\d+\\.\\d+\\.\\d+$"},
@@ -209,7 +237,7 @@
           "goal": {"type": "string"},
           "scope": {"type": "array", "items": {"type": "string"}},
           "needs": {"type": "array", "items": {"type": "string"}},
-          "items": {"type": "array", "items": {"type": "string"}, "description": "stack and roadmap ids the release carries"}
+          "item_count": {"type": "integer", "minimum": 0}
         }
       }
     },

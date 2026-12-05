@@ -15,6 +15,15 @@ REQUIRED = ("index.html", "app.js", "data.json")
 
 
 def check(site, expected):
+    import importlib.util
+
+    spec = importlib.util.spec_from_file_location(
+        "scripts.build_dashboard", Path(__file__).resolve().with_name("build_dashboard.py")
+    )
+    mod = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(mod)
+    verify_validations = mod.verify_validations
+
     problems = [f"missing {name} in {site}" for name in REQUIRED if not (site / name).is_file()]
     data_path = site / "data.json"
     if data_path.is_file():
@@ -25,6 +34,7 @@ def check(site, expected):
         else:
             if commit != expected:
                 problems.append(f"data.json generated.commit {commit} != source commit {expected}")
+            problems.extend(verify_validations(site))
     return problems
 
 
