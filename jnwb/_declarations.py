@@ -330,6 +330,15 @@ DECLARATIONS: Dict[str, Declaration] = {
         base="",
         category="convert to NWB",
     ),
+    # Converts simulation views (and optional trials) into NWB via write_nwb.
+    "jnwb.jaxfne.write_simulation_view_nwb": Declaration(
+        input_class=frozenset(),
+        estimator="",
+        estimand="",
+        unit="",
+        base="",
+        category="convert to NWB",
+    ),
     # Writes a caller-built file; records WRITE_CATEGORY on its report.
     "jnwb.nwb_write.write_nwb": Declaration(
         input_class=frozenset(),

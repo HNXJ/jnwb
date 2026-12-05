@@ -138,3 +138,11 @@ assert report["verification"]["ok"] is True
 - **Explicit unit and layout:** `unit` must be in `{"V", "mV", "uV", "volts", "millivolts", "microvolts"}` (`UndeclaredUnitError` otherwise); square arrays with `layout="auto"` or `None` raise `AmbiguousMappingError`.
 - **Required metadata:** every channel record must carry non-empty `name` and `location`, and `session_start_time` must be timezone-aware (`ValueError` otherwise).
 - **Scope:** extracellular electrophysiology and iEEG only. Vendor formats (EDF, BrainVision, SpikeGLX, Suite2p) should be converted with `neuroconv` and passed to `jnwb.write_nwb`; 4D fMRI (`.nii`, `.nii.gz`) is declined with `NotImplementedError` pointing to BIDS.
+
+## Converting simulation views to NWB (`jnwb.jaxfne.write_simulation_view_nwb`)
+
+`jnwb.jaxfne.write_simulation_view_nwb(view, *, dst, session_description="SYNTHETIC: simulation view", identifier=None, trials=None, overwrite=False, verify=True)` converts a duck-typed `SimulationViewLike` or `SimulationTrialsLike` object into an `NWBFile` and persists it solely through `jnwb.write_nwb`.
+
+- **TimeSeries only:** continuous proxies (`lfp_proxy`, `csd_proxy`, `phi_e_proxy`) are written as `pynwb.TimeSeries` (never `ElectricalSeries`) with `unit=field_level`, raising `UndeclaredUnitError` when any proxy array is present without a non-empty `field_level`. `V_m` and `sources` are also written as `TimeSeries`.
+- **No electrodes table:** normalized `contact_depths` and simulation metadata are recorded as JSON in `nwb.notes`; `nwb.electrodes` is not created.
+- **Spikes and trials:** `spike_times_s` is written to `nwb.units` as finite sorted `float64` seconds. When trials are supplied, per-trial arrays are concatenated in time, spike times are shifted by `i * dur_s - trial.t0_s`, and a `trials` interval table (`trial_id`, `condition_label`) is added.

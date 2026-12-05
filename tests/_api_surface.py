@@ -31,6 +31,7 @@ MODULE_DISPOSITION: Dict[str, Disposition] = {
     "devour._arrays": "module-internal",
     "filtering": "public",
     "io": "public",
+    "jaxfne": "public",
     "jrsa": "public",
     "laminar": "public",
     "laminar_curation": "public",

@@ -182,6 +182,7 @@ Every public symbol and its signature live in [Public API](api.md).
 | [`nwb_validate`](api.md) | Layered NWB validation: read, pynwb schema (cached and installed core), integrity, NWB Inspector, DANDI |
 | [`nwb_write`](api.md) | Writing, transforming, repairing and verifying one NWB file, each reporting a `MutationReport` |
 | [`devour`](api.md) | Conversion of extracellular electrophysiology and iEEG arrays to NWB through `write_nwb` |
+| [`jaxfne`](api.md) | Conversion of duck-typed simulation views and trials to NWB `TimeSeries` and `units` through `write_nwb` |
 | [`nwb_events`](api.md) | Event codes and onsets from a named interval table |
 | [`nwb_io`](api.md) | NWB reads with scoped builder repairs; a missing required field is refused unless named in `allow_missing` |
 | [`continuous`](api.md) | Epoching a continuous signal around event onsets |

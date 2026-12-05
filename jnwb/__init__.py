@@ -248,6 +248,7 @@ __all__ = [
     'assert_mergeable',
     'compress_fp32',
     'devour',
+    'jaxfne',
     'inspect',
     'unit_spike_times',
     'acquisition_channel',

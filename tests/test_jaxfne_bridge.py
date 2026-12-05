@@ -1,0 +1,321 @@
+"""Tests for ``jnwb.jaxfne`` simulation-view to NWB conversion."""
+
+from __future__ import annotations
+
+import ast
+import json
+import os
+import subprocess
+import sys
+from dataclasses import dataclass
+from pathlib import Path
+from typing import Any
+
+import numpy as np
+import pynwb
+import pytest
+
+import jnwb
+from jnwb.jaxfne import (
+    SimulationTrialsLike,
+    SimulationViewLike,
+    write_simulation_view_nwb,
+)
+from jnwb.nwb_write import UndeclaredUnitError, verify_nwb
+from jnwb.testing.ground_truth import GroundTruthSpec, build_ground_truth_nwb
+
+
+@dataclass
+class _DummyView:
+    fs_hz: float
+    dt_ms: float
+    t0_s: float
+    n_steps: int
+    spike_times_s: Any
+    V_m: Any = None
+    sources: Any = None
+    lfp_proxy: Any = None
+    csd_proxy: Any = None
+    phi_e_proxy: Any = None
+    contact_depths: Any = None
+    field_level: str | None = "RELATIVE_PROXY"
+    field_calibration: Any = None
+    representation: Any = "rate_and_spikes"
+    neuron_metadata: Any = None
+    metadata: Any = None
+
+
+@dataclass
+class _DummyTrials:
+    fs_hz: float
+    dt_ms: float
+    t0_s: float
+    n_steps: int
+    trial_ids: list[Any]
+    condition_labels: list[Any]
+    views: list[_DummyView]
+
+
+def _view_from_ground_truth(tmp_path: Path) -> tuple[_DummyView, list[np.ndarray], np.ndarray]:
+    spec = GroundTruthSpec(
+        fs_hz=1000.0,
+        duration_s=1.0,
+        n_channels=4,
+        unit_rates_hz=(8.0, 12.0),
+        unit_layers=("L2/3", "L5"),
+        unit_kappa=(0.0, 1.5),
+        unit_preferred_phase_rad=(0.0, 0.5),
+        lfp_unit="RELATIVE_PROXY",
+        lfp_amplitude_v=None,
+    )
+    gt_nwb, _gt = build_ground_truth_nwb(spec, rng=42)
+    lfp = np.asarray(gt_nwb.acquisition["lfp"].data[:], dtype=np.float64)
+    spikes = [
+        np.asarray(gt_nwb.units["spike_times"][i], dtype=np.float64)
+        for i in range(len(gt_nwb.units))
+    ]
+    n_steps = lfp.shape[0]
+    view = _DummyView(
+        fs_hz=spec.fs_hz,
+        dt_ms=1000.0 / spec.fs_hz,
+        t0_s=0.0,
+        n_steps=n_steps,
+        spike_times_s=spikes,
+        V_m=lfp[:, :2] * 0.1,
+        sources=lfp[:, :2] * 0.05,
+        lfp_proxy=lfp,
+        csd_proxy=np.diff(lfp, n=2, axis=1),
+        phi_e_proxy=lfp * 0.5,
+        contact_depths=np.linspace(0.0, 1.0, spec.n_channels),
+        field_level="RELATIVE_PROXY",
+        field_calibration={"scale": 1.0},
+        representation="ground_truth_proxy",
+        neuron_metadata={"layers": list(spec.unit_layers)},
+        metadata={"source": "ground_truth_fixture", "V_m_unit": "mV"},
+    )
+    return view, spikes, lfp
+
+
+def test_protocols_match_dummy_objects() -> None:
+    view = _DummyView(
+        fs_hz=1000.0,
+        dt_ms=1.0,
+        t0_s=0.0,
+        n_steps=100,
+        spike_times_s=[np.array([0.01, 0.05])],
+    )
+    trials = _DummyTrials(
+        fs_hz=1000.0,
+        dt_ms=1.0,
+        t0_s=0.0,
+        n_steps=100,
+        trial_ids=[0],
+        condition_labels=["cond_a"],
+        views=[view],
+    )
+    assert isinstance(view, SimulationViewLike)
+    assert isinstance(trials, SimulationTrialsLike)
+
+
+def test_single_view_ground_truth_roundtrip_and_no_electrodes(tmp_path: Path) -> None:
+    view, planted_spikes, planted_lfp = _view_from_ground_truth(tmp_path)
+    out = tmp_path / "sim_single.nwb"
+
+    report = write_simulation_view_nwb(
+        view,
+        dst=out,
+        session_description="ground-truth simulation view",
+    )
+    assert report.ok
+    assert verify_nwb(out).ok
+
+    with pynwb.NWBHDF5IO(out, "r") as io:
+        nwb = io.read()
+        assert nwb.session_description == "SYNTHETIC: ground-truth simulation view"
+        assert nwb.identifier.startswith("simview-")
+        assert nwb.electrodes is None
+
+        notes = json.loads(nwb.notes)
+        assert notes["synthetic"] is True
+        assert notes["field_level"] == "RELATIVE_PROXY"
+        assert notes["dt_ms"] == 1.0
+        assert notes["fs_hz"] == 1000.0
+        assert notes["representation"] == "ground_truth_proxy"
+        assert len(notes["contact_depths"]) == 4
+
+        for name in ("lfp_proxy", "csd_proxy", "phi_e_proxy", "V_m", "sources"):
+            series = nwb.acquisition[name]
+            assert type(series) is pynwb.TimeSeries
+            assert not isinstance(series, pynwb.ecephys.ElectricalSeries)
+
+        np.testing.assert_allclose(nwb.acquisition["lfp_proxy"].data[:], planted_lfp)
+        assert nwb.acquisition["lfp_proxy"].unit == "RELATIVE_PROXY"
+        assert nwb.acquisition["csd_proxy"].unit == "RELATIVE_PROXY"
+        assert nwb.acquisition["phi_e_proxy"].unit == "RELATIVE_PROXY"
+        assert nwb.acquisition["V_m"].unit == "mV"
+        assert nwb.acquisition["sources"].unit == "RELATIVE_PROXY"
+
+        assert len(nwb.units) == len(planted_spikes)
+        for idx, expected in enumerate(planted_spikes):
+            got = np.asarray(nwb.units["spike_times"][idx], dtype=np.float64)
+            assert got.dtype == np.float64
+            np.testing.assert_allclose(got, expected)
+
+    # Deterministic identifier across identical calls.
+    out2 = tmp_path / "sim_single_2.nwb"
+    write_simulation_view_nwb(
+        view,
+        dst=out2,
+        session_description="ground-truth simulation view",
+    )
+    with pynwb.NWBHDF5IO(out, "r") as io1, pynwb.NWBHDF5IO(out2, "r") as io2:
+        assert io1.read().identifier == io2.read().identifier
+
+
+def test_trials_roundtrip_and_spike_shifting(tmp_path: Path) -> None:
+    dt_ms = 1.0
+    n_steps = 500  # dur_s = 0.5
+    dur_s = n_steps * (dt_ms / 1000.0)
+    t0 = 0.1
+    v0 = _DummyView(
+        fs_hz=1000.0,
+        dt_ms=dt_ms,
+        t0_s=t0,
+        n_steps=n_steps,
+        spike_times_s=[np.array([0.25, 0.15]), np.array([0.4])],
+        lfp_proxy=np.ones((n_steps, 2), dtype=np.float64) * 1.0,
+        field_level="RELATIVE_PROXY",
+    )
+    v1 = _DummyView(
+        fs_hz=1000.0,
+        dt_ms=dt_ms,
+        t0_s=t0,
+        n_steps=n_steps,
+        spike_times_s=[np.array([0.2]), np.array([0.35])],
+        lfp_proxy=np.ones((n_steps, 2), dtype=np.float64) * 2.0,
+        field_level="RELATIVE_PROXY",
+    )
+    trials = _DummyTrials(
+        fs_hz=1000.0,
+        dt_ms=dt_ms,
+        t0_s=t0,
+        n_steps=n_steps,
+        trial_ids=[10, 20],
+        condition_labels=["std", "odd"],
+        views=[v0, v1],
+    )
+
+    out = tmp_path / "sim_trials.nwb"
+    report = write_simulation_view_nwb(trials, dst=out)
+    assert report.ok
+    assert verify_nwb(out).ok
+
+    ev = jnwb.events(out, code_column="condition_label")
+    assert list(ev.codes) == ["std", "odd"]
+    np.testing.assert_allclose(ev.onsets, [0.0, dur_s])
+
+    with pynwb.NWBHDF5IO(out, "r") as io:
+        nwb = io.read()
+        assert nwb.electrodes is None
+        lfp = nwb.acquisition["lfp_proxy"].data[:]
+        assert lfp.shape == (2 * n_steps, 2)
+        np.testing.assert_allclose(lfp[:n_steps], 1.0)
+        np.testing.assert_allclose(lfp[n_steps:], 2.0)
+
+        u0 = np.asarray(nwb.units["spike_times"][0], dtype=np.float64)
+        u1 = np.asarray(nwb.units["spike_times"][1], dtype=np.float64)
+        np.testing.assert_allclose(u0, [0.15 - t0, 0.25 - t0, 0.2 + dur_s - t0])
+        np.testing.assert_allclose(u1, [0.4 - t0, 0.35 + dur_s - t0])
+
+    # Passing trials= alongside a single view also works.
+    out_kw = tmp_path / "sim_trials_kw.nwb"
+    report_kw = write_simulation_view_nwb(v0, dst=out_kw, trials=trials)
+    assert report_kw.ok
+
+
+@pytest.mark.parametrize("proxy_field", ["lfp_proxy", "csd_proxy", "phi_e_proxy"])
+@pytest.mark.parametrize("bad_level", [None, "", "   "])
+def test_undeclared_unit_error_on_missing_field_level(
+    tmp_path: Path, proxy_field: str, bad_level: str | None
+) -> None:
+    kwargs: dict[str, Any] = {
+        "fs_hz": 1000.0,
+        "dt_ms": 1.0,
+        "t0_s": 0.0,
+        "n_steps": 50,
+        "spike_times_s": [],
+        "field_level": bad_level,
+        proxy_field: np.zeros((50, 2), dtype=np.float64),
+    }
+    view = _DummyView(**kwargs)
+    with pytest.raises(UndeclaredUnitError):
+        write_simulation_view_nwb(view, dst=tmp_path / "bad.nwb")
+
+
+def test_subprocess_isolation_without_jaxfne_installed(tmp_path: Path) -> None:
+    repo_root = Path(__file__).resolve().parents[1]
+    script = tmp_path / "run_isolated.py"
+    out = tmp_path / "isolated.nwb"
+    script.write_text(
+        "\n".join(
+            [
+                "import sys",
+                "from dataclasses import dataclass",
+                "import numpy as np",
+                "sys.modules['jaxfne'] = None",
+                "import jnwb",
+                "@dataclass",
+                "class V:",
+                "    fs_hz: float = 1000.0",
+                "    dt_ms: float = 1.0",
+                "    t0_s: float = 0.0",
+                "    n_steps: int = 20",
+                "    spike_times_s: object = None",
+                "    V_m: object = None",
+                "    sources: object = None",
+                "    lfp_proxy: object = None",
+                "    csd_proxy: object = None",
+                "    phi_e_proxy: object = None",
+                "    contact_depths: object = None",
+                "    field_level: str = 'RELATIVE_PROXY'",
+                "    field_calibration: object = None",
+                "    representation: object = 'isolated'",
+                "    neuron_metadata: object = None",
+                "    metadata: object = None",
+                "v = V(spike_times_s=[np.array([0.005])], lfp_proxy=np.zeros((20, 2)))",
+                f"rep = jnwb.jaxfne.write_simulation_view_nwb(v, dst={str(out)!r})",
+                "assert rep.ok",
+            ]
+        ),
+        encoding="utf-8",
+    )
+    env = dict(os.environ)
+    env["PYTHONPATH"] = str(repo_root)
+    proc = subprocess.run(
+        [sys.executable, str(script)],
+        cwd=str(repo_root),
+        env=env,
+        capture_output=True,
+        text=True,
+        check=False,
+    )
+    assert proc.returncode == 0, f"stderr:\n{proc.stderr}"
+    assert out.exists()
+
+
+def test_zero_external_jaxfne_imports_in_jnwb_tree() -> None:
+    pkg_root = Path(__file__).resolve().parents[1] / "jnwb"
+    offenders: list[str] = []
+    for py_path in sorted(pkg_root.rglob("*.py")):
+        tree = ast.parse(py_path.read_text(encoding="utf-8"), filename=str(py_path))
+        for node in ast.walk(tree):
+            if isinstance(node, ast.Import):
+                for alias in node.names:
+                    if alias.name == "jaxfne" or alias.name.startswith("jaxfne."):
+                        offenders.append(f"{py_path}:{node.lineno}: import {alias.name}")
+            elif isinstance(node, ast.ImportFrom):
+                if node.module and (
+                    node.module == "jaxfne" or node.module.startswith("jaxfne.")
+                ):
+                    offenders.append(f"{py_path}:{node.lineno}: from {node.module}")
+    assert not offenders, f"Forbidden jaxfne imports found: {offenders}"
