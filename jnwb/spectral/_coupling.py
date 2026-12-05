@@ -152,6 +152,37 @@ def welch_segment_count(n_samples: int, nperseg: int, noverlap: int) -> int:
 PARTIAL_SINGULAR_RTOL = 1e-12
 
 
+def _segment_rfft_cpu(
+    x: np.ndarray, fs: float, nperseg: int, noverlap: int
+) -> Tuple[np.ndarray, np.ndarray, np.ndarray]:
+    """Per-segment rfft matching SciPy's periodic Hann window and constant detrend."""
+    arr = np.asarray(x, dtype=np.float64)
+    step = nperseg - noverlap
+    segs = np.lib.stride_tricks.sliding_window_view(arr, nperseg, axis=-1)[..., ::step, :]
+    segs = segs - segs.mean(axis=-1, keepdims=True)
+    win = signal.get_window("hann", nperseg)
+    X = np.fft.rfft(segs * win, axis=-1)
+    scale = 1.0 / (fs * float(np.sum(win ** 2)))
+    weights = np.full(nperseg // 2 + 1, 2.0 * scale, dtype=np.float64)
+    weights[0] = scale
+    if nperseg % 2 == 0:
+        weights[-1] = scale
+    freqs = np.fft.rfftfreq(nperseg, 1.0 / fs)
+    return freqs, X, weights
+
+
+def _auto_spectrum_from_rfft(X: np.ndarray, weights: np.ndarray) -> np.ndarray:
+    """Welch auto-spectrum from segment rfft array ``(..., n_seg, n_freqs)``."""
+    return np.mean(X.real ** 2 + X.imag ** 2, axis=-2) * weights
+
+
+def _cross_spectrum_from_rfft(
+    X: np.ndarray, Y: np.ndarray, weights: np.ndarray
+) -> np.ndarray:
+    """Welch cross-spectrum ``conj(X) * Y`` from segment rfft arrays."""
+    return np.mean(np.conj(X) * Y, axis=-2) * weights
+
+
 def _csd_spectra_cpu(x, y, fs, nperseg, noverlap):
     """Welch PSDs of ``x`` and ``y`` and their cross-spectrum, on the grid of ``signal.coherence``.
 
@@ -162,6 +193,35 @@ def _csd_spectra_cpu(x, y, fs, nperseg, noverlap):
     _, pyy = signal.welch(y, fs=fs, nperseg=nperseg, noverlap=noverlap, axis=-1)
     _, sxy = signal.csd(x, y, fs=fs, nperseg=nperseg, noverlap=noverlap, axis=-1)
     return freqs, pxx, pyy, sxy
+
+
+def _partial_coherence_from_matrix(
+    matrix: np.ndarray, freqs: np.ndarray
+) -> np.ndarray:
+    """Invert scaled cross-spectral matrix ``matrix`` of shape ``(n_freqs, n, n)``."""
+    n = matrix.shape[1]
+    diag = np.real(np.diagonal(matrix, axis1=1, axis2=2))
+    usable = np.all(diag > 0, axis=1)
+    scale = np.sqrt(np.where(diag > 0, diag, 1.0))
+    unit = matrix / (scale[:, :, None] * scale[:, None, :])
+    eig = np.linalg.eigvalsh(unit)
+    with np.errstate(divide="ignore", invalid="ignore"):
+        ratio = eig[:, 0] / eig[:, -1]
+    singular = ~usable | ~(ratio > PARTIAL_SINGULAR_RTOL)
+    if np.any(singular):
+        k = int(np.argmax(singular))
+        raise ValueError(
+            f"partial coherence is undefined at {freqs[k]:.6g} Hz: the cross-spectral matrix of "
+            f"the {n} channels is singular there (smallest/largest eigenvalue of the unit-diagonal "
+            f"matrix {ratio[k]:.3g}, cutoff {PARTIAL_SINGULAR_RTOL:g}). A conditioning signal that "
+            "is a linear combination of the others, or fewer Welch segments than channels, "
+            "makes it singular. Supply a longer recording, a smaller nperseg, or drop the "
+            "dependent signal."
+        )
+    inverse = np.linalg.inv(unit)
+    return np.abs(inverse[:, 0, 1]) ** 2 / (
+        np.real(inverse[:, 0, 0]) * np.real(inverse[:, 1, 1])
+    )
 
 
 def _partial_coherence_spectrum(channels, spectra) -> Tuple[np.ndarray, np.ndarray]:
@@ -188,29 +248,7 @@ def _partial_coherence_spectrum(channels, spectra) -> Tuple[np.ndarray, np.ndarr
                 matrix[:, i, j] = sxy
                 matrix[:, j, i] = np.conj(sxy)
 
-    diag = np.real(np.diagonal(matrix, axis1=1, axis2=2))
-    usable = np.all(diag > 0, axis=1)
-    scale = np.sqrt(np.where(diag > 0, diag, 1.0))
-    unit = matrix / (scale[:, :, None] * scale[:, None, :])
-    eig = np.linalg.eigvalsh(unit)
-    with np.errstate(divide="ignore", invalid="ignore"):
-        ratio = eig[:, 0] / eig[:, -1]
-    singular = ~usable | ~(ratio > PARTIAL_SINGULAR_RTOL)
-    if np.any(singular):
-        k = int(np.argmax(singular))
-        raise ValueError(
-            f"partial coherence is undefined at {freqs[k]:.6g} Hz: the cross-spectral matrix of "
-            f"the {n} channels is singular there (smallest/largest eigenvalue of the unit-diagonal "
-            f"matrix {ratio[k]:.3g}, cutoff {PARTIAL_SINGULAR_RTOL:g}). A conditioning signal that "
-            "is a linear combination of the others, or fewer Welch segments than channels, "
-            "makes it singular. Supply a longer recording, a smaller nperseg, or drop the "
-            "dependent signal."
-        )
-    inverse = np.linalg.inv(unit)
-    spectrum = np.abs(inverse[:, 0, 1]) ** 2 / (
-        np.real(inverse[:, 0, 0]) * np.real(inverse[:, 1, 1])
-    )
-    return freqs, spectrum
+    return freqs, _partial_coherence_from_matrix(matrix, freqs)
 
 
 def _random_derangement(n: int, rng: np.random.Generator) -> np.ndarray:
@@ -724,11 +762,37 @@ def partial_coherence(
             'unconditioned_band_coherence': dict(undefined),
         }
 
-    def _spectra(a: np.ndarray, b: np.ndarray):
-        return _csd_spectra_cpu(a, b, fs, nperseg, noverlap)
+    freqs, X_seg, weights = _segment_rfft_cpu(x, fs, nperseg, noverlap)
+    _, Z_seg, _ = _segment_rfft_cpu(z, fs, nperseg, noverlap)
+    S_xx = _auto_spectrum_from_rfft(X_seg, weights)
+    S_zz = _auto_spectrum_from_rfft(Z_seg, weights)
+    S_xz = _cross_spectrum_from_rfft(X_seg, Z_seg, weights)
+    S_xz_conj = np.conj(S_xz)
+    n_freqs = len(freqs)
 
-    frequencies, spectrum = _partial_coherence_spectrum([x, y, z], _spectra)
-    _, unconditioned_spectrum = signal.coherence(x, y, fs=fs, nperseg=nperseg, noverlap=noverlap)
+    def _partial_from_y(y_trace: np.ndarray):
+        _, Y_seg, _ = _segment_rfft_cpu(y_trace, fs, nperseg, noverlap)
+        S_yy = _auto_spectrum_from_rfft(Y_seg, weights)
+        S_xy = _cross_spectrum_from_rfft(X_seg, Y_seg, weights)
+        S_yz = _cross_spectrum_from_rfft(Y_seg, Z_seg, weights)
+        matrix = np.empty((n_freqs, 3, 3), dtype=complex)
+        matrix[:, 0, 0] = S_xx
+        matrix[:, 1, 1] = S_yy
+        matrix[:, 2, 2] = S_zz
+        matrix[:, 0, 1] = S_xy
+        matrix[:, 1, 0] = np.conj(S_xy)
+        matrix[:, 0, 2] = S_xz
+        matrix[:, 2, 0] = S_xz_conj
+        matrix[:, 1, 2] = S_yz
+        matrix[:, 2, 1] = np.conj(S_yz)
+        return _partial_coherence_from_matrix(matrix, freqs), S_yy, S_xy
+
+    frequencies = freqs
+    spectrum, S_yy_obs, S_xy_obs = _partial_from_y(y)
+    denom_obs = S_xx * S_yy_obs
+    unconditioned_spectrum = np.zeros(n_freqs, dtype=float)
+    nz_obs = denom_obs > 0
+    unconditioned_spectrum[nz_obs] = np.abs(S_xy_obs[nz_obs]) ** 2 / denom_obs[nz_obs]
     masks = {
         name: (frequencies >= fmin) & (frequencies <= fmax)
         for name, (fmin, fmax) in freq_bands.items()
@@ -744,7 +808,7 @@ def partial_coherence(
         else np.zeros(int(n_surrogates), dtype=int)
     )
     null_spectra = parallel_map(
-        lambda shift: _partial_coherence_spectrum([x, np.roll(y, int(shift)), z], _spectra)[1],
+        lambda shift: _partial_from_y(np.roll(y, int(shift)))[0],
         list(shifts),
         n_jobs=n_jobs,
     )
@@ -883,7 +947,10 @@ def coherence_bias_floor(
     rng, seed_entropy = recorded_rng(rng, "coherence_bias_floor")
 
     draws = int(n_draws)
-    frequencies = np.fft.rfftfreq(nperseg, 1.0 / fs)
+    frequencies, X_all, weights = _segment_rfft_cpu(arr, fs, nperseg, noverlap)
+    P_site = np.mean(_auto_spectrum_from_rfft(X_all, weights), axis=1)
+    n_seg = X_all.shape[2]
+    epoch_idx = np.arange(n_epochs)
     masks = {
         name: (frequencies >= fmin) & (frequencies <= fmax)
         for name, (fmin, fmax) in freq_bands.items()
@@ -892,11 +959,22 @@ def coherence_bias_floor(
     pairs = [(a, b) for a in range(n_sites) for b in range(a + 1, n_sites)]
     pair_means = {}
     for a, b in pairs:
+        denom = P_site[a] * P_site[b]
         coherence = np.empty((draws, nperseg // 2 + 1))
-        for d in range(draws):
-            perm = _random_derangement(n_epochs, rng)
-            _, pxx, pyy, sxy = _csd_spectra_cpu(arr[a], arr[b][perm], fs, nperseg, noverlap)
-            coherence[d] = _pooled_coherence(pxx, pyy, sxy)
+        if n_epochs <= 128:
+            C_ab = np.einsum("isf,jsf->ijf", np.conj(X_all[a]), X_all[b]) * (weights / n_seg)
+            for d in range(draws):
+                perm = _random_derangement(n_epochs, rng)
+                mean_xy = np.mean(C_ab[epoch_idx, perm], axis=0)
+                with np.errstate(divide="ignore", invalid="ignore"):
+                    coherence[d] = np.abs(mean_xy) ** 2 / denom
+        else:
+            X_a_conj = np.conj(X_all[a])
+            for d in range(draws):
+                perm = _random_derangement(n_epochs, rng)
+                mean_xy = np.mean(X_a_conj * X_all[b][perm], axis=(0, 1)) * weights
+                with np.errstate(divide="ignore", invalid="ignore"):
+                    coherence[d] = np.abs(mean_xy) ** 2 / denom
         pair_means[(a, b)] = {name: float(np.mean(coherence[:, mask])) for name, mask in masks.items()}
     floor_per_band = {
         name: float(np.max([pair_means[pair][name] for pair in pairs])) for name in masks
