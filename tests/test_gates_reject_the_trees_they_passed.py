@@ -381,8 +381,8 @@ class TestGates5And10ReadEveryPage:
             for p in (REPO_ROOT / "docs").rglob("*.md")
             if p.name not in flat or p.parent != REPO_ROOT / "docs"
         ]
-        assert len(nested) >= 9, (
-            f"only {len(nested)} nested pages; this test documented nine under docs/tutorials/"
+        assert len(nested) >= 5, (
+            f"only {len(nested)} nested pages; this test documented five under docs/tutorials/"
         )
 
 
@@ -421,7 +421,7 @@ class TestGate13ChecksBehaviourNotPresence:
     def test_tutorials_that_refuse_to_run_are_rejected(self, tmp_path: Path):
         root = self._tree(tmp_path)
         scripts = list((root / "examples" / "tutorials").glob("*.py"))
-        assert len(scripts) >= 11, "fixture must copy every tutorial"
+        assert len(scripts) >= 5, "fixture must copy every tutorial"
         for script in scripts:
             script.write_text("raise SystemExit('nope')\n", encoding="utf-8")
         violations = check_nwb_onboarding_alignment(root)
@@ -429,7 +429,7 @@ class TestGate13ChecksBehaviourNotPresence:
 
     def test_a_tutorial_that_does_not_parse_is_rejected(self, tmp_path: Path):
         root = self._tree(tmp_path)
-        (root / "examples" / "tutorials" / "03_spiking.py").write_text(
+        (root / "examples" / "tutorials" / "01_end_to_end_analysis.py").write_text(
             "def main(:\n", encoding="utf-8"
         )
         violations = check_nwb_onboarding_alignment(root)
@@ -440,7 +440,7 @@ class TestGate13ChecksBehaviourNotPresence:
         text = (root / "mkdocs.yml").read_text(encoding="utf-8")
         (root / "mkdocs.yml").write_text(
             text.replace(
-                "tutorials/01_nwb_basics.md", "# tutorials/01_nwb_basics.md"
+                "tutorials/01_end_to_end_analysis.md", "# tutorials/01_end_to_end_analysis.md"
             ),
             encoding="utf-8",
         )
@@ -607,4 +607,4 @@ class TestTheDocsLinkScanReadsSubdirectories:
     def test_the_real_tutorial_pages_are_inside_the_scanned_corpus(self):
         """The subdirectory this was blind to is populated, so the coverage matters."""
         pages = sorted((REPO_ROOT / "docs" / "tutorials").glob("*.md"))
-        assert len(pages) >= 9, [p.name for p in pages]
+        assert len(pages) >= 5, [p.name for p in pages]

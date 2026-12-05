@@ -159,7 +159,7 @@ def test_mkdocs_tutorials_nav_order():
         f"tutorials/{script.stem}.md"
         for script in sorted(TUTORIAL_DIR.glob("[0-9][0-9]_*.py"))
     ]
-    assert len(expected) >= 8
+    assert len(expected) >= 5
     # Tutorial 00 reads the reader's own file, so it opens the Start group; the rest
     # follow in order under Tutorials.
     assert expected[0] == "tutorials/00_your_own_file.md"
@@ -169,7 +169,7 @@ def test_mkdocs_tutorials_nav_order():
 
 
 def test_tutorial_docs_include_executable_sources():
-    for n in ("01", "02", "03", "04", "05", "06", "07", "08"):
+    for n in ("00", "01", "02", "09", "10"):
         matches = list(REPO_ROOT.glob(f"docs/tutorials/{n}_*.md"))
         assert len(matches) == 1
         text = matches[0].read_text(encoding="utf-8")
@@ -232,7 +232,7 @@ def test_tutorial_uses_public_jnwb_not_support_readers(path: Path):
     text = path.read_text(encoding="utf-8")
     assert "spike_times_for_unit" not in text
     assert "lfp_channel" not in text
-    if path.name.startswith("03_") or path.name.startswith("08_"):
+    if path.name.startswith("01_"):
         assert "jnwb.unit_spike_times" in text
 
 

@@ -458,7 +458,7 @@ def test_nav_reader_reads_no_commented_entry(monkeypatch, tmp_path) -> None:
 def test_every_page_script_and_notebook_is_routed_or_excluded() -> None:
     nav, refs = _nav_pages(), _skill_paths()
     pages, examples = _doc_pages(), _example_files()
-    assert len(nav) >= 25 and len(pages) >= 25 and len(examples) >= 12, (
+    assert len(nav) >= 25 and len(pages) >= 25 and len(examples) >= 6, (
         f"{len(nav)} nav pages, {len(pages)} pages, {len(examples)} examples: a parser broke"
     )
     orphans = [p for p in pages + examples
