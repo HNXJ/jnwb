@@ -11,13 +11,7 @@ import numpy as np
 # ===========================================================================
 
 def _get_xp(arr):
-    """Resolve numpy or cupy namespace depending on array type."""
-    try:
-        import cupy as cp
-        if isinstance(arr, cp.ndarray):
-            return cp
-    except ImportError:
-        pass
+    """Return the NumPy namespace (inputs are converted to host NumPy in ``_to_backend``)."""
     return np
 
 

@@ -6,7 +6,7 @@ import numbers
 import warnings
 import numpy as np
 from .._spread import zero_detrend_residue, zscore
-from ._backends import _get_xp, _to_backend
+from ._backends import _to_backend
 from ._metrics import _OBSERVATION_AXIS_0_METRICS
 
 
@@ -21,16 +21,14 @@ def _prepare_inputs(x1, x2, backend_ctx: dict):
 
 
 def _validate_inputs(x1, x2, nan_policy: str, metric=None):
-    """Shape checks and NaN handling on both CPU and GPU namespaces."""
-    xp1 = _get_xp(x1)
+    """Shape checks and NaN handling in NumPy."""
     size_before = x1.size
     if x1.ndim < 1:
         raise ValueError("x1 must have at least 1 dimension.")
-    if nan_policy == "raise" and xp1.any(xp1.isnan(x1)):
+    if nan_policy == "raise" and np.any(np.isnan(x1)):
         raise ValueError("NaN values found in x1 (nan_policy='raise').")
     if x2 is not None:
-        xp2 = _get_xp(x2)
-        if nan_policy == "raise" and xp2.any(xp2.isnan(x2)):
+        if nan_policy == "raise" and np.any(np.isnan(x2)):
             raise ValueError("NaN values found in x2 (nan_policy='raise').")
     # Shape before NaN policy. This guard used to live inside the `omit` branch, so the
     # other two policies skipped it and reached the per-metric `[:min(m1, m2)]`
@@ -50,15 +48,15 @@ def _validate_inputs(x1, x2, nan_policy: str, metric=None):
     obs_axis = 0 if str(metric).lower() in _OBSERVATION_AXIS_0_METRICS else x1.ndim - 1
     if nan_policy == "omit":
         # Keep an observation only when neither input is NaN anywhere in it.
-        nan_mask = xp1.isnan(x1)
+        nan_mask = np.isnan(x1)
         if x2 is not None:
-            nan_mask = nan_mask | _get_xp(x2).isnan(x2)
+            nan_mask = nan_mask | np.isnan(x2)
         other_axes = tuple(ax for ax in range(x1.ndim) if ax != obs_axis)
         any_nan = nan_mask.any(axis=other_axes) if other_axes else nan_mask
-        valid_indices = xp1.where(~any_nan)[0]
-        x1 = xp1.take(x1, valid_indices, axis=obs_axis)
+        valid_indices = np.where(~any_nan)[0]
+        x1 = np.take(x1, valid_indices, axis=obs_axis)
         if x2 is not None:
-            x2 = _get_xp(x2).take(x2, valid_indices, axis=obs_axis)
+            x2 = np.take(x2, valid_indices, axis=obs_axis)
     # propagate: do nothing, let downstream handle
     # No values left -- an input with a zero-length axis, or `omit` dropping every sample
     # because some condition is NaN throughout. The metrics disagreed here: hsic,
@@ -161,25 +159,23 @@ ALIGN_MODES = ("auto", "downsample", "upsample", "nearest", "interpolate", "line
 
 
 def _resample_axis(x1, x2, axis, n1, n2, align):
-    """Resample one array along *axis* to match the other, respecting GPU/CPU."""
-    xp1 = _get_xp(x1)
-    xp2 = _get_xp(x2)
+    """Resample one array along *axis* to match the other."""
     target = min(n1, n2)
     if align in ("auto", "downsample"):
         if n1 > target:
-            idx = xp1.linspace(0, n1 - 1, target, dtype=int)
-            x1 = xp1.take(x1, idx, axis=axis)
+            idx = np.linspace(0, n1 - 1, target, dtype=int)
+            x1 = np.take(x1, idx, axis=axis)
         if n2 > target:
-            idx = xp2.linspace(0, n2 - 1, target, dtype=int)
-            x2 = xp2.take(x2, idx, axis=axis)
+            idx = np.linspace(0, n2 - 1, target, dtype=int)
+            x2 = np.take(x2, idx, axis=axis)
     elif align == "upsample":
         target = max(n1, n2)
         if n1 < target:
-            idx = xp1.round(xp1.linspace(0, n1 - 1, target)).astype(int)
-            x1 = xp1.take(x1, idx, axis=axis)
+            idx = np.round(np.linspace(0, n1 - 1, target)).astype(int)
+            x1 = np.take(x1, idx, axis=axis)
         if n2 < target:
-            idx = xp2.round(xp2.linspace(0, n2 - 1, target)).astype(int)
-            x2 = xp2.take(x2, idx, axis=axis)
+            idx = np.round(np.linspace(0, n2 - 1, target)).astype(int)
+            x2 = np.take(x2, idx, axis=axis)
     elif align in ("interpolate", "linear", "cubic"):
         # SciPy is a declared dependency. A missing one used to fall back to 'downsample'
         # while `parameters['align']` echoed the interpolation requested; it now raises.
@@ -187,25 +183,21 @@ def _resample_axis(x1, x2, axis, n1, n2, align):
         kind = "cubic" if align == "cubic" else "linear"
 
         def _interp(arr, n_src, n_tgt, ax):
-            xp = _get_xp(arr)
-            is_gpu = (xp.__name__ == "cupy")
-            arr_cpu = arr.get() if is_gpu else arr
             xold = np.linspace(0, 1, n_src)
             xnew = np.linspace(0, 1, n_tgt)
-            f = interp1d(xold, arr_cpu, axis=ax, kind=kind, fill_value="extrapolate")
-            res = f(xnew)
-            return xp.asarray(res) if is_gpu else res
+            f = interp1d(xold, arr, axis=ax, kind=kind, fill_value="extrapolate")
+            return f(xnew)
         if n1 != target:
             x1 = _interp(x1, n1, target, axis)
         if n2 != target:
             x2 = _interp(x2, n2, target, axis)
     elif align == "nearest":
         if n1 > target:
-            idx = xp1.round(xp1.linspace(0, n1 - 1, target)).astype(int)
-            x1 = xp1.take(x1, idx, axis=axis)
+            idx = np.round(np.linspace(0, n1 - 1, target)).astype(int)
+            x1 = np.take(x1, idx, axis=axis)
         if n2 > target:
-            idx = xp2.round(xp2.linspace(0, n2 - 1, target)).astype(int)
-            x2 = xp2.take(x2, idx, axis=axis)
+            idx = np.round(np.linspace(0, n2 - 1, target)).astype(int)
+            x2 = np.take(x2, idx, axis=axis)
     else:
         # The chain used to end here with no `else`, so an unrecognised `align` returned both
         # arrays untouched while `_align_dimensions` still appended the axis to `aligned_axes`
@@ -224,25 +216,17 @@ REDUCTION_OPS = ("mean", "median", "sum", "max", "min")
 
 
 def _reduce_one(arr, op_str: str, ax: int):
-    """Apply one named reduction along *ax*, on CPU or GPU."""
-    xp = _get_xp(arr)
+    """Apply one named reduction along *ax*."""
     if op_str == "mean":
-        return xp.mean(arr, axis=ax, keepdims=True)
+        return np.mean(arr, axis=ax, keepdims=True)
     if op_str == "median":
-        if xp.__name__ == "cupy":
-            try:
-                return xp.median(arr, axis=ax, keepdims=True)
-            except AttributeError:
-                # The 50th percentile with linear interpolation *is* the median: the same
-                # number by a different call, so the recorded 'median' stays true.
-                return xp.percentile(arr, 50, axis=ax, keepdims=True)
         return np.median(arr, axis=ax, keepdims=True)
     if op_str == "sum":
-        return xp.sum(arr, axis=ax, keepdims=True)
+        return np.sum(arr, axis=ax, keepdims=True)
     if op_str == "max":
-        return xp.max(arr, axis=ax, keepdims=True)
+        return np.max(arr, axis=ax, keepdims=True)
     if op_str == "min":
-        return xp.min(arr, axis=ax, keepdims=True)
+        return np.min(arr, axis=ax, keepdims=True)
     # Unreachable: _reduce_dimensions validates first. Kept as a raise rather than a
     # fallthrough so the dispatch cannot regrow a default while the validator is edited.
     raise ValueError(f"jrsa: unhandled reduction {op_str!r}.")
@@ -336,10 +320,9 @@ def _drop_reduced_observation_axis(x1, x2, axis_map, reduction, window, metric):
                 "reduction removed. Window the input before reducing it, or name the axis to "
                 "window first in `adim`."
             )
-    xp = _get_xp(x1)
-    x1 = xp.squeeze(x1, axis=0)
+    x1 = np.squeeze(x1, axis=0)
     if x2 is not None:
-        x2 = _get_xp(x2).squeeze(x2, axis=0)
+        x2 = np.squeeze(x2, axis=0)
     return x1, x2, {name: ax - 1 for name, ax in axis_map.items() if ax != 0}
 
 
@@ -355,35 +338,24 @@ def _apply_preprocessing(x1, x2, normalize, standardize, detrend):
     def _prep(arr):
         if arr is None:
             return arr
-        xp = _get_xp(arr)
-        is_gpu = (xp.__name__ == "cupy")
         if detrend:
             original = arr
-            if is_gpu:
-                arr_cpu = arr.get()
-                try:
-                    from scipy.signal import detrend as sp_detrend
-                    arr_cpu = sp_detrend(arr_cpu, axis=-1)
-                except ImportError:
-                    arr_cpu = arr_cpu - np.polyval(np.polyfit(np.arange(arr_cpu.shape[-1]), arr_cpu.T, 1), np.arange(arr_cpu.shape[-1]))
-                arr = xp.asarray(arr_cpu)
-            else:
-                try:
-                    from scipy.signal import detrend as sp_detrend
-                    arr = sp_detrend(arr, axis=-1)
-                except ImportError:
-                    arr = arr - np.polyval(np.polyfit(np.arange(arr.shape[-1]), arr.T, 1), np.arange(arr.shape[-1]))
+            try:
+                from scipy.signal import detrend as sp_detrend
+                arr = sp_detrend(arr, axis=-1)
+            except ImportError:
+                arr = arr - np.polyval(np.polyfit(np.arange(arr.shape[-1]), arr.T, 1), np.arange(arr.shape[-1]))
             # A row that is a straight line is exactly 0, not round-off that `standardize`
             # would scale to unit variance.
-            arr = zero_detrend_residue(arr, original, axis=-1, xp=xp)
+            arr = zero_detrend_residue(arr, original, axis=-1, xp=np)
         if standardize:
             # A constant row is exactly 0, decided by exact equality; the 1e-12 offset an
             # earlier version used biased the scale of small-amplitude rows.
-            arr = zscore(arr, axis=-1, ignore_nan=True, xp=xp)
+            arr = zscore(arr, axis=-1, ignore_nan=True, xp=np)
         if normalize:
-            lo = xp.nanmin(arr, axis=-1, keepdims=True)
-            hi = xp.nanmax(arr, axis=-1, keepdims=True)
-            arr = (arr - lo) / xp.where(hi > lo, hi - lo, 1.0)
+            lo = np.nanmin(arr, axis=-1, keepdims=True)
+            hi = np.nanmax(arr, axis=-1, keepdims=True)
+            arr = (arr - lo) / np.where(hi > lo, hi - lo, 1.0)
         return arr
     return _prep(x1), _prep(x2)
 
@@ -503,7 +475,6 @@ def _apply_lag(x1, x2, axis_map, lag, axis=-1):
     shift = int(lags[0])
     if shift == 0:
         return x1, x2
-    xp = _get_xp(x2)
     n = x2.shape[axis]
     if abs(shift) >= n:
         raise ValueError(
@@ -511,10 +482,10 @@ def _apply_lag(x1, x2, axis_map, lag, axis=-1):
             f"below {n}."
         )
     k = abs(shift)
-    head, tail = xp.arange(0, n - k), xp.arange(k, n)
+    head, tail = np.arange(0, n - k), np.arange(k, n)
     if shift > 0:
-        return xp.take(x1, tail, axis=axis), xp.take(x2, head, axis=axis)
-    return xp.take(x1, head, axis=axis), xp.take(x2, tail, axis=axis)
+        return np.take(x1, tail, axis=axis), np.take(x2, head, axis=axis)
+    return np.take(x1, head, axis=axis), np.take(x2, tail, axis=axis)
 
 
 # ===========================================================================
