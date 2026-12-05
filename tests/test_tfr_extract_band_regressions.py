@@ -125,14 +125,16 @@ class TestTFRExtractBandRegressions:
 
     def test_band_consolidation_matches_canonical_bands(self):
         """F2: Verify TFRAnalyzer.BANDS matches spectral.CANONICAL_BANDS."""
+        with pytest.warns(DeprecationWarning, match=r"TFRAnalyzer\.BANDS"):
+            tfr_bands = TFRAnalyzer.BANDS
         for band_name, edges in CANONICAL_BANDS.items():
-            assert band_name in TFRAnalyzer.BANDS, f"Missing canonical band {band_name}"
-            assert TFRAnalyzer.BANDS[band_name] == edges, (
-                f"Mismatch in {band_name}: {TFRAnalyzer.BANDS[band_name]} vs {edges}"
+            assert band_name in tfr_bands, f"Missing canonical band {band_name}"
+            assert tfr_bands[band_name] == edges, (
+                f"Mismatch in {band_name}: {tfr_bands[band_name]} vs {edges}"
             )
         # Delta and broadband present as supersets
-        assert TFRAnalyzer.BANDS["delta"] == (1.0, 4.0)
-        assert TFRAnalyzer.BANDS["broadband"] == (1.0, 150.0)
+        assert tfr_bands["delta"] == (1.0, 4.0)
+        assert tfr_bands["broadband"] == (1.0, 150.0)
 
     def test_a_caller_band_table_drives_extract_band(self):
         """The historical 7-band alpha (8-15 Hz), removed from the class in 0.2.18, passed as

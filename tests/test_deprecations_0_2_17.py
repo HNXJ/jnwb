@@ -55,9 +55,14 @@ class TestRemovedIn0218:
         assert "LEGACY_VIZ_BANDS" not in dir(TFRAnalyzer)
 
     def test_the_canonical_table_stays_and_does_not_warn(self):
+        from jnwb.spectral import CANONICAL_BANDS
+
         with warnings.catch_warnings(record=True) as record:
             warnings.simplefilter("always")
-            assert set(TFRAnalyzer.BANDS) >= {"delta", "alpha", "broadband"}
+            assert set(CANONICAL_BANDS) >= {"theta", "alpha", "beta", "low_gamma", "high_gamma"}
+            tfr = np.ones((1, 4, 2))
+            freqs = np.array([5.0, 10.0, 20.0, 40.0])
+            TFRAnalyzer.extract_band(tfr, "alpha", freqs=freqs)
         assert not _only_deprecations(record)
 
     def test_alpha_fdr_is_gone_and_alpha_stays(self):
@@ -194,3 +199,30 @@ class TestDefaultBandsKept:
         assert "Probe(90-100Hz)" in frac
         _, frac_after = artifact_repair.repair_band_artifacts(power, freqs)
         assert list(frac_after) == list(OLD_DEFAULT_BANDS)
+
+
+class TestTFRAnalyzerBandsDeprecated:
+    def test_class_access_warns_and_returns_expected_table(self):
+        from jnwb.spectral import CANONICAL_BANDS
+
+        with pytest.warns(DeprecationWarning, match=r"TFRAnalyzer\.BANDS is deprecated.*0\.3\.0") as record:
+            bands = TFRAnalyzer.BANDS
+        assert _only_deprecations(record)[0].filename == __file__
+        assert bands == {"delta": (1.0, 4.0), **CANONICAL_BANDS, "broadband": (1.0, 150.0)}
+
+    def test_instance_access_warns_and_returns_expected_table(self):
+        from jnwb.spectral import CANONICAL_BANDS
+
+        analyzer = TFRAnalyzer()
+        with pytest.warns(DeprecationWarning, match=r"TFRAnalyzer\.BANDS is deprecated.*CANONICAL_BANDS") as record:
+            bands = analyzer.BANDS
+        assert _only_deprecations(record)[0].filename == __file__
+        assert bands == {"delta": (1.0, 4.0), **CANONICAL_BANDS, "broadband": (1.0, 150.0)}
+
+    def test_returns_fresh_copy_each_access(self):
+        with pytest.warns(DeprecationWarning):
+            first = TFRAnalyzer.BANDS
+        first["custom"] = (99.0, 100.0)
+        with pytest.warns(DeprecationWarning):
+            second = TFRAnalyzer.BANDS
+        assert "custom" not in second

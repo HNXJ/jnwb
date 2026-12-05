@@ -29,6 +29,10 @@ S10_EXCUSED: Dict[Tuple[str, str], str] = {
         "a unit subsample for the stability sweep: its units are returned and no null is compared",
     ("jnwb.permutation", "permute_labels"):
         "returns a bare label array: no key can be carried",
+    ("jnwb.permutation", "circular_shift_trials"):
+        "returns a bare shifted array: no key can be carried",
+    ("jnwb.permutation", "trial_block_permutation"):
+        "returns a bare label array: no key can be carried",
     ("jnwb.statistics._analysis", "StatisticalAnalysis.exact_sign_flip"):
         "returns a bare tuple: no key can be carried",
     ("jnwb.statistics._tests", "exact_sign_flip"):
@@ -218,6 +222,12 @@ _POSITIONAL = (inspect.Parameter.POSITIONAL_ONLY, inspect.Parameter.POSITIONAL_O
 S11_EXCUSED: Dict[Tuple[str, str], str] = {
     ("jnwb.permutation", "permute_labels"):
         "returns a bare label array: no key can be carried",
+    ("jnwb.permutation", "circular_shift_trials"):
+        "returns a bare shifted array: no key can be carried",
+    ("jnwb.permutation", "trial_block_permutation"):
+        "returns a bare label array: no key can be carried",
+    ("jnwb.permutation", "matched_empty_time_null"):
+        "returns a bare timestamp array: no key can be carried",
     ("jnwb.statistics._analysis", "StatisticalAnalysis.exact_sign_flip"):
         "returns a bare tuple: no key can be carried",
     ("jnwb.statistics._tests", "exact_sign_flip"):

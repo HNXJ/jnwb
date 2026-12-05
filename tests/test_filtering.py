@@ -6,7 +6,7 @@ import pytest
 from scipy import signal
 
 import jnwb
-from jnwb.filtering import bandpass_filter, notch_filter
+from jnwb.filtering import bandpass_filter, causal_band_envelope, notch_filter
 
 
 class TestBandpassFilter:
@@ -105,4 +105,94 @@ def test_nonfinite_param_bandpass_order(order):
     d = np.ones(200)
     with pytest.raises(ValueError, match="order"):
         bandpass_filter(d, fs=1000.0, low_cut=5.0, high_cut=50.0, order=order)
+
+
+class TestCausalBandEnvelope:
+    def test_strict_causality_bit_identical_prefix(self):
+        rng = np.random.default_rng(7)
+        fs = 1000.0
+        x = rng.standard_normal((2, 600))
+        x_future_perturbed = x.copy()
+        t_cut = 300
+        x_future_perturbed[:, t_cut + 1:] += 100.0 * rng.standard_normal((2, 600 - t_cut - 1))
+
+        env1, delay1 = causal_band_envelope(x, fs=fs, band_hz=(15.0, 35.0), smooth_ms=30.0)
+        env2, delay2 = causal_band_envelope(
+            x_future_perturbed, fs=fs, band_hz=(15.0, 35.0), smooth_ms=30.0
+        )
+        assert delay1 == delay2
+        assert np.array_equal(env1[:, : t_cut + 1], env2[:, : t_cut + 1])
+
+    def test_planted_step_delay_matches_reported_group_delay(self):
+        fs = 1000.0
+        band_hz = (20.0, 40.0)
+        f_center = 30.0
+        n = 2000
+        t_step = 500
+        x = np.zeros(n)
+        t_post = np.arange(n - t_step) / fs
+        x[t_step:] = np.sin(2.0 * np.pi * f_center * t_post)
+
+        env, delay_ms = causal_band_envelope(x, fs=fs, band_hz=band_hz, smooth_ms=50.0, order=4)
+        steady = np.mean(env[1200:1800])
+        assert steady > 0.1
+        d_env = np.diff(env[t_step - 1 : t_step + 400])
+        t_idx = np.arange(len(d_env), dtype=float)
+        measured_delay_ms = (np.sum(t_idx * d_env) / np.sum(d_env)) * 1000.0 / fs
+        assert abs(measured_delay_ms - delay_ms) <= 1000.0 / fs
+
+    def test_band_selectivity_and_amplitude_linearity(self):
+        fs = 1000.0
+        t = np.arange(2000) / fs
+        in_band = np.sin(2.0 * np.pi * 25.0 * t)
+        out_band = np.sin(2.0 * np.pi * 90.0 * t)
+
+        env_in, _ = causal_band_envelope(in_band, fs=fs, band_hz=(15.0, 35.0), smooth_ms=40.0)
+        env_out, _ = causal_band_envelope(out_band, fs=fs, band_hz=(15.0, 35.0), smooth_ms=40.0)
+        assert np.mean(env_in[1000:]) > 20.0 * np.mean(env_out[1000:])
+
+        scale = 3.7
+        env_scaled, _ = causal_band_envelope(
+            scale * in_band, fs=fs, band_hz=(15.0, 35.0), smooth_ms=40.0
+        )
+        np.testing.assert_allclose(env_scaled, scale * env_in, rtol=1e-12, atol=1e-12)
+
+    def test_arbitrary_axis_matches_transposed(self):
+        rng = np.random.default_rng(11)
+        x = rng.standard_normal((3, 500))
+        env_last, delay_last = causal_band_envelope(
+            x, fs=1000.0, band_hz=(10.0, 30.0), smooth_ms=20.0, axis=-1
+        )
+        env_zero, delay_zero = causal_band_envelope(
+            x.T, fs=1000.0, band_hz=(10.0, 30.0), smooth_ms=20.0, axis=0
+        )
+        assert delay_last == delay_zero
+        np.testing.assert_allclose(env_last, env_zero.T, rtol=1e-12, atol=1e-12)
+
+    def test_validation_refusals(self):
+        x = np.ones(200)
+        with pytest.raises(TypeError):
+            causal_band_envelope(x, fs=1000.0, band_hz=(10.0, 30.0))  # missing smooth_ms
+
+        for bad_smooth in (0.0, -5.0, np.nan, np.inf, True):
+            with pytest.raises((ValueError, TypeError)):
+                causal_band_envelope(x, fs=1000.0, band_hz=(10.0, 30.0), smooth_ms=bad_smooth)
+
+        for bad_band in ((10.0,), (10.0, 20.0, 30.0), (0.0, 20.0), (30.0, 20.0), (10.0, 500.0), (np.nan, 30.0)):
+            with pytest.raises((ValueError, TypeError)):
+                causal_band_envelope(x, fs=1000.0, band_hz=bad_band, smooth_ms=20.0)
+
+        bad_x = x.copy()
+        bad_x[10] = np.nan
+        with pytest.raises(ValueError, match="finite"):
+            causal_band_envelope(bad_x, fs=1000.0, band_hz=(10.0, 30.0), smooth_ms=20.0)
+
+        for bad_order in (0, -2, 2.5, True):
+            with pytest.raises((ValueError, TypeError)):
+                causal_band_envelope(
+                    x, fs=1000.0, band_hz=(10.0, 30.0), smooth_ms=20.0, order=bad_order
+                )
+
+        with pytest.raises(ValueError):
+            causal_band_envelope(x, fs=1000.0, band_hz=(10.0, 30.0), smooth_ms=20.0, axis=2)
 

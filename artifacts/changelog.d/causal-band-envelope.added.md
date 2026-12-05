@@ -1,0 +1,1 @@
+- `jnwb/filtering.py`: add `causal_band_envelope` for causal bandpass-rectified-smoothed amplitude and group delay.
