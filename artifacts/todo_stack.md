@@ -38,13 +38,6 @@ Writes: none in the repository.
 
 ## Wave 2: speed, CI and form
 
-### 19-13 Complexity and duplication
-
-Release: deferred-0.2.19.
-Role: jnwb-developer. Skill: none. Blocked by: none.
-Writes: `jnwb/_nwb_common.py`, `jnwb/nwb_io.py`, `jnwb/nwb_write.py`, `jnwb/statistics/_cluster.py`, `jnwb/artifact_detection.py`, `jnwb/unit_quality.py`, `jnwb/jrsa/*.py`, `jnwb/io.py`, `jnwb/connectivity/__init__.py`, `jnwb/trajectory.py`, `jnwb/addressing.py`, `jnwb/laminar/_labels.py`, `jnwb/nwb_validate.py`, `jnwb/laminar_curation.py`, `jnwb/tfr.py`, `jnwb/continuous.py`, `jnwb/compression.py`, `jnwb/nwb_integrity.py`, `jnwb/nwb_inspect.py`, `jnwb/testing/synth.py`, `jnwb/__init__.py`, `artifacts/process/frozen_validated.json`, `pyproject.toml`, tests.
-- 19-13: io-14 two copies of `_version` and the repair constant; io-18, A9, gm-16, gm-24, gm-25 and jx-8 functions over C901 10, worst `cluster_permutation_test` 39; A12 one robust-z block twice; gm-14 trajectory reimplements the `_bins` helpers; gm-19 dead CuPy branches in `jrsa`; gm-23 unused imports. Refactor rule: module tests green before and after, one function per commit. Check: `ruff check --select C901 jnwb/` passes at `max-complexity = 25` in `pyproject.toml`; `grep -n "def _version" jnwb/` names one file.
-
 ### 16-12 Dashboard real-data cards for isi_cv, WaveMAP and omission
 
 Release: deferred-0.2.19.

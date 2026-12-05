@@ -216,8 +216,8 @@
     {
       "file": "jnwb/statistics/_cluster.py",
       "qualname": "cluster_permutation_test",
-      "sha256": "467279f2b7d73e3117e139d877fcee9af34a7c20964a906cd5bcd76244aff924",
-      "verified_at": "212d6833eecc32b58d27db837493e1c6bec4ca4d",
+      "sha256": "06a56916b91f005da911b2c7d04e164f9653454ce17cebfb35538500234803e2",
+      "verified_at": "ab171c0de4f0a9056225e19817439deb9e4b9790",
       "killed_by": [
         "tests/test_frozen_core_mutants.py::TestClusterPValueIsTheFloorWhenNoPermutationReachesIt::test_an_unreached_cluster_has_the_exact_floor",
         "tests/test_nonfinite_inputs.py::test_nan_and_inf_in_poisoned_leaf_are_refused_by_name[cluster_permutation_test]"
@@ -267,8 +267,8 @@
     {
       "file": "jnwb/laminar/_labels.py",
       "qualname": "label_layers",
-      "sha256": "0f3157f1c52f07f12bfe07898a1c4df70ff2b75a42e009203293ca201f2656e1",
-      "verified_at": "34e9768e5033249d372127e7d3add1c18c98ab26",
+      "sha256": "49c61daebb4110e9b1ebebcfef992e85f99d87f84ecb0f53c44dad0db402294a",
+      "verified_at": "f6f1e2793e28ed1416f1ea010f056a58f67267a0",
       "killed_by": [
         "tests/test_composition_identifier_survival.py::test_geometry_at_both_ends_recovers_the_depth_ordered_labels",
         "tests/test_frozen_core_mutants.py::TestLayerLabelsFollowTheShaftRank::test_each_contact_gets_the_label_of_its_depth"

@@ -16,7 +16,7 @@ import pytest
 
 REPO_ROOT = pathlib.Path(__file__).resolve().parents[1]
 PYPROJECT = REPO_ROOT / "pyproject.toml"
-CEILING = 40
+CEILING = 25
 
 
 def _ruff() -> list:
