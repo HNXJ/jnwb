@@ -598,6 +598,54 @@ def _inspect_units_h5py(units: h5py.Group) -> dict[str, Any]:
 _SHARED_BARE_NAME = object()
 
 
+def _register_processing_container(
+    mod_name: str,
+    cname: str,
+    obj: Any,
+    found: dict[str, Any],
+    top_level: list[str],
+    container_keys: dict[str, list[str]],
+    held_by: dict[str, list[tuple[str, Any]]],
+) -> None:
+    members = _object_members(obj)
+    ndt = getattr(obj, "neurodata_type", type(obj).__name__)
+    # An empty container of a series type is kept, so naming it gets the refusal it always had.
+    if not members and ndt not in _SERIES_CONTAINERS:
+        return
+    key = f"{mod_name}/{cname}"
+    found[cname] = obj
+    found[key] = obj
+    container_keys.setdefault(cname, []).append(key)
+    # A call that omits the name chooses among electrical containers and direct series; a
+    # behavior container is reached by name only.
+    if ndt in _ELECTRICAL_CONTAINERS or (members and members[0][0] is None):
+        if cname not in top_level:
+            top_level.append(cname)
+    for sname, s in members:
+        if sname is None:
+            continue
+        held_by.setdefault(sname, []).append((key, s))
+        if sname not in found:
+            found[sname] = s
+        found[f"{key}/{sname}"] = s
+
+
+def _mark_shared_processing_names(
+    found: dict[str, Any],
+    container_keys: dict[str, list[str]],
+    held_by: dict[str, list[tuple[str, Any]]],
+) -> None:
+    # A bare name is marked shared, not resolved to whichever entry came first, when two
+    # containers have it, or a container has it and another container holds a series of that
+    # name. `resolve_acquisition` refuses a shared name and names the qualified forms.
+    for sname, holders in held_by.items():
+        if len(holders) > 1 and any(found.get(sname) is s for _, s in holders):
+            found[sname] = _SHARED_BARE_NAME
+    for cname, keys in container_keys.items():
+        if len(keys) > 1 or any(owner != keys[0] for owner, _ in held_by.get(cname, [])):
+            found[cname] = _SHARED_BARE_NAME
+
+
 def _find_processing_series(nwb: NWBFile) -> tuple[dict[str, Any], list[str]]:
     """Return (lookup_dict, top_level_names) for series in nwb.processing.
 
@@ -613,38 +661,11 @@ def _find_processing_series(nwb: NWBFile) -> tuple[dict[str, Any], list[str]]:
     if not nwb.processing:
         return found, top_level
     for mod_name, mod in nwb.processing.items():
-        interfaces = getattr(mod, "data_interfaces", {})
-        for cname, obj in interfaces.items():
-            members = _object_members(obj)
-            ndt = getattr(obj, "neurodata_type", type(obj).__name__)
-            # An empty container of a series type is kept, so naming it gets the refusal it always had.
-            if not members and ndt not in _SERIES_CONTAINERS:
-                continue
-            key = f"{mod_name}/{cname}"
-            found[cname] = obj
-            found[key] = obj
-            container_keys.setdefault(cname, []).append(key)
-            # A call that omits the name chooses among electrical containers and direct series; a
-            # behavior container is reached by name only.
-            if ndt in _ELECTRICAL_CONTAINERS or (members and members[0][0] is None):
-                if cname not in top_level:
-                    top_level.append(cname)
-            for sname, s in members:
-                if sname is None:
-                    continue
-                held_by.setdefault(sname, []).append((key, s))
-                if sname not in found:
-                    found[sname] = s
-                found[f"{key}/{sname}"] = s
-    # A bare name is marked shared, not resolved to whichever entry came first, when two
-    # containers have it, or a container has it and another container holds a series of that
-    # name. `resolve_acquisition` refuses a shared name and names the qualified forms.
-    for sname, holders in held_by.items():
-        if len(holders) > 1 and any(found.get(sname) is s for _, s in holders):
-            found[sname] = _SHARED_BARE_NAME
-    for cname, keys in container_keys.items():
-        if len(keys) > 1 or any(owner != keys[0] for owner, _ in held_by.get(cname, [])):
-            found[cname] = _SHARED_BARE_NAME
+        for cname, obj in getattr(mod, "data_interfaces", {}).items():
+            _register_processing_container(
+                mod_name, cname, obj, found, top_level, container_keys, held_by
+            )
+    _mark_shared_processing_names(found, container_keys, held_by)
     return found, top_level
 
 
@@ -950,6 +971,64 @@ def _to_physical(
     return data
 
 
+def _resolve_series_container(nwb: NWBFile, acq_name: str) -> Any:
+    nested = _acquisition_nested_series(nwb)
+    if nwb.acquisition and acq_name in nwb.acquisition:
+        return nwb.acquisition[acq_name]
+    if acq_name in nested:
+        return nested[acq_name][0]
+    proc_dict, _ = _find_processing_series(nwb)
+    return proc_dict[acq_name]
+
+
+def _read_channel_slice(series: Any, acq_name: str, channel: int) -> tuple[np.ndarray, int]:
+    shape = series.data.shape
+    if len(shape) == 1:
+        if channel != 0:
+            raise ChannelIndexError(
+                f"Channel index {channel} out of range for 1D series '{acq_name}' with shape {shape}"
+            )
+        return np.asarray(series.data[:], dtype=np.float64), 1
+    if len(shape) == 2:
+        n_channels = _pynwb_channel_count(series)
+        layout, basis = _resolve_layout(
+            shape, n_channels, getattr(series, "neurodata_type", None))
+        if layout == AMBIGUOUS_LAYOUT:
+            raise AmbiguousLayoutError(
+                f"Cannot tell which axis of series '{acq_name}' holds channels: "
+                f"shape {tuple(shape)} against {n_channels} electrodes, so neither "
+                f"dimension matches or both do. Guessing would return a slice "
+                f"across channels as a channel's time course."
+            )
+        n = shape[1] if layout == TIME_BY_CHANNEL else shape[0]
+        if channel < 0 or channel >= n:
+            raise ChannelIndexError(
+                f"Channel index {channel} out of range for series '{acq_name}' "
+                f"with {n} channels (layout {layout}, decided by {basis})"
+            )
+        raw = series.data[:, channel] if layout == TIME_BY_CHANNEL else series.data[channel, :]
+        return np.asarray(raw, dtype=np.float64), n
+    raise ValueError(
+        f"Unsupported series data shape {shape} for '{acq_name}' (expected 1D or 2D)"
+    )
+
+
+def _require_valid_rate(series: Any, acq_name: str) -> float:
+    rate = getattr(series, "rate", None)
+    if rate is None:
+        raise AcquisitionNotFoundError(
+            f"Series '{acq_name}' has no constant sampling rate: it stores explicit "
+            "timestamps. Epoching by sample index needs a constant rate, so read its "
+            "timestamps instead"
+        )
+    if not (np.isfinite(rate) and rate > 0):
+        raise AcquisitionNotFoundError(
+            f"Series '{acq_name}' has sampling rate {float(rate)!r} Hz, which is not a finite "
+            "positive rate, so sample times cannot be computed from it"
+        )
+    return float(rate)
+
+
 def acquisition_channel(
     path_or_nwb: NWBInput,
     name: str | None = None,
@@ -1015,14 +1094,7 @@ def acquisition_channel(
 
     def _read(nwb: NWBFile) -> tuple[np.ndarray, float]:
         acq_name = resolve_acquisition(nwb, name)
-        nested = _acquisition_nested_series(nwb)
-        if nwb.acquisition and acq_name in nwb.acquisition:
-            container = nwb.acquisition[acq_name]
-        elif acq_name in nested:
-            container = nested[acq_name][0]
-        else:
-            proc_dict, _ = _find_processing_series(nwb)
-            container = proc_dict[acq_name]
+        container = _resolve_series_container(nwb, acq_name)
         series = _electrical_series_from_acquisition(container, acq_name)
         if not hasattr(series, "data") or series.data is None:
             raise AcquisitionNotFoundError(
@@ -1033,60 +1105,9 @@ def acquisition_channel(
         # even if reading the slice then fails for an unrelated reason.
         _warn_if_declared_unit_contradicts_storage(series, acq_name, channel)
 
-        shape = series.data.shape
-        if len(shape) == 1:
-            if channel != 0:
-                raise ChannelIndexError(
-                    f"Channel index {channel} out of range for 1D series '{acq_name}' with shape {shape}"
-                )
-            data = np.asarray(series.data[:], dtype=np.float64)
-        elif len(shape) == 2:
-            # This sliced axis 1 unconditionally and bounds-checked shape[1],
-            # never consulting the layout its own sibling `inspect` reports. On a
-            # channel-major (64, 1000) series with 64 electrodes, channel=0 returned
-            # data[:, 0] -- 64 samples taken across channels at one instant -- as a
-            # 1000 Hz channel trace, channel=999 returned another such slice, and
-            # channel=1000 raised "out of range ... with 1000 channels" for a file
-            # that has 64 of them.
-            n_channels = _pynwb_channel_count(series)
-            layout, basis = _resolve_layout(
-                shape, n_channels, getattr(series, "neurodata_type", None))
-            if layout == AMBIGUOUS_LAYOUT:
-                raise AmbiguousLayoutError(
-                    f"Cannot tell which axis of series '{acq_name}' holds channels: "
-                    f"shape {tuple(shape)} against {n_channels} electrodes, so neither "
-                    f"dimension matches or both do. Guessing would return a slice "
-                    f"across channels as a channel's time course."
-                )
-            n = shape[1] if layout == TIME_BY_CHANNEL else shape[0]
-            if channel < 0 or channel >= n:
-                raise ChannelIndexError(
-                    f"Channel index {channel} out of range for series '{acq_name}' "
-                    f"with {n} channels (layout {layout}, decided by {basis})"
-                )
-            if layout == TIME_BY_CHANNEL:
-                data = np.asarray(series.data[:, channel], dtype=np.float64)
-            else:
-                data = np.asarray(series.data[channel, :], dtype=np.float64)
-        else:
-            raise ValueError(
-                f"Unsupported series data shape {shape} for '{acq_name}' (expected 1D or 2D)"
-            )
-
-        data = _to_physical(series, data, channel, 1 if len(shape) == 1 else n, acq_name)
-
-        rate = getattr(series, "rate", None)
-        if rate is None:
-            raise AcquisitionNotFoundError(
-                f"Series '{acq_name}' has no constant sampling rate: it stores explicit "
-                "timestamps. Epoching by sample index needs a constant rate, so read its "
-                "timestamps instead"
-            )
-        if not (np.isfinite(rate) and rate > 0):
-            raise AcquisitionNotFoundError(
-                f"Series '{acq_name}' has sampling rate {float(rate)!r} Hz, which is not a finite "
-                "positive rate, so sample times cannot be computed from it"
-            )
+        data, n = _read_channel_slice(series, acq_name, channel)
+        data = _to_physical(series, data, channel, n, acq_name)
+        rate = _require_valid_rate(series, acq_name)
         start = _starting_time_s(series)
         if start is not None and start != 0.0:
             warnings.warn(
@@ -1100,7 +1121,7 @@ def acquisition_channel(
                 # `acquisition_channel`.
                 stacklevel=4,
             )
-        return data, float(rate)
+        return data, rate
 
     return _with_nwb(path_or_nwb, _read)
 

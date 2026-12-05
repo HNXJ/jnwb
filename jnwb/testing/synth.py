@@ -384,6 +384,54 @@ def synth_unequal_groups(
     return g1, g2
 
 
+def _validate_laminar_motif_params(
+    n_channels: int,
+    n_samples: int,
+    fs: float,
+    c_crossover: float,
+    orientation: str,
+    gamma_freq: float,
+    beta_freq: float,
+) -> tuple[float, float, float, float]:
+    if n_channels < 4:
+        raise ValueError(f"n_channels must be at least 4; got {n_channels}")
+    if n_samples <= 0:
+        raise ValueError(f"n_samples must be strictly positive, got {n_samples}")
+    require_positive_fs(fs, "synth_laminar_motif")
+    if not (0 <= c_crossover <= n_channels - 1):
+        raise ValueError(f"c_crossover ({c_crossover}) must lie within [0, {n_channels - 1}]")
+    if orientation not in ("superficial_to_deep", "deep_to_superficial"):
+        raise ValueError(f"Unknown orientation '{orientation}'")
+
+    g_low = max(2.0, gamma_freq - 15.0)
+    g_high = min(fs / 2.0 - 5.0, gamma_freq + 15.0)
+    b_low = max(2.0, beta_freq - 5.0)
+    b_high = min(fs / 2.0 - 5.0, beta_freq + 5.0)
+    for label, low, high in (("gamma", g_low, g_high), ("beta", b_low, b_high)):
+        if not low < high:
+            raise ValueError(
+                f"synth_laminar_motif: fs={fs} Hz leaves the {label} peak no pass band: it "
+                f"starts at {low} Hz and is capped at fs/2 - 5 = {fs / 2.0 - 5.0} Hz. "
+                f"Raise fs above {2.0 * (low + 5.0)} Hz or lower {label}_freq."
+            )
+    return g_low, g_high, b_low, b_high
+
+
+def _laminar_band_weights(
+    ch: int,
+    n_channels: int,
+    c_crossover: float,
+    orientation: str,
+) -> tuple[float, float]:
+    if ch <= c_crossover:
+        first = 1.0 - (ch / max(c_crossover, 1.0)) * 0.5
+        second = (ch / max(c_crossover, 1.0)) * 0.5
+    else:
+        first = 0.5 * (1.0 - (ch - c_crossover) / max(n_channels - 1 - c_crossover, 1.0))
+        second = 0.5 + 0.5 * (ch - c_crossover) / max(n_channels - 1 - c_crossover, 1.0)
+    return (first, second) if orientation == "superficial_to_deep" else (second, first)
+
+
 def synth_laminar_motif(
     n_channels: int = 24,
     n_samples: int = 5000,
@@ -421,27 +469,9 @@ def synth_laminar_motif(
     Returns:
         SynthLaminarReceipt containing LFP array, geometry, and analytical ground-truth.
     """
-    if n_channels < 4:
-        raise ValueError(f"n_channels must be at least 4; got {n_channels}")
-    if n_samples <= 0:
-        raise ValueError(f"n_samples must be strictly positive, got {n_samples}")
-    require_positive_fs(fs, "synth_laminar_motif")
-    if not (0 <= c_crossover <= n_channels - 1):
-        raise ValueError(f"c_crossover ({c_crossover}) must lie within [0, {n_channels - 1}]")
-    if orientation not in ("superficial_to_deep", "deep_to_superficial"):
-        raise ValueError(f"Unknown orientation '{orientation}'")
-
-    g_low = max(2.0, gamma_freq - 15.0)
-    g_high = min(fs / 2.0 - 5.0, gamma_freq + 15.0)
-    b_low = max(2.0, beta_freq - 5.0)
-    b_high = min(fs / 2.0 - 5.0, beta_freq + 5.0)
-    for label, low, high in (("gamma", g_low, g_high), ("beta", b_low, b_high)):
-        if not low < high:
-            raise ValueError(
-                f"synth_laminar_motif: fs={fs} Hz leaves the {label} peak no pass band: it "
-                f"starts at {low} Hz and is capped at fs/2 - 5 = {fs / 2.0 - 5.0} Hz. "
-                f"Raise fs above {2.0 * (low + 5.0)} Hz or lower {label}_freq."
-            )
+    g_low, g_high, b_low, b_high = _validate_laminar_motif_params(
+        n_channels, n_samples, fs, c_crossover, orientation, gamma_freq, beta_freq
+    )
 
     gen = resolve_rng(rng, func_name="synth_laminar_motif")
 
@@ -456,21 +486,7 @@ def synth_laminar_motif(
     src_beta = signal.sosfiltfilt(sos_beta, gen.normal(0.0, 1.0, size=(n_channels, n_samples)), axis=-1)
 
     for ch in range(n_channels):
-        if orientation == "superficial_to_deep":
-            if ch <= c_crossover:
-                gw = 1.0 - (ch / max(c_crossover, 1.0)) * 0.5
-                bw = (ch / max(c_crossover, 1.0)) * 0.5
-            else:
-                gw = 0.5 * (1.0 - (ch - c_crossover) / max(n_channels - 1 - c_crossover, 1.0))
-                bw = 0.5 + 0.5 * (ch - c_crossover) / max(n_channels - 1 - c_crossover, 1.0)
-        else:
-            if ch <= c_crossover:
-                bw = 1.0 - (ch / max(c_crossover, 1.0)) * 0.5
-                gw = (ch / max(c_crossover, 1.0)) * 0.5
-            else:
-                bw = 0.5 * (1.0 - (ch - c_crossover) / max(n_channels - 1 - c_crossover, 1.0))
-                gw = 0.5 + 0.5 * (ch - c_crossover) / max(n_channels - 1 - c_crossover, 1.0)
-
+        gw, bw = _laminar_band_weights(ch, n_channels, c_crossover, orientation)
         lfp[ch] += snr * (gw * src_gamma[ch] + bw * src_beta[ch])
 
     # 3. Bad channels injection
