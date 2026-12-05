@@ -441,9 +441,7 @@ CASES: tuple[SemanticMutation, ...] = (
         "H9a",
         "plan-stops-reporting-how-much-null-it-has",
         "build_permutation_plan",
-        '        "n_permutable_groups": int(sum(\n'
-        "            len(np.unique(y[group_array == g])) > 1 for g in np.unique(group_array)\n"
-        "        )),\n",
+        '        "n_permutable_groups": int(n_permutable),\n',
         "",
         (
             "tests/test_permutation.py::TestBuildPermutationPlan"

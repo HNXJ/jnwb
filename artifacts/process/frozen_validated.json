@@ -216,8 +216,8 @@
     {
       "file": "jnwb/statistics/_cluster.py",
       "qualname": "cluster_permutation_test",
-      "sha256": "07c3b3a95ba3b4bc68afef59f4c2314079c2f3909de453c105d13d58f7c322b6",
-      "verified_at": "9432e1287ac1f4a8c85cc209391d81c6a3789029",
+      "sha256": "467279f2b7d73e3117e139d877fcee9af34a7c20964a906cd5bcd76244aff924",
+      "verified_at": "212d6833eecc32b58d27db837493e1c6bec4ca4d",
       "killed_by": [
         "tests/test_frozen_core_mutants.py::TestClusterPValueIsTheFloorWhenNoPermutationReachesIt::test_an_unreached_cluster_has_the_exact_floor",
         "tests/test_nonfinite_inputs.py::test_nan_and_inf_in_poisoned_leaf_are_refused_by_name[cluster_permutation_test]"
