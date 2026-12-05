@@ -241,8 +241,16 @@ def resolve_nwb_path(
 
     Raises ``FileNotFoundError`` naming every probed path when none is a file. A name that
     only starts with a probe (``{prefix}_rec-old.nwb``) never matches. Pass ``suffixes`` for
-    another naming scheme.
+    another naming scheme: a non-empty sequence of strings. A bare ``str`` or ``bytes``
+    raises ``TypeError``, since it would be probed one character at a time; an empty
+    sequence raises ``ValueError``.
     """
+    if isinstance(suffixes, (str, bytes)):
+        raise TypeError(f"resolve_nwb_path: suffixes must be a sequence of strings, not a "
+                        f"bare {type(suffixes).__name__}; got {suffixes!r}, pass ({suffixes!r},)")
+    suffixes = tuple(suffixes)
+    if not suffixes:
+        raise ValueError("resolve_nwb_path: suffixes is empty, so no file would be probed")
     base = nwb_dir(nwb_dir_override)
     probes = [base / (prefix + suffix + ".nwb") for suffix in suffixes]
     for probe in probes:
