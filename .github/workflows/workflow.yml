@@ -172,13 +172,13 @@ jobs:
         # tests/test_state_basis_is_checked.py and tests/test_state_reconstruction.py skip while
         # artifacts/state.md is absent, which is every fresh checkout. One Linux leg builds it
         # before pytest, so those tests run in CI. The file is gitignored.
-        if: matrix.os == 'ubuntu-latest' && matrix.python-version == '3.12' && env.QUALIFIED_BY == '' && env.QUALIFIED_BY == ''
+        if: matrix.os == 'ubuntu-latest' && matrix.python-version == '3.12' && env.QUALIFIED_BY == ''
         run: python scripts/reconstruct_state.py
 
       - name: Check the C901 complexity ceiling over jnwb/
         # tests/test_complexity_ceiling.py skips wherever ruff is absent; ruff is pinned in the
         # `[test]` extra installed above.
-        if: matrix.os == 'ubuntu-latest' && matrix.python-version == '3.12' && env.QUALIFIED_BY == '' && env.QUALIFIED_BY == ''
+        if: matrix.os == 'ubuntu-latest' && matrix.python-version == '3.12' && env.QUALIFIED_BY == ''
         run: |
           ruff check --select C901 jnwb/
 

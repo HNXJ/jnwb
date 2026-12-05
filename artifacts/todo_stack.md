@@ -66,38 +66,17 @@ Role: jnwb-developer. Skill: none. Blocked by: 19-10 (release-gate edits).
 Writes: `examples/**`, `tests/test_examples.py`, `tests/test_tutorials.py`, `tests/test_examples_quickstart.py`, `tests/test_notebooks.py`, `docs/tutorials/*.md`, `docs/recipes.md`, `skills/jnwb-nwb-data/SKILL.md`, `scripts/figures/generate_figures.py`, `.github/workflows/workflow.yml`, `scripts/release_gate.py`, `tests/test_agents_md_recipes.py`, `tests/test_agents_md.py`, `AGENTS.md` §0 row.
 - 19-14: ge-1 the example tests prepend the checkout to `sys.path`, so the installed-copy leg tests the checkout; ge-2 notebook `01_spectral_and_inference` duplicates the tutorials; ge-3 and ge-6 tutorials 03, 04, 05, 07 and 08 repeat one pipeline; ge-4 and a19d-14 tutorial 06 passes `seed=`; ge-7 three test files run the examples; ge-9 two CLI branches unrun; ge-11, ge-12, a19c-04. Check: one `tests/test_examples.py` runs every example once and asserts `jnwb.__file__` under `JNWB_EXPECTED_PACKAGE_ROOT` when set; `rg "seed=" examples/` empty.
 
-### 19-17 Documentation structure
-
-Release: deferred-0.2.19.
-Role: jnwb-developer. Skill: none. Blocked by: none.
-Writes: `docs/0*.md`, `docs/10_operation_specifications.md`, `docs/tutorials/*.md`, `docs/index.md`, `docs/architecture.md`, `docs/laminar.md`, `docs/writing_nwb.md`, `docs/common_mistakes.md`, `docs/errors.md`, `docs/unit_quality_example.md`, `docs/agents.md`, `mkdocs.yml`, `scripts/docs_form_gate.py`, `tests/test_docs*.py`.
-- 19-17: a19d-06 the architecture map lists symbols `docs/api.md` already holds; a19d-10 pages of 1400 to 2000 words hold other pages' topics; a19d-11 numeric H1 prefixes against nav labels; a19d-12 `unit_quality_example.md` is a stub; S12 the router table of `skills/jnwb/SKILL.md` is copied into `docs/agents.md` (the copy in `docs/agents.md` follows the skill; no skill line changes). Check: `grep -c "^# [0-9][0-9]\." docs/*.md` 0; a sync test fails on a planted edit to one router copy; `docs_build.py` strict passes.
-
-### 17-169 Verbosity and repetition NITs of the 0.2.17 documentation delta review
-
-Release: deferred-0.2.19.
-Role: jnwb-developer. Skill: none. Blocked by: 19-17 (same pages).
-Writes: `docs/architecture.md`, `docs/10_operation_specifications.md`, `docs/05_artifact_detection_and_repair.md`, `docs/common_mistakes.md`.
-- 17-169: the wrapped-lag-phase sign rule is in three files (`docs/architecture.md:154` becomes a pointer); the agreement threshold is a constant in `docs/10_operation_specifications.md:131` and the literal 22.8 in a laminar skill reference; `docs/05_artifact_detection_and_repair.md:92` is a negation; `docs/common_mistakes.md:144` holds three conditions in one sentence. Skill lines: report only (D6). Check: each named line reads as fixed by grep, and `docs_build.py` strict passes.
-
-### 19-18 Dashboard integrity
-
-Release: deferred-0.2.19.
-Role: jnwb-developer. Skill: none. Blocked by: none.
-Writes: `scripts/build_dashboard.py`, `scripts/dashboard/*`, `scripts/check_dashboard_build.py`, `tests/fixtures/dashboard_data.json`, `tests/test_dashboard*.py`.
-- 19-18: D1 the import KPIs render no numbers; D2 calibration cards read superseded receipts; D3 the baseline chart has no provenance; D4 internal roadmap ids reach the public page; D6 raw markdown links in two tables; D7 `verify_validations` is never called; D8 three sections missing from the schema's `required`; D12 a plural. Check: the dashboard tests pass with a red-first test per finding; `PROCESS_IDENTIFIER` and `INTERNAL_PROCESS_TERMS` find nothing in the built `data.json` user text; `build_dashboard.py` rc 0.
-
 ### 19-19 Dashboard redesign
 
 Release: deferred-0.2.19.
-Role: jnwb-developer. Skill: none. Blocked by: 19-18 (same files); shape resolved as C10.
+Role: jnwb-developer. Skill: none. Blocked by: none (shape resolved as C10).
 Writes: `scripts/build_dashboard.py`, `scripts/dashboard/*`, `docs/_theme_override.css`, `scripts/jnwb_suite.sh`, `artifacts/benchmarks/performance/*`, tests.
 - 19-19: D5 no test, coverage, skills or release cards; D9 two palettes, no focus rings, eight tabs; D10 a verdict literal in code and repeated file reads; D11 `app.js` is 1709 lines of `var`. Check: Playwright route tests pass with zero console errors and a visible focus ring; the six tabs render each card at 375 px and desktop width with no overlap (`match-visual-style` measurement); `wc -l scripts/dashboard/app.js` drops.
 
 ### 16-12 Dashboard real-data cards for isi_cv, WaveMAP and omission
 
 Release: deferred-0.2.19.
-Role: jnwb-developer. Skill: none. Blocked by: 19-18 (same builder).
+Role: jnwb-developer. Skill: none. Blocked by: none.
 Writes: `artifacts/benchmarks/realdata/*`, `scripts/isi_cv_realdata_receipt.py`, `scripts/build_dashboard.py`, `tests/test_build_dashboard.py`.
 - 16-12: the omission and WaveMAP receipts record jnwb calls (`jnwb_version`, `jnwb_wavemap_commit`); the isi_cv receipt is rebuilt on the 22 omission NWB files (`artifacts/benchmarks/realdata/isi_cv_recompute_receipt.json`). Check: each of the isi_cv, WaveMAP and omission receipts is committed with a non-empty `jnwb_version`, and the WaveMAP receipt with a non-empty `jnwb_wavemap_commit`; a test in `tests/test_build_dashboard.py` asserts the built page renders the three real-data cards; a reviewer ACCEPT is recorded.
 
