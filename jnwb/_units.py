@@ -18,7 +18,7 @@ from typing import Any
 
 import numpy as np
 
-from ._rng import Default, REQUIRED, _Required
+from ._rng import Default, REQUIRED, _Required as _RngRequired
 
 __all__ = ["Default", "REQUIRED", "resolve_unit_alias"]
 
@@ -65,14 +65,11 @@ def _values_equal(a: Any, b: Any) -> bool:
         if arr_a.dtype.kind in "fc" and arr_b.dtype.kind in "fc":
             return bool(np.array_equal(arr_a, arr_b, equal_nan=True))
         return bool(np.array_equal(arr_a, arr_b))
-    try:
-        return bool(a == b)
-    except (TypeError, ValueError):
-        return False
+    return type(a) is type(b) and bool(a == b) if isinstance(a, (dict, set)) or isinstance(b, (dict, set)) else bool(a == b)
 
 
 def _resolve_missing(fallback: Any, func_name: str, canonical_name: str, alias_name: str) -> Any:
-    if isinstance(fallback, _Required):
+    if isinstance(fallback, (_Required, _RngRequired)):
         raise TypeError(f"{func_name} requires {canonical_name} (or deprecated alias {alias_name}).")
     if fallback is _MISSING:
         raise ValueError(f"{func_name} requires {canonical_name} (or its alias {alias_name}).")

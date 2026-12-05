@@ -1,0 +1,1 @@
+- `jnwb/_units.py`: suffix public time/freq/pitch params (`_hz`, `_um`, `bin_ms`, `fs`, `rows`); deprecate old names.

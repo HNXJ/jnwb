@@ -47,17 +47,10 @@ Writes: `artifacts/benchmarks/realdata/*`, `scripts/isi_cv_realdata_receipt.py`,
 
 ## Wave 3: new API
 
-### 17-130 Public parameter names
-
-Release: deferred-0.2.19.
-Role: jnwb-developer. Skill: per skill. Blocked by: none (B4 ruled 2026-12-02); its frozen functions re-verify under B4.
-Writes: `jnwb/**/*.py` signatures with deprecation shims, `skills/*/SKILL.md` routing rows, `artifacts/changelog.d/*.md`, `tests/test_parameter_names.py`.
-- 17-130: 14 time and frequency names lack unit suffixes (36 uses), `fs` against `sampling_rate`, `window` with four meanings, bin width under two names (B4 inventory at ece566c4). Ruled scheme: `_s`, `_ms`, `_hz`, `_um` suffixes; `fs`; `bin_ms`; `window_s`; `rows`; each old name warns for one minor series. Check: a test scans `inspect.signature` of `jnwb.__all__` against the scheme; each old name warns and maps; the skill rows match (`tests/test_skills_validation.py`).
-
 ### 17-161 Raises coverage past the public functions' own bodies
 
 Release: deferred-0.2.19.
-Role: jnwb-developer. Skill: none. Blocked by: 17-130 (same docstrings).
+Role: jnwb-developer. Skill: none. Blocked by: none.
 Writes: `tests/test_public_raises_documented.py`, docstrings in `jnwb/**/*.py`.
 - 17-161: extended to called helpers, public-class methods and the `jnwb.paths`/`jnwb.testing` exports, the raises check fails with 162 rows (`artifacts/evidence/0.2.18/17-161_walk.md`); ruled B11 option 1: remove the walk's limits except argument guards, then add each reachable raise to its Raises section and table each unreachable one with its reason. Check: the extended test passes, and fails on each planted case B11 names.
 

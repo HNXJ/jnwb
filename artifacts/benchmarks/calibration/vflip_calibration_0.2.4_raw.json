@@ -1,7 +1,6 @@
 {
- "estimator_sha256": "8a078df3b469ed232bc2c127aa3e0f8be45a0bd3196bb322442852bb81f626ea",
+ "estimator_sha256": "8bdd7ee86ee5a3199e1c7ba2776af908d2c584636ed7f9b8b899bc52599c7d6d",
  "estimator_functions": [
-  "CANONICAL_VFLIP_BANDS",
   "VFlipResult",
   "_CONTRAST_FLOOR",
   "_DEPTH_AXES",
@@ -44,7 +43,15 @@
   "jnwb._backend.torch_cuda_available",
   "jnwb._backend.warn_no_gpu_path",
   "jnwb._dictlike.DictAccessMixin",
+  "jnwb._rng.Default",
+  "jnwb._rng.REQUIRED",
+  "jnwb._rng._Required",
+  "jnwb._units._MISSING",
+  "jnwb._units._Required",
+  "jnwb._units._resolve_missing",
+  "jnwb._units._values_equal",
   "jnwb._units.require_positive_fs",
+  "jnwb._units.resolve_unit_alias",
   "vflip",
   "vflip_from_lfp"
  ],

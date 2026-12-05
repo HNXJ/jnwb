@@ -274,8 +274,8 @@ def _signal():
 # (call, parameter): each site the scan once held, called with a non-finite value of that
 # parameter and every other argument valid.
 _NONFINITE_CASES = [
-    (lambda v: jnwb.bandpass_filter(_signal(), 1000.0, low_cut=v, high_cut=100.0), "low_cut"),
-    (lambda v: jnwb.notch_filter(_signal(), 1000.0, freq=v), "freq"),
+    (lambda v: jnwb.bandpass_filter(_signal(), 1000.0, low_cut_hz=v, high_cut_hz=100.0), "low_cut_hz"),
+    (lambda v: jnwb.notch_filter(_signal(), 1000.0, freq_hz=v), "freq_hz"),
     (lambda v: jnwb.notch_filter(_signal(), 1000.0, q=v), "q"),
     (lambda v: jnwb.compute_multitaper_psd(_signal(), 1000.0, nw=v), "nw"),
     (lambda v: jnwb.complex_tfr(_signal(), 1000.0, np.array([10.0, 20.0]), n_cycles=v), "n_cycles"),

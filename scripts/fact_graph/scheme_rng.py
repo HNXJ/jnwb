@@ -248,14 +248,7 @@ UNIT_FACTORS = frozenset({1000.0, 0.001, 1000000.0, 1e-06})
 UNIT_SUFFIXES = ("_ms", "_s", "_sec", "_hz", "_um", "_mm", "_uv", "_mv", "_v", "_us")
 #: The callables the unit rule excuses, by (module, qualified name), each with its reason.
 #: A listed callable that scales no parameter by a unit factor is reported as stale.
-I2_UNIT_EXCUSED: Dict[Tuple[str, str], str] = {
-    ("jnwb.laminar._vflip2", "vflip2"):
-        "contact_spacing is declared in micrometres in the docstring and converted to the "
-        "millimetres the computation uses; no value crosses the boundary in a changed unit",
-    ("jnwb.laminar._xflip", "xflip"):
-        "contact_spacing is declared in micrometres in the docstring and converted to the "
-        "millimetres the computation uses; no value crosses the boundary in a changed unit",
-}
+I2_UNIT_EXCUSED: Dict[Tuple[str, str], str] = {}
 #: The callables the wrapper rule excuses, by (module, qualified name), each with its reason.
 #: Empty: no silent default change on the live tree is excused. A listed callable that passes
 #: no literal over a default is reported as stale.

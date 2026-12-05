@@ -162,7 +162,7 @@ def test_the_new_keys_carry_scikit_learns_values():
     with warnings.catch_warnings():
         warnings.simplefilter("error")          # reading the new keys warns about nothing
         res = compute_population_trajectory(session, area='V1', epochs_df=session.epochs_df,
-                                            time_window_ms=(0.0, 100.0), bin_size_ms=20.0,
+                                            time_window_ms=(0.0, 100.0), bin_ms=20.0,
                                             n_components=2)
         per_component = res['explained_variance_per_component']
         ratio = res['explained_variance_ratio']
@@ -179,7 +179,7 @@ def test_explained_variance_carries_the_per_component_variance_without_a_warning
     with warnings.catch_warnings():
         warnings.simplefilter("error")
         res = compute_population_trajectory(session, area='V1', epochs_df=session.epochs_df,
-                                            time_window_ms=(0.0, 100.0), bin_size_ms=20.0,
+                                            time_window_ms=(0.0, 100.0), bin_ms=20.0,
                                             n_components=2)
         value = res['explained_variance']
         via_get = res.get('explained_variance')

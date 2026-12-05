@@ -72,8 +72,8 @@
     {
       "file": "jnwb/spectral/_decibels.py",
       "qualname": "band_power",
-      "sha256": "9b52bb79a80dbee7c94e29466109c678e55a18420237dd2d0dd265b781dee742",
-      "verified_at": "34e9768e5033249d372127e7d3add1c18c98ab26",
+      "sha256": "54fc34211bffac1889c660a1f258125097bf15fcd5fee4d87068bc7c64fc9d24",
+      "verified_at": "a0dbe5678bd18a50c7bd75da23305f9ab5059ab2",
       "killed_by": [
         "tests/test_spectral.py::TestBandPowerEstimandIsDocumented::test_band_power_is_the_mean_psd_over_the_band[band0]",
         "tests/test_spectral.py::TestBandPowerEstimandIsDocumented::test_band_power_is_the_mean_psd_over_the_band[band1]",
@@ -120,8 +120,8 @@
     {
       "file": "jnwb/spectral/_psd.py",
       "qualname": "harmonic_analysis",
-      "sha256": "4d06ed648dc426514fa33584121622c30b203441ba9ba2182771b5d12b4bf8b0",
-      "verified_at": "34e9768e5033249d372127e7d3add1c18c98ab26",
+      "sha256": "c1157d20d0288b1d1e772e35c3cf70d7be36723b874fb68eeeb73c931a3a13fa",
+      "verified_at": "a0dbe5678bd18a50c7bd75da23305f9ab5059ab2",
       "killed_by": [
         "tests/test_frozen_core_mutants.py::TestHarmonicRatioCountsEveryHigherOrder::test_the_second_harmonic_enters_the_ratio",
         "tests/test_spectral.py::test_nonfinite_param_harmonic_analysis_freq_range",
@@ -144,8 +144,8 @@
     {
       "file": "jnwb/spectral/_coupling.py",
       "qualname": "imaginary_coherency",
-      "sha256": "a11808db2a6383f42558975d14b3d982fafc0e9a05656d53ef01a27201f593ab",
-      "verified_at": "36b7816227fee4e4af5be9048af653e65a8621bf",
+      "sha256": "d7fc27c43037a647fbf7d278a46b39e1591b07083b74d3b66d329b7792f1de6c",
+      "verified_at": "a0dbe5678bd18a50c7bd75da23305f9ab5059ab2",
       "killed_by": [
         "tests/test_estimator_discrimination.py::TestImaginaryCoherencyAgainstAnIndependentOracle::test_matches_an_independent_oracle_on_a_phase_shifted_pair",
         "tests/test_estimator_discrimination.py::TestImaginaryCoherencyAgainstAnIndependentOracle::test_a_phase_shifted_pair_produces_a_non_zero_estimate_of_the_right_sign",
@@ -156,8 +156,8 @@
     {
       "file": "jnwb/spectral/_coupling.py",
       "qualname": "cross_area_coherence",
-      "sha256": "12aad7afce2a2eca8c5da2ae536e4afb1d77c1373e3b68e2bdd64e12fb641a83",
-      "verified_at": "b7c2951fe06080a0832a1000aa193bc06265141d",
+      "sha256": "25299dca945e572c42987d6ae87449453815dca0309fbdebfe25d56e9a7f8b2b",
+      "verified_at": "a0dbe5678bd18a50c7bd75da23305f9ab5059ab2",
       "killed_by": [
         "tests/test_spectral.py::TestCrossAreaCoherence::test_identical_signals_have_high_coherence",
         "tests/test_audit_2026_11_08_spectral.py::test_too_short_advice_gives_two_segments_with_an_explicit_noverlap"
@@ -277,8 +277,8 @@
     {
       "file": "jnwb/connectivity/_trials.py",
       "qualname": "bin_spikes",
-      "sha256": "0ded09fe280e6575c44579757da097c3bf93e7456994390e7f19fa9522edc48d",
-      "verified_at": "a61b1d399d2477dd583dbb77ed6ba2e88edd4eb7",
+      "sha256": "bf103bca03c5ad47f89bf841f97e7a7d92ab6357bc306aebd06ac958d8c22446",
+      "verified_at": "e100f49088d88caa683cd27ece16cda0cd97308a",
       "killed_by": [
         "tests/test_connectivity.py::TestBinSpikes::test_returns_trials_by_bins_shape",
         "tests/test_connectivity.py::TestBinSpikes::test_temporal_coordinates_and_bin_centers",

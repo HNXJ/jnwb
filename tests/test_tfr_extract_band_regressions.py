@@ -68,8 +68,8 @@ class TestTFRExtractBandRegressions:
         rng = np.random.default_rng(25)
         tfr_data = rng.standard_normal((2, 50, 10, 5))
         wrong_freqs = np.linspace(1.0, 100.0, 40)  # 40 != 50
-        with pytest.raises(ValueError, match="freqs length.*must match"):
-            TFRAnalyzer.extract_band(tfr_data, "alpha", freqs=wrong_freqs)
+        with pytest.raises(ValueError, match="freqs_hz length.*must match"):
+            TFRAnalyzer.extract_band(tfr_data, "alpha", freqs_hz=wrong_freqs)
 
     def test_unsorted_coordinates_raises_error(self):
         """Test that unsorted or non-strictly-increasing freqs raises ValueError."""

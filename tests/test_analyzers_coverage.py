@@ -237,7 +237,7 @@ class TestAutocorrelogramRefractoryTestIsRemoved(unittest.TestCase):
             with self.subTest(train=name):
                 with warnings.catch_warnings():
                     warnings.simplefilter('error')
-                    result = UnitAnalyzer.autocorrelogram(train, max_lag_ms=50, bin_size_ms=1)
+                    result = UnitAnalyzer.autocorrelogram(train, max_lag_ms=50, bin_ms=1)
                 self.assertEqual(set(result), {'acg', 'lag_times_ms', 'device_used'})
                 for key in self.REMOVED:
                     self.assertNotIn(key, result)
