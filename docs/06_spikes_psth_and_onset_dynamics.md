@@ -1,6 +1,6 @@
 # Spikes & Onset Dynamics
 
-PSTHs, response metrics, spike-LFP phase locking, causal smoothing, onset fitting and population trajectories. The [spiking tutorial](tutorials/03_spiking.md) runs the PSTH, smoothing and onset fit.
+PSTHs, response metrics, spike-LFP phase locking, causal smoothing, onset fitting and population trajectories. The [End-to-End tutorial](tutorials/01_end_to_end_analysis.md) runs the PSTH, smoothing and onset fit.
 
 ---
 

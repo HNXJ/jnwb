@@ -17,7 +17,7 @@ Rules and routes; the reasons are in `artifacts/rulings/history.md`. This is the
 | `artifacts/process/cooperation.md`, `artifacts/process/defect_classes.md` | How concurrent agents share the repository; a defect class seen twice gets a check |
 | `artifacts/evidence/`, `artifacts/archive/`, `artifacts/benchmarks/` | Per-version working evidence; closed cycles stay only while a file reads or cites them; performance baseline in `artifacts/benchmarks/performance/` (`python scripts/benchmark_import.py --write`); calibration receipts in `artifacts/benchmarks/calibration/`; the scripts under `artifacts/evidence/` reproduce their cycle's receipts |
 | `artifacts/changelog.d/`, `artifacts/showcases/` | Changelog fragments, assembled into `CHANGELOG.md` at release (`scripts/assemble_changelog.py`); worked examples on public data |
-| `docs/`, `examples/` | User docs: `api.md` lists every public symbol, `common_mistakes.md` the guarded failure modes, `references.md` the cited sources; `quickstart_jnwb.py` and the notebooks `tests/test_notebooks.py` executes |
+| `docs/`, `examples/` | User docs: `api.md` lists every public symbol, `common_mistakes.md` the guarded failure modes, `references.md` the cited sources; `scripts/figures/generate_figures.py --quickstart` renders the quickstart figure and `tests/test_examples.py` executes the tutorials and notebooks |
 | `.github/CONTRIBUTING.md`, `.github/workflows/workflow.yml` | How to change code, docs, skills and releases; CI, whose publication order is a fact |
 
 Loaded at session start: @artifacts/agents.md

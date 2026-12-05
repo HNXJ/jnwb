@@ -4,16 +4,14 @@ A tour of jnwb on NWB 2.0+ electrophysiology. Every operation takes arrays or NW
 
 ## NWB file workflow (start here)
 
-For a new session, use the [Tutorials](tutorials/01_nwb_basics.md) sequence:
+For a new session, use the [Tutorials](tutorials/01_end_to_end_analysis.md) sequence:
 
 0. [Your own NWB file](tutorials/00_your_own_file.md): discover the layout of a file you did not write.
-1. [`jnwb.inspect`](tutorials/01_nwb_basics.md): list interval tables and columns (no default table).
-2. [`jnwb.events` / `jnwb.event_onsets`](tutorials/02_addressing_and_metadata.md): select opaque event codes; onsets in **seconds**. Pass `code_column=` with whatever `inspect` reported; the `codes` default is explained in [Errors](errors.md#columnnotfounderror). A TimeSeries such as a photodiode is read with `jnwb.edges_near_events`: the nearest rising and falling edge to each event, and its lag.
-3. [Spiking dynamics](tutorials/03_spiking.md) with `unit_spike_times`, `raster_psth`, `causal_exp_smooth`.
-4. [LFP and spectral](tutorials/04_lfp_and_spectral.md) with `acquisition_channel`, `epoch_continuous`, `compute_psd`, `wpli`.
-5. [Statistics](tutorials/05_statistics.md), [Laminar](tutorials/06_laminar.md), [Ensembles](tutorials/07_ensembles.md), and [End-to-End Workflow](tutorials/08_end_to_end_pipeline.md).
+1. [End-to-End Analysis](tutorials/01_end_to_end_analysis.md): `inspect`, `events` / `event_onsets`, `edges_near_events`, spiking PSTH, LFP spectral power, wPLI, and paired inference.
+2. [Laminar Analysis](tutorials/02_laminar.md): CSD, `vflip2_from_lfp`, `zflip`, and `xflip`.
+3. [Open Data](tutorials/09_open_data.md) and [WaveMAP](tutorials/10_wavemap.md): real DANDI 000253 excerpt workflows.
 
-Run locally: `python examples/tutorials/00_your_own_file.py` (add your own file path as an argument), then `01_nwb_basics.py` and `02`–`08`. `examples/` ships in neither the wheel nor the sdist, so these need a [clone](install.md#source-checkout), not `pip install jnwb`.
+Run locally: `python examples/tutorials/00_your_own_file.py` (add your own file path as an argument), then `01_end_to_end_analysis.py`, `02_laminar.py`, `09_open_data.py`, and `10_wavemap.py`. `examples/` ships in neither the wheel nor the sdist, so these need a [clone](install.md#source-checkout), not `pip install jnwb`.
 
 ## Install & Import
 
@@ -37,9 +35,9 @@ import numpy as np
 
 ---
 
-## Executable quickstart script (6-panel figure)
+## Executable quickstart figure (6-panel figure)
 
-`examples/quickstart_jnwb.py` is the authoritative smoke test.
+`scripts/figures/generate_figures.py --quickstart` renders the 6-panel figure below.
 
 ![jnwb Quickstart Figure](assets/jnwb_quickstart.png#only-light)
 ![jnwb Quickstart Figure](assets/jnwb_quickstart.dark.png#only-dark)
@@ -51,16 +49,14 @@ committed output from a run of the command below; if a panel disagrees with the 
 on your machine, the script is authoritative.
 
 ```bash
-python examples/quickstart_jnwb.py
+python scripts/figures/generate_figures.py --quickstart
 ```
-
-`examples/` ships in neither the wheel nor the sdist, so this line needs a [clone](install.md#source-checkout), not `pip install jnwb`.
 
 ---
 
 ## Step-by-step tour
 
-The steps below are a separate walkthrough, not the panels of `examples/quickstart_jnwb.py`.
+The steps below are a separate walkthrough, not the panels of the 6-panel quickstart figure.
 
 ### 1. Artifact Detection & Repair
 

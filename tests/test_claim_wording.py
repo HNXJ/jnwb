@@ -67,7 +67,7 @@ ALLOWED: tuple[tuple[str, str, str], ...] = (
     ("docs/common_mistakes.md", "biological latency is erroneous", CAVEAT),
     ("docs/quickstart.md", "Spiking & latencies", ONSET),
     ("docs/quickstart.md", "parametric latency model", ONSET),
-    ("docs/tutorials/03_spiking.md", "fit onset latencies", ONSET),
+    ("docs/tutorials/01_end_to_end_analysis.md", "fit onset latencies", ONSET),
     ("docs/tutorials/09_open_data.md", "excludes any LFP latency", CAVEAT),
     ("skills/jnwb/SKILL.md", "PSTH, onset latency, response", ONSET),
     ("skills/jnwb-connectivity/SKILL.md", "Latency delay ($d\\phi/df", CAVEAT),

@@ -1,13 +1,13 @@
 # Laminar Electrophysiology
 
-One-dimensional current source density (CSD), spectrolaminar alignment with vFLIP,
+One-dimensional current source density (CSD), spectrolaminar alignment rejection with vFLIP2,
 inter-contact phase gradient and traveling wave estimation with zFLIP, and contiguous
 correlation blocks with xFLIP, all on synthetic signals.
 
 Run the executable tutorial:
 
 ```bash
-python examples/tutorials/06_laminar.py
+python examples/tutorials/02_laminar.py
 ```
 
 `examples/` ships in neither the wheel nor the sdist, so this line needs a [clone](../install.md#source-checkout), not `pip install jnwb`.
@@ -24,5 +24,5 @@ Synthetic: the seeded signals the tutorial builds, a shared rhythm with a phase 
 The page below is included from the tutorial script; edit the script, not this block.
 
 ```python
---8<-- "examples/tutorials/06_laminar.py"
+--8<-- "examples/tutorials/02_laminar.py"
 ```

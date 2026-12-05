@@ -40,7 +40,7 @@ PAIR = (
 #: is not listed here fails the audit, and so does a listed page that no longer embeds one.
 OUTSIDE_THE_HOOK = {
     "index.md": "the Figures gallery is raw HTML tiles, where the hook cannot place tabs",
-    "quickstart.md": "assets/jnwb_quickstart.png comes from examples/quickstart_jnwb.py, which has no registry entry",
+    "quickstart.md": "assets/jnwb_quickstart.png comes from scripts/figures/_figs_quickstart.py, which has no registry entry",
     "vis.md": "assets/jnwb_vis_sorted_heatmap.png is a jnwb.vis Plotly export, which has no registry entry",
 }
 FIGURE_REF = re.compile(r"assets/(?:figures|vis)/|assets/jnwb_[a-z_]+\.png")

@@ -1,8 +1,8 @@
-# End-to-End Workflow
+# End-to-End Analysis
 
-A complete workflow demonstrating composition from NWB file inspection, event retrieval,
-spiking PSTH calculation, continuous LFP epoching, baseline normalization (decibels last),
-connectivity estimation (wPLI), and false discovery rate corrected hypothesis testing.
+A complete workflow demonstrating NWB inspection, event retrieval, spiking PSTHs, fit onset latencies,
+continuous LFP epoching, baseline normalization (decibels last), wPLI connectivity,
+and paired hypothesis testing with FDR control.
 
 ![PSTH of one synthetic unit by condition, and beta band power before and after condition A onsets, which rises after onset](../assets/figures/fig34_end_to_end_synthetic.png#only-light)
 ![PSTH of one synthetic unit by condition, and beta band power before and after condition A onsets, which rises after onset](../assets/figures/fig34_end_to_end_synthetic.dark.png#only-dark)
@@ -12,7 +12,7 @@ Synthetic, not the tutorial's fixture: a 20 Hz rhythm and a unit with a planted 
 Run the executable tutorial:
 
 ```bash
-python examples/tutorials/08_end_to_end_pipeline.py
+python examples/tutorials/01_end_to_end_analysis.py
 ```
 
 `examples/` ships in neither the wheel nor the sdist, so this line needs a [clone](../install.md#source-checkout), not `pip install jnwb`.
@@ -22,5 +22,5 @@ python examples/tutorials/08_end_to_end_pipeline.py
 The page below is included from the tutorial script; edit the script, not this block.
 
 ```python
---8<-- "examples/tutorials/08_end_to_end_pipeline.py"
+--8<-- "examples/tutorials/01_end_to_end_analysis.py"
 ```

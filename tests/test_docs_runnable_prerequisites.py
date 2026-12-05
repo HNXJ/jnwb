@@ -39,9 +39,9 @@ def _pages_that_tell_a_reader_to_run_something_from_examples():
 
 
 def test_the_sweep_finds_the_pages_it_is_written_for():
-    """Non-vacuity: nine tutorials plus the quickstart carried the instruction."""
+    """Non-vacuity: five tutorials plus the quickstart carried the instruction."""
     pages = _pages_that_tell_a_reader_to_run_something_from_examples()
-    assert len(pages) >= 10, f"only {len(pages)} pages matched; the sweep has stopped working"
+    assert len(pages) >= 6, f"only {len(pages)} pages matched; the sweep has stopped working"
     assert "docs/quickstart.md" in pages
 
 
@@ -56,7 +56,7 @@ def test_every_instruction_to_run_examples_says_a_clone_is_required():
                 "from an examples/ tree that ships in neither the wheel nor the sdist, "
                 "without saying a clone is required"
             )
-    assert checked >= 11, f"only {checked} instructions were checked"
+    assert checked >= 7, f"only {checked} instructions were checked"
 
 
 def test_examples_still_ships_in_neither_artifact():
@@ -97,5 +97,5 @@ def test_the_documentation_figure_is_the_one_the_script_writes():
         assert rendered.is_file() and published.is_file(), name
         assert published.read_bytes() == rendered.read_bytes(), (
             f"docs/assets/{name} differs from the figure "
-            "examples/quickstart_jnwb.py writes; copy the rendered one over it"
+            "scripts/figures/generate_figures.py --quickstart writes; copy the rendered one over it"
         )

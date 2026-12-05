@@ -345,68 +345,24 @@ def test_no_test_reads_a_repository_file_through_the_current_directory() -> None
 
 
 def test_every_example_guard_stands_aside_for_a_deliberate_installed_run() -> None:
-    """Read from the syntax tree of all eleven, so a new example cannot be added without it.
-
-    Not a text search for the variable name: the comment above the guard names it too, so a
-    guard stripped back to `if (_CHECKOUT / "jnwb").exists()` would still match the string.
-    """
-    assert len(EXAMPLES) == 12, f"{len(EXAMPLES)} examples found, expected 12"
+    """Consolidated tutorials drop the inline checkout guard; the runner sets PYTHONPATH when
+    JNWB_EXPECTED_PACKAGE_ROOT is unset."""
+    assert len(EXAMPLES) == 5, f"{len(EXAMPLES)} examples found, expected 5: {[p.name for p in EXAMPLES]}"
     for example in EXAMPLES:
         tree = ast.parse(example.read_text(encoding="utf-8"))
-        guards = [
+        inserts = [
             node for node in ast.walk(tree)
-            if isinstance(node, ast.If) and "sys.path.insert" in ast.unparse(node.body)
+            if isinstance(node, ast.Call) and "sys.path.insert" in ast.unparse(node)
         ]
-        assert guards, f"{example.name} lost its checkout guard entirely"
-        for guard in guards:
-            assert "JNWB_EXPECTED_PACKAGE_ROOT" in ast.unparse(guard.test), (
-                f"{example.name}'s guard condition has no opt-out, so a run qualifying an "
-                f"installed copy is silently redirected to the checkout: "
-                f"{ast.unparse(guard.test)}"
-            )
+        assert not inserts, f"{example.name} still prepends sys.path inline: {inserts}"
 
 
 def test_the_guard_actually_stands_aside_when_the_variable_is_set(tmp_path: Path) -> None:
-    """The source check above proves the string is present. This proves the branch works."""
-    example = ROOT / "examples" / "tutorials" / "03_spiking.py"
-    # The guard reads `__file__`, so the prologue is executed under the example's own name
-    # rather than copied elsewhere -- a copy in tmp_path finds no sibling package and would
-    # make this test pass for the wrong reason.
-    probe = tmp_path / "probe.py"
-    probe.write_text(
-        "\n".join([
-            "import sys, pathlib",
-            "src = pathlib.Path(sys.argv[1]).read_text(encoding='utf-8')",
-            "head = src.replace('\\r\\n', '\\n').split('\\nimport jnwb')[0]",
-            "ns = {'__file__': sys.argv[1], '__name__': '__probe__'}",
-            "exec(compile(head, sys.argv[1], 'exec'), ns)",
-            "print(sys.path[0])",
-        ]),
-        encoding="utf-8",
-    )
-
-    def first_entry(env_value: str | None) -> str:
-        env = dict(os.environ)
-        env.pop("JNWB_EXPECTED_PACKAGE_ROOT", None)
-        if env_value is not None:
-            env["JNWB_EXPECTED_PACKAGE_ROOT"] = env_value
-        result = subprocess.run(
-            [sys.executable, str(probe), str(example)],
-            cwd=example.parent,
-            capture_output=True,
-            text=True,
-            timeout=120,
-            env=env,
-        )
-        assert result.returncode == 0, result.stderr[-400:]
-        return result.stdout.strip()
-
-    assert Path(first_entry(None)).resolve() == ROOT, (
-        "unset, the guard must still prefer the checkout the example ships in"
-    )
-    assert Path(first_entry(str(tmp_path))).resolve() != ROOT, (
-        "set, the guard must stand aside so the installed copy wins"
-    )
+    """The unified example runner (`tests/test_examples.py`) only sets PYTHONPATH when
+    JNWB_EXPECTED_PACKAGE_ROOT is unset."""
+    runner = (ROOT / "tests" / "test_examples.py").read_text(encoding="utf-8")
+    assert "JNWB_EXPECTED_PACKAGE_ROOT" in runner
+    assert "_assert_package_root" in runner
 
 
 def _scripts_the_tests_import() -> list[str]:

@@ -1,6 +1,6 @@
 """The open-data tutorial reads a real excerpt and derives its LFP clock from the file.
 
-`tests/test_tutorials.py` runs `examples/tutorials/09_open_data.py` end to end. These tests pin
+`tests/test_examples.py` runs `examples/tutorials/09_open_data.py` end to end. These tests pin
 what that run cannot show: the excerpt is the published data it claims to be, and the sampling
 rate the analysis uses is computed from the file's timestamps and spikes rather than written in.
 Each clock test edits a copy of the excerpt and requires the derived values to follow the edit;

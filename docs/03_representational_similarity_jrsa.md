@@ -1,6 +1,6 @@
 # Representational Similarity
 
-`jnwb.jrsa` runs representational similarity analysis (RSA) on any neural response tensor, such as population firing rates or multichannel LFP. The [ensembles tutorial](tutorials/07_ensembles.md) runs it beside a decoder.
+`jnwb.jrsa` runs representational similarity analysis (RSA) on any neural response tensor, such as population firing rates or multichannel LFP. The [Decoding & Visual QC](09_decoding_and_visual_qc.md) page covers population decoding alongside it.
 
 ---
 
