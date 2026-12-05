@@ -207,6 +207,120 @@ def _convolve_jax(arr, kernels, time_dim, out_shape, dtype, jax_device):
     return z
 
 
+def _validate_tfr_inputs(
+    data: np.ndarray,
+    fs: float,
+    freqs: np.ndarray,
+    n_cycles: Union[float, np.ndarray],
+    time_axis: int,
+    dtype: np.dtype,
+    coi_sigma: Optional[float],
+) -> Tuple[np.ndarray, np.ndarray, np.ndarray, int]:
+    """Validate and normalize inputs for :func:`complex_tfr`."""
+    arr = np.asarray(data)
+    if not np.issubdtype(arr.dtype, np.number):
+        raise TypeError(f"data must be numeric, got dtype {arr.dtype}")
+    if not np.all(np.isfinite(arr)):
+        raise ValueError("data contains NaN or Inf values")
+    require_positive_fs(fs, "complex_tfr")
+    if coi_sigma is not None and not np.isfinite(coi_sigma):
+        raise ValueError(f"complex_tfr: coi_sigma must be finite, got {coi_sigma}")
+    if coi_sigma is not None and coi_sigma < 0:
+        raise ValueError(f"complex_tfr: coi_sigma must be non-negative, got {coi_sigma}")
+    if not np.issubdtype(np.dtype(dtype), np.complexfloating):
+        raise ValueError(
+            f"complex_tfr: dtype must be a complex dtype (np.complex128 or np.complex64), "
+            f"got {np.dtype(dtype)}. A real dtype silently discarded the imaginary part, so "
+            "`.phase` and `.power` described the real part of the transform while the result "
+            "still reported a valid normalization and device."
+        )
+
+    freqs_arr = np.asarray(freqs, dtype=np.float64)
+    if freqs_arr.ndim != 1 or len(freqs_arr) == 0:
+        raise ValueError(f"freqs must be a non-empty 1D array, got shape {freqs_arr.shape}")
+    if not np.all(np.isfinite(freqs_arr)):
+        raise ValueError("complex_tfr: freqs must contain only finite values")
+    if np.any(freqs_arr <= 0):
+        raise ValueError("All frequencies in freqs must be strictly positive")
+    if len(freqs_arr) > 1 and np.any(np.diff(freqs_arr) <= 0):
+        raise ValueError("freqs must be strictly monotonically increasing")
+    if np.any(freqs_arr >= fs / 2.0):
+        raise ValueError(f"All freqs must be strictly below Nyquist ({fs / 2.0} Hz)")
+
+    n_freqs = len(freqs_arr)
+    if np.isscalar(n_cycles):
+        if not np.isfinite(n_cycles):
+            raise ValueError(f"n_cycles must be finite, got {n_cycles}")
+        if n_cycles <= 0:
+            raise ValueError(f"n_cycles must be positive, got {n_cycles}")
+        cycles_arr = np.full(n_freqs, float(n_cycles), dtype=np.float64)
+    else:
+        cycles_arr = np.asarray(n_cycles, dtype=np.float64)
+        if cycles_arr.shape != freqs_arr.shape:
+            raise ValueError(f"n_cycles shape {cycles_arr.shape} must match freqs shape {freqs_arr.shape}")
+        if not np.all(np.isfinite(cycles_arr)):
+            raise ValueError("All elements in n_cycles must be finite")
+        if np.any(cycles_arr <= 0):
+            raise ValueError("All elements in n_cycles must be strictly positive")
+
+    time_dim = arr.ndim + time_axis if time_axis < 0 else time_axis
+    if time_dim < 0 or time_dim >= arr.ndim:
+        raise IndexError(f"time_axis {time_axis} out of bounds for array with ndim {arr.ndim}")
+
+    return arr, freqs_arr, cycles_arr, time_dim
+
+
+def _build_coi_mask(
+    freqs_arr: np.ndarray,
+    cycles_arr: np.ndarray,
+    kernels: list[np.ndarray],
+    n_times: int,
+    coi_sigma: Optional[float],
+    fs: float,
+    prefix_shape: Tuple[int, ...],
+    suffix_shape: Tuple[int, ...],
+    out_shape: Tuple[int, ...],
+) -> np.ndarray:
+    """Build the cone-of-influence mask broadcast to ``out_shape``."""
+    n_freqs = len(freqs_arr)
+    coi_mask = np.ones((n_freqs, n_times), dtype=bool)
+    narrower_than_kernel = []
+    for fi in range(n_freqs):
+        nc = cycles_arr[fi]
+        sigma_t = nc / (2.0 * np.pi * freqs_arr[fi])
+        # The kernel is `2 * K + 1` long, so `K` is exactly how far zero-padding reaches
+        # under `mode="same"`. Measuring it from the kernel keeps the mask true to whatever
+        # `cutoff_sigma` the kernel was built with, instead of re-deriving it from a
+        # multiplier that was free to disagree.
+        k_kernel = (kernels[fi].size - 1) // 2
+        if coi_sigma is None:
+            k_coi = k_kernel
+        else:
+            k_coi = int(np.ceil(coi_sigma * sigma_t * fs))
+            if k_coi < k_kernel:
+                narrower_than_kernel.append(float(freqs_arr[fi]))
+        if k_coi > 0:
+            coi_mask[fi, :min(k_coi, n_times)] = False
+            coi_mask[fi, max(0, n_times - k_coi):] = False
+
+    if narrower_than_kernel:
+        warnings.warn(
+            f"complex_tfr: coi_sigma={coi_sigma} is narrower than the kernel half-width at "
+            f"{len(narrower_than_kernel)} frequency/frequencies (e.g. "
+            f"{narrower_than_kernel[0]:g} Hz), so coi_mask marks samples as valid that "
+            "convolved against zero-padding. Pass coi_sigma=None to derive it from the "
+            "kernel.",
+            RuntimeWarning,
+            stacklevel=3,
+        )
+
+    # Read-only broadcast view matching z_out without materializing repeated axes
+    return np.broadcast_to(
+        coi_mask.reshape((1,) * len(prefix_shape) + (n_freqs, n_times) + (1,) * len(suffix_shape)),
+        out_shape,
+    )
+
+
 def complex_tfr(
     data: np.ndarray,
     fs: float,
@@ -260,57 +374,10 @@ def complex_tfr(
             non-finite or non-positive value.
         IndexError: `time_axis` is out of bounds for `data`.
     """
-    arr = np.asarray(data)
-    if not np.issubdtype(arr.dtype, np.number):
-        raise TypeError(f"data must be numeric, got dtype {arr.dtype}")
-    if not np.all(np.isfinite(arr)):
-        raise ValueError("data contains NaN or Inf values")
-    require_positive_fs(fs, "complex_tfr")
-    if coi_sigma is not None and not np.isfinite(coi_sigma):
-        raise ValueError(f"complex_tfr: coi_sigma must be finite, got {coi_sigma}")
-    if coi_sigma is not None and coi_sigma < 0:
-        raise ValueError(f"complex_tfr: coi_sigma must be non-negative, got {coi_sigma}")
-    if not np.issubdtype(np.dtype(dtype), np.complexfloating):
-        raise ValueError(
-            f"complex_tfr: dtype must be a complex dtype (np.complex128 or np.complex64), "
-            f"got {np.dtype(dtype)}. A real dtype silently discarded the imaginary part, so "
-            "`.phase` and `.power` described the real part of the transform while the result "
-            "still reported a valid normalization and device."
-        )
-
-    freqs_arr = np.asarray(freqs, dtype=np.float64)
-    if freqs_arr.ndim != 1 or len(freqs_arr) == 0:
-        raise ValueError(f"freqs must be a non-empty 1D array, got shape {freqs_arr.shape}")
-    if not np.all(np.isfinite(freqs_arr)):
-        raise ValueError("complex_tfr: freqs must contain only finite values")
-    if np.any(freqs_arr <= 0):
-        raise ValueError("All frequencies in freqs must be strictly positive")
-    if len(freqs_arr) > 1 and np.any(np.diff(freqs_arr) <= 0):
-        raise ValueError("freqs must be strictly monotonically increasing")
-    if np.any(freqs_arr >= fs / 2.0):
-        raise ValueError(f"All freqs must be strictly below Nyquist ({fs / 2.0} Hz)")
-
+    arr, freqs_arr, cycles_arr, time_dim = _validate_tfr_inputs(
+        data, fs, freqs, n_cycles, time_axis, dtype, coi_sigma
+    )
     n_freqs = len(freqs_arr)
-    if np.isscalar(n_cycles):
-        if not np.isfinite(n_cycles):
-            raise ValueError(f"n_cycles must be finite, got {n_cycles}")
-        if n_cycles <= 0:
-            raise ValueError(f"n_cycles must be positive, got {n_cycles}")
-        cycles_arr = np.full(n_freqs, float(n_cycles), dtype=np.float64)
-    else:
-        cycles_arr = np.asarray(n_cycles, dtype=np.float64)
-        if cycles_arr.shape != freqs_arr.shape:
-            raise ValueError(f"n_cycles shape {cycles_arr.shape} must match freqs shape {freqs_arr.shape}")
-        if not np.all(np.isfinite(cycles_arr)):
-            raise ValueError("All elements in n_cycles must be finite")
-        if np.any(cycles_arr <= 0):
-            raise ValueError("All elements in n_cycles must be strictly positive")
-
-    # Normalize time axis
-    time_dim = arr.ndim + time_axis if time_axis < 0 else time_axis
-    if time_dim < 0 or time_dim >= arr.ndim:
-        raise IndexError(f"time_axis {time_axis} out of bounds for array with ndim {arr.ndim}")
-
     n_times = arr.shape[time_dim]
     times = np.arange(n_times, dtype=np.float64) / fs
 
@@ -357,41 +424,9 @@ def complex_tfr(
             sl[time_dim] = fi
             z_out[tuple(sl)] = full[tuple(sl_crop)].astype(dtype)
 
-    coi_mask = np.ones((n_freqs, n_times), dtype=bool)
-    narrower_than_kernel = []
-    for fi in range(n_freqs):
-        nc = cycles_arr[fi]
-        sigma_t = nc / (2.0 * np.pi * freqs_arr[fi])
-        # The kernel is `2 * K + 1` long, so `K` is exactly how far zero-padding reaches
-        # under `mode="same"`. Measuring it from the kernel keeps the mask true to whatever
-        # `cutoff_sigma` the kernel was built with, instead of re-deriving it from a
-        # multiplier that was free to disagree.
-        k_kernel = (kernels[fi].size - 1) // 2
-        if coi_sigma is None:
-            k_coi = k_kernel
-        else:
-            k_coi = int(np.ceil(coi_sigma * sigma_t * fs))
-            if k_coi < k_kernel:
-                narrower_than_kernel.append(float(freqs_arr[fi]))
-        if k_coi > 0:
-            coi_mask[fi, :min(k_coi, n_times)] = False
-            coi_mask[fi, max(0, n_times - k_coi):] = False
-
-    if narrower_than_kernel:
-        warnings.warn(
-            f"complex_tfr: coi_sigma={coi_sigma} is narrower than the kernel half-width at "
-            f"{len(narrower_than_kernel)} frequency/frequencies (e.g. "
-            f"{narrower_than_kernel[0]:g} Hz), so coi_mask marks samples as valid that "
-            "convolved against zero-padding. Pass coi_sigma=None to derive it from the "
-            "kernel.",
-            RuntimeWarning,
-            stacklevel=2,
-        )
-
-    # Read-only broadcast view matching z_out without materializing repeated axes
-    coi_broadcast = np.broadcast_to(
-        coi_mask.reshape((1,) * len(prefix_shape) + (n_freqs, n_times) + (1,) * len(suffix_shape)),
-        out_shape
+    coi_broadcast = _build_coi_mask(
+        freqs_arr, cycles_arr, kernels, n_times, coi_sigma, fs,
+        prefix_shape, suffix_shape, out_shape,
     )
 
     return ComplexTFR(

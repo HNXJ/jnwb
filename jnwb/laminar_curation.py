@@ -708,6 +708,102 @@ class LaminarCurationResult(DictAccessMixin):
         }
 
 
+def _strip_silent_ends(
+    pooled: np.ndarray,
+    freqs: np.ndarray,
+    use: np.ndarray,
+    unusable: np.ndarray,
+    idx: np.ndarray,
+    band_low_hz: Tuple[float, float],
+    band_high_hz: Tuple[float, float],
+    silent_threshold: float,
+) -> Tuple[np.ndarray, np.ndarray]:
+    """Mark silent runs at both ends of the shaft as non-cortex (excluded from estimates)."""
+    lo, hi = _band_profiles(pooled, freqs, use, band_low_hz, band_high_hz)
+    silent = (np.nan_to_num(lo) < silent_threshold) & (np.nan_to_num(hi) < silent_threshold)
+    stripped = np.zeros(len(idx), dtype=bool)
+    for seq in (idx, idx[::-1]):
+        for i in seq:
+            if unusable[i]:
+                continue
+            if silent[i]:
+                use[i] = False
+                stripped[i] = True
+            else:
+                break
+    return use, stripped
+
+
+def _label_curated_contacts(
+    idx: np.ndarray,
+    n: int,
+    pitch: float,
+    anchor: float,
+    sup_up: Optional[bool],
+    use: np.ndarray,
+    stripped: np.ndarray,
+    lo: np.ndarray,
+    hi: np.ndarray,
+    reduced: np.ndarray,
+    silent_threshold: float,
+    granular_thickness_um: float,
+    max_superficial_um: float,
+    max_deep_um: float,
+    edge_fraction: float,
+    edge_jump_z: float,
+    min_edge_contacts: int,
+) -> Tuple[np.ndarray, float, float]:
+    """Assign cortical layer and edge labels and compute band consistency fractions."""
+    labels = np.full(n, "na", dtype=object)
+    consist_d = consist_s = float("nan")
+    if not (np.isfinite(anchor) and sup_up is not None):
+        return labels, consist_d, consist_s
+
+    deep_side = (idx < anchor) if sup_up else (idx > anchor)
+    is_input = np.abs(idx - anchor) * pitch <= granular_thickness_um / 2.0
+    cortex = use.copy()
+    for i in (idx if sup_up else idx[::-1]):  # silent run from the deep end is white matter
+        if not use[i]:
+            continue
+        if not deep_side[i]:
+            break
+        if lo[i] < silent_threshold and hi[i] < silent_threshold:
+            cortex[i] = False
+            labels[i] = "WM"
+        else:
+            break
+
+    ci = np.flatnonzero(cortex)
+    if len(ci) >= min_edge_contacts:
+        r = np.corrcoef(reduced[ci])
+        dd = np.full(n, np.nan)
+        dd[ci[:-1]] = 1 - np.diag(r, 1)
+        zj = _robust_z_std_fallback(dd)
+        top = idx[::-1] if sup_up else idx
+        outer = top[: max(1, int(edge_fraction * n))]
+        jumps = [i for i in outer if np.isfinite(zj[i]) and zj[i] > edge_jump_z]
+        if jumps:
+            j = jumps[-1]
+            edge = ((idx > j) if sup_up else (idx <= j)) & cortex
+            cortex &= ~edge
+            labels[edge] = "outside_cortex"
+
+    dist = np.abs(idx - anchor) * pitch
+    cortex &= ~((~deep_side) & (dist > max_superficial_um))
+    cortex &= ~(deep_side & (dist > max_deep_um))
+    labels[stripped & deep_side] = "WM"
+    labels[stripped & ~deep_side] = "outside_cortex"
+    labels[cortex & is_input] = "input"
+    labels[cortex & ~is_input & ~deep_side] = "superficial"
+    labels[cortex & ~is_input & deep_side] = "deep"
+    delta = hi - lo
+    if (labels == "deep").any():
+        consist_d = float(np.nanmean(delta[labels == "deep"] < 0))
+    if (labels == "superficial").any():
+        consist_s = float(np.nanmean(delta[labels == "superficial"] > 0))
+    return labels, consist_d, consist_s
+
+
 def curate_and_label(
     lfp: np.ndarray,
     fs: float,
@@ -907,18 +1003,9 @@ def curate_and_label(
         return finish("F")
 
     # silent runs at both ends are not cortex and enter no estimate
-    lo, hi = _band_profiles(pooled, freqs, use, band_low_hz, band_high_hz)
-    silent = (np.nan_to_num(lo) < silent_threshold) & (np.nan_to_num(hi) < silent_threshold)
-    stripped = np.zeros(n, dtype=bool)
-    for seq in (idx, idx[::-1]):
-        for i in seq:
-            if unusable[i]:
-                continue
-            if silent[i]:
-                use[i] = False
-                stripped[i] = True
-            else:
-                break
+    use, stripped = _strip_silent_ends(
+        pooled, freqs, use, unusable, idx, band_low_hz, band_high_hz, silent_threshold
+    )
     if use.sum() < 2 * lobe_ch:
         return finish("F")
     lo, hi = _band_profiles(pooled, freqs, use, band_low_hz, band_high_hz)
@@ -938,50 +1025,11 @@ def curate_and_label(
         wm.append(min((c for c, _ in ck), key=lambda c: abs(c - anchor)) if (ck and np.isfinite(anchor)) else nan)
     win = np.asarray(wv if np.isfinite(c_v) else wm, dtype=float)
 
-    consist_d = consist_s = nan
-    if np.isfinite(anchor) and sup_up is not None:
-        deep_side = (idx < anchor) if sup_up else (idx > anchor)
-        is_input = np.abs(idx - anchor) * pitch <= granular_thickness_um / 2.0
-        cortex = use.copy()
-        for i in (idx if sup_up else idx[::-1]):  # silent run from the deep end is white matter
-            if not use[i]:
-                continue
-            if not deep_side[i]:
-                break
-            if lo[i] < silent_threshold and hi[i] < silent_threshold:
-                cortex[i] = False
-                labels[i] = "WM"
-            else:
-                break
-        edge = np.zeros(n, dtype=bool)
-        ci = np.flatnonzero(cortex)
-        if len(ci) >= min_edge_contacts:
-            r = np.corrcoef(reduced[ci])
-            dd = np.full(n, np.nan)
-            dd[ci[:-1]] = 1 - np.diag(r, 1)
-            zj = _robust_z_std_fallback(dd)
-            top = idx[::-1] if sup_up else idx
-            outer = top[: max(1, int(edge_fraction * n))]
-            jumps = [i for i in outer if np.isfinite(zj[i]) and zj[i] > edge_jump_z]
-            if jumps:
-                j = jumps[-1]
-                edge = (idx > j) if sup_up else (idx <= j)
-                edge &= cortex
-                cortex &= ~edge
-                labels[edge] = "outside_cortex"
-        dist = np.abs(idx - anchor) * pitch
-        cortex &= ~((~deep_side) & (dist > max_superficial_um))
-        cortex &= ~(deep_side & (dist > max_deep_um))
-        labels[stripped & deep_side] = "WM"
-        labels[stripped & ~deep_side] = "outside_cortex"
-        labels[cortex & is_input] = "input"
-        labels[cortex & ~is_input & ~deep_side] = "superficial"
-        labels[cortex & ~is_input & deep_side] = "deep"
-        delta = hi - lo
-        if (labels == "deep").any():
-            consist_d = float(np.nanmean(delta[labels == "deep"] < 0))
-        if (labels == "superficial").any():
-            consist_s = float(np.nanmean(delta[labels == "superficial"] > 0))
+    labels, consist_d, consist_s = _label_curated_contacts(
+        idx, n, pitch, anchor, sup_up, use, stripped, lo, hi, reduced,
+        silent_threshold, granular_thickness_um, max_superficial_um, max_deep_um,
+        edge_fraction, edge_jump_z, min_edge_contacts,
+    )
 
     xf, xr = nan, None
     if compute_xflip and use.sum() >= min_contacts and np.isfinite(anchor):
