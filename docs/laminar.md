@@ -1,7 +1,8 @@
 # Laminar Depth
 
-Five operations read cortical depth from the contacts of one linear probe shaft. Each returns
-`accepted=False` when the recording does not support its pattern, so read `accepted` before
+Five operations read cortical depth from the contacts of one linear probe shaft. Four return
+`accepted=False` when the recording does not support their pattern; `label_layers` labels every
+contact `"na"` when the `vflip` result it is given is not accepted. Read `accepted` before
 any number. Probe geometry and the unit-to-layer lookup are on
 [Addressing & Metadata](02_paths_addressing_metadata.md), with the identifiability criteria of
 a `zflip` delay; the [laminar tutorial](tutorials/02_laminar.md) runs the same calls on a
@@ -75,8 +76,9 @@ A fit with no support at all scores `-inf`, so no finite `min_support_score` acc
 
 `vflip2` ports vFLIP2.m of Major et al. (2025) step by step; its docstring lists the steps
 with their MATLAB lines and the known differences from the vFLIP2 description, which the port
-reproduces rather than fixes. It searches every window of rows at least one layer 4 thick
-(0.586 mm by default), finds a low band (between 4 and 70 Hz, exclusive) and a high band
+reproduces rather than fixes. It searches windows of rows at least one layer 4 thick
+(0.586 mm by default) whose proximal and distal rows advance in steps of `round(0.1 mm / spacing)` rows,
+so every row is visited at 100 micrometers spacing and coarser, and finer shafts are strided; within each window it finds a low band (between 4 and 70 Hz, exclusive) and a high band
 (between 40 and 150 Hz, exclusive) where the two halves of the window differ, and scores the window by omega. The window is accepted when
 omega exceeds `omega_cut`, 6 by default; a rejected window keeps its values so they can be
 read. The cut matches `vFLIP2.m`. On noise-only synthetic probes it accepts

@@ -46,8 +46,8 @@ import jnwb
 # data: (n_channels, n_timepoints)
 corr = jnwb.channel_correlation_matrix(data)
 
-# Flag channels whose median correlation is z_thresh standard deviations below population mean
-bad_chan_mask, mean_corrs, z_scores = jnwb.bad_channels_from_correlation(corr, z_thresh=2.5)
+# Flag channels whose median off-diagonal correlation is a robust z (median/MAD * 1.4826) of at least z_thresh below the other channels' medians
+bad_chan_mask, median_corrs, z_scores = jnwb.bad_channels_from_correlation(corr, z_thresh=2.5)
 ```
 
 ### Trial Correlation Matrix & Single-Channel Bad Trials
@@ -186,7 +186,7 @@ the 3-D path is the 4-D path with a length-1 channel axis, not a second implemen
 | Function | Primary Input | Returns | Purpose |
 |----------|---------------|---------|---------|
 | `channel_correlation_matrix` | $(C \times T)$ | $(C \times C)$ | Inter-channel correlation |
-| `bad_channels_from_correlation` | $(C \times C)$ | `(bad_mask, mean_corr, z_scores)` | Outlier channel detection |
+| `bad_channels_from_correlation` | $(C \times C)$ | `(bad_mask, median_corr, z_scores)` | Outlier channel detection |
 | `trial_correlation_matrix` | $(N \times T)$ | $(N \times N)$ | Inter-trial waveform correlation |
 | `bad_trials_single_channel` | $(N \times T)$ | `(bad_mask, corr_z, amp_z)` | Per-channel bad trial detection |
 | `consensus_bad_trials` | $(C \times N)$ | `(consensus_mask, frac_channels)` | Multi-channel consensus voting |

@@ -127,7 +127,7 @@ print("Band summaries:", psi_res.per_band)
 with fewer than three trials one segment and warns. Under a zero-lag
 [common source](common_mistakes.md#interpretational-pitfalls-of-coupling-and-direction) the lead p
 rejects at 0.04 to 0.06 for a nominal 0.05, and 0.06 to 0.08 leaving out segments; the
-surrogate p, up to 0.46. The default `nperseg` leaves at least 20 segments.
+surrogate p, up to 0.46. The default `nperseg` leaves at least 20 segments when the record allows it, and never goes below 16 samples (a single trial under about 160 samples has fewer than 20 and warns).
 
 ![Directed Connectivity and Phase Slope Index](assets/figures/fig09_directed_connectivity.png#only-light)
 ![Directed Connectivity and Phase Slope Index](assets/figures/fig09_directed_connectivity.dark.png#only-dark)

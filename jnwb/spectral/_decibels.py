@@ -241,9 +241,9 @@ def relative_power(
           Preserves the log-last principle without spatial or trial aggregation.
 
     Scientific Invariants:
-        - The three models represent mathematically distinct estimands. They coincide only when
-          baseline power is strictly identical across the aggregation axis. Under unequal baselines,
-          they diverge. The requested model is returned exactly as specified; the library never
+        - The three models represent mathematically distinct estimands. They coincide when
+          baseline power is strictly identical across the aggregation axis, and in general
+          diverge. The requested model is returned exactly as specified; the library never
           silently converts among them.
         - Preserves linear scale when ``"mean_of_ratios"`` or ``"ratio_of_means"`` is requested.
           Conversion to decibels occurs only when ``model="log_ratio"`` is explicitly chosen,
