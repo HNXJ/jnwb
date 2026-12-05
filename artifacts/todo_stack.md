@@ -118,7 +118,7 @@ Writes: `scripts/build_dashboard.py`, `scripts/dashboard/*`, `scripts/check_dash
 ### 19-19 Dashboard redesign
 
 Release: deferred-0.2.19.
-Role: jnwb-developer. Skill: none. Blocked by: 19-18 (same files); 19-08 (the test receipt it shows); shape resolved as C10.
+Role: jnwb-developer. Skill: none. Blocked by: 19-18 (same files); shape resolved as C10.
 Writes: `scripts/build_dashboard.py`, `scripts/dashboard/*`, `docs/_theme_override.css`, `scripts/jnwb_suite.sh`, `artifacts/benchmarks/performance/*`, tests.
 - 19-19: D5 no test, coverage, skills or release cards; D9 two palettes, no focus rings, eight tabs; D10 a verdict literal in code and repeated file reads; D11 `app.js` is 1709 lines of `var`. Check: Playwright route tests pass with zero console errors and a visible focus ring; the six tabs render each card at 375 px and desktop width with no overlap (`match-visual-style` measurement); `wc -l scripts/dashboard/app.js` drops.
 
