@@ -673,7 +673,9 @@ class TestInstalledArtifactVerification:
         """CI's tutorial step runs after `vis` and `wavemap` are installed into the clean env;
         STEP 8 must install the same, or tutorial 10 fails locally and passes in CI."""
         workflow = (REPO_ROOT / ".github" / "workflows" / "workflow.yml").read_text(encoding="utf-8")
-        ci = set(re.findall(r"extras\['(\w+)'\]", workflow))
+        assert "workflow_checks.py wheel-test-reqs" in workflow, "build job must invoke workflow_checks.py wheel-test-reqs"
+        checks_src = (REPO_ROOT / "scripts" / "workflow_checks.py").read_text(encoding="utf-8")
+        ci = set(re.findall(r'extras\["(\w+)"\]', checks_src))
         gate = (REPO_ROOT / "scripts" / "release_gate.py").read_text(encoding="utf-8")
         local = re.search(r"^TUTORIAL_EXTRAS = \(([^)]*)\)", gate, re.M)
         assert local, "release_gate.py names no TUTORIAL_EXTRAS"
@@ -1080,7 +1082,7 @@ class TestPandas3LegIsNonBlocking:
     def test_the_suite_runs_after_the_version_assertion(self):
         runs = self._runs()
         check = [i for i, run in enumerate(runs) if "assert pandas.__version__" in run]
-        suite = [i for i, run in enumerate(runs) if "ci_pytest.py tests/" in run]
+        suite = [i for i, run in enumerate(runs) if "pytest -n auto -q tests/" in run]
         assert len(check) == 1 and len(suite) == 1 and check[0] < suite[0], (check, suite)
 
     def test_no_job_needs_the_leg_and_no_publish_or_release_job_is_gated_by_it(self):
@@ -1178,6 +1180,9 @@ def _uses_violations(text):
         if match is None:
             continue
         ref, rest = match.groups()
+        if ref.startswith("./.github/actions/"):
+            assert (REPO_ROOT / ref.removeprefix("./")).is_dir(), f"missing local action: {ref}"
+            continue
         action, _, pin = ref.partition("@")
         if action not in ALLOWED_ACTIONS:
             found.append(f"not allow-listed: {ref}")
@@ -1416,29 +1421,62 @@ def test_every_job_that_runs_the_gates_checks_out_the_tags():
     assert not shallow, f"jobs that run the gates from a shallow checkout: {shallow}"
 
 
-RUFF_PINNED_INSTALL = re.compile(r"pip install.*\bruff==\d+\.\d+\.\d+")
+RUFF_PINNED_SPEC = re.compile(r"^ruff==\d+\.\d+\.\d+$")
 RUFF_C901_COMMAND = "ruff check --select C901 jnwb/"
 
 
 def test_one_ci_job_installs_a_pinned_ruff_and_runs_the_c901_ceiling():
-    """tests/test_complexity_ceiling.py skips wherever ruff is absent, and no CI job installed it,
-    so the A4 ceiling never ran in CI. One job installs a pinned ruff, then runs the C901 check."""
-    # Positions are (step index, line index in the step's run block): the install comes first
-    # when it is an earlier step, or an earlier line of the same run block.
+    """tests/test_complexity_ceiling.py skips wherever ruff is absent, so ruff is pinned in the
+    `[test]` extra of pyproject.toml and one CI leg installs `.[test,...]` before running C901."""
+    import tomllib
+
+    test_reqs = tomllib.loads((REPO_ROOT / "pyproject.toml").read_text(encoding="utf-8"))["project"][
+        "optional-dependencies"
+    ]["test"]
+    pinned = [r for r in test_reqs if RUFF_PINNED_SPEC.match(r)]
+    assert len(pinned) == 1, f"ruff pin in [test] extra: {pinned}"
+
     installs, checks = [], []
     for name, job in _load_workflow()["jobs"].items():
         for index, step in enumerate(job.get("steps", [])):
             lines = [line.strip() for line in str(step.get("run", "")).splitlines()]
             for line_no, line in enumerate(lines):
-                if RUFF_PINNED_INSTALL.search(line):
+                if "pip install" in line and "[test" in line:
                     installs.append((name, index, line_no))
                 if line == RUFF_C901_COMMAND:
                     checks.append((name, index, line_no))
                     guard = str(step.get("if", ""))
-    assert len(installs) == 1, f"lines that install a pinned ruff: {installs}"
-    # One leg: the step's condition pins both matrix axes, so it neither runs everywhere nor nowhere.
     assert checks and "matrix.os == 'ubuntu-latest'" in guard, f"ruff step condition: {checks and guard!r}"
     assert "matrix.python-version == '3.12'" in guard, f"ruff step condition: {guard!r}"
     assert len(checks) == 1, f"lines that run `{RUFF_C901_COMMAND}`: {checks}"
-    assert installs[0][0] == checks[0][0], f"install and check in different jobs: {installs} {checks}"
-    assert installs[0][1:] < checks[0][1:], f"the check runs before ruff is installed: {installs} {checks}"
+    same_job = [pos for pos in installs if pos[0] == checks[0][0] and pos[1:] < checks[0][1:]]
+    assert same_job, f"check runs without `.[test,...]` install in {checks[0][0]}: {installs}"
+
+
+def test_workflow_checks_subcommands(tmp_path):
+    """a19i-19: workflow_checks.py floors-in, floors-check, and wheel-test-reqs work cleanly."""
+    from scripts import workflow_checks
+
+    floors_in = tmp_path / "floors.in"
+    workflow_checks.write_floors_in(floors_in)
+    assert "numpy>=" in floors_in.read_text(encoding="utf-8")
+
+    reqs_out = tmp_path / "test-reqs.txt"
+    workflow_checks.write_wheel_test_reqs(REPO_ROOT / "pyproject.toml", reqs_out)
+    reqs_text = reqs_out.read_text(encoding="utf-8")
+    assert "pytest>=" in reqs_text and "mkdocs>=" in reqs_text
+
+    lock_ok = tmp_path / "floors.lock"
+    from scripts.release_gate import declared_dependency_floors
+    core = [(n, f) for extra, n, f in declared_dependency_floors() if not extra]
+    lock_ok.write_text("".join(f"{n}=={f}\n" for n, f in core), encoding="utf-8")
+    floors_txt = tmp_path / "floors.txt"
+    assert workflow_checks.check_floors_lock(lock_ok, floors_txt) == []
+    assert "numpy==" in floors_txt.read_text(encoding="utf-8")
+
+    lock_bad = tmp_path / "floors_bad.lock"
+    lock_bad.write_text(
+        "".join(f"{n}==99.0.0\n" if n == "numpy" else f"{n}=={f}\n" for n, f in core),
+        encoding="utf-8",
+    )
+    assert workflow_checks.check_floors_lock(lock_bad, tmp_path / "floors_bad.txt") == ["numpy"]
