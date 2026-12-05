@@ -1088,3 +1088,39 @@ class TestCheckWaveformBlocksUnits:
             assert "waveform_mean_index" not in handle["units"]
         with pytest.raises(ValueError, match="electrodes axis"):
             check_waveform_blocks(flat, rtol=1e-9)
+
+    def test_check_waveform_blocks_reads_in_slabs_rather_than_per_unit(self, tmp_path, monkeypatch):
+        from jnwb import check_waveform_blocks
+
+        n_units = 200
+        blocks = np.stack([_dense_block(25.0 + i, i % 3) for i in range(n_units)])
+        amps = tuple(25.0 + i for i in range(n_units))
+        path = _dense_write(tmp_path / "slabs.nwb", blocks, amps=amps)
+
+        reads = 0
+        orig_getitem = h5py.Dataset.__getitem__
+
+        def counting_getitem(self, args):
+            nonlocal reads
+            if self.name.endswith("/waveform_mean"):
+                reads += 1
+            return orig_getitem(self, args)
+
+        monkeypatch.setattr(h5py.Dataset, "__getitem__", counting_getitem)
+        rep = check_waveform_blocks(path, rtol=1e-9)
+        assert len(rep.units) == n_units
+        assert all(u.status == "owned" for u in rep.units)
+        assert reads <= 5, f"expected slab-batched reads, got {reads} __getitem__ calls for {n_units} units"
+
+    def test_check_waveform_blocks_handles_empty_first_ragged_unit(self, tmp_path):
+        from jnwb import check_waveform_blocks
+
+        path = _dense_write(tmp_path / "ragged_empty_first.nwb", _dense_stack()[:2], amps=(25.0, 40.0))
+        with h5py.File(path, "r+") as handle:
+            del handle["units/waveform_mean"]
+            # Two units: unit 0 empty (0 rows), unit 1 has 3 rows
+            block1 = _dense_block(40.0, 1)
+            handle["units"].create_dataset("waveform_mean", data=block1)
+            handle["units"].create_dataset("waveform_mean_index", data=np.array([0, block1.shape[0]], dtype=np.int64))
+        rep = check_waveform_blocks(path, rtol=1e-9)
+        assert [u.status for u in rep.units] == ["unknown", "owned"]

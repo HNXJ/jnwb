@@ -78,11 +78,13 @@ def _stored_description(ds: h5py.Dataset) -> str | None:
     return None if raw is None else str(_decode_bytes_replace(raw))
 
 
-def _sample_column(ds: h5py.Dataset, n: int = _MAX_SAMPLES) -> list[Any]:
-    if ds.shape[0] == 0:
+def _sample_values(data: Any, n: int = _MAX_SAMPLES) -> list[Any]:
+    shape = getattr(data, "shape", None)
+    length = int(shape[0]) if shape is not None else len(data)
+    if length == 0:
         return []
-    take = min(n, int(ds.shape[0]))
-    values = ds[:take]
+    take = min(n, length)
+    values = data[:take]
     out: list[Any] = []
     for item in values:
         if isinstance(item, (bytes, np.bytes_)):
@@ -101,6 +103,10 @@ def _sample_column(ds: h5py.Dataset, n: int = _MAX_SAMPLES) -> list[Any]:
         else:
             out.append(item)
     return out
+
+
+def _sample_column(ds: h5py.Dataset, n: int = _MAX_SAMPLES) -> list[Any]:
+    return _sample_values(ds, n=n)
 
 
 def _series_rate(group: h5py.Group) -> float | None:
@@ -1099,6 +1105,40 @@ def acquisition_channel(
     return _with_nwb(path_or_nwb, _read)
 
 
+def _read_h5_scalar_str(ds: Any) -> str:
+    if not isinstance(ds, h5py.Dataset):
+        return ""
+    raw = ds[()]
+    if isinstance(raw, (bytes, np.bytes_)):
+        return raw.decode("utf-8", errors="replace")
+    if raw is None:
+        return ""
+    return str(raw)
+
+
+def _session_from_h5py(handle: h5py.File) -> dict[str, Any]:
+    from datetime import datetime
+
+    start_raw = _read_h5_scalar_str(handle.get("session_start_time"))
+    if start_raw:
+        try:
+            start_iso = datetime.fromisoformat(start_raw).isoformat()
+        except ValueError as exc:
+            warnings.warn(
+                f"inspect: non-ISO session_start_time {start_raw!r}; keeping raw string ({exc})",
+                UserWarning,
+                stacklevel=2,
+            )
+            start_iso = start_raw
+    else:
+        start_iso = ""
+    return {
+        "identifier": _read_h5_scalar_str(handle.get("identifier")),
+        "session_description": _read_h5_scalar_str(handle.get("session_description")),
+        "session_start_time": start_iso,
+    }
+
+
 def _session_from_pynwb(nwb: NWBFile) -> dict[str, Any]:
     return {
         "identifier": str(nwb.identifier) if nwb.identifier else "",
@@ -1168,24 +1208,33 @@ def _continuous_entry_pynwb(obj: Any, name: str, path: str) -> dict[str, Any]:
 def _table_columns_pynwb(table: Any, with_shape: bool, with_samples: bool) -> list[dict[str, Any]]:
     """Columns of a `DynamicTable`, including its `id` column, sorted by name.
 
-    `id` is a column of every `DynamicTable`; `to_dataframe()` makes it the index, which
-    is why the object form used to report one fewer column than the file form. `id`
-    stores no description, so its ``description`` is ``None``, as in the file form.
+    Reads ``table.id`` and ``table.columns`` directly without calling ``to_dataframe()``.
+    ``id`` stores no description, so its ``description`` is ``None``, as in the file form.
     """
-    df = table.to_dataframe()
-    series = {"id": df.index.to_series()}
-    for col in df.columns:
-        series[str(col)] = df[col]
-    descriptions = {c.name: c.description for c in table.columns}
+    raw_cols: dict[str, tuple[Any, str | None]] = {}
+    if getattr(table, "id", None) is not None:
+        raw_cols["id"] = (table.id.data, None)
+    for col in table.columns:
+        raw_cols[str(col.name)] = (col.data, getattr(col, "description", None))
+
     out: list[dict[str, Any]] = []
-    for col_name in sorted(series):
-        values = series[col_name]
-        entry: dict[str, Any] = {"name": col_name, "dtype": str(values.dtype)}
+    for col_name in sorted(raw_cols):
+        data, desc = raw_cols[col_name]
+        dtype = getattr(data, "dtype", None)
+        shape = getattr(data, "shape", None)
+        if dtype is None or shape is None:
+            arr = np.asarray(data)
+            dtype = arr.dtype
+            shape = arr.shape
+            sample_source: Any = arr
+        else:
+            sample_source = data
+        entry: dict[str, Any] = {"name": col_name, "dtype": str(dtype)}
         if with_shape:
-            entry["shape"] = [len(values)]
+            entry["shape"] = list(shape)
         if with_samples:
-            entry["sample_values"] = values.head(_MAX_SAMPLES).tolist()
-        entry["description"] = descriptions.get(col_name)
+            entry["sample_values"] = _sample_values(sample_source)
+        entry["description"] = desc
         out.append(entry)
     return out
 
@@ -1273,13 +1322,8 @@ def _inspect_object(nwb: NWBFile) -> dict[str, Any]:
 def _inspect_file(path: Path, nwb: NWBFile | None = None) -> dict[str, Any]:
     """`inspect` for a file on disk. `nwb`, when given, is an already-read handle on the
     same file, used for the session block so the file is not opened with pynwb twice."""
-    if nwb is None:
-        with nwb_read_io(str(path), load_namespaces=True) as io:
-            session = _session_from_pynwb(io.read())
-    else:
-        session = _session_from_pynwb(nwb)
-
     with h5py.File(path, "r") as handle:
+        session = _session_from_pynwb(nwb) if nwb is not None else _session_from_h5py(handle)
         acquisitions = (
             _inspect_acquisitions_h5py(handle["acquisition"])
             if "acquisition" in handle

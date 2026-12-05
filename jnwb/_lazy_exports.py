@@ -4,7 +4,11 @@ from __future__ import annotations
 
 #: Submodules resolved on attribute access. The pynwb modules are here so that `jnwb.nwb_io` keeps
 #: working (docs/reading_nwb.md); they load pynwb only when touched.
-SUBMODULES = frozenset({"visual_qc", "io", "laminar", "vis", "nwb_io", "nwb_inspect", "nwb_events"})
+SUBMODULES = frozenset({
+    "visual_qc", "io", "laminar", "laminar_curation", "vis", "addressing",
+    "nwb_io", "nwb_inspect", "nwb_events", "nwb_integrity", "nwb_validate", "nwb_write",
+    "compression",
+})
 
 #: The submodules in ``SUBMODULES`` whose third-party dependencies are an optional extra,
 #: mapped to that extra's name in ``pyproject.toml``. Each raises ``ImportError`` naming
@@ -140,4 +144,47 @@ EXPORT_MODULES: dict[str, str] = {
     "cache_store": "execution",
     "cache_load": "execution",
     "cache_clear": "execution",
+    # compression
+    "compress_fp32": "compression",
+    # nwb integrity and validation
+    "RaggedIndexRepair": "nwb_integrity",
+    "RaggedIndexReport": "nwb_integrity",
+    "RaggedIndexRepairRefused": "nwb_integrity",
+    "TableNotFoundError": "nwb_integrity",
+    "WaveformBlockReport": "nwb_integrity",
+    "check_ragged_indices": "nwb_integrity",
+    "check_waveform_blocks": "nwb_integrity",
+    "repair_ragged_index": "nwb_integrity",
+    "LAYERS": "nwb_validate",
+    "NWBValidationReport": "nwb_validate",
+    "ValidationLayer": "nwb_validate",
+    "validate_nwb": "nwb_validate",
+    # laminar and laminar_curation
+    "vflip": "laminar",
+    "vflip_from_lfp": "laminar",
+    "label_layers": "laminar",
+    "VFlipResult": "laminar",
+    "vflip2": "laminar",
+    "vflip2_from_lfp": "laminar",
+    "VFlip2Result": "laminar",
+    "xflip": "laminar",
+    "XFlipResult": "laminar",
+    "zflip": "laminar",
+    "ZFlipResult": "laminar",
+    "pooled_laminar_contrast": "laminar",
+    "PooledLaminarContrastResult": "laminar",
+    "resample_to_crossover_grid": "laminar",
+    "curate_and_label": "laminar_curation",
+    "detect_bad_channels": "laminar_curation",
+    "evoked_csd_sink": "laminar_curation",
+    "fuse_laminar_anchors": "laminar_curation",
+    "interpolate_channel_runs": "laminar_curation",
+    "LaminarCurationResult": "laminar_curation",
+    "map_peak_channel_to_layer": "laminar_curation",
+    # addressing
+    "map_peak_channel_to_area": "addressing",
+    "classify_layer_from_depth": "addressing",
+    "enrich_units_dataframe": "addressing",
+    "probe_geometry": "addressing",
+    "ProbeGeometry": "addressing",
 }

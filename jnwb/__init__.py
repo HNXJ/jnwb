@@ -27,14 +27,9 @@ __status__ = 'Beta'
 SKILLS_URL = f'https://github.com/HNXJ/jnwb/tree/v{__version__}/skills'
 
 import importlib
-import logging
 from pathlib import Path
-from typing import Union, Optional, List
-import glob
 
 from ._lazy_exports import EXPORT_MODULES, SUBMODULES
-
-log = logging.getLogger(__name__)
 
 # ============================================================================
 # JRSA & RSA: Unified Representational Similarity Analysis & RDM Primitives
@@ -58,21 +53,8 @@ from . import paths
 # Poolable TFR summary statistics.
 from .tfr_accumulator import TFRAccumulator, assert_mergeable
 
-# NWB fp32 compression.
-from .compression import compress_fp32
-# nwb_io, nwb_inspect and nwb_events resolve through _lazy_exports: importing pynwb imports zarr,
-# and zarr imports cupy whenever cupy is installed (tests/test_import_lazy.py).
-from .nwb_integrity import (
-    RaggedIndexRepair,
-    RaggedIndexReport,
-    RaggedIndexRepairRefused,
-    TableNotFoundError,
-    WaveformBlockReport,
-    check_ragged_indices,
-    check_waveform_blocks,
-    repair_ragged_index,
-)
-from .nwb_validate import LAYERS, NWBValidationReport, ValidationLayer, validate_nwb
+# compression, nwb_integrity, nwb_validate, nwb_io, nwb_inspect, nwb_events, addressing,
+# laminar and laminar_curation resolve through _lazy_exports so `import jnwb` stays light (tests/test_import_lazy.py).
 from .continuous import (
     EffectiveRate,
     TickClock,
@@ -80,38 +62,6 @@ from .continuous import (
     effective_rate,
     epoch_continuous,
     gaze_departure_onsets,
-)
-from .addressing import (
-    map_peak_channel_to_area,
-    classify_layer_from_depth,
-    enrich_units_dataframe,
-    probe_geometry,
-    ProbeGeometry,
-)
-from .laminar import (
-    vflip,
-    vflip_from_lfp,
-    label_layers,
-    VFlipResult,
-    vflip2,
-    vflip2_from_lfp,
-    VFlip2Result,
-    xflip,
-    XFlipResult,
-    zflip,
-    ZFlipResult,
-    pooled_laminar_contrast,
-    PooledLaminarContrastResult,
-    resample_to_crossover_grid,
-)
-from .laminar_curation import (
-    curate_and_label,
-    detect_bad_channels,
-    evoked_csd_sink,
-    fuse_laminar_anchors,
-    interpolate_channel_runs,
-    LaminarCurationResult,
-    map_peak_channel_to_layer,
 )
 
 #: `__version__` is a literal, so two copies carry the same string whether or not they carry
