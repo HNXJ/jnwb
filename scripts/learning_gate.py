@@ -33,7 +33,7 @@ from typing import Callable, Dict, Iterable, List, Optional, Tuple
 
 from scripts import reconstruct_state as _state
 from scripts.gates.boundary import git
-from scripts.obligation_diff import KEPT, WORD, clauses
+from scripts.obligation_diff import KEPT, WORD, align_clauses, clauses  # noqa: F401
 from scripts.stack_parse import cells as _cells
 
 REPO_ROOT = Path(__file__).resolve().parents[1]
@@ -172,22 +172,11 @@ def obligation_losses(old: str, new: str) -> Tuple[int, List[Tuple[List[str], st
     kept only when that clause shares at least KEPT of its words and carries each obligation word
     it carries. Below KEPT the closest clause is another rule, so every obligation word is lost.
     """
-    new_clauses = clauses(new)
-    exact = set(new_clauses)
-    new_words = [(set(WORD.findall(c)), c) for c in new_clauses]
-    read = 0
+    read, mismatched = align_clauses(old, new, lambda _c, words: bool(words & OBLIGATION_WORDS))
     lost = []
-    for clause in clauses(old):
-        words = set(WORD.findall(clause))
+    for clause, words, score, best, best_words in mismatched:
         needed = words & OBLIGATION_WORDS
-        if not needed:
-            continue
-        read += 1
-        if clause in exact:
-            continue
-        score, best = max(((len(words & w) / len(words | w), c) for w, c in new_words),
-                          default=(0.0, ""))
-        missing = sorted(needed if score < KEPT else needed - set(WORD.findall(best)))
+        missing = sorted(needed if score < KEPT else needed - best_words)
         if missing:
             lost.append((missing, clause, best))
     return read, lost
@@ -308,10 +297,12 @@ def forbidden_violations(sources: List[Tuple[str, str]], rev: Optional[str] = No
     return found
 
 
-def examined_counts(root: Path = REPO_ROOT) -> Tuple[int, int, int, Optional[str]]:
+def examined_counts(root: Path = REPO_ROOT,
+                    mapping: Optional[Tuple[int, int, List[str]]] = None,
+                    ) -> Tuple[int, int, int, Optional[str]]:
     """(mapping tables, obligation clauses, forbidden phrases, base tag when no table exists) the
     checks read; the PASS line names them, so a check that read nothing does not pass as if it had
     checked something."""
-    tables, read, _ = mapping_check(root)
+    tables, read, _ = mapping if mapping is not None else mapping_check(root)
     return (tables, read, len(forbidden_sources(root)),
             None if tables else newest_release_tag())

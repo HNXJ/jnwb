@@ -24,6 +24,7 @@ import re
 import subprocess
 import sys
 from pathlib import Path
+from typing import Callable
 
 ROOT = Path(__file__).resolve().parents[1]
 DEFAULT_FILES = ("AGENTS.md", ".github/CONTRIBUTING.md", "artifacts/rulings/standing.md")
@@ -53,21 +54,38 @@ def _words(clause: str) -> set[str]:
     return set(WORD.findall(clause))
 
 
-def compare(old: str, new: str) -> list[tuple[str, str, str]]:
-    """(kind, old clause, closest new clause) for each old obligation with no exact counterpart."""
+def align_clauses(
+    old: str,
+    new: str,
+    is_obligation: Callable[[str, set[str]], bool],
+) -> tuple[int, list[tuple[str, set[str], float, str, set[str]]]]:
+    """Count old obligation clauses and align each non-exact one to its closest new clause."""
     new_clauses = clauses(new)
     exact = set(new_clauses)
     new_words = [(_words(c), c) for c in new_clauses]
-    report = []
+    read = 0
+    mismatched: list[tuple[str, set[str], float, str, set[str]]] = []
     for clause in clauses(old):
-        if clause in exact or not OBLIGATION.search(clause):
-            continue
         words = _words(clause)
+        if not is_obligation(clause, words):
+            continue
+        read += 1
+        if clause in exact:
+            continue
         score, best = max(((len(words & w) / len(words | w), c) for w, c in new_words),
                           default=(0.0, ""))
+        mismatched.append((clause, words, score, best, _words(best)))
+    return read, mismatched
+
+
+def compare(old: str, new: str) -> list[tuple[str, str, str]]:
+    """(kind, old clause, closest new clause) for each old obligation with no exact counterpart."""
+    _, mismatched = align_clauses(old, new, lambda clause, _words: bool(OBLIGATION.search(clause)))
+    report = []
+    for clause, words, score, best, best_words in mismatched:
         if score < KEPT:
             report.append(("dropped", clause, best))
-        elif (words & TIMING) - _words(best):
+        elif (words & TIMING) - best_words:
             report.append(("timing lost", clause, best))
         else:
             report.append(("reworded", clause, best))

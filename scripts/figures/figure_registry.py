@@ -15,7 +15,17 @@ from typing import Any, Dict
 HERE = Path(__file__).resolve().parent
 REGISTRY = HERE / "figure_registry.toml"
 #: The sources whose bytes decide a figure's drawing and its interactive form.
-CODE_FILES = ("generate_figures.py", "figure_style.py", "figure_interactive.py")
+CODE_FILES = (
+    "generate_figures.py",
+    "figure_style.py",
+    "figure_interactive.py",
+    "figure_context.py",
+    "_figs_connectivity.py",
+    "_figs_laminar.py",
+    "_figs_qc_io.py",
+    "_figs_spectral.py",
+    "_figs_spikes.py",
+)
 #: Explicit singular forms for every registered ``n_unit`` (and uninflected nouns).
 SINGULAR: Dict[str, str] = {
     "channels": "channel",

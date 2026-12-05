@@ -508,6 +508,29 @@ def count_declared_raw_power_estimands(repo_root: Optional[Path] = None) -> int:
                for module in _jnwb_modules(root))
 
 
+def logarithm_last_scan(repo_root: Optional[Path] = None) -> Tuple[int, List[str]]:
+    """Return ``(declared_count, violations)`` for the log-last scan of ``jnwb/``."""
+    root = repo_root or REPO_ROOT
+    modules = _jnwb_modules(root)
+    if not modules:
+        return 0, [f"NO_SOURCE: {(root / 'jnwb').as_posix()} holds no Python module, so no "
+                   "estimand was examined"]
+    declared = 0
+    violations = []
+    for module in modules:
+        text = module.read_text(encoding="utf-8")
+        declared += len(RAW_POWER_DECLARATION.findall(text))
+        for reason in check_logarithm_last_rule(text):
+            violations.append(f"{module.relative_to(root).as_posix()}: {reason}")
+    if declared == 0:
+        violations.append(
+            f"NO_ESTIMAND: no module of {(root / 'jnwb').as_posix()} declares a raw-power estimand, "
+            "so the log-last rule examined nothing. Declare `estimand: raw_power` in the docstring "
+            "of each function that averages power before its decibel conversion."
+        )
+    return declared, violations
+
+
 def check_logarithm_last_in_package(repo_root: Optional[Path] = None) -> List[str]:
     """No declared raw-power estimand takes its log before its mean, in any module of ``jnwb/``.
 
@@ -515,23 +538,7 @@ def check_logarithm_last_in_package(repo_root: Optional[Path] = None) -> List[st
     package with no module is a failure: no estimand was examined. So is a package with no
     declaration: the rule then checked nothing, and a pass would read as a clean package.
     """
-    root = repo_root or REPO_ROOT
-    modules = _jnwb_modules(root)
-    if not modules:
-        return [f"NO_SOURCE: {(root / 'jnwb').as_posix()} holds no Python module, so no estimand "
-                "was examined"]
-    violations = []
-    for module in modules:
-        text = module.read_text(encoding="utf-8")
-        for reason in check_logarithm_last_rule(text):
-            violations.append(f"{module.relative_to(root).as_posix()}: {reason}")
-    if count_declared_raw_power_estimands(root) == 0:
-        violations.append(
-            f"NO_ESTIMAND: no module of {(root / 'jnwb').as_posix()} declares a raw-power estimand, "
-            "so the log-last rule examined nothing. Declare `estimand: raw_power` in the docstring "
-            "of each function that averages power before its decibel conversion."
-        )
-    return violations
+    return logarithm_last_scan(repo_root)[1]
 
 
 def _convention(data: bytes) -> Optional[str]:

@@ -11,7 +11,16 @@ from pathlib import Path
 REPO_ROOT = Path(__file__).resolve().parents[1]
 DOCS = REPO_ROOT / "docs"
 FIGURE_SCRIPTS = REPO_ROOT / "scripts" / "figures"
-MODULES = ("generate_figures.py", "figure_style.py")
+MODULES = (
+    "generate_figures.py",
+    "figure_style.py",
+    "figure_context.py",
+    "_figs_connectivity.py",
+    "_figs_laminar.py",
+    "_figs_qc_io.py",
+    "_figs_spectral.py",
+    "_figs_spikes.py",
+)
 
 
 def test_docs_holds_no_python_source() -> None:
