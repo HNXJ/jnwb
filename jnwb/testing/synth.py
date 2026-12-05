@@ -16,7 +16,7 @@ import pandas as pd
 from scipy import signal
 
 from ..addressing import ProbeGeometry, probe_geometry
-from .._rng import RNGLike, resolve_rng
+from .._rng import Default, RNGLike, resolve_rng, resolve_seed_alias
 from .._units import require_positive_fs
 
 #: Floor on the eigenvalues of a block correlation matrix that is not positive semi-definite,
@@ -710,6 +710,107 @@ def _tutorial_unit_contacts(n_channels: int) -> Tuple[int, ...]:
     return contacts
 
 
+def _add_tutorial_lfp(
+    nwb: Any,
+    lfp: np.ndarray,
+    fs: float,
+    lfp_amplitude_v: Optional[float],
+) -> None:
+    import pynwb
+
+    ecephys_module = nwb.create_processing_module(name="ecephys", description="LFP processing")
+    lfp_data = lfp.T.astype(np.float32)
+    if lfp_amplitude_v is None:
+        ts = pynwb.TimeSeries(
+            name="lfp",
+            data=lfp_data,
+            unit="RELATIVE_PROXY",
+            rate=float(fs),
+            starting_time=0.0,
+        )
+        ecephys_module.add(ts)
+        return
+    amp = float(lfp_amplitude_v)
+    if not np.isfinite(amp) or amp <= 0.0:
+        raise ValueError(f"lfp_amplitude_v must be finite and > 0, got {lfp_amplitude_v!r}")
+    if lfp_data.shape[1] != len(nwb.electrodes):
+        raise ValueError(
+            f"LFP column count {lfp_data.shape[1]} does not match the electrode table length "
+            f"{len(nwb.electrodes)}; each ElectricalSeries column must correspond to exactly "
+            "one electrode row."
+        )
+    lfp_region_indices = list(range(lfp_data.shape[1]))
+    _validate_electrode_indices(lfp_region_indices, len(nwb.electrodes), "LFP electrode region")
+    region = nwb.create_electrode_table_region(
+        region=lfp_region_indices,
+        description="All probe electrodes",
+    )
+    es = pynwb.ecephys.ElectricalSeries(
+        name="lfp",
+        data=(lfp_data * amp).astype(np.float32),
+        electrodes=region,
+        rate=float(fs),
+        starting_time=0.0,
+    )
+    lfp_container = pynwb.ecephys.LFP(name="LFP")
+    lfp_container.add_electrical_series(es)
+    ecephys_module.add(lfp_container)
+
+
+def _add_tutorial_trials_and_units(
+    nwb: Any,
+    n_channels: int,
+    duration_s: float,
+    n_trials: int,
+    gen: np.random.Generator,
+) -> Tuple[np.ndarray, Tuple[int, ...]]:
+    import pynwb
+
+    trial_duration = duration_s / (n_trials + 1)
+    onsets = np.array([i * trial_duration + 0.2 for i in range(n_trials)])
+    trials = pynwb.epoch.TimeIntervals(name="trials", description="Task trials")
+    trials.add_column(name="condition", description="Condition label")
+    trials.add_column(name="condition_code", description="Numeric condition code")
+    trials.add_column(name="correct", description="Correctness flag")
+    for i, onset in enumerate(onsets):
+        cond = "A" if (i % 2 == 0) else "B"
+        trials.add_row(
+            start_time=float(onset),
+            stop_time=float(onset + trial_duration * 0.8),
+            condition=cond,
+            condition_code=float(1 if cond == "A" else 2),
+            correct=1.0,
+        )
+    nwb.add_time_intervals(trials)
+
+    unit0_spikes: list[float] = []
+    unit1_spikes: list[float] = []
+    t_curr = 0.0
+    while t_curr < duration_s:
+        t_curr += gen.exponential(1.0 / 5.0)
+        if t_curr < duration_s:
+            unit1_spikes.append(t_curr)
+    t_curr = 0.0
+    while t_curr < duration_s:
+        t_curr += gen.exponential(1.0 / 2.0)
+        if t_curr < duration_s:
+            unit0_spikes.append(t_curr)
+    for i, onset in enumerate(onsets):
+        if i % 2 == 0:
+            for _ in range(gen.integers(3, 8)):
+                unit0_spikes.append(float(onset + 0.050 + gen.normal(0.0, 0.005)))
+    unit0_spikes.sort()
+    unit1_spikes.sort()
+
+    unit0_contact, unit1_contact = _tutorial_unit_contacts(n_channels)
+    _validate_electrode_indices(
+        (unit0_contact, unit1_contact), len(nwb.electrodes), "tutorial unit electrodes"
+    )
+    nwb.add_unit(spike_times=np.array(unit0_spikes, dtype=float), electrodes=[unit0_contact])
+    nwb.add_unit(spike_times=np.array(unit1_spikes, dtype=float), electrodes=[unit1_contact])
+    return onsets, (unit0_contact, unit1_contact)
+
+
 def build_canonical_tutorial_nwb(
     output_path: Optional[Union[str, Path]] = None,
     *,
@@ -718,7 +819,9 @@ def build_canonical_tutorial_nwb(
     fs: float = 1000.0,
     duration_s: float = 10.0,
     n_trials: int = 20,
-    seed: RNGLike = 42,
+    rng: RNGLike = Default(42),
+    seed: Any = Default(42),
+    lfp_amplitude_v: Optional[float] = None,
 ) -> Tuple[Any, Dict[str, Any]]:
     """Build a self-contained synthetic NWB file for executable tutorials.
 
@@ -735,28 +838,35 @@ def build_canonical_tutorial_nwb(
         fs: Sampling frequency in Hz.
         duration_s: Total recording duration in seconds.
         n_trials: Number of task trials.
-        seed: An int seed, a NumPy Generator, or None for fresh OS entropy. Any other
-            type raises ``TypeError``.
+        rng: An int seed, a NumPy Generator, or None for fresh OS entropy.
+        seed: Deprecated alias for ``rng``.
+        lfp_amplitude_v: Optional volts scale; when None, writes a unitless ``TimeSeries``
+            with ``unit="RELATIVE_PROXY"``. When provided, writes an ``ElectricalSeries``.
 
     Returns:
         `(nwbfile, ground_truth)`: The PyNWB NWBFile instance and ground-truth parameters dictionary.
 
     Raises:
-        ValueError: `n_channels`, `n_samples`, `fs`, `duration_s`, `n_trials`, or a
-            band/rate parameter is invalid.
-        TypeError: `seed` is not an int seed, `numpy.random.Generator`, or `None`, or a
+        ValueError: `n_channels`, `n_samples`, `fs`, `duration_s`, `n_trials`, `lfp_amplitude_v`,
+            a band/rate parameter, or conflicting `rng`/`seed` is invalid.
+        TypeError: `rng` or `seed` is not an int seed, `numpy.random.Generator`, or `None`, or a
             frequency bound is not a real number.
+        MissingRequiredNWBFieldError: If a required NWB field is missing on write.
+        FileExistsError: If `output_path` cannot be overwritten.
+        FileNotFoundError: If `output_path` cannot be found during post-write verification.
+        NWBMutationError: If the built NWBFile fails schema validation.
+        NWBVerificationError: If post-write verification fails.
     """
     import pynwb
     from datetime import datetime
     from dateutil.tz import tzutc
+    from ..nwb_write import write_nwb
 
-    rng = resolve_rng(seed, func_name="build_canonical_tutorial_nwb", name="seed")
+    rng_name = "seed" if not isinstance(seed, Default) else "rng"
+    rng = resolve_seed_alias(rng, seed, alias_name="seed", func_name="build_canonical_tutorial_nwb")
+    gen = resolve_rng(rng, func_name="build_canonical_tutorial_nwb", name=rng_name)
     n_samples = int(duration_s * fs)
 
-    # The laminar crossover is an analytically known ground truth at a fixed CONTACT, so it does
-    # not scale with the shaft: a shaft shorter than the crossover contact cannot represent it.
-    # Scaling it instead would silently change the documented ground truth, so this fails loudly.
     crossover_true = TUTORIAL_CROSSOVER_CONTACT
     if n_channels <= crossover_true:
         raise ValueError(
@@ -766,14 +876,13 @@ def build_canonical_tutorial_nwb(
             "ground truth."
         )
 
-    # 1. Base NWB file
+    id_tag = int(rng) if isinstance(rng, (int, np.integer)) and not isinstance(rng, bool) else "custom"
     nwb = pynwb.NWBFile(
         session_description="Canonical synthetic tutorial recording",
-        identifier=f"synth-tutorial-{seed}",
+        identifier=f"synth-tutorial-{id_tag}",
         session_start_time=datetime(2026, 1, 1, 12, 0, 0, tzinfo=tzutc()),
     )
 
-    # 2. Electrodes and Device
     device = nwb.create_device(name="tutorial_probe_device")
     eg = nwb.create_electrode_group(
         name="linear_shank",
@@ -792,103 +901,19 @@ def build_canonical_tutorial_nwb(
             group=eg,
         )
 
-    # 3. Laminar LFP
     laminar_res = synth_laminar_motif(
         n_channels=n_channels,
         n_samples=n_samples,
         fs=fs,
         c_crossover=crossover_true,
         pitch_um=pitch_um,
-        rng=rng,
+        rng=gen,
     )
-
-    # Add LFP electrical series. Every LFP column maps one-to-one onto an electrode row, so
-    # the region is the full table and the two counts must agree exactly.
-    lfp_data = laminar_res.lfp.T.astype(np.float32)          # (time, channels)
-    if lfp_data.shape[1] != len(nwb.electrodes):
-        raise ValueError(
-            f"LFP column count {lfp_data.shape[1]} does not match the electrode table length "
-            f"{len(nwb.electrodes)}; each ElectricalSeries column must correspond to exactly "
-            "one electrode row.")
-    lfp_region_indices = list(range(n_channels))
-    _validate_electrode_indices(lfp_region_indices, len(nwb.electrodes), "LFP electrode region")
-    region = nwb.create_electrode_table_region(
-        region=lfp_region_indices,
-        description="All probe electrodes",
-    )
-    es = pynwb.ecephys.ElectricalSeries(
-        name="lfp",
-        data=lfp_data,
-        electrodes=region,
-        rate=float(fs),
-        starting_time=0.0,
-    )
-    ecephys_module = nwb.create_processing_module(name="ecephys", description="LFP processing")
-    lfp_container = pynwb.ecephys.LFP(name="LFP")
-    lfp_container.add_electrical_series(es)
-    ecephys_module.add(lfp_container)
-
-    # 4. Trials table
-    trial_duration = duration_s / (n_trials + 1)
-    onsets = np.array([i * trial_duration + 0.2 for i in range(n_trials)])
-    trials = pynwb.epoch.TimeIntervals(name="trials", description="Task trials")
-    trials.add_column(name="condition", description="Condition label")
-    trials.add_column(name="condition_code", description="Numeric condition code")
-    trials.add_column(name="correct", description="Correctness flag")
-
-    for i, onset in enumerate(onsets):
-        cond = "A" if (i % 2 == 0) else "B"
-        trials.add_row(
-            start_time=float(onset),
-            stop_time=float(onset + trial_duration * 0.8),
-            condition=cond,
-            condition_code=float(1 if cond == "A" else 2),
-            correct=1.0,
-        )
-    nwb.add_time_intervals(trials)
-
-    # 5. Units (Spikes) with known PSTH response
-    unit0_spikes = []
-    unit1_spikes = []
-
-    # Baseline Poisson rate 5 Hz
-    t_curr = 0.0
-    while t_curr < duration_s:
-        t_curr += rng.exponential(1.0 / 5.0)
-        if t_curr < duration_s:
-            unit1_spikes.append(t_curr)
-
-    # Unit 0 fires at baseline 2 Hz plus burst at onsets for condition A
-    t_curr = 0.0
-    while t_curr < duration_s:
-        t_curr += rng.exponential(1.0 / 2.0)
-        if t_curr < duration_s:
-            unit0_spikes.append(t_curr)
-
-    for i, onset in enumerate(onsets):
-        if i % 2 == 0:  # Condition A
-            # Burst around onset + 0.050 s
-            for _ in range(rng.integers(3, 8)):
-                unit0_spikes.append(float(onset + 0.050 + rng.normal(0.0, 0.005)))
-
-    unit0_spikes.sort()
-    unit1_spikes.sort()
-
-    # Units reference a SUBSET of electrodes -- one contact each -- so their indices are scaled
-    # to the shaft rather than hardcoded. Previously these were the literals 10 and 18, valid
-    # only while n_channels > 18: at n_channels=12 the second unit referenced a nonexistent row
-    # and newer HDMF rejected the file.
-    unit0_contact, unit1_contact = _tutorial_unit_contacts(n_channels)
-    _validate_electrode_indices(
-        (unit0_contact, unit1_contact), len(nwb.electrodes), "tutorial unit electrodes")
-    nwb.add_unit(spike_times=np.array(unit0_spikes, dtype=float), electrodes=[unit0_contact])
-    nwb.add_unit(spike_times=np.array(unit1_spikes, dtype=float), electrodes=[unit1_contact])
+    _add_tutorial_lfp(nwb, laminar_res.lfp, fs, lfp_amplitude_v)
+    onsets, unit_contacts = _add_tutorial_trials_and_units(nwb, n_channels, duration_s, n_trials, gen)
 
     if output_path is not None:
-        p = Path(output_path)
-        p.parent.mkdir(parents=True, exist_ok=True)
-        with pynwb.NWBHDF5IO(str(p), "w") as io:
-            io.write(nwb)
+        write_nwb(nwb, dst=output_path, overwrite=True, verify=True)
 
     ground_truth = {
         "n_channels": n_channels,
@@ -900,7 +925,7 @@ def build_canonical_tutorial_nwb(
         "n_trials": n_trials,
         "trial_onsets": onsets,
         "unit0_latency_s": 0.050,
-        "unit_contacts": (unit0_contact, unit1_contact),
+        "unit_contacts": unit_contacts,
     }
 
     return nwb, ground_truth

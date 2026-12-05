@@ -14,10 +14,11 @@ from typing import Literal, Sequence, Union
 import numpy as np
 import pynwb
 from dateutil.tz import tzutc
-from pynwb import NWBFile, NWBHDF5IO
+from pynwb import NWBFile
 from pynwb.epoch import TimeIntervals
 
-from .._rng import RNGLike, resolve_rng
+from .._rng import Default, RNGLike, resolve_rng, resolve_seed_alias
+from ..nwb_write import write_nwb
 
 # Neutral interval table names (not project-specific omission/RF/flash names).
 TASK_TABLE = "test_synth_task"
@@ -47,7 +48,8 @@ class SynthNWBBuildOptions:
     n_channels: int = DEFAULT_N_CHANNELS
     fs_hz: float = DEFAULT_FS_HZ
     n_events_per_table: int = DEFAULT_N_EVENTS
-    seed: RNGLike = DEFAULT_SEED
+    rng: RNGLike = Default(DEFAULT_SEED)
+    seed: RNGLike = Default(DEFAULT_SEED)
 
 
 @dataclass(frozen=True)
@@ -111,8 +113,10 @@ def _synthetic_lfp(
     n_channels: int,
     fs_hz: float,
     seed: RNGLike,
+    *,
+    rng_name: str = "SynthNWBBuildOptions.seed",
 ) -> np.ndarray:
-    rng = resolve_rng(seed, func_name="build_synth_nwb", name="SynthNWBBuildOptions.seed")
+    rng = resolve_rng(seed, func_name="build_synth_nwb", name=rng_name)
     t = np.arange(n_samples, dtype=np.float64) / fs_hz
     data = np.empty((n_samples, n_channels), dtype=np.float32)
     for ch in range(n_channels):
@@ -326,13 +330,21 @@ def _add_auxiliary_intervals(nwb: NWBFile, n_rows: int = 3) -> None:
         nwb.add_time_intervals(table)
 
 
+def _resolve_options_rng(rng: RNGLike, seed: RNGLike) -> tuple[RNGLike, str]:
+    rng = resolve_seed_alias(rng, seed, alias_name="seed", func_name="build_synth_nwb")
+    name = "SynthNWBBuildOptions.seed" if not isinstance(seed, Default) else "SynthNWBBuildOptions.rng"
+    return rng, name
+
+
 def build_synth_nwb(options: SynthNWBBuildOptions | None = None) -> tuple[NWBFile, SynthNWBReceipt]:
     """Build an in-memory synthetic NWBFile and its ground-truth receipt.
 
     Raises:
-        TypeError: `options.seed` is not an int seed, `numpy.random.Generator`, or `None`.
+        TypeError: `options.rng` or `options.seed` is not an int seed, `numpy.random.Generator`, or `None`.
+        ValueError: Both `options.rng` and `options.seed` were given with conflicting values.
     """
     opts = options or SynthNWBBuildOptions()
+    raw_rng, rng_name = _resolve_options_rng(opts.rng, opts.seed)
     n_events = opts.n_events_per_table
 
     task_onsets = _expected_onsets(1.0, 0.5, n_events)
@@ -352,7 +364,7 @@ def build_synth_nwb(options: SynthNWBBuildOptions | None = None) -> tuple[NWBFil
         session_start_time=datetime(2020, 1, 1, tzinfo=tzutc()),
     )
     _add_electrodes(nwb, opts.n_channels)
-    lfp = _synthetic_lfp(n_samples, opts.n_channels, opts.fs_hz, opts.seed)
+    lfp = _synthetic_lfp(n_samples, opts.n_channels, opts.fs_hz, raw_rng, rng_name=rng_name)
     acq_name = _add_lfp_acquisition(nwb, lfp, opts.fs_hz, opts.acquisition_style)
 
     spike_times = [
@@ -409,14 +421,17 @@ def write_synth_nwb(
     path: Union[str, Path],
     options: SynthNWBBuildOptions | None = None,
 ) -> SynthNWBReceipt:
-    """Write a synthetic NWBFile to `path` and return its ground-truth receipt.
+    """Write a synthetic NWBFile to `path` via ``jnwb.write_nwb`` and return its receipt.
 
     Raises:
-        TypeError: `options.seed` is not an int seed, `numpy.random.Generator`, or `None`.
+        TypeError: `options.rng` or `options.seed` is not an int seed, `numpy.random.Generator`, or `None`.
+        ValueError: Both `options.rng` and `options.seed` were given with conflicting values.
+        MissingRequiredNWBFieldError: If a required NWB field is missing on write.
+        FileExistsError: If `path` cannot be overwritten.
+        FileNotFoundError: If `path` cannot be found during post-write verification.
+        NWBMutationError: If the built NWBFile fails schema validation.
+        NWBVerificationError: If post-write verification fails.
     """
     nwb, receipt = build_synth_nwb(options)
-    path = Path(path)
-    path.parent.mkdir(parents=True, exist_ok=True)
-    with NWBHDF5IO(str(path), "w") as io:
-        io.write(nwb)
+    write_nwb(nwb, dst=path, overwrite=True, verify=True)
     return receipt

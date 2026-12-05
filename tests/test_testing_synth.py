@@ -222,8 +222,20 @@ class TestCanonicalTutorialNWB:
             assert "trials" in read_nwb.intervals
             assert len(read_nwb.intervals["trials"]) == 6
             assert "ecephys" in read_nwb.processing
-            assert "LFP" in read_nwb.processing["ecephys"].data_interfaces
+            ts = read_nwb.processing["ecephys"].data_interfaces["lfp"]
+            assert type(ts) is pynwb.TimeSeries
+            assert ts.unit == "RELATIVE_PROXY"
             assert len(read_nwb.units) == 2
+
+    def test_explicit_lfp_amplitude_v_writes_electrical_series(self, tmp_path):
+        """Passing lfp_amplitude_v creates an ElectricalSeries inside LFP."""
+        out_file = tmp_path / "test_canonical_tutorial_volts.nwb"
+        nwb, _ = build_canonical_tutorial_nwb(
+            out_file, n_channels=12, duration_s=3.0, n_trials=6, rng=42, lfp_amplitude_v=1e-4
+        )
+        es = nwb.processing["ecephys"].data_interfaces["LFP"].electrical_series["lfp"]
+        assert type(es) is pynwb.ecephys.ElectricalSeries
+        assert es.unit == "volts"
 
 
 class TestElectrodeRegionInvariant:
@@ -275,7 +287,7 @@ class TestElectrodeRegionInvariant:
     def test_lfp_region_is_one_to_one_with_electrodes(self):
         """n_data_channels == n_electrodes: the LFP region maps each column to one row."""
         nwb, gt = build_canonical_tutorial_nwb(
-            n_channels=12, duration_s=2.0, n_trials=4, seed=7)
+            n_channels=12, duration_s=2.0, n_trials=4, seed=7, lfp_amplitude_v=1e-4)
         es = nwb.processing["ecephys"].data_interfaces["LFP"].electrical_series["lfp"]
         assert es.data.shape[1] == len(nwb.electrodes) == 12
         assert [int(i) for i in es.electrodes.data] == list(range(12))
@@ -313,7 +325,7 @@ class TestElectrodeRegionInvariant:
         """Round-trip through NWB: the region must survive write and read back in bounds."""
         out_file = tmp_path / "region_roundtrip.nwb"
         nwb, gt = build_canonical_tutorial_nwb(
-            out_file, n_channels=12, duration_s=2.0, n_trials=4, seed=7)
+            out_file, n_channels=12, duration_s=2.0, n_trials=4, seed=7, lfp_amplitude_v=1e-4)
         with pynwb.NWBHDF5IO(str(out_file), "r") as io:
             read_nwb = io.read()
             n_rows = len(read_nwb.electrodes)

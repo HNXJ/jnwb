@@ -1,5 +1,11 @@
 """Deterministic synthetic NWB fixtures and signal generators for tests and tutorials."""
 
+from .ground_truth import (
+    GroundTruth,
+    GroundTruthSpec,
+    build_ground_truth_nwb,
+    write_ground_truth_nwb,
+)
 from .nwb_fixtures import (
     SynthNWBBuildOptions,
     SynthNWBReceipt,
@@ -25,11 +31,14 @@ from .synth import (
 )
 
 __all__ = [
+    "GroundTruth",
+    "GroundTruthSpec",
     "SynthLaminarReceipt",
     "SynthNWBBuildOptions",
     "SynthNWBReceipt",
     "SynthVFlip2Receipt",
     "build_canonical_tutorial_nwb",
+    "build_ground_truth_nwb",
     "build_synth_nwb",
     "canonical_co_resident_options",
     "lfp_wrapped_options",
@@ -43,6 +52,7 @@ __all__ = [
     "synth_vflip2_crossover",
     "synth_white_noise",
     "task_only_options",
+    "write_ground_truth_nwb",
     "write_synth_nwb",
 ]
 
