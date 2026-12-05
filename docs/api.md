@@ -202,10 +202,10 @@ All 234 core functions, classes, and constants exported in the top-level jnwb na
 | jnwb.ChannelIndexError | class | *The requested channel index is out of range for the continuous series.* |
 | jnwb.NWBInspectError | class | *Base for every error raised while addressing an NWB file's contents.* |
 | jnwb.UnitNotFoundError | class | *The requested units-table row does not exist.* |
-| jnwb.acquisition_channel | function | `(path_or_nwb: 'InspectInput', name: 'str | None' = None, channel: 'int' = 0) -> 'tuple[np.ndarray, float]'`<br>*Return one continuous acquisition channel and its sampling rate in Hz.* |
-| jnwb.inspect | function | `(path_or_nwb: 'InspectInput') -> 'dict[str, Any]'`<br>*Return structured metadata about an NWB file or in-memory NWB object.* |
-| jnwb.resolve_acquisition | function | `(path_or_nwb: 'InspectInput', name: 'str | None' = None) -> 'str'`<br>*Resolve an acquisition or processing continuous series name.* |
-| jnwb.unit_spike_times | function | `(path_or_nwb: 'InspectInput', unit_index: 'int' = 0) -> 'np.ndarray'`<br>*Return spike times (seconds) for one units-table row.* |
+| jnwb.acquisition_channel | function | `(path_or_nwb: 'NWBInput', name: 'str | None' = None, channel: 'int' = 0) -> 'tuple[np.ndarray, float]'`<br>*Return one continuous acquisition channel and its sampling rate in Hz.* |
+| jnwb.inspect | function | `(path_or_nwb: 'NWBInput') -> 'dict[str, Any]'`<br>*Return structured metadata about an NWB file or in-memory NWB object.* |
+| jnwb.resolve_acquisition | function | `(path_or_nwb: 'NWBInput', name: 'str | None' = None) -> 'str'`<br>*Resolve an acquisition or processing continuous series name.* |
+| jnwb.unit_spike_times | function | `(path_or_nwb: 'NWBInput', unit_index: 'int' = 0) -> 'np.ndarray'`<br>*Return spike times (seconds) for one units-table row.* |
 
 ## Module: jnwb.nwb_integrity
 

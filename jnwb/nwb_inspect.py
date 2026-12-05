@@ -20,9 +20,6 @@ from jnwb.nwb_io import (
     nwb_read_io,
 )
 
-#: Historical spelling of `NWBInput`; this module's entry points are annotated with it.
-InspectInput = NWBInput
-
 _MAX_SAMPLES = 5
 
 
@@ -722,7 +719,7 @@ def _why_unread(nwb: NWBFile, name: str) -> str:
     return f" in the object model: the file holds it but {unknown}" if unknown else ""
 
 
-def resolve_acquisition(path_or_nwb: InspectInput, name: str | None = None) -> str:
+def resolve_acquisition(path_or_nwb: NWBInput, name: str | None = None) -> str:
     """Resolve an acquisition or processing continuous series name.
 
     When ``name`` is omitted:
@@ -818,7 +815,7 @@ def _electrical_series_from_acquisition(acq: Any, name: str | None = None):
     return members[0][1]
 
 
-def unit_spike_times(path_or_nwb: InspectInput, unit_index: int = 0) -> np.ndarray:
+def unit_spike_times(path_or_nwb: NWBInput, unit_index: int = 0) -> np.ndarray:
     """Return spike times (seconds) for one units-table row.
 
     Parameters
@@ -948,7 +945,7 @@ def _to_physical(
 
 
 def acquisition_channel(
-    path_or_nwb: InspectInput,
+    path_or_nwb: NWBInput,
     name: str | None = None,
     channel: int = 0,
 ) -> tuple[np.ndarray, float]:
@@ -1318,7 +1315,7 @@ def _inspect_file(path: Path, nwb: NWBFile | None = None) -> dict[str, Any]:
     }
 
 
-def inspect(path_or_nwb: InspectInput) -> dict[str, Any]:
+def inspect(path_or_nwb: NWBInput) -> dict[str, Any]:
     """Return structured metadata about an NWB file or in-memory NWB object.
 
     Discovery only: lists acquisitions, electrodes, units, and **all** interval
