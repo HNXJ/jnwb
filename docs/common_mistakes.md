@@ -443,8 +443,7 @@ so a strong edge cannot lift the bar it is read against. Dividing by the
 separation mean removes edges that are high only because they are near, and keeps
 an interaction that stands above its own separation. Nejat and Hajipour Sardouie
 (2021) normalize edge weights by how coherence changes with distance before comparing
-groups edge by edge ([Pitfalls](references.md#pitfalls)). `cross_area_coherence` with
-`network_topology` builds the graph; the distance-bin normalization is the caller's step.
+groups edge by edge ([Pitfalls](references.md#pitfalls)). Build an N x N matrix of band coherence from `cross_area_coherence` over the pairs, divide each entry as above, then pass the matrix to `network_topology`; the distance-bin normalization and matrix assembly are the caller's steps.
 
 ---
 

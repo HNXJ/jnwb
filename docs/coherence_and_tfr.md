@@ -106,7 +106,7 @@ beta_power = TFRAnalyzer.extract_band(
 
 ### Complex Morlet Transform (`complex_tfr`, `morlet_wavelet`)
 
-`jnwb.complex_tfr` computes complex time-frequency coefficients via Morlet wavelets with discrete $L_1$ amplitude normalization:
+`jnwb.complex_tfr` computes complex time-frequency coefficients via Morlet wavelets with amplitude normalization (a unit cosine reads |z| = 1):
 
 ```python
 import jnwb

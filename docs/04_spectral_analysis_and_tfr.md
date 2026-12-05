@@ -85,7 +85,7 @@ estimands, not implementation details:
 | `"mean_of_ratios"` | mean of each unit's own ratio | every unit counts equally |
 | `"ratio_of_means"` | summed power over summed baseline | each unit weighted by its baseline power |
 
-They coincide only when the baseline is constant across the aggregated axis. In general
+They coincide when the baseline is constant across the aggregated axis, and in general differ. In general
 `sum_c P_c / sum_c P0_c = sum_c w_c (P_c / P0_c)` with `w_c = P0_c / sum_j P0_j`, so
 `"ratio_of_means"` is a baseline-weighted version of the very same per-unit ratios. A silent
 default would pick one of these for you.

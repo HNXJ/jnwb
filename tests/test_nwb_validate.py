@@ -228,3 +228,40 @@ def test_layers_and_validation_layer_are_public(tmp_path):
     assert rep.layers, "the fixture report carries no layers"
     for lay in rep.layers:
         assert isinstance(lay, jnwb.ValidationLayer) and lay.name in jnwb.LAYERS
+
+
+def test_nwbinspector_layer_classifies_critical_as_fail_and_best_practice_as_warnings(
+    tmp_path, monkeypatch
+):
+    p = tmp_path / "ok.nwb"
+    _make_nwb(p)
+
+    def _msg(importance, check_name="check_x", text="detail"):
+        return SimpleNamespace(
+            importance=SimpleNamespace(name=importance),
+            check_function_name=check_name,
+            object_type="Units",
+            object_name="units",
+            message=text,
+        )
+
+    fake_mod = SimpleNamespace(
+        inspect_nwbfile=lambda nwbfile_path: [
+            _msg("CRITICAL", "check_crit", "bad field"),
+            _msg("BEST_PRACTICE_VIOLATION", "check_bp", "style note"),
+        ]
+    )
+    monkeypatch.setitem(sys.modules, "nwbinspector", fake_mod)
+    rep_fail = validate_nwb(p, layers=("nwbinspector",))
+    lay_fail = rep_fail.layer("nwbinspector")
+    assert lay_fail.status == "fail" and lay_fail.n_errors == 1 and lay_fail.n_warnings == 1
+    assert not rep_fail.ok
+
+    fake_mod.inspect_nwbfile = lambda nwbfile_path: [
+        _msg("BEST_PRACTICE_VIOLATION", "check_bp", "style note"),
+        _msg("BEST_PRACTICE_SUGGESTION", "check_sug", "optional note"),
+    ]
+    rep_pass = validate_nwb(p, layers=("nwbinspector",))
+    lay_pass = rep_pass.layer("nwbinspector")
+    assert lay_pass.status == "pass" and lay_pass.n_errors == 0 and lay_pass.n_warnings == 2
+    assert rep_pass.ok

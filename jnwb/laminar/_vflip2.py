@@ -235,8 +235,9 @@ def vflip2(
 ) -> VFlip2Result:
     """vFLIP2, the spectrolaminar estimator of Major et al. (2025), ported from vFLIP2.m.
 
-    Searches every channel window at least one layer 4 thick for the one whose relative
-    power best shows the spectrolaminar motif, scores it by omega and accepts it when omega
+    Searches windows of rows at least one layer 4 thick (proximal and distal rows advance
+    in steps of ``round(0.1 mm / spacing)``) for the one whose relative power best shows the
+    spectrolaminar motif, scores it by omega and accepts it when omega
     exceeds `omega_cut`. Each step is vFLIP2.m's (Dryad doi:10.5061/dryad.9w0vt4bnp,
     version of 2025-11-04, CC0), in the order the MATLAB runs it:
 

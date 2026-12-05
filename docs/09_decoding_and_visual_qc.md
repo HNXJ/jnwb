@@ -161,7 +161,7 @@ Every unit and spike train is generated in the notebook from a seeded generator,
 describes the made-up units alone. A measure reads one unit and keeps or rejects none; the
 measures are defined in [Spikes & Onset Dynamics](06_spikes_psth_and_onset_dynamics.md).
 
-`screen_units_against_labels` reports held-out agreement per session. `ci_low` and `ci_high` bound the fraction of held-out units whose predicted label equals the curator's label, not balanced accuracy. Agreement does not show a single neuron.
+`jnwb.screen_units_against_labels` (top-level, not in `jnwb.visual_qc`) reports held-out agreement per session. `ci_low` and `ci_high` bound the fraction of held-out units whose predicted label equals the curator's label, not balanced accuracy. Agreement does not show a single neuron.
 
 ---
 

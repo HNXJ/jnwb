@@ -298,7 +298,7 @@ def repair_ragged_index(path: str | Path, column: str, *, table: str = "units",
         not overwritten.
     in_place : bool
         Replace the input instead. Needs ``backup_path`` and a writable input; a dry run needs
-        neither and ignores ``backup_path``.
+        neither and, with ``in_place=True``, ignores ``backup_path``.
     backup_path : str or Path, optional
         With ``in_place=True`` only: receives the old index as ``.npz`` (key ``old_index``) at
         exactly this path, which must not exist.

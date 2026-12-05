@@ -178,10 +178,8 @@ When an onset lies outside the search interval (e.g. pre-stimulus noise or uncon
 ```python
 import jnwb
 
-# Both functions read the session themselves. They take the same three inputs --
-# an open session, an area, and a trial table -- and neither consumes the other's
-# output; `compute_population_trajectory` is not `build_time_resolved_matrix`
-# followed by PCA on the returned matrix.
+# `compute_population_trajectory` builds the same matrix via `build_time_resolved_matrix`,
+# z-scores each unit across trials and time bins, and takes the top `n_components` via SVD.
 
 # Assemble the time-resolved population tensor: (n_trials, n_units, n_bins)
 X, unit_ids, bin_centers = jnwb.build_time_resolved_matrix(

@@ -59,7 +59,7 @@ the copy is re-read and checked before it moves into place, so `r.written` is Tr
 verified file. `in_place=True` with a `backup_path` replaces the input instead, by the same
 verified copy and an atomic `os.replace`; the backup holds the old index. A new `output_path` is
 claimed exclusively just before the move; a file that appears there meanwhile is refused. A
-dry run writes nothing and ignores `backup_path`. A failure at any step
+dry run writes nothing and, with `in_place=True`, ignores `backup_path`. A failure at any step
 leaves the input byte-identical, so a file wrong in another way is reported.
 
 **Also check:** a ragged column whose data and `_index` exist but whose name is missing from the
@@ -89,7 +89,7 @@ print(report.n_owned, report.n_unowned, report.n_unknown)
 |---|---|
 | `owned` | some row's peak-to-peak matches within tolerance |
 | `unowned` | the block is complete and no row matches |
-| `unknown` | the block is empty (dense: has no samples), or the amplitude is missing, NaN or infinite |
+| `unknown` | the block is empty (dense: has no samples), or a unit's amplitude is NaN or infinite; an absent `amplitude` or `waveform_mean` column raises `KeyError` |
 
 `rtol` is required because no tolerance suits every writer. `peak_channel_id` travels
 with each verdict for the caller's join against the electrodes table; the check never
@@ -136,7 +136,7 @@ report.dandi_ready   # read, both pynwb schema layers and the dandi layer ran an
 | `read` | the file opens through `jnwb.read_nwb` | it cannot be read |
 | `pynwb_schema` | `pynwb.validate` against the namespaces cached in the file | any schema error |
 | `pynwb_core` | `pynwb.validate` against the core namespace of the installed pynwb, the newest schema that release knows | any schema error |
-| `integrity` | ragged `<column>_index` arrays of `units` (`check_ragged_indices`) and electrode regions outside the electrodes table | `check_ragged_indices` reports a column not `ok`, or a region leaves the table |
+| `integrity` | ragged `<column>_index` arrays of `units` (`check_ragged_indices`) and electrode regions outside the electrodes table | `check_ragged_indices` reports a column not `ok`, a ragged column is missing from `colnames`, a region leaves the table, or the check raises |
 | `nwbinspector` | NWB Inspector best-practice checks | a CRITICAL or ERROR finding; best-practice findings are counted as warnings |
 | `dandi` | `dandi validate` through its Python API | an ERROR or CRITICAL result; `DANDI.NO_DANDISET_FOUND` is ignored by default |
 
