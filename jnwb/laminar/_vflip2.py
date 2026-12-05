@@ -330,7 +330,7 @@ def vflip2(
         raise ValueError(f"freqs must be 1-D with {psd.shape[1]} entries, got shape {freqs.shape}")
     binsize = float(freqs[1] - freqs[0])
     if not (binsize > 0 and np.allclose(np.diff(freqs), binsize, rtol=_FREQ_GRID_RTOL, atol=0)):
-        raise ValueError("freqs must be uniformly spaced and increasing")
+        raise ValueError("freqs_hz must be uniformly spaced and increasing")
     if not (np.isfinite(contact_spacing_um) and contact_spacing_um > 0):
         raise ValueError(f"contact_spacing_um must be finite and positive, got {contact_spacing_um}")
     if contact_spacing_um > 200:

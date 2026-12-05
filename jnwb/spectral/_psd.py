@@ -481,7 +481,7 @@ def _validate_aperiodic_inputs(
     if len(freqs_arr) == 0:
         raise ValueError("freqs array is empty.")
     if not np.all(np.isfinite(freqs_arr)):
-        raise ValueError("freqs array contains NaN or infinite values.")
+        raise ValueError("freqs_hz array contains NaN or infinite values.")
     if np.any(freqs_arr <= 0):
         raise ValueError("freqs array must contain strictly positive frequencies (> 0).")
     if not np.all(np.diff(freqs_arr) > 0):
@@ -566,6 +566,7 @@ def aperiodic_fit(
         for multidimensional PSD input matching leading batch dimensions `(...)`.
 
     Raises:
+        TypeError: If required arguments (``freqs_hz``, ``psd``, or ``freq_range_hz``) are omitted.
         ValueError: If frequencies are non-monotonic, non-positive, or non-finite;
             if PSD contains zero, negative, NaN, or infinite values; if `freq_range_hz` is invalid;
             if `mode` is unrecognized; or if fewer than 4 frequency bins fall in `freq_range_hz`.

@@ -474,7 +474,7 @@ def repair_band_artifacts(
         func_name="repair_band_artifacts",
     )
     band_ranges = _REPAIR_BANDS if band_ranges is None else band_ranges
-    refuse_nonfinite_times(freqs, "repair_band_artifacts", "freqs")
+    refuse_nonfinite_times(freqs, "repair_band_artifacts", "freqs_hz")
     # A NaN cell hid its trial's artifact and, with no band matching, passed through silently.
     refuse_nonfinite_times(power, "repair_band_artifacts", "power")
     power = np.asarray(power)

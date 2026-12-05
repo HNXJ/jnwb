@@ -571,6 +571,8 @@ def gaze_departure_onsets(
 
     Raises
     ------
+    TypeError
+        If required arguments (``fs`` or ``trial_starts``) are omitted.
     ValueError
         On a malformed argument, an empty ``reference_trials``, a baseline that is empty or
         outside the data, or reference deviations that are all NaN.

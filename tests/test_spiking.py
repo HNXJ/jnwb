@@ -926,9 +926,9 @@ class TestWholeBinCount:
         import pandas as pd
         from jnwb import UnitAnalyzer, build_time_resolved_matrix
 
-        with pytest.raises(ValueError, match=r"UnitAnalyzer\.psth: bin_size_ms=0 must be"):
+        with pytest.raises(ValueError, match=r"UnitAnalyzer\.psth: bin_ms=0 must be"):
             UnitAnalyzer.psth(np.array([0.1]), np.array([0.0]), window_ms=(0.0, 100.0),
-                              bin_size_ms=0.0)
+                              bin_ms=0.0)
 
         class _Session:
             def get_units(self, quality=None, area=None):
@@ -937,9 +937,9 @@ class TestWholeBinCount:
             def get_spike_times(self, unit):
                 return np.array([0.1])
 
-        with pytest.raises(ValueError, match=r"build_time_resolved_matrix: bin_size_ms=0 must be"):
+        with pytest.raises(ValueError, match=r"build_time_resolved_matrix: bin_ms=0 must be"):
             build_time_resolved_matrix(_Session(), "V1", pd.DataFrame({"start_time": [0.0]}),
-                                       time_window_ms=(0.0, 100.0), bin_size_ms=0.0)
+                                       time_window_ms=(0.0, 100.0), bin_ms=0.0)
 
 
 class TestNetworkBurstIndex:

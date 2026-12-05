@@ -263,7 +263,7 @@ def _check_freqs(freqs: Any) -> np.ndarray:
     if len(freqs_arr) < 4:
         raise ValueError(f"freqs must have at least 4 frequency bins, got {len(freqs_arr)}")
     if not np.all(np.isfinite(freqs_arr)):
-        raise ValueError("freqs contains non-finite (NaN or Inf) values")
+        raise ValueError("freqs_hz contains non-finite (NaN or Inf) values")
     if not np.all(np.diff(freqs_arr) > 0):
         raise ValueError("freqs must be strictly increasing")
     return freqs_arr

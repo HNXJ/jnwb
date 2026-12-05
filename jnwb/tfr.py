@@ -128,6 +128,7 @@ def morlet_wavelet(
         this function's own, chosen so a unit cosine reads as amplitude 1.
 
     Raises:
+        TypeError: If required arguments (``f0_hz`` or ``fs``) are omitted.
         ValueError: `f0_hz` or `fs` is not finite, or `f0_hz` is not positive, or `f0_hz` is at or above
             `fs / 2`; `fs` is not positive; `n_cycles` is not finite or not positive; `cutoff_sigma`
             is not finite or is negative; or `normalization` is neither `'amplitude'` nor
@@ -143,12 +144,12 @@ def morlet_wavelet(
         func_name="morlet_wavelet",
     )
     if not np.isfinite(f0):
-        raise ValueError(f"f0 must be finite, got {f0}")
+        raise ValueError(f"f0_hz must be finite, got {f0}")
     if f0 <= 0:
-        raise ValueError(f"f0 must be positive, got {f0}")
+        raise ValueError(f"f0_hz must be positive, got {f0}")
     require_positive_fs(fs, "morlet_wavelet")
     if f0 >= fs / 2.0:
-        raise ValueError(f"f0 ({f0} Hz) must be below Nyquist limit ({fs / 2.0} Hz)")
+        raise ValueError(f"f0_hz ({f0} Hz) must be below Nyquist limit ({fs / 2.0} Hz)")
     if not np.isfinite(n_cycles):
         raise ValueError(f"n_cycles must be finite, got {n_cycles}")
     if n_cycles <= 0:

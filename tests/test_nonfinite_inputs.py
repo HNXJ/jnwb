@@ -105,7 +105,7 @@ NONFINITE_IS_MISSING = frozenset({
 LEAF = {
     'align_waveforms': 'fs',
     'amplitude_cutoff': 'amplitudes',
-    'aperiodic_fit': 'freqs',
+    'aperiodic_fit': 'freqs_hz',
     'as_trials': 'X',
     'assign_outer_folds': 'trials[start_time]',
     'assign_quality_tier': 'snr',
@@ -177,7 +177,7 @@ LEAF = {
     'majority_baseline': 'labels',
     'mann_whitney_p_floor': 'n1',
     'matched_empty_time_null': 'event_times',
-    'morlet_wavelet': 'f0',
+    'morlet_wavelet': 'f0_hz',
     'nested_cv_linear_svm': 'X',
     'network_burst_index': 'window_s',
     'network_topology': 'adjacency_matrix',
@@ -198,7 +198,7 @@ LEAF = {
     'rdm_similarity': 'rdm1',
     'refractory_contamination': 'spike_times',
     'relative_power': 'baseline',
-    'repair_band_artifacts': 'freqs',
+    'repair_band_artifacts': 'freqs_hz',
     'repair_lfp_trials': 'segments',
     'repolarization_slope': 'waveform',
     'resample_onsets': 'onsets',
@@ -212,9 +212,9 @@ LEAF = {
     'spike_mutual_information': 'time_window_s',
     'transfer_entropy': 'X',
     'unit_census_report': 'units_df[firing_rate]',
-    'vflip': 'freqs',
-    'vflip2': 'freqs',
-    'vflip2_from_lfp': 'contact_spacing',
+    'vflip': 'freqs_hz',
+    'vflip2': 'freqs_hz',
+    'vflip2_from_lfp': 'contact_spacing_um',
     'vflip_from_lfp': 'fs',
     'voltage_curvature_1d': 'pitch_um',
     'waveform_features': 'waveform',
@@ -391,11 +391,11 @@ def _by_name(rng, tmp_path, pname, param):
         return rng.uniform(0.01, 0.99, 20)
     if n in ("freq", "q", "order", "k", "n", "alpha", "rtol", "atol", "fs",
               "pitch_um", "sigma_bins", "bin_ms", "threshold", "site_spacing_um",
-              "n_shuffles", "n1", "n2", "seed", "axis", "key", "name", "how",
-              "metric", "scheme"):
+              "contact_spacing_um", "n_shuffles", "n1", "n2", "seed", "axis", "key",
+              "name", "how", "metric", "scheme"):
         scalars = {"fs": 1000.0, "pitch_um": 100.0, "sigma_bins": 2.0,
                    "bin_ms": 10.0, "threshold": 0.5, "site_spacing_um": 20.0,
-                   "freq": 60.0, "q": 30.0, "rtol": 1e-5, "atol": 1e-8,
+                   "contact_spacing_um": 100.0, "freq": 60.0, "q": 30.0, "rtol": 1e-5, "atol": 1e-8,
                    "alpha": 0.05, "axis": -1, "order": 5, "k": 3, "n": 10,
                    "n1": 10, "n2": 10, "n_shuffles": 50, "seed": 0,
                    "key": "k", "name": "op", "how": "mean", "metric": "rsa",
@@ -509,7 +509,7 @@ def _overrides(rng):
             "data": rng.standard_normal((4, 200)) + 5.0,
             "bad_mask": np.zeros(4, dtype=bool)},
         "jrsa": {"x1": rng.standard_normal((20, 6)) + 5.0, "null": "iid"},
-        "morlet_wavelet": {"n_cycles": 5.0},
+        "morlet_wavelet": {"f0_hz": 10.0, "n_cycles": 5.0},
         "nested_cv_linear_svm": {"X": rng.standard_normal((20, 5)) + 5.0},
         "network_burst_index": {"spike_times": [st, st + 0.05]},
         "noise_correlation": {
@@ -529,7 +529,7 @@ def _overrides(rng):
             "rdm2": np.arange(45, dtype=float)[::-1]},
         "repair_band_artifacts": {
             "power": np.abs(rng.standard_normal((6, 4, 8, 50))) + 0.5,
-            "freqs": np.linspace(1.0, 100.0, 8)},
+            "freqs_hz": np.linspace(1.0, 100.0, 8)},
         "waveform_snr": {
             "spike_waveforms": rng.standard_normal((10, 48)) + 5.0},
         "repair_lfp_trials": {
@@ -577,6 +577,12 @@ def build(name, tmp_path):
     over = _overrides(rng)
     if name in over:
         kwargs.update(over[name])
+    if "freqs_hz" in kwargs:
+        kwargs.pop("freqs", None)
+    if "contact_spacing_um" in kwargs:
+        kwargs.pop("contact_spacing", None)
+    if name == "morlet_wavelet":
+        kwargs.pop("f0", None)
     if name == "spike_mutual_information":
         # The build passes the canonical spelling only.
         kwargs.pop("time_window", None)

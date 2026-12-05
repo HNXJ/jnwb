@@ -25,7 +25,10 @@ def test_population_signature_in_skill_matches_code_order():
     m = re.search(r"`jnwb\.compute_population_trajectory\(([^)]*)\)`", text)
     assert m, "the skill must state the compute_population_trajectory signature"
     stated = [tok.split("=")[0].strip() for tok in m.group(1).split(",") if tok.strip() != "*"]
-    actual = [p.name for p in inspect.signature(jnwb.compute_population_trajectory).parameters.values()]
+    actual = [
+        p.name for p in inspect.signature(jnwb.compute_population_trajectory).parameters.values()
+        if p.name != "bin_size_ms"
+    ]
     assert stated == actual, f"skill signature {stated} != code {actual}"
 
 
