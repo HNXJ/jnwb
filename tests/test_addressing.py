@@ -1252,3 +1252,17 @@ def test_a_label_with_one_or_no_area_field_maps_to_that_field(label, area):
         "the fixture label must parse to at most one area"
     elec = pd.DataFrame({"location": [label]}, index=[0])
     assert map_peak_channel_to_area(0, elec) == area
+
+
+def test_enrich_units_dataframe_custom_channel_col():
+    elec = pd.DataFrame(
+        {"location": ["V1", "V2"], "group_name": ["p1", "p1"]},
+        index=[0, 1],
+    )
+    units = pd.DataFrame({"custom_peak_ch": [1, 0], "unit_id": [10, 11]})
+    out = enrich_units_dataframe(units, elec, channel_col="custom_peak_ch")
+    assert list(out["area"]) == ["V2", "V1"]
+    assert "electrode_row" not in out.columns
+
+    with pytest.raises(KeyError, match="missing_col"):
+        enrich_units_dataframe(units, elec, channel_col="missing_col")

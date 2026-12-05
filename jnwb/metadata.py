@@ -287,92 +287,142 @@ def get_all_units_metadata(
     return result
 
 
-def units_table(nwb: NWBFile) -> Tuple[pd.DataFrame, Dict[str, Dict[str, str]]]:
+def _electrode_row_column(electrode_rows: list):
+    if all(
+        r is None or (isinstance(r, (int, np.integer)) and not isinstance(r, (bool, np.bool_)))
+        for r in electrode_rows
+    ):
+        return pd.array([pd.NA if r is None else int(r) for r in electrode_rows], dtype="Int64")
+    return np.array([pd.NA if r is None else r for r in electrode_rows], dtype=object)
+
+
+def units_table(
+    nwb: "str | Path | NWBFile",
+    *,
+    channel_col: Optional[str] = None,
+    depth_unit: Optional[str] = None,
+    threshold: Optional[float] = None,
+    threshold_unit: Optional[str] = None,
+    depth_axis: Optional[str] = None,
+    shallow_end: Optional[str] = None,
+) -> Tuple[pd.DataFrame, Dict[str, Dict[str, str]]]:
     """
-    One row per unit of an open NWB file: identity, probe, peak channel, area, depth class and
-    the waveform features the units table carries.
+    One row per unit of an NWB file: identity, probe, peak channel, electrode row, area,
+    depth class and the waveform features the units table carries.
 
     The join is :func:`jnwb.addressing.enrich_units_dataframe`'s. A unit's electrode is the one
     its ``electrodes`` region names, else the one its peak channel names, and the area and depth
     class are read from that electrode.
 
     Args:
-        nwb: an open :class:`pynwb.NWBFile` with a units table. The electrodes table is optional:
-            without one, ``area`` and ``group_name`` are None and ``depth_class`` is 'Unknown'.
+        nwb: path to an NWB file or an open :class:`pynwb.NWBFile` with a units table. The
+            electrodes table is optional: without one, ``area`` and ``group_name`` are None,
+            ``electrode_row`` is ``<NA>``, and ``depth_class`` is 'Unknown'.
+        channel_col: optional units-table column holding the peak channel id (default
+            ``None`` reads ``"peak_channel_id"``).
+        depth_unit: optional unit for electrode depth coordinates (e.g. ``'um'``, ``'mm'``).
+        threshold: optional depth threshold for ``depth_class``.
+        threshold_unit: optional unit for ``threshold``.
+        depth_axis: optional declared depth column (``'x'``, ``'y'`` or ``'z'``) of the
+            electrodes table, given with ``shallow_end``.
+        shallow_end: optional declared shallow end of ``depth_axis`` (``'min'`` or ``'max'``).
 
     Returns:
         ``(units, columns)``. ``units`` has one row per unit, in the units table's order. Its
-        columns are ``unit_id``, ``group_name`` (the probe), ``peak_channel_id``, ``area``,
-        ``depth_class`` and each ``waveform_*`` column of the units table. ``columns`` maps each
-        column of ``units`` to ``{"definition", "source", "units"}``; its keys are the columns of
-        ``units``. ``units`` is ``""`` for a dimensionless or categorical column.
+        columns are ``unit_id``, ``group_name`` (the probe), ``peak_channel_id``,
+        ``electrode_row``, ``area``, ``depth_class`` and each ``waveform_*`` column of the units
+        table. ``columns`` maps each column of ``units`` to ``{"definition", "source", "units"}``;
+        its keys are the columns of ``units``. ``units`` is ``""`` for a dimensionless or
+        categorical column.
 
     Raises:
-        ValueError: the file has no units table. A missing table is not an empty cohort.
+        FileNotFoundError: a path input does not exist.
+        KeyError: ``channel_col`` was explicitly passed and is absent from the units table.
+        ValueError: the file has no units table (a missing table is not an empty cohort), or
+            depth arguments are invalid.
 
     Example:
         >>> units, columns = units_table(nwb)
         >>> units.groupby("area").size()
     """
-    from jnwb.addressing import enrich_units_dataframe
+    from jnwb.addressing import _enrich_units_with_rows
+    from jnwb.nwb_io import _with_nwb
 
-    if nwb.units is None:
-        raise ValueError("units_table: the file has no units table")
-    raw = nwb.units.to_dataframe().copy()
-    elec_df = nwb.electrodes.to_dataframe().copy() if nwb.electrodes is not None else None
-    joined = enrich_units_dataframe(raw, elec_df)
-    had_peak = "peak_channel_id" in joined.columns
-    if not had_peak:
-        joined["peak_channel_id"] = None
-    described = {column.name: column.description for column in nwb.units.columns}
+    def _build(open_nwb: NWBFile) -> Tuple[pd.DataFrame, Dict[str, Dict[str, str]]]:
+        if open_nwb.units is None:
+            raise ValueError("units_table: the file has no units table")
+        raw = open_nwb.units.to_dataframe().copy()
+        elec_df = open_nwb.electrodes.to_dataframe().copy() if open_nwb.electrodes is not None else None
+        joined, electrode_rows = _enrich_units_with_rows(
+            raw,
+            elec_df,
+            channel_col=channel_col,
+            depth_unit=depth_unit,
+            threshold=threshold,
+            threshold_unit=threshold_unit,
+            depth_axis=depth_axis,
+            shallow_end=shallow_end,
+        )
+        had_peak = "peak_channel_id" in joined.columns
+        if not had_peak:
+            joined["peak_channel_id"] = None
+        joined["electrode_row"] = _electrode_row_column(electrode_rows)
+        described = {column.name: column.description for column in open_nwb.units.columns}
 
-    columns: Dict[str, Dict[str, str]] = {
-        "unit_id": {
-            "definition": "unit identifier",
-            "source": "units table, via enrich_units_dataframe (cluster_id renamed; index when no column)",
-            "units": "",
-        },
-        "group_name": {
-            "definition": "name of the probe that holds the unit's electrode; None when unresolved",
-            "source": "electrodes table group column, via enrich_units_dataframe",
-            "units": "",
-        },
-        "peak_channel_id": {
-            "definition": (
-                "peak channel of the unit"
-                if had_peak else
-                "peak channel of the unit; added because the units table "
-                "has no peak_channel_id column, so None on every row"
-            ),
-            "source": (
-                "units table column peak_channel_id"
-                if had_peak else
-                "added by units_table because the units table "
-                "has no peak_channel_id column"
-            ),
-            "units": "",
-        },
-        "area": {
-            "definition": "brain area of the unit's electrode; None when unresolved",
-            "source": "electrodes location, via enrich_units_dataframe (units.electrodes region, else peak channel)",
-            "units": "",
-        },
-        "depth_class": {
-            "definition": "geometric depth class 'Deep', 'Superficial' or 'Unknown' from electrode z; "
-                          "a threshold on depth, not a cortical layer",
-            "source": "electrodes z and declared depth unit, via enrich_units_dataframe; "
-                      "'Unknown' unless a depth unit is declared",
-            "units": "",
-        },
-    }
-    for name in nwb.units.colnames:
-        if name.startswith("waveform_"):
-            columns[name] = {
-                "definition": described[name],
-                "source": f"units table column '{name}' (no unit is declared for it)",
+        columns: Dict[str, Dict[str, str]] = {
+            "unit_id": {
+                "definition": "unit identifier",
+                "source": "units table, via enrich_units_dataframe (cluster_id renamed; index when no column)",
                 "units": "",
-            }
-    return joined[list(columns)].copy(), columns
+            },
+            "group_name": {
+                "definition": "name of the probe that holds the unit's electrode; None when unresolved",
+                "source": "electrodes table group column, via enrich_units_dataframe",
+                "units": "",
+            },
+            "peak_channel_id": {
+                "definition": (
+                    "peak channel of the unit"
+                    if had_peak else
+                    "peak channel of the unit; added because the units table "
+                    "has no peak_channel_id column, so None on every row"
+                ),
+                "source": (
+                    "units table column peak_channel_id"
+                    if had_peak else
+                    "added by units_table because the units table "
+                    "has no peak_channel_id column"
+                ),
+                "units": "",
+            },
+            "electrode_row": {
+                "definition": "row index of the unit's resolved electrode in the electrodes table; <NA> when unresolved",
+                "source": "electrodes table index, resolved via enrich_units_dataframe",
+                "units": "",
+            },
+            "area": {
+                "definition": "brain area of the unit's electrode; None when unresolved",
+                "source": "electrodes location, via enrich_units_dataframe (units.electrodes region, else peak channel)",
+                "units": "",
+            },
+            "depth_class": {
+                "definition": "geometric depth class 'Deep', 'Superficial' or 'Unknown' from electrode z; "
+                              "a threshold on depth, not a cortical layer",
+                "source": "electrodes z and declared depth unit, via enrich_units_dataframe; "
+                          "'Unknown' unless a depth unit is declared",
+                "units": "",
+            },
+        }
+        for name in open_nwb.units.colnames:
+            if name.startswith("waveform_"):
+                columns[name] = {
+                    "definition": described[name],
+                    "source": f"units table column '{name}' (no unit is declared for it)",
+                    "units": "",
+                }
+        return joined[list(columns)].copy(), columns
+
+    return _with_nwb(nwb, _build)
 
 
 def filter_by_criteria(

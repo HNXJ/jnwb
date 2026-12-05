@@ -33,11 +33,14 @@ import shutil
 import uuid
 from dataclasses import dataclass
 from pathlib import Path
-from typing import Any, Iterator, Literal, Sequence
+from typing import TYPE_CHECKING, Any, Iterator, Literal, Sequence
 
 import h5py
 import numpy as np
 from jnwb.addressing import _finite_cutoff
+
+if TYPE_CHECKING:
+    from pynwb import NWBFile
 
 #: ``"detected"``: the index equals the known defect's formula and the corrected index ends at
 #: the data length. ``"absent"``: the index equals the corrected one. ``"not_tested"``: no probe
@@ -724,3 +727,211 @@ def check_waveform_blocks(path: str | Path, *, table: str = "units",
                     "microvolts against volts. No unit was judged; pass amplitude_scale "
                     "when the scale is known.")
     return WaveformBlockReport(path.name, table, n, rtol, atol, tuple(units), amplitude_scale)
+
+
+def _validate_unit_indices(unit_indices: Sequence[int] | None, n_units: int) -> list[int]:
+    if unit_indices is None:
+        return list(range(n_units))
+    if isinstance(unit_indices, (str, bytes, bytearray)):
+        raise TypeError("unit_indices must be a sequence of integers, not str or bytes")
+    indices: list[int] = []
+    for item in unit_indices:
+        if isinstance(item, (bool, np.bool_)) or not isinstance(item, (int, np.integer)):
+            raise TypeError(
+                f"unit_indices elements must be integers, not {type(item).__name__}"
+            )
+        ix = int(item)
+        if ix < 0 or ix >= n_units:
+            raise IndexError(f"unit index {ix} out of bounds for {n_units} units")
+        indices.append(ix)
+    return indices
+
+
+def _check_ragged_waveform_arrays(
+    idx_raw: np.ndarray, data_len: int, table: str, check_index: bool
+) -> tuple[np.ndarray, np.ndarray]:
+    if not np.issubdtype(idx_raw.dtype, np.integer):
+        raise ValueError(
+            f"{table}: waveform_mean_index has non-integer dtype {idx_raw.dtype}; "
+            "run check_ragged_indices and repair_ragged_index"
+        )
+    idx = np.asarray(idx_raw, dtype=np.int64)
+    if idx.ndim != 1:
+        raise ValueError(
+            f"{table}: waveform_mean_index has shape {idx.shape}, expected 1D; "
+            "run check_ragged_indices and repair_ragged_index"
+        )
+    n = int(idx.size)
+    if np.any(idx < 0) or np.any(np.diff(idx) < 0) or np.any(idx > data_len):
+        raise ValueError(
+            f"{table}: waveform_mean_index is negative, decreasing, or out of bounds; "
+            "run check_ragged_indices and repair_ragged_index"
+        )
+    if check_index:
+        ends_ok = (data_len == 0) if n == 0 else (int(idx[-1]) == data_len)
+        fits = data_len <= np.iinfo(idx_raw.dtype).max
+        if not ends_ok or not fits:
+            raise ValueError(
+                f"{table}: waveform_mean_index failed integrity check; "
+                "run check_ragged_indices and repair_ragged_index"
+            )
+    starts = (
+        np.zeros(0, dtype=np.int64)
+        if n == 0
+        else np.concatenate(([0], idx[:-1])).astype(np.int64)
+    )
+    return starts, idx
+
+
+def _unit_waveforms_h5(
+    path: Path, unit_indices: Sequence[int] | None, table: str, check_index: bool
+) -> list[np.ndarray]:
+    if not path.is_file():
+        raise FileNotFoundError(f"NWB file not found: {path}")
+    with h5py.File(path, "r") as f:
+        g = _group(f, table)
+        if "waveform_mean" not in g or not isinstance(g["waveform_mean"], h5py.Dataset):
+            raise KeyError(f"{table} has no column 'waveform_mean'")
+        wm = g["waveform_mean"]
+        if "waveform_mean_index" in g:
+            wmi = g["waveform_mean_index"]
+            if not isinstance(wmi, h5py.Dataset):
+                raise KeyError(f"{table} has no dataset 'waveform_mean_index'")
+            if wm.ndim != 2:
+                raise ValueError(
+                    f"{table}: waveform_mean has shape {wm.shape}; "
+                    "expected 2D (channels, samples) with waveform_mean_index"
+                )
+            if check_index:
+                check = next(
+                    (c for c in _check_group(g, None, None) if c.column == "waveform_mean"),
+                    None,
+                )
+                if check is None or not check.ok:
+                    raise ValueError(
+                        f"{table}: waveform_mean_index failed integrity check; "
+                        "run check_ragged_indices and repair_ragged_index"
+                    )
+            starts, idx = _check_ragged_waveform_arrays(
+                wmi[()], int(wm.shape[0]), table, check_index
+            )
+            indices = _validate_unit_indices(unit_indices, int(idx.size))
+            return [np.asarray(wm[int(starts[i]):int(idx[i])]) for i in indices]
+        if wm.ndim not in (2, 3):
+            raise ValueError(
+                f"{table}: waveform_mean has shape {wm.shape}; expected 2D "
+                "(units, samples) or 3D (units, samples, channels) without waveform_mean_index"
+            )
+        indices = _validate_unit_indices(unit_indices, int(wm.shape[0]))
+        if wm.ndim == 3:
+            return [np.asarray(wm[i]).T for i in indices]
+        return [np.asarray(wm[i]).reshape(1, -1) for i in indices]
+
+
+def _unit_waveforms_memory(
+    nwb: Any, unit_indices: Sequence[int] | None, table: str, check_index: bool
+) -> list[np.ndarray]:
+    if table != "units" or getattr(nwb, "units", None) is None:
+        raise TableNotFoundError(table)
+    units = nwb.units
+    if "waveform_mean" not in units.colnames:
+        raise KeyError(f"{table} has no column 'waveform_mean'")
+    col = units["waveform_mean"]
+    if hasattr(col, "target"):
+        data = np.asarray(col.target.data)
+        if data.ndim != 2:
+            raise ValueError(
+                f"{table}: waveform_mean has shape {data.shape}; "
+                "expected 2D (channels, samples) with waveform_mean_index"
+            )
+        starts, idx = _check_ragged_waveform_arrays(
+            np.asarray(col.data), int(data.shape[0]), table, check_index
+        )
+        indices = _validate_unit_indices(unit_indices, int(idx.size))
+        return [np.asarray(data[int(starts[i]):int(idx[i])]) for i in indices]
+    data = np.asarray(col.data)
+    if data.ndim not in (2, 3):
+        raise ValueError(
+            f"{table}: waveform_mean has shape {data.shape}; expected 2D "
+            "(units, samples) or 3D (units, samples, channels) without waveform_mean_index"
+        )
+    indices = _validate_unit_indices(unit_indices, int(data.shape[0]))
+    if data.ndim == 3:
+        return [np.asarray(data[i]).T for i in indices]
+    return [np.asarray(data[i]).reshape(1, -1) for i in indices]
+
+
+def unit_waveforms(
+    nwb: "str | Path | NWBFile",
+    unit_indices: "Sequence[int] | None" = None,
+    *,
+    table: str = "units",
+    check_index: bool = True,
+) -> list[np.ndarray]:
+    """Read per-unit ``waveform_mean`` blocks as ``(n_channels, n_samples)`` arrays.
+
+    Supports both ragged ``waveform_mean`` + ``waveform_mean_index`` tables and dense
+    3-D ``(n_units, n_samples, n_channels)`` or 2-D ``(n_units, n_samples)`` tables,
+    transposing or reshaping dense layouts so every returned block has shape
+    ``(n_channels, n_samples)``.
+
+    Parameters
+    ----------
+    nwb : str, Path, or NWBFile
+        Path to an NWB (HDF5) file or an open :class:`pynwb.NWBFile`. When an open
+        ``NWBFile`` has an existing ``container_source`` file, it is read via HDF5 with
+        the same index integrity checks as a path input.
+    unit_indices : sequence of int, optional
+        Zero-based unit row indices to read, in the requested order. ``None`` reads all
+        units in table order.
+    table : str
+        HDF5 path of the table group (default ``"units"``).
+    check_index : bool
+        When ``True`` (default) and ``waveform_mean_index`` is present, run the same
+        integrity checks as :func:`check_ragged_indices` and raise ``ValueError`` if the
+        index is invalid. When ``False``, negative, decreasing, or out-of-bounds slices
+        are still refused.
+
+    Returns
+    -------
+    list of numpy.ndarray
+        One 2-D array of shape ``(n_channels, n_samples)`` per requested unit.
+
+    Raises
+    ------
+    FileNotFoundError
+        A path input does not exist.
+    TableNotFoundError
+        The file has no group at ``table``, or an in-memory ``NWBFile`` has no
+        ``units`` table (or ``table != "units"``).
+    KeyError
+        ``waveform_mean`` is absent from the table.
+    TypeError
+        ``nwb`` is not a path or ``NWBFile``, ``unit_indices`` is a ``str``/``bytes``,
+        or an element of ``unit_indices`` is a ``bool`` or non-integer.
+    IndexError
+        An element of ``unit_indices`` is out of bounds.
+    ValueError
+        ``waveform_mean`` has an unsupported shape, or ``waveform_mean_index`` fails
+        integrity or slice-bounds validation (see :func:`check_ragged_indices` and
+        :func:`repair_ragged_index`).
+
+    References
+    ----------
+    Rübel, O., et al. (2022). The Neurodata Without Borders ecosystem for
+    neurophysiological data science. *eLife* 11, e78362.
+    """
+    if isinstance(nwb, (str, Path)):
+        return _unit_waveforms_h5(Path(nwb), unit_indices, table, check_index)
+    from pynwb import NWBFile
+
+    if isinstance(nwb, NWBFile):
+        source = getattr(nwb, "container_source", None)
+        if source is not None:
+            src = Path(str(source))
+            if src.is_file():
+                return _unit_waveforms_h5(src, unit_indices, table, check_index)
+        return _unit_waveforms_memory(nwb, unit_indices, table, check_index)
+    raise TypeError(
+        f"unit_waveforms: expected str, Path, or pynwb.NWBFile, got {type(nwb).__name__}"
+    )
