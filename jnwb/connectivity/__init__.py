@@ -39,98 +39,66 @@ Sign convention is uniform: ``x_to_y`` is X -> Y (X leads / X predicts Y).
 from __future__ import annotations
 
 import logging
-import warnings
-from dataclasses import dataclass, field
-from typing import Any, Dict, List, Optional, Sequence, Tuple, Union
-
-import numpy as np
-from .._dictlike import DictAccessMixin
-from .._backend import (
-    CPU,
-    CUDA,
-    resolve_device,
-    warn_device_fallback,
-    warn_no_gpu_path,
-)
-from .._parallel import parallel_map
-from .._spread import is_constant, zscore
-from .._units import resolve_unit_alias
-from .._bins import bin_edges, right_open_counts, whole_bin_count
-from .._layout import require_trial_length
-from .._rng import Default, RNGLike, recorded_rng, resolve_seed_alias
-from ..permutation import _TIE_RTOL, _count_at_least_as_extreme
-from scipy import stats
 
 log = logging.getLogger(__name__)
 
 #: Settled band edges (Hz) -- single source of truth is jnwb.spectral.CANONICAL_BANDS;
 #: re-exported here unchanged so this module's existing consumers and internal uses below
 #: keep working without modification.
-from ..spectral import CANONICAL_BANDS
+from ..spectral import CANONICAL_BANDS as CANONICAL_BANDS
 
 from ._common import (
-    _fixed_order,
-    DirectedResult,
-    _surrogate_rng,
-    _MIN_TRIALS_FOR_TRIAL_PERMUTATION,
-    _surrogate_scheme,
-    _surrogate_source,
-    _surrogate_p,
+    DirectedResult as DirectedResult,
+    _surrogate_rng as _surrogate_rng,
+    _MIN_TRIALS_FOR_TRIAL_PERMUTATION as _MIN_TRIALS_FOR_TRIAL_PERMUTATION,
+    _surrogate_scheme as _surrogate_scheme,
+    _surrogate_source as _surrogate_source,
+    _surrogate_p as _surrogate_p,
 )
 from ._trials import (
-    as_trials,
-    _pair_trials,
-    _detrend_trials,
-    _count_nonfinite_spikes,
-    bin_spikes,
+    as_trials as as_trials,
+    _detrend_trials as _detrend_trials,
+    bin_spikes as bin_spikes,
 )
 from ._information import (
-    _discrete_mi_from_labels,
-    spike_mutual_information,
+    _discrete_mi_from_labels as _discrete_mi_from_labels,
+    spike_mutual_information as spike_mutual_information,
 )
 from ._granger import (
-    _residual_variance,
-    _ridge_lstsq,
-    fit_var_bivariate,
-    _info_criterion,
-    select_optimal_lag,
-    _ADF_NUMERICAL_FAILURES,
-    _adf_pvalue,
-    _ljung_box_pvalue,
-    _series_diagnostics,
-    _stack_var_design,
-    _ols_rss,
-    _sum_of_products,
-    _granger_order_criteria,
-    granger,
-    _fit_var_matrix,
-    _var_spectral_radius,
-    granger_spectral,
-    granger_nonparametric,
-    granger_time_reversed,
-    _spectral_gc_from_var,
+    _residual_variance as _residual_variance,
+    fit_var_bivariate as fit_var_bivariate,
+    select_optimal_lag as select_optimal_lag,
+    _ADF_NUMERICAL_FAILURES as _ADF_NUMERICAL_FAILURES,
+    _adf_pvalue as _adf_pvalue,
+    _ljung_box_pvalue as _ljung_box_pvalue,
+    _series_diagnostics as _series_diagnostics,
+    _granger_order_criteria as _granger_order_criteria,
+    granger as granger,
+    _fit_var_matrix as _fit_var_matrix,
+    granger_spectral as granger_spectral,
+    granger_nonparametric as granger_nonparametric,
+    granger_time_reversed as granger_time_reversed,
+    _spectral_gc_from_var as _spectral_gc_from_var,
 )
 from ._psi import (
-    _welch_segments,
-    _psi_from_spectra,
-    _psi_leave_one_out,
-    _psi_round_off,
-    _warn_psi_zero_spread,
-    phase_slope_index,
+    _welch_segments as _welch_segments,
+    _psi_from_spectra as _psi_from_spectra,
+    _psi_leave_one_out as _psi_leave_one_out,
+    _psi_round_off as _psi_round_off,
+    phase_slope_index as phase_slope_index,
 )
 from ._transfer_entropy import (
-    _discretize,
-    _codes,
-    _entropy_plugin_and_cells,
-    _entropy_bits,
-    _te_one_direction,
-    transfer_entropy,
+    _discretize as _discretize,
+    _codes as _codes,
+    _entropy_bits as _entropy_bits,
+    _te_one_direction as _te_one_direction,
+    transfer_entropy as transfer_entropy,
 )
 from ._network import (
-    network_topology,
-    DIRECTED_METHODS,
-    directed_connectivity,
-    directed_network,
+    network_topology as network_topology,
+    DIRECTED_METHODS as DIRECTED_METHODS,
+    directed_connectivity as directed_connectivity,
+    directed_network as directed_network,
 )
 
 
