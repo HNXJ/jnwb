@@ -1111,3 +1111,16 @@ class TestCheckWaveformBlocksUnits:
         assert len(rep.units) == n_units
         assert all(u.status == "owned" for u in rep.units)
         assert reads <= 5, f"expected slab-batched reads, got {reads} __getitem__ calls for {n_units} units"
+
+    def test_check_waveform_blocks_handles_empty_first_ragged_unit(self, tmp_path):
+        from jnwb import check_waveform_blocks
+
+        path = _dense_write(tmp_path / "ragged_empty_first.nwb", _dense_stack()[:2], amps=(25.0, 40.0))
+        with h5py.File(path, "r+") as handle:
+            del handle["units/waveform_mean"]
+            # Two units: unit 0 empty (0 rows), unit 1 has 3 rows
+            block1 = _dense_block(40.0, 1)
+            handle["units"].create_dataset("waveform_mean", data=block1)
+            handle["units"].create_dataset("waveform_mean_index", data=np.array([0, block1.shape[0]], dtype=np.int64))
+        rep = check_waveform_blocks(path, rtol=1e-9)
+        assert [u.status for u in rep.units] == ["unknown", "owned"]

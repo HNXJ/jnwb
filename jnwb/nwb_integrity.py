@@ -643,10 +643,12 @@ def check_waveform_blocks(path: str | Path, *, table: str = "units",
                 block = slab_data[i - slab_lo].T
             else:
                 s, e = int(starts[i]), int(idx[i])
-                if e - s > slab_rows:
+                if s == e:
+                    block = np.empty((0, wm.shape[1]), dtype=wm.dtype)
+                elif e - s > slab_rows:
                     block = np.asarray(wm[s:e])
                 else:
-                    if s < slab_lo or e > slab_hi:
+                    if slab_data is None or s < slab_lo or e > slab_hi:
                         slab_lo = s
                         slab_hi = min(int(wm.shape[0]), max(e, slab_lo + slab_rows))
                         slab_data = np.asarray(wm[slab_lo:slab_hi])
