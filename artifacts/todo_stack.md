@@ -52,20 +52,6 @@ Role: jnwb-developer. Skill: none. Blocked by: 19-12 (same modules).
 Writes: `jnwb/_nwb_common.py`, `jnwb/nwb_io.py`, `jnwb/nwb_write.py`, `jnwb/statistics/_cluster.py`, `jnwb/artifact_detection.py`, `jnwb/unit_quality.py`, `jnwb/jrsa/*.py`, `jnwb/io.py`, `jnwb/connectivity/__init__.py`, `jnwb/trajectory.py`, `jnwb/addressing.py`, `jnwb/laminar/_labels.py`, `jnwb/nwb_validate.py`, `jnwb/laminar_curation.py`, `jnwb/tfr.py`, `jnwb/continuous.py`, `jnwb/compression.py`, `jnwb/nwb_integrity.py`, `jnwb/nwb_inspect.py`, `jnwb/testing/synth.py`, `jnwb/__init__.py`, `artifacts/process/frozen_validated.json`, `pyproject.toml`, tests.
 - 19-13: io-14 two copies of `_version` and the repair constant; io-18, A9, gm-16, gm-24, gm-25 and jx-8 functions over C901 10, worst `cluster_permutation_test` 39; A12 one robust-z block twice; gm-14 trajectory reimplements the `_bins` helpers; gm-19 dead CuPy branches in `jrsa`; gm-23 unused imports. Refactor rule: module tests green before and after, one function per commit. Check: `ruff check --select C901 jnwb/` passes at `max-complexity = 25` in `pyproject.toml`; `grep -n "def _version" jnwb/` names one file.
 
-### 19-14 Examples consolidated
-
-Release: deferred-0.2.19.
-Role: jnwb-developer. Skill: none. Blocked by: none.
-Writes: `examples/**`, `tests/test_examples.py`, `tests/test_tutorials.py`, `tests/test_examples_quickstart.py`, `tests/test_notebooks.py`, `docs/tutorials/*.md`, `docs/recipes.md`, `skills/jnwb-nwb-data/SKILL.md`, `scripts/figures/generate_figures.py`, `.github/workflows/workflow.yml`, `scripts/release_gate.py`, `tests/test_agents_md_recipes.py`, `tests/test_agents_md.py`, `AGENTS.md` §0 row.
-- 19-14: ge-1 the example tests prepend the checkout to `sys.path`, so the installed-copy leg tests the checkout; ge-2 notebook `01_spectral_and_inference` duplicates the tutorials; ge-3 and ge-6 tutorials 03, 04, 05, 07 and 08 repeat one pipeline; ge-4 and a19d-14 tutorial 06 passes `seed=`; ge-7 three test files run the examples; ge-9 two CLI branches unrun; ge-11, ge-12, a19c-04. Check: one `tests/test_examples.py` runs every example once and asserts `jnwb.__file__` under `JNWB_EXPECTED_PACKAGE_ROOT` when set; `rg "seed=" examples/` empty.
-
-### 19-19 Dashboard redesign
-
-Release: deferred-0.2.19.
-Role: jnwb-developer. Skill: none. Blocked by: none (shape resolved as C10).
-Writes: `scripts/build_dashboard.py`, `scripts/dashboard/*`, `docs/_theme_override.css`, `scripts/jnwb_suite.sh`, `artifacts/benchmarks/performance/*`, tests.
-- 19-19: D5 no test, coverage, skills or release cards; D9 two palettes, no focus rings, eight tabs; D10 a verdict literal in code and repeated file reads; D11 `app.js` is 1709 lines of `var`. Check: Playwright route tests pass with zero console errors and a visible focus ring; the six tabs render each card at 375 px and desktop width with no overlap (`match-visual-style` measurement); `wc -l scripts/dashboard/app.js` drops.
-
 ### 16-12 Dashboard real-data cards for isi_cv, WaveMAP and omission
 
 Release: deferred-0.2.19.
