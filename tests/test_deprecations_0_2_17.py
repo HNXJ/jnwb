@@ -62,7 +62,7 @@ class TestRemovedIn0218:
             assert set(CANONICAL_BANDS) >= {"theta", "alpha", "beta", "low_gamma", "high_gamma"}
             tfr = np.ones((1, 4, 2))
             freqs = np.array([5.0, 10.0, 20.0, 40.0])
-            TFRAnalyzer.extract_band(tfr, "alpha", freqs=freqs)
+            TFRAnalyzer.extract_band(tfr, "alpha", freqs_hz=freqs)
         assert not _only_deprecations(record)
 
     def test_alpha_fdr_is_gone_and_alpha_stays(self):
