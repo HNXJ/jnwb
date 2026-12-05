@@ -223,3 +223,22 @@ def test_pass_requires_every_gate_and_not_merely_no_failures(capsys):
     # for frozen-validated functions, 19 -> 20 for the state file's recorded HEAD, and 20 -> 21
     # for the computational contract, and 21 -> 22 for the typed fact predicates.
     assert len(harness_gate.GATES) == 22
+
+
+@pytest.mark.requires_git_checkout
+def test_mapping_check_is_called_once_during_run_full_preflight(monkeypatch):
+    """Gate 15's check and PASS line share one mapping_check() call per preflight run."""
+    from scripts import learning_gate
+
+    calls = 0
+    real_mapping_check = learning_gate.mapping_check
+
+    def counting_mapping_check(*args, **kwargs):
+        nonlocal calls
+        calls += 1
+        return real_mapping_check(*args, **kwargs)
+
+    monkeypatch.setattr(learning_gate, "mapping_check", counting_mapping_check)
+    monkeypatch.setattr(harness_gate, "mapping_check", counting_mapping_check)
+    assert harness_gate.run_full_preflight() is True
+    assert calls == 1, f"expected 1 mapping_check call during run_full_preflight, got {calls}"

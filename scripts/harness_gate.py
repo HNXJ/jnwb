@@ -47,7 +47,7 @@ import os
 import subprocess  # noqa: F401  # read by tests/test_gate2_ignores_nested_checkouts.py
 import sys
 from pathlib import Path
-from typing import Any, List, Tuple
+from typing import Any, Dict, List, Optional, Tuple
 
 REPO_ROOT = Path(__file__).resolve().parents[1]
 # Under JNWB_EXPECTED_PACKAGE_ROOT the checkout goes last, so the copy it names wins.
@@ -75,9 +75,10 @@ from scripts.gates.boundary import (
     ALLOWED_ROOT_FILES,  # noqa: F401  # read by tests/test_every_declaration_has_a_caller.py, tests/test_gates_reject_the_trees_they_passed.py, tests/test_harness_adversarial_gates.py, tests/test_single_agent_instruction_file.py
     check_root_allowlist,
     check_no_shadow_packages,
-    check_logarithm_last_in_package,
+    check_logarithm_last_in_package,  # noqa: F401
     check_logarithm_last_rule,  # noqa: F401  # read by tests/test_harness_adversarial_gates.py
     count_declared_raw_power_estimands,
+    logarithm_last_scan,
     _convention,  # noqa: F401  # read by tests/test_line_endings_survive_an_edit.py
     _wholesale_conversions,  # noqa: F401  # read by tests/test_line_endings_survive_an_edit.py
     check_line_ending_consistency,
@@ -201,6 +202,9 @@ def _api_reference_checks() -> List[Tuple[str, List[str]]]:
     return found
 
 
+_PREFLIGHT_CACHE: Optional[Dict[str, Any]] = None
+
+
 def _computational_contract_checks() -> List[Tuple[str, List[str]]]:
     """Adapter, not a gate: the computational contract and the log-last estimand rule over
     jnwb/ under one PASS line.
@@ -211,7 +215,9 @@ def _computational_contract_checks() -> List[Tuple[str, List[str]]]:
     contract = check_computational_contract()
     if contract:
         found.append(("FAIL: The computational contract is broken:", contract))
-    estimands = check_logarithm_last_in_package(REPO_ROOT)
+    declared, estimands = logarithm_last_scan(REPO_ROOT)
+    if _PREFLIGHT_CACHE is not None:
+        _PREFLIGHT_CACHE["declared_raw_power"] = declared
     if estimands:
         found.append(
             ("FAIL: A declared raw-power estimand takes its log before its mean, or none is "
@@ -222,7 +228,10 @@ def _computational_contract_checks() -> List[Tuple[str, List[str]]]:
 def _computational_pass_line() -> str:
     """The computational contract's and the log-last scan's PASS line, naming the declarations
     the scan examined. Zero never reaches it: zero fails the scan."""
-    declared = count_declared_raw_power_estimands(REPO_ROOT)
+    if _PREFLIGHT_CACHE is not None and "declared_raw_power" in _PREFLIGHT_CACHE:
+        declared = _PREFLIGHT_CACHE["declared_raw_power"]
+    else:
+        declared = count_declared_raw_power_estimands(REPO_ROOT)
     return ("PASS: Computational contract holds (every device, backend and n_jobs argument "
             "reaches its deciding mechanism, every precision request is honoured or refused, "
             "and every export has a recorded computational order), and no declared raw-power "
@@ -257,7 +266,10 @@ def _stack_and_record_checks() -> List[Tuple[str, List[str]]]:
     stack_violations = check_stack_form_consistency()
     if stack_violations:
         found.append(("FAIL: Coordination stack form is not machine-readable:", stack_violations))
-    record_violations = (ledger_violations() + citation_violations() + mapping_check()[2]
+    mapping = mapping_check()
+    if _PREFLIGHT_CACHE is not None:
+        _PREFLIGHT_CACHE["mapping"] = mapping
+    record_violations = (ledger_violations() + citation_violations() + mapping[2]
                          + forbidden_violations(forbidden_sources()))
     if record_violations:
         found.append(("FAIL: A process record disagrees with its own count or its citations:",
@@ -267,7 +279,10 @@ def _stack_and_record_checks() -> List[Tuple[str, List[str]]]:
 
 def _stack_and_record_pass_line() -> str:
     """The stack and record checks' PASS line, naming what they read; nothing read says 0."""
-    tables, read, phrases, base = examined_counts()
+    if _PREFLIGHT_CACHE is not None and "mapping" in _PREFLIGHT_CACHE:
+        tables, read, phrases, base = examined_counts(mapping=_PREFLIGHT_CACHE["mapping"])
+    else:
+        tables, read, phrases, base = examined_counts()
     rule_files = (f", with no mapping table, {' and '.join(RULE_FILES)} against {base}"
                   if base else "")
     return ("PASS: Stack form consistent (every declared write set names comparable paths and "
@@ -417,6 +432,8 @@ def run_full_preflight() -> bool:
     # gate was an escaping BaseException -- which also skipped the reporting that would have said
     # so. A NOT RUN line nothing can produce is not a safeguard, it is a comment. An earlier
     # change deleted the whole block and the suite stayed green.
+    global _PREFLIGHT_CACHE
+    _PREFLIGHT_CACHE = {}
     try:
         for number, run, pass_line in GATES:
             try:
@@ -442,6 +459,8 @@ def run_full_preflight() -> bool:
         # gates never ran before letting it go; an interrupted run must not read as a clean one.
         _print_preflight_verdict(executed, failed)
         raise
+    finally:
+        _PREFLIGHT_CACHE = None
 
     return _print_preflight_verdict(executed, failed)
 

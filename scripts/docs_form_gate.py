@@ -118,9 +118,6 @@ BARE_FIGURE = re.compile(
 PAGE = {"light": "#ffffff", "dark": "#1b1b1b"}
 MIN_FIXED_CONTRAST = 2.0
 
-#: Colours drawn over a figure element rather than over the page, by generator function.
-DRAWN_OVER_A_FIGURE: Dict[str, Dict[str, str]] = {}
-
 Result = Tuple[List[str], str]
 
 
@@ -212,15 +209,16 @@ def corpus(root: Path) -> List[Tuple[str, str]]:
     fix to the generator.
     """
     docs = root / "docs"
-    authored = _authored_pages(docs)
-    pages = [(_page_name(docs, p), p.read_text(encoding="utf-8")) for p in authored]
+    authored_pages = [(_page_name(docs, p), p.read_text(encoding="utf-8"))
+                      for p in _authored_pages(docs)]
+    pages = list(authored_pages)
     readme = root / "README.md"
     if readme.is_file():
         pages.append(("README.md", readme.read_text(encoding="utf-8")))
-    for page in authored:
-        comments = fenced_comments(page.read_text(encoding="utf-8"))
+    for name, text in authored_pages:
+        comments = fenced_comments(text)
         if comments.strip():
-            pages.append((f"{_page_name(docs, page)} (code comments)", comments))
+            pages.append((f"{name} (code comments)", comments))
     generated = docs / GENERATED
     if generated.is_file():
         pages.append((f"docs/{GENERATED}", generated.read_text(encoding="utf-8")))
@@ -543,10 +541,7 @@ def illegible_literals(source: str) -> List[str]:
     tree = ast.parse(source)
     table = themes_node(tree)
     in_table = {id(n) for n in ast.walk(table)} if table is not None else set()
-    owner, in_colour_argument = {}, set()
-    for fn in (n for n in ast.walk(tree) if isinstance(n, ast.FunctionDef)):
-        for n in ast.walk(fn):
-            owner.setdefault(id(n), fn.name)
+    in_colour_argument = set()
     for kw in (n for n in ast.walk(tree) if isinstance(n, ast.keyword)):
         if kw.arg in COLOUR_ARGUMENTS:
             in_colour_argument.update(id(n) for n in ast.walk(kw.value))
@@ -556,7 +551,7 @@ def illegible_literals(source: str) -> List[str]:
                 or id(node) in in_table):
             continue
         colour = hex_colour(node.value, id(node) in in_colour_argument)
-        if colour is None or node.value in DRAWN_OVER_A_FIGURE.get(owner.get(id(node)), {}):
+        if colour is None:
             continue
         worst = min(contrast(colour, bg) for bg in PAGE.values())
         if worst < MIN_FIXED_CONTRAST:
@@ -618,7 +613,11 @@ def check_figures(root: Path) -> Result:
             if not (docs / Path(name).parent / f"{stem}{suffix}").is_file():
                 violations.append(f"{name}: {stem}{suffix} is missing")
     generators = [root / g for g in GENERATORS]
-    for generator in generators:
+    figure_submodules = sorted((root / "scripts" / "figures").glob("_figs_*.py"))
+    context_module = root / "scripts" / "figures" / "figure_context.py"
+    if context_module.is_file():
+        figure_submodules.append(context_module)
+    for generator in [*generators, *figure_submodules]:
         label = generator.relative_to(root).as_posix()
         if not generator.is_file():
             violations.append(f"{label}: figure generator is missing")

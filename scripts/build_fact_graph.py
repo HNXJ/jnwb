@@ -313,8 +313,8 @@ def _build(package: Any, root: Path, facts_path: Optional[Path]) -> Dict[str, An
 
     source = facts_path or FACT_STACK
     facts = load_facts(source)
-    python = _tracked_python(root)
     tracked = _tracked_files(root)
+    python = [path for path in tracked if path.endswith(".py")]
     prose, skill_files = _prose_files(tracked), _skill_files(tracked)
     fact_text = source.read_text(encoding="utf-8")
     constants = read_constants(fact_text)

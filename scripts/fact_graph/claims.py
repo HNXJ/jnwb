@@ -249,7 +249,7 @@ def claim_class_scan(root: Path, python: Sequence[str]) -> Tuple[Dict[str, int],
         raise ValueError(f"{_rel(page, root)} is missing: no claim table to read")
     estimators = read_claim_estimators(page.read_text(encoding="utf-8"))
     licensed = estimators["Magnitude"] | estimators["Direction"]
-    found = [["scripts/build_fact_graph.py",
+    found = [["scripts/fact_graph/claims.py",
               f"LABEL_NAMES names {name!r}, whose estimator {estimator!r} is in neither "
               "estimand row: stale"]
              for name, estimator in sorted(LABEL_NAMES.items()) if estimator not in licensed]

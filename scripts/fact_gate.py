@@ -380,125 +380,106 @@ def silent_handlers(graph: Graph, constants: Constants) -> List[str]:
     return [f"{path}: {reason}" for path, reason in graph["relations"]["silent_handlers"]]
 
 
-def permutation_schemes(graph: Graph, constants: Constants) -> List[str]:
-    """Each public callable that draws a null without a scheme key in its result, and the
-    failure of a scan that examined no callable."""
-    if not graph["entities"].get("scheme_examined"):
-        return ["the graph examined no public callable, so no scheme could be checked"]
-    return [f"{name}: {reason}" for name, reason in graph["relations"]["permutation_schemes"]]
+def _relation_predicate(
+    relation: str,
+    examined: str | Callable[[Dict[str, Any]], Any],
+    empty_message: str,
+    name: str,
+) -> Callable[[Graph, Constants], List[str]]:
+    """Build a computed predicate checking ``entities`` for a non-empty scan and formatting
+    ``relations[relation]`` as ``"<subject>: <reason>"``."""
+    check_examined = (
+        (lambda entities: entities.get(examined))
+        if isinstance(examined, str)
+        else examined
+    )
+
+    def _predicate(graph: Graph, constants: Constants) -> List[str]:
+        if not check_examined(graph["entities"]):
+            return [empty_message]
+        return [f"{subject}: {reason}" for subject, reason in graph["relations"][relation]]
+
+    _predicate.__name__ = name
+    _predicate.__qualname__ = name
+    return _predicate
 
 
-def rng_reports(graph: Graph, constants: Constants) -> List[str]:
-    """Each public callable that consumes randomness without an rng key in its result, and
-    the failure of a scan that examined no callable."""
-    if not graph["entities"].get("rng_examined"):
-        return ["the graph examined no public callable, so no rng report could be checked"]
-    return [f"{name}: {reason}" for name, reason in graph["relations"]["rng_reports"]]
+_RELATION_PREDICATE_SPECS: Dict[str, Tuple[str | Callable[[Dict[str, Any]], Any], str]] = {
+    "permutation_schemes": (
+        "scheme_examined",
+        "the graph examined no public callable, so no scheme could be checked",
+    ),
+    "rng_reports": (
+        "rng_examined",
+        "the graph examined no public callable, so no rng report could be checked",
+    ),
+    "unit_conversions": (
+        "unit_examined",
+        "the graph examined no public callable, so no unit conversion could be checked",
+    ),
+    "wrapper_defaults": (
+        "wrapper_examined",
+        "the graph examined no public callable, so no wrapper default could be checked",
+    ),
+    "choice_defaults": (
+        "choice_examined",
+        "the graph examined no public callable, so no choice default could be checked",
+    ),
+    "signature_types": (
+        "signature_examined",
+        "the graph examined no public callable, so no signature type could be checked",
+    ),
+    "signal_class": (
+        "signal_class_examined",
+        "the graph examined no named operation, so no signal class could be checked",
+    ),
+    "delegation": (
+        "delegation_examined",
+        "the graph examined no public callable, so no delegation could be checked",
+    ),
+    "nwb_side_effects": (
+        "nwb_side_effects_examined",
+        "the graph examined no public callable, so no NWB side effect could be checked",
+    ),
+    "cache_side_effects": (
+        "cache_side_effects_examined",
+        "the graph examined no public callable, so no cache side effect could be checked",
+    ),
+    "reserved_errors": (
+        "reserved_examined",
+        "the graph checked no reserved error, so no refusal could be checked",
+    ),
+    "documented_guesses": (
+        "guesses_examined",
+        "the graph read no documented guess, so no guess could be checked",
+    ),
+    "cache_decisions": (
+        "cache_decisions_examined",
+        "the graph examined no jnwb file, so no cache decision could be checked",
+    ),
+    "claim_class_labels": (
+        lambda entities: sum(entities.get("claim_examined", {}).values()),
+        "the graph examined no label or unit literal, so no claim class could be checked",
+    ),
+    "boundary_units": (
+        lambda entities: entities.get("boundary_examined", {}).get("edges"),
+        "the graph examined no named-unit boundary edge, so no boundary could be checked",
+    ),
+    "owned_rules": (
+        "owned_rule_examined",
+        "the scan examined no python unit in its scope",
+    ),
+    "figure_owner_calls": (
+        "figure_examined",
+        "the scan examined no figure function",
+    ),
+}
 
-
-def unit_conversions(graph: Graph, constants: Constants) -> List[str]:
-    """Each public callable that scales a parameter by a unit factor without naming the unit,
-    and the failure of a scan that examined no callable."""
-    if not graph["entities"].get("unit_examined"):
-        return ["the graph examined no public callable, so no unit conversion could be checked"]
-    return [f"{name}: {reason}" for name, reason in graph["relations"]["unit_conversions"]]
-
-
-def wrapper_defaults(graph: Graph, constants: Constants) -> List[str]:
-    """Each public callable that passes a literal over another public callable's default
-    without naming it, and the failure of a scan that examined no callable."""
-    if not graph["entities"].get("wrapper_examined"):
-        return ["the graph examined no public callable, so no wrapper default could be checked"]
-    return [f"{name}: {reason}" for name, reason in graph["relations"]["wrapper_defaults"]]
-
-
-def choice_defaults(graph: Graph, constants: Constants) -> List[str]:
-    """Each public callable with a defaulted scientific-choice parameter and no exceptions
-    row, and the failure of a scan that examined no callable."""
-    if not graph["entities"].get("choice_examined"):
-        return ["the graph examined no public callable, so no choice default could be checked"]
-    return [f"{name}: {reason}" for name, reason in graph["relations"]["choice_defaults"]]
-
-
-def signature_types(graph: Graph, constants: Constants) -> List[str]:
-    """Each public callable taking a signal parameter whose declared signal contract fails,
-    and the failure of a scan that examined no callable."""
-    if not graph["entities"].get("signature_examined"):
-        return ["the graph examined no public callable, so no signature type could be checked"]
-    return [f"{name}: {reason}" for name, reason in graph["relations"]["signature_types"]]
-
-
-def signal_class(graph: Graph, constants: Constants) -> List[str]:
-    """Each named generic-input operation that lacks a keyword-only ``signal_class`` or a
-    declaration, and the failure of a scan that examined no operation."""
-    if not graph["entities"].get("signal_class_examined"):
-        return ["the graph examined no named operation, so no signal class could be checked"]
-    return [f"{name}: {reason}" for name, reason in graph["relations"]["signal_class"]]
-
-
-def delegation(graph: Graph, constants: Constants) -> List[str]:
-    """Each public callable that tail-calls two or more distinct public callables, and
-    the failure of a scan that examined no callable."""
-    if not graph["entities"].get("delegation_examined"):
-        return ["the graph examined no public callable, so no delegation could be checked"]
-    return [f"{name}: {reason}" for name, reason in graph["relations"]["delegation"]]
-
-
-def nwb_side_effects(graph: Graph, constants: Constants) -> List[str]:
-    """Each public callable reaching a file write, transform or repair sink whose
-    declaration carries no single category of ``mutation categories``, each stale
-    categorized declaration, and the failure of a scan that examined no callable."""
-    if not graph["entities"].get("nwb_side_effects_examined"):
-        return ["the graph examined no public callable, so no NWB side effect could be checked"]
-    return [f"{name}: {reason}" for name, reason in graph["relations"]["nwb_side_effects"]]
-
-
-def cache_side_effects(graph: Graph, constants: Constants) -> List[str]:
-    """Each public callable reaching the cache-write sink whose declaration carries no
-    single category of ``cache categories``, each stale categorized declaration, and
-    the failure of a scan that examined no callable."""
-    if not graph["entities"].get("cache_side_effects_examined"):
-        return ["the graph examined no public callable, so no cache side effect could be checked"]
-    return [f"{name}: {reason}" for name, reason in graph["relations"]["cache_side_effects"]]
-
-
-def reserved_errors(graph: Graph, constants: Constants) -> List[str]:
-    """Each missing hold of the two reserved refusal errors."""
-    if not graph["entities"].get("reserved_examined"):
-        return ["the graph checked no reserved error, so no refusal could be checked"]
-    return [f"{name}: {reason}" for name, reason in graph["relations"]["reserved_errors"]]
-
-
-def documented_guesses(graph: Graph, constants: Constants) -> List[str]:
-    """Each guess outside the ``documented guesses`` constant and each stale row of it."""
-    if not graph["entities"].get("guesses_examined"):
-        return ["the graph read no documented guess, so no guess could be checked"]
-    return [f"{name}: {reason}" for name, reason in graph["relations"]["documented_guesses"]]
-
-
-def cache_decisions(graph: Graph, constants: Constants) -> List[str]:
-    """Each call in ``jnwb/`` to the cache-write or cache-key function, and the failure
-    of a scan that examined no file."""
-    if not graph["entities"].get("cache_decisions_examined"):
-        return ["the graph examined no jnwb file, so no cache decision could be checked"]
-    return [f"{path}: {reason}" for path, reason in graph["relations"]["cache_decisions"]]
-
-
-def claim_class_labels(graph: Graph, constants: Constants) -> List[str]:
-    """Each figure label or ``*Result`` unit literal that names a magnitude or direction
-    estimand while holding a term of a higher claim class, and the failure of a scan that
-    examined no label and no unit literal."""
-    if not sum(graph["entities"].get("claim_examined", {}).values()):
-        return ["the graph examined no label or unit literal, so no claim class could be checked"]
-    return [f"{path}: {reason}" for path, reason in graph["relations"]["claim_class_labels"]]
-
-
-def boundary_units(graph: Graph, constants: Constants) -> List[str]:
-    """Each call in ``jnwb/`` that passes a bare name whose suffix differs from the callee
-    parameter's suffix, and the failure of a scan that examined no boundary edge."""
-    if not graph["entities"].get("boundary_examined", {}).get("edges"):
-        return ["the graph examined no named-unit boundary edge, so no boundary could be checked"]
-    return [f"{path}: {reason}" for path, reason in graph["relations"]["boundary_units"]]
+_RELATION_PREDICATES: Dict[str, Callable[[Graph, Constants], List[str]]] = {
+    _name: _relation_predicate(_name, _examined, _msg, _name)
+    for _name, (_examined, _msg) in _RELATION_PREDICATE_SPECS.items()
+}
+globals().update(_RELATION_PREDICATES)
 
 
 def routed_citations(graph: Graph, constants: Constants) -> List[str]:
@@ -518,21 +499,6 @@ def routed_citations(graph: Graph, constants: Constants) -> List[str]:
             for head in uncited if head not in excluded]
 
 
-def owned_rules(graph: Graph, constants: Constants) -> List[str]:
-    """No registered signature expression sits outside its owner (the graph's ``owned_rules``)."""
-    if not graph["entities"].get("owned_rule_examined"):
-        return ["the scan examined no python unit in its scope"]
-    return [f"{rel}: {reason}" for rel, reason in graph["relations"]["owned_rules"]]
-
-
-def figure_owner_calls(graph: Graph, constants: Constants) -> List[str]:
-    """No figure function evaluates a registered signature expression instead of calling its
-    owner (the graph's ``figure_owner_calls``)."""
-    if not graph["entities"].get("figure_examined"):
-        return ["the scan examined no figure function"]
-    return [f"{rel}: {reason}" for rel, reason in graph["relations"]["figure_owner_calls"]]
-
-
 COMPUTED: Dict[str, Callable[[Graph, Constants], List[str]]] = {
     "lifecycle": lifecycle,
     "routes": routes,
@@ -545,23 +511,7 @@ COMPUTED: Dict[str, Callable[[Graph, Constants], List[str]]] = {
     "immunity_vocabulary": immunity_vocabulary,
     "skill_contracts": skill_contracts,
     "silent_handlers": silent_handlers,
-    "permutation_schemes": permutation_schemes,
-    "rng_reports": rng_reports,
-    "unit_conversions": unit_conversions,
-    "wrapper_defaults": wrapper_defaults,
-    "choice_defaults": choice_defaults,
-    "signature_types": signature_types,
-    "signal_class": signal_class,
-    "delegation": delegation,
-    "nwb_side_effects": nwb_side_effects,
-    "cache_side_effects": cache_side_effects,
-    "reserved_errors": reserved_errors,
-    "documented_guesses": documented_guesses,
-    "cache_decisions": cache_decisions,
-    "claim_class_labels": claim_class_labels,
-    "boundary_units": boundary_units,
-    "owned_rules": owned_rules,
-    "figure_owner_calls": figure_owner_calls,
+    **_RELATION_PREDICATES,
 }
 
 
