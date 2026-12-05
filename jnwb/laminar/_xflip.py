@@ -220,16 +220,20 @@ def _compute_correlation_matrix(data: np.ndarray, method: str,
     raise ValueError(f"Unknown correlation method '{method}'")
 
 
-def _surrogate_phase_randomize(data: np.ndarray, rng: np.random.Generator) -> np.ndarray:
+def _surrogate_phase_randomize(
+    data: np.ndarray,
+    rng: np.random.Generator,
+    magnitudes: Optional[np.ndarray] = None,
+) -> np.ndarray:
     """Fourier phase randomization independently per channel.
 
     Preserves each channel's empirical power spectral density and temporal
     autocorrelation R_{cc}(tau) while destroying cross-channel phase coherence.
     """
     n_channels, n_samples = data.shape
-    fft_coeffs = np.fft.rfft(data, axis=1)
-    magnitudes = np.abs(fft_coeffs)
-    n_freqs = fft_coeffs.shape[1]
+    if magnitudes is None:
+        magnitudes = np.abs(np.fft.rfft(data, axis=1))
+    n_freqs = magnitudes.shape[1]
 
     rand_phases = rng.uniform(0.0, 2.0 * np.pi, size=(n_channels, n_freqs))
     rand_phases[:, 0] = 0.0
@@ -798,12 +802,16 @@ def _permuted_correlation(
 
 
 def _surrogate_raw(
-    eff_surrogate_method: str, raw_data: np.ndarray, null_factor, gen: np.random.Generator
+    eff_surrogate_method: str,
+    raw_data: np.ndarray,
+    null_factor,
+    gen: np.random.Generator,
+    rfft_magnitudes: Optional[np.ndarray] = None,
 ) -> np.ndarray:
     """A surrogate raw series: the homogeneous null, else the autocorrelation-preserving one."""
     if eff_surrogate_method == "homogeneous":
         return _surrogate_homogeneous(raw_data, null_factor, gen)
-    return _surrogate_phase_randomize(raw_data, gen)
+    return _surrogate_phase_randomize(raw_data, gen, magnitudes=rfft_magnitudes)
 
 
 def _null_tallies(observed: list, n_surrogates: int, n_candidates: int):
@@ -1133,15 +1141,21 @@ def xflip(
     if n_surrogates > 0:
         surr_q_all, boundary_exceed = _null_tallies(observed, n_surrogates, len(candidates))
         null_factor = None
+        rfft_magnitudes = None
         if eff_surrogate_method == "homogeneous":
             null_factor = _homogeneous_factor(corr if raw_data is None else np.corrcoef(raw_data))
+        elif eff_surrogate_method == "autocorr_preserving" and raw_data is not None:
+            rfft_magnitudes = np.abs(np.fft.rfft(raw_data, axis=1))
         for s_idx in range(n_surrogates):
             if eff_surrogate_method == "permute_channels":
                 surr_corr = _permuted_correlation(corr, n_channels, contiguous, gen)
             elif eff_surrogate_method == "homogeneous" and raw_data is None:
                 surr_corr = _surrogate_wishart(null_factor, n_samples, gen)
             elif eff_surrogate_method in ("homogeneous", "autocorr_preserving"):
-                surr_raw = _surrogate_raw(eff_surrogate_method, raw_data, null_factor, gen)
+                surr_raw = _surrogate_raw(
+                    eff_surrogate_method, raw_data, null_factor, gen,
+                    rfft_magnitudes=rfft_magnitudes,
+                )
                 # Same frame as the observed call above, which carries the off-by-one note.
                 surr_corr = _compute_correlation_matrix(surr_raw, method, window=rows)
             else:

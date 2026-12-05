@@ -468,6 +468,7 @@ def _psd_hanning(trials, fs: float) -> np.ndarray:
             f"fs={fs} puts 150 Hz past the padded FFT length {endnsample}; vFLIP2.m indexes "
             "out of range there")
     columns = freqboi - 1
+    fft_fn = np.fft.rfft if int(columns.max()) <= endnsample // 2 else np.fft.fft
     power = []
     for group in groups:
         n = group.shape[2]
@@ -477,7 +478,7 @@ def _psd_hanning(trials, fs: float) -> np.ndarray:
         for start in range(0, group.shape[0], chunk):
             dat = np.asarray(group[start:start + chunk], dtype=float)
             dat = dat - dat.sum(axis=2, keepdims=True) * (1.0 / n)  # dat*x'*pinv(x*x')
-            spectrum = np.fft.fft(dat * tap, n=endnsample, axis=2)[:, :, columns]
+            spectrum = fft_fn(dat * tap, n=endnsample, axis=2)[:, :, columns]
             power.append(np.abs(spectrum * np.sqrt(2.0 / endnsample)) ** 2)
     return np.concatenate(power, axis=0).mean(axis=0)
 

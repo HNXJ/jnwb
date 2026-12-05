@@ -12,7 +12,7 @@ from dataclasses import dataclass
 from typing import Optional, Tuple, Union
 
 import numpy as np
-from scipy import signal
+from scipy import fft as sp_fft
 
 from . import _backend
 from ._backend import CPU, CUDA, METAL, resolve_device, warn_device_fallback
@@ -343,11 +343,19 @@ def complex_tfr(
             device_used = CPU
     if z_out is None:
         z_out = np.zeros(out_shape, dtype=dtype)
+        max_kernel_len = max(w.size for w in kernels)
+        n_fft = sp_fft.next_fast_len(n_times + max_kernel_len - 1)
+        arr_fft = sp_fft.fft(arr, n=n_fft, axis=time_dim)
+        sl_crop = [slice(None)] * arr.ndim
         for fi, w in enumerate(kernels):
+            w_fft = sp_fft.fft(w, n=n_fft, axis=time_dim)
+            full = sp_fft.ifft(arr_fft * w_fft, axis=time_dim)
+            start = (w.size - 1) // 2
+            sl_crop[time_dim] = slice(start, start + n_times)
             # the frequency axis sits at time_dim in the output; time moves one to the right
             sl = [slice(None)] * len(out_shape)
             sl[time_dim] = fi
-            z_out[tuple(sl)] = signal.fftconvolve(arr, w, mode="same", axes=time_dim).astype(dtype)
+            z_out[tuple(sl)] = full[tuple(sl_crop)].astype(dtype)
 
     coi_mask = np.ones((n_freqs, n_times), dtype=bool)
     narrower_than_kernel = []
@@ -380,11 +388,11 @@ def complex_tfr(
             stacklevel=2,
         )
 
-    # Broadcast coi_mask to match z_out leading/trailing dimensions if any
+    # Read-only broadcast view matching z_out without materializing repeated axes
     coi_broadcast = np.broadcast_to(
         coi_mask.reshape((1,) * len(prefix_shape) + (n_freqs, n_times) + (1,) * len(suffix_shape)),
         out_shape
-    ).copy()
+    )
 
     return ComplexTFR(
         z=z_out,

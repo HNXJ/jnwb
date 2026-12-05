@@ -328,6 +328,8 @@ class TFRAccumulator:
                 baseline.
         """
         z = np.asarray(z)
+        if z.shape != self.shape:
+            raise ValueError(f"z shape {z.shape} must match accumulator shape {self.shape}")
         if z.dtype.kind not in "fc":
             # Cast before any state changes: an integer z raised in the ITC update, after the
             # running mean had already taken the trial.
@@ -484,7 +486,17 @@ class TFRAccumulator:
         )
 
     def write(self, h5group, meta: Dict) -> None:
-        ch = (min(4, self.n.shape[0]), self.n.shape[1], min(256, self.n.shape[2]))
+        shape = self.n.shape
+        if not shape:
+            ch = None
+        elif any(d == 0 for d in shape):
+            ch = True
+        else:
+            ch = tuple(
+                min(256, d) if i == len(shape) - 1
+                else (min(4, d) if i == 0 and len(shape) >= 3 else d)
+                for i, d in enumerate(shape)
+            )
         filt = dict(compression="gzip", compression_opts=1, shuffle=True)
         h5group.create_dataset("n", data=self.n.astype(np.int32), chunks=ch, **filt)
         h5group.create_dataset("mean", data=self._mean.astype(np.float32), chunks=ch, **filt)

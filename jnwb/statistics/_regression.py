@@ -304,7 +304,7 @@ def cross_modal_comparison(
     if not shifts:
         return {'error': 'lag_range_ms selects no usable sample shift at this bin_ms'}
 
-    best_shift, best_corr, best_abs_r = None, None, -1.0
+    best_shift, best_abs_r = None, -1.0
     for shift in shifts:
         # shift > 0 tests whether x (TFR) at t+shift matches y (spikes) at t, i.e. the pattern
         # appears in y first and in x "shift" samples later -- x lags y (LFP lags spikes).
@@ -312,13 +312,14 @@ def cross_modal_comparison(
         xs, ys = _lag_align(x, y, shift)
         if len(xs) < 3:
             continue
-        candidate = StatisticalAnalysis.exploratory_correlate(xs, ys)
-        r = abs(candidate['parametric']['statistic'])
+        r = _abs_pearson(xs, ys)
         if r > best_abs_r:
-            best_abs_r, best_shift, best_corr = r, shift, candidate
+            best_abs_r, best_shift = r, shift
 
-    if best_corr is None:
+    if best_shift is None:
         return {'error': 'Insufficient sample size for correlation at any lag in lag_range_ms'}
+    xs_best, ys_best = _lag_align(x, y, best_shift)
+    best_corr = StatisticalAnalysis.exploratory_correlate(xs_best, ys_best)
 
     # The p-value inside `correlation` is the p at the selected lag, for one comparison. The
     # lag was chosen as the maximum |r| over every shift in `shifts`, so that p pays nothing
@@ -340,8 +341,10 @@ def cross_modal_comparison(
     # about 1/6. The full-circle null measured 4.0%.
     gen, seed_entropy = recorded_rng(seed, "cross_modal_comparison")
     null_max = np.empty(int(n_permutations), dtype=float)
+    y_doubled = np.concatenate((y, y))
     for b in range(int(n_permutations)):
-        y_null = np.roll(y, int(gen.integers(1, n_pts)))
+        k = int(gen.integers(1, n_pts))
+        y_null = y_doubled[n_pts - k:2 * n_pts - k]
         null_max[b] = max(_abs_pearson(*_lag_align(x, y_null, sh)) for sh in shifts)
     # Zero permutations draw no null, so there is no corrected p: NaN, not the floor 1/(0+1).
     if int(n_permutations) > 0:

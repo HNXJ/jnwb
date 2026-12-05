@@ -876,11 +876,10 @@ def curate_and_label(
         erp_c = None
 
     seg = min(int(nperseg), x.shape[-1])
-    freqs, pooled = signal.welch(x, fs=fs, nperseg=seg, axis=-1)
-    pooled = pooled.mean(axis=1)
+    freqs, epoch_psd = signal.welch(x, fs=fs, nperseg=seg, axis=-1)
+    pooled = epoch_psd.mean(axis=1)
     win_id = np.minimum((np.arange(n_ep) * n_windows) // n_ep, n_windows - 1)
-    win_psd = [signal.welch(x[:, win_id == k], fs=fs, nperseg=seg, axis=-1)[1].mean(axis=1)
-               for k in range(n_windows)]
+    win_psd = [epoch_psd[:, win_id == k].mean(axis=1) for k in range(n_windows)]
     reduced = _decimated_for_correlation(
         x, fs, bad_channel_kwargs.get("correlation_fs_hz", CORRELATION_FS_HZ)).reshape(n, -1)
     # The rows are every contact in the order given, so the crossover row is a contact index
