@@ -8,7 +8,13 @@ from typing import Optional, Sequence, Tuple
 import numpy as np
 from .._spread import zero_detrend_residue, zscore
 from .._units import resolve_unit_alias
-from .._bins import bin_edges, refuse_nonfinite_times, right_open_counts, whole_bin_count
+from .._bins import (
+    bin_edges,
+    onset_locked_counts,
+    refuse_nonfinite_times,
+    right_open_counts,
+    whole_bin_count,
+)
 
 log = logging.getLogger(__package__)
 
@@ -204,16 +210,17 @@ def bin_spikes(
 
     if trial_starts is not None:
         refuse_nonfinite_times(trial_starts, "bin_spikes", "trial_starts")
-        st = np.asarray(spike_times, dtype=float).ravel()
-        trains = (st - float(start) for start in np.asarray(trial_starts, dtype=float).ravel())
-    elif isinstance(spike_times, (list, tuple)) and (
-        len(spike_times) == 0 or np.ndim(spike_times[0]) >= 1
-    ):
-        trains = [np.asarray(s, dtype=float).ravel() for s in spike_times]
+        counts = onset_locked_counts(
+            spike_times, trial_starts, t0, t1, edges, 1.0, right_closed=False
+        )
     else:
-        trains = [np.asarray(spike_times, dtype=float).ravel()]
-
-    counts = right_open_counts(trains, t0, t1, bin_sec, n_bins)
+        if isinstance(spike_times, (list, tuple)) and (
+            len(spike_times) == 0 or np.ndim(spike_times[0]) >= 1
+        ):
+            trains = [np.asarray(s, dtype=float).ravel() for s in spike_times]
+        else:
+            trains = [np.asarray(spike_times, dtype=float).ravel()]
+        counts = right_open_counts(trains, t0, t1, bin_sec, n_bins)
     if counts.size == 0:
         raise ValueError("bin_spikes produced no trials")
     out = counts / bin_sec if output == "rate" else counts

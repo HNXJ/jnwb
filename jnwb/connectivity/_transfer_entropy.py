@@ -120,6 +120,56 @@ def _te_round_off(entropies: Tuple[float, ...], cells: Tuple[int, ...]) -> float
     return _TE_ROUND_OFF_K * float(sum(cells)) * eps * max(1.0, float(sum(entropies)))
 
 
+def _prepare_te_target(
+    tgt_q: np.ndarray, k: int, l: int, delay: int
+) -> Tuple[int, np.ndarray, np.ndarray, float, int, float, int, int]:
+    """Precompute target-side embedding and entropies shared across surrogates."""
+    _, n_times = tgt_q.shape
+    start = max(k, delay + l - 1)
+    if n_times - start < 2:
+        raise ValueError(
+            f"history k={k}, l={l}, delay={delay} leaves < 2 samples per trial "
+            f"(n_times={n_times})"
+        )
+    a = tgt_q[:, start:].reshape(-1)
+    y_cols = [tgt_q[:, start - j : n_times - j].reshape(-1) for j in range(1, k + 1)]
+    code_b = _codes(y_cols)
+    code_ab = _codes([a, code_b])
+    h_ab, k_ab = _entropy_plugin_and_cells(code_ab)
+    h_b, k_b = _entropy_plugin_and_cells(code_b)
+    return start, code_b, code_ab, h_ab, k_ab, h_b, k_b, a.size
+
+
+def _te_from_prepared(
+    src_q: np.ndarray,
+    prepared: Tuple[int, np.ndarray, np.ndarray, float, int, float, int, int],
+    l: int,
+    delay: int,
+    bias_correction: Optional[str],
+    return_round_off: bool = False,
+) -> Tuple[float, ...]:
+    """Compute TE(source -> target) using precomputed target terms."""
+    start, code_b, code_ab, h_ab, k_ab, h_b, k_b, n_samples = prepared
+    n_times = src_q.shape[1]
+    x_cols = [src_q[:, start - delay - j : n_times - delay - j].reshape(-1) for j in range(0, l)]
+    code_c = _codes(x_cols)
+    h_bc, k_bc = _entropy_plugin_and_cells(_codes([code_b, code_c]))
+    h_abc, k_abc = _entropy_plugin_and_cells(_codes([code_ab, code_c]))
+    te_plugin = float(h_ab + h_bc - h_b - h_abc)
+    te = te_plugin
+    if bias_correction == "mm":
+        # Miller-Madow adds (cells - 1) / (2 N ln 2) to each entropy; the four terms share N.
+        mm = 2.0 * n_samples * np.log(2.0)
+        te = float(
+            (h_ab + (k_ab - 1) / mm) + (h_bc + (k_bc - 1) / mm)
+            - (h_b + (k_b - 1) / mm) - (h_abc + (k_abc - 1) / mm)
+        )
+    if return_round_off:
+        bound = _te_round_off((h_ab, h_bc, h_b, h_abc), (k_ab, k_bc, k_b, k_abc))
+        return te, te_plugin, n_samples, int(k_abc), bound
+    return te, te_plugin, n_samples, int(k_abc)
+
+
 def _te_one_direction(
     src_q: np.ndarray,
     tgt_q: np.ndarray,
@@ -139,44 +189,8 @@ def _te_one_direction(
     number of occupied (Y_t, Y_hist, X_hist) cells. ``return_round_off`` appends the
     round-off bound of ``te_plugin`` (`_te_round_off`).
     """
-    n_trials, n_times = tgt_q.shape
-    start = max(k, delay + l - 1)
-    if n_times - start < 2:
-        raise ValueError(
-            f"history k={k}, l={l}, delay={delay} leaves < 2 samples per trial "
-            f"(n_times={n_times})"
-        )
-    fut, y_hist, x_hist = [], [], []
-    for tr in range(n_trials):
-        t = np.arange(start, n_times)
-        fut.append(tgt_q[tr, t])
-        y_hist.append(np.column_stack([tgt_q[tr, t - j] for j in range(1, k + 1)]))
-        x_hist.append(
-            np.column_stack([src_q[tr, t - delay - j] for j in range(0, l)])
-        )
-    a = np.concatenate(fut)
-    b = np.vstack(y_hist)
-    c = np.vstack(x_hist)
-
-    code_b = _codes([b[:, j] for j in range(b.shape[1])])
-    code_c = _codes([c[:, j] for j in range(c.shape[1])])
-    h_ab, k_ab = _entropy_plugin_and_cells(_codes([a, code_b]))
-    h_bc, k_bc = _entropy_plugin_and_cells(_codes([code_b, code_c]))
-    h_b, k_b = _entropy_plugin_and_cells(code_b)
-    h_abc, k_abc = _entropy_plugin_and_cells(_codes([a, code_b, code_c]))
-    te_plugin = float(h_ab + h_bc - h_b - h_abc)
-    te = te_plugin
-    if bias_correction == "mm":
-        # Miller-Madow adds (cells - 1) / (2 N ln 2) to each entropy; the four terms share N.
-        mm = 2.0 * a.size * np.log(2.0)
-        te = float(
-            (h_ab + (k_ab - 1) / mm) + (h_bc + (k_bc - 1) / mm)
-            - (h_b + (k_b - 1) / mm) - (h_abc + (k_abc - 1) / mm)
-        )
-    if return_round_off:
-        bound = _te_round_off((h_ab, h_bc, h_b, h_abc), (k_ab, k_bc, k_b, k_abc))
-        return te, te_plugin, a.size, int(k_abc), bound
-    return te, te_plugin, a.size, int(k_abc)
+    prepared = _prepare_te_target(tgt_q, k, l, delay)
+    return _te_from_prepared(src_q, prepared, l, delay, bias_correction, return_round_off)
 
 
 def transfer_entropy(
@@ -336,10 +350,12 @@ def transfer_entropy(
     xq = _discretize(x, bins, estimator)
     yq = _discretize(y, bins, estimator)
 
-    te_xy, plug_xy, n_used, n_joint_xy, ro_xy = _te_one_direction(
-        xq, yq, k, l, delay, bias_correction, return_round_off=True)
-    te_yx, plug_yx, _, n_joint_yx, ro_yx = _te_one_direction(
-        yq, xq, k, l, delay, bias_correction, return_round_off=True)
+    prep_y = _prepare_te_target(yq, k, l, delay)
+    prep_x = _prepare_te_target(xq, k, l, delay)
+    te_xy, plug_xy, n_used, n_joint_xy, ro_xy = _te_from_prepared(
+        xq, prep_y, l, delay, bias_correction, return_round_off=True)
+    te_yx, plug_yx, _, n_joint_yx, ro_yx = _te_from_prepared(
+        yq, prep_x, l, delay, bias_correction, return_round_off=True)
 
     p_xy = p_yx = p_net = None
     eff_xy, eff_yx = te_xy, te_yx
@@ -353,13 +369,13 @@ def transfer_entropy(
         ro_null_xy = np.empty(int(n_surrogates))
         ro_null_yx = np.empty(int(n_surrogates))
         for i in range(int(n_surrogates)):
-            null_xy[i], plug_null_xy[i], _, _, ro_null_xy[i] = _te_one_direction(
+            null_xy[i], plug_null_xy[i], _, _, ro_null_xy[i] = _te_from_prepared(
                 _surrogate_source(xq, surrogate_rng).astype(np.int64),
-                yq, k, l, delay, bias_correction, return_round_off=True,
+                prep_y, l, delay, bias_correction, return_round_off=True,
             )
-            null_yx[i], plug_null_yx[i], _, _, ro_null_yx[i] = _te_one_direction(
+            null_yx[i], plug_null_yx[i], _, _, ro_null_yx[i] = _te_from_prepared(
                 _surrogate_source(yq, surrogate_rng).astype(np.int64),
-                xq, k, l, delay, bias_correction, return_round_off=True,
+                prep_x, l, delay, bias_correction, return_round_off=True,
             )
         # INTENTIONAL BREAK (0.2.7): the test compares plug-in values, observed and
         # surrogate alike. The surrogate removes any zero-lag X-Y dependence, so it occupies

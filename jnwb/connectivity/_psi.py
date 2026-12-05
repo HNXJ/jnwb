@@ -5,6 +5,7 @@ from __future__ import annotations
 import warnings
 from typing import Any, Dict, List, Optional, Tuple, Union
 import numpy as np
+from numpy.lib.stride_tricks import sliding_window_view
 from .._rng import Default, RNGLike, resolve_seed_alias
 from .._units import _OMITTED, _check_signal_class, require_positive_fs
 from scipy import stats
@@ -21,16 +22,13 @@ from ._trials import _detrend_trials, _pair_trials
 def _welch_segments(a: np.ndarray, nperseg: int, noverlap: int) -> np.ndarray:
     """Slice (n_trials, n_times) into (n_segments, nperseg), never crossing trials."""
     step = max(1, nperseg - noverlap)
-    segs = []
-    n_times = a.shape[1]
-    for tr in range(a.shape[0]):
-        for start in range(0, n_times - nperseg + 1, step):
-            segs.append(a[tr, start : start + nperseg])
-    if not segs:
+    n_trials, n_times = a.shape
+    if nperseg > n_times or n_trials == 0:
         raise ValueError(
             f"no segments: nperseg={nperseg} exceeds n_times={n_times}"
         )
-    return np.asarray(segs, dtype=float)
+    windows = sliding_window_view(a, nperseg, axis=1)[:, ::step, :]
+    return np.ascontiguousarray(windows.reshape(-1, nperseg), dtype=float)
 
 
 #: Fewest trials for which the jackknife leaves out a trial rather than a segment.
@@ -75,7 +73,7 @@ def _bins_in_band(freqs: np.ndarray, f_lo: float, f_hi: float) -> np.ndarray:
 
 
 def _psi_from_spectra(
-    fx: np.ndarray, fy: np.ndarray, idx: np.ndarray, weights: Optional[np.ndarray] = None
+    fx: np.ndarray, fy: np.ndarray, idx: np.ndarray
 ) -> float:
     """PSI over the frequency indices ``idx`` from per-segment FFTs."""
     c = _coherency(fx, fy)[idx]
@@ -209,6 +207,8 @@ def _band_map(bands, df: float, fs: float) -> Dict[str, Tuple[float, float]]:
             raise ValueError(f"bands string must be 'canonical'; got {bands!r}")
         return dict(CANONICAL_BANDS)
     if isinstance(bands, dict):
+        if not bands:
+            raise ValueError("phase_slope_index: bands dict must not be empty")
         return {k: (float(v[0]), float(v[1])) for k, v in bands.items()}
     return {"band": (float(bands[0]), float(bands[1]))}
 

@@ -444,6 +444,81 @@ def _granger_order_criteria(
     return scores
 
 
+def _fit_restricted_var(
+    tgt: np.ndarray,
+    z_list: List[np.ndarray],
+    p: int,
+    ridge: float,
+    solve_on: str,
+) -> Tuple[np.ndarray, np.ndarray, float, float]:
+    """Build and fit the restricted VAR design ``[tgt] + z_list`` once for a direction."""
+    d_r, yy = _stack_var_design(tgt, [tgt] + z_list, p)
+    rss_r, _ = _ols_rss(d_r, yy, ridge, solve_on)
+    sig2_r = rss_r / max(d_r.shape[0], 1)
+    return d_r, yy, rss_r, sig2_r
+
+
+def _stack_lag_columns(src: np.ndarray, order: int) -> np.ndarray:
+    """Lag columns ``lag 1..order`` of ``src``, stacked over trials."""
+    n_trials, n_times = src.shape
+    n_here = n_times - order
+    cols = np.empty((n_trials * n_here, order), dtype=float)
+    row = 0
+    for tr in range(n_trials):
+        sl = slice(row, row + n_here)
+        for lag in range(1, order + 1):
+            cols[sl, lag - 1] = src[tr, order - lag : n_times - lag]
+        row += n_here
+    return cols
+
+
+def _granger_direction(
+    src: np.ndarray,
+    tgt: np.ndarray,
+    z_list: List[np.ndarray],
+    p: int,
+    ridge: float,
+    solve_on: str,
+    restricted: Optional[Tuple[np.ndarray, np.ndarray, float, float]] = None,
+) -> Dict[str, Any]:
+    """Fit one Granger direction ``src -> tgt``, reusing ``restricted`` when supplied."""
+    if restricted is None:
+        restricted = _fit_restricted_var(tgt, z_list, p, ridge, solve_on)
+    d_r, yy, rss_r, sig2_r = restricted
+    d_u = np.hstack([d_r, _stack_lag_columns(src, p)])
+    n_obs = d_u.shape[0]
+    if n_obs <= d_u.shape[1]:
+        raise ValueError(
+            f"order={p} leaves {n_obs} observations for {d_u.shape[1]} parameters; "
+            "lower the order or supply more trials/samples"
+        )
+    rss_u, res_u = _ols_rss(d_u, yy, ridge, solve_on)
+    df_u = n_obs - d_u.shape[1]
+    df_extra = d_u.shape[1] - d_r.shape[1]
+    sig2_u = rss_u / max(n_obs, 1)
+    # A zero unrestricted residual variance means the VAR could not be fitted, not
+    # that the directed influence is zero.
+    degenerate = not (sig2_u > 0) or not np.isfinite(sig2_u)
+    gc_val = float(np.log(sig2_r / sig2_u)) if not degenerate else float("nan")
+    if rss_u > 0 and df_extra > 0 and df_u > 0:
+        f_stat = ((rss_r - rss_u) / df_extra) / (rss_u / df_u)
+        p_val = float(stats.f.sf(max(f_stat, 0.0), df_extra, df_u))
+    else:
+        f_stat, p_val = float("nan"), float("nan")
+    return {
+        "gc": gc_val,
+        "f_stat": float(f_stat),
+        "p_f": p_val,
+        "df_num": int(df_extra),
+        "df_den": int(df_u),
+        "n_obs": int(n_obs),
+        "resid_u": res_u,
+        "sig2_restricted": float(sig2_r),
+        "sig2_unrestricted": float(sig2_u),
+        "degenerate": bool(degenerate),
+    }
+
+
 def _granger_order_cap(max_lag: int, n_times: int, n_free: int, n_conditioning: int) -> int:
     """The largest order ``order='auto'`` may select in :func:`granger`.
 
@@ -597,49 +672,6 @@ def granger(
     n_trials, n_times = x.shape
     order_cap = _granger_order_cap(max_lag, n_times, n_trials * n_times, len(z_list))
 
-    def _one_direction(src: np.ndarray, tgt: np.ndarray, p: int) -> Dict[str, Any]:
-        restricted_sources = [tgt] + z_list
-        unrestricted_sources = restricted_sources + [src]
-        d_r, yy = _stack_var_design(tgt, restricted_sources, p)
-        d_u, _ = _stack_var_design(tgt, unrestricted_sources, p)
-        n_obs = d_u.shape[0]
-        if n_obs <= d_u.shape[1]:
-            raise ValueError(
-                f"order={p} leaves {n_obs} observations for {d_u.shape[1]} parameters; "
-                "lower the order or supply more trials/samples"
-            )
-        rss_r, res_r = _ols_rss(d_r, yy, ridge, solve_on)
-        rss_u, res_u = _ols_rss(d_u, yy, ridge, solve_on)
-        df_u = n_obs - d_u.shape[1]
-        df_extra = d_u.shape[1] - d_r.shape[1]
-        # Maximum-likelihood residual variance, RSS / N, as in `_residual_variance`
-        sig2_r = rss_r / max(n_obs, 1)
-        sig2_u = rss_u / max(n_obs, 1)
-        # A zero unrestricted residual variance means the VAR could not be fitted, not
-        # that the directed influence is zero. Returning 0.0 made `granger(ones, ones)`
-        # report x_to_y = y_to_x = 0.0 with an empty warnings list and
-        # ok_for_interpretation = True, while `granger_spectral` raises and
-        # `transfer_entropy` warns `degenerate_discretization` on the identical input.
-        degenerate = not (sig2_u > 0) or not np.isfinite(sig2_u)
-        gc_val = float(np.log(sig2_r / sig2_u)) if not degenerate else float("nan")
-        if rss_u > 0 and df_extra > 0 and df_u > 0:
-            f_stat = ((rss_r - rss_u) / df_extra) / (rss_u / df_u)
-            p_val = float(stats.f.sf(max(f_stat, 0.0), df_extra, df_u))
-        else:
-            f_stat, p_val = float("nan"), float("nan")
-        return {
-            "gc": gc_val,
-            "f_stat": float(f_stat),
-            "p_f": p_val,
-            "df_num": int(df_extra),
-            "df_den": int(df_u),
-            "n_obs": int(n_obs),
-            "resid_u": res_u,
-            "sig2_restricted": float(sig2_r),
-            "sig2_unrestricted": float(sig2_u),
-            "degenerate": bool(degenerate),
-        }
-
     def _select_order(src: np.ndarray, tgt: np.ndarray) -> int:
         scores = _granger_order_criteria(src, tgt, z_list, order_cap, ridge, criterion,
                                          solve_on)
@@ -651,14 +683,22 @@ def granger(
             o_xy, o_yx = _select_order(x, y), _select_order(y, x)
         else:
             o_xy = o_yx = _fixed_order(order, "granger")
-        f_xy = _one_direction(x, y, o_xy)  # X -> Y
-        f_yx = _one_direction(y, x, o_yx)  # Y -> X
+        restr_xy = _fit_restricted_var(y, z_list, o_xy, ridge, solve_on)
+        restr_yx = _fit_restricted_var(x, z_list, o_yx, ridge, solve_on)
+        f_xy = _granger_direction(x, y, z_list, o_xy, ridge, solve_on, restricted=restr_xy)  # X -> Y
+        f_yx = _granger_direction(y, x, z_list, o_yx, ridge, solve_on, restricted=restr_yx)  # Y -> X
         # np.empty refuses a float count, as the loop this replaced did.
         n_xy = np.empty(n_surrogates if n_surrogates > 0 else 0)
         n_yx = np.empty_like(n_xy)
         for i in range(n_xy.size):
-            n_xy[i] = _one_direction(_surrogate_source(x, sur_rng), y, o_xy)["gc"]
-            n_yx[i] = _one_direction(_surrogate_source(y, sur_rng), x, o_yx)["gc"]
+            n_xy[i] = _granger_direction(
+                _surrogate_source(x, sur_rng), y, z_list, o_xy, ridge, solve_on,
+                restricted=restr_xy,
+            )["gc"]
+            n_yx[i] = _granger_direction(
+                _surrogate_source(y, sur_rng), x, z_list, o_yx, ridge, solve_on,
+                restricted=restr_yx,
+            )["gc"]
         return o_xy, o_yx, f_xy, f_yx, n_xy, n_yx
 
     # One device for every fit. A GPU failure part-way discards the GPU fits and recomputes
@@ -813,6 +853,15 @@ def _herm(a: np.ndarray) -> np.ndarray:
     return np.conj(np.swapaxes(a, -1, -2))
 
 
+def _var_transfer_matrices(a: np.ndarray, freqs: np.ndarray, fs: float) -> np.ndarray:
+    """Transfer matrices ``H(f) = A(f)^-1`` of shape ``(len(freqs), 2, 2)``."""
+    p = a.shape[0]
+    lags = np.arange(1, p + 1, dtype=float)
+    exp_term = np.exp(-2j * np.pi * freqs[:, None] * lags[None, :] / fs)
+    af = np.eye(2, dtype=complex)[None, :, :] - np.einsum("fp,pij->fij", exp_term, a)
+    return np.linalg.inv(af)
+
+
 def _geweke_gc(h_grid: np.ndarray, sigma: np.ndarray) -> Tuple[np.ndarray, np.ndarray]:
     """Geweke's spectral log ratios from transfer matrices ``H(f)`` and the covariance ``Sigma``.
 
@@ -822,20 +871,25 @@ def _geweke_gc(h_grid: np.ndarray, sigma: np.ndarray) -> Tuple[np.ndarray, np.nd
     """
     s11, s22 = float(sigma[0, 0]), float(sigma[1, 1])
     s12 = float(sigma[0, 1])
-    gc_y_to_x = np.zeros(len(h_grid))  # influence on variable 0 (X)
-    gc_x_to_y = np.zeros(len(h_grid))  # influence on variable 1 (Y)
-    for fi, h in enumerate(h_grid):
-        s = h @ sigma @ h.conj().T
+    s = h_grid @ sigma @ _herm(h_grid)
 
-        # Y -> X : partial out X's noise contribution to Y's innovation
-        h11_t = h[0, 0] + (s12 / s11) * h[0, 1]
-        denom_x = (abs(h11_t) ** 2) * s11
-        gc_y_to_x[fi] = np.log(s[0, 0].real / denom_x) if denom_x > 0 else np.nan
+    # Y -> X : partial out X's noise contribution to Y's innovation
+    h11_t = h_grid[:, 0, 0] + (s12 / s11) * h_grid[:, 0, 1]
+    denom_x = (np.abs(h11_t) ** 2) * s11
+    gc_y_to_x = np.where(
+        denom_x > 0,
+        np.log(s[:, 0, 0].real / np.where(denom_x > 0, denom_x, 1.0)),
+        np.nan,
+    )
 
-        # X -> Y
-        h22_t = h[1, 1] + (s12 / s22) * h[1, 0]
-        denom_y = (abs(h22_t) ** 2) * s22
-        gc_x_to_y[fi] = np.log(s[1, 1].real / denom_y) if denom_y > 0 else np.nan
+    # X -> Y
+    h22_t = h_grid[:, 1, 1] + (s12 / s22) * h_grid[:, 1, 0]
+    denom_y = (np.abs(h22_t) ** 2) * s22
+    gc_x_to_y = np.where(
+        denom_y > 0,
+        np.log(s[:, 1, 1].real / np.where(denom_y > 0, denom_y, 1.0)),
+        np.nan,
+    )
     return gc_y_to_x, gc_x_to_y
 
 
@@ -1067,28 +1121,10 @@ def granger_spectral(
 
     freqs = np.linspace(0.0, fs / 2.0, int(n_freqs))
     s11, s22 = float(sigma[0, 0]), float(sigma[1, 1])
-    s12 = float(sigma[0, 1])
     if s11 <= 0 or s22 <= 0:
         raise ValueError("degenerate VAR residual covariance; check for constant input")
 
-    gc_y_to_x = np.zeros(len(freqs))  # influence on variable 0 (X)
-    gc_x_to_y = np.zeros(len(freqs))  # influence on variable 1 (Y)
-    for fi, f in enumerate(freqs):
-        af = np.eye(2, dtype=complex)
-        for k in range(p):
-            af -= a[k] * np.exp(-2j * np.pi * f * (k + 1) / fs)
-        h = np.linalg.inv(af)
-        s = h @ sigma @ h.conj().T
-
-        # Y -> X : partial out X's noise contribution to Y's innovation
-        h11_t = h[0, 0] + (s12 / s11) * h[0, 1]
-        denom_x = (abs(h11_t) ** 2) * s11
-        gc_y_to_x[fi] = np.log(s[0, 0].real / denom_x) if denom_x > 0 else np.nan
-
-        # X -> Y
-        h22_t = h[1, 1] + (s12 / s22) * h[1, 0]
-        denom_y = (abs(h22_t) ** 2) * s22
-        gc_x_to_y[fi] = np.log(s[1, 1].real / denom_y) if denom_y > 0 else np.nan
+    gc_y_to_x, gc_x_to_y = _geweke_gc(_var_transfer_matrices(a, freqs, fs), sigma)
 
     warnings_all: List[str] = []
     min_val = float(min(gc_x_to_y.min(), gc_y_to_x.min()))
@@ -1452,7 +1488,7 @@ def _net_surrogate_p(
     n_surrogates: int,
     surrogate_rng: np.random.Generator,
     detrend: Optional[str],
-    signal_class: Union[str, Tuple[str, str]],
+    signal_class: Union[str, Tuple[str, str]] = _OMITTED,
 ) -> float:
     """Two-sided surrogate p of the net flow ``x_to_y - y_to_x`` of trials ``x`` and ``y`` at ``order``.
 
@@ -1460,19 +1496,25 @@ def _net_surrogate_p(
     direction is the :func:`granger` flow on the surrogate pair, and the null of the net is their
     difference. The tie width is that of :func:`_surrogate_p` for the magnitude of the two observed flows.
     """
-    observed = granger(x, y, order=order, n_surrogates=0, detrend=detrend, signal_class=signal_class)
+    _check_signal_class("granger", signal_class, 2)
+    x_p, y_p = _pair_trials(x, y)
+    order = _fixed_order(order, "granger")
+    require_trial_length(x_p, order, "granger", history_name="order", time_axis=-1)
+    x_d = _detrend_trials(x_p, detrend)
+    y_d = _detrend_trials(y_p, detrend)
+
+    restr_xy = _fit_restricted_var(y_d, [], order, 0.0, CPU)
+    restr_yx = _fit_restricted_var(x_d, [], order, 0.0, CPU)
+    gc_xy = _granger_direction(x_d, y_d, [], order, 0.0, CPU, restricted=restr_xy)["gc"]
+    gc_yx = _granger_direction(y_d, x_d, [], order, 0.0, CPU, restricted=restr_yx)["gc"]
+
     null = np.empty(int(n_surrogates))
     for i in range(int(n_surrogates)):
-        x_s = _surrogate_source(x, surrogate_rng)
-        null_xy = granger(
-            x_s, y, order=order, n_surrogates=0, detrend=detrend, signal_class=signal_class
-        ).x_to_y
-        y_s = _surrogate_source(y, surrogate_rng)
-        null_yx = granger(
-            x, y_s, order=order, n_surrogates=0, detrend=detrend, signal_class=signal_class
-        ).y_to_x
+        x_s = _detrend_trials(_surrogate_source(x_p, surrogate_rng), detrend)
+        null_xy = _granger_direction(x_s, y_d, [], order, 0.0, CPU, restricted=restr_xy)["gc"]
+        y_s = _detrend_trials(_surrogate_source(y_p, surrogate_rng), detrend)
+        null_yx = _granger_direction(y_s, x_d, [], order, 0.0, CPU, restricted=restr_yx)["gc"]
         null[i] = null_xy - null_yx
-    gc_xy, gc_yx = observed.x_to_y, observed.y_to_x
     return _surrogate_p(
         null, gc_xy - gc_yx, "two-sided",
         scale=max(1.0, abs(gc_xy)) + max(1.0, abs(gc_yx)),
@@ -1618,18 +1660,5 @@ def _spectral_gc_from_var(
     a: np.ndarray, sigma: np.ndarray, freqs: np.ndarray, fs: float
 ) -> Tuple[np.ndarray, np.ndarray]:
     """(gc_y_to_x, gc_x_to_y) over ``freqs`` from VAR coefficients — surrogate helper."""
-    p = a.shape[0]
-    s11, s22, s12 = float(sigma[0, 0]), float(sigma[1, 1]), float(sigma[0, 1])
-    out_yx = np.zeros(len(freqs))
-    out_xy = np.zeros(len(freqs))
-    for fi, f in enumerate(freqs):
-        af = np.eye(2, dtype=complex)
-        for k in range(p):
-            af -= a[k] * np.exp(-2j * np.pi * f * (k + 1) / fs)
-        h = np.linalg.inv(af)
-        s = h @ sigma @ h.conj().T
-        d_x = (abs(h[0, 0] + (s12 / s11) * h[0, 1]) ** 2) * s11
-        d_y = (abs(h[1, 1] + (s12 / s22) * h[1, 0]) ** 2) * s22
-        out_yx[fi] = max(np.log(s[0, 0].real / d_x), 0.0) if d_x > 0 else np.nan
-        out_xy[fi] = max(np.log(s[1, 1].real / d_y), 0.0) if d_y > 0 else np.nan
-    return out_yx, out_xy
+    gc_y_to_x, gc_x_to_y = _geweke_gc(_var_transfer_matrices(a, freqs, fs), sigma)
+    return np.clip(gc_y_to_x, 0.0, None), np.clip(gc_x_to_y, 0.0, None)
