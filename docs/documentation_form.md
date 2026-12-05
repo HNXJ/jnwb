@@ -155,7 +155,7 @@ Thirteen pages sit over their ceiling, and each owes the one sentence the rule a
 | `08_directed_connectivity_and_information` | 1419 | the spectral Granger figure and its caption add 72 words, showing one directional estimate on a synthetic pair |
 | `09_decoding_and_visual_qc` | 1483 | combines population decoding, unit-quality plots, vector graphics standards, and the merged unit-quality notebook example with its waveform figure |
 | `laminar` | 1797 | holds vFLIP, vFLIP2, xFLIP, `curate_and_label`, and `zflip` (whose identifiability criteria and limits cannot be trimmed without losing what the numbers license) |
-| `repairing_nwb` | 1207 | documents ragged-index repair, waveform-block checks, `validate_nwb`, and their refusal/error tables |
+| `repairing_nwb` | 1240 | documents ragged-index repair, waveform-block checks, `unit_waveforms`, `validate_nwb`, and their refusal/error tables |
 | `architecture` | 1758 | two pages merged: the module map is a reference table linking to the API, and the prose states the boundary, the invariants and the claim table once each |
 | `index` | 409 | markup, not prose: each gallery thumbnail links to the page that shows its figure at full width, which is what makes the figure readable, and `wc -w` counts every tag attribute as a word |
 | `errors` | 2259 | thirteen error classes, each with its verbatim message, the table of what a read returns for each on-disk state of `session_description`, the sixteen ragged-index check and repair messages, and the table of the two write errors, the repair refusal, and the two reserved subclasses. The messages are pinned to the source, so they are not paraphrasable |

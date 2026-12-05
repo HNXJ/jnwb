@@ -1,0 +1,1 @@
+- `jnwb/nwb_inspect.py`: `inspect` adds `unit`, `conversion`, `offset`; `acquisition_channel` warns on `RELATIVE_PROXY`.

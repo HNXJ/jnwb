@@ -1,0 +1,1 @@
+- `jnwb/compression.py`: `compress_fp32` requires `paths=`, deprecates `drop_convolved`, and logs instead of printing.

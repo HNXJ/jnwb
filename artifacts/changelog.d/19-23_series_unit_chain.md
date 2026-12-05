@@ -1,3 +1,0 @@
-- `inspect()` now includes `unit`, `conversion`, and `offset` on each continuous series entry, read from stored attributes and matching across file and object forms.
-- `acquisition_channel()` emits a `UserWarning` when a series stores `unit == "RELATIVE_PROXY"`.
-- Added `normalize_series_unit()` in `jnwb.nwb_write` to convert declared voltage series units (e.g. `uV` to `volts`) with verified atomic writes and provenance reporting.

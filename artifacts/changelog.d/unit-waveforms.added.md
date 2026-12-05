@@ -1,0 +1,1 @@
+- `jnwb/nwb_integrity.py`: add `unit_waveforms` returning `(n_channels, n_samples)` blocks per unit.

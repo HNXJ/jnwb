@@ -1,1 +1,0 @@
-- `jnwb.unit_waveforms`: read per-unit ``waveform_mean`` blocks as ``(n_channels, n_samples)`` arrays from a path or ``NWBFile``, supporting ragged and dense layouts with index integrity validation.

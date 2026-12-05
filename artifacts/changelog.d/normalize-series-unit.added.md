@@ -1,0 +1,1 @@
+- `jnwb/nwb_write.py`: add `normalize_series_unit` to scale declared voltage series units and `offset`.

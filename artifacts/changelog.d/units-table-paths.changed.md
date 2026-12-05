@@ -1,0 +1,1 @@
+- `jnwb/metadata.py`: `units_table` accepts paths, adds `electrode_row`, and forwards `channel_col` and depth args.
