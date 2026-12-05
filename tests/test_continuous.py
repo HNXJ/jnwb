@@ -470,3 +470,42 @@ class TestGazeDepartureOnsets:
     def test_empty_reference_trials_are_refused(self):
         with pytest.raises(ValueError, match="gaze_departure_onsets.*reference_trials"):
             self._onsets(self._planted_gaze(), reference_trials=[])
+
+    @pytest.mark.parametrize("starts", [[1.2, 0.2, 2.2], [0.2, 1.2, 1.2]])
+    def test_trial_starts_that_do_not_increase_are_refused(self, starts):
+        """io-12: unsorted starts gave a negative span for one trial and returned NaN silently."""
+        with pytest.raises(ValueError, match="gaze_departure_onsets: trial_starts.*increasing"):
+            jnwb.gaze_departure_onsets(
+                self._planted_gaze(), self.RATE, starts, baseline_window_s=self.BASELINE_S,
+                reference_trials=[2])
+
+    def test_a_string_rate_is_refused_by_the_rate_check(self):
+        """io-12: a string rate reached np.isfinite and raised TypeError."""
+        with pytest.raises(ValueError, match="gaze_departure_onsets: fs must be a number"):
+            jnwb.gaze_departure_onsets(
+                self._planted_gaze(), "1000", self.STARTS_S, baseline_window_s=self.BASELINE_S,
+                reference_trials=[2])
+
+
+def test_effective_rate_refuses_a_string_rate_by_the_rate_check():
+    """io-12: a string rate reached np.isfinite and raised TypeError."""
+    with pytest.raises(ValueError, match="effective_rate: fs must be a number"):
+        jnwb.effective_rate(np.array([0.0, 1.0, 1.0, 2.0]), "1000")
+
+
+@pytest.mark.parametrize("dtype, values", [
+    ("int16", np.arange(10, dtype="int16")),
+    ("bool", np.arange(10) % 2 == 0),
+    ("complex128", np.arange(10) * (1 + 2j)),
+    ("float32", np.arange(10, dtype="float32")),
+])
+def test_one_call_returns_one_dtype_on_every_path(dtype, values):
+    """io-11: empty, in-bounds and padded epochs of one call had up to three dtypes."""
+    assert values.dtype == np.dtype(dtype)
+    expected = np.dtype(dtype) if values.dtype.kind in "fc" else np.dtype("float64")
+    inside, _ = epoch_continuous(values, [5.0], win_s=(-2.0, 2.0), fs=1.0)
+    padded, _ = epoch_continuous(values, [0.0], win_s=(-2.0, 2.0), fs=1.0)
+    empty, _ = epoch_continuous(values, [], win_s=(-2.0, 2.0), fs=1.0)
+    assert np.isnan(padded[0, 0]) and np.isfinite(inside).all(), "the fixture must pad one epoch"
+    assert (inside.dtype, padded.dtype, empty.dtype) == (expected,) * 3
+    np.testing.assert_array_equal(padded[0, 2:], values[0:2].astype(expected))
