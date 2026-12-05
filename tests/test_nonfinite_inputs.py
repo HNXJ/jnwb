@@ -42,6 +42,8 @@ EXEMPT = {
     "label_layers": "takes result objects, not a numeric array",
     "map_peak_channel_to_area": "matches channel identity to a location label; a NaN id is absent (None), nothing numeric is computed",
     "map_peak_channel_to_layer": "takes a LaminarCurationResult object, not a numeric array",
+    "normalize_series_unit": "takes paths, not a numeric array",
+    "nwb_fingerprint": "takes a path, not a numeric array",
     "nwb_read_io": "takes a path only; the NaN-path row below tracks its refusal",
     "preflight": "takes a Question object, not a numeric array",
     "read_nwb": "takes a path, not a numeric array",
@@ -55,6 +57,7 @@ EXEMPT = {
     "stream_npz_array": "reads an array from disk; nothing numeric is computed",
     "transform_nwb": "takes paths, not a numeric array",
     "unit_spike_times": "takes a path or open NWB, not a numeric array",
+    "unit_waveforms": "takes a path or open NWB, not a numeric array",
     "units_table": "takes an open NWBFile, not a numeric array",
     "validate_nwb": "takes a path, not a numeric array",
     "verify_nwb": "takes a path, not a numeric array",
@@ -637,7 +640,7 @@ def _plain_functions():
 
 def test_examined_set_covers_every_plain_function():
     names = _plain_functions()
-    assert len(names) == 165, f"expected 165 plain functions, saw {len(names)}"
+    assert len(names) == 168, f"expected 168 plain functions, saw {len(names)}"
     assert set(EXEMPT) | set(LEAF) | set(NAN_PROPAGATES) == set(names)
     assert set(LEAF) & set(EXEMPT) == set()
     assert set(LEAF) & set(NAN_PROPAGATES) == set()
