@@ -1,4 +1,4 @@
-# 04. Power Spectra & Decibels
+# Spectra & Decibels
 
 Power spectra, band power, decibel formation, spectral tilt, referencing, CSD and filtering. Coherence and Morlet TFRs are on [Coherence & TFR](coherence_and_tfr.md). The [LFP and spectral tutorial](tutorials/04_lfp_and_spectral.md) runs the spectra, band power and decibels.
 
@@ -166,11 +166,6 @@ return current. Reading the map with the opposite sign inverts every conclusion 
 which depth receives input, so check the convention before comparing against a figure
 from elsewhere. The opposite convention is also in common use. A sink at a given depth
 is evidence of current entering there, not of which structure supplied it.
-
-![Low and high band depth profiles, with the true and the vFLIP crossover](assets/figures/fig13_vflip_band_profiles.png#only-light)
-![Low and high band depth profiles, with the true and the vFLIP crossover](assets/figures/fig13_vflip_band_profiles.dark.png#only-dark)
-
-Synthetic. A laminar motif from `jnwb.testing.synth_laminar_motif`, drawn with one fixed seed, gives the spectra that `jnwb.compute_psd` returns. The lines are the low-band and high-band depth profiles that `jnwb.vflip_from_lfp` builds from them, each frequency normalized across contacts, before vFLIP rescales each profile to its full range to locate the crossover. The dotted line is the true crossover; the dashed line is the crossover `jnwb.vflip_from_lfp` estimates, which carries the error that `VFlipResult.crossover_contact` documents.
 
 ![Power Spectral Density and Aperiodic Tilt](assets/figures/fig04_psd_spectral_tilt.png#only-light)
 ![Power Spectral Density and Aperiodic Tilt](assets/figures/fig04_psd_spectral_tilt.dark.png#only-dark)

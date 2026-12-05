@@ -110,3 +110,16 @@ therefore refuse a file the read accepts.
 The `dst` refusal and the post-write refusal are those of `write_nwb` above.
 
 A container-type contradiction is reported in the report's `issues`, never rewritten.
+
+### NWB fp32 Compression (`compress_fp32`)
+
+`jnwb.compress_fp32` casts the datasets named in `select=` to `float32` inside an NWB file, irreversibly (path I/O, not in-memory array quantization). `select=` is required; omitting it raises `TypeError` before writing; `select=[]` casts nothing:
+
+```python
+# src and dst are filesystem paths to .nwb files; select names datasets by their path in the file
+report = jnwb.compress_fp32(
+    "raw_session.nwb", "compressed_session.nwb",
+    select=["acquisition/probe_0_lfp/data"], verify=True,
+)
+assert report["verification"]["ok"] is True
+```

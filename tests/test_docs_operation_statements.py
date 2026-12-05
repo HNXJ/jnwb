@@ -1018,7 +1018,7 @@ def test_the_unit_to_layer_composition_on_the_addressing_page_runs_and_reads_the
 
 def test_the_page_states_the_wpli_default_the_signature_has():
     default = inspect.signature(jnwb.zflip).parameters["min_wpli"].default
-    page = _page("docs/02_paths_addressing_metadata.md")
+    page = _page("docs/laminar.md")
     assert f"`min_wpli` (default {default})" in page
 
 

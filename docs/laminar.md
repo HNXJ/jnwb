@@ -146,6 +146,72 @@ Pooled contrasts (`resample_to_crossover_grid`, `pooled_laminar_contrast`, retur
 `PooledLaminarContrastResult`): see
 [section 7 of the statistics page](07_statistical_inference_and_nulls.md).
 
+## 5. Curated Layer Labels
+
+`curate_and_label` runs bad-contact detection, short-run interpolation and a graded spectrolaminar
+anchor on epoched LFP, then labels every contact. Widths are in micrometers, so it needs the
+pitch; the defaults are working values from 25 and 40 micrometer probes, and each is a parameter; vFLIP keeps its own bands.
+
+```python
+# lfp: (n_channels, n_epochs, n_samples) in recording order; erp: (n_channels, n_times)
+res = jnwb.curate_and_label(lfp, fs, pitch_um=25.0, erp=erp, erp_times_ms=t_ms)
+res.grade, res.anchor_um     # "A".."D" or "F"; position from the first contact, um
+res.labels                   # "superficial" | "input" | "deep" | "WM" | "outside_cortex" | "na"
+```
+
+The grade rests on the anchor's stability across blocks of epochs and on spectral consistency; A and B
+carry a laminar claim; C and D are sensitivity checks. xFLIP and the evoked CSD are reported as distances
+to the anchor and never move it. One cortical sheet is assumed: `n_crossings` above 1 means the shaft
+may need splitting into contiguous ranges. Contacts on one shaft are not independent, so the probe
+is the unit of inference. The parts (`detect_bad_channels`, `interpolate_channel_runs`,
+`evoked_csd_sink`, `fuse_laminar_anchors`) are public.
+
+## 6. Laminar Phase Profiling & Delay Estimation
+
+Estimates phase gradients across ordered laminar contacts and, only when every adjacent pair's wPLI is at least `min_wpli` (default 0.15) and its phase is linear in frequency, an apparent per-contact phase delay and velocity:
+
+```python
+# lfp_matrix: (n_channels, n_samples) ordered along probe shaft
+z_res = jnwb.zflip(
+    lfp_matrix,
+    fs=1000.0,
+    orientation="superficial_to_deep",   # row 0 is the most superficial contact
+    freq_range=(15.0, 35.0),
+    pitch_um=geom.nominal_pitch,
+    n_surrogates=50,
+)
+print("Direction:", z_res.directionality)
+print("Delay gradient (s/contact):", z_res.tau_per_channel_s)
+print("Apparent velocity (m/s):", z_res.apparent_velocity_m_s)
+```
+
+**What these three numbers license.** `tau_per_channel_s` is an apparent phase delay per
+contact in seconds, fitted to the phase gradient across depth, and `NaN` with
+`delay_identifiable=False` when any adjacent pair or the fit across depth fails its
+identifiability gate (phase-frequency $R^2$ at least `min_linearity_r2`, at least 3
+frequency bins, a delay inside the unambiguous interval, pair wPLI at least `min_wpli`,
+pair wPLI significant against its own phase-randomised surrogates at `alpha`, each contact
+carrying at least `min_band_power_fraction` of its detrended power inside `freq_range`,
+depth-fit $R^2 \ge 0.5$). With `n_surrogates=0` no pair has its null, so no delay is
+reported. The in-band fraction does not catch power leaking
+into either band edge: with the default band and segment length, a sinusoid from about
+9.5 Hz up to the lower edge, and from the upper edge to about 38 Hz, i.e. within the main
+lobe of an edge bin, can carry 0.01 to 0.7 of its power in the band, pass it and still give
+a delay. The segments are linearly detrended, so drift and shared slow power do not bias the
+delay; broadband background independent at each contact still can (about +7% for a 1/f$^2$
+background three times the wave's amplitude);
+`apparent_velocity_m_s` is that
+gradient expressed as a speed in meters per second, using `pitch_um` for the spacing.
+It is an *apparent* phase velocity, not a conduction velocity: a phase gradient of this
+shape is produced by axonal conduction, but also by two sources with a fixed phase offset,
+by a traveling wave in the local field, and by volume conduction from a single distant
+generator. `directionality` is a direction in *depth*, not a direction of causal influence.
+It comes from the sign of the gradient along the rows and the `orientation` you state, which has
+no default: an electrode table can list contacts from either end, and the LFP cannot say which.
+Pass `"deep_to_superficial"` when row 0 is the deepest contact. Reporting any of the
+three as a conduction speed or as evidence that one layer drives another is the
+association-to-causality step that [Architecture](architecture.md#causal-and-directional-verbs) rules out.
+
 ## References
 
 - Mendoza-Halliday et al. (2024)

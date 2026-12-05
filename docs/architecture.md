@@ -151,11 +151,11 @@ its own row:
 | Claim | What it states | What jnwb estimates it with | What it does not license |
 |---|---|---|---|
 | Magnitude | how strongly two signals are coupled, without a sign | correlation, mutual information, `cross_area_coherence`, `wpli` | a direction: unsigned coupling does not determine which signal leads |
-| Direction | which signal leads, as a lag asymmetry | `granger`, `phase_slope_index`, `transfer_entropy`, the sign of `imaginary_coherency` (positive means `x` leads when the wrapped lag phase is in (0, pi); in (pi, 2pi) the sign reverses) | a delay in seconds, or that one site drives another |
+| Direction | which signal leads, as a lag asymmetry | `granger`, `phase_slope_index`, `transfer_entropy`, `imaginary_coherency` (sign convention in [Directed Connectivity](08_directed_connectivity_and_information.md)) | a delay in seconds, or that one site drives another |
 | Delay | a time offset in seconds, and with contact spacing an apparent velocity | `zflip`, only when the phase is linear and unwrapped across the fitted band and each identifiability criterion passes; `NaN` otherwise | a conduction velocity: two sources with a fixed phase offset, a traveling wave or volume conduction give the same gradient |
 | Inference | a physical cause, or an effect across a population | none for a cause, which takes a perturbation; a population effect takes its declared unit of inference and a valid null, below | a cause from any row above |
 
-[Addressing & Metadata](02_paths_addressing_metadata.md) states the delay criteria for `zflip`,
+[Laminar Depth](laminar.md) states the delay criteria for `zflip`,
 and [Directed Connectivity](08_directed_connectivity_and_information.md) the direction estimators.
 
 ### Mathematical and analysis-specific conventions
@@ -172,42 +172,44 @@ and [Directed Connectivity](08_directed_connectivity_and_information.md) the dir
 
 ## 7. Module Map
 
-| Module | Core Responsibility | Primary Public Symbols in `jnwb.__all__` |
-|--------|---------------------|------------------------------------------|
-| `paths` | Data root discovery & volume remap management | `paths` |
-| `nwb_inspect` | NWB file discovery: acquisitions, units, electrodes and interval tables | `inspect`, `unit_spike_times`, `acquisition_channel`, `resolve_acquisition` |
-| `nwb_integrity` | Read-only ragged-index and waveform-block checks of an NWB table and one guarded index repair | `check_ragged_indices`, `repair_ragged_index`, `RaggedIndexReport`, `RaggedIndexRepair`, `RaggedIndexRepairRefused`, `TableNotFoundError`, `check_waveform_blocks`, `WaveformBlockReport` |
-| `nwb_validate` | Layered NWB validation: read, pynwb schema (cached and installed core), integrity, NWB Inspector, DANDI | `validate_nwb`, `NWBValidationReport`, `LAYERS`, `ValidationLayer` |
-| `nwb_write` | Writing, transforming, repairing and verifying one NWB file, each reporting a `MutationReport` | `write_nwb`, `transform_nwb`, `repair_nwb`, `verify_nwb` |
-| `nwb_events` | Event codes and onsets from a named interval table | `events`, `event_onsets`, `resolve_interval_table`, `EventTable` |
-| `nwb_io` | NWB reads with scoped builder repairs; a missing required field is refused unless named in `allow_missing` | `read_nwb`, `nwb_read_io`, `MissingRequiredNWBFieldError`, `SqueezedAttributeWarning`, `ContainerTypeContradictionWarning` |
-| `continuous` | Epoching a continuous signal around event onsets | `epoch_continuous` |
-| `io` | Slices of NPZ arrays read without loading the whole archive | `io`, `stream_npz_array` |
-| `addressing` | Spatial channel-to-area addressing and a geometric depth class | `map_peak_channel_to_area`, `classify_layer_from_depth`, `enrich_units_dataframe` |
-| `metadata` | Unit quality classification, census, & SNR auditing | `get_all_units_metadata`, `classify_unit_quality`, `unit_census_report`, `get_snr_analysis`, `filter_by_criteria`, `audit_units`, `audit_electrodes`, `assign_quality_tier`, `electrode_inventory` |
-| `unit_quality` | Waveform and spike-train quality measures of one sorted unit | `waveform_features`, `waveform_halfwidth`, `repolarization_slope`, `waveform_spread`, `amplitude_cutoff`, `waveform_snr`, `waveform_flatness`, `spatial_derivative_sharpness`, `presence_ratio`, `isi_cv`, `refractory_contamination` |
-| `wavemap` | WaveMAP: Louvain clustering of normalized mean waveforms on the UMAP graph (`wavemap` extra) | `align_waveforms`, `normalize_waveforms`, `wavemap`, `wavemap_resolution_sweep`, `WaveMAPResult` |
-| `filtering` | Zero-phase & causal Butterworth bandpass and notch SOS filters | `bandpass_filter`, `notch_filter` |
-| `ontology` | Structured query objects and event referencing | `Query`, `Dataset`, `AlignedDataset`, `Alignment`, `EpochCollection`, `Question`, `Result`, `Interpretation`, `Figure`, `Provenance`, `Lineage` |
-| `jrsa` | Representational Similarity Analysis (RDMs, metrics) | `jrsa`, `JRSAResult` |
-| `rsa` | Representational dissimilarity matrices and their comparison | `rdm`, `rdm_similarity` |
-| `spectral` | Multi-taper spectral analysis, coherence, CSD, and PLV | `compute_psd`, `compute_multitaper_psd`, `band_power`, `spectral_tilt`, `voltage_curvature_1d`, `current_source_density_1d`, `harmonic_analysis`, `imaginary_coherency`, `cross_area_coherence`, `bipolar_reference`, `laplacian_reference`, `to_db`, `CANONICAL_BANDS` |
-| `tfr` | Complex Morlet time-frequency representation | `complex_tfr`, `morlet_wavelet`, `ComplexTFR` |
-| `laminar` | Depth profiles along a probe shaft from spectra, correlation blocks and phase gradients, and layer labels from an accepted profile | `vflip`, `vflip_from_lfp`, `vflip2`, `vflip2_from_lfp`, `xflip`, `zflip`, `label_layers`, `VFlip2Result`, `VFlipResult`, `XFlipResult`, `ZFlipResult` |
-| `laminar_curation` | Bad contacts, interpolation, evoked CSD sink and graded layer labels for a laminar LFP recording | `detect_bad_channels`, `interpolate_channel_runs`, `evoked_csd_sink`, `fuse_laminar_anchors`, `curate_and_label`, `LaminarCurationResult` |
-| `tfr_accumulator` | Streaming trial-wise TFR accumulation | `TFRAccumulator`, `assert_mergeable` |
-| `compression` | NWB on-disk fp32 conversion (`compress_fp32` path I/O) | `compress_fp32` |
-| `analyzers` | High-level session analyzers | `TFRAnalyzer`, `UnitAnalyzer`, `PopulationAnalyzer` |
-| `connectivity` | Directed connectivity, Granger, PSI, Transfer Entropy, MI | `granger`, `granger_spectral`, `phase_slope_index`, `transfer_entropy`, `directed_connectivity`, `directed_network`, `network_topology`, `spike_mutual_information`, `bin_spikes`, `as_trials`, `DirectedResult` |
-| `artifact_detection` | Channel and trial correlation matrix artifact detection | `channel_correlation_matrix`, `bad_channels_from_correlation`, `trial_correlation_matrix`, `bad_trials_single_channel`, `consensus_bad_trials` |
-| `artifact_repair` | Cross-channel synchrony & cross-trial median repair | `repair_lfp_trials`, `repair_band_artifacts` |
-| `spiking` | Spike metrics, significance testing, phase locking & PPC | `compute_response_metrics`, `classify_response_significance`, `phase_locking_index`, `pairwise_phase_consistency`, `gaussian_smooth_rate` |
-| `onset_fitting` | Causal exponential smoothing & bounded onset latency fitting | `causal_exp_smooth`, `fit_exponential_onset`, `onset_model` |
-| `trajectory` | State-space neural population trajectories | `build_time_resolved_matrix`, `compute_population_trajectory` |
-| `statistics` | Bootstrap CIs, permutation nulls, paired fire tests, cluster tests, FDR | `StatisticalAnalysis`, `rate_in_window`, `fires_in_window`, `fire_indicator`, `paired_fire_prob_test`, `shuffle_pvalue_paired`, `shuffle_pvalue_unpaired`, `cluster_permutation_test`, `detect_trial_cycles`, `assign_subblock_quartiles`, `shuffle_r2_ci`, `cross_modal_comparison` |
-| `permutation` | Grouped (`within_group`) and global label permutation | `permute_labels`, `build_permutation_plan` |
-| `decoding` | Nested cross-validated linear SVM population decoding | `nested_cv_linear_svm`, `majority_baseline`, `fold_majority_baseline`, `assign_outer_folds`, `build_inner_validation_partitions`, `build_representation_ladder` |
-| `visual_qc` | Multi-panel unit waveform and session QC figures | `visual_qc` |
-| `viz` | Publication vector graphics standards & multi-panel saving | `setup_vector_graphics`, `apply_tight_auto_axis`, `save_figure_suite`, `resample_onsets`, `raster_psth` |
-| `vis` | Plotly figures; needs the optional `vis` extra ([Plotly Figures](vis.md)) | `vis` |
-| `execution` | Caller-held records of what ran where, and a filesystem result cache ([Execution](execution.md)) | `ExecutionRecord`, `cache_key`, `cache_store`, `cache_load`, `cache_clear` |
+Every public symbol and its signature live in [Public API](api.md).
+
+| Module | Core Responsibility |
+|--------|---------------------|
+| [`paths`](api.md) | Data root discovery & volume remap management |
+| [`nwb_inspect`](api.md) | NWB file discovery: acquisitions, units, electrodes and interval tables |
+| [`nwb_integrity`](api.md) | Read-only ragged-index and waveform-block checks of an NWB table and one guarded index repair |
+| [`nwb_validate`](api.md) | Layered NWB validation: read, pynwb schema (cached and installed core), integrity, NWB Inspector, DANDI |
+| [`nwb_write`](api.md) | Writing, transforming, repairing and verifying one NWB file, each reporting a `MutationReport` |
+| [`nwb_events`](api.md) | Event codes and onsets from a named interval table |
+| [`nwb_io`](api.md) | NWB reads with scoped builder repairs; a missing required field is refused unless named in `allow_missing` |
+| [`continuous`](api.md) | Epoching a continuous signal around event onsets |
+| [`io`](api.md) | Slices of NPZ arrays read without loading the whole archive |
+| [`addressing`](api.md) | Spatial channel-to-area addressing and a geometric depth class |
+| [`metadata`](api.md) | Unit quality classification, census, & SNR auditing |
+| [`unit_quality`](api.md) | Waveform and spike-train quality measures of one sorted unit |
+| [`wavemap`](api.md) | WaveMAP: Louvain clustering of normalized mean waveforms on the UMAP graph (`wavemap` extra) |
+| [`filtering`](api.md) | Zero-phase & causal Butterworth bandpass and notch SOS filters |
+| [`ontology`](api.md) | Structured query objects and event referencing |
+| [`jrsa`](api.md) | Representational Similarity Analysis (RDMs, metrics) |
+| [`rsa`](api.md) | Representational dissimilarity matrices and their comparison |
+| [`spectral`](api.md) | Multi-taper spectral analysis, coherence, CSD, and PLV |
+| [`tfr`](api.md) | Complex Morlet time-frequency representation |
+| [`laminar`](api.md) | Depth profiles along a probe shaft from spectra, correlation blocks and phase gradients, and layer labels from an accepted profile |
+| [`laminar_curation`](api.md) | Bad contacts, interpolation, evoked CSD sink and graded layer labels for a laminar LFP recording |
+| [`tfr_accumulator`](api.md) | Streaming trial-wise TFR accumulation |
+| [`compression`](api.md) | NWB on-disk fp32 conversion (`compress_fp32` path I/O) |
+| [`analyzers`](api.md) | High-level session analyzers |
+| [`connectivity`](api.md) | Directed connectivity, Granger, PSI, Transfer Entropy, MI |
+| [`artifact_detection`](api.md) | Channel and trial correlation matrix artifact detection |
+| [`artifact_repair`](api.md) | Cross-channel synchrony & cross-trial median repair |
+| [`spiking`](api.md) | Spike metrics, significance testing, phase locking & PPC |
+| [`onset_fitting`](api.md) | Causal exponential smoothing & bounded onset latency fitting |
+| [`trajectory`](api.md) | State-space neural population trajectories |
+| [`statistics`](api.md) | Bootstrap CIs, permutation nulls, paired fire tests, cluster tests, FDR |
+| [`permutation`](api.md) | Grouped (`within_group`) and global label permutation |
+| [`decoding`](api.md) | Nested cross-validated linear SVM population decoding |
+| [`visual_qc`](api.md) | Multi-panel unit waveform and session QC figures |
+| [`viz`](api.md) | Publication vector graphics standards & multi-panel saving |
+| [`vis`](api.md) | Plotly figures; needs the optional `vis` extra ([Plotly Figures](vis.md)) |
+| [`execution`](api.md) | Caller-held records of what ran where, and a filesystem result cache ([Execution](execution.md)) |
