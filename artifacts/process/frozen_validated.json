@@ -166,8 +166,8 @@
     {
       "file": "jnwb/connectivity/_granger.py",
       "qualname": "granger",
-      "sha256": "a8a0276e14f1241d85f97d2ecaba969e9369913d702ab06ab4bae0c9ae3dda91",
-      "verified_at": "a87ab8cea4c71f1a423d412271596b50ad534aa2",
+      "sha256": "e8185fde0b43df964a54dc28e60075f900a17733d05bbab4eb877a93157a234f",
+      "verified_at": "1850f196c070b66ffdca172d1d5818d3c28f617c",
       "killed_by": [
         "tests/test_composition_randomness.py::TestDirectedNetworkSurrogatesFollowTheCallerSeed::test_two_different_seeds_give_different_p_values[granger]",
         "tests/test_connectivity.py::TestGranger::test_x_leads_y_gives_positive_net"
@@ -216,8 +216,8 @@
     {
       "file": "jnwb/statistics/_cluster.py",
       "qualname": "cluster_permutation_test",
-      "sha256": "2b9a1ae6bf4bac15adb7c9d1fcb9b1c7017241ac4ac4be1d3b663bd0aaa19ec0",
-      "verified_at": "896d6159ff57a4457fa2738af23489ea44c98101",
+      "sha256": "07c3b3a95ba3b4bc68afef59f4c2314079c2f3909de453c105d13d58f7c322b6",
+      "verified_at": "9432e1287ac1f4a8c85cc209391d81c6a3789029",
       "killed_by": [
         "tests/test_frozen_core_mutants.py::TestClusterPValueIsTheFloorWhenNoPermutationReachesIt::test_an_unreached_cluster_has_the_exact_floor",
         "tests/test_nonfinite_inputs.py::test_nan_and_inf_in_poisoned_leaf_are_refused_by_name[cluster_permutation_test]"
@@ -277,8 +277,8 @@
     {
       "file": "jnwb/connectivity/_trials.py",
       "qualname": "bin_spikes",
-      "sha256": "cca0141bfe28c63cfc5bd01f38ee6db869097463bb5729ac84db179ba31277ea",
-      "verified_at": "34e9768e5033249d372127e7d3add1c18c98ab26",
+      "sha256": "4333a177d0a2fc524950c78687e36e72d24021a82aa3c4e991aff2de2d71b9e8",
+      "verified_at": "1850f196c070b66ffdca172d1d5818d3c28f617c",
       "killed_by": [
         "tests/test_connectivity.py::TestBinSpikes::test_returns_trials_by_bins_shape",
         "tests/test_connectivity.py::TestBinSpikes::test_temporal_coordinates_and_bin_centers",

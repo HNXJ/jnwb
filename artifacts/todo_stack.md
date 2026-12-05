@@ -38,13 +38,6 @@ Writes: none in the repository.
 
 ## Wave 2: speed, CI and form
 
-### 19-12 Analysis speed
-
-Release: deferred-0.2.19.
-Role: jnwb-developer. Skill: per module. Blocked by: none.
-Writes: `jnwb/spectral/_coupling.py`, `jnwb/tfr.py`, `jnwb/connectivity/_granger.py`, `jnwb/connectivity/_psi.py`, `jnwb/connectivity/_information.py`, `jnwb/connectivity/_trials.py`, `jnwb/connectivity/_transfer_entropy.py`, `jnwb/statistics/*.py`, `jnwb/permutation.py`, `jnwb/trajectory.py`, `jnwb/spiking.py`, `jnwb/rsa.py`, `jnwb/tfr_accumulator.py`, `jnwb/laminar_curation.py`, `jnwb/laminar/*.py`, `jnwb/jrsa/_metrics.py`, `jnwb/wavemap.py`, `jnwb/decoding.py`, `artifacts/process/frozen_validated.json`, tests.
-- 19-12: A6 coherence surrogates recompute segment FFTs per pair and draw; A7 the CPU TFR runs one `fftconvolve` per frequency; A8 two Geweke implementations and an invariant restricted VAR refit per surrogate; A10, A11, A13, A14, gm-09, gm-12, gm-15, gm-22 loops the audit lists. `_vflip2` keeps parity (C4). Check: per function, outputs bit-identical or `rtol=1e-12` on fixed seeds; timings before and after in the commit message; gate 19 passes and `git diff artifacts/process/frozen_validated.json` lists each changed frozen function.
-
 ### 19-13 Complexity and duplication
 
 Release: deferred-0.2.19.
