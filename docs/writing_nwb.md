@@ -42,10 +42,13 @@ a `MutationReport`.
 | the object fails schema validation before writing | `NWBMutationError` | nothing written |
 | a post-write check fails with `verify=True` | `NWBVerificationError` | the file is left in place |
 
-The other error classes, `AmbiguousMappingError` and `UndeclaredUnitError`,
-subclass `NWBMutationError`. They are reserved for mutation operations
-not yet in jnwb; `write_nwb` and `transform_nwb` do not raise them.
-`UnidentifiableRepairError`, raised by `repair_nwb` below, subclasses it too.
+`AmbiguousMappingError`, `UndeclaredUnitError`, and `UnidentifiableRepairError` subclass `NWBMutationError`:
+
+| Subclass | Raised by | When |
+|---|---|---|
+| `AmbiguousMappingError` | `jnwb.devour.from_arrays` | square `data` with `layout="auto"` or `None` |
+| `UndeclaredUnitError` | `jnwb.devour.from_arrays`, `normalize_series_unit` | missing or unsupported voltage `unit` |
+| `UnidentifiableRepairError` | `repair_nwb` | named repair precondition fails or changes nothing |
 
 ## Copying a file with declared changes
 
@@ -126,4 +129,12 @@ assert report["verification"]["ok"] is True
 
 ### Normalizing Series Units (`normalize_series_unit`)
 
-`jnwb.normalize_series_unit(src, *, dst, series_path, to_unit="volts", overwrite=False, verify=True)` scales a continuous series and any finite nonzero `offset` from its declared voltage unit to `to_unit` in a new NWB file and verifies the result with `verify_nwb`. Missing or unsupported units raise `ValueError` before anything is written.
+`jnwb.normalize_series_unit(src, *, dst, series_path, to_unit="volts", overwrite=False, verify=True)` scales a continuous series and any finite nonzero `offset` from its declared voltage unit to `to_unit` in a new NWB file and verifies the result with `verify_nwb`. Missing or unsupported stored units raise `UndeclaredUnitError` before anything is written.
+
+## Converting arrays to NWB (`jnwb.devour.from_arrays`)
+
+`jnwb.devour.from_arrays` converts a 2-D electrophysiology array, channel metadata, and optional event intervals into an `NWBFile` (`ElectricalSeries` in `volts` plus `TimeIntervals`) and writes it solely through `jnwb.write_nwb`.
+
+- **Explicit unit and layout:** `unit` must be in `{"V", "mV", "uV", "volts", "millivolts", "microvolts"}` (`UndeclaredUnitError` otherwise); square arrays with `layout="auto"` or `None` raise `AmbiguousMappingError`.
+- **Required metadata:** every channel record must carry non-empty `name` and `location`, and `session_start_time` must be timezone-aware (`ValueError` otherwise).
+- **Scope:** extracellular electrophysiology and iEEG only. Vendor formats (EDF, BrainVision, SpikeGLX, Suite2p) should be converted with `neuroconv` and passed to `jnwb.write_nwb`; 4D fMRI (`.nii`, `.nii.gz`) is declined with `NotImplementedError` pointing to BIDS.

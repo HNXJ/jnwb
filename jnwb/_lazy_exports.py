@@ -7,7 +7,7 @@ from __future__ import annotations
 SUBMODULES = frozenset({
     "visual_qc", "io", "laminar", "laminar_curation", "vis", "addressing",
     "nwb_io", "nwb_inspect", "nwb_events", "nwb_integrity", "nwb_validate", "nwb_write",
-    "compression",
+    "compression", "devour",
 })
 
 #: The submodules in ``SUBMODULES`` whose third-party dependencies are an optional extra,

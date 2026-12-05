@@ -1784,11 +1784,13 @@ def _resolve_series_data_path(handle: h5py.File, series_path: str) -> tuple[str,
         raise TypeError(f"normalize_series_unit: /{normed} is neither a group nor a dataset")
     raw_unit = data_ds.attrs.get("unit")
     if raw_unit is None:
-        raise ValueError(f"normalize_series_unit: /{data_path} has no stored 'unit' attribute")
+        raise UndeclaredUnitError(
+            f"normalize_series_unit: /{data_path} has no stored 'unit' attribute"
+        )
     stored_unit = (raw_unit.decode("utf-8", errors="replace")
                    if isinstance(raw_unit, (bytes, np.bytes_)) else str(raw_unit))
     if stored_unit not in _VOLTAGE_UNITS:
-        raise ValueError(
+        raise UndeclaredUnitError(
             f"normalize_series_unit: /{data_path} has unsupported or undeclared unit {stored_unit!r}"
         )
     return data_path, stored_unit
@@ -1858,8 +1860,10 @@ def normalize_series_unit(
     TypeError
         ``series_path`` or its ``data`` member is not a valid dataset/group.
     ValueError
-        ``dst`` resolves to ``src``, ``to_unit`` is unsupported, or the stored ``unit``
-        attribute is missing, empty, ``"RELATIVE_PROXY"``, ``"n.a."``, or unsupported.
+        ``dst`` resolves to ``src`` or ``to_unit`` is unsupported.
+    UndeclaredUnitError
+        The stored ``unit`` attribute is missing, empty, ``"RELATIVE_PROXY"``,
+        ``"n.a."``, or unsupported.
     NWBMutationError
         The written copy fails NWB schema validation.
     NWBVerificationError
