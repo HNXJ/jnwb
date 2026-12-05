@@ -82,6 +82,10 @@ def channel_correlation_matrix(data_ch_by_time: np.ndarray) -> np.ndarray:
     verdict flagging 0 "channels". The refusal is here rather than in the verdict because
     this is where rows stop being channels.
 
+    Raises:
+        ValueError: If ``data_ch_by_time`` contains non-finite values, or is 2-D with more
+            rows than the laminar channel-count limit.
+
     References:
         Bigdely-Shamlo, N., et al. (2015). The PREP pipeline: standardized
         preprocessing for large-scale EEG analysis. Front. Neuroinform.
@@ -138,6 +142,9 @@ def bad_channels_from_correlation(corr: np.ndarray, z_thresh: float = 5.0) -> Tu
 
     A NaN entry is missing and left out of the channel's median; an infinite entry is
     refused with a ``ValueError`` naming ``corr``.
+
+    Raises:
+        ValueError: If ``corr`` contains any infinite entry.
     """
     corr_arr = np.asarray(corr, dtype=float)
     refuse_infinite(corr_arr, "bad_channels_from_correlation", "corr")
@@ -197,6 +204,9 @@ def bad_trials_single_channel(
 
     A NaN sample is missing: the correlations it touches are left out of the medians.
     An infinite sample is refused with a ``ValueError`` naming ``trial_waveforms``.
+
+    Raises:
+        ValueError: If ``trial_waveforms`` contains any infinite sample.
     """
     trial_waveforms = np.asarray(trial_waveforms, dtype=float)
     refuse_infinite(trial_waveforms, "bad_trials_single_channel", "trial_waveforms")
@@ -216,7 +226,11 @@ def consensus_bad_trials(per_channel_flags: np.ndarray, min_frac_channels: float
     on at least `min_frac_channels` of the good channels independently -- the cross-channel-
     consensus requirement (real artifacts are shared events, not one channel's quirk).
 
-    Returns (consensus_bad_mask, frac_channels_flagged_per_trial)."""
+    Returns (consensus_bad_mask, frac_channels_flagged_per_trial).
+
+    Raises:
+        ValueError: If ``per_channel_flags`` or ``min_frac_channels`` contains non-finite values.
+    """
     refuse_nonfinite_times(per_channel_flags, "consensus_bad_trials", "per_channel_flags")
     # A NaN threshold makes every comparison False and flags nothing.
     refuse_nonfinite_times(min_frac_channels, "consensus_bad_trials", "min_frac_channels")

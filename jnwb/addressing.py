@@ -353,6 +353,10 @@ def map_peak_channel_to_area(peak_channel_id: float, electrodes_df: pd.DataFrame
     Returns:
         Brain area name (e.g. 'V1', 'PFC', 'FEF') or None if unresolved. A channel ID that is not
         a number is also None, with a UserWarning that names it.
+
+    Raises:
+        ValueError: ``peak_channel_id`` has a fractional part, or a multi-area probe location
+            lacks a ``group_name`` or ``probe`` column or has a probe key matching no channel.
     """
     unread: list = []
     idx, row = _resolve_electrode_row(peak_channel_id, electrodes_df, unread)
@@ -1084,6 +1088,8 @@ def enrich_units_dataframe(
 
     Raises:
         KeyError: ``channel_col`` was explicitly passed and is absent from ``units_df``.
+        TypeError: ``stable_labels`` is a bare string or bytes, or ``stable_threshold`` is not
+            a real number (e.g. ``None``, a boolean, or complex).
         ValueError: ``threshold`` is negative, NaN or infinite, as in
             :func:`classify_layer_from_depth`.
     """

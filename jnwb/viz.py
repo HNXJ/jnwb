@@ -118,6 +118,8 @@ def resample_onsets(
     different values raises.
 
     Raises:
+        TypeError: If ``rng`` or ``random_state`` is not an int, a ``numpy.random.Generator``,
+            or ``None``.
         ValueError: If ``target_n`` is not an integer >= 1, or if ``onsets`` contains a
             non-finite entry.
     """

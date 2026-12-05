@@ -56,6 +56,12 @@ class ComplexTFR:
     device: str = CPU
 
     def __post_init__(self) -> None:
+        """Validate ``device`` against supported backends.
+
+        Raises:
+            ValueError: If ``device`` is not a string or not one of ``'cpu'``, ``'cuda'``,
+                or ``'metal'``.
+        """
         # `device` records what computed `z`; any string was accepted, so a hand-built
         # container could carry a device no path of this package has.
         if not isinstance(self.device, str) or self.device not in (CPU, CUDA, METAL):

@@ -655,6 +655,7 @@ def vflip(
         and diagnostic flags.
 
     Raises:
+        TypeError: If `freqs_hz` (and its alias `freqs`) is omitted.
         ValueError: If input dimensions are invalid, frequencies non-monotonic, bands overlapping
             or outside frequency range, non-finite parameters provided, min_support_score is
             non-finite, `contact_spacing` disagrees with `probe_geometry.nominal_pitch`

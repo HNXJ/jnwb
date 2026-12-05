@@ -1072,6 +1072,8 @@ def xflip(
         TypeError: If `rng` is not an int, a Generator or None; a float or bool seed is
             refused rather than truncated. If `window` is neither a `VFlip2Result` nor a pair
             of ints.
+        RuntimeError: If the homogeneous null's Toeplitz correlation matrix fails Cholesky
+            factorization even with `1e-7` diagonal jitter.
     """
     rows_arg = resolve_unit_alias(
         rows, window, canonical_name="rows", alias_name="window", func_name="xflip",

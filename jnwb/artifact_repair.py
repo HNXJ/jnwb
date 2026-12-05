@@ -449,6 +449,7 @@ def repair_band_artifacts(
         (repaired, frac_flagged_by_band).
 
     Raises:
+        TypeError: If ``freqs_hz`` (and its alias ``freqs``) is omitted.
         ValueError: If ``power`` is not 3-D or 4-D, or holds fewer than 5 trials.
 
     References:

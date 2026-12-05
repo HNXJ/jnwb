@@ -354,6 +354,7 @@ def wavemap_resolution_sweep(waveforms, resolutions: Sequence[float], *, n_runs:
         and ``louvain_seed`` ``(n_runs,)``.
 
     Raises:
+        TypeError: If `rng` is not an int, a `numpy.random.Generator`, or `None`.
         ValueError: As `wavemap`; also if `resolutions` is empty, `n_runs` < 1, `fraction` is
             outside ``(0, 1]``, or a subset would hold no more units than `n_neighbors`.
         ImportError: Without the ``wavemap`` extra.

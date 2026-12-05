@@ -523,6 +523,12 @@ REQUIRED_MATCH = (
 
 
 def assert_mergeable(attrs_a: Dict, attrs_b: Dict) -> None:
+    """Verify two accumulator attribute dicts share matching provenance metadata.
+
+    Raises:
+        KeyError: If any key in ``REQUIRED_MATCH`` is missing from ``attrs_a`` or ``attrs_b``.
+        ValueError: If any key in ``REQUIRED_MATCH`` differs between ``attrs_a`` and ``attrs_b``.
+    """
     for k in REQUIRED_MATCH:
         if k not in attrs_a or k not in attrs_b:
             raise KeyError(f"missing required provenance attribute: {k}")

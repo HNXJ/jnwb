@@ -1029,6 +1029,7 @@ def screen_units_against_labels(
         ``unaudited_columns`` and ``seed``.
 
     Raises:
+        TypeError: ``rng`` is not an int, a ``numpy.random.Generator``, or ``None``.
         ValueError: ``classifier`` is not ``"linear_svm"``; ``min_units`` is not a positive
             int; ``metric_columns`` is not a list of distinct names; ``metrics`` is not a
             DataFrame; ``labels`` or ``session_id`` is not one entry per row, or a session id

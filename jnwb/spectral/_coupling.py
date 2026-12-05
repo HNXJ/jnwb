@@ -278,6 +278,7 @@ def cross_area_coherence(
     docs called this phase randomization; that is a different null hypothesis.
 
     Raises:
+        TypeError: If ``rng`` is not an int, a ``numpy.random.Generator``, or ``None``.
         ValueError: if the segmentation yields fewer than
             ``MIN_IDENTIFIABLE_SEGMENTS`` (2) Welch segments. With one segment the
             cross-spectrum is the exact geometric mean of the auto-spectra, so
@@ -662,6 +663,8 @@ def partial_coherence(
         n_jobs: CPU workers for the surrogate spectra; results do not depend on it
 
     Raises:
+        TypeError: If ``freq_bands_hz`` (and its alias ``freq_bands``) is omitted, or ``rng``
+            is not an int, a ``numpy.random.Generator``, or ``None``.
         ValueError: X, Y or Z not 1-D; unequal lengths; empty or non-finite input; ``freq_bands`` None;
             ``n_surrogates < 1``; ``nperseg`` or ``noverlap`` out of range; fewer than two Welch segments;
             or a cross-spectral matrix singular at some frequency, the message naming that frequency.
@@ -869,6 +872,8 @@ def coherence_bias_floor(
         nperseg, noverlap: Welch segmentation, with the defaults of :func:`cross_area_coherence`
 
     Raises:
+        TypeError: If ``freq_bands_hz`` (and its alias ``freq_bands``) is omitted, or ``rng``
+            is not an int, a ``numpy.random.Generator``, or ``None``.
         ValueError: ``signals`` not 3-D; fewer than 2 sites; fewer than 2 epochs; non-finite samples;
             ``freq_bands`` None; ``pairing`` other than ``'random_pairs'``; ``n_draws < 1``; ``nperseg`` or
             ``noverlap`` out of range; or fewer than 2 segments over all epochs. A band with no grid point is
