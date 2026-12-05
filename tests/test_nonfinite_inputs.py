@@ -56,6 +56,7 @@ EXEMPT = {
     "setup_vector_graphics": "takes no arguments at all",
     "stream_npz_array": "reads an array from disk; nothing numeric is computed",
     "transform_nwb": "takes paths, not a numeric array",
+    "trial_block_permutation": "takes categorical labels and block ids, not a numeric array",
     "unit_spike_times": "takes a path or open NWB, not a numeric array",
     "unit_waveforms": "takes a path or open NWB, not a numeric array",
     "units_table": "takes an open NWBFile, not a numeric array",
@@ -121,8 +122,10 @@ LEAF = {
     'build_permutation_plan': 'rng',
     'build_representation_ladder': 'raster',
     'build_time_resolved_matrix': 'time_window_ms',
+    'causal_band_envelope': 'x',
     'causal_exp_smooth': 'bin_ms',
     'channel_correlation_matrix': 'data_ch_by_time',
+    'circular_shift_trials': 'data',
     'classify_layer_from_depth': 'electrodes_df[z]',
     'classify_response_significance': 'metrics[response_counts]',
     'classify_unit_quality': 'units_df[firing_rate]',
@@ -173,6 +176,7 @@ LEAF = {
     'laplacian_reference': 'channel_data',
     'majority_baseline': 'labels',
     'mann_whitney_p_floor': 'n1',
+    'matched_empty_time_null': 'event_times',
     'morlet_wavelet': 'f0',
     'nested_cv_linear_svm': 'X',
     'network_burst_index': 'window_s',
@@ -493,6 +497,14 @@ def _overrides(rng):
             "rate": 1000.0},
         "granger_nonparametric": {"n_freqs": 16, "bands": "canonical"},
         "harmonic_analysis": {"lfp_trace": _arr1d(rng, 1000)},
+        "causal_band_envelope": {
+            "x": _arr1d(rng, 200), "fs": 1000.0,
+            "band_hz": (8.0, 14.0), "smooth_ms": 20.0},
+        "circular_shift_trials": {
+            "data": rng.standard_normal((4, 20)), "rng": 0},
+        "matched_empty_time_null": {
+            "event_times": _spikes(rng, n=5, lo=0.0, hi=5.0),
+            "recording_span": (0.0, 5.0), "rng": 0},
         "interpolate_channel_runs": {
             "data": rng.standard_normal((4, 200)) + 5.0,
             "bad_mask": np.zeros(4, dtype=bool)},
@@ -640,7 +652,7 @@ def _plain_functions():
 
 def test_examined_set_covers_every_plain_function():
     names = _plain_functions()
-    assert len(names) == 168, f"expected 168 plain functions, saw {len(names)}"
+    assert len(names) == 172, f"expected 172 plain functions, saw {len(names)}"
     assert set(EXEMPT) | set(LEAF) | set(NAN_PROPAGATES) == set(names)
     assert set(LEAF) & set(EXEMPT) == set()
     assert set(LEAF) & set(NAN_PROPAGATES) == set()

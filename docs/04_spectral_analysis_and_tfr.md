@@ -152,6 +152,9 @@ harmonics = jnwb.harmonic_analysis(lfp_trace, fs=1000.0, harmonic_orders=3)
 bipolar_data = jnwb.bipolar_reference(lfp_multichannel)
 laplacian_data = jnwb.laplacian_reference(lfp_multichannel)
 
+# Causal band-limited amplitude envelope and filter group delay (ms)
+envelope, delay_ms = jnwb.causal_band_envelope(lfp_trace, fs=1000.0, band_hz=(8.0, 14.0), smooth_ms=50.0)
+
 # 1D Voltage Curvature (d2V/dz2 in V/m^2) and Current Source Density (CSD in A/m^3)
 # lfp_probe: (n_channels, n_times) in Volts, ordered along probe depth
 curv = jnwb.voltage_curvature_1d(lfp_probe, pitch_um=100.0, axis=0)

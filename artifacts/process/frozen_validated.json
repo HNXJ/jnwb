@@ -167,7 +167,7 @@
       "file": "jnwb/connectivity/_granger.py",
       "qualname": "granger",
       "sha256": "e8185fde0b43df964a54dc28e60075f900a17733d05bbab4eb877a93157a234f",
-      "verified_at": "1850f196c070b66ffdca172d1d5818d3c28f617c",
+      "verified_at": "a61b1d399d2477dd583dbb77ed6ba2e88edd4eb7",
       "killed_by": [
         "tests/test_composition_randomness.py::TestDirectedNetworkSurrogatesFollowTheCallerSeed::test_two_different_seeds_give_different_p_values[granger]",
         "tests/test_connectivity.py::TestGranger::test_x_leads_y_gives_positive_net"
@@ -277,8 +277,8 @@
     {
       "file": "jnwb/connectivity/_trials.py",
       "qualname": "bin_spikes",
-      "sha256": "4333a177d0a2fc524950c78687e36e72d24021a82aa3c4e991aff2de2d71b9e8",
-      "verified_at": "1850f196c070b66ffdca172d1d5818d3c28f617c",
+      "sha256": "0ded09fe280e6575c44579757da097c3bf93e7456994390e7f19fa9522edc48d",
+      "verified_at": "a61b1d399d2477dd583dbb77ed6ba2e88edd4eb7",
       "killed_by": [
         "tests/test_connectivity.py::TestBinSpikes::test_returns_trials_by_bins_shape",
         "tests/test_connectivity.py::TestBinSpikes::test_temporal_coordinates_and_bin_centers",

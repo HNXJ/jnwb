@@ -124,7 +124,13 @@ from .trajectory import (
 
 # Canonical label-permutation primitive for null construction (see
 # jnwb/permutation.py's module docstring).
-from .permutation import permute_labels, build_permutation_plan
+from .permutation import (
+    permute_labels,
+    build_permutation_plan,
+    circular_shift_trials,
+    trial_block_permutation,
+    matched_empty_time_null,
+)
 
 # Trial-segmented artifact detection-and-substitution (see jnwb/artifact_repair.py).
 from .artifact_repair import (
@@ -145,6 +151,7 @@ from .artifact_detection import (
 # Digital filtering (SOS Butterworth bandpass and IIR notch)
 from .filtering import (
     bandpass_filter,
+    causal_band_envelope,
     notch_filter,
 )
 
@@ -357,6 +364,9 @@ __all__ = [
     # Permutation / null construction
     'permute_labels',
     'build_permutation_plan',
+    'circular_shift_trials',
+    'trial_block_permutation',
+    'matched_empty_time_null',
 
     # Artifact detection/repair
     'repair_lfp_trials',
@@ -410,6 +420,7 @@ __all__ = [
 
     # Digital filtering
     'bandpass_filter',
+    'causal_band_envelope',
     'notch_filter',
 
     # Spectral analysis

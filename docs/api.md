@@ -1,6 +1,6 @@
 # Complete API Reference
 
-All 237 core functions, classes, and constants exported in the top-level jnwb namespace.
+All 241 core functions, classes, and constants exported in the top-level jnwb namespace.
 
 > Generated from `jnwb.__all__`, `inspect.signature`, and runtime docstrings. Do not edit by hand — run `python scripts/generate_api_md.py --write`.
 
@@ -67,7 +67,7 @@ All 237 core functions, classes, and constants exported in the top-level jnwb na
 |---|---|---|
 | jnwb.DirectedResult | class | *Uniform return type for every directed connectivity estimator.* |
 | jnwb.as_trials | function | `(X, time_axis: int = -1, name: str = 'X', allow_ragged: bool = True) -> np.ndarray`<br>*Normalize any supported signal container to a ``(n_trials, n_times)`` float array.* |
-| jnwb.bin_spikes | function | `(spike_times, window_s: Optional[Tuple[float, float]] = None, bin_size_ms: float = 10.0, trial_starts: Optional[Sequence[float]] = None, output: str = 'count', return_centers: bool = False, *, window: Optional[Tuple[float, float]] = None)`<br>*Bridge spike data into the ``(n_trials, n_bins)`` contract used by every estimator.* |
+| jnwb.bin_spikes | function | `(spike_times, window_s: Optional[Tuple[float, float]] = None, bin_size_ms: float = 10.0, trial_starts: Optional[Sequence[float]] = None, output: str = 'count', return_centers: bool = False, *, window: Optional[Tuple[float, float]] = None, label: Literal['center', 'right'] = 'center')`<br>*Bridge spike data into the ``(n_trials, n_bins)`` contract used by every estimator.* |
 | jnwb.directed_connectivity | function | `(X, Y, method: str = 'granger', **kwargs) -> DirectedResult`<br>*One entry point for every estimator in ``DIRECTED_METHODS``.* |
 | jnwb.directed_network | function | `(signals, method: str = 'granger', labels: Optional[Sequence[str]] = None, fdr: bool = True, fdr_method: str = 'bh', n_jobs: int = 1, *, conditional: bool = False, signal_class: str = _OMITTED, **kwargs) -> Dict[str, Any]`<br>*All-pairs directed connectivity over N nodes.* |
 | jnwb.granger | function | `(X, Y, order: Union[int, str] = 'auto', max_lag: int = 20, criterion: str = 'bic', Z = None, ridge: float = 0.0, detrend: Optional[str] = 'zscore', n_surrogates: int = 0, rng: RNGLike = 0, time_axis: int = -1, *, signal_class: Union[str, Tuple[str, str]] = _OMITTED, seed: Any = 0, device: str = 'cpu') -> DirectedResult`<br>*Bivariate or conditional Granger causality between two arbitrary signals.* |
@@ -116,6 +116,7 @@ All 237 core functions, classes, and constants exported in the top-level jnwb na
 | Symbol | Type | Signature / Description |
 |---|---|---|
 | jnwb.bandpass_filter | function | `(data: np.ndarray, fs: float, low_cut: float, high_cut: float, order: int = 4, zero_phase: bool = True, axis: int = -1) -> np.ndarray`<br>*Apply a Butterworth bandpass filter using Second-Order Sections (SOS).* |
+| jnwb.causal_band_envelope | function | `(x: np.ndarray, fs: float, band_hz: Tuple[float, float], *, smooth_ms: float, axis: int = -1, order: int = 4) -> Tuple[np.ndarray, float]`<br>*Compute a strictly causal bandpass-rectified-smoothed amplitude envelope and its group delay.* |
 | jnwb.notch_filter | function | `(data: np.ndarray, fs: float, freq: float = 60.0, q: float = 30.0, zero_phase: bool = True, axis: int = -1) -> np.ndarray`<br>*Apply an IIR notch filter using Second-Order Sections (SOS) conversion.* |
 
 ## Module: jnwb.io
@@ -129,7 +130,7 @@ All 237 core functions, classes, and constants exported in the top-level jnwb na
 | Symbol | Type | Signature / Description |
 |---|---|---|
 | jnwb.JRSAResult | class | *Container returned by jrsa().* |
-| jnwb.jrsa | function | `(x1, x2 = None, adim = -1, labels = None, align = 'auto', reduction = None, metric = 'rsa', lag = 0, window = None, sliding = False, step = None, normalize = False, standardize = False, detrend = False, nan_policy = 'omit', stats = True, permutations = 1000, bootstrap = 0, correction = 'fdr_bh', alpha = 0.05, alternative = 'two-sided', null = None, block_len = None, backend = 'auto', device = 'auto', n_jobs = 1, batch_size = None, rng: RNGLike = None, return_type = 'result', return_null = False, return_input = False, verbose = False, **kwargs) -> JRSAResult`<br>*Unified representational similarity / cross-area analysis.* |
+| jnwb.jrsa | function | `(x1, x2 = None, adim = -1, labels = None, align = 'none', reduction = None, metric = 'rsa', lag = 0, window = None, sliding = False, step = None, normalize = False, standardize = False, detrend = False, nan_policy = 'omit', stats = True, permutations = 1000, bootstrap = 0, correction = 'fdr_bh', alpha = 0.05, alternative = 'two-sided', null = None, block_len = None, backend = 'auto', device = 'auto', n_jobs = 1, batch_size = None, rng: RNGLike = None, return_type = 'result', return_null = False, return_input = False, verbose = False, **kwargs) -> JRSAResult`<br>*Unified representational similarity / cross-area analysis.* |
 
 ## Module: jnwb.laminar
 
@@ -292,7 +293,10 @@ All 237 core functions, classes, and constants exported in the top-level jnwb na
 | Symbol | Type | Signature / Description |
 |---|---|---|
 | jnwb.build_permutation_plan | function | `(labels: Iterable[object], groups: Iterable[object], *, n_permutations: int, rng: RNGLike = <required>, seed: Any = <required>, blocks: Optional[Iterable[object]] = None) -> dict`<br>*Create an explicit within-group null plan (a manifest of digested draws); no model fitting occurs.* |
+| jnwb.circular_shift_trials | function | `(data: np.ndarray, *, rng: RNGLike = <required>, min_shift: int = 0, max_shift: Optional[int] = None, axis: int = -1) -> np.ndarray`<br>*Circularly shift each slice independently along ``axis`` by a uniform integer shift.* |
+| jnwb.matched_empty_time_null | function | `(event_times: np.ndarray, recording_span: Tuple[float, float], *, exclude_windows: Optional[Sequence[Tuple[float, float]]] = None, n_events: Optional[int] = None, min_gap_s: float = 0.0, rng: RNGLike = <required>) -> np.ndarray`<br>*Draw sorted uniform timestamps from the admissible subset of ``recording_span``.* |
 | jnwb.permute_labels | function | `(y, *, groups = None, scheme: str, rng: RNGLike)`<br>*Permute labels under an explicitly named exchangeability scheme.* |
+| jnwb.trial_block_permutation | function | `(labels: Iterable[object], blocks: Iterable[object], *, groups: Optional[Iterable[object]] = None, rng: RNGLike = <required>) -> np.ndarray`<br>*Permute intact blocks of labels while preserving block and group structure.* |
 
 ## Module: jnwb.rsa
 
@@ -405,10 +409,10 @@ All 237 core functions, classes, and constants exported in the top-level jnwb na
 
 | Symbol | Type | Signature / Description |
 |---|---|---|
-| jnwb.apply_tight_auto_axis | function | `(ax, x_span: Tuple[float, float] = (-500, 4124), y_margin: float = 0.12)`<br>*Pin the x-axis to ``x_span`` and fit the y-axis to the plotted lines.* |
-| jnwb.raster_psth | function | `(st, onsets, win_ms, bin_ms: float = 10.0)`<br>*Trial-averaged PSTH (mean + SEM firing rate per bin) for a raw spike-time array against an explicit onset array -- raw arrays in, no session/unit_id lookup. Distinct from :func:`jnwb.spiking.compute_response_metrics`'s single-response-window-scalar contract: this returns the full time-binned PSTH curve.* |
+| jnwb.apply_tight_auto_axis | function | `(ax, x_span: Tuple[float, float] | None = None, y_margin: float = 0.12)`<br>*Pin the x-axis to ``x_span`` and fit the y-axis to the plotted lines.* |
+| jnwb.raster_psth | function | `(st, onsets, win_ms, bin_ms: float = 10.0, *, label: Literal['center', 'right'] = 'center')`<br>*Trial-averaged PSTH (mean + SEM firing rate per bin) for a raw spike-time array against an explicit onset array -- raw arrays in, no session/unit_id lookup. Distinct from :func:`jnwb.spiking.compute_response_metrics`'s single-response-window-scalar contract: this returns the full time-binned PSTH curve.* |
 | jnwb.resample_onsets | function | `(onsets: numpy.ndarray, target_n: int = 100, rng: int | numpy.random._generator.Generator | None = 42, *, random_state: typing.Any = 42) -> numpy.ndarray`<br>*Resample a trial-onset array to exactly ``target_n`` onsets (with replacement if there are fewer than ``target_n`` available), for a consistent raster trial count across units with different trial counts.* |
-| jnwb.save_figure_suite | function | `(figures: List[matplotlib.figure.Figure], output_dir: str | pathlib.Path, basename: str, dpi: int = 300, formats: List[str] = ['png', 'pdf']) -> None`<br>*Save a suite of figures to disk with consistent naming.* |
+| jnwb.save_figure_suite | function | `(figures: List[matplotlib.figure.Figure], output_dir: str | pathlib.Path, basename: str, dpi: int = 300, formats: Sequence[str] = ('png', 'pdf')) -> None`<br>*Save a suite of figures to disk with consistent naming.* |
 | jnwb.setup_vector_graphics | function | `()`<br>*Enforce editable vector SVG font rendering in Adobe Illustrator / Inkscape.* |
 
 ## Module: jnwb.wavemap

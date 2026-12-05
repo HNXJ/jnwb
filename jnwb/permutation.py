@@ -394,6 +394,37 @@ def _validate_shift_bounds(min_shift: int, max_shift: Optional[int], n: int) -> 
     return lo_i, hi_i
 
 
+def _circular_shift_trials(
+    data: np.ndarray,
+    gen: np.random.Generator,
+    min_shift: int = 0,
+    max_shift: Optional[int] = None,
+    axis: int = -1,
+) -> np.ndarray:
+    """Shared implementation for :func:`circular_shift_trials` and internal callers."""
+    arr = np.asarray(data)
+    if arr.ndim == 0:
+        raise ValueError("circular_shift_trials: data must be at least 1-D.")
+    if axis < -arr.ndim or axis >= arr.ndim:
+        raise ValueError(
+            f"circular_shift_trials: axis {axis} is out of bounds for {arr.ndim}-D data."
+        )
+    ax = axis % arr.ndim
+    n = arr.shape[ax]
+    if n < 1:
+        raise ValueError("circular_shift_trials: data must be non-empty along axis.")
+    if arr.dtype.kind in "fc" and not np.all(np.isfinite(arr)):
+        raise ValueError("circular_shift_trials: data must be finite (no NaN or Inf).")
+    lo, hi = _validate_shift_bounds(min_shift, max_shift, n)
+    if arr.ndim == 1:
+        return np.roll(arr, int(gen.integers(lo, hi)))
+    moved = np.moveaxis(arr, ax, -1)
+    out = np.empty_like(moved)
+    for idx in np.ndindex(moved.shape[:-1]):
+        out[idx] = np.roll(moved[idx], int(gen.integers(lo, hi)))
+    return np.moveaxis(out, -1, ax)
+
+
 def circular_shift_trials(
     data: np.ndarray,
     *,
@@ -432,27 +463,7 @@ def circular_shift_trials(
         119-130. doi:10.2307/2984124
     """
     gen = _resolve_required_rng(rng, "circular_shift_trials")
-    arr = np.asarray(data)
-    if arr.ndim == 0:
-        raise ValueError("circular_shift_trials: data must be at least 1-D.")
-    if axis < -arr.ndim or axis >= arr.ndim:
-        raise ValueError(
-            f"circular_shift_trials: axis {axis} is out of bounds for {arr.ndim}-D data."
-        )
-    ax = axis % arr.ndim
-    n = arr.shape[ax]
-    if n < 1:
-        raise ValueError("circular_shift_trials: data must be non-empty along axis.")
-    if arr.dtype.kind in "fc" and not np.all(np.isfinite(arr)):
-        raise ValueError("circular_shift_trials: data must be finite (no NaN or Inf).")
-    lo, hi = _validate_shift_bounds(min_shift, max_shift, n)
-    if arr.ndim == 1:
-        return np.roll(arr, int(gen.integers(lo, hi)))
-    moved = np.moveaxis(arr, ax, -1)
-    out = np.empty_like(moved)
-    for idx in np.ndindex(moved.shape[:-1]):
-        out[idx] = np.roll(moved[idx], int(gen.integers(lo, hi)))
-    return np.moveaxis(out, -1, ax)
+    return _circular_shift_trials(data, gen, min_shift=min_shift, max_shift=max_shift, axis=axis)
 
 
 def trial_block_permutation(

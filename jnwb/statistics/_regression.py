@@ -7,7 +7,7 @@ import numpy as np
 from .._bins import refuse_nonfinite_times
 from .._rng import RNGLike, recorded_rng, Default, resolve_seed_alias, surrogate_rng
 from .._spread import is_constant as _is_constant
-from ..permutation import _count_at_least_as_extreme, circular_shift_trials, permute_labels
+from ..permutation import _circular_shift_trials, _count_at_least_as_extreme, permute_labels
 from ._tests import _require_shuffle_inputs
 from ._analysis import StatisticalAnalysis
 
@@ -342,7 +342,7 @@ def cross_modal_comparison(
     gen, seed_entropy = recorded_rng(seed, "cross_modal_comparison")
     null_max = np.empty(int(n_permutations), dtype=float)
     for b in range(int(n_permutations)):
-        y_null = circular_shift_trials(y, rng=gen, min_shift=1, max_shift=n_pts, axis=0)
+        y_null = _circular_shift_trials(y, gen, min_shift=1, max_shift=n_pts, axis=0)
         null_max[b] = max(_abs_pearson(*_lag_align(x, y_null, sh)) for sh in shifts)
     # Zero permutations draw no null, so there is no corrected p: NaN, not the floor 1/(0+1).
     if int(n_permutations) > 0:

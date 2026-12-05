@@ -42,6 +42,8 @@ perm_res = stats.permutation_test(
 print("Permutation p-value:", perm_res["pval"])
 ```
 
+For structured time series, blocked trials, and event-free intervals, `jnwb.circular_shift_trials`, `jnwb.trial_block_permutation`, and `jnwb.matched_empty_time_null` construct exchangeable nulls with an explicit `rng`.
+
 ---
 
 ## 2. Group Comparisons & False Discovery Rate (FDR) Control

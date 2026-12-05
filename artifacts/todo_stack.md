@@ -54,41 +54,6 @@ Role: jnwb-developer. Skill: per skill. Blocked by: none (B4 ruled 2026-12-02); 
 Writes: `jnwb/**/*.py` signatures with deprecation shims, `skills/*/SKILL.md` routing rows, `artifacts/changelog.d/*.md`, `tests/test_parameter_names.py`.
 - 17-130: 14 time and frequency names lack unit suffixes (36 uses), `fs` against `sampling_rate`, `window` with four meanings, bin width under two names (B4 inventory at ece566c4). Ruled scheme: `_s`, `_ms`, `_hz`, `_um` suffixes; `fs`; `bin_ms`; `window_s`; `rows`; each old name warns for one minor series. Check: a test scans `inspect.signature` of `jnwb.__all__` against the scheme; each old name warns and maps; the skill rows match (`tests/test_skills_validation.py`).
 
-### 19-25 Bin labels
-
-Release: deferred-0.2.19.
-Role: jnwb-developer. Skill: `jnwb-spiking`. Blocked by: none.
-Writes: `jnwb/connectivity/_trials.py`, `jnwb/viz.py`, `jnwb/_bins.py`, binning helpers, tests, `artifacts/process/frozen_validated.json`.
-- 19-25: A2, omission JNWB-024: bins are labelled at centres, so onset timing leads by half a bin; `viz.py:128-129` mislabels. Check: `label="right"` shifts labels by `bin_ms/2` exactly and leaves counts unchanged; the default output is bit-identical; `bin_spikes` re-verified (gate 19).
-
-### 19-26 Extra band tables retired
-
-Release: deferred-0.2.19.
-Role: jnwb-developer. Skill: `jnwb-lfp-spectral`. Blocked by: none.
-Writes: `jnwb/analyzers.py`, `jnwb/artifact_repair.py`, `tests/test_deprecations_0_2_17.py`, tests, `artifacts/changelog.d/*.md`.
-- 19-26: A3, omission JNWB-029: `TFRAnalyzer.BANDS` (13 references) and `artifact_repair.DEFAULT_BANDS` duplicate `CANONICAL_BANDS`; ruling B7 of 2026-12-02 keeps `DEFAULT_BANDS` while omission imports it. Check: references move to `CANONICAL_BANDS`; each name warns or is removed as W32 rules, tested in `tests/test_deprecations_0_2_17.py`.
-
-### 19-27 `causal_band_envelope`
-
-Release: deferred-0.2.19.
-Role: jnwb-developer. Skill: `jnwb-lfp-spectral`. Blocked by: none.
-Writes: `jnwb/filtering.py`, tests, skill row.
-- 19-27: A4, omission ask: `band_power` is acausal Welch; omission keeps a 219-line causal filter. Check: the envelope at sample t is unchanged when samples after t are changed; the reported group delay matches a planted step's measured delay within one sample.
-
-### 19-28 Exchangeable nulls
-
-Release: deferred-0.2.19.
-Role: jnwb-developer. Skill: `jnwb-statistics`. Blocked by: none.
-Writes: `jnwb/permutation.py`, private copies, tests, skill rows.
-- 19-28: A5, omission ask: circular shift within trial, trial-block and matched-empty-time nulls exist only as private copies (omission keeps 226 lines). Check: each null preserves its declared invariant on a fixture (within-trial autocorrelation; block membership; empty-time match); two rng values differ, one rng reproduces; private callers' streams unchanged.
-
-### 19-29 Small API decisions
-
-Release: deferred-0.2.19.
-Role: jnwb-developer. Skill: `jnwb-statistics`. Blocked by: none.
-Writes: `jnwb/jrsa/*.py`, `jnwb/viz.py`, `jnwb/vis/*.py`, tests.
-- 19-29: gm-01 `jrsa` documents `align` modes that refuse every mismatched shape; gm-07 multi-band `phase_slope` reports a statistic and a p from different bands; gm-08 and gm-14 literal defaults `4124` and `530.0` ms; gm-20 an unused import in `jnwb.vis`; bugs that need no ruling: gm-08 `viz` fails on list onsets, takes `target_n < 1` and has a mutable `formats` default, gm-14 `jnwb.vis.spiking` parses hex colours only. Check: each ruled behaviour and each bug has a red-first test in `tests/test_jrsa.py`, `tests/test_viz.py` or `tests/test_vis.py`; `python -m pytest tests/test_jrsa.py tests/test_viz.py tests/test_vis.py tests/test_api_surface.py -q` passes.
-
 ### 17-161 Raises coverage past the public functions' own bodies
 
 Release: deferred-0.2.19.

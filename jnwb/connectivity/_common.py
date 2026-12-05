@@ -9,9 +9,9 @@ from .._dictlike import DictAccessMixin
 from .._rng import recorded_rng
 from ..permutation import (
     _TIE_RTOL,
+    _circular_shift_trials,
     _count_at_least_as_extreme,
     _p_from_count,
-    circular_shift_trials,
 )
 
 
@@ -186,7 +186,7 @@ def _surrogate_source(a: np.ndarray, rng: np.random.Generator) -> np.ndarray:
             perm = rng.permutation(n_trials)
         return a[perm]
     lo = max(1, n_times // 10)
-    return circular_shift_trials(a, rng=rng, min_shift=lo, max_shift=max(lo + 1, n_times - lo), axis=-1)
+    return _circular_shift_trials(a, rng, min_shift=lo, max_shift=max(lo + 1, n_times - lo), axis=-1)
 
 
 def _surrogate_p(null: np.ndarray, observed: float, alternative: str,

@@ -377,7 +377,7 @@ class TestJrsaDtwAlignContract:
             jnwb.jrsa(x, y, metric="pearson", align="dtw", stats=False)
 
 
-class TestJrsaW18AlignDeprecation:
+class TestJrsaAlignDeprecation:
     def test_align_none_and_default_emit_no_deprecation_warning(self):
         rng = np.random.default_rng(0)
         x = rng.normal(size=(3, 40))
@@ -410,7 +410,7 @@ class TestJrsaW18AlignDeprecation:
         assert not hasattr(stages, "_resample_axis")
 
 
-class TestJrsaW19PhaseSlope:
+class TestJrsaPhaseSlope:
     def test_phase_slope_empty_bands_raises(self):
         rng = np.random.default_rng(0)
         x = rng.normal(size=256)

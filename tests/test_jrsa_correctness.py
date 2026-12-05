@@ -1356,18 +1356,14 @@ class TestSimilarityEdges:
         assert np.isfinite(float(oa.jrsa(a, b, metric="pearson", align="none",
                                          stats=False).value))
 
-    @pytest.mark.parametrize("align, power", [("linear", 1), ("interpolate", 1), ("cubic", 3)])
-    def test_an_interpolation_reproduces_a_polynomial_of_its_degree(self, align, power):
-        """Linear interpolation is exact on a line and a cubic spline on a cubic, so the
-        longer input resampled to the shorter grid equals the polynomial on that grid."""
-        from jnwb.jrsa._stages import _resample_axis
-
-        t10, t7 = np.linspace(0.0, 1.0, 10), np.linspace(0.0, 1.0, 7)
-        x1, x2 = np.stack([t10 ** power, 2.0 - t10 ** power]), np.zeros((2, 7))
-        out1, out2 = _resample_axis(x1, x2, 1, 10, 7, align)
-        np.testing.assert_allclose(out1, np.stack([t7 ** power, 2.0 - t7 ** power]),
-                                   rtol=0, atol=1e-12)
-        assert out2 is x2
+    @pytest.mark.parametrize("align", ["linear", "interpolate", "cubic"])
+    def test_align_modes_emit_deprecation_and_refuse_mismatched_shapes(self, align):
+        """Deprecated align modes warn and refuse mismatched shapes rather than resampling."""
+        rng = np.random.default_rng(0)
+        x1, x2 = rng.normal(size=(2, 10)), rng.normal(size=(2, 7))
+        with pytest.warns(DeprecationWarning, match="alignment modes are deprecated"):
+            with pytest.raises(ValueError, match="same shape"):
+                oa.jrsa(x1, x2, metric="pearson", align=align, stats=False)
 
     def test_a_detrended_straight_line_is_constant_not_standardized_round_off(self):
         """The detrend residue of a line (about 1e-14) was standardized to unit
@@ -1397,16 +1393,16 @@ class TestSimilarityEdges:
             oa.jrsa(a, b, metric="pearson", align="dtw", stats=False)
 
     @pytest.mark.parametrize("align", ["linear", "interpolate", "cubic"])
-    def test_an_interpolation_without_scipy_raises(self, monkeypatch, align):
-        """It fell back to 'downsample' while `parameters['align']` echoed the request."""
-        import sys
+    def test_align_modes_warn_on_matched_shapes_without_resampling(self, align):
+        """Deprecated align modes warn on matched shapes and no _resample_axis helper exists."""
+        from jnwb.jrsa import _stages
 
-        from jnwb.jrsa._stages import _resample_axis
-
-        monkeypatch.setitem(sys.modules, "scipy.interpolate", None)
-        x1, x2 = np.arange(10.0)[None], np.arange(7.0)[None]
-        with pytest.raises(ImportError):
-            _resample_axis(x1, x2, 1, 10, 7, align)
+        assert not hasattr(_stages, "_resample_axis")
+        rng = np.random.default_rng(0)
+        x1, x2 = rng.normal(size=(2, 10)), rng.normal(size=(2, 10))
+        with pytest.warns(DeprecationWarning, match="alignment modes are deprecated"):
+            res = oa.jrsa(x1, x2, metric="pearson", align=align, stats=False)
+        assert np.isfinite(float(res.value))
 
     def test_no_metric_or_resampler_holds_a_cupy_branch(self):
         """IB-48: `_to_backend` hands every metric a NumPy array, so the CuPy branches of
