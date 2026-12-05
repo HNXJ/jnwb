@@ -31,6 +31,9 @@ def fdr_correct(
         np.ndarray: FDR-adjusted q-values, a 1-D array of ``p_values.size`` entries. A 2-D
         input is flattened in C order first, so the result is not the input's shape.
 
+    Raises:
+        ValueError: If ``p_values`` contains a non-finite entry (NaN or Inf).
+
     References:
         Benjamini, Y., & Hochberg, Y. (1995). Controlling the false discovery rate. J. R.
         Stat. Soc. B. doi:10.1111/j.2517-6161.1995.tb02031.x -- the step-up procedure,
@@ -101,6 +104,9 @@ class StatisticalAnalysis:
         Returns:
             FDR-adjusted q-values, a 1-D array of ``p_values.size`` entries. A 2-D input is
             flattened in C order first, so the result is not the input's shape.
+
+        Raises:
+            ValueError: If ``p_values`` contains a non-finite entry (NaN or Inf).
 
         References:
             Benjamini, Y., & Hochberg, Y. (1995). Controlling the false discovery rate. J. R.
@@ -238,6 +244,12 @@ class StatisticalAnalysis:
                 computed and its keys are absent from the result. Declare the primary test
                 here when a pre-registered analysis budgets one test per hypothesis;
                 leaving the default runs two and spends two.
+
+        Raises:
+            TypeError: If ``rng`` is not an int seed, a ``numpy.random.Generator``, or ``None``.
+            ValueError: If ``n_bootstrap < 1`` (or non-finite/bool), ``test`` is not
+                ``"both"``, ``"parametric"``, or ``"nonparametric"``, or ``paired=True``
+                with unequal group lengths or fewer than 2 finite pairs.
         """
         _require_draws(n_bootstrap, "compare_groups", "n_bootstrap")
         run_param, run_nonparam = _resolve_test_choice(test, "compare_groups")
@@ -410,6 +422,10 @@ class StatisticalAnalysis:
             test: Which test to perform -- ``"both"`` (default), ``"parametric"``
                 (one-way ANOVA) or ``"nonparametric"`` (Kruskal-Wallis). Naming one runs
                 only that test; the other is not computed and its keys are absent.
+
+        Raises:
+            ValueError: If ``test`` is not ``"both"``, ``"parametric"``, or
+                ``"nonparametric"``.
         """
         run_param, run_nonparam = _resolve_test_choice(test, "compare_multiple_groups")
 
@@ -492,6 +508,9 @@ class StatisticalAnalysis:
                 Naming one computes only that one; the other is not computed and its keys
                 are absent. Name the correlation before seeing the data when the analysis
                 budgets one test per hypothesis; the default runs two and spends two.
+
+        Raises:
+            ValueError: If ``method`` is not ``"both"``, ``"pearson"``, or ``"spearman"``.
         """
         if not isinstance(method, str) or method not in _CORRELATION_METHODS:
             raise ValueError(
@@ -560,6 +579,10 @@ class StatisticalAnalysis:
         int ``rng``, the fresh OS entropy drawn for ``rng=None``, None for a ``Generator``.
 
         Non-finite values are dropped with a RuntimeWarning that counts them.
+
+        Raises:
+            TypeError: If ``rng`` is not an int seed, a ``numpy.random.Generator``, or ``None``.
+            ValueError: If ``n_bootstrap < 1`` (or non-finite/bool).
         """
         _require_draws(n_bootstrap, "bootstrap_ci", "n_bootstrap")
         rng, seed_entropy = surrogate_rng(rng, "bootstrap_ci")
@@ -641,6 +664,11 @@ class StatisticalAnalysis:
         ``scheme`` in the result is always ``'global'``: the flat shuffle is the scheme it draws.
         ``surrogate_seed_entropy`` is the entropy the permutations ran on: the seed for an
         int ``rng``, the fresh OS entropy drawn for ``rng=None``, None for a ``Generator``.
+
+        Raises:
+            TypeError: If ``rng`` is not an int seed, a ``numpy.random.Generator``, or ``None``.
+            ValueError: If ``n_permutations < 1`` (or non-finite/bool) or if ``x`` or ``y``
+                is invalid.
         """
         _require_draws(n_permutations, "permutation_test", "n_permutations")
         rng, seed_entropy = surrogate_rng(rng, "permutation_test")
@@ -737,6 +765,12 @@ class StatisticalAnalysis:
         carries ``correction: "none"``, so a consumer reading it can tell these p-values were
         not corrected without knowing which entry point produced them.
 
+        Raises:
+            TypeError: If ``rng`` is not an int seed, a ``numpy.random.Generator``, or ``None``.
+            ValueError: If ``n_bootstrap < 1`` (or non-finite/bool), ``test`` is not
+                ``"both"``, ``"parametric"``, or ``"nonparametric"``, or ``paired=True``
+                with unequal group lengths or fewer than 2 finite pairs.
+
         References:
             Efron, B. (1979). Bootstrap methods: another look at the jackknife.
             Ann. Stat. doi:10.1214/aos/1176344552 -- the nonparametric bootstrap
@@ -768,6 +802,9 @@ class StatisticalAnalysis:
 
         Every p-value in the result is raw, and so are the ``significant_*`` flags. The
         result carries ``correction: "none"``, as ``exploratory_compare`` does.
+
+        Raises:
+            ValueError: If ``method`` is not ``"both"``, ``"pearson"``, or ``"spearman"``.
         """
         with warnings.catch_warnings():
             warnings.simplefilter("ignore", DeprecationWarning)
@@ -786,6 +823,10 @@ class StatisticalAnalysis:
         ``test="parametric"`` or ``test="nonparametric"`` to name one primary test; only
         that one is computed. The default runs both. The result carries
         ``correction: "none"``.
+
+        Raises:
+            ValueError: If ``test`` is not ``"both"``, ``"parametric"``, or
+                ``"nonparametric"``.
         """
         with warnings.catch_warnings():
             warnings.simplefilter("ignore", DeprecationWarning)
@@ -842,6 +883,12 @@ class StatisticalAnalysis:
                 ``correction: "bh"``, the Benjamini-Hochberg step that produced ``q_*``
                 (the ``pval`` keys stay raw).
             A test whose ``pval`` is NaN has a NaN q-value and is not confirmed.
+
+        Raises:
+            TypeError: If ``rng`` is not an int seed, a ``numpy.random.Generator``, or ``None``.
+            ValueError: If ``hypothesis`` is empty, ``alpha`` is not in ``(0, 1)``,
+                ``n_bootstrap < 1`` (or non-finite/bool), or ``paired=True`` with unequal
+                group lengths or fewer than 2 finite pairs.
         """
         _require_draws(n_bootstrap, "confirmatory_compare", "n_bootstrap")
         if not isinstance(hypothesis, str) or not hypothesis.strip():
@@ -888,6 +935,10 @@ class StatisticalAnalysis:
 
         Forwards to the module-level `clopper_pearson`, which holds the implementation.
 
+        Raises:
+            ValueError: If ``n < 1``, ``k < 0`` or ``k > n``, or ``alpha`` is not in
+                ``(0, 1)``.
+
         References:
             Clopper, C. J., & Pearson, E. S. (1934). The use of confidence or
             fiducial limits illustrated in the case of the binomial. Biometrika.
@@ -901,6 +952,10 @@ class StatisticalAnalysis:
         """Attainable minimal non-zero p-value floor for Mann-Whitney U test without ties.
 
         Forwards to the module-level `mann_whitney_p_floor`, which holds the implementation.
+
+        Raises:
+            ValueError: If ``n1 < 1``, ``n2 < 1``, or ``alternative`` is not
+                ``"two-sided"``, ``"greater"``, or ``"less"``.
         """
         return mann_whitney_p_floor(n1, n2, alternative=alternative)
 
@@ -914,5 +969,11 @@ class StatisticalAnalysis:
         """Exact paired sign-flip permutation test for paired sample differences.
 
         Forwards to the module-level `exact_sign_flip`, which holds the implementation.
+
+        Raises:
+            TypeError: If ``rng`` is not an int seed, a ``numpy.random.Generator``, or ``None``
+                when ``N > 20``.
+            ValueError: If ``diffs`` is empty, contains non-finite values, or ``alternative``
+                is invalid.
         """
         return exact_sign_flip(diffs, alternative=alternative, n_mc=n_mc, rng=rng)

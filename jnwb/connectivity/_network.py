@@ -180,6 +180,8 @@ def directed_network(
         -- the conditional measure ``conditional=True`` fits for each pair.
 
     Raises:
+        TypeError: If ``rng`` (or ``seed``) in ``**kwargs`` is not an int seed, a
+            ``numpy.random.Generator``, or ``None``.
         ValueError: fewer than two signals are given; `labels` differs in length from the signals;
             `conditional=True` with a pairwise method; or `conditional=True` together with `Z`.
     """

@@ -602,6 +602,8 @@ def granger(
         unrestricted RSS <= restricted RSS); read magnitude together with the p-value.
 
     Raises:
+        TypeError: If ``rng`` (or deprecated alias ``seed``) is not an int seed, a
+            ``numpy.random.Generator``, or ``None``.
         ValueError: If ``criterion`` is not ``'aic'``, ``'bic'`` or ``'hqic'``, ``max_lag < 1``,
             a trial is too short for the lag order, a ``Z`` signal's shape differs from that of
             X and Y, or an order leaves no more observations than parameters.
@@ -1089,6 +1091,8 @@ def granger_spectral(
         function of the fitted VAR.
 
     Raises:
+        TypeError: If ``rng`` (or deprecated alias ``seed``) is not an int seed, a
+            ``numpy.random.Generator``, or ``None``.
         ValueError: `fs` is None, not finite, or not positive; the VAR residual covariance is
             degenerate (constant input); or `bands_hz` is a string other than `'canonical'`.
     """
@@ -1303,6 +1307,8 @@ def granger_nonparametric(
         bands: deprecated keyword-only alias for ``bands_hz``.
 
     Raises:
+        TypeError: If neither ``bands_hz`` nor ``bands`` is provided, or if ``rng`` (or
+            ``seed``) is not an int seed, a ``numpy.random.Generator``, or ``None``.
         ValueError: ``fs`` not positive and finite; ``bands_hz`` None; ``n_freqs`` below 2; X and Y of unequal
             shape, or input refused by :func:`as_trials`; fewer than two Welch segments over all trials, the
             message naming ``n_freqs`` and the record length.
@@ -1570,6 +1576,8 @@ def granger_time_reversed(
         seed: the old spelling of ``rng``
 
     Raises:
+        TypeError: If ``rng`` (or deprecated alias ``seed``) is not an int seed, a
+            ``numpy.random.Generator``, or ``None``.
         ValueError: ``order`` is ``'auto'``, or not an integer >= 1 (through :func:`_fixed_order`); a
             ``signal_class`` pair that mixes spikes and LFP; input refused by :func:`granger`.
 

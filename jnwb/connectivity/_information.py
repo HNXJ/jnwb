@@ -62,6 +62,12 @@ def spike_mutual_information(
     Returns:
         mi: Mutual Information in bits
 
+    Raises:
+        ValueError: If ``time_window_s`` is missing or invalid (``end <= start``,
+            non-finite, or not a whole multiple of ``bin_ms``), if ``bin_ms`` is not
+            finite and positive, if ``estimator`` is unknown, or if either spike-train
+            input is empty.
+
     References:
         Shannon, C. E. (1948). A mathematical theory of communication. Bell Syst.
         Tech. J. doi:10.1002/j.1538-7305.1948.tb01338.x -- discrete mutual

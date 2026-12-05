@@ -296,6 +296,8 @@ def transfer_entropy(
         autocorrelation; ``params['surrogate_scheme']`` records which.
 
     Raises:
+        TypeError: If ``rng`` (or deprecated alias ``seed``) is not an int seed, a
+            ``numpy.random.Generator``, or ``None``.
         ValueError: `estimator='symbolic'` (refused: its surrogate null is not calibrated under
             zero-lag mixing); `estimator` is not `'quantile'`, `'uniform'` or `'discrete'`; `k`, `l`
             or `delay` is below 1; `bias_correction` is neither `'mm'` nor `None`; `bins` is not an
