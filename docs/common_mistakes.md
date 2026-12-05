@@ -448,6 +448,20 @@ groups edge by edge ([Pitfalls](references.md#pitfalls)). `cross_area_coherence`
 
 ---
 
+## 14. Reading `evoked_csd_sink` Near Shaft Ends or Early Onsets
+
+`evoked_csd_sink` locates the strongest and earliest evoked CSD sinks under three explicit
+assumptions:
+
+1. **Repeated end contacts**: `_csd` pads the shaft by repeating the first and last usable
+   contacts, so an end contact's CSD is a first difference rather than a second difference.
+2. **Pooled baseline SD**: z-scoring divides by a single SD pooled over all usable contacts and
+   baseline times (`times_ms < 0`), assuming uniform baseline CSD variance across the shaft.
+3. **Onset floor**: the earliest-sink search starts at `onset_earliest_ms` (default 25 ms), so
+   a sink starting before that floor is reported at `onset_earliest_ms`.
+
+---
+
 ## Interpretational Pitfalls of Coupling and Direction
 
 Each pitfall is stated here once. Sources are rows of the

@@ -263,8 +263,11 @@ def _csd(erp: np.ndarray, times_ms: np.ndarray, usable: np.ndarray, sigma: float
          ) -> Tuple[np.ndarray, np.ndarray, float]:
     """Smoothed, baseline-subtracted CSD of the usable contacts, its indices and baseline SD.
 
-    The end contacts are repeated once so every usable contact gets a value. The CSD is in
-    the potential per contact spacing squared, the unit the z-scores are taken in.
+    End contacts are repeated once (``np.vstack([vu[:1], vu, vu[-1:]])``) so every usable
+    contact receives a value; consequently, an end contact's CSD is a first difference rather
+    than a second difference. The returned baseline SD ``c[:, base].std()`` is pooled across
+    all usable contacts and baseline times (assuming spatially uniform baseline CSD variance).
+    The CSD is in the potential per contact spacing squared, the unit the z-scores are taken in.
     """
     base = times_ms < 0
     v = erp - erp[:, base].mean(axis=1, keepdims=True)
@@ -303,6 +306,15 @@ def evoked_csd_sink(
     - the *earliest* sink: per contact, the first time at or after ``onset_earliest_ms`` at
       which the CSD stays below ``-onset_z`` for ``onset_min_duration_ms``; the contact with
       the earliest onset, ties to the deeper minimum.
+
+    Three boundary and scaling assumptions apply to the returned values:
+
+    1. **Repeated end contacts**: ``_csd`` pads the shaft by repeating the first and last usable
+       contacts, so an end contact's CSD is a first difference rather than a second difference.
+    2. **Pooled baseline SD**: z-scores divide by a single SD pooled across all usable contacts and
+       all baseline samples (``times_ms < 0``), assuming spatially uniform baseline CSD variance.
+    3. **Onset floor**: the earliest-sink search excludes times earlier than ``onset_earliest_ms``
+       (default 25.0 ms), so a sink that begins earlier is clamped to ``onset_earliest_ms``.
 
     ``erp`` must be aligned to the stimulus onset itself. A reference event that precedes the
     stimulus by a variable delay smears the sink and moves it later.
