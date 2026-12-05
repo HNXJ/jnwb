@@ -7,9 +7,8 @@ owner decisions: `artifacts/process/wave_b_decisions_0.2.19.md`. The 0.2.18 chec
 `artifacts/archive/0.2.18/release_checklist.md`. Update a row in the commit that changes it.
 
 Current (2026-12-04): 0.2.18 released (tag `v0.2.18` at `aac3114a`); `main` is `aac3114a`. 0.2.19 opened
-widened by Hamm's directive and the opening audit (`artifacts/evidence/0.2.19/audit_0.2.19.md`). Wave-B
-decisions W1 to W34 are asked (W25 and W27 resolved as C9 and C10); wave 1 needs W29 for two frozen functions
-in 18-17, W31 for 19-06, and W33 and W34 for two findings of 19-04. The four-clone audit is in 19-02. The open
+widened by Hamm's directive and the opening audit (`artifacts/evidence/0.2.19/audit_0.2.19.md`). Hamm ruled
+option 1 for every wave-B decision W1 to W34 (2026-12-04), so all four waves stay in 0.2.19. The four-clone audit is in 19-02. The open
 stack is empty.
 
 ## 1. RC target
@@ -20,7 +19,7 @@ stack is empty.
 | Scope | The 0.2.19 row of `release_plan.json`: four waves (defects; speed, CI and form; new API; bridges), sized by W1 |
 | Acceptance | `AGENTS.md` §11 (full text `artifacts/rulings/standing.md`); A1 to A6 below, each with a receipt at the SHA it names |
 | Excluded | Every roadmap row marked `deferred-0.2.20` or later (18-14, 18-15, 19-35 to 19-37 among them); work W1 moves out; Windows (dropped from CI 2026-11-28); JAX Metal (declared unverified) |
-| Owner-gated | The wave-B rulings (19-01); 12-21's closure call; the main-checkout fast-forward (19-02); the version bump and CHANGELOG assembly (`AUTONOMY: none`); the `main` push, per SHA; tags; TestPyPI and PyPI; GitHub release; any external send; a scope change |
+| Owner-gated | 12-21's closure call; the main-checkout fast-forward (19-02); the version bump and CHANGELOG assembly (`AUTONOMY: none`); the `main` push, per SHA; tags; TestPyPI and PyPI; GitHub release; any external send; a scope change |
 
 ## 2. Required gates: all-or-nothing, receipts bind to the SHA they name
 
@@ -43,8 +42,8 @@ skips in eight classes). 17-133 changes the "skips on every leg" class; the tabl
 
 | Order | Step | Owner | Blocked by | Next action |
 |---|---|---|---|---|
-| 1 | Wave-B rulings (19-01), the 12-21 call and the main-checkout fast-forward (19-02) | Hamm | none | answer `artifacts/process/wave_b_decisions_0.2.19.md`; run 19-02 in Hamm's shell |
-| 2 | Wave 1: 19-03 to 18-06 | agent | none (W29 for two sites of 18-17; W31 for 19-06; W33 and W34 for two findings of 19-04) | PREE+GDSS blocks, up to three lanes; full suite and push at the wave end |
+| 1 | The 12-21 call and the main-checkout fast-forward (19-02) | Hamm | none | run 19-02 in Hamm's shell |
+| 2 | Wave 1: 19-03 to 18-06 | agent | none | PREE+GDSS blocks, up to three lanes; full suite and push at the wave end |
 | 3 | Wave 2: 19-08 to 16-12 | agent | 2; W24, W26, W29 | as step 2 |
 | 4 | Wave 3: 17-130 to 17-163 | agent | 3; W9 to W23, W29, W30, W32 | as step 2 |
 | 5 | Wave 4: 19-31 to 19-34 | agent | 4; W2 to W8, W21 | as step 2 |
