@@ -30,7 +30,7 @@ def _page(name: str) -> str:
 
 
 def test_zflip_apparent_velocity_is_not_offered_as_a_conduction_velocity():
-    page = _page("02_paths_addressing_metadata.md")
+    page = _page("laminar.md")
     assert "an *apparent* phase velocity, not a conduction velocity" in page
     assert "volume conduction" in page, "the alternative generators are not named"
     assert "propagation latency" not in page, (

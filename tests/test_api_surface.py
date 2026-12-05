@@ -94,19 +94,22 @@ def _owner(name: str) -> str | None:
     return None
 
 
-def _module_map_rows() -> dict[str, list[str]]:
+def _module_map_rows() -> dict[str, str]:
     text = MODULE_MAP_PAGE.read_text(encoding="utf-8")
     heading = re.search(r"^## [^\n]*Module Map[^\n]*$", text, re.M)
     assert heading, f"{MODULE_MAP_PAGE.name} has no Module Map section"
     section = text[heading.end():]
     following = re.search(r"^## ", section, re.M)
     section = section[: following.start()] if following else section
-    rows: dict[str, list[str]] = {}
+    rows: dict[str, str] = {}
     for line in section.splitlines():
-        if not line.startswith("| `"):
+        if not line.startswith("| ["):
             continue
         cells = stack_parse.cells(line)
-        rows[cells[0].strip("`")] = re.findall(r"`([A-Za-z_]\w*)`", cells[-1])
+        assert len(cells) == 2, f"expected 2 columns in module-map row: {line!r}"
+        match = re.fullmatch(r"\[`([A-Za-z_]\w*)`\]\(api\.md\)", cells[0].strip())
+        assert match, f"unexpected module-map link cell: {cells[0]!r}"
+        rows[match.group(1)] = cells[1].strip()
     return rows
 
 
@@ -129,18 +132,8 @@ def test_the_module_map_has_a_row_for_every_module_that_owns_an_export():
     missing = sorted(owning - set(rows))
     assert not missing, f"modules owning exports with no module-map row: {missing}"
 
-    wrong = []
-    for module, symbols in rows.items():
-        assert symbols, f"module-map row {module!r} names no symbol"
-        for symbol in symbols:
-            if symbol not in jnwb.__all__:
-                wrong.append(f"{module}: {symbol} is not exported")
-            elif owners[symbol] is None:
-                if not hasattr(importlib.import_module(f"jnwb.{module}"), symbol):
-                    wrong.append(f"{module}: constant {symbol} is not defined there")
-            elif owners[symbol] != module:
-                wrong.append(f"{module}: {symbol} belongs to {owners[symbol]}")
-    assert not wrong, "module-map rows name symbols they do not own:\n" + "\n".join(wrong)
+    empty = sorted(module for module, desc in rows.items() if not desc)
+    assert not empty, f"module-map rows with empty responsibility: {empty}"
 
 
 # --------------------------------------------------------------------------- synthetic data

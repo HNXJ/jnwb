@@ -219,7 +219,7 @@ def _site(tmp_path, *, data_commit=SHA, drop=()):
     files = {
         "index.html": "<!doctype html>",
         "app.js": "",
-        "data.json": json.dumps({"generated": {"commit": data_commit, "date": "2026-10-12"}}),
+        "data.json": json.dumps({"generated": {"commit": data_commit, "date": "2026-10-12"}, "validations": []}),
     }
     for name, text in files.items():
         if name not in drop:

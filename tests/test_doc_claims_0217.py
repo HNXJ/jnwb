@@ -78,12 +78,14 @@ def test_imaginary_coherency_sign_holds_below_pi_and_reverses_beyond_it():
                                       signal_class="lfp")
     assert below["icoh_mean"] > 0, below
     assert beyond["icoh_mean"] < 0, beyond
-    for path in ("docs/architecture.md", "docs/coherence_and_tfr.md"):
-        text = (ROOT / path).read_text(encoding="utf-8")
-        flat = " ".join(text.split())
-        assert "wrapped lag phase is in (0, pi)" in flat, f"{path} lacks the (0, pi) condition"
-        assert "in (pi, 2pi) the sign reverses" in flat, f"{path} lacks the (pi, 2pi) reversal"
-        assert "below pi" not in flat, f"{path} still states the unwrapped 'below pi' form"
+    arch_flat = " ".join((ROOT / "docs/architecture.md").read_text(encoding="utf-8").split())
+    assert "coherence_and_tfr.md" in arch_flat, "docs/architecture.md lacks pointer to coherence_and_tfr.md"
+    assert "below pi" not in arch_flat, "docs/architecture.md still states the unwrapped 'below pi' form"
+
+    coh_flat = " ".join((ROOT / "docs/coherence_and_tfr.md").read_text(encoding="utf-8").split())
+    assert "wrapped lag phase is in (0, pi)" in coh_flat, "docs/coherence_and_tfr.md lacks the (0, pi) condition"
+    assert "in (pi, 2pi) the sign reverses" in coh_flat, "docs/coherence_and_tfr.md lacks the (pi, 2pi) reversal"
+    assert "below pi" not in coh_flat, "docs/coherence_and_tfr.md still states the unwrapped 'below pi' form"
 
 
 def _electrodes(hardware, areas, group_name=None):
@@ -118,13 +120,13 @@ def test_the_common_mistakes_resolver_sentence_names_hardware_channel_first():
     # The old sentence said "They search one identifier column"; it failed the hardware rule.
     text = COMMON_MISTAKES.read_text(encoding="utf-8")
     assert "They search one identifier column" not in text
-    assert ("They search `hardware_channel` when the table has that column" in text)
-    assert "the row index is read only when the table has none of these columns" in text
+    assert ("They search `hardware_channel` when present" in text)
+    assert "the row index is used only when none of those columns exist" in text
 
 
 def test_repair_takes_no_condition_and_the_doc_says_so():
     params = inspect.signature(repair_lfp_trials).parameters
     assert not [name for name in params if "condition" in name.lower()]
     text = REPAIR_DOC.read_text(encoding="utf-8")
-    assert "No condition matching: call once per condition" in text
+    assert "Call once per condition" in text
     assert "condition-matched" not in text

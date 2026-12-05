@@ -35,6 +35,7 @@ TEST_EXTRA_CALLERS = {
     "build": "-m build",
     "twine": '"twine", "check"',
     "pyyaml": "import yaml",
+    "jsonschema": "import jsonschema",
     "setuptools": "from setuptools import find_namespace_packages",
     "packaging": "from packaging",
     "ruff": "ruff check",

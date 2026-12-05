@@ -28,13 +28,17 @@ def check(site, expected):
     data_path = site / "data.json"
     if data_path.is_file():
         try:
-            commit = json.loads(data_path.read_text(encoding="utf-8"))["generated"]["commit"]
+            data = json.loads(data_path.read_text(encoding="utf-8"))
+            commit = data["generated"]["commit"]
         except (ValueError, KeyError, TypeError) as exc:
             problems.append(f"data.json has no readable generated.commit: {exc}")
         else:
             if commit != expected:
                 problems.append(f"data.json generated.commit {commit} != source commit {expected}")
-            problems.extend(verify_validations(site))
+            if "validations" not in data:
+                problems.append("data.json missing validations")
+            else:
+                problems.extend(verify_validations(site))
     return problems
 
 
