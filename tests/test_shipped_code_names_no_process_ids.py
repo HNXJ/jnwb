@@ -45,6 +45,7 @@ ALLOWED_SCRIPT_PATTERNS = {
         '"awaits a ruling",',
     ),
     "scripts/gates/stacks_pointers.py": ("ROLE_PLACEHOLDERS =",),
+    "scripts/gates/vocabulary.py": ('"owner ruling",',),
     "scripts/obligation_diff.py": ("DEFAULT_FILES =",),
 }
 

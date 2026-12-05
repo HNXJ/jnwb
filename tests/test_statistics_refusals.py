@@ -126,32 +126,32 @@ class TestDrawCountsBelowOneAreRefusedByStatisticalAnalysis:
     def test_bootstrap_mean_diff_ci_refuses_n_bootstrap_below_one(self, n_bootstrap):
         assert "bootstrap_ci" in StatisticalAnalysis._bootstrap_mean_diff_ci(
             A_GROUP, B_GROUP, paired=False, n_bootstrap=1, rng=1)
-        with pytest.raises(ValueError, match=rf"_bootstrap_mean_diff_ci: n_bootstrap must be >= 1, got {n_bootstrap}$"):
+        with pytest.raises(ValueError, match=rf"_bootstrap_mean_diff_ci: n_bootstrap must be finite and >= 1, got {n_bootstrap}$"):
             StatisticalAnalysis._bootstrap_mean_diff_ci(A_GROUP, B_GROUP, paired=False,
                                                         n_bootstrap=n_bootstrap, rng=1)
 
     @pytest.mark.parametrize("n_bootstrap", [0, -1])
     def test_compare_groups_refuses_n_bootstrap_below_one(self, n_bootstrap):
         assert "mean_diff_ci" in StatisticalAnalysis.compare_groups(A_GROUP, B_GROUP, n_bootstrap=1, rng=1)
-        with pytest.raises(ValueError, match=rf"compare_groups: n_bootstrap must be >= 1, got {n_bootstrap}$"):
+        with pytest.raises(ValueError, match=rf"compare_groups: n_bootstrap must be finite and >= 1, got {n_bootstrap}$"):
             StatisticalAnalysis.compare_groups(A_GROUP, B_GROUP, n_bootstrap=n_bootstrap, rng=1)
 
     @pytest.mark.parametrize("n_bootstrap", [0, -1])
     def test_bootstrap_ci_refuses_n_bootstrap_below_one(self, n_bootstrap):
         assert "bootstrap_ci" in StatisticalAnalysis.bootstrap_ci(A_GROUP, n_bootstrap=1, rng=1)
-        with pytest.raises(ValueError, match=rf"bootstrap_ci: n_bootstrap must be >= 1, got {n_bootstrap}$"):
+        with pytest.raises(ValueError, match=rf"bootstrap_ci: n_bootstrap must be finite and >= 1, got {n_bootstrap}$"):
             StatisticalAnalysis.bootstrap_ci(A_GROUP, n_bootstrap=n_bootstrap, rng=1)
 
     @pytest.mark.parametrize("n_permutations", [0, -1])
     def test_permutation_test_refuses_n_permutations_below_one(self, n_permutations):
         assert "pval" in StatisticalAnalysis.permutation_test(A_GROUP, B_GROUP, n_permutations=1, rng=1)
-        with pytest.raises(ValueError, match=rf"permutation_test: n_permutations must be >= 1, got {n_permutations}$"):
+        with pytest.raises(ValueError, match=rf"permutation_test: n_permutations must be finite and >= 1, got {n_permutations}$"):
             StatisticalAnalysis.permutation_test(A_GROUP, B_GROUP, n_permutations=n_permutations, rng=1)
 
     @pytest.mark.parametrize("n_bootstrap", [0, -1])
     def test_exploratory_compare_refuses_n_bootstrap_below_one(self, n_bootstrap):
         assert "mean_diff_ci" in StatisticalAnalysis.exploratory_compare(A_GROUP, B_GROUP, n_bootstrap=1, rng=1)
-        with pytest.raises(ValueError, match=rf"exploratory_compare: n_bootstrap must be >= 1, got {n_bootstrap}$"):
+        with pytest.raises(ValueError, match=rf"exploratory_compare: n_bootstrap must be finite and >= 1, got {n_bootstrap}$"):
             StatisticalAnalysis.exploratory_compare(A_GROUP, B_GROUP, n_bootstrap=n_bootstrap, rng=1)
 
     @pytest.mark.parametrize("n_bootstrap", [0, -1])
@@ -159,5 +159,5 @@ class TestDrawCountsBelowOneAreRefusedByStatisticalAnalysis:
         hyp = "mean A > mean B"
         assert "q_parametric" in StatisticalAnalysis.confirmatory_compare(
             A_GROUP, B_GROUP, hyp, n_bootstrap=1, rng=1)
-        with pytest.raises(ValueError, match=rf"confirmatory_compare: n_bootstrap must be >= 1, got {n_bootstrap}$"):
+        with pytest.raises(ValueError, match=rf"confirmatory_compare: n_bootstrap must be finite and >= 1, got {n_bootstrap}$"):
             StatisticalAnalysis.confirmatory_compare(A_GROUP, B_GROUP, hyp, n_bootstrap=n_bootstrap, rng=1)
