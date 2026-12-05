@@ -1369,6 +1369,7 @@ class TestUnitsTable:
         assert list(units["group_name"]) == ["probe_V2", "probe_V1", "probe_V2"]
         assert list(units["peak_channel_id"]) == peaks
         assert list(units["depth_class"]) == ["Unknown"] * 3
+        assert list(units["electrode_row"]) == [2, 0, 3]
         assert list(units["waveform_duration"]) == [0.3, 0.4, 0.5]
 
         assert set(columns) == set(units.columns)
@@ -1437,3 +1438,81 @@ def test_a_units_table_without_a_peak_channel_column_says_the_column_was_added()
     assert "added" in columns["peak_channel_id"]["source"]
     assert "no peak_channel_id column" in columns["peak_channel_id"]["source"]
     assert "added" in columns["peak_channel_id"]["definition"]
+
+
+class TestUnitsTablePathAndElectrodeRow:
+    """`units_table` accepts Path, adds `electrode_row`, forwards `channel_col` and depth args."""
+
+    @staticmethod
+    def _two_probe_shared_hw_nwb():
+        from datetime import datetime, timezone
+
+        import pynwb
+
+        nwb = pynwb.NWBFile(
+            session_description="two-probe",
+            identifier="units-2probe",
+            session_start_time=datetime(2024, 1, 1, tzinfo=timezone.utc),
+        )
+        nwb.add_electrode_column("hardware_channel", "hardware channel")
+        nwb.add_electrode_column("group_name", "probe name")
+        device = nwb.create_device(name="dev")
+        g1 = nwb.create_electrode_group(name="probe_a", description="a", location="V1", device=device)
+        g2 = nwb.create_electrode_group(name="probe_b", description="b", location="V2", device=device)
+        # Both probes share hardware_channel 7 and 8; z in um: 500 (Superficial) vs 1800 (Deep)
+        nwb.add_electrode(location="V1", group=g1, group_name="probe_a", x=0.0, y=0.0, z=500.0, hardware_channel=7)
+        nwb.add_electrode(location="V1", group=g1, group_name="probe_a", x=0.0, y=0.0, z=1800.0, hardware_channel=8)
+        nwb.add_electrode(location="V2", group=g2, group_name="probe_b", x=0.0, y=0.0, z=500.0, hardware_channel=7)
+        nwb.add_electrode(location="V2", group=g2, group_name="probe_b", x=0.0, y=0.0, z=1800.0, hardware_channel=8)
+        nwb.add_unit_column("custom_peak_ch", "custom peak channel")
+        # Unit 0: probe_a hw=7 -> row 0 (V1, Superficial)
+        nwb.add_unit(spike_times=[0.1], electrodes=[0, 1], custom_peak_ch=7)
+        # Unit 1: probe_b hw=7 -> row 2 (V2, Superficial)
+        nwb.add_unit(spike_times=[0.2], electrodes=[2, 3], custom_peak_ch=7)
+        # Unit 2: probe_b hw=8 -> row 3 (V2, Deep)
+        nwb.add_unit(spike_times=[0.3], electrodes=[2, 3], custom_peak_ch=8)
+        # Unit 3: unresolved hw=99 -> <NA>
+        nwb.add_unit(spike_times=[0.4], electrodes=[0, 1], custom_peak_ch=99)
+        return nwb
+
+    def test_units_table_from_path_matches_open_nwb(self, tmp_path):
+        import pynwb
+        from jnwb.metadata import units_table
+
+        nwb = TestUnitsTable._file_with_regions()
+        path = tmp_path / "units.nwb"
+        with pynwb.NWBHDF5IO(str(path), "w") as io:
+            io.write(nwb)
+
+        u_path, c_path = units_table(path)
+        with pynwb.NWBHDF5IO(str(path), "r") as io:
+            u_open, c_open = units_table(io.read())
+        pd.testing.assert_frame_equal(u_path, u_open)
+        assert c_path == c_open
+
+        with pytest.raises(FileNotFoundError):
+            units_table(tmp_path / "missing.nwb")
+
+    def test_two_probe_electrode_row_channel_col_and_depth_args(self):
+        from jnwb.metadata import units_table
+
+        nwb = self._two_probe_shared_hw_nwb()
+        units, columns = units_table(
+            nwb,
+            channel_col="custom_peak_ch",
+            depth_unit="um",
+            threshold=1000.0,
+            depth_axis="z",
+            shallow_end="min",
+        )
+        assert "electrode_row" in columns
+        assert set(columns) == set(units.columns)
+        assert units["electrode_row"].dtype == pd.Int64Dtype()
+        assert list(units["electrode_row"][:3]) == [0, 2, 3]
+        assert pd.isna(units["electrode_row"].iloc[3])
+        assert list(units["area"][:3]) == ["V1", "V2", "V2"]
+        assert pd.isna(units["area"].iloc[3])
+        assert list(units["depth_class"]) == ["Superficial", "Superficial", "Deep", "Unknown"]
+
+        with pytest.raises(KeyError, match="no_such_col"):
+            units_table(nwb, channel_col="no_such_col")

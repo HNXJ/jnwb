@@ -1124,3 +1124,142 @@ class TestCheckWaveformBlocksUnits:
             handle["units"].create_dataset("waveform_mean_index", data=np.array([0, block1.shape[0]], dtype=np.int64))
         rep = check_waveform_blocks(path, rtol=1e-9)
         assert [u.status for u in rep.units] == ["unknown", "owned"]
+
+
+class TestUnitWaveforms:
+    """`unit_waveforms`: read ragged or dense unit waveforms from path or NWBFile."""
+
+    def test_ragged_matches_hdf5_slices_and_ownership(self, tmp_path):
+        from jnwb import check_waveform_blocks
+        from jnwb.nwb_integrity import unit_waveforms
+
+        path = _w27_write(tmp_path / "ragged.nwb")
+        blocks = unit_waveforms(path)
+        rep = check_waveform_blocks(path, rtol=1e-9)
+        assert len(blocks) == len(rep.units) == 4
+        with h5py.File(path, "r") as handle:
+            wm = handle["units/waveform_mean"]
+            wmi = handle["units/waveform_mean_index"][()]
+            starts = np.concatenate(([0], wmi[:-1]))
+            for i, (blk, u) in enumerate(zip(blocks, rep.units)):
+                expected = wm[int(starts[i]):int(wmi[i])]
+                np.testing.assert_array_equal(blk, expected)
+                assert blk.shape == (_W27_ROWS[i], 4)
+                assert u.status == "owned"
+
+    def test_dense_3d_and_2d_shapes(self, tmp_path):
+        from jnwb.nwb_integrity import unit_waveforms
+
+        stack3d = _dense_stack()
+        path3d = _dense_write(tmp_path / "dense3d.nwb", stack3d)
+        blocks3d = unit_waveforms(path3d)
+        assert len(blocks3d) == 4
+        for i, blk in enumerate(blocks3d):
+            assert blk.shape == (3, 4)
+            np.testing.assert_array_equal(blk, stack3d[i].T)
+
+        stack2d = np.arange(20, dtype=np.float64).reshape(4, 5)
+        path2d = _dense_write(tmp_path / "dense2d.nwb", stack2d)
+        blocks2d = unit_waveforms(path2d)
+        assert len(blocks2d) == 4
+        for i, blk in enumerate(blocks2d):
+            assert blk.shape == (1, 5)
+            np.testing.assert_array_equal(blk, stack2d[i].reshape(1, 5))
+
+    def test_unit_indices_subset_and_validation(self, tmp_path):
+        from jnwb.nwb_integrity import unit_waveforms
+
+        path = _w27_write(tmp_path / "subset.nwb")
+        all_blocks = unit_waveforms(path)
+        sub = unit_waveforms(path, [2, 0])
+        assert len(sub) == 2
+        np.testing.assert_array_equal(sub[0], all_blocks[2])
+        np.testing.assert_array_equal(sub[1], all_blocks[0])
+
+        with pytest.raises(IndexError):
+            unit_waveforms(path, [4])
+        with pytest.raises(IndexError):
+            unit_waveforms(path, [-1])
+        with pytest.raises(TypeError):
+            unit_waveforms(path, "0")
+        with pytest.raises(TypeError):
+            unit_waveforms(path, b"0")
+        with pytest.raises(TypeError):
+            unit_waveforms(path, [True])
+        with pytest.raises(TypeError):
+            unit_waveforms(path, [0.5])
+
+    @pytest.mark.parametrize(
+        "bad_index",
+        [
+            np.array([3, 2, 4, 9], dtype=np.int64),   # non-monotonic
+            np.array([-1, 2, 4, 9], dtype=np.int64),  # negative
+            np.array([2, 5, 8, 99], dtype=np.int64),  # out of bounds
+            np.array([2, 5, 7, 8], dtype=np.int64),   # wrong end length
+        ],
+    )
+    def test_broken_index_raises_naming_check_ragged_indices(self, tmp_path, bad_index):
+        from jnwb.nwb_integrity import unit_waveforms
+
+        path = _w27_write(tmp_path / "bad_idx.nwb")
+        with h5py.File(path, "r+") as handle:
+            handle["units/waveform_mean_index"][...] = bad_index
+        with pytest.raises(ValueError, match="check_ragged_indices"):
+            unit_waveforms(path)
+
+    def test_check_index_false_refuses_bad_slices_but_allows_short_end(self, tmp_path):
+        from jnwb.nwb_integrity import unit_waveforms
+
+        path = _w27_write(tmp_path / "short_idx.nwb")
+        with h5py.File(path, "r+") as handle:
+            handle["units/waveform_mean_index"][...] = np.array([2, 4, 6, 7], dtype=np.int64)
+        with pytest.raises(ValueError, match="check_ragged_indices"):
+            unit_waveforms(path, check_index=True)
+        blocks = unit_waveforms(path, check_index=False)
+        assert [b.shape[0] for b in blocks] == [2, 2, 2, 1]
+
+        with h5py.File(path, "r+") as handle:
+            handle["units/waveform_mean_index"][...] = np.array([3, 2, 4, 7], dtype=np.int64)
+        with pytest.raises(ValueError, match="check_ragged_indices"):
+            unit_waveforms(path, check_index=False)
+
+    def test_in_memory_nwbfile_and_path_agree(self, tmp_path):
+        from datetime import datetime, timezone
+
+        import pynwb
+        from jnwb.nwb_integrity import unit_waveforms
+
+        nwb = pynwb.NWBFile(
+            session_description="mem",
+            identifier="mem_wf",
+            session_start_time=datetime(2024, 1, 1, tzinfo=timezone.utc),
+        )
+        nwb.add_unit_column(name="waveform_mean", description="mean waveform", index=True)
+        expected = [_w27_block(a, r) for a, r in zip(_W27_AMPS, _W27_ROWS)]
+        for i, blk in enumerate(expected):
+            nwb.add_unit(spike_times=[0.1 * (i + 1)], waveform_mean=blk)
+
+        mem_blocks = unit_waveforms(nwb)
+        path = tmp_path / "from_mem.nwb"
+        with pynwb.NWBHDF5IO(str(path), "w") as io:
+            io.write(nwb)
+        disk_blocks = unit_waveforms(path)
+        assert len(mem_blocks) == len(disk_blocks) == len(expected)
+        for m, d, e in zip(mem_blocks, disk_blocks, expected):
+            np.testing.assert_array_equal(m, e)
+            np.testing.assert_array_equal(d, e)
+
+        with pynwb.NWBHDF5IO(str(path), "r") as io:
+            open_nwb = io.read()
+            open_blocks = unit_waveforms(open_nwb)
+        for o, e in zip(open_blocks, expected):
+            np.testing.assert_array_equal(o, e)
+
+    def test_missing_file_and_table_errors(self, tmp_path):
+        from jnwb.nwb_integrity import TableNotFoundError, unit_waveforms
+
+        with pytest.raises(FileNotFoundError):
+            unit_waveforms(tmp_path / "does_not_exist.nwb")
+        path = _w27_write(tmp_path / "ok.nwb")
+        with pytest.raises(TableNotFoundError):
+            unit_waveforms(path, table="no_such_table")

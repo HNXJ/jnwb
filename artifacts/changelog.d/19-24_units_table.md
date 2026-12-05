@@ -1,0 +1,1 @@
+- `jnwb.units_table`: accept a file path via ``_with_nwb``, add a nullable ``electrode_row`` column matching the resolved row index in ``electrodes``, and forward ``channel_col`` and depth classification arguments to ``enrich_units_dataframe``.

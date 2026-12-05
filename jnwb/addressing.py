@@ -876,9 +876,10 @@ def _enrich_anatomical_columns(
     threshold_unit: Optional[str],
     depth_axis: Optional[str],
     shallow_end: Optional[str],
-) -> None:
+    channel_col: str = "peak_channel_id",
+) -> list:
     unread: list = []
-    if electrodes_df is not None and len(electrodes_df) > 0 and 'peak_channel_id' in df.columns:
+    if electrodes_df is not None and len(electrodes_df) > 0 and channel_col in df.columns:
         # Units share channels, so each channel is resolved and classified once and every
         # unit on it reads the cached answer: the per-unit step is a dict lookup instead of
         # three comparisons over the whole electrode table. A unit with an ``electrodes`` region
@@ -907,19 +908,21 @@ def _enrich_anatomical_columns(
                 _depth_class_from_row(x, row, electrodes_df, depth_unit, threshold,
                                       threshold_unit, unread, depth_axis, shallow_end),
                 _probe_label(row.get(col_group)) if row is not None and col_group is not None else None,
+                idx,
             )
             return per_channel[cache_key]
 
-        enriched = [_enrich(x, r) for x, r in zip(df['peak_channel_id'].tolist(), regions)]
+        enriched = [_enrich(x, r) for x, r in zip(df[channel_col].tolist(), regions)]
         df['area'] = [row[0] for row in enriched]
         df['depth_class'] = [row[1] for row in enriched]
         df['group_name'] = [row[2] for row in enriched] if col_group is not None else None
+        electrode_rows = [row[3] for row in enriched]
     else:
         filled = [col for col in ('area', 'depth_class', 'group_name') if col not in df.columns]
         if (filled and electrodes_df is not None and len(electrodes_df) > 0
-                and 'peak_channel_id' not in df.columns):
+                and channel_col not in df.columns):
             warnings.warn(
-                f"enrich_units_dataframe: units_df has no 'peak_channel_id' column, so no unit "
+                f"enrich_units_dataframe: units_df has no {channel_col!r} column, so no unit "
                 f"can be joined to the electrodes table, and the columns {filled} are filled on "
                 "every row: None for area and group_name, 'Unknown' for depth_class.",
                 UserWarning,
@@ -931,7 +934,9 @@ def _enrich_anatomical_columns(
             df['depth_class'] = 'Unknown'
         if 'group_name' not in df.columns:
             df['group_name'] = None
+        electrode_rows = [None] * len(df)
     _warn_unread("enrich_units_dataframe", unread)
+    return electrode_rows
 
 
 def _coerce_numeric_unit_columns(df: pd.DataFrame) -> None:
@@ -950,10 +955,65 @@ def _coerce_numeric_unit_columns(df: pd.DataFrame) -> None:
             df['unit_id'] = numeric_ids
 
 
+def _enrich_units_with_rows(
+    units_df: pd.DataFrame,
+    electrodes_df: Optional[pd.DataFrame],
+    *,
+    channel_col: Optional[str] = None,
+    depth_unit: Optional[str] = None,
+    threshold: Optional[float] = None,
+    threshold_unit: Optional[str] = None,
+    depth_axis: Optional[str] = None,
+    shallow_end: Optional[str] = None,
+    stable_threshold: float = 1.0,
+    stable_labels: Collection[str] = _STABLE_QUALITY_LABELS,
+) -> tuple[pd.DataFrame, list]:
+    if channel_col is not None and channel_col not in units_df.columns:
+        raise KeyError(f"enrich_units_dataframe: units_df has no column {channel_col!r}")
+    ch_col = "peak_channel_id" if channel_col is None else channel_col
+    labels = _stable_label_set(stable_labels, "enrich_units_dataframe")
+    stable_threshold = _finite_cutoff(stable_threshold, "stable_threshold",
+                                      "enrich_units_dataframe")
+    _declared_depth_axis(depth_axis, shallow_end, electrodes_df, "enrich_units_dataframe")
+    # depth_unit is left to the per-unit path, which gives 'Unknown' for one it cannot read.
+    _refuse_bad_depth_arguments(None, threshold, "enrich_units_dataframe")
+    reads = list(_ENRICH_READS)
+    if 'unit_id' not in units_df.columns:
+        reads.append('cluster_id')  # renamed to unit_id
+    if electrodes_df is not None and len(electrodes_df) > 0:
+        reads.append(ch_col)  # the anatomical lookup
+    if 'electrodes' in units_df.columns:
+        reads.append('electrodes')  # the unit's region, read per unit by the lookup
+    _refuse_repeated_columns(units_df, reads, "enrich_units_dataframe")
+    df = units_df.copy()
+
+    df = _standardize_unit_id_col(df)
+    electrode_rows = _enrich_anatomical_columns(
+        df, electrodes_df, depth_unit, threshold, threshold_unit, depth_axis, shallow_end,
+        channel_col=ch_col,
+    )
+
+    # 3. Handle quality and stable flags: quality >= stable_threshold for numeric codes,
+    # membership in stable_labels for text labels; both are the caller's to set.
+    if 'quality' in df.columns:
+        stable = _quality_is_stable(df['quality'], stable_threshold, labels)
+        if stable.notna().any():
+            df['is_stable'] = stable
+    # With no quality column, or one holding only NaN, None or blank strings, there is nothing
+    # to derive stability from, so no `is_stable` is added: an all-<NA> column would be a
+    # label with no data behind it.
+
+    _coerce_numeric_unit_columns(df)
+
+    # Ensure clean RangeIndex (0 to N-1) to guarantee row-position lookup in get_spike_times
+    return df.reset_index(drop=True), electrode_rows
+
+
 def enrich_units_dataframe(
     units_df: pd.DataFrame,
     electrodes_df: Optional[pd.DataFrame],
     *,
+    channel_col: Optional[str] = None,
     depth_unit: Optional[str] = None,
     threshold: Optional[float] = None,
     threshold_unit: Optional[str] = None,
@@ -972,16 +1032,17 @@ def enrich_units_dataframe(
 
     No ``layer`` column is written. One already on ``units_df`` is returned as supplied.
 
-    ``area``, ``depth_class`` and ``group_name`` are resolved only when ``units_df`` has a
-    ``peak_channel_id`` column and ``electrodes_df`` has rows. Otherwise each of them that
-    ``units_df`` lacks is filled on every row, with None or 'Unknown'; a ``units_df`` without
-    ``peak_channel_id`` beside a non-empty ``electrodes_df`` emits a ``UserWarning`` when it
-    fills any of them. A NaN or infinite ``units_df`` peak_channel_id is missing: that unit's
-    area is None and its depth class 'Unknown'.
+    ``area``, ``depth_class`` and ``group_name`` are resolved only when ``units_df`` has
+    ``channel_col`` (default ``peak_channel_id``) and ``electrodes_df`` has rows. Otherwise
+    each of them that ``units_df`` lacks is filled on every row, with None or 'Unknown'; a
+    ``units_df`` without ``peak_channel_id`` beside a non-empty ``electrodes_df`` emits a
+    ``UserWarning`` when it fills any of them. An explicitly passed ``channel_col`` absent
+    from ``units_df`` raises ``KeyError``. A NaN or infinite peak channel value is missing:
+    that unit's area is None and its depth class 'Unknown'.
 
     With an ``electrodes`` column (the units' region, as ``units.to_dataframe()`` gives it), a
     unit's row is the electrode its region names; a region of several electrodes is matched on
-    ``peak_channel_id``. Without a region, the peak channel is looked up as
+    the channel column. Without a region, the peak channel is looked up as
     :func:`map_peak_channel_to_area` does.
 
     ``is_stable`` is derived from a ``quality`` column -- ``quality >= stable_threshold`` when
@@ -998,6 +1059,8 @@ def enrich_units_dataframe(
     Args:
         units_df: Raw NWB units DataFrame
         electrodes_df: Raw NWB electrodes DataFrame
+        channel_col: Optional column of ``units_df`` holding the peak channel id
+            (default ``None`` reads ``"peak_channel_id"``).
         depth_unit: Optional unit for electrode depth coordinates (e.g. 'um', 'mm').
         threshold: Optional depth threshold for the depth class.
         threshold_unit: Optional unit for threshold.
@@ -1020,44 +1083,23 @@ def enrich_units_dataframe(
         Standardized and enriched DataFrame
 
     Raises:
+        KeyError: ``channel_col`` was explicitly passed and is absent from ``units_df``.
         ValueError: ``threshold`` is negative, NaN or infinite, as in
             :func:`classify_layer_from_depth`.
     """
-    labels = _stable_label_set(stable_labels, "enrich_units_dataframe")
-    stable_threshold = _finite_cutoff(stable_threshold, "stable_threshold",
-                                      "enrich_units_dataframe")
-    _declared_depth_axis(depth_axis, shallow_end, electrodes_df, "enrich_units_dataframe")
-    # depth_unit is left to the per-unit path, which gives 'Unknown' for one it cannot read.
-    _refuse_bad_depth_arguments(None, threshold, "enrich_units_dataframe")
-    reads = list(_ENRICH_READS)
-    if 'unit_id' not in units_df.columns:
-        reads.append('cluster_id')  # renamed to unit_id
-    if electrodes_df is not None and len(electrodes_df) > 0:
-        reads.append('peak_channel_id')  # the anatomical lookup
-    if 'electrodes' in units_df.columns:
-        reads.append('electrodes')  # the unit's region, read per unit by the lookup
-    _refuse_repeated_columns(units_df, reads, "enrich_units_dataframe")
-    df = units_df.copy()
-
-    df = _standardize_unit_id_col(df)
-    _enrich_anatomical_columns(
-        df, electrodes_df, depth_unit, threshold, threshold_unit, depth_axis, shallow_end
+    df, _ = _enrich_units_with_rows(
+        units_df,
+        electrodes_df,
+        channel_col=channel_col,
+        depth_unit=depth_unit,
+        threshold=threshold,
+        threshold_unit=threshold_unit,
+        depth_axis=depth_axis,
+        shallow_end=shallow_end,
+        stable_threshold=stable_threshold,
+        stable_labels=stable_labels,
     )
-
-    # 3. Handle quality and stable flags: quality >= stable_threshold for numeric codes,
-    # membership in stable_labels for text labels; both are the caller's to set.
-    if 'quality' in df.columns:
-        stable = _quality_is_stable(df['quality'], stable_threshold, labels)
-        if stable.notna().any():
-            df['is_stable'] = stable
-    # With no quality column, or one holding only NaN, None or blank strings, there is nothing
-    # to derive stability from, so no `is_stable` is added: an all-<NA> column would be a
-    # label with no data behind it.
-
-    _coerce_numeric_unit_columns(df)
-
-    # Ensure clean RangeIndex (0 to N-1) to guarantee row-position lookup in get_spike_times
-    return df.reset_index(drop=True)
+    return df
 
 
 # Smallest advance along the shaft axis, as a fraction of the mean advance, that still

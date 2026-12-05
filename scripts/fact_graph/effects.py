@@ -68,6 +68,7 @@ NWB_SINKS: Tuple[str, ...] = (
     "jnwb.nwb_write.write_nwb",
     "jnwb.nwb_write.transform_nwb",
     "jnwb.nwb_write.repair_nwb",
+    "jnwb.nwb_write.normalize_series_unit",
     "jnwb.nwb_integrity.repair_ragged_index",
 )
 

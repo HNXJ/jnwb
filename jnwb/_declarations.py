@@ -348,6 +348,15 @@ DECLARATIONS: Dict[str, Declaration] = {
         base="",
         category="structural repair",
     ),
+    # Normalizes declared units or layouts of one series; records NORMALIZE_CATEGORY.
+    "jnwb.nwb_write.normalize_series_unit": Declaration(
+        input_class=frozenset(),
+        estimator="",
+        estimand="",
+        unit="",
+        base="",
+        category="normalize declared units or layouts",
+    ),
     # Corrects one ragged index; a dry run writes nothing. Records REPAIR_CATEGORY.
     "jnwb.nwb_integrity.repair_ragged_index": Declaration(
         input_class=frozenset(),
