@@ -302,14 +302,14 @@ Role: jnwb-developer. Skill: per skill. Blocked by: W21, W22, W23, W30; 19-06; w
 Writes: `skills/*/SKILL.md`, `skills/*/references/*.md`, `skills/jnwb-nwb-io/agents/openai.yaml`, `artifacts/skills/jnwb-fact-action/SKILL.md`, `artifacts/agents/*.md`, `docs/agents.md`, `docs/10_operation_specifications.md`, `tests/test_skills_validation.py`.
 - 19-30: S7 laminar rows sit in `jnwb-lfp-spectral`; S8 writer rows sit in a reading skill; S9 analyzer classes, `confirmatory_compare` and four `visual_qc` functions have no row; S10 provenance rows in the router; S11 routing bullets of up to 10 lines; S14 and f14 retired terms and history in the fact-action skill and role files. Check: `test_skill_routing_signatures_match_runtime` passes; `grep -rln xflip skills/` names only `jnwb-laminar`; each `SKILL.md` within the W22 cap by `wc -w`.
 
-## Wave 4: bridges
-
 ### 17-163 Claim accuracy findings deferred by the 0.2.17 critics
 
 Release: deferred-0.2.19.
 Role: jnwb-developer. Skill: per skill. Blocked by: 17-130; W30 and 19-30 for the skill rows.
 Writes: `docs/0*.md`, `docs/repairing_nwb.md`, `docs/laminar.md`, `docs/common_mistakes.md`, `docs/architecture.md`, `docs/coherence_and_tfr.md`, `skills/*/SKILL.md`, `skills/*/references/*.md`, `artifacts/evidence/0.2.17/claim_swarm_findings.md` (status column).
 - 17-163: 38 rows in `artifacts/evidence/0.2.17/claim_swarm_findings.md`, each with its repair; rows 21, 30, 34, 64 and 68 repeat 0.2.18 items and rows 58, 59 and 64 target assembled fragments: prune them first. Check: each remaining row is repaired or marked with its reason, and `docs_build.py` strict passes.
+
+## Wave 4: bridges
 
 ### 19-31 Ground-truth NWB writer
 
