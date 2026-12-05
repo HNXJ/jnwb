@@ -201,12 +201,14 @@ def _child(name: str, prepeak_mib: int = 0) -> None:
     ``prepeak_mib`` touches and frees that much first, so a test can put the peak above the
     operation's before it runs, as a large import would.
     """
-    # Under JNWB_EXPECTED_PACKAGE_ROOT the checkout goes last, so the copy it names wins.
-    if os.environ.get("JNWB_EXPECTED_PACKAGE_ROOT"):
-        if str(REPO_ROOT) not in sys.path:
-            sys.path.append(str(REPO_ROOT))
-    elif str(REPO_ROOT) not in sys.path:
-        sys.path.insert(0, str(REPO_ROOT))
+    import importlib.util
+
+    _bs_spec = importlib.util.spec_from_file_location(
+        "_scripts_bootstrap", Path(__file__).resolve().with_name("_bootstrap.py")
+    )
+    _bs_mod = importlib.util.module_from_spec(_bs_spec)
+    _bs_spec.loader.exec_module(_bs_mod)
+    _bs_mod.ensure_repo_root(REPO_ROOT)
     import numpy as np
     import jnwb
 
@@ -240,7 +242,17 @@ def measure(name: str, prepeak_mib: int = 0) -> Dict[str, object]:
 
 
 def _git(*args: str) -> str:
-    proc = subprocess.run(["git", *args], cwd=REPO_ROOT, capture_output=True, text=True)
+    import importlib.util
+
+    _bs_spec = importlib.util.spec_from_file_location(
+        "_scripts_bootstrap", Path(__file__).resolve().with_name("_bootstrap.py")
+    )
+    _bs_mod = importlib.util.module_from_spec(_bs_spec)
+    _bs_spec.loader.exec_module(_bs_mod)
+    _bs_mod.ensure_repo_root(REPO_ROOT)
+    from scripts.gates.boundary import git
+
+    proc = git(*args, cwd=REPO_ROOT)
     return proc.stdout.strip() if proc.returncode == 0 else ""
 
 

@@ -704,12 +704,16 @@ def _checkout_jnwb():
     silently, so the checkout goes first and the import is verified to have used it. Under
     JNWB_EXPECTED_PACKAGE_ROOT (CI's installed-wheel leg) the checkout stays off the path and
     the import must come from there."""
+    import importlib.util
     import os
 
+    _bs_spec = importlib.util.spec_from_file_location(
+        "_scripts_bootstrap", Path(__file__).resolve().with_name("_bootstrap.py")
+    )
+    _bs_mod = importlib.util.module_from_spec(_bs_spec)
+    _bs_spec.loader.exec_module(_bs_mod)
+    _bs_mod.ensure_repo_root(REPO_ROOT)
     expected = os.environ.get("JNWB_EXPECTED_PACKAGE_ROOT")
-    if not expected:
-        if str(REPO_ROOT) not in sys.path:
-            sys.path.insert(0, str(REPO_ROOT))
     import jnwb
 
     root = Path(expected or REPO_ROOT).resolve()

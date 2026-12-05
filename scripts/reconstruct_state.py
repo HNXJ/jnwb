@@ -274,14 +274,14 @@ def build() -> str:
         else "UNRESOLVED (file absent)"
     )
 
-    # Guarded: `build()` also runs inside the suite, and an unconditional prepend there put
-    # the checkout ahead of an installed jnwb for every test after it.
-    # Under JNWB_EXPECTED_PACKAGE_ROOT the checkout goes last, so the copy it names wins.
-    if os.environ.get("JNWB_EXPECTED_PACKAGE_ROOT"):
-        if str(REPO_ROOT) not in sys.path:
-            sys.path.append(str(REPO_ROOT))
-    elif str(REPO_ROOT) not in sys.path:
-        sys.path.insert(0, str(REPO_ROOT))
+    import importlib.util
+
+    _bs_spec = importlib.util.spec_from_file_location(
+        "_scripts_bootstrap", pathlib.Path(__file__).resolve().with_name("_bootstrap.py")
+    )
+    _bs_mod = importlib.util.module_from_spec(_bs_spec)
+    _bs_spec.loader.exec_module(_bs_mod)
+    _bs_mod.ensure_repo_root(REPO_ROOT)
     try:
         from scripts.release_gate import open_rows
 

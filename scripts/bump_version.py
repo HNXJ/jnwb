@@ -22,18 +22,10 @@ import sys
 from pathlib import Path
 
 _ROOT = Path(__file__).resolve().parent.parent
-if str(_ROOT) not in sys.path:
-    sys.path.append(str(_ROOT))
-_SCRIPTS_INIT = _ROOT / "scripts" / "__init__.py"
-_bound = sys.modules.get("scripts")
-_bound_file = getattr(_bound, "__file__", None)
-if _bound is None or not _bound_file or Path(_bound_file).resolve() != _SCRIPTS_INIT.resolve():
-    # Absent, or another checkout's package (an editable install precedes _ROOT): bind this one.
-    for _name in [n for n in sys.modules if n == "scripts" or n.startswith("scripts.")]:
-        del sys.modules[_name]
-    _spec = importlib.util.spec_from_file_location("scripts", _SCRIPTS_INIT)
-    sys.modules["scripts"] = importlib.util.module_from_spec(_spec)
-    _spec.loader.exec_module(sys.modules["scripts"])
+_bs_spec = importlib.util.spec_from_file_location("_scripts_bootstrap", _ROOT / "scripts" / "_bootstrap.py")
+_bs_mod = importlib.util.module_from_spec(_bs_spec)
+_bs_spec.loader.exec_module(_bs_mod)
+_bs_mod.rebind_scripts_package(_ROOT)
 from scripts import version_surfaces as vs  # noqa: E402
 
 VERSION = re.compile(r"\d+(?:\.\d+){2,3}")

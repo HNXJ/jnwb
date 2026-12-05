@@ -50,12 +50,14 @@ def import_checkout_jnwb():
     Importing this module must not touch ``sys.path``: a test that imports it while qualifying an
     installed jnwb would otherwise start timing, or testing, the checkout instead.
     """
-    # Under JNWB_EXPECTED_PACKAGE_ROOT the checkout goes last, so the copy it names wins.
-    if os.environ.get("JNWB_EXPECTED_PACKAGE_ROOT"):
-        if str(ROOT) not in sys.path:
-            sys.path.append(str(ROOT))
-    elif str(ROOT) not in sys.path:
-        sys.path.insert(0, str(ROOT))
+    import importlib.util
+
+    _bs_spec = importlib.util.spec_from_file_location(
+        "_scripts_bootstrap", Path(__file__).resolve().with_name("_bootstrap.py")
+    )
+    _bs_mod = importlib.util.module_from_spec(_bs_spec)
+    _bs_spec.loader.exec_module(_bs_mod)
+    _bs_mod.ensure_repo_root(ROOT)
     import jnwb
 
     expected = Path(os.environ.get("JNWB_EXPECTED_PACKAGE_ROOT") or ROOT).resolve()

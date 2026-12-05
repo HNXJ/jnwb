@@ -283,13 +283,9 @@ def source_path(name: str, anchor: str | None = None, *, repo: Path | None = Non
 
 
 def _git(worktree: Path, args: Sequence[str]) -> subprocess.CompletedProcess:
-    return subprocess.run(
-        ["git", *args],
-        cwd=str(worktree),
-        capture_output=True,
-        text=True,
-        timeout=GIT_TIMEOUT_S,
-    )
+    from scripts.gates.boundary import git
+
+    return git(*args, cwd=worktree, timeout=GIT_TIMEOUT_S)
 
 
 def resolve_worktree(start: Path) -> Path:

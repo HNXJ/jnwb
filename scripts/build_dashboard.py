@@ -76,18 +76,10 @@ CALIBRATION_RECEIPTS = (CALIBRATION / "xflip_calibration_0.2.5.md",
                         CALIBRATION / "vflip2_separation_0.2.14.md",
                         CALIBRATION / "cuda_parity_0.2.4.md",
                         CALIBRATION / "pooled_laminar_contrast_0.2.18_raw.json")
-if str(REPO_ROOT) not in sys.path:
-    sys.path.append(str(REPO_ROOT))
-_SCRIPTS_INIT = REPO_ROOT / "scripts" / "__init__.py"
-_bound = sys.modules.get("scripts")
-_bound_file = getattr(_bound, "__file__", None)
-if _bound is None or not _bound_file or Path(_bound_file).resolve() != _SCRIPTS_INIT.resolve():
-    # Absent, or another checkout's package (an editable install precedes REPO_ROOT): bind this one.
-    for _name in [n for n in sys.modules if n == "scripts" or n.startswith("scripts.")]:
-        del sys.modules[_name]
-    _spec = importlib.util.spec_from_file_location("scripts", _SCRIPTS_INIT)
-    sys.modules["scripts"] = importlib.util.module_from_spec(_spec)
-    _spec.loader.exec_module(sys.modules["scripts"])
+_bs_spec = importlib.util.spec_from_file_location("_scripts_bootstrap", REPO_ROOT / "scripts" / "_bootstrap.py")
+_bs_mod = importlib.util.module_from_spec(_bs_spec)
+_bs_spec.loader.exec_module(_bs_mod)
+_bs_mod.rebind_scripts_package(REPO_ROOT)
 # The closure receipt is read by the release gate's own parser, which this module calls.
 from scripts.release_gate import (RECEIPT_PATH as CLOSURE_RECEIPT_PATH,  # noqa: E402
                                   blocker_fixpoint_receipt)
@@ -300,12 +292,7 @@ def ci_section() -> dict | None:
 
 
 def api_section() -> dict | None:
-    # Under JNWB_EXPECTED_PACKAGE_ROOT the checkout goes last, so the copy it names wins.
-    if os.environ.get("JNWB_EXPECTED_PACKAGE_ROOT"):
-        if str(REPO_ROOT) not in sys.path:
-            sys.path.append(str(REPO_ROOT))
-    elif str(REPO_ROOT) not in sys.path:
-        sys.path.insert(0, str(REPO_ROOT))
+    _bs_mod.ensure_repo_root(REPO_ROOT)
     try:
         import jnwb
     except ImportError as exc:

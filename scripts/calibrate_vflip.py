@@ -49,12 +49,11 @@ import numpy as np
 import scipy
 
 ROOT = pathlib.Path(__file__).resolve().parents[1]
-# Under JNWB_EXPECTED_PACKAGE_ROOT the checkout goes last, so the copy it names wins.
-if os.environ.get("JNWB_EXPECTED_PACKAGE_ROOT"):
-    if str(ROOT) not in sys.path:
-        sys.path.append(str(ROOT))
-elif str(ROOT) not in sys.path:
-    sys.path.insert(0, str(ROOT))
+import importlib.util as _ilu
+_bs_spec = _ilu.spec_from_file_location("_scripts_bootstrap", pathlib.Path(__file__).resolve().with_name("_bootstrap.py"))
+_bs_mod = _ilu.module_from_spec(_bs_spec)
+_bs_spec.loader.exec_module(_bs_mod)
+_bs_mod.ensure_repo_root(ROOT)
 
 import jnwb  # noqa: E402
 from jnwb._parallel import parallel_map  # noqa: E402
