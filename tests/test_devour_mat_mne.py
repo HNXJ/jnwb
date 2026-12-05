@@ -18,9 +18,12 @@ import jnwb
 from jnwb._declarations import DECLARATIONS
 from jnwb.nwb_write import UndeclaredUnitError, WRITE_CATEGORY
 from jnwb.testing.ground_truth import GroundTruthSpec, build_ground_truth_nwb
-from tests.conftest import require_optional
 
 REPO_ROOT = Path(__file__).resolve().parents[1]
+if str(REPO_ROOT) not in sys.path:
+    sys.path.append(str(REPO_ROOT))
+
+from tests.conftest import require_optional  # noqa: E402
 
 
 def _gt_waveform(n_channels: int = 4, duration_s: float = 0.5, fs_hz: float = 500.0):
