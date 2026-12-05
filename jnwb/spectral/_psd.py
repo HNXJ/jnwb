@@ -8,6 +8,7 @@ from scipy import optimize, signal
 from .._dictlike import DictAccessMixin
 from .._spread import is_constant as _is_constant, r_squared as _r_squared
 from .._backend import CPU, CUDA, resolve_device, warn_device_fallback
+from .._units import Default, REQUIRED, resolve_unit_alias
 from ._common import (
     _require_band_bins,
     _require_finite_freq_range,
@@ -106,9 +107,11 @@ def harmonic_analysis(
     lfp_trace: np.ndarray,
     fs: Optional[float] = None,
     sampling_rate: Optional[float] = None,
-    freq_range: Tuple[float, float] = (1.0, 90.0),
+    freq_range_hz: Tuple[float, float] = Default((1.0, 90.0)),
     harmonic_orders: int = 3,
-    device: str = 'cpu'
+    device: str = 'cpu',
+    *,
+    freq_range: Tuple[float, float] = Default((1.0, 90.0)),
 ) -> Dict:
     """
     Decompose LFP trace into fundamental and harmonic components.
@@ -120,7 +123,7 @@ def harmonic_analysis(
         lfp_trace: Time series data (1D array, voltage)
         fs: Sampling frequency in Hz (canonical).
         sampling_rate: Supported alias for `fs` in Hz.
-        freq_range: (min, max) frequency bounds for analysis (Hz)
+        freq_range_hz: (min, max) frequency bounds for analysis (Hz)
         harmonic_orders: Number of harmonic multiples to track
         device: 'cpu' or 'cuda' (GPU acceleration via CuPy). 'cuda' is the slower
             route below roughly 22500 samples. At that size the Welch helper's fixed
@@ -132,6 +135,7 @@ def harmonic_analysis(
             Welch paths do not agree bit for bit, so routing on input length would make
             the answer depend on how long the trace is. Device and worker count must
             change no number; length-based routing would break that.
+        freq_range: Deprecated alias for ``freq_range_hz`` (in Hz).
 
     Returns:
         Dict with:
@@ -140,14 +144,14 @@ def harmonic_analysis(
         - spectral_profile: Full power spectrum
         - frequencies: Frequency bins for spectrum
         - harmonic_ratio: P(fundamental) / (P(fundamental) + sum of P(orders 2..N)); 1.0
-          when no higher order falls inside ``freq_range``
+          when no higher order falls inside ``freq_range_hz``
         - device_used: 'cpu' or 'cuda', the device that computed the spectrum
 
         ``fundamental_freq`` and ``harmonic_ratio`` are NaN, and ``harmonics`` is empty, when
-        no bin in ``freq_range`` has positive power (a constant trace).
+        no bin in ``freq_range_hz`` has positive power (a constant trace).
 
     Raises:
-        ValueError: If ``lfp_trace`` is empty, non-finite or a single sample, ``freq_range``
+        ValueError: If ``lfp_trace`` is empty, non-finite or a single sample, ``freq_range_hz``
             contains no bin of the Welch grid, or ``device`` is not a recognised device name.
 
     Example:
@@ -160,7 +164,14 @@ def harmonic_analysis(
         -- the spectrum as the average of windowed periodograms over overlapping segments.
     """
     fs = _resolve_fs(fs, sampling_rate, "harmonic_analysis")
-    freq_range = _require_finite_freq_range(freq_range, "harmonic_analysis")
+    freq_range_hz = resolve_unit_alias(
+        freq_range_hz,
+        freq_range,
+        canonical_name="freq_range_hz",
+        alias_name="freq_range",
+        func_name="harmonic_analysis",
+    )
+    freq_range = _require_finite_freq_range(freq_range_hz, "harmonic_analysis")
     if isinstance(harmonic_orders, bool) or not np.isfinite(harmonic_orders) or harmonic_orders < 1:
         raise ValueError(
             f"harmonic_analysis: harmonic_orders must be finite and >= 1; got {harmonic_orders!r}."
@@ -253,8 +264,10 @@ def spectral_tilt(
     lfp_trace: np.ndarray,
     fs: Optional[float] = None,
     sampling_rate: Optional[float] = None,
-    freq_range: Tuple[float, float] = (1.0, 100.0),
-    device: str = 'cpu'
+    freq_range_hz: Tuple[float, float] = Default((1.0, 100.0)),
+    device: str = 'cpu',
+    *,
+    freq_range: Tuple[float, float] = Default((1.0, 100.0)),
 ) -> Dict:
     """
     Fit 1/f spectral tilt via linear regression of log10 power versus log10 frequency.
@@ -265,14 +278,14 @@ def spectral_tilt(
     Scientific Distinction:
         This routine performs an unconstrained linear fit across the chosen band; it does
         NOT model or isolate narrow-band oscillatory peaks (e.g. alpha or gamma rhythms).
-        Prominent rhythms falling within `freq_range` will tilt the regression line. Select
+        Prominent rhythms falling within `freq_range_hz` will tilt the regression line. Select
         the fitting bounds carefully to minimize contamination by narrowband oscillations.
 
     Args:
         lfp_trace: Time series data
         fs: Sampling frequency in Hz (canonical).
         sampling_rate: Supported alias for `fs` in Hz.
-        freq_range: Frequency range (f_min, f_max) in Hz for regression fitting
+        freq_range_hz: Frequency range (f_min, f_max) in Hz for regression fitting
         device: 'cpu' or 'cuda' (GPU acceleration via CuPy). 'cuda' is the slower
             route below roughly 22500 samples. At that size the Welch helper's fixed
             cost -- one host-to-device transfer, the window, the FFT plan and the
@@ -283,6 +296,7 @@ def spectral_tilt(
             Welch paths do not agree bit for bit, so routing on input length would make
             the answer depend on how long the trace is. Device and worker count must
             change no number; length-based routing would break that.
+        freq_range: Deprecated alias for ``freq_range_hz`` (in Hz).
 
     Returns:
         Dict with:
@@ -292,7 +306,7 @@ def spectral_tilt(
         - fit_quality: R-squared of the linear fit
         - device_used: 'cpu' or 'cuda', the device that computed the spectrum
 
-        All three are NaN when fewer than two bins in ``freq_range`` have positive power (a
+        All three are NaN when fewer than two bins in ``freq_range_hz`` have positive power (a
         constant or all-zero trace); ``fit_quality`` is NaN when every fitted bin has the same
         power. There is no ``exponent`` key: an exponent is the positive decay rate
         :func:`aperiodic_fit` reports.
@@ -302,7 +316,7 @@ def spectral_tilt(
             recognised device name.
 
     Example:
-        >>> tilt = spectral_tilt(lfp_data, fs=1000.0, freq_range=(1.0, 100.0))
+        >>> tilt = spectral_tilt(lfp_data, fs=1000.0, freq_range_hz=(1.0, 100.0))
         >>> print(f"Log-log slope: {tilt['slope']:.2f}")
 
     References:
@@ -311,7 +325,14 @@ def spectral_tilt(
         -- the spectrum as the average of windowed periodograms over overlapping segments.
     """
     fs = _resolve_fs(fs, sampling_rate, "spectral_tilt")
-    freq_range = _require_finite_freq_range(freq_range, "spectral_tilt")
+    freq_range_hz = resolve_unit_alias(
+        freq_range_hz,
+        freq_range,
+        canonical_name="freq_range_hz",
+        alias_name="freq_range",
+        func_name="spectral_tilt",
+    )
+    freq_range = _require_finite_freq_range(freq_range_hz, "spectral_tilt")
     lfp_trace = _flat_as_zero(_require_two_samples(
         _require_finite_nonempty_trace(lfp_trace, "spectral_tilt"), "spectral_tilt"))
     # NaN marks a slope the spectrum cannot support. These fields reported 0.0, which reads as
@@ -444,73 +465,13 @@ class AperiodicFitResult(DictAccessMixin):
         }
 
 
-def aperiodic_fit(
+def _validate_aperiodic_inputs(
     freqs: np.ndarray,
     psd: np.ndarray,
     freq_range: Tuple[float, float],
-    mode: str = "fixed",
-    *,
-    robust: bool = False,
-) -> Union[AperiodicFitResult, List[Any]]:
-    """
-    Fit aperiodic 1/f spectral parameters directly to an existing power spectrum.
-
-    Fits the standard log-log aperiodic formulation:
-        L(f) = b - log10(k + f^chi)
-
-    In `'fixed'` mode, the knee parameter is constrained to `k = 0`, reducing to
-    `L(f) = b - chi * log10(f)`. In `'knee'` mode, `k > 0` is optimized to capture
-    a low-frequency plateau.
-
-    Scientific Distinctions:
-        - This function operates strictly on pre-computed `(freqs, psd)` arrays;
-          it does not recompute Welch periodograms or require time-series data.
-        - By neuroscience convention (Donoghue et al. 2020), `exponent` (chi) is
-          reported as a positive number representing 1/f decay (decay rate chi).
-          In contrast, unconstrained linear slope in :func:`spectral_tilt` is negative.
-          The mathematical equivalence is `exponent_aperiodic == -slope_spectral_tilt`
-          and `offset_aperiodic == log10(offset_spectral_tilt)`.
-        - A fit whose optimizer fails returns `accepted=False` rather than raising or
-          fabricating parameters. An ill-conditioned fit that converges is still
-          `accepted=True`; read `r_squared` before trusting it.
-
-    Args:
-        freqs: 1D array of strictly increasing, finite frequency coordinates in Hz, shape `(n_freqs,)`.
-        psd: Power spectral density array in (U_in)^2/Hz, shape `(n_freqs,)` or `(..., n_freqs)`.
-            Must be strictly positive and finite.
-        freq_range: Tuple `(f_min, f_max)` in Hz defining the fitting range (inclusive).
-            Must satisfy `0 < f_min < f_max`.
-        mode: Model type, either `'fixed'` (k = 0) or `'knee'` (k > 0). Default is `'fixed'`.
-        robust: False (default) fits every bin in `freq_range`. True is the robust
-            aperiodic fit of the reference implementation, `FOOOF._robust_ap_fit` (fooof
-            1.1.0; Donoghue et al. 2020): fit once, then refit only the bins whose residual
-            above the first fit, clipped at 0, is at or below its 0.025th percentile, so
-            bins a peak lifts above the first fit are left out. It detects and subtracts no
-            peak: it is the initial aperiodic fit of that algorithm, not the final one,
-            which is refitted after Gaussian peaks are subtracted. `r_squared` is then over
-            the kept bins, and the fit is rejected when fewer than 4 are kept.
-
-    Returns:
-        :class:`AperiodicFitResult` dataclass for 1D input, or nested list/array of results
-        for multidimensional PSD input matching leading batch dimensions `(...)`.
-
-    Raises:
-        ValueError: If frequencies are non-monotonic, non-positive, or non-finite;
-            if PSD contains zero, negative, NaN, or infinite values; if `freq_range` is invalid;
-            if `mode` is unrecognized; or if fewer than 4 frequency bins fall in `freq_range`.
-
-    References:
-        Donoghue, T., et al. (2020). Parameterizing neural power spectra into periodic and
-        aperiodic components. Nature Neuroscience. doi:10.1038/s41593-020-00744-x
-        -- the aperiodic component of Methods eq. 3; `'fixed'` is its k = 0 case. The
-        paper's algorithm fits the aperiodic component after detecting and removing
-        periodic peaks. By default this function fits it to every bin in `freq_range` and
-        removes nothing, so an oscillatory peak inside the range steepens or flattens the
-        fitted exponent; choose a range without peaks, or pass `robust=True`, which
-        lessens the bias without removing the peak.
-        FOOOF (fooof-tools.github.io/fooof), `FOOOF._robust_ap_fit` -- the reference for
-        `robust=True`, including its 0.025 percentile threshold (`_ap_percentile_thresh`).
-    """
+    mode: str,
+) -> Tuple[np.ndarray, np.ndarray, float, float]:
+    """Validate and normalize inputs for :func:`aperiodic_fit`."""
     if mode not in ("fixed", "knee"):
         raise ValueError(f"Invalid mode '{mode}'. Must be 'fixed' or 'knee'.")
 
@@ -547,6 +508,97 @@ def aperiodic_fit(
         raise ValueError("psd array contains NaN or infinite values.")
     if np.any(psd_arr <= 0):
         raise ValueError("psd array contains non-positive values (<= 0). Non-positive power is undefined in log space.")
+    return freqs_arr, psd_arr, f_min, f_max
+
+
+def aperiodic_fit(
+    freqs_hz: np.ndarray = Default(REQUIRED),
+    psd: np.ndarray = Default(REQUIRED),
+    freq_range_hz: Tuple[float, float] = Default(REQUIRED),
+    mode: str = "fixed",
+    *,
+    robust: bool = False,
+    freqs: np.ndarray = Default(REQUIRED),
+    freq_range: Tuple[float, float] = Default(REQUIRED),
+) -> Union[AperiodicFitResult, List[Any]]:
+    """
+    Fit aperiodic 1/f spectral parameters directly to an existing power spectrum.
+
+    Fits the standard log-log aperiodic formulation:
+        L(f) = b - log10(k + f^chi)
+
+    In `'fixed'` mode, the knee parameter is constrained to `k = 0`, reducing to
+    `L(f) = b - chi * log10(f)`. In `'knee'` mode, `k > 0` is optimized to capture
+    a low-frequency plateau.
+
+    Scientific Distinctions:
+        - This function operates strictly on pre-computed `(freqs_hz, psd)` arrays;
+          it does not recompute Welch periodograms or require time-series data.
+        - By neuroscience convention (Donoghue et al. 2020), `exponent` (chi) is
+          reported as a positive number representing 1/f decay (decay rate chi).
+          In contrast, unconstrained linear slope in :func:`spectral_tilt` is negative.
+          The mathematical equivalence is `exponent_aperiodic == -slope_spectral_tilt`
+          and `offset_aperiodic == log10(offset_spectral_tilt)`.
+        - A fit whose optimizer fails returns `accepted=False` rather than raising or
+          fabricating parameters. An ill-conditioned fit that converges is still
+          `accepted=True`; read `r_squared` before trusting it.
+
+    Args:
+        freqs_hz: 1D array of strictly increasing, finite frequency coordinates in Hz, shape `(n_freqs,)`.
+        psd: Power spectral density array in (U_in)^2/Hz, shape `(n_freqs,)` or `(..., n_freqs)`.
+            Must be strictly positive and finite.
+        freq_range_hz: Tuple `(f_min, f_max)` in Hz defining the fitting range (inclusive).
+            Must satisfy `0 < f_min < f_max`.
+        mode: Model type, either `'fixed'` (k = 0) or `'knee'` (k > 0). Default is `'fixed'`.
+        robust: False (default) fits every bin in `freq_range_hz`. True is the robust
+            aperiodic fit of the reference implementation, `FOOOF._robust_ap_fit` (fooof
+            1.1.0; Donoghue et al. 2020): fit once, then refit only the bins whose residual
+            above the first fit, clipped at 0, is at or below its 0.025th percentile, so
+            bins a peak lifts above the first fit are left out. It detects and subtracts no
+            peak: it is the initial aperiodic fit of that algorithm, not the final one,
+            which is refitted after Gaussian peaks are subtracted. `r_squared` is then over
+            the kept bins, and the fit is rejected when fewer than 4 are kept.
+        freqs: Deprecated alias for ``freqs_hz`` (in Hz).
+        freq_range: Deprecated alias for ``freq_range_hz`` (in Hz).
+
+    Returns:
+        :class:`AperiodicFitResult` dataclass for 1D input, or nested list/array of results
+        for multidimensional PSD input matching leading batch dimensions `(...)`.
+
+    Raises:
+        ValueError: If frequencies are non-monotonic, non-positive, or non-finite;
+            if PSD contains zero, negative, NaN, or infinite values; if `freq_range_hz` is invalid;
+            if `mode` is unrecognized; or if fewer than 4 frequency bins fall in `freq_range_hz`.
+
+    References:
+        Donoghue, T., et al. (2020). Parameterizing neural power spectra into periodic and
+        aperiodic components. Nature Neuroscience. doi:10.1038/s41593-020-00744-x
+        -- the aperiodic component of Methods eq. 3; `'fixed'` is its k = 0 case. The
+        paper's algorithm fits the aperiodic component after detecting and removing
+        periodic peaks. By default this function fits it to every bin in `freq_range_hz` and
+        removes nothing, so an oscillatory peak inside the range steepens or flattens the
+        fitted exponent; choose a range without peaks, or pass `robust=True`, which
+        lessens the bias without removing the peak.
+        FOOOF (fooof-tools.github.io/fooof), `FOOOF._robust_ap_fit` -- the reference for
+        `robust=True`, including its 0.025 percentile threshold (`_ap_percentile_thresh`).
+    """
+    if isinstance(psd, Default):
+        raise TypeError("aperiodic_fit requires psd.")
+    freqs = resolve_unit_alias(
+        freqs_hz,
+        freqs,
+        canonical_name="freqs_hz",
+        alias_name="freqs",
+        func_name="aperiodic_fit",
+    )
+    freq_range = resolve_unit_alias(
+        freq_range_hz,
+        freq_range,
+        canonical_name="freq_range_hz",
+        alias_name="freq_range",
+        func_name="aperiodic_fit",
+    )
+    freqs_arr, psd_arr, f_min, f_max = _validate_aperiodic_inputs(freqs, psd, freq_range, mode)
 
     # Frequency mask
     mask = (freqs_arr >= f_min) & (freqs_arr <= f_max)

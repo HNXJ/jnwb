@@ -16,7 +16,7 @@ from scipy import fft as sp_fft
 
 from . import _backend
 from ._backend import CPU, CUDA, METAL, resolve_device, warn_device_fallback
-from ._units import require_positive_fs
+from ._units import Default, REQUIRED, require_positive_fs, resolve_unit_alias
 
 
 @dataclass(frozen=True)
@@ -88,23 +88,26 @@ class ComplexTFR:
 
 
 def morlet_wavelet(
-    f0: float,
-    fs: float,
+    f0_hz: float = Default(REQUIRED),
+    fs: float = Default(REQUIRED),
     n_cycles: float = 5.0,
     normalization: str = "amplitude",
     cutoff_sigma: float = 4.0,
+    *,
+    f0: float = Default(REQUIRED),
 ) -> Tuple[np.ndarray, np.ndarray]:
     """Generate a discrete complex Morlet wavelet kernel.
 
     Args:
-        f0: Center frequency in Hz (must be > 0 and < fs / 2).
+        f0_hz: Center frequency in Hz (must be > 0 and < fs / 2).
         fs: Sampling rate in Hz (must be > 0).
         n_cycles: Number of wavelet cycles (must be > 0).
-        normalization: 'amplitude' (L1-scaled such that a unit cosine 1.0 * cos(2*pi*f0*t)
-            yields |z| = 1.0 at f0 to within 3e-4 at n_cycles 3, 5 and 7, measured at fs
-            1000 Hz over f0 of 5 to 150 Hz; the error grows below 3 cycles, to about 0.6 at
+        normalization: 'amplitude' (L1-scaled such that a unit cosine 1.0 * cos(2*pi*f0_hz*t)
+            yields |z| = 1.0 at f0_hz to within 3e-4 at n_cycles 3, 5 and 7, measured at fs
+            1000 Hz over f0_hz of 5 to 150 Hz; the error grows below 3 cycles, to about 0.6 at
             n_cycles 1) or 'energy' (L2-normalized such that sum(|w|^2) = 1.0).
         cutoff_sigma: Kernel truncation half-width in units of sigma_t (default 4.0).
+        f0: Deprecated alias for ``f0_hz`` (in Hz).
 
     Returns:
         (t, w): Time vector in seconds centered at 0, and complex wavelet kernel w.
@@ -125,11 +128,20 @@ def morlet_wavelet(
         this function's own, chosen so a unit cosine reads as amplitude 1.
 
     Raises:
-        ValueError: `f0` or `fs` is not finite, or `f0` is not positive, or `f0` is at or above
+        ValueError: `f0_hz` or `fs` is not finite, or `f0_hz` is not positive, or `f0_hz` is at or above
             `fs / 2`; `fs` is not positive; `n_cycles` is not finite or not positive; `cutoff_sigma`
             is not finite or is negative; or `normalization` is neither `'amplitude'` nor
             `'energy'`.
     """
+    if isinstance(fs, Default):
+        raise TypeError("morlet_wavelet requires fs.")
+    f0 = resolve_unit_alias(
+        f0_hz,
+        f0,
+        canonical_name="f0_hz",
+        alias_name="f0",
+        func_name="morlet_wavelet",
+    )
     if not np.isfinite(f0):
         raise ValueError(f"f0 must be finite, got {f0}")
     if f0 <= 0:
@@ -324,21 +336,23 @@ def _build_coi_mask(
 def complex_tfr(
     data: np.ndarray,
     fs: float,
-    freqs: np.ndarray,
+    freqs_hz: np.ndarray = Default(REQUIRED),
     n_cycles: Union[float, np.ndarray] = 5.0,
     time_axis: int = -1,
     normalization: str = "amplitude",
     dtype: np.dtype = np.complex128,
     coi_sigma: Optional[float] = None,
     device: str = "cpu",
+    *,
+    freqs: np.ndarray = Default(REQUIRED),
 ) -> ComplexTFR:
     """Compute complex Time-Frequency Representation via Morlet wavelet convolution.
 
     Args:
         data: Real-valued input signal array of arbitrary dimensionality (..., T).
         fs: Sampling rate in Hz (must be > 0).
-        freqs: 1D array of frequency coordinates in Hz (strictly positive and increasing).
-        n_cycles: Number of wavelet cycles. Can be a scalar float or a 1D array matching `len(freqs)`.
+        freqs_hz: 1D array of frequency coordinates in Hz (strictly positive and increasing).
+        n_cycles: Number of wavelet cycles. Can be a scalar float or a 1D array matching `len(freqs_hz)`.
         time_axis: Axis along which time is sampled (default -1).
         normalization: 'amplitude' (default, unit cosine -> peak |z| = 1.0) or 'energy' (L2 unit energy).
         dtype: Output complex dtype (np.complex128 or np.complex64).
@@ -353,6 +367,7 @@ def complex_tfr(
             implemented and has not been run on Metal hardware. Without a usable device,
             with 'metal' and a 64-bit dtype, or if the device run fails, the whole
             transform runs on CPU with a RuntimeWarning; `result.device` records which ran.
+        freqs: Deprecated alias for ``freqs_hz`` (in Hz).
 
     Returns:
         ComplexTFR containing complex coefficients tensor `z`, `freqs`, `times`, and `coi_mask`.
@@ -368,12 +383,19 @@ def complex_tfr(
     Raises:
         TypeError: `data` is not numeric.
         ValueError: `data` holds NaN or Inf; `fs` is not positive; `coi_sigma` is not finite or is
-            negative; `dtype` is not complex; `freqs` is not a non-empty 1-D array, holds a
+            negative; `dtype` is not complex; `freqs_hz` is not a non-empty 1-D array, holds a
             non-positive value, is not strictly increasing, or reaches `fs / 2`; `n_cycles` is not
-            finite or not positive, or is an array whose shape differs from `freqs` or holds a
+            finite or not positive, or is an array whose shape differs from `freqs_hz` or holds a
             non-finite or non-positive value.
         IndexError: `time_axis` is out of bounds for `data`.
     """
+    freqs = resolve_unit_alias(
+        freqs_hz,
+        freqs,
+        canonical_name="freqs_hz",
+        alias_name="freqs",
+        func_name="complex_tfr",
+    )
     arr, freqs_arr, cycles_arr, time_dim = _validate_tfr_inputs(
         data, fs, freqs, n_cycles, time_axis, dtype, coi_sigma
     )

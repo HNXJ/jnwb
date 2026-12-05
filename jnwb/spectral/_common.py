@@ -1,5 +1,6 @@
 """Input checks, sampling-rate resolution and the band table shared by the spectral estimators."""
 
+import warnings
 from typing import Dict, Optional, Tuple
 import numpy as np
 from .._spread import is_constant as _is_constant
@@ -90,6 +91,12 @@ def _resolve_fs(
     func_name: str = "function",
 ) -> float:
     """Resolve sampling rate from canonical `fs` or legacy alias `sampling_rate`."""
+    if sampling_rate is not None:
+        warnings.warn(
+            f"{func_name}: 'sampling_rate' is deprecated; use 'fs' instead.",
+            DeprecationWarning,
+            stacklevel=3,
+        )
     if fs is not None and sampling_rate is not None:
         if fs != sampling_rate:
             raise ValueError(

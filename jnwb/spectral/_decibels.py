@@ -4,6 +4,7 @@ from typing import Optional, Tuple, Union
 import numpy as np
 from scipy import signal
 from .._backend import CPU, resolve_device
+from .._units import Default, resolve_unit_alias
 from ._common import (
     _require_finite_freq_range,
     _require_finite_nonempty_trace,
@@ -365,10 +366,12 @@ def band_power(
     lfp_trace: np.ndarray,
     fs: Optional[float] = None,
     sampling_rate: Optional[float] = None,
-    freq_range: Tuple[float, float] = (1.0, 90.0),
+    freq_range_hz: Tuple[float, float] = Default((1.0, 90.0)),
     normalize: bool = True,
     baseline: Optional[np.ndarray] = None,
-    device: str = 'cpu'
+    device: str = 'cpu',
+    *,
+    freq_range: Tuple[float, float] = Default((1.0, 90.0)),
 ) -> float:
     """
     Mean power spectral density over a frequency band.
@@ -387,12 +390,13 @@ def band_power(
         lfp_trace: Time series data
         fs: Sampling frequency in Hz (canonical).
         sampling_rate: Supported alias for `fs` in Hz.
-        freq_range: (min_freq, max_freq) in Hz, inclusive at both ends
+        freq_range_hz: (min_freq, max_freq) in Hz, inclusive at both ends
         normalize: If True, return as dB relative to baseline
         baseline: Baseline time series for normalization (optional)
         device: 'cpu' (default). 'cuda' and 'metal' are accepted and computed on the CPU
             with a RuntimeWarning: the return is a bare float, which has nowhere to record
             the device that produced it.
+        freq_range: Deprecated alias for ``freq_range_hz`` (in Hz).
 
     Returns:
         Mean PSD over the band in input-units^2/Hz, or, with ``normalize=True``,
@@ -402,13 +406,13 @@ def band_power(
 
     Raises:
         ValueError: If ``lfp_trace`` (or, with ``normalize=True``, ``baseline``) is empty,
-            non-finite or a single sample, ``freq_range`` contains no Welch bin, the
-            baseline has no power in ``freq_range``, or ``device`` is not a recognised device name.
+            non-finite or a single sample, ``freq_range_hz`` contains no Welch bin, the
+            baseline has no power in ``freq_range_hz``, or ``device`` is not a recognised device name.
 
     Example:
-        >>> theta_power = band_power(lfp_data, fs=1000.0, freq_range=(4, 8), normalize=False)
-        >>> baseline_power = band_power(baseline_lfp, fs=1000.0, freq_range=(4, 8), normalize=False)
-        >>> normalized_power = band_power(lfp_data, fs=1000.0, freq_range=(4, 8), baseline=baseline_lfp)
+        >>> theta_power = band_power(lfp_data, fs=1000.0, freq_range_hz=(4, 8), normalize=False)
+        >>> baseline_power = band_power(baseline_lfp, fs=1000.0, freq_range_hz=(4, 8), normalize=False)
+        >>> normalized_power = band_power(lfp_data, fs=1000.0, freq_range_hz=(4, 8), baseline=baseline_lfp)
 
     References:
         Welch, P. D. (1967). The use of fast Fourier transform for the estimation of power
@@ -416,7 +420,14 @@ def band_power(
         -- the spectrum as the average of windowed periodograms over overlapping segments.
     """
     fs = _resolve_fs(fs, sampling_rate, "band_power")
-    freq_range = _require_finite_freq_range(freq_range, "band_power")
+    freq_range_hz = resolve_unit_alias(
+        freq_range_hz,
+        freq_range,
+        canonical_name="freq_range_hz",
+        alias_name="freq_range",
+        func_name="band_power",
+    )
+    freq_range = _require_finite_freq_range(freq_range_hz, "band_power")
     lfp_trace = _flat_as_zero(_require_two_samples(
         _require_finite_nonempty_trace(lfp_trace, "band_power"), "band_power"))
     if normalize:

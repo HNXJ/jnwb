@@ -46,6 +46,7 @@ import warnings
 import numpy as np
 
 from ._bins import refuse_nonfinite_times
+from ._units import Default, REQUIRED, resolve_unit_alias
 
 # DEFAULT_BANDS is deprecated (module __getattr__); listed so a star-import still binds it.
 __all__ = [
@@ -403,8 +404,16 @@ def detect_band_outliers(band_trace, z_thresh=TFR_Z_THRESH, sided="upper"):
     return flagged, float(scale)
 
 
-def repair_band_artifacts(power, freqs, band_ranges=None, z_thresh=TFR_Z_THRESH,
-                          sided="upper"):
+def repair_band_artifacts(
+    power,
+    freqs_hz=Default(REQUIRED),
+    band_ranges_hz=Default(None),
+    z_thresh=TFR_Z_THRESH,
+    sided="upper",
+    *,
+    freqs=Default(REQUIRED),
+    band_ranges=Default(None),
+):
     """Per-band, cross-trial-median substitution of sparse single-trial TFR power spikes.
 
     Detection runs separately per band (not pooled 3-200 Hz)
@@ -423,11 +432,21 @@ def repair_band_artifacts(power, freqs, band_ranges=None, z_thresh=TFR_Z_THRESH,
     exactly one implementation. One-sided by default: artifacts are power INCREASES, not
     decreases. Read that function's warning before passing ``sided="both"``.
 
-    power: (n_trials, n_channels, n_freqs, n_times), or (n_trials, n_freqs, n_times) for data
-    already reduced over channels -- the reduced form returns the same reduced shape. Detection
-    runs on the channel-averaged trace in both cases, so the two agree by construction; the 3-D
-    form exists so a caller holding channel-averaged power can call this instead of retyping it.
-    Returns (repaired, frac_flagged_by_band).
+    Args:
+        power: (n_trials, n_channels, n_freqs, n_times), or (n_trials, n_freqs, n_times) for data
+            already reduced over channels -- the reduced form returns the same reduced shape. Detection
+            runs on the channel-averaged trace in both cases, so the two agree by construction; the 3-D
+            form exists so a caller holding channel-averaged power can call this instead of retyping it.
+        freqs_hz: 1D array of frequency coordinates in Hz.
+        band_ranges_hz: Optional dict mapping band name to ``(low_hz, high_hz)``; defaults to
+            ``_REPAIR_BANDS``.
+        z_thresh: Robust z-score threshold (default ``TFR_Z_THRESH``).
+        sided: ``"upper"`` (default) or ``"both"``.
+        freqs: Deprecated alias for ``freqs_hz`` (in Hz).
+        band_ranges: Deprecated alias for ``band_ranges_hz`` (in Hz).
+
+    Returns:
+        (repaired, frac_flagged_by_band).
 
     Raises:
         ValueError: If ``power`` is not 3-D or 4-D, or holds fewer than 5 trials.
@@ -440,6 +459,20 @@ def repair_band_artifacts(power, freqs, band_ranges=None, z_thresh=TFR_Z_THRESH,
         :func:`detect_band_outliers`. The cross-trial median substitution of
         flagged cells is jnwb's, not the paper's.
     """
+    freqs = resolve_unit_alias(
+        freqs_hz,
+        freqs,
+        canonical_name="freqs_hz",
+        alias_name="freqs",
+        func_name="repair_band_artifacts",
+    )
+    band_ranges = resolve_unit_alias(
+        band_ranges_hz,
+        band_ranges,
+        canonical_name="band_ranges_hz",
+        alias_name="band_ranges",
+        func_name="repair_band_artifacts",
+    )
     band_ranges = _REPAIR_BANDS if band_ranges is None else band_ranges
     refuse_nonfinite_times(freqs, "repair_band_artifacts", "freqs")
     # A NaN cell hid its trial's artifact and, with no band matching, passed through silently.

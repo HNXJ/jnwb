@@ -11,17 +11,20 @@ from typing import Tuple
 import numpy as np
 from scipy import signal
 
-from ._units import require_positive_fs
+from ._units import Default, REQUIRED, require_positive_fs, resolve_unit_alias
 
 
 def bandpass_filter(
     data: np.ndarray,
     fs: float,
-    low_cut: float,
-    high_cut: float,
+    low_cut_hz: float = Default(REQUIRED),
+    high_cut_hz: float = Default(REQUIRED),
     order: int = 4,
     zero_phase: bool = True,
     axis: int = -1,
+    *,
+    low_cut: float = Default(REQUIRED),
+    high_cut: float = Default(REQUIRED),
 ) -> np.ndarray:
     '''Apply a Butterworth bandpass filter using Second-Order Sections (SOS).
 
@@ -29,17 +32,19 @@ def bandpass_filter(
         data: Samples, any units, of any float-convertible dtype; filtered along `axis`. Must be
             finite.
         fs: Sampling rate in Hz; strictly positive.
-        low_cut: Lower band edge in Hz; strictly positive and below `high_cut`.
-        high_cut: Upper band edge in Hz; below the Nyquist frequency `fs / 2`.
+        low_cut_hz: Lower band edge in Hz; strictly positive and below `high_cut_hz`.
+        high_cut_hz: Upper band edge in Hz; below the Nyquist frequency `fs / 2`.
         order: Butterworth order; at least 1. Zero-phase filtering doubles the effective order.
         zero_phase: `True` for forward-backward filtering (acausal, no phase delay); `False` for
             causal forward-only filtering, which keeps the filter delay.
         axis: Axis of `data` along which to filter (the sample axis).
+        low_cut: Deprecated alias for ``low_cut_hz`` (in Hz).
+        high_cut: Deprecated alias for ``high_cut_hz`` (in Hz).
 
     Raises:
-        ValueError: `fs` is not finite and positive; `low_cut` is not finite and positive;
-            `high_cut` is at or above the Nyquist frequency `fs / 2`; `low_cut` is not below
-            `high_cut`; `order` is below 1; `data` holds NaN or Inf; or the signal along `axis` is too short for zero-phase
+        ValueError: `fs` is not finite and positive; `low_cut_hz` is not finite and positive;
+            `high_cut_hz` is at or above the Nyquist frequency `fs / 2`; `low_cut_hz` is not below
+            `high_cut_hz`; `order` is below 1; `data` holds NaN or Inf; or the signal along `axis` is too short for zero-phase
             filtering.
 
     References:
@@ -50,17 +55,31 @@ def bandpass_filter(
         (sosfilt) application. The paper describes the library, not this filter.
     '''
     require_positive_fs(fs, "bandpass_filter")
+    low_cut_hz = resolve_unit_alias(
+        low_cut_hz,
+        low_cut,
+        canonical_name="low_cut_hz",
+        alias_name="low_cut",
+        func_name="bandpass_filter",
+    )
+    high_cut_hz = resolve_unit_alias(
+        high_cut_hz,
+        high_cut,
+        canonical_name="high_cut_hz",
+        alias_name="high_cut",
+        func_name="bandpass_filter",
+    )
     nyquist = fs / 2.0
-    if not np.isfinite(low_cut):
-        raise ValueError(f"low_cut must be finite; got {low_cut}.")
-    if low_cut <= 0:
-        raise ValueError(f"low_cut must be strictly positive; got {low_cut}.")
-    if not np.isfinite(high_cut):
-        raise ValueError(f"bandpass_filter: high_cut must be finite; got {high_cut}.")
-    if high_cut >= nyquist:
-        raise ValueError(f"high_cut ({high_cut} Hz) must be less than Nyquist frequency ({nyquist} Hz).")
-    if low_cut >= high_cut:
-        raise ValueError(f"low_cut ({low_cut}) must be strictly less than high_cut ({high_cut}).")
+    if not np.isfinite(low_cut_hz):
+        raise ValueError(f"low_cut_hz must be finite; got {low_cut_hz}.")
+    if low_cut_hz <= 0:
+        raise ValueError(f"low_cut_hz must be strictly positive; got {low_cut_hz}.")
+    if not np.isfinite(high_cut_hz):
+        raise ValueError(f"bandpass_filter: high_cut_hz must be finite; got {high_cut_hz}.")
+    if high_cut_hz >= nyquist:
+        raise ValueError(f"high_cut_hz ({high_cut_hz} Hz) must be less than Nyquist frequency ({nyquist} Hz).")
+    if low_cut_hz >= high_cut_hz:
+        raise ValueError(f"low_cut_hz ({low_cut_hz}) must be strictly less than high_cut_hz ({high_cut_hz}).")
     if isinstance(order, bool) or not np.isfinite(order) or order < 1:
         raise ValueError(f"Filter order must be finite and at least 1; got {order}.")
 
@@ -68,7 +87,7 @@ def bandpass_filter(
     if not np.isfinite(arr).all():
         raise ValueError("Cannot filter data containing non-finite values (NaN or Inf). Repair or omit missing values prior to filtering.")
 
-    sos = signal.butter(order, [low_cut, high_cut], btype="bandpass", fs=fs, output="sos")
+    sos = signal.butter(order, [low_cut_hz, high_cut_hz], btype="bandpass", fs=fs, output="sos")
     if zero_phase:
         try:
             return signal.sosfiltfilt(sos, arr, axis=axis)
@@ -83,10 +102,12 @@ def bandpass_filter(
 def notch_filter(
     data: np.ndarray,
     fs: float,
-    freq: float = 60.0,
+    freq_hz: float = Default(60.0),
     q: float = 30.0,
     zero_phase: bool = True,
     axis: int = -1,
+    *,
+    freq: float = Default(60.0),
 ) -> np.ndarray:
     '''Apply an IIR notch filter using Second-Order Sections (SOS) conversion.
 
@@ -94,16 +115,17 @@ def notch_filter(
         data: Samples, any units, of any float-convertible dtype; filtered along `axis`. Must be
             finite.
         fs: Sampling rate in Hz; strictly positive.
-        freq: Notch centre frequency in Hz; strictly positive and below the Nyquist frequency
+        freq_hz: Notch centre frequency in Hz; strictly positive and below the Nyquist frequency
             `fs / 2`.
-        q: Quality factor, dimensionless: `freq` divided by the -3 dB bandwidth in Hz; strictly
+        q: Quality factor, dimensionless: `freq_hz` divided by the -3 dB bandwidth in Hz; strictly
             positive.
         zero_phase: `True` for forward-backward filtering (acausal, no phase delay); `False` for
             causal forward-only filtering, which keeps the filter delay.
         axis: Axis of `data` along which to filter (the sample axis).
+        freq: Deprecated alias for ``freq_hz`` (in Hz).
 
     Raises:
-        ValueError: `fs` is not finite and positive; `freq` is not finite and positive; `freq` is
+        ValueError: `fs` is not finite and positive; `freq_hz` is not finite and positive; `freq_hz` is
             at or above the Nyquist frequency `fs / 2`; `q` is not finite and positive; `data` holds
             NaN or Inf; or the
             signal along `axis` is too short for zero-phase filtering.
@@ -116,15 +138,22 @@ def notch_filter(
         or causal (sosfilt) application. The paper describes the library, not this filter.
     '''
     require_positive_fs(fs, "notch_filter")
+    freq_hz = resolve_unit_alias(
+        freq_hz,
+        freq,
+        canonical_name="freq_hz",
+        alias_name="freq",
+        func_name="notch_filter",
+    )
     nyquist = fs / 2.0
-    if not np.isfinite(freq):
-        raise ValueError(f"freq must be finite; got {freq}.")
+    if not np.isfinite(freq_hz):
+        raise ValueError(f"freq_hz must be finite; got {freq_hz}.")
     if not np.isfinite(q):
         raise ValueError(f"q must be finite; got {q}.")
-    if freq <= 0:
-        raise ValueError(f"Notch center frequency must be strictly positive; got {freq}.")
-    if freq >= nyquist:
-        raise ValueError(f"Notch frequency ({freq} Hz) must be less than Nyquist frequency ({nyquist} Hz).")
+    if freq_hz <= 0:
+        raise ValueError(f"Notch center frequency must be strictly positive; got {freq_hz}.")
+    if freq_hz >= nyquist:
+        raise ValueError(f"Notch frequency ({freq_hz} Hz) must be less than Nyquist frequency ({nyquist} Hz).")
     if q <= 0:
         raise ValueError(f"Quality factor q must be strictly positive; got {q}.")
 
@@ -132,7 +161,7 @@ def notch_filter(
     if not np.isfinite(arr).all():
         raise ValueError("Cannot filter data containing non-finite values (NaN or Inf). Repair or omit missing values prior to filtering.")
 
-    b, a = signal.iirnotch(freq, q, fs=fs)
+    b, a = signal.iirnotch(freq_hz, q, fs=fs)
     sos = signal.tf2sos(b, a)
     if zero_phase:
         try:

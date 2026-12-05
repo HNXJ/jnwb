@@ -296,7 +296,7 @@ class TestSpectralTilt:
         import warnings
         with warnings.catch_warnings(record=True) as record:
             warnings.simplefilter("always")
-            result = spectral_tilt(np.zeros(1000), sampling_rate=1000.0)
+            result = spectral_tilt(np.zeros(1000), fs=1000.0)
             assert len(record) == 0, f"Expected zero warnings, got: {[r.message for r in record]}"
         assert np.isnan(result["slope"])
         assert np.isnan(result["offset"])
@@ -2225,11 +2225,11 @@ class TestDecibelSitesShareOneConversion:
         x, base = self._traces()
         with warnings.catch_warnings():
             warnings.simplefilter("error")
-            got = band_power(x, fs=self.FS, freq_range=self.BAND, baseline=base)
+            got = band_power(x, fs=self.FS, freq_range_hz=self.BAND, baseline=base)
         assert self._bits(got) == self._bits(self._reference_db(x, base))
         flat = np.ones(2000)
         with pytest.warns(RuntimeWarning, match="divide by zero encountered in log10"):
-            zero_band = band_power(flat, fs=self.FS, freq_range=self.BAND, baseline=base)
+            zero_band = band_power(flat, fs=self.FS, freq_range_hz=self.BAND, baseline=base)
         assert zero_band == -np.inf
         huge = band_power(1e150 * x, fs=self.FS, freq_range=self.BAND, baseline=1e-150 * base)
         assert huge == np.inf
@@ -2342,7 +2342,7 @@ class TestCoherenceWithAConstantChannel:
     turned it into a value: about 0.05 per band on the CPU and 0.0 on CUDA, with a p-value
     beside it. Coherence with a channel that does not vary is undefined."""
 
-    KW = dict(fs=1000.0, freq_bands="canonical", n_surrogates=20)
+    KW = dict(fs=1000.0, freq_bands_hz="canonical", n_surrogates=20)
 
     @pytest.mark.parametrize("device", [
         "cpu",

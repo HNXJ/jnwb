@@ -7,7 +7,7 @@ from scipy import signal
 from .._backend import CUDA, resolve_device, warn_device_fallback
 from .._parallel import parallel_map
 from .._rng import DEFAULT_SEED, Default, RNGLike, recorded_rng
-from .._units import _OMITTED, _check_signal_class
+from .._units import REQUIRED, _OMITTED, _check_signal_class, resolve_unit_alias
 from ..permutation import _count_at_least_as_extreme
 from .._spread import is_constant as _is_constant
 from ._common import _require_band_bins, CANONICAL_BANDS, _resolve_fs
@@ -255,13 +255,15 @@ def cross_area_coherence(
     lfp_area2: np.ndarray,
     fs: Optional[float] = None,
     sampling_rate: Optional[float] = None,
-    freq_bands: Union[Dict[str, Tuple[float, float]], str, None] = None,
+    freq_bands_hz: Union[Dict[str, Tuple[float, float]], str, None] = Default(None),
     device: str = 'cpu',
     rng: RNGLike = DEFAULT_SEED,
     n_surrogates: int = 50,
     n_jobs: int = 1,
     nperseg: Optional[int] = None,
     noverlap: Optional[int] = None,
+    *,
+    freq_bands: Union[Dict[str, Tuple[float, float]], str, None] = Default(None),
 ) -> Dict:
     """
     Compute frequency-resolved coherence between two LFP signals.
@@ -288,7 +290,7 @@ def cross_area_coherence(
         lfp_area2: Time series from area 2
         fs: Sampling frequency in Hz (canonical).
         sampling_rate: Supported alias for `fs` in Hz.
-        freq_bands: Required. A {'band_name': (freq_min, freq_max)} dict, or
+        freq_bands_hz: Required. A {'band_name': (freq_min, freq_max)} dict, or
                    'canonical' for CANONICAL_BANDS (theta 4-8, alpha 8-14, beta 14-30,
                    low_gamma 30-50, high_gamma 50-80). The bands decide every
                    band_coherence and p-value, so the caller names them.
@@ -332,6 +334,7 @@ def cross_area_coherence(
                  resolves to no bins and is omitted from the band outputs.
         noverlap: Samples of overlap between segments. Default ``nperseg // 2``. Must
                   satisfy ``0 <= noverlap < nperseg``.
+        freq_bands: Deprecated alias for ``freq_bands_hz`` (in Hz).
 
     Returns:
         Dict with:
@@ -369,7 +372,7 @@ def cross_area_coherence(
         varies only at rounding level is estimated, and its value is set by that residue.
 
     Example:
-        >>> coh = cross_area_coherence(v1_lfp, pfc_lfp, fs=1000.0, freq_bands='canonical')
+        >>> coh = cross_area_coherence(v1_lfp, pfc_lfp, fs=1000.0, freq_bands_hz='canonical')
         >>> print(f"Alpha coherence: {coh['band_coherence']['alpha']:.3f}")
         >>> print(f"p >= {coh['p_value_floor']:.4f} by construction")
 
@@ -379,6 +382,13 @@ def cross_area_coherence(
         -- the spectrum as the average of windowed periodograms over overlapping segments.
     """
     fs = _resolve_fs(fs, sampling_rate, "cross_area_coherence")
+    freq_bands = resolve_unit_alias(
+        freq_bands_hz,
+        freq_bands,
+        canonical_name="freq_bands_hz",
+        alias_name="freq_bands",
+        func_name="cross_area_coherence",
+    )
     # INTENTIONAL BREAK (0.1.4). None used to mean CANONICAL_BANDS, so the band
     # taxonomy -- which decides every band_coherence and p-value -- was chosen for the
     # caller. The caller now names it, as phase_slope_index already requires.
@@ -613,7 +623,8 @@ def partial_coherence(
     Z,
     *,
     fs: float,
-    freq_bands,
+    freq_bands_hz=Default(REQUIRED),
+    freq_bands=Default(REQUIRED),
     nperseg: Optional[int] = None,
     noverlap: Optional[int] = None,
     n_surrogates: int = 50,
@@ -640,8 +651,9 @@ def partial_coherence(
         X, Y: 1-D time series of equal length
         Z: 1-D conditioning signal of the same length
         fs: sampling rate in Hz
-        freq_bands: required. A ``{name: (fmin, fmax)}`` dict, or ``'canonical'``, as in
+        freq_bands_hz: required. A ``{name: (fmin, fmax)}`` dict, or ``'canonical'``, as in
             :func:`cross_area_coherence`.
+        freq_bands: Deprecated alias for ``freq_bands_hz`` (in Hz).
         nperseg, noverlap: Welch segment length and overlap, with the defaults of
             :func:`cross_area_coherence`
         n_surrogates: circular-shift surrogates per band (default 50); the smallest attainable p is
@@ -672,6 +684,13 @@ def partial_coherence(
         matrix.
     """
     fs = _resolve_fs(fs, None, "partial_coherence")
+    freq_bands = resolve_unit_alias(
+        freq_bands_hz,
+        freq_bands,
+        canonical_name="freq_bands_hz",
+        alias_name="freq_bands",
+        func_name="partial_coherence",
+    )
     if freq_bands is None:
         raise ValueError(
             "partial_coherence needs freq_bands: a {name: (fmin, fmax)} dict, or "
@@ -816,7 +835,8 @@ def coherence_bias_floor(
     signals,
     *,
     fs: float,
-    freq_bands,
+    freq_bands_hz=Default(REQUIRED),
+    freq_bands=Default(REQUIRED),
     pairing: str = "random_pairs",
     n_draws: int = 200,
     rng: RNGLike = Default(0),
@@ -841,7 +861,8 @@ def coherence_bias_floor(
     Args:
         signals: finite samples, shaped ``(n_sites, n_epochs, n_times)``
         fs: sampling rate in Hz
-        freq_bands: required. A ``{name: (fmin, fmax)}`` dict, or ``'canonical'``.
+        freq_bands_hz: required. A ``{name: (fmin, fmax)}`` dict, or ``'canonical'``.
+        freq_bands: Deprecated alias for ``freq_bands_hz`` (in Hz).
         pairing: ``'random_pairs'``, the only scheme built; any other value is refused
         n_draws: derangements per site pair (default 200)
         rng: randomness of the derangements; ``Default(0)`` draws the stream of seed 0
@@ -867,6 +888,13 @@ def coherence_bias_floor(
         of trials paired across epochs as a null for the bias of the observed coherence.
     """
     fs = _resolve_fs(fs, None, "coherence_bias_floor")
+    freq_bands = resolve_unit_alias(
+        freq_bands_hz,
+        freq_bands,
+        canonical_name="freq_bands_hz",
+        alias_name="freq_bands",
+        func_name="coherence_bias_floor",
+    )
     if isinstance(rng, Default):
         rng = rng.value
     if freq_bands is None:
@@ -971,12 +999,13 @@ def imaginary_coherency(
     y: np.ndarray,
     fs: Optional[float] = None,
     sampling_rate: Optional[float] = None,
-    freq_range: Tuple[float, float] = (1.0, 90.0),
+    freq_range_hz: Tuple[float, float] = Default((1.0, 90.0)),
     nperseg: Optional[int] = None,
     noverlap: Optional[int] = None,
     device: str = 'cpu',
     *,
     signal_class: Union[str, Tuple[str, str]] = _OMITTED,
+    freq_range: Tuple[float, float] = Default((1.0, 90.0)),
 ) -> Dict[str, float]:
     """
     Imaginary part of coherency (Nolte et al. 2004) between two continuous signals.
@@ -996,7 +1025,7 @@ def imaginary_coherency(
             re-referenced (bipolar or Laplacian) to reduce shared-reference mixing.
         fs: Sampling frequency in Hz (canonical).
         sampling_rate: Supported alias for `fs` in Hz.
-        freq_range: (min_freq, max_freq) in Hz to average coherency over.
+        freq_range_hz: (min_freq, max_freq) in Hz to average coherency over.
         nperseg: Welch/CSD segment length; defaults to ``min(max(N // 8, 8), 1024)``,
             which keeps at least 2 segments so the ratio is identifiable.
         noverlap: defaults to nperseg // 2.
@@ -1005,6 +1034,7 @@ def imaginary_coherency(
         signal_class: ``'spikes'`` or ``'lfp'`` for both traces, or a pair ``(class_1, class_2)``.
             A pair of different classes is refused, since spikes and LFP are never pooled.
             Omitted, the call warns ``FutureWarning``. It changes no number.
+        freq_range: Deprecated alias for ``freq_range_hz`` (in Hz).
 
     Returns:
         dict with:
@@ -1045,6 +1075,13 @@ def imaginary_coherency(
     """
     _check_signal_class("imaginary_coherency", signal_class, 2)
     fs = _resolve_fs(fs, sampling_rate, "imaginary_coherency")
+    freq_range = resolve_unit_alias(
+        freq_range_hz,
+        freq_range,
+        canonical_name="freq_range_hz",
+        alias_name="freq_range",
+        func_name="imaginary_coherency",
+    )
     _require_1d_pair(x, y, "imaginary_coherency")
     x = np.asarray(x, dtype=float).ravel()
     y = np.asarray(y, dtype=float).ravel()
@@ -1109,10 +1146,12 @@ def wpli(
     y: np.ndarray,
     fs: Optional[float] = None,
     sampling_rate: Optional[float] = None,
-    freq_range: Tuple[float, float] = (1.0, 90.0),
+    freq_range_hz: Tuple[float, float] = Default((1.0, 90.0)),
     nperseg: Optional[int] = None,
     noverlap: Optional[int] = None,
     device: str = "cpu",
+    *,
+    freq_range: Tuple[float, float] = Default((1.0, 90.0)),
 ) -> Dict[str, Any]:
     r"""Weighted Phase Lag Index (wPLI) between two continuous signals.
 
@@ -1137,12 +1176,13 @@ def wpli(
         x, y: 1D time series of equal length.
         fs: Sampling frequency in Hz (canonical).
         sampling_rate: Supported alias for `fs` in Hz.
-        freq_range: `(min_freq, max_freq)` in Hz to average wPLI over.
+        freq_range_hz: `(min_freq, max_freq)` in Hz to average wPLI over.
         nperseg: Welch segment length; defaults to ``min(max(N // 8, 8), 256)``, which
             keeps at least 2 segments so the ratio is identifiable.
         noverlap: Welch segment overlap; defaults to `nperseg // 2`.
         device: `'cpu'` or `'cuda'` (CuPy). A CUDA failure recomputes on CPU and emits a
             RuntimeWarning.
+        freq_range: Deprecated alias for ``freq_range_hz`` (in Hz).
 
     Returns:
         Dict with:
@@ -1174,6 +1214,13 @@ def wpli(
         no larger than 1e-10 times its cross-spectrum's magnitude counts as zero lag.
     """
     fs = _resolve_fs(fs, sampling_rate, "wpli")
+    freq_range = resolve_unit_alias(
+        freq_range_hz,
+        freq_range,
+        canonical_name="freq_range_hz",
+        alias_name="freq_range",
+        func_name="wpli",
+    )
     _require_1d_pair(x, y, "wpli")
     x = np.asarray(x, dtype=float).ravel()
     y = np.asarray(y, dtype=float).ravel()
