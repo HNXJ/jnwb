@@ -15,7 +15,7 @@
       "needs": [
         "Hamm's wave-B rulings W1 to W34, W25 and W27 resolved by the agent as C9 and C10 (artifacts/process/wave_b_decisions_0.2.19.md), the 12-21 criteria among them"
       ],
-      "items": ["19-01", "12-21", "19-02", "19-03", "19-04", "18-17", "19-05", "19-06", "19-07", "18-18", "18-06", "19-08", "19-09", "17-133", "19-10", "19-11", "19-12", "19-13", "19-14", "19-15", "19-16", "19-17", "17-169", "19-18", "19-19", "16-12", "17-130", "19-20", "19-21", "19-22", "19-23", "19-24", "19-25", "19-26", "19-27", "19-28", "19-29", "17-161", "17-163", "19-30", "19-31", "19-32", "19-33", "19-34"]
+      "items": ["19-01", "12-21", "19-02", "19-03", "19-04", "18-17", "19-05", "19-06", "19-07", "18-18", "18-06", "19-08", "19-09", "17-133", "19-10", "19-11", "19-12", "19-13", "19-14", "19-15", "19-16", "19-17", "17-169", "19-18", "19-19", "16-12", "17-130", "19-20", "19-21", "19-22", "19-23", "19-24", "19-25", "19-26", "19-27", "19-28", "19-29", "17-161", "19-30", "17-163", "19-31", "19-32", "19-33", "19-34"]
     },
     {
       "version": "0.2.20",
@@ -25,7 +25,8 @@
       "scope": [
         "Rule pairs that disagree reconciled, one ruling each; one name per concept; every flow step has a performer and a check; stack form matched to the shared template",
         "The four OCMA card specs ruled and built; showcase and calibration files reduced to the receipts of record; Paper2Agent-GLO figures and per-figure scores in the OpenScope GLO tab",
-        "Public docs state the adopted direction; documentation form findings; prose against the writing style, last"
+        "Public docs state the adopted direction; documentation form findings; prose against the writing style, last",
+        "The CSD marker studies (18-14, 18-15) and the omission API waiting on omission's specs (19-35 to 19-37)"
       ],
       "needs": [
         "Hamm's wave-C rulings: the rule pairs, his files, the stack form, the card specs, the receipts of record, D6",

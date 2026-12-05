@@ -46,7 +46,7 @@ skips in eight classes). 17-133 changes the "skips on every leg" class; the tabl
 | 1 | Wave-B rulings (19-01), the 12-21 call and the main-checkout fast-forward (19-02) | Hamm | none | answer `artifacts/process/wave_b_decisions_0.2.19.md`; run 19-02 in Hamm's shell |
 | 2 | Wave 1: 19-03 to 18-06 | agent | none (W29 for two sites of 18-17; W31 for 19-06; W33 and W34 for two findings of 19-04) | PREE+GDSS blocks, up to three lanes; full suite and push at the wave end |
 | 3 | Wave 2: 19-08 to 16-12 | agent | 2; W24, W26, W29 | as step 2 |
-| 4 | Wave 3: 17-130 to 19-30 | agent | 3; W9 to W23, W29, W30, W32 | as step 2 |
+| 4 | Wave 3: 17-130 to 17-163 | agent | 3; W9 to W23, W29, W30, W32 | as step 2 |
 | 5 | Wave 4: 19-31 to 19-34 | agent | 4; W2 to W8, W21 | as step 2 |
 | 6 | Version commit, release records, RC | agent | 5; Hamm authorizes the release step | as 0.2.18 steps 4 and 5 |
 | 7 | A1 to A6 at the RC; receipt; A5 | agent | 6 | as 0.2.18 steps 6 and 7 |

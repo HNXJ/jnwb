@@ -23,7 +23,7 @@ names the todo items it unblocks.
 | Id | Decision | Option 1 (recommended) | Other options | Unblocks |
 |---|---|---|---|---|
 | W9 | Series unit in `inspect` (io-20, jx-2, a19c-05; omission JNWB-030) | `CONTINUOUS_KEYS` gains `unit`, `conversion` and `offset` from the stored attributes (one key, `unit`); `acquisition_channel` emits `UserWarning` on `RELATIVE_PROXY` | 2: keys only, no warning | 19-23 |
-| W10 | `normalize_series_unit(src, *, dst, series_path, to_unit="volts", overwrite=False, verify=True)` | Add it; an unknown or missing stored unit raises `UndeclaredUnitError` when W5 option 1 passes, `ValueError` otherwise (a19c-06) | 2: no writer; docs show the pynwb edit | 19-23 |
+| W10 | `normalize_series_unit(src, *, dst, series_path, to_unit="volts", overwrite=False, verify=True)` | Add it; an unknown or missing stored unit raises `ValueError` in 19-23; 19-33 switches it to `UndeclaredUnitError` when W5 option 1 passes (a19c-06) | 2: no writer; docs show the pynwb edit | 19-23 |
 | W11 | `unit_waveforms(nwb, unit_indices=None, *, table="units", check_index=True)` (io-19; omission JNWB-014) | Add it: `(n_channels, n_samples)` per unit, refusing a broken index through `check_ragged_indices` | 2: no symbol; a recipe | 19-22 |
 | W12 | `units_table` (io-21; omission JNWB-027) | Accept any `NWBInput`; add the nullable `electrode_row` column and the `channel_col` and depth arguments forwarded to `enrich_units_dataframe` | 2: `NWBInput` only | 19-24 |
 | W13 | Bin labels (A2; omission JNWB-024) | Keyword-only `label: Literal["center", "right"] = "center"` on `bin_spikes`, `raster_psth` and every public binning helper; `bin_spikes` is frozen, so it is re-verified (F1) | 2: `bin_spikes` only | 19-25 |
@@ -50,7 +50,7 @@ names the todo items it unblocks.
 | W28 | 12-21 closure | Hamm restates the criteria: planted delay and direction recovered from the jaxfne field by the tests at `bc0bf57a` and `8ebc4487` | 2: close as unavailable and cut fact S13's claim | 12-21 |
 | W29 | Frozen functions the speed and API items change (goal F1; a19c-09) | Admit `cross_area_coherence` (A6), `granger` (A8), `cluster_permutation_test` (A9, A13), `label_layers` (A9, gm-25; C901 30 against the cap of 25), `bin_spikes` (W13, A10) and `harmonic_analysis` and `band_power` (18-17 guards) for change, each re-verified by a reviewer that did not write it, bit-identical or `rtol=1e-12` on fixed seeds; gate 19 passes and `git diff artifacts/process/frozen_validated.json` lists each changed frozen function | 2: speed work skips frozen functions | 18-17, 19-12, 19-13, 19-25 |
 | W30 | 17-163 skill rows | The 14 of 38 claim rows that cite `skills/` are repaired as the swarm proposed, inside 19-30's rewrite | 2: report only | 17-163, 19-30 |
-| W31 | 19-06 skill wording (S1 to S6, S13) | Skill lines are yours (precedent `artifacts/process/wave_a_decisions_0.2.18.md`, A2 and B1): rule the corrected example and claim lines as the audit states them, no routing row changed | 2: rule each line on the diff before merge. 3: report only, as 17-169 | 19-06 |
+| W31 | 19-06 skill wording (S1 to S6; S13 is a test edit and needs no ruling) | Skill lines are yours (precedent `artifacts/process/wave_a_decisions_0.2.18.md`, A2 and B1): rule the corrected example and claim lines as the audit states them, no routing row changed | 2: rule each line on the diff before merge. 3: report only, as 17-169 | 19-06 |
 
 ## D. Resolved by the agent
 

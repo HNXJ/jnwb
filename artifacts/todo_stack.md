@@ -1,6 +1,6 @@
 # 0.2.19
 
-Items run in the order listed. 0.2.18's closure: `artifacts/rulings/2026-12-04.md`.
+Items run in the order listed. Items are deleted when done. 0.2.18's closure: `artifacts/rulings/2026-12-04.md`.
 
 Scope (ruled 2026-12-04, `artifacts/rulings/2026-12-04.md`, "0.2.19 enrichment"): the 0.2.19 plan row, widened
 by the opening audit (`artifacts/evidence/0.2.19/audit_0.2.19.md`; finding ids below are its ids) and by the
@@ -57,7 +57,7 @@ Writes: `jnwb/nwb_write.py`, `jnwb/nwb_events.py`, `jnwb/addressing.py`, `jnwb/c
 
 Release: deferred-0.2.19.
 Role: jnwb-developer. Skill: per module. Blocked by: none for the findings other than gm-05 (W33) and gm-10 (W34).
-Writes: `jnwb/vis/laminar.py`, `jnwb/decoding.py`, `jnwb/connectivity/_network.py`, `jnwb/connectivity/_transfer_entropy.py`, `jnwb/execution.py`, `jnwb/onset_fitting.py`, `jnwb/unit_quality.py`, `jnwb/visual_qc.py`, `jnwb/ontology.py`, `jnwb/mcp_server/*.py`, their tests.
+Writes: `jnwb/vis/laminar.py`, `jnwb/decoding.py`, `jnwb/connectivity/_network.py`, `jnwb/connectivity/_transfer_entropy.py`, `jnwb/execution.py`, `jnwb/onset_fitting.py`, `jnwb/unit_quality.py`, `jnwb/visual_qc.py`, `jnwb/ontology.py`, `jnwb/mcp_server/*.py`, `artifacts/changelog.d/*.md` (W33), their tests; `artifacts/fact_stack.md` only by Hamm (W34 option 2).
 - 19-04: gm-02 CI ribbon fills to zero (`fill` not `tonextx`); gm-03 `nested_cv_linear_svm` accepts NaN labels; gm-05 PSI FDR runs over both triangles of a symmetric p (family N(N-1) instead of N(N-1)/2); gm-06 transfer-entropy history `max(k, delay+l-1)`, `bins>=2`, `n_surrogates>=0`; gm-10 the MCP import names no extra, and a code column is guessed; gm-11 a failed cache write leaves a `.tmp`; gm-13 `onset_model` accepts `tau=0`; gm-16 zero `site_amplitudes` divide; gm-17 one jitter stream reused per area; gm-18 `to_dict` drops two fields. Check: one red-first test per finding in `tests/test_vis.py`, `tests/test_decoding.py`, `tests/test_connectivity.py`, `tests/test_estimator_values_are_pinned.py`, `tests/test_mcp_server.py`, `tests/test_execution_api.py`, `tests/test_onset_fitting.py`, `tests/test_unit_quality.py`, `tests/test_visual_qc.py` or `tests/test_ontology.py`, each named in the commit message; `python -m pytest` on those files `-q` passes.
 
 ### 18-17 Non-finite parameters past 17-164
@@ -71,14 +71,14 @@ Writes: `jnwb/filtering.py`, `jnwb/spectral/_psd.py`, `jnwb/spectral/_decibels.p
 
 Release: deferred-0.2.19.
 Role: jnwb-developer. Skill: none. Blocked by: none.
-Writes: `scripts/fact_graph/*.py`, `scripts/calibrate_curation.py`, `scripts/jnwb_push.sh`, `scripts/version_surfaces.py`, `scripts/reconstruct_state.py`, `scripts/benchmark_import.py`, `scripts/ci_inflight.py`, `scripts/gates/docs.py`, `scripts/figures/figure_registry.py`, `.claude/settings.json`, `.github/CONTRIBUTING.md`, their tests.
+Writes: `scripts/fact_graph/*.py`, `scripts/calibrate_curation.py`, `scripts/jnwb_push.sh`, `scripts/version_surfaces.py`, `scripts/reconstruct_state.py`, `scripts/benchmark_import.py`, `scripts/ci_inflight.py`, `scripts/gates/docs.py`, `scripts/figures/figure_registry.py`, `scripts/figures/figure_registry.toml`, `.claude/settings.json`, `.github/CONTRIBUTING.md`, their tests.
 - 19-05: f1 `effects.py` pairs defaults left-aligned; f2 an absolute hook path in `.claude/settings.json:9`; f3 `calibrate_curation.py:490` KeyError on a refused row; f4 three tag regexes; f5 the push wrapper's two-dot diff and missing fetch; f6 two changelog categories only in CONTRIBUTING; f7 and a19i-11 `reconstruct_state.py` queries the GitHub API; f8 `benchmark_import.py` ignores `JNWB_EXPECTED_PACKAGE_ROOT`; f9 asserts as input checks; f15 the registry plural; a19i-10 `scripts/gates/docs.py:343` imports from `tests/`. Check: one red-first test per finding in `tests/test_fact_gate.py` (f1, f9), `tests/test_harness_adversarial_gates.py` (f2, a19i-10), `tests/test_curation_calibration_receipt.py` (f3), `tests/test_jnwb_push.py` (f4, f5), `tests/test_changelog_fragments.py` (f6), `tests/test_state_reconstruction.py` (f7, a19i-11), `tests/test_import_profile_receipt.py` (f8), `tests/test_ci_inflight.py` (f9), `tests/test_figure_registry_current.py` (f15); `python -m pytest` on those files `-q` passes; `grep -rn "from tests\|import tests" scripts/` empty.
 
 ### 19-06 Skill examples that fail
 
 Release: deferred-0.2.19.
-Role: jnwb-developer. Skill: per skill. Blocked by: W31 (skill wording; no routing row changes).
-Writes: `skills/jnwb-nwb-data/SKILL.md`, `skills/jnwb-paradigm/SKILL.md`, `skills/jnwb-lfp-spectral/SKILL.md`, `skills/jnwb-statistics/SKILL.md`, `skills/jnwb-landmark-viz/SKILL.md`, `scripts/docs_form_gate.py`, `tests/test_skills_validation.py`, `tests/test_skill_examples_execute.py`.
+Role: jnwb-developer. Skill: per skill. Blocked by: W31 for S1 to S6 (skill wording; no routing row changes); S13 is a test edit and runs now.
+Writes: `skills/jnwb-nwb-data/SKILL.md`, `skills/jnwb-paradigm/SKILL.md`, `skills/jnwb-lfp-spectral/SKILL.md`, `skills/jnwb-statistics/SKILL.md`, `skills/jnwb-landmark-viz/SKILL.md`, `skills/jnwb-laminar/SKILL.md`, `skills/jnwb-laminar/references/motif_crossover_and_layers.md`, `skills/jnwb-lfp-spectral/references/laminar_depth.md`, `skills/jnwb-qc/SKILL.md`, `scripts/docs_form_gate.py`, `tests/test_skills_validation.py`, `tests/test_skill_examples_execute.py`.
 - 19-06: S1 two minimal workflows cite repository-only files; S2 the TFR example is shorter than its COI, so every listed frequency is NaN; S3 the empty-paired claim is wrong (it raises); S4 a phantom `make_subplots` call; S5 epochs miss the `starting_time` subtraction; S6 `label_layers` listed for xflip and zflip; S13 the `openai.yaml` frontmatter is never compared. Check: each example block executes in `tests/test_skill_examples_execute.py` with finite output; `grep -rn make_subplots skills/` empty; a planted `openai.yaml` diff fails the frontmatter test.
 
 ### 19-07 Documentation accuracy
@@ -136,7 +136,7 @@ Writes: `scripts/release_gate.py`, `scripts/release/*.py`, `scripts/_bootstrap.p
 
 Release: deferred-0.2.19.
 Role: jnwb-developer. Skill: `jnwb-nwb-data`. Blocked by: 19-03 (same files).
-Writes: `jnwb/nwb_write.py`, `jnwb/nwb_integrity.py`, `jnwb/addressing.py`, `jnwb/nwb_inspect.py`, `jnwb/__init__.py`, `jnwb/_lazy_exports.py`, their tests.
+Writes: `jnwb/nwb_write.py`, `jnwb/nwb_integrity.py`, `jnwb/addressing.py`, `jnwb/nwb_inspect.py`, `jnwb/nwb_events.py`, `jnwb/__init__.py`, `jnwb/_lazy_exports.py`, their tests.
 - 19-11: io-02 `_rewrite_dataset` reads a dataset whole and hashes each path up to three times; io-08 one h5py read per unit for `waveform_mean`; io-09 per-row lookups disable the O(1) map; io-10 `to_dataframe()` to read five rows; io-17 four unused imports and eager submodules in `jnwb/__init__.py`. Check: outputs byte-identical on the module tests; a spy shows one `_sha256` per path per operation; `python scripts/benchmark_import.py --runs 5` cold import no slower, recorded.
 
 ### 19-12 Analysis speed
@@ -150,14 +150,14 @@ Writes: `jnwb/spectral/_coupling.py`, `jnwb/tfr.py`, `jnwb/connectivity/_granger
 
 Release: deferred-0.2.19.
 Role: jnwb-developer. Skill: none. Blocked by: 19-12 (same modules); W29 for `cluster_permutation_test` and `label_layers`.
-Writes: `jnwb/_nwb_common.py`, `jnwb/nwb_io.py`, `jnwb/nwb_write.py`, `jnwb/statistics/_cluster.py`, `jnwb/artifact_detection.py`, `jnwb/unit_quality.py`, `jnwb/jrsa/*.py`, `jnwb/io.py`, `jnwb/connectivity/__init__.py`, `jnwb/trajectory.py`, `jnwb/addressing.py`, `jnwb/laminar/_labels.py`, `jnwb/laminar_curation.py`, `jnwb/tfr.py`, `jnwb/continuous.py`, `jnwb/compression.py`, `jnwb/nwb_integrity.py`, `jnwb/nwb_inspect.py`, `jnwb/testing/synth.py`, `jnwb/__init__.py`, `artifacts/process/frozen_validated.json`, `pyproject.toml`, tests.
+Writes: `jnwb/_nwb_common.py`, `jnwb/nwb_io.py`, `jnwb/nwb_write.py`, `jnwb/statistics/_cluster.py`, `jnwb/artifact_detection.py`, `jnwb/unit_quality.py`, `jnwb/jrsa/*.py`, `jnwb/io.py`, `jnwb/connectivity/__init__.py`, `jnwb/trajectory.py`, `jnwb/addressing.py`, `jnwb/laminar/_labels.py`, `jnwb/nwb_validate.py`, `jnwb/laminar_curation.py`, `jnwb/tfr.py`, `jnwb/continuous.py`, `jnwb/compression.py`, `jnwb/nwb_integrity.py`, `jnwb/nwb_inspect.py`, `jnwb/testing/synth.py`, `jnwb/__init__.py`, `artifacts/process/frozen_validated.json`, `pyproject.toml`, tests.
 - 19-13: io-14 two copies of `_version` and the repair constant; io-18, A9, gm-16, gm-24, gm-25 and jx-8 functions over C901 10, worst `cluster_permutation_test` 39; A12 one robust-z block twice; gm-14 trajectory reimplements the `_bins` helpers; gm-19 dead CuPy branches in `jrsa`; gm-23 unused imports. Refactor rule: module tests green before and after, one function per commit. Check: `ruff check --select C901 jnwb/` passes at `max-complexity = 25` in `pyproject.toml`; `grep -n "def _version" jnwb/` names one file.
 
 ### 19-14 Examples consolidated
 
 Release: deferred-0.2.19.
-Role: jnwb-developer. Skill: none. Blocked by: W24.
-Writes: `examples/**`, `tests/test_examples.py`, `tests/test_tutorials.py`, `tests/test_examples_quickstart.py`, `tests/test_notebooks.py`, `docs/tutorials/*.md`, `docs/recipes.md`, `skills/jnwb-nwb-data/SKILL.md`, `scripts/figures/generate_figures.py`, `AGENTS.md` §0 row.
+Role: jnwb-developer. Skill: none. Blocked by: W24; 19-09 and 19-10 (workflow and release-gate edits).
+Writes: `examples/**`, `tests/test_examples.py`, `tests/test_tutorials.py`, `tests/test_examples_quickstart.py`, `tests/test_notebooks.py`, `docs/tutorials/*.md`, `docs/recipes.md`, `skills/jnwb-nwb-data/SKILL.md`, `scripts/figures/generate_figures.py`, `.github/workflows/workflow.yml`, `scripts/release_gate.py`, `tests/test_agents_md_recipes.py`, `tests/test_agents_md.py`, `AGENTS.md` §0 row.
 - 19-14: ge-1 the example tests prepend the checkout to `sys.path`, so the installed-copy leg tests the checkout; ge-2 notebook `01_spectral_and_inference` duplicates the tutorials; ge-3 and ge-6 tutorials 03, 04, 05, 07 and 08 repeat one pipeline; ge-4 and a19d-14 tutorial 06 passes `seed=`; ge-7 three test files run the examples; ge-9 two CLI branches unrun; ge-11, ge-12, a19c-04. Check: one `tests/test_examples.py` runs every example once and asserts `jnwb.__file__` under `JNWB_EXPECTED_PACKAGE_ROOT` when set; `rg "seed=" examples/` empty.
 
 ### 19-15 README at most 60 lines
@@ -165,7 +165,7 @@ Writes: `examples/**`, `tests/test_examples.py`, `tests/test_tutorials.py`, `tes
 Release: deferred-0.2.19.
 Role: jnwb-developer. Skill: none. Blocked by: none (resolved as C9).
 Writes: `README.md`, `tests/test_prose_sentence_length.py`.
-- 19-15: `README.md` is 233 lines (a19d-03), and `tests/test_prose_sentence_length.py:34` needs at least 20 sentences on it. Check: `wc -l README.md` at most 60; it keeps the `artifacts/agents.md` link (C1) and every sentence gates 8 and 13 read; `harness_gate.py` 22 of 22; a non-writer reviewer ACCEPT (public text).
+- 19-15: `README.md` is 233 lines (a19d-03), and `tests/test_prose_sentence_length.py:34` needs at least 20 sentences on it; that floor stays for `CONTRIBUTING.md` and `docs/quickstart.md`, and `README.md` gets its own non-vacuity floor. Check: `wc -l README.md` at most 60; it keeps the `artifacts/agents.md` link (C1) and every sentence gates 8 and 13 read; `harness_gate.py` 22 of 22; a non-writer reviewer ACCEPT (public text).
 
 ### 19-16 Numerical changes page and results-change tags
 
@@ -242,7 +242,7 @@ Writes: `jnwb/nwb_integrity.py` or `jnwb/metadata.py`, tests, skill row.
 ### 19-23 Series unit chain
 
 Release: deferred-0.2.19.
-Role: jnwb-developer. Skill: `jnwb-nwb-data`. Blocked by: W9, W10.
+Role: jnwb-developer. Skill: `jnwb-nwb-data`. Blocked by: W9, W10. `normalize_series_unit` raises `ValueError` until 19-33 activates `UndeclaredUnitError` (W5), which then switches it.
 Writes: `jnwb/nwb_inspect.py`, `jnwb/nwb_write.py`, `jnwb/_declarations.py`, `jnwb/_lazy_exports.py`, tests, skill rows.
 - 19-23: io-20, jx-2, a19c-05, omission JNWB-030: LFP is volts on two sessions and uV on a third at the same stored magnitude, and `inspect` reports no unit, conversion or offset. Check: `inspect()` returns `unit`, `conversion`, `offset` from the stored attributes (`grep -c stored_unit jnwb/nwb_inspect.py` 0); `normalize_series_unit` round-trips uV to volts with values times 1e-6; `RELATIVE_PROXY` warns.
 
@@ -295,21 +295,21 @@ Role: jnwb-developer. Skill: none. Blocked by: 17-130 (same docstrings).
 Writes: `tests/test_public_raises_documented.py`, docstrings in `jnwb/**/*.py`.
 - 17-161: extended to called helpers, public-class methods and the `jnwb.paths`/`jnwb.testing` exports, the raises check fails with 162 rows (`artifacts/evidence/0.2.18/17-161_walk.md`); ruled B11 option 1: remove the walk's limits except argument guards, then add each reachable raise to its Raises section and table each unreachable one with its reason. Check: the extended test passes, and fails on each planted case B11 names.
 
+### 19-30 Skills restructure
+
+Release: deferred-0.2.19.
+Role: jnwb-developer. Skill: per skill. Blocked by: W21, W22, W23, W30; 19-06; wave-3 items whose rows it routes.
+Writes: `skills/*/SKILL.md`, `skills/*/references/*.md`, `skills/jnwb-nwb-io/agents/openai.yaml`, `artifacts/skills/jnwb-fact-action/SKILL.md`, `artifacts/agents/*.md`, `docs/agents.md`, `docs/10_operation_specifications.md`, `tests/test_skills_validation.py`.
+- 19-30: S7 laminar rows sit in `jnwb-lfp-spectral`; S8 writer rows sit in a reading skill; S9 analyzer classes, `confirmatory_compare` and four `visual_qc` functions have no row; S10 provenance rows in the router; S11 routing bullets of up to 10 lines; S14 and f14 retired terms and history in the fact-action skill and role files. Check: `test_skill_routing_signatures_match_runtime` passes; `grep -rln xflip skills/` names only `jnwb-laminar`; each `SKILL.md` within the W22 cap by `wc -w`.
+
+## Wave 4: bridges
+
 ### 17-163 Claim accuracy findings deferred by the 0.2.17 critics
 
 Release: deferred-0.2.19.
 Role: jnwb-developer. Skill: per skill. Blocked by: 17-130; W30 and 19-30 for the skill rows.
 Writes: `docs/0*.md`, `docs/repairing_nwb.md`, `docs/laminar.md`, `docs/common_mistakes.md`, `docs/architecture.md`, `docs/coherence_and_tfr.md`, `skills/*/SKILL.md`, `skills/*/references/*.md`, `artifacts/evidence/0.2.17/claim_swarm_findings.md` (status column).
 - 17-163: 38 rows in `artifacts/evidence/0.2.17/claim_swarm_findings.md`, each with its repair; rows 21, 30, 34, 64 and 68 repeat 0.2.18 items and rows 58, 59 and 64 target assembled fragments: prune them first. Check: each remaining row is repaired or marked with its reason, and `docs_build.py` strict passes.
-
-### 19-30 Skills restructure
-
-Release: deferred-0.2.19.
-Role: jnwb-developer. Skill: per skill. Blocked by: W21, W22, W23; 19-06; wave-3 items whose rows it routes.
-Writes: `skills/*/SKILL.md`, `skills/*/references/*.md`, `skills/jnwb-nwb-io/agents/openai.yaml`, `artifacts/skills/jnwb-fact-action/SKILL.md`, `artifacts/agents/*.md`, `docs/agents.md`, `docs/10_operation_specifications.md`, `tests/test_skills_validation.py`.
-- 19-30: S7 laminar rows sit in `jnwb-lfp-spectral`; S8 writer rows sit in a reading skill; S9 analyzer classes, `confirmatory_compare` and four `visual_qc` functions have no row; S10 provenance rows in the router; S11 routing bullets of up to 10 lines; S14 and f14 retired terms and history in the fact-action skill and role files. Check: `test_skill_routing_signatures_match_runtime` passes; `grep -rln xflip skills/` names only `jnwb-laminar`; each `SKILL.md` within the W22 cap by `wc -w`.
-
-## Wave 4: bridges
 
 ### 19-31 Ground-truth NWB writer
 
@@ -329,7 +329,7 @@ Writes: the module W7 names, `jnwb/_declarations.py`, `jnwb/_lazy_exports.py`, t
 
 Release: deferred-0.2.19.
 Role: jnwb-developer. Skill: `jnwb-nwb-data`. Blocked by: W2 to W6; W21.
-Writes: `jnwb/devour/*.py`, `jnwb/_lazy_exports.py`, `jnwb/_declarations.py`, `jnwb/nwb_write.py`, `scripts/fact_graph/effects.py`, `docs/errors.md`, `docs/writing_nwb.md`, `artifacts/fact_stack.md` (D5, D7, D9 on W5), tests, docs, skill rows.
+Writes: `jnwb/devour/*.py`, `jnwb/_lazy_exports.py`, `jnwb/_declarations.py`, `jnwb/nwb_write.py` (and `normalize_series_unit`'s error, W10), `scripts/fact_graph/effects.py`, `docs/errors.md`, `docs/writing_nwb.md`, `artifacts/fact_stack.md` (D5, D7, D9 on W5), tests, docs, skill rows.
 - 19-33: no jnwb path takes arrays from another format into NWB; the iEEG notebooks load MATLAB `.mat` with `srate` and MNE. `from_arrays(data, *, fs_hz, unit, channels, ...)` builds the file and persists through `write_nwb`. Check (devour design tests 1, 2, 3, 6, 8): uV input round-trips as volts times 1e-6 through `verify_nwb` and `validate_nwb`; events round-trip through `jnwb.events`; each W4 refusal writes nothing; the report's category is declared; `test_import_lazy.py` passes.
 
 ### 19-34 `jnwb.devour` readers: MATLAB and MNE
