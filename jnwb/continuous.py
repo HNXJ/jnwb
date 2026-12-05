@@ -4,13 +4,13 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 import warnings
-from typing import Literal, Sequence
+from typing import Any, Literal, Sequence
 
 import numpy as np
 from scipy import signal
 
 from ._bins import refuse_infinite
-from ._units import require_positive_fs
+from ._units import Default, REQUIRED, require_positive_fs, resolve_unit_alias
 
 _CONTAINMENT_EPS = 1e-9  # relative containment tolerance floor; numerical guard, no external source
 
@@ -446,11 +446,16 @@ class EffectiveRate:
     held: bool
 
 
-def effective_rate(data: np.ndarray | Sequence[float], rate: float) -> EffectiveRate:
+def effective_rate(
+    data: np.ndarray | Sequence[float],
+    fs: float = Default(REQUIRED),
+    *,
+    rate: Any = Default(REQUIRED),
+) -> EffectiveRate:
     """Measure whether a stream repeats samples as if it were held from a lower rate.
 
     A stream held from a lower source rate repeats each source sample, so its consecutive
-    samples repeat exactly and its power above ``rate / 4`` is reduced. ``held`` is True when
+    samples repeat exactly and its power above ``fs / 4`` is reduced. ``held`` is True when
     the repeat fraction is at least ``HELD_MIN_REPEAT_FRACTION`` (0.25, a module constant, not
     a parameter). The power fraction is returned as evidence and does not enter the decision.
     A constant series repeats every sample and is reported as held.
@@ -459,8 +464,10 @@ def effective_rate(data: np.ndarray | Sequence[float], rate: float) -> Effective
     ----------
     data:
         1-D array of shape ``(n_samples,)`` with ``n_samples >= 2``, all finite.
-    rate:
+    fs:
         Stored sampling rate in Hz, positive and finite.
+    rate:
+        Deprecated keyword-only alias for ``fs``.
 
     Returns
     -------
@@ -470,8 +477,11 @@ def effective_rate(data: np.ndarray | Sequence[float], rate: float) -> Effective
     ------
     ValueError
         If ``data`` is not 1-D with at least two samples, holds a NaN or infinite value, or
-        ``rate`` is not a positive finite number.
+        ``fs`` is not a positive finite number.
     """
+    fs = resolve_unit_alias(
+        fs, rate, canonical_name="fs", alias_name="rate", func_name="effective_rate",
+    )
     x = np.asarray(data, dtype=np.float64)
     if x.ndim != 1 or x.size < 2:
         raise ValueError(
@@ -480,7 +490,7 @@ def effective_rate(data: np.ndarray | Sequence[float], rate: float) -> Effective
     if not np.all(np.isfinite(x)):
         bad = int(np.flatnonzero(~np.isfinite(x))[0])
         raise ValueError(f"effective_rate: data must be finite; index {bad} is {x[bad]!r}")
-    rate = require_positive_fs(rate, "effective_rate")
+    fs = require_positive_fs(fs, "effective_rate")
 
     same = x[1:] == x[:-1]
     repeat_fraction = float(np.mean(same))
@@ -492,10 +502,10 @@ def effective_rate(data: np.ndarray | Sequence[float], rate: float) -> Effective
     lengths, counts = np.unique((run_ends - run_starts) + 1, return_counts=True)
     repeat_runs = {int(length): int(count) for length, count in zip(lengths, counts)}
 
-    freqs, psd = signal.welch(x, fs=float(rate))
+    freqs, psd = signal.welch(x, fs=float(fs))
     total = float(np.sum(psd))
     power_above_quarter = (
-        float(np.sum(psd[freqs > rate / 4.0])) / total if total > 0 else float("nan")
+        float(np.sum(psd[freqs > fs / 4.0])) / total if total > 0 else float("nan")
     )
     return EffectiveRate(
         repeat_fraction=repeat_fraction,
@@ -507,14 +517,15 @@ def effective_rate(data: np.ndarray | Sequence[float], rate: float) -> Effective
 
 def gaze_departure_onsets(
     gaze: np.ndarray | Sequence[float],
-    rate: float,
-    trial_starts: np.ndarray | Sequence[float],
+    fs: float = Default(REQUIRED),
+    trial_starts: np.ndarray | Sequence[float] = Default(REQUIRED),
     *,
     baseline_window_s: tuple[float, float],
     reference_trials: np.ndarray | Sequence[int],
     envelope_percentile: float = 99.5,
     hold_s: float = 0.025,
     walkback_fraction: float = 0.5,
+    rate: Any = Default(REQUIRED),
 ) -> np.ndarray:
     """Find, per trial, the time the gaze leaves its baseline position.
 
@@ -534,7 +545,7 @@ def gaze_departure_onsets(
     gaze:
         Gaze position of shape ``(n_samples,)`` or ``(n_samples, n_axes)``. NaN marks a
         sample that breaks a run; infinite values are refused.
-    rate:
+    fs:
         Sampling rate of ``gaze`` in Hz, positive and finite.
     trial_starts:
         1-D array of strictly increasing trial start times in seconds on the gaze clock,
@@ -549,6 +560,8 @@ def gaze_departure_onsets(
         Duration in seconds the deviation must stay above the envelope, positive and finite.
     walkback_fraction:
         Fraction of the envelope, in ``[0, 1]``, that the walk back must reach.
+    rate:
+        Deprecated keyword-only alias for ``fs``.
 
     Returns
     -------
@@ -562,6 +575,12 @@ def gaze_departure_onsets(
         On a malformed argument, an empty ``reference_trials``, a baseline that is empty or
         outside the data, or reference deviations that are all NaN.
     """
+    if isinstance(trial_starts, Default):
+        raise TypeError("gaze_departure_onsets requires trial_starts.")
+    fs = resolve_unit_alias(
+        fs, rate, canonical_name="fs", alias_name="rate",
+        func_name="gaze_departure_onsets",
+    )
     g = np.asarray(gaze, dtype=np.float64)
     if g.ndim not in (1, 2) or g.shape[0] == 0:
         raise ValueError(
@@ -570,7 +589,7 @@ def gaze_departure_onsets(
     refuse_infinite(g, "gaze_departure_onsets", "gaze")
     g = g.reshape(g.shape[0], -1)
     n = g.shape[0]
-    rate = require_positive_fs(rate, "gaze_departure_onsets")
+    fs = require_positive_fs(fs, "gaze_departure_onsets")
     starts_s = np.asarray(trial_starts, dtype=np.float64)
     if starts_s.ndim != 1 or starts_s.size == 0 or not np.all(np.isfinite(starts_s)):
         raise ValueError(
@@ -613,9 +632,9 @@ def gaze_departure_onsets(
         )
     # Sample counts as `epoch_continuous` takes them: a trial start rounds to a sample, and the
     # window and hold edges are containment bounds.
-    hold = max(1, _containment_sample(hold_s, rate))
+    hold = max(1, _containment_sample(hold_s, fs))
 
-    first = np.round(starts_s * rate).astype(np.int64)
+    first = np.round(starts_s * fs).astype(np.int64)
     spans = []
     for k in range(starts_s.size):
         stop = int(first[k + 1]) if k + 1 < starts_s.size else n
@@ -623,8 +642,8 @@ def gaze_departure_onsets(
 
     devs = []
     for k in range(starts_s.size):
-        b0 = int(first[k]) + _containment_sample(base_lo_s, rate)
-        b1 = int(first[k]) + _containment_sample(base_hi_s, rate)
+        b0 = int(first[k]) + _containment_sample(base_lo_s, fs)
+        b1 = int(first[k]) + _containment_sample(base_hi_s, fs)
         if b0 < 0 or b1 > n or b1 <= b0:
             raise ValueError(
                 f"gaze_departure_onsets: baseline_window_s {baseline_window_s} for trial {k} is "
@@ -657,5 +676,5 @@ def gaze_departure_onsets(
         departure = int(np.argmax(sustained))
         at_or_below = np.flatnonzero(dev[:departure] <= walk_threshold)
         onset = int(at_or_below[-1]) if at_or_below.size else departure
-        onsets[k] = (spans[k][0] + onset) / rate
+        onsets[k] = (spans[k][0] + onset) / fs
     return onsets

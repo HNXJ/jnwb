@@ -6,7 +6,7 @@ Supports PyTorch for GPU acceleration if available.
 """
 
 import logging
-from typing import Dict, List, Literal, Optional, Tuple, Union
+from typing import Any, Dict, List, Literal, Optional, Tuple, Union
 import numpy as np
 import pandas as pd
 
@@ -14,6 +14,7 @@ from ._backend import CPU, CUDA, resolve_device, warn_device_fallback
 from ._bins import (bin_edges, check_bin_label, onset_locked_counts, onset_locked_counts_right,
                     refuse_nonfinite_times, whole_bin_count)
 from ._spread import zscore
+from ._units import Default, resolve_unit_alias
 from .gpu_pca import _svd_numpy, pin_component_signs
 
 log = logging.getLogger(__name__)
@@ -25,9 +26,10 @@ def build_time_resolved_matrix(
     area: str,
     epochs_df: pd.DataFrame,
     time_window_ms: Tuple[float, float],
-    bin_size_ms: float = 20.0,
+    bin_ms: float = Default(20.0),
     quality: Optional[str] = None,
     *,
+    bin_size_ms: Any = Default(20.0),
     label: Literal["center", "right"] = "center"
 ) -> Tuple[np.ndarray, List[int], np.ndarray]:
     """
@@ -38,10 +40,11 @@ def build_time_resolved_matrix(
         area: Brain area to select units from
         epochs_df: DataFrame of trials/epochs (must have 'start_time')
         time_window_ms: (start_ms, end_ms) relative to epoch onset. Its span must be a whole
-            number of ``bin_size_ms`` bins. Every bin is right-open, as in
+            number of ``bin_ms`` bins. Every bin is right-open, as in
             :func:`jnwb.bin_spikes`, so a spike on ``end_ms`` is outside the window.
-        bin_size_ms: Width of time bins in ms
+        bin_ms: Width of time bins in ms
         quality: Filter units by quality tier ('stable_plus', 'stable', etc.)
+        bin_size_ms: Deprecated keyword-only alias for ``bin_ms``.
         label: ``"center"`` labels each bin at its midpoint. ``"right"`` counts a spike in
             (t - bin, t] and labels that bin at t.
 
@@ -54,15 +57,19 @@ def build_time_resolved_matrix(
 
     Raises:
         ValueError: If the span of ``time_window_ms`` is not a whole multiple of
-            ``bin_size_ms``; the message names the nearest valid windows. Also if a
+            ``bin_ms``; the message names the nearest valid windows. Also if a
             ``start_time`` is not finite; the message names its index.
     """
     check_bin_label(label, "build_time_resolved_matrix")
-    n_bins = whole_bin_count(time_window_ms, bin_size_ms, "build_time_resolved_matrix",
-                             "time_window_ms", width_param="bin_size_ms")
+    bin_ms = resolve_unit_alias(
+        bin_ms, bin_size_ms, canonical_name="bin_ms", alias_name="bin_size_ms",
+        func_name="build_time_resolved_matrix",
+    )
+    n_bins = whole_bin_count(time_window_ms, bin_ms, "build_time_resolved_matrix",
+                             "time_window_ms", width_param="bin_ms")
     start_sec = time_window_ms[0] / 1000.0
     end_sec = time_window_ms[1] / 1000.0
-    bin_sec = bin_size_ms / 1000.0
+    bin_sec = bin_ms / 1000.0
     edges = bin_edges(start_sec, bin_sec, n_bins)
     bin_centers = (edges[1:] if label == "right" else edges[:-1] + bin_sec / 2.0) * 1000.0
 
@@ -106,11 +113,12 @@ def compute_population_trajectory(
     area: str,
     epochs_df: pd.DataFrame,
     time_window_ms: Tuple[float, float],
-    bin_size_ms: float = 20.0,
+    bin_ms: float = Default(20.0),
     n_components: int = 3,
     quality: Optional[str] = None,
     device: str = 'cpu',
     *,
+    bin_size_ms: Any = Default(20.0),
     label: Literal["center", "right"] = "center"
 ) -> Dict[str, Union[np.ndarray, List[int], float, str]]:
     """
@@ -131,10 +139,11 @@ def compute_population_trajectory(
         area: Brain area to decode from
         epochs_df: DataFrame of trials/epochs (must have 'start_time')
         time_window_ms: Time window in ms relative to onset.
-        bin_size_ms: Width of time bins in ms
+        bin_ms: Width of time bins in ms
         n_components: Number of PCA components to keep
         quality: Filter units by quality tier
         device: 'cpu' or 'cuda' (GPU acceleration)
+        bin_size_ms: Deprecated keyword-only alias for ``bin_ms``.
         label: ``"center"`` or ``"right"``, as in :func:`build_time_resolved_matrix`.
 
     Returns:
@@ -177,8 +186,12 @@ def compute_population_trajectory(
         specifying this pipeline.
     """
     check_bin_label(label, "compute_population_trajectory")
+    bin_ms = resolve_unit_alias(
+        bin_ms, bin_size_ms, canonical_name="bin_ms", alias_name="bin_size_ms",
+        func_name="compute_population_trajectory",
+    )
     X, unit_ids, bin_centers = build_time_resolved_matrix(
-        session, area, epochs_df, time_window_ms, bin_size_ms, quality, label=label
+        session, area, epochs_df, time_window_ms, bin_ms=bin_ms, quality=quality, label=label
     )
 
     n_trials, n_units, n_bins = X.shape

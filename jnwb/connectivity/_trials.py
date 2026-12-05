@@ -4,10 +4,10 @@ from __future__ import annotations
 
 import logging
 import warnings
-from typing import Literal, Optional, Sequence, Tuple
+from typing import Any, Literal, Optional, Sequence, Tuple
 import numpy as np
 from .._spread import zero_detrend_residue, zscore
-from .._units import resolve_unit_alias
+from .._units import Default, resolve_unit_alias
 from .._bins import (
     bin_edges,
     check_bin_label,
@@ -138,12 +138,13 @@ def _count_nonfinite_spikes(spike_times, trial_starts) -> int:
 def bin_spikes(
     spike_times,
     window_s: Optional[Tuple[float, float]] = None,
-    bin_size_ms: float = 10.0,
+    bin_ms: float = Default(10.0),
     trial_starts: Optional[Sequence[float]] = None,
     output: str = "count",
     return_centers: bool = False,
     *,
     window: Optional[Tuple[float, float]] = None,
+    bin_size_ms: Any = Default(10.0),
     label: Literal["center", "right"] = "center",
 ):
     r"""Bridge spike data into the ``(n_trials, n_bins)`` contract used by every estimator.
@@ -151,7 +152,7 @@ def bin_spikes(
     Temporal Axis Contract
     ----------------------
     - **Bins**: $K = (t_1 - t_0) / \Delta$ intervals, where
-      $t_0, t_1 = \text{window}$ (seconds) and $\Delta = \text{bin\_size\_ms} / 1000$ (seconds).
+      $t_0, t_1 = \text{window\_s}$ (seconds) and $\Delta = \text{bin\_ms} / 1000$ (seconds).
       $K$ must be a whole number, so every bin is $\Delta$ wide.
       Each bin $k \in \{0, \dots, K-1\}$ covers the right-open interval:
       $$[t_k, t_{k+1}) = [t_0 + k\Delta,\; t_0 + (k+1)\Delta)$$
@@ -165,13 +166,15 @@ def bin_spikes(
     Args:
         spike_times: 1-D array of absolute spike times (seconds) if ``trial_starts``
             is provided; or a list/tuple of per-trial 1-D arrays relative to window.
-        window: ``(start, end)`` in seconds. Relative to trial start if
-            ``trial_starts`` is given, else absolute.
-        bin_size_ms: Bin width in milliseconds ($\Delta \times 1000$).
+        window_s: ``(start, end)`` in seconds. Relative to trial start if
+            ``trial_starts`` is given, else absolute. ``window`` is a deprecated alias.
+        bin_ms: Bin width in milliseconds ($\Delta \times 1000$).
         trial_starts: Optional trial-aligned event times (seconds) to epoch a single
             continuous spike train into trials.
         output: ``'count'`` (integer spike count per bin) or ``'rate'`` (spikes / sec = Hz).
         return_centers: If True, also return 1-D array of bin coordinate labels.
+        window: Deprecated keyword-only alias for ``window_s``.
+        bin_size_ms: Deprecated keyword-only alias for ``bin_ms``.
         label: Bin labelling rule: ``"center"`` (default, right-open bins ``[t_k, t_{k+1})``
             labelled at bin centers) or ``"right"`` (left-open bins ``(t_k, t_{k+1}]``
             labelled at right edges).
@@ -180,7 +183,7 @@ def bin_spikes(
         ``(n_trials, n_bins)`` float array, or ``(array, centers)`` if ``return_centers=True``.
 
     Raises:
-        ValueError: If the span of ``window_s`` is not a whole multiple of ``bin_size_ms``;
+        ValueError: If the span of ``window_s`` is not a whole multiple of ``bin_ms``;
             the message names the nearest valid windows. Also if a ``trial_starts`` entry is
             not finite; the message names its index. Also if ``label`` is not ``"center"`` or
             ``"right"``.
@@ -192,16 +195,20 @@ def bin_spikes(
         window_s, window, canonical_name="window_s", alias_name="window",
         func_name="bin_spikes",
     )
+    bin_ms = resolve_unit_alias(
+        bin_ms, bin_size_ms, canonical_name="bin_ms", alias_name="bin_size_ms",
+        func_name="bin_spikes",
+    )
     if output not in ("count", "rate"):
         raise ValueError(f"output must be 'count' or 'rate'; got {output!r}")
     t0, t1 = float(window_s[0]), float(window_s[1])
     if not t1 > t0:
         raise ValueError(f"window_s must satisfy end > start; got {window_s}")
-    bin_sec = float(bin_size_ms) / 1000.0
+    bin_sec = float(bin_ms) / 1000.0
     n_bins = whole_bin_count((t0, t1), bin_sec, "bin_spikes", "window_s", unit="s")
     if n_bins < 2:
         raise ValueError(
-            f"window_s {window_s} at bin_size_ms={bin_size_ms} yields {n_bins} bins; need >= 2"
+            f"window_s {window_s} at bin_ms={bin_ms} yields {n_bins} bins; need >= 2"
         )
     edges = bin_edges(t0, bin_sec, n_bins)
 
