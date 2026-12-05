@@ -4,7 +4,14 @@ from __future__ import annotations
 import numpy as np
 import pytest
 
-torch = pytest.importorskip("torch")
+import os
+
+try:
+    import torch
+except ImportError as exc:
+    if os.environ.get("JNWB_REQUIRE_TORCH") == "1":
+        pytest.fail(f"JNWB_REQUIRE_TORCH=1 is set and 'torch' is not importable: {exc}")
+    pytest.skip("torch is not installed", allow_module_level=True)
 
 from jnwb.nam import LaminarNAM, train_nam  # noqa: E402
 

@@ -1133,8 +1133,8 @@ class TestInfiniteMeasuresAndTies:
         assert classify_unit_quality(frame, {"quality": 10 ** 300})[
             "quality_class"].tolist() == ["Poor", "Poor"]
 
-    def test_a_torch_tensor_cut_off_is_refused_by_name(self):
-        torch = pytest.importorskip("torch")
+    def test_a_torch_tensor_cut_off_is_refused_by_name(self, require_optional):
+        torch = require_optional("torch", "JNWB_REQUIRE_TORCH")
 
         frame = pd.DataFrame({"quality": [0.0, 1.0]})
         with pytest.raises(TypeError, match=r"thresholds\['quality'\] must be a finite number"):

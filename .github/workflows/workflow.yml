@@ -151,10 +151,14 @@ jobs:
         # `vis` so jnwb.vis is exercised on every leg. No leg runs the suite without Plotly: the
         # build job's smoke step checks the wheel without the extra, and
         # tests/test_optional_vis_extra.py blocks Plotly in a subprocess. `wavemap` so the UMAP and
-        # Louvain tests of jnwb.wavemap run instead of skipping.
+        # Louvain tests of jnwb.wavemap run instead of skipping. On Ubuntu 3.12, install CPU torch
+        # and jax so the optional-backend skip tests run on one CI leg (17-133).
         run: |
           python -m pip install --upgrade pip
           python -m pip install ".[test,docs,vis,wavemap]"
+          if [ "${{ matrix.os == 'ubuntu-latest' && matrix.python-version == '3.12' }}" = "true" ]; then
+            python -m pip install ".[torch,jax]" --extra-index-url https://download.pytorch.org/whl/cpu
+          fi
 
       - name: Pin Matplotlib to the release that wrote the committed figures
         # tests/test_generated_figures_are_maintained.py holds this pin to the version the PNGs
@@ -185,6 +189,8 @@ jobs:
           JNWB_REQUIRE_FIGURE_COMPARISON: ${{ matrix.figures == 'compared' && '1' || '0' }}
           # The runner has Chrome: a missing one fails the browser-backed tests, not skips them.
           JNWB_REQUIRE_BROWSER: '1'
+          JNWB_REQUIRE_TORCH: ${{ (matrix.os == 'ubuntu-latest' && matrix.python-version == '3.12') && '1' || '0' }}
+          JNWB_REQUIRE_JAX: ${{ (matrix.os == 'ubuntu-latest' && matrix.python-version == '3.12') && '1' || '0' }}
         run: |
           python -m pytest -n auto -q tests/
 
