@@ -22,28 +22,14 @@ At most eight lines per item.
 
 ## Wave 0: owner
 
-### 12-21 jnwb recovers a planted delay and a planted direction from a jaxfne field
+### 19-38 Release publication and dashboard currency
 
-Release: deferred-0.2.19.
-Role: human ruling. AUTONOMY: none. Skill: `jnwb-connectivity`. Blocked by: none (W28 ruled 2026-12-04: the criteria are the planted delay and direction tests at `bc0bf57a` and `8ebc4487`).
-Writes: `artifacts/rulings/2026-12-*.md`; `artifacts/fact_stack.md` (S13) only on Hamm's word.
-- 12-21: the spectrum half landed (test commit 166d6c87); the broadband direction test (`tests/test_jaxfne_ground_truth.py`) checks `phase_slope_index`, `granger`, `granger_time_reversed`, `granger_spectral` and `granger_nonparametric`; the delay estimand test landed at `bc0bf57a` (reviewed ACCEPT), on the existing API (ruled 2026-11-29). Owner ruling 2026-11-25: the data and tests at `8ebc4487` do not by themselves establish completion. Fact S13 is held by this item. Check: Hamm's closure call against restated criteria is recorded, and S13 is held or cut accordingly.
-
-### 19-02 Main checkout behind `dev`
-
-Release: deferred-0.2.19.
-Role: human ruling. AUTONOMY: none. Skill: none. Blocked by: a shell that can write `<main-checkout>/.git` (the agent sandbox gets `ORIG_HEAD.lock: Permission denied`).
-Writes: none in the repository.
-- 19-02: the main checkout is at `ad611ea3`, an ancestor of `origin/dev` with no unique commits and a clean tree (a19c-13, io-15); six stale local branches there are each held in a verified bundle (`artifacts/archive/0.2.18/release_checklist.md`, §5); the four older clones (`_jnwb_b`, `_jnwb_plain`, `_jnwb_redclone2`, `_jnwb_temp_dev`) stay until their unique commits and untracked files are audited (`artifacts/rulings/2026-12-04.md`; not release-blocking). Check: in `<main-checkout>`, `git merge --ff-only origin/dev` leaves `HEAD` equal to `origin/dev` and `git branch` lists only `main` and `dev`; the clone audit is recorded before any clone is removed.
+Release: release-step-0.2.19.
+Role: jnwb-developer. AUTONOMY: none. Skill: none. Blocked by: Hamm's per-SHA authorization for `main` push, tag `v0.2.19`, and PyPI publication.
+Writes: `artifacts/process/release_checklist.md`.
+- 19-38: `0.2.19` RC preparation runs on `dev`; `main` push, CI, tag `v0.2.19`, TestPyPI/PyPI publication, GitHub Release, and post-push dashboard run remain owner-gated. Check: `scripts/release_gate.py --published` exits `0` after tag `v0.2.19` and the dashboard workflow succeeds at the `main` tip.
 
 ## Wave 2: speed, CI and form
-
-### 16-12 Dashboard real-data cards for isi_cv, WaveMAP and omission
-
-Release: deferred-0.2.19.
-Role: jnwb-developer. Skill: none. Blocked by: none.
-Writes: `artifacts/benchmarks/realdata/*`, `scripts/isi_cv_realdata_receipt.py`, `scripts/build_dashboard.py`, `tests/test_build_dashboard.py`.
-- 16-12: the omission and WaveMAP receipts record jnwb calls (`jnwb_version`, `jnwb_wavemap_commit`); the isi_cv receipt is rebuilt on the 22 omission NWB files (`artifacts/benchmarks/realdata/isi_cv_recompute_receipt.json`). Check: each of the isi_cv, WaveMAP and omission receipts is committed with a non-empty `jnwb_version`, and the WaveMAP receipt with a non-empty `jnwb_wavemap_commit`; a test in `tests/test_build_dashboard.py` asserts the built page renders the three real-data cards; a reviewer ACCEPT is recorded.
 
 ## Wave 3: new API
 
