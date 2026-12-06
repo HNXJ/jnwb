@@ -1,1 +1,0 @@
-- `jnwb/permutation.py`: add `circular_shift_trials`, `trial_block_permutation`, and `matched_empty_time_null`.

@@ -1,1 +1,0 @@
-- `jnwb/connectivity/_trials.py`, `jnwb/viz.py`: add `label="right"` to `bin_spikes` and `raster_psth`.

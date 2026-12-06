@@ -1,1 +1,0 @@
-- [results change] `jnwb/connectivity/_network.py`: PSI FDR uses N(N-1)/2 pairs, not N(N-1) (deterministic).

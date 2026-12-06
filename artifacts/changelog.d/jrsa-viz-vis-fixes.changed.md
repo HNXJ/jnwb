@@ -1,1 +1,0 @@
-- `jnwb/jrsa/`, `jnwb/viz.py`, `jnwb/vis/spiking.py`: deprecate `align`, `x_span`, `win_ms`; tighten `phase_slope`.

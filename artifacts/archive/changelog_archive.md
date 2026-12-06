@@ -1,4 +1,128 @@
-# Changelog archive: releases 0.2.13, 0.2.12, 0.2.11, 0.2.10, 0.2.9, 0.2.8, 0.2.7, 0.2.6.1, 0.2.6, 0.2.5, 0.2.4, 0.1.8 and 0.1.7 to 0.1.0
+# Changelog archive: releases 0.2.14, 0.2.13, 0.2.12, 0.2.11, 0.2.10, 0.2.9, 0.2.8, 0.2.7, 0.2.6.1, 0.2.6, 0.2.5, 0.2.4, 0.1.8 and 0.1.7 to 0.1.0
+
+## [0.2.14] - 2026-10-27
+### Added
+
+- `curate_and_label` gains `xflip_n_blocks`, sent to `xflip` as `n_blocks` (tests/test_laminar_curation.py).
+- `ExecutionRecord` and a four-function result cache (`jnwb/execution.py`).
+- `cache_key`: a hex key over the operation name, inputs, parameters and jnwb version (`jnwb/execution.py`).
+- `cache_store`: saves an array, scalar, dict, list or tuple as an `.npz` archive, atomically (`execution.py`).
+- `cache_load`: the value under a key, or None on a miss or a stale entry (`jnwb/execution.py`).
+- `cache_clear`: removes the entries `cache_store` wrote and returns their count (`jnwb/execution.py`).
+- `docs/execution.md`: run records and the result cache, with signatures and staleness rules.
+- `noise_correlation(counts, condition_id, *, min_trials)`: trial-based noise correlation (`jnwb/spiking.py`).
+- `NWBMutationError`: the base error for a refused NWB mutation; it carries the report `issues` (`nwb_write.py`).
+- `NWBVerificationError`: a written file failed its post-write `verify_nwb`; the file stays (`nwb_write.py`).
+- `UnidentifiableRepairError`: a repair's identifiability precondition fails; nothing is written (`nwb_write.py`).
+- `AmbiguousMappingError`, `UndeclaredUnitError`: reserved; no function raises them yet (`nwb_write.py`).
+- `granger_nonparametric`: Welch and Wilson factorization, no VAR order (`jnwb/connectivity/_granger.py`).
+- `granger_time_reversed`: the net direction's sign flip under time reversal (`jnwb/connectivity/_granger.py`).
+- `partial_coherence`: coherence given one conditioning signal, circular-shift p (`jnwb/spectral/_coupling.py`).
+- `coherence_bias_floor`: trial-pairing bias floor for coherence (`jnwb/spectral/_coupling.py`).
+- `preflight(question, input_path=None)`: outcomes name the input by sha256 and path (`jnwb/ontology.py`).
+- `repair_nwb`: writes the read path's in-memory repairs to a copy, refusing any it cannot identify (`nwb_write.py`).
+- `transform_nwb`: copies an NWB file with declared keep, drop, cast and compression changes (`jnwb/nwb_write.py`).
+- `screen_units_against_labels`: per-session held-out agreement with curator labels (`jnwb/unit_quality.py`).
+- `verify_nwb`: re-reads one written NWB file and checks it (`jnwb/nwb_write.py`).
+- `write_nwb`: writes a caller-built NWB file after schema validation (`jnwb/nwb_write.py`).
+
+### Changed
+
+- `UnitAnalyzer.autocorrelogram` refuses NaN or infinite spike times, naming the count (`analyzers.py`).
+- `TFRAnalyzer.extract_band` refuses an empty `band_defs`; `None` keeps the default bands (`analyzers.py`).
+- `artifact_detection` scores a zero-MAD outlier by the mean absolute deviation, not z 0 (`jnwb/artifact_detection.py`).
+- `cache_key` separates tuples from lists, int dict keys from str keys, NumPy scalars from Python (`jnwb/execution.py`).
+- `cache_store` refuses a NumPy scalar or a non-str dict key; a 0-d array stores instead (`jnwb/execution.py`).
+- `cache_store` refuses an int beyond int64, bytes with a NUL byte, a str ending in NUL (`jnwb/execution.py`).
+- `cache_load` returns a 0-d array stored as one, not a Python scalar (`jnwb/execution.py`).
+- `cache_store` retries a rename another process briefly holds, then raises, leaving no temp file (`jnwb/execution.py`).
+- `cluster_permutation_test` reports `scheme='global'` for `paired=True`, groups or not (`jnwb/statistics/_cluster.py`).
+- `compress_fp32` refuses a `dst` that resolves to `src`; the source is never modified (`jnwb/compression.py`).
+- `epoch_continuous` takes `start_s`, the time of sample 0; default `0.0` keeps current output (`jnwb/continuous.py`).
+- Event `codes=` refuses bytes and bool values with TypeError; str and int codes are unchanged (`jnwb/nwb_events.py`).
+- `permutation_test` results gain `scheme`, always `'global'` (`jnwb/statistics/_analysis.py`).
+- `shuffle_r2_ci` gains `scheme`: `'within_group'` with `groups`, else `'global'` (`jnwb/statistics/_regression.py`).
+- `cross_modal_comparison` gains `surrogate_scheme`, `'circular_shift'` when drawn (`jnwb/statistics/_regression.py`).
+- `cross_area_coherence` gains `surrogate_scheme`, `'circular_shift'` (`jnwb/spectral/_coupling.py`).
+- `cluster_permutation_test` results gain `scheme` and `surrogate_seed_entropy` (`jnwb/statistics/_cluster.py`).
+- `paired_fire_prob_test` results gain `scheme`, always `'sign_flip'` (`jnwb/statistics/_firing.py`).
+- `paired_fire_prob_test` results gain `surrogate_seed_entropy` (`jnwb/statistics/_firing.py`).
+- `permutation_test` and `bootstrap_ci` results gain `surrogate_seed_entropy` (`jnwb/statistics/_analysis.py`).
+- `compare_groups` results gain `surrogate_seed_entropy` (`jnwb/statistics/_analysis.py`).
+- `shuffle_r2_ci` results gain `surrogate_seed_entropy` (`jnwb/statistics/_regression.py`).
+- `partial_coherence` gains `surrogate_scheme`, `'circular_shift'` (`jnwb/spectral/_coupling.py`).
+- `granger` records the `order='auto'` cap in `params['order_cap']`, warning when below `max_lag` (`_granger.py`).
+- `granger` refuses `max_lag` below 1 with `ValueError` instead of running order 1 (`_granger.py`).
+- [results change: deterministic] `jnwb/jrsa/_inference.py`: `jrsa` FDR excludes NaN p-values from m and other q.
+- `classify_layer_from_depth` raises ValueError on unknown `depth_unit` or negative `threshold` (`jnwb/addressing.py`).
+- `classify_layer_from_depth` takes a declared `depth_axis` and `shallow_end`, per probe (`jnwb/addressing.py`).
+- `FilteredEphys` under `processing/` is read by its container or series name (`jnwb/nwb_inspect.py`).
+- A lone `FilteredEphys` under `processing/` is also chosen when the name is omitted (`jnwb/nwb_inspect.py`).
+- Behavior containers under `processing/` are read by bare and `module/container` name (`jnwb/nwb_inspect.py`).
+- Types: `EyeTracking`, `PupilTracking`, `Position`, `CompassDirection`, `BehavioralTimeSeries` (`nwb_inspect.py`).
+- An empty container is refused by name, as `holds no electrical series` or `holds no series` (`nwb_inspect.py`).
+- An empty processing `LFP` or `FilteredEphys` is listed as available and refused by that name (`nwb_inspect.py`).
+- An empty behavior container is refused by name and is not chosen when the name is omitted (`nwb_inspect.py`).
+- A series with `timestamps` and no `rate` is refused by name: `has no constant sampling rate` (`nwb_inspect.py`).
+- Processing `BehavioralEvents` and `BehavioralEpochs` are refused the same way (`nwb_inspect.py`).
+- A `rate` that is not finite and positive (inf, nan, zero, negative) is refused by name (`nwb_inspect.py`).
+- The message gives the rate: `not a finite positive rate` (`nwb_inspect.py`).
+- A bare name shared by a container and a series raises `AmbiguousAcquisitionError` (`nwb_inspect.py`).
+- Pass the qualified name, such as `behavior/Eye` or `ecephys/probe/Eye` (`jnwb/nwb_inspect.py`).
+- Two containers of one name in different processing modules raise `AmbiguousAcquisitionError` (`nwb_inspect.py`).
+- Both the bare name and an omitted name are refused, where one was picked silently before (`nwb_inspect.py`).
+- Pass the module-qualified name, such as `probe0/LFP` (`nwb_inspect.py`).
+- The unit warning from `acquisition_channel` names `channel_conversion` and the channel (`nwb_inspect.py`).
+- The unit and `starting_time` warnings point at the caller's line, not at jnwb's own code (`nwb_inspect.py`).
+- `stream_npz_array` raises `TypeError` for `None` on a 0-d array, where it returned the scalar (`jnwb/io.py`).
+- `...` on a 0-d array still returns the 0-d array, as NumPy does (`jnwb/io.py`).
+- The MCP signal reference names no reader for a rate that is not finite and positive (`nwb_tools.py`).
+- It also names no reader for a `channel_conversion` on a type other than `ElectricalSeries` (`nwb_tools.py`).
+- `access_hint` says why in both cases (`nwb_tools.py`).
+- A container that wraps its series is labelled `wrapped` by `inspect`, not `direct` (`jnwb/nwb_inspect.py`).
+- A `session_description` stored as a group raises `MissingRequiredNWBFieldError`, not `ValueError` (`jnwb/nwb_io.py`).
+- A series with `timestamps` and no `rate` says it stores no constant rate, and why (`jnwb/nwb_inspect.py`).
+- A unit-scale contradiction warning opens with its own first sentence, not the type one (`jnwb/nwb_inspect.py`).
+- [results change] `jnwb/statistics/_analysis.py`: bootstrap interval bounds move up to 3e-16 relative (deterministic).
+- `phase_locking_index` refuses a non-finite LFP phase at a spike's sample, naming the count (`spiking.py`).
+- `phase_slope_index` refuses an `nperseg` above the trial length, as `compute_psd` does (`jnwb/connectivity/_psi.py`).
+- Breaking for callers reading seconds: `UnitAnalyzer.psth` returns `bin_centers_ms` in ms (`analyzers.py`).
+- `repair_lfp_trials` refuses NaN or Inf `segments`, naming the count (`artifact_repair.py`).
+- `repair_lfp_trials` refuses fewer than `min_trials` trials instead of returning its input (`artifact_repair.py`).
+- `repair_band_artifacts` refuses fewer than 5 trials instead of returning its input (`artifact_repair.py`).
+- `compute_response_metrics` refuses non-finite spike times, naming the count; they were dropped (`spiking.py`).
+- A channel id that is not a number, or an unreadable depth unit, warns once per call (`jnwb/addressing.py`).
+- An electrode region with no length, or an undefined-type check that cannot run, now warns (`jnwb/nwb_inspect.py`).
+- A stored unit that cannot be read warns that the volts check did not run (`jnwb/nwb_inspect.py`).
+- A refused series says why its file could not be read: the exception class and text (`jnwb/nwb_inspect.py`).
+- `AperiodicFitResult` gains `reason`, the exception behind a failed fit, also in `to_dict()` (`jnwb/spectral/_psd.py`).
+- A singular covariance in a partial correlation warns that its pseudo-inverse was used (`jnwb/laminar/_xflip.py`).
+- [results change: deterministic] `jnwb/statistics/_analysis.py`: `correlate` drops Inf pairs as NaN instead of NaN r.
+- `compare_groups` warns with the count of non-finite values it drops from each group (`jnwb/statistics/_analysis.py`).
+- `bootstrap_ci` warns with the count of non-finite values it drops (`jnwb/statistics/_analysis.py`).
+- [results change: Generator] `jnwb/connectivity/_common.py`: surrogates at 7+ trials draw uniform derangements.
+- `TFRAccumulator.merge` raises ValueError for accumulators of different shapes (`jnwb/tfr_accumulator.py`).
+- `transform_nwb` with `compression=` alone no longer raises on a scalar `starting_time` (`jnwb/nwb_write.py`).
+- `verify_nwb` with `against=` compares group and root attributes, not only dataset attributes (`jnwb/nwb_write.py`).
+- `plot_unit_quality_distribution` gains keyword `rng` for its by-area jitter; default unchanged (`jnwb/visual_qc.py`).
+- `repair_nwb`'s `waveform_index_dtype` skips a uint8 index that already carries its VectorIndex type (`nwb_write.py`).
+- Release 0.2.7 moves to artifacts/archive/changelog_archive.md.
+
+### Deprecated
+
+- `UnitAnalyzer.psth` and `raster` warn when `window_ms` is omitted; required in 0.2.15 (`jnwb/analyzers.py`).
+- Population trajectories warn when `time_window_ms` is omitted; required in 0.2.15 (`jnwb/trajectory.py`).
+
+### Removed
+
+- `gpu_pca` removed (breaking), deprecated in 0.2.13; use `compute_population_trajectory` (`jnwb/gpu_pca.py`).
+- `create_aligned_dataset` removed (breaking), deprecated in 0.2.13; use `Dataset.with_alignment` (`jnwb/ontology.py`).
+- `create_result` removed (breaking), deprecated in 0.2.13; use `Result` directly (`jnwb/ontology.py`).
+- `create_figure` removed (breaking), deprecated in 0.2.13; use `Figure` directly (`jnwb/ontology.py`).
+
+### Fixed
+
+- A spectral Granger ratio with a zero denominator is NaN, not the 0 of no influence (`jnwb/connectivity/_granger.py`).
 
 ## [0.2.13] - 2026-10-20
 

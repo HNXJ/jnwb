@@ -1,1 +1,0 @@
-- `jnwb/paths.py`: add `nwb_fingerprint`; `sha256_groups` streams chunks, hashes attrs, and dereferences refs.

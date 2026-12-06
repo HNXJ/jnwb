@@ -1,1 +1,0 @@
-- `jnwb/nwb_write.py`: `transform_nwb` compacts its copy, so dropped datasets no longer keep their bytes in dst.

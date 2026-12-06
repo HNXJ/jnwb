@@ -1,1 +1,0 @@
-- `jnwb/analyzers.py`: deprecate `TFRAnalyzer.BANDS` (removal in 0.3.0); use `jnwb.CANONICAL_BANDS` or `band_defs=`.

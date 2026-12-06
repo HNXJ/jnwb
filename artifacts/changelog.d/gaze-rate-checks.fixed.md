@@ -1,1 +1,0 @@
-- `jnwb/continuous.py`: `gaze_departure_onsets` refuses non-increasing `trial_starts`; a string rate raises ValueError.

@@ -1,1 +1,0 @@
-- `jnwb/continuous.py`: `epoch_continuous` returns one dtype per call; complex padding keeps its imaginary part.
