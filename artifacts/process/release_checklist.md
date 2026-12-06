@@ -6,10 +6,7 @@ tracks them. Scope: the 0.2.19 row of `artifacts/process/release_plan.json`; ite
 owner decisions: `artifacts/process/wave_b_decisions_0.2.19.md`. The 0.2.18 checklist is
 `artifacts/archive/0.2.18/release_checklist.md`. Update a row in the commit that changes it.
 
-Current (2026-12-04): 0.2.18 released (tag `v0.2.18` at `aac3114a`); `main` is `aac3114a`. 0.2.19 opened
-widened by Hamm's directive and the opening audit (`artifacts/evidence/0.2.19/audit_0.2.19.md`). Hamm ruled
-option 1 for every wave-B decision W1 to W34 (2026-12-04), so all four waves stay in 0.2.19. The four-clone audit is in 19-02. The open
-stack is empty.
+Current (2026-12-06): 0.2.19 RC preparation on `dev` (`artifacts/rulings/2026-12-06.md`, R1–R4); `main` is `aac3114a` (`v0.2.18`). `12-21` closed with `S13` qualified and rebound; `19-02` main-checkout fast-forward and 8-branch cleanup completed; `16-12` deferred to `0.2.20`. The four-clone audit stays deferred-non-blocking. The open stack is empty.
 
 ## 1. RC target
 
@@ -52,14 +49,11 @@ skip passes where it names.
 
 | Order | Step | Owner | Blocked by | Next action |
 |---|---|---|---|---|
-| 1 | The 12-21 call and the main-checkout fast-forward (19-02) | Hamm | none | run 19-02 in Hamm's shell |
-| 2 | Wave 1: 19-03 to 18-06 | agent | none | PREE+GDSS blocks, up to three lanes; full suite and push at the wave end |
-| 3 | Wave 2: 19-08 to 16-12 | agent | 2 | as step 2 |
-| 4 | Wave 3: 17-130 to 17-163 | agent | 3 | as step 2 |
-| 5 | Wave 4: 19-31 to 19-34 | agent | 4 | as step 2 |
-| 6 | Version commit, release records, RC | agent | 5; Hamm authorizes the release step | as 0.2.18 steps 4 and 5 |
-| 7 | A1 to A6 at the RC; receipt; A5 | agent | 6 | as 0.2.18 steps 6 and 7 |
-| 8 | `main` push, CI, tag, publication | Hamm | 7 | per SHA; `release_gate.py --published` after the tag |
+| 1 | R1–R4 rulings (`12-21` closed/`S13` qualified, `16-12` deferred to `0.2.20`, `19-02` synced, `0.2.19` RC GO) | Hamm | none | done (`artifacts/rulings/2026-12-06.md`) |
+| 2 | Waves 1–4 (`19-03`..`19-34`) | agent | none | done and pushed to `origin/dev@fe8ee8ab` |
+| 3 | Version commit (`0.2.19`), `CHANGELOG.md`, release records, RC | agent | 1, 2 | done (`8764b57a`..`4c9a56b3`, RC commit at this row) |
+| 4 | A1 to A6 at the RC SHA; receipt; A5 | agent | 3 | run `jnwb_suite.sh`, `-rs` skip check, D1 torch CUDA, wheel/sdist build, A1/A3/A4, A6 Neon closure, `release_gate.py` |
+| 5 | `main` push, CI, tag `v0.2.19`, TestPyPI/PyPI, GitHub Release | Hamm | 4 | per-SHA owner authorization after RC packet |
 
 Stop and report when a gate fails for a reason no step covers, two repair attempts fail, a surprising number
 appears, or only owner-blocked steps remain.
