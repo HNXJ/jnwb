@@ -1,7 +1,7 @@
 {
   "generated": {
-    "commit": "e514598a4be93d3570d82ec9e45faafe4a581964",
-    "date": "2026-12-07T00:05:58Z"
+    "commit": "40612106efa98a6b08e86e503667b5e99a5aff42",
+    "date": "2026-12-07T05:34:54Z"
   },
   "sources": {
     "generated": [
@@ -8072,13 +8072,13 @@
       "section": "closure",
       "title": "Blocker fixpoint receipt, 0.2.19 release candidate",
       "path": "artifacts/process/blocker_fixpoint_receipt.md",
-      "commit": "e514598a4be93d3570d82ec9e45faafe4a581964",
-      "sha256": "528ce0d485c96979df412a072f738476c7e13c1a55bb975663f76ab7163edc96",
+      "commit": "40612106efa98a6b08e86e503667b5e99a5aff42",
+      "sha256": "01cbdd7aafcfa47b070b7d80a9b53353f12857e2629eda6f8b43b0e76f55b84c",
       "fields": {
         "new_blockers": 0
       },
       "html": null,
-      "recorded_commit": "f3795fda8cade106734d26402298f9d579d5a7f3"
+      "recorded_commit": "4df2d51ee3ea8fc10565f4f58db8e12b5507c737"
     }
   ],
   "deferred": [
