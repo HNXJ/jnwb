@@ -236,13 +236,26 @@ def _umap(x: np.ndarray, n_neighbors: int, min_dist: Optional[float], metric: st
     x32 = np.asarray(x, dtype=np.float32)
     rs = check_random_state(seed)
     if x32.shape[0] < 4096 and not callable(metric) and metric in dist.named_distances:
-        dmat = dist.numba_aware_pairwise_distances(x32, metric=dist.named_distances[metric])
-        knn_indices, knn_dists, _ = nearest_neighbors(
-            dmat, n_neighbors, "precomputed", {}, False, rs
-        )
-        graph, _, _ = fuzzy_simplicial_set(
-            dmat, n_neighbors, rs, "precomputed", {}, knn_indices, knn_dists, False
-        )
+        dmat = None
+        if hasattr(dist, "numba_aware_pairwise_distances"):
+            dmat = dist.numba_aware_pairwise_distances(x32, metric=dist.named_distances[metric])
+        else:
+            from sklearn.metrics import pairwise_distances
+            from sklearn.metrics.pairwise import PAIRWISE_DISTANCE_FUNCTIONS
+
+            if metric in PAIRWISE_DISTANCE_FUNCTIONS:
+                dmat = pairwise_distances(x32, metric=metric)
+            elif hasattr(dist, "pairwise_special_metric"):
+                dmat = dist.pairwise_special_metric(x32, metric=dist.named_distances[metric])
+        if dmat is not None:
+            knn_indices, knn_dists, _ = nearest_neighbors(
+                dmat, n_neighbors, "precomputed", {}, False, rs
+            )
+            graph, _, _ = fuzzy_simplicial_set(
+                dmat, n_neighbors, rs, "precomputed", {}, knn_indices, knn_dists, False
+            )
+        else:
+            graph, _, _ = fuzzy_simplicial_set(x32, n_neighbors, rs, metric)
     else:
         graph, _, _ = fuzzy_simplicial_set(x32, n_neighbors, rs, metric)
     return SimpleNamespace(graph_=graph)
