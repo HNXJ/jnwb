@@ -9586,8 +9586,8 @@
  "provenance": {
   "dependencies": {
    "jnwb": {
-    "files": 106,
-    "sha256": "2dbe44df72b43c20e55d66d8693f3cdd96b92815a4bc733abf6e544d63bebfb5"
+    "files": 108,
+    "sha256": "faa5e441f5dd6592da599cbca330ba91c8f316f501715dd6d0516505830ddc53"
    }
   },
   "md_sha256": "4ce410ed0bbf7a26a5cb323da6a7d64602794ad873b92866f5b8f6369b88b4a8",

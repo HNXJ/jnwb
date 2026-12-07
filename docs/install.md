@@ -96,7 +96,7 @@ For a stricter editable install that maps `jnwb` alone instead of the whole root
 pip install -e . --config-settings editable_mode=strict
 ```
 
-## Deferred imports
+## Deferred imports (0.1.6+)
 
 `import jnwb` resolves every public symbol and submodule lazily through `jnwb.__getattr__` and
 `jnwb._lazy_exports`, keeping `numpy`, `scipy`, `pandas`, `scikit-learn`, `statsmodels`,
