@@ -65,3 +65,33 @@ Verified lessons the code and git do not show. This project only. No state, secr
   repair: run the receipt tests (`tests/test_calibration_hash_walker.py` names each `calibrate_*.py`) in the lane; when one fails, rerun its calibrate script into a scratch dir and show that only hashes and the covered-function list differ before installing
   evidence: receipts regenerated after `90e501ef`: results identical, only `estimator_sha256` and `jnwb._units.require_positive_fs` added; 53 receipt tests passed
   scope: every `jnwb/` body change
+
+- trigger: a CI helper script runs before dependencies are installed (e.g., `scripts/workflow_checks.py floors-in`) and passes in the local dev venv
+  cause: importing a module that pulls in third-party packages (`release_gate` -> `ci_status` -> `yaml`) fails with `ModuleNotFoundError` on a bare interpreter
+  repair: keep pre-install CLI helpers stdlib-only (import `scripts.release.packaging` directly via `sys.path.append`, never `insert(0, ...)`) and test with `python -S` (`tests/test_workflow_release_policy.py`)
+  evidence: CI/CD run `47722977441` (`test-floors` failed on `No module named 'yaml'`); fixed at `9f285234` (`test_workflow_checks_floors_runs_stdlib_only`)
+  scope: every pre-install workflow helper under `scripts/`
+
+- trigger: code uses an optional or transitive dependency API that passes on current local versions
+  cause: declared minimum versions in `pyproject.toml` can omit newer symbols (e.g., `umap-learn==0.5.7` lacks `umap.distances.numba_aware_pairwise_distances`)
+  repair: run the dependency-floor leg against actual declared minimums and guard floor-absent APIs explicitly without silent `try/except` fallbacks (Gate 22 `S9`)
+  evidence: CI/CD run `47729889558` (`test-floors` failed 17 `wavemap` tests on `umap-learn==0.5.7`); fixed in `jnwb/wavemap.py` at `3883404c` (`tests/test_speed_19_12_stats_misc.py`)
+  scope: any code calling third-party APIs bounded by `pyproject.toml` minimums
+
+- trigger: core package code, a gate, or a test imports or walks `jnwb` submodules in a full dev venv where optional extras are installed
+  cause: inspecting optional submodules without checking `jnwb._lazy_exports.OPTIONAL_SUBMODULES` raises `ImportError` in minimal builds without optional extras such as `plotly`
+  repair: read `OPTIONAL_SUBMODULES` from `jnwb._lazy_exports` and test core gates/imports in an environment where optional extras fail to import (`tests/test_optional_vis_extra.py`)
+  evidence: CI/CD run `47738784844` (`Build & Validate Distribution` failed Gate 22 without `plotly`); fixed in `scripts/fact_graph/effects.py` at `6a786070`
+  scope: `jnwb/` lazy imports, `scripts/fact_graph/`, and core harness gates
+
+- trigger: a change passes the source-tree suite and local `harness_gate.py`
+  cause: installed-wheel execution under `JNWB_EXPECTED_PACKAGE_ROOT` (`site-packages`, plus parallel `xdist`) exposes checkout-`sys.path` assumptions, inherited env vars in subprocess tests, and transient `__pycache__` races
+  repair: qualify wheel builds in a clean venv with `JNWB_EXPECTED_PACKAGE_ROOT` set before landing release candidates; scrub inherited `JNWB_EXPECTED_PACKAGE_ROOT` in subprocess checkout tests and ignore `__pycache__` in tree snapshots
+  evidence: CI/CD run `47747859558` (`Build & Validate Distribution` failed 3 installed-wheel tests); fixed in `tests/test_optional_vis_extra.py`, `tests/test_bump_version.py`, `tests/test_mcp_server.py` at `4df2d51e`
+  scope: `tests/` and release-candidate wheel qualification
+
+- trigger: preparing to land a release candidate from `dev` onto `main`
+  cause: local qualification does not replicate clean GitHub runner environments, floor pins, or minimal-extra wheel builds, causing avoidable red runs on `main`
+  repair: run `gh workflow run workflow.yml --ref dev -f target=none` and verify all matrix, floor, and `Build & Validate Distribution` legs pass on `dev` before fast-forwarding `main`
+  evidence: RC2–RC5 `workflow_dispatch` runs on `dev` (`47729889558`, `47738784844`, `47747859558`, green `47758759630`) caught three defects before landing `main@40612106` (green `main` run `47857345594`)
+  scope: every release candidate prior to `main` fast-forward
