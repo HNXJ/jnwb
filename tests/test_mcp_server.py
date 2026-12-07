@@ -438,7 +438,7 @@ class TestMCPServer(unittest.TestCase):
         def tree(root):
             entries = {}
             for folder, dirs, files in os.walk(root):
-                dirs[:] = [name for name in dirs if name != ".git"
+                dirs[:] = [name for name in dirs if name not in {".git", "__pycache__"}
                            and pathlib.Path(folder, name) != pathlib.Path(root, "artifacts", "_temp")]
                 for name in files:
                     path = pathlib.Path(folder, name)

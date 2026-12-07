@@ -9,6 +9,7 @@ on a temporary copy and check the copy with that module's own `problems`.
 from __future__ import annotations
 
 import hashlib
+import os
 import shutil
 import subprocess
 import sys
@@ -43,9 +44,10 @@ def _copy(dest: Path) -> Path:
 
 
 def _run(root: Path, *args: str) -> subprocess.CompletedProcess:
+    env = {k: v for k, v in os.environ.items() if k != "JNWB_EXPECTED_PACKAGE_ROOT"}
     return subprocess.run(
         [sys.executable, str(root / "scripts" / "bump_version.py"), "--root", str(root), *args],
-        capture_output=True, text=True, cwd=root)
+        capture_output=True, text=True, cwd=root, env=env)
 
 
 @pytest.fixture(scope="module")

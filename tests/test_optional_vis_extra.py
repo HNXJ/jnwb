@@ -109,8 +109,11 @@ def test_the_api_row_for_vis_is_the_one_an_import_would_render():
 
 def test_harness_gate_fact_predicates_runs_without_plotly():
     """Gate 22 (build job without [vis]) must skip optional submodules via _lazy_exports."""
+    repo_root = str(Path(__file__).resolve().parents[1])
     result = _run_without_plotly(
-        """
+        f"""
+        if {repo_root!r} not in sys.path:
+            sys.path.append({repo_root!r})
         from scripts.gates.state import check_fact_predicates
 
         violations = check_fact_predicates()
