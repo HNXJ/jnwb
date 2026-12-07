@@ -113,6 +113,9 @@ def _side_effect_callables(package: Any) -> List[Tuple[str, Any, Any]]:
     callables = list(_public_callables(package))
     seen = {id(fn) for _, fn, _ in callables}
     optional = set(getattr(package, "OPTIONAL_SUBMODULES", ()))
+    lazy = getattr(package, "_lazy_exports", None)
+    if lazy is not None:
+        optional |= set(getattr(lazy, "OPTIONAL_SUBMODULES", ()))
     for sub_name in sorted(set(getattr(package, "SUBMODULES", ())) - optional):
         sub = getattr(package, sub_name, None)
         if sub is None or not hasattr(sub, "__all__"):

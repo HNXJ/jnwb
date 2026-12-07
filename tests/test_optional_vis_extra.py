@@ -105,3 +105,18 @@ def test_the_api_row_for_vis_is_the_one_an_import_would_render():
     imported = gen._format_cell(jnwb.vis, gen._object_type_name(jnwb.vis))
     assert static == imported
     assert static != "*"
+
+
+def test_harness_gate_fact_predicates_runs_without_plotly():
+    """Gate 22 (build job without [vis]) must skip optional submodules via _lazy_exports."""
+    result = _run_without_plotly(
+        """
+        from scripts.gates.state import check_fact_predicates
+
+        violations = check_fact_predicates()
+        assert violations == [], violations
+        print("OK_WITHOUT_PLOTLY")
+        """
+    )
+    assert result.returncode == 0, result.stderr
+    assert "OK_WITHOUT_PLOTLY" in result.stdout, result.stdout
