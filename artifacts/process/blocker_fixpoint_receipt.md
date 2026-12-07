@@ -2,10 +2,10 @@
 
 | Field | Value |
 |---|---|
-| commit | `6a786070bf114a29b90e3700c029ac6311f99ba3` |
+| commit | `4df2d51ee3ea8fc10565f4f58db8e12b5507c737` |
 | new release-blocking problems found | 0 |
 | ruling | `AGENTS.md` section 11, condition 3: an independent blocker-focused pass finds no new release-blocking problem; G-04 (2026-10-19): each advertised scientific claim is checked against the deferred rows |
-| scope | RC4 `6a786070` on `dev` (`f3795fda` RC1 -> `9f285234` RC2 -> `3883404c` RC3 -> `f25bd9a7` RC3 receipt -> `6a786070` RC4 repairing `CI/CD` `47738784844` `Build & Validate Distribution` Gate 22: `scripts/fact_graph/effects.py` reads `OPTIONAL_SUBMODULES` from `package._lazy_exports` so `jnwb.vis` is skipped when `plotly` is absent, plus `test_harness_gate_fact_predicates_runs_without_plotly`). `CI/CD` `47738784844` passed all 4 test legs (`3.12`, `3.15`, `dependency floors 3.12.0`, `pandas 3`). `origin/main` remains untouched at `e514598a`; `v0.2.19` remains untagged and unpublished. `19-38` (`release-step-0.2.19`) waits on Hamm's per-SHA `main` push / tag / PyPI authorization. |
+| scope | RC5 `4df2d51e` on `dev` (`f3795fda` RC1 -> `9f285234` RC2 -> `3883404c` RC3 -> `6a786070` RC4 -> `e08b57f3` RC4 receipt -> `4df2d51e` RC5 fixing the 3 installed-wheel test failures in `CI/CD` `47747859558`: `test_optional_vis_extra.py` appends `repo_root`, `test_bump_version.py` strips `JNWB_EXPECTED_PACKAGE_ROOT` in `_run`, `test_mcp_server.py` excludes `__pycache__` in `tree`). `origin/main` remains untouched at `e514598a`; `v0.2.19` remains untagged and unpublished. `19-38` (`release-step-0.2.19`) waits on Hamm's per-SHA `main` push / tag / PyPI authorization. |
 
 ## Verification
 
@@ -13,15 +13,15 @@ Each row names the commit it ran against.
 
 | Scope | Verified at | Verdict | New blockers |
 |---|---|---|---|
-| A6 Independent Closure Critic (`research` non-writer) on `f3795fda` (RC1), `9f285234` (RC2), `3883404c` (RC3), and `6a786070` (RC4 `fact_graph/effects.py` + no-plotly Gate 22 test) | `f3795fda`, `9f285234`, `3883404c`, `6a786070` | ACCEPT | 0 |
-| Full jnwb suite (`scripts/jnwb_suite.sh`, stamp written, retained log `scratch/suite_0219_rc4.log`): `11636 passed, 104 skipped, 31 xfailed, 36 subtests passed, 0 failed` (`416.86s` pytest) | `6a786070` | PASS, rc 0 | 0 |
+| A6 Independent Closure Critic (`research` non-writer) on `f3795fda` (RC1), `9f285234` (RC2), `3883404c` (RC3), `6a786070` (RC4), and `4df2d51e` (RC5 installed-wheel test fixes) | `f3795fda`, `9f285234`, `3883404c`, `6a786070`, `4df2d51e` | ACCEPT | 0 |
+| Full jnwb suite (`scripts/jnwb_suite.sh`, stamp written, retained log `scratch/suite_0219_rc5.log`): `11636 passed, 104 skipped, 31 xfailed, 36 subtests passed, 0 failed` (`395.49s` pytest) | `4df2d51e` | PASS, rc 0 | 0 |
 | `-rs` skip-classification run (retained log `scratch/suite_0219_rc_rs.log`): `11762 passed, 104 skipped, 31 xfailed, 0 failed` (`411.14s`). Every skip is accounted for: `70` figure font (`Liberation Sans`), `4` Chrome/kaleido, `2` `build` job, `10` torch CUDA (row below), `3` Windows-only, `3` `jax` absent, `3` `torch` absent, `1` optional `mne` (`devour` extra; stubbed and absent-`mne` tests pass), `2` Dryad vFLIP2 reference, `1` sibling `omission`, `1` cross-interpreter, `1` Windows `py` launcher, `2` expected pre-tag (`test_release_body_gate`, `test_import_provenance`), `1` vacuous `SOURCE_UNRELEASED_RECORDS` | `f3795fda` | PASS | 0 |
 | Torch CUDA class in `~/.venvs/jnwb-torch`: `309 passed, 3 skipped` (`jax` absent) | `f3795fda` | PASS, rc 0 | 0 |
-| `scripts/harness_gate.py`: `22 of 22` gates passed (`HELD 46, UNHELD 0`) | `6a786070` | PASS, rc 0 | 0 |
-| `scripts/docs_build.py` (strict MkDocs, `1.07s`) & `scripts/docs_form_gate.py` (`12 of 12` at `f3795fda`; doc-form in `jnwb_suite.sh` at `6a786070`) | `6a786070` | PASS, rc 0 | 0 |
-| `ruff check --select C901 jnwb/`: clean (`<= 25`); `tests/test_release_requires_an_empty_open_stack.py`: `190 passed` | `6a786070` / `f3795fda` | PASS, rc 0 | 0 |
-| `python -m build` (`jnwb-0.2.19` sdist + wheel), `twine check dist/*`, and `tests/test_skills_are_findable_from_an_installed_copy.py` + `tests/test_distribution_manifest_inspection.py`: `35 passed` (`dist/` removed afterward) | `f3795fda` | PASS | 0 |
-| `workflow_checks.py` (`python -S`), `wavemap` (`umap 0.5.7` fallback), and `test_harness_gate_fact_predicates_runs_without_plotly` | `9f285234` / `3883404c` / `6a786070` | PASS | 0 |
+| `scripts/harness_gate.py`: `22 of 22` gates passed (`HELD 46, UNHELD 0`) | `4df2d51e` | PASS, rc 0 | 0 |
+| `scripts/docs_build.py` (strict MkDocs, `1.00s`) & `scripts/docs_form_gate.py` (`12 of 12` at `f3795fda`; doc-form in `jnwb_suite.sh` at `4df2d51e`) | `4df2d51e` | PASS, rc 0 | 0 |
+| `ruff check --select C901 jnwb/`: clean (`<= 25`); `tests/test_release_requires_an_empty_open_stack.py`: `190 passed` | `4df2d51e` / `f3795fda` | PASS, rc 0 | 0 |
+| `python -m build` (`jnwb-0.2.19` sdist + wheel), `twine check dist/*`, and `tests/test_skills_are_findable_from_an_installed_copy.py` + `tests/test_distribution_manifest_inspection.py`: `35 passed`; installed-wheel simulation (`48 passed, 6 subtests passed`) | `f3795fda` / `4df2d51e` | PASS | 0 |
+| `workflow_checks.py` (`python -S`), `wavemap` (`umap 0.5.7`), `test_harness_gate_fact_predicates_runs_without_plotly`, `test_bump_version.py`, `test_mcp_server.py` | `9f285234`–`4df2d51e` | PASS | 0 |
 
 ## Receipts and records bound to the candidate
 
@@ -41,4 +41,4 @@ Each row names the commit it ran against.
 
 ## Commit
 
-The receipt is committed after `6a786070` and changes only this file: the permitted receipt-only commit (`RECEIPT_MAY_FOLLOW`).
+The receipt is committed after `4df2d51e` and changes only this file: the permitted receipt-only commit (`RECEIPT_MAY_FOLLOW`).
