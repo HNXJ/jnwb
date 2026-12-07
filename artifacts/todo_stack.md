@@ -14,54 +14,7 @@ At most eight lines per item.
 
 ## Wave 1: organization and repository form
 
-### 17-134 Rule pairs that disagree
-
-Release: required-0.2.20.
-Role: docs-harness. Skill: none. Blocked by: none.
-Writes: `AGENTS.md`, `.github/CONTRIBUTING.md`, `artifacts/rulings/standing.md`, `skills/*/SKILL.md`.
-- 17-134: eight rule pairs disagree across repository docs and skills (baseline ff vs stop, `dev` writer, stack editors, lane return format, changelog fragments, loop letters, 1 vs 5 tests, defaults in skills). Check: one canonical home per rule per R7 and `harness_gate.py` passes.
-
-### 17-140 One concept, two names
-
-Release: required-0.2.20.
-Role: docs-harness. Skill: none. Blocked by: 17-134.
-Writes: `AGENTS.md`, `.github/CONTRIBUTING.md`, `artifacts/agents/*.md`, `scripts/*.py`.
-- 17-140: dual names (`reviewer`/`verifier`, `integrator`/`keeper`, `artifacts/scratch/` vs `artifacts/_temp/`, check order in `CONTRIBUTING.md:59-66` vs `:404-411`). Check: grep finds only `reviewer`, `keeper`, `artifacts/_temp/`, and one canonical check order outside historical archives.
-
-### 17-139 AGENTS.md rules against jarness
-
-Release: required-0.2.20.
-Role: docs-harness. Skill: none. Blocked by: 17-134, 17-140.
-Writes: `AGENTS.md`.
-- 17-139: `AGENTS.md` §8/§9 conflict with jarness on superseded notes and unverified text scope, plus dead `docs/` fallback, `problem_stack.md` pointer, and repeated reset rule. Check: `AGENTS.md` aligns with R7 and `harness_gate.py` passes.
-
-### 17-141 Flow steps with no performer or check
-
-Release: required-0.2.20.
-Role: docs-harness. Skill: none. Blocked by: 17-134.
-Writes: `AGENTS.md`, `scripts/jnwb_push.sh`.
-- 17-141: Seal step wording ("verify the sync") and narrowed `RECEIPT_ONLY` exemption in `scripts/jnwb_push.sh` lack explicit performer/check alignment. Check: `AGENTS.md` §3/§6 match `scripts/jnwb_push.sh` and `tests/test_jnwb_push.py` passes.
-
-### 17-135 Release-acceptance cites by number
-
-Release: required-0.2.20.
-Role: docs-harness. Skill: none. Blocked by: none.
-Writes: `.github/CONTRIBUTING.md`, `artifacts/goal.md`, `scripts/release_gate.py`, `artifacts/process/blocker_fixpoint_receipt.md`.
-- 17-135: files cite numbered conditions of `AGENTS.md` §11 whose text has no numbers (`standing.md:154-172` holds the numbered list). Check: every "condition N" citation resolves to `standing.md` or named clause.
-
-### 17-136 Stale rows in owner files
-
-Release: required-0.2.20.
-Role: human. AUTONOMY: none. Skill: none. Blocked by: none.
-Writes: `artifacts/rulings/standing.md`, `artifacts/goal.md`.
-- 17-136: `standing.md:20,25,138` and `goal.md:19` carry stale corpus/cycle/`07-21`/`07-22`/closed `0.2.14` rows. Check: stale owner rows updated or archived per Hamm's R7 approval and `harness_gate.py` passes.
-
-### 17-137 Stack form against the jarness template
-
-Release: required-0.2.20.
-Role: docs-harness. Skill: none. Blocked by: 17-134.
-Writes: `AGENTS.md`, `artifacts/goal.md`, `artifacts/roadmap.md`.
-- 17-137: `state.md` ignored while check-in reads it, 19 goal rows vs cap 10, `roadmap.md` second deferred stack, root file/dir counts, and 3 meanings of "lane". Check: reconciled per R7 without adding gates (`F4`).
+Wave 1 complete (`20-04`, `20-05`, `17-134..141`, `17-135..137`).
 
 ## Wave 2: first-class jnwb.mne
 
@@ -214,6 +167,6 @@ Writes: `skills/*/SKILL.md`, `AGENTS.md`, `docs/quickstart.md`.
 ### 20-15 Release qualification, remote CI, and publication
 
 Release: release-step-0.2.20.
-Role: jnwb-developer. AUTONOMY: none. Skill: none. Blocked by: 20-14, 17-129, 18-15, 16-12, 17-102, 17-136.
+Role: jnwb-developer. AUTONOMY: none. Skill: none. Blocked by: 20-14, 17-129, 18-15, 16-12, 17-102.
 Writes: `jnwb/__init__.py`, `artifacts/process/release_checklist.md`, `artifacts/process/blocker_fixpoint_receipt.md`, `artifacts/process/release_plan.json`.
 - 20-15: qualify `0.2.20` RC (version bump, `assemble_changelog.py`, A1–A6 gates, independent A6 critic `ACCEPT`, remote `workflow_dispatch` across `3.12`/`3.15`/floors/`mne==1.8`/pandas 3/wheel), then await Hamm's per-SHA `main`/tag/PyPI authorization. Check: `release_gate.py --published` rc 0 and 100/100 rubric met.

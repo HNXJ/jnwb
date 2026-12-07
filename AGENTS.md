@@ -39,17 +39,14 @@ Five slots, one file each; this file routes to them and never restates them. Ver
 | todo | `artifacts/todo_stack.md` | delete finished items; add only unresolved work |
 
 - `artifacts/direction.md` is a ruling of record that the goal declares itself subject to.
-- A cited `P-` id has left the problem stack, retired 2026-10-19; `git log -S '| P-NN |' -- artifacts/problem_stack.md` finds it.
 - The todo stack holds one `# i.j.k` section per version and only unfinished work; `artifacts/roadmap.md` holds work deferred past those versions, one row per item.
-
-(`docs/fact_stack.md` and `docs/todo_stack.md` when the repository has no `artifacts/`.)
 
 ## 3. Loop
 
 `W = P (R G)^N S`: Prepare, then N rounds of Review and Progress (the smallest authorized change, invariants preserved, tested), then Seal. `artifacts/skills/jnwb-fact-action` runs it per item.
 
 - **Prepare**: first compare `git rev-parse HEAD` with the baseline; `python scripts/verify_lane.py --baseline <commit>` does that and runs the §8 isolation check before the first write. On a difference, `git merge --ff-only <baseline>`; if that fails, stop and report both SHAs. Never `git reset --hard`. A packet names a baseline commit, never a distance. Then load, in order: `AGENTS.md`, `artifacts/direction.md`, `artifacts/goal.md`, `artifacts/fact_stack.md`, `artifacts/state.md` (regenerated if `--check` fails), `artifacts/open_stack.md`, `artifacts/todo_stack.md`, the relevant skills (§7), then repository evidence. A fact does not prove the current state satisfies acceptance.
-- **Review** and **Seal** push to `dev` through the §6 wrappers and verify the sync; a version boundary is never crossed unsealed. §12 sets who drives.
+- **Review** and **Seal**: at Seal, the keeper pushes verified `dev` through `scripts/jnwb_push.sh` and confirms `git ls-remote` matches `HEAD`; a version boundary is never crossed unsealed. §12 sets who drives.
 - **Blocks**: goal-directed work runs in `PREE+GDSS` adaptive blocks, the host default unless explicitly excluded. OCMA defines PREE (Plan, Review, Execute, Evaluate) and GDSS (Ground, Diagnose, Simplify, Strengthen). Jarness `rules/commands.md`, section `formation`, sets how they combine, the duties at each block boundary and the receipt fields; read it before the first block. jnwb adds four bindings. Neon (agy `gemini-4-neon-high`, read mode) reviews, evaluates, diagnoses and specifies strengthening; Haiku 5.5 workers execute (ruled 2026-12-02). A PREE block runs one or more todo items through the loop above. A GDSS block grounds a tree or claim in receipts and the gates §6 lists, and records each evidenced defect in the open stack. Each block receipt is one row of `artifacts/evidence/<version>/blocks.md`, where `<version>` is the todo stack's first `# i.j.k` heading; the first block creates the file. Commit a block row before the suite run and before the closure candidate, because neither `RECEIPT_ONLY` (§6) nor the release gate's `RECEIPT_MAY_FOLLOW` admits that file. Trivial work runs without blocks.
 
 ## 4. Invariants this library protects
@@ -91,11 +88,11 @@ Load the skill before the work. `docs/agents.md` tables the shipped skills. `art
 
 ## 8. Changes
 
-`CONTRIBUTING.md` governs changes. A public API change is announced in `CHANGELOG.md`, carries a deprecation path where possible, and updates the `skills/` routing rows in the same commit; `tests/test_skills_validation.py` checks each row against `inspect.signature`. Preserve originals; write revisions as new files. While uncommitted changes you did not make exist, never `stash`, `reset`, `restore`, check out or reformat. A fan-out lane confirms it is not in the main checkout before its first write: `scripts/verify_lane.py` refuses the main checkout unless `--allow-main-tree` names the single writer.
+`CONTRIBUTING.md` governs changes. A public API change is announced in `CHANGELOG.md`, carries a deprecation path where possible, and updates the `skills/` routing rows in the same commit; `tests/test_skills_validation.py` checks each row against `inspect.signature`. Preserve originals for raw data and dated rulings; superseded operational notes are deleted per jarness. While uncommitted changes you did not make exist, never `stash`, `reset`, `restore`, check out or reformat. A fan-out lane confirms it is not in the main checkout before its first write: `scripts/verify_lane.py` refuses the main checkout unless `--allow-main-tree` names the single writer.
 
 ## 9. Writing
 
-Cut adjective stacks, negation ("X is not Y"), restated obviousness, repeated caveats and hedges that should be deletions. Remove what is unverified rather than labelling it. Say "policy" or "rule", never "doctrine" or "governance".
+Cut adjective stacks, negation ("X is not Y"), restated obviousness, repeated caveats and hedges that should be deletions. In published docs, claims, and prose, remove what is unverified rather than labelling it. Say "policy" or "rule", never "doctrine" or "governance".
 
 ## 10. Recipes
 

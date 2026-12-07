@@ -110,7 +110,7 @@ python scripts/release_gate.py
 - **`release_gate.py`**: first refuses the release while `artifacts/state.md` is present and
   records another HEAD, or the working tree has an uncommitted
   change. It refuses while the open stack holds a row, a todo item is still required for this
-  cycle, or the closure receipt is missing or nonzero (`AGENTS.md` §11, condition 3). It refuses
+  cycle, or the closure receipt is missing or nonzero (`artifacts/rulings/standing.md` §11, condition 3). It refuses
   while the committed `artifacts/benchmarks/performance/peak_memory.json` names a version other
   than the one the tree declares. It refuses while an operation in that record grew more than 20%
   and at least 5 MiB over the previous release, unless the declared version's `CHANGELOG.md`
@@ -405,11 +405,11 @@ Every contributor adheres to these scientific invariants:
        │
 6. Reconcile     Update docs/ and skills/ (see "What goes in a change").
        │
-7. mkdocs strict Verify warning-free documentation compilation.
+7. Harness Gate  Execute python scripts/harness_gate.py.
        │
-8. Harness Gate  Execute python scripts/harness_gate.py.
+8. mkdocs strict Verify warning-free documentation compilation via python scripts/docs_build.py.
        │
-9. Seal & Push   Verify git status, stage exact paths, push to dev, delete the finished
+9. Seal & Push   Verify git status, stage exact paths, push to dev via scripts/jnwb_push.sh, delete the finished
                  item from artifacts/todo_stack.md.
 ```
 
