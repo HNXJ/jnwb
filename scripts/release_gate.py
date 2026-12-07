@@ -121,7 +121,7 @@ def install_wheel_in_venv(venv_dir: pathlib.Path, whl: pathlib.Path) -> Tuple[st
     log.info("PASS: pip check verified zero broken requirements.")
     return venv_python, purelib
 def main() -> None:
-    log.info("=== STEP 0a: Checking release readiness (artifacts/rulings/standing.md section 11, condition 3) ===")
+    log.info("=== STEP 0a: Checking release readiness (section 11, condition 3) ===")
     try:
         done = git("rev-parse", "HEAD", cwd=REPO_ROOT)
         done.check_returncode()
