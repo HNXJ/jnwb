@@ -32,8 +32,7 @@ import pandas as pd
 import pytest
 
 from jnwb._backend import torch_cuda_available
-from jnwb.gpu_pca import pin_component_signs
-from jnwb.trajectory import compute_population_trajectory
+from jnwb.trajectory import compute_population_trajectory, pin_component_signs
 
 requires_cuda = pytest.mark.skipif(
     not torch_cuda_available(), reason="no CUDA device on this machine"

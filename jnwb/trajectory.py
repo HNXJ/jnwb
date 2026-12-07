@@ -15,7 +15,7 @@ from ._bins import (bin_edges, check_bin_label, onset_locked_counts, onset_locke
                     refuse_nonfinite_times, whole_bin_count)
 from ._spread import zscore
 from ._units import Default, resolve_unit_alias
-from .gpu_pca import _svd_numpy, pin_component_signs
+# SVD helpers (pin_component_signs, _svd_numpy) folded below from jnwb.gpu_pca.
 
 log = logging.getLogger(__name__)
 
@@ -298,7 +298,7 @@ def _kept_components(
         component measured to be zero.
     """
     # CPU and CUDA SVDs agree to 1e-13 in float64 except in the sign each picks per
-    # component. See :func:`jnwb.gpu_pca.pin_component_signs`.
+    # component. See :func:`jnwb.trajectory.pin_component_signs`.
     Vt, projection = pin_component_signs(Vt, projection)
     n_kept = Vt.shape[0]
     dtype = np.asarray(S).dtype
@@ -329,3 +329,39 @@ def _kept_components(
         explained_variance_ratio = np.pad(explained_variance_ratio, (0, missing),
                                           constant_values=np.nan)
     return projection, Vt, explained_variance, explained_variance_ratio, explained_total
+
+
+def pin_component_signs(
+    components: np.ndarray, projections: np.ndarray
+) -> Tuple[np.ndarray, np.ndarray]:
+    """Force each component's largest-magnitude loading positive.
+
+    An SVD determines each component only up to a sign: ``V`` and ``-V`` describe the
+    same subspace and explain the same variance, and LAPACK and cuSOLVER routinely
+    choose differently for the same matrix, component by component.
+
+    Args:
+        components: ``(n_components, n_features)`` right singular vectors.
+        projections: ``(n_samples, n_components)`` coordinates in that basis.
+
+    Returns:
+        The same pair, with the sign of each component and its column of the
+        projections flipped together, so their product is unchanged.
+    """
+    if components.size == 0:
+        return components, projections
+    magnitude = np.abs(components)
+    dtype = components.dtype if np.issubdtype(components.dtype, np.floating) else np.float64
+    tol = np.sqrt(np.finfo(dtype).eps)
+    tied = magnitude >= magnitude.max(axis=1, keepdims=True) * (1.0 - tol)
+    pivot = np.argmax(tied, axis=1)
+    signs = np.sign(components[np.arange(components.shape[0]), pivot])
+    signs[signs == 0.0] = 1.0
+    return components * signs[:, None], projections * signs[None, :]
+
+
+def _svd_numpy(matrix: np.ndarray, n_components: int) -> Tuple[np.ndarray, np.ndarray, np.ndarray]:
+    """The NumPy SVD fallback of ``compute_population_trajectory``."""
+    _, S, Vt = np.linalg.svd(matrix, full_matrices=False)
+    V_top = Vt[:n_components, :]
+    return matrix @ V_top.T, V_top, S

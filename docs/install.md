@@ -96,20 +96,16 @@ For a stricter editable install that maps `jnwb` alone instead of the whole root
 pip install -e . --config-settings editable_mode=strict
 ```
 
-## Deferred imports (0.1.6+)
+## Deferred imports
 
-`import jnwb` eagerly loads the core spectral, connectivity, and TFR surface. Symbols from
-`statistics`, `metadata`, `decoding`, `ontology`, `analyzers`, `onset_fitting`, and `viz` resolve
-on first access through `jnwb.__getattr__` without importing their submodules at package import
-time. The `visual_qc` and `vis` submodules are likewise deferred, and so are the pynwb modules
-`nwb_io`, `nwb_inspect` and `nwb_events`: pynwb imports zarr, and zarr imports cupy whenever cupy is
-installed. This keeps `scikit-learn`, `statsmodels`, `matplotlib`, `joblib` and `cupy` out of the import
-while preserving the full public API in `jnwb.__all__`, which the suite verifies symbol by symbol.
+`import jnwb` resolves every public symbol and submodule lazily through `jnwb.__getattr__` and
+`jnwb._lazy_exports`, keeping `numpy`, `scipy`, `pandas`, `scikit-learn`, `statsmodels`,
+`matplotlib`, `joblib`, `pynwb`, `hdmf`, `zarr`, `cupy`, `plotly`, and `mne` out of package import
+time while preserving the full public API in `jnwb.__all__`.
 
 Current import timings and module-level attribution are reported on the dashboard's "Import cost"
-card. `scipy` is imported at module scope by several eagerly imported modules, so whichever one
-runs first is charged the shared cost and the rest are free. Import the package once at process
-start rather than per task.
+card. Import the package once at process start rather than per task when calling heavy analysis
+submodules repeatedly.
 
 ## Verify
 

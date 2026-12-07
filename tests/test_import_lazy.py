@@ -269,23 +269,19 @@ class TestWhatImportingJnwbActuallyCosts:
             f"through jnwb/_lazy_exports.py")
 
     def test_import_loads_no_pynwb_hdmf_zarr_or_cupy(self):
-        """The chain that loads cupy whenever cupy is installed: pynwb imports hdmf, hdmf imports
-        zarr, and zarr imports cupy."""
+        """`import jnwb` loads neither numpy/scipy/pandas nor pynwb/hdmf/zarr/cupy."""
         eager = self._eager_top_level()
-        assert {"jnwb", "numpy"} <= eager, f"the eager set is {sorted(eager)}: nothing was examined"
-        found = sorted(eager & {"pynwb", "hdmf", "zarr", "cupy"})
+        assert "jnwb" in eager, f"the eager set is {sorted(eager)}: nothing was examined"
+        found = sorted(eager & {"numpy", "scipy", "pandas", "pynwb", "hdmf", "zarr", "cupy"})
         assert not found, f"importing jnwb eagerly loads {found}"
 
     def test_the_eager_surface_is_the_one_the_docs_describe(self):
-        """`docs/install.md` says which surface loads eagerly. pynwb is deferred: its modules
-        resolve through `_lazy_exports`, because pynwb imports zarr and zarr imports cupy when
-        cupy is installed. If a future change defers scipy or pandas, or makes pynwb eager
-        again, this fails -- update the doc, do not undo the work."""
+        """`docs/install.md` describes `import jnwb` as fully lazy via `_lazy_exports`."""
         eager = self._eager_top_level()
 
-        assert {"numpy", "scipy", "pandas"} <= eager and "pynwb" not in eager, (
-            f"the eager surface is {sorted(eager)}; docs/install.md describes scipy and pandas "
-            f"as eagerly loaded and pynwb as deferred")
+        assert eager == {"jnwb"}, (
+            f"the eager surface is {sorted(eager)}; docs/install.md describes `import jnwb` "
+            f"as fully lazy")
 
     @staticmethod
     def _scipy_importers():
@@ -310,18 +306,30 @@ class TestWhatImportingJnwbActuallyCosts:
         self._scipy_importers()
         assert unread_by("scipy-importers") == []
 
-    def test_deferring_one_module_cannot_remove_a_shared_dependency(self):
-        """The mechanism behind the item's failure, stated as an executable fact: more
-        than one eagerly imported module imports scipy at module scope, so no single
-        deferral removes it."""
+    def test_no_scipy_importer_is_loaded_eagerly(self):
+        """None of the scipy-importing modules are imported at `jnwb/__init__.py` top level."""
         import re
 
         importers = self._scipy_importers()
-
         init = (REPO_ROOT / "jnwb" / "__init__.py").read_text(encoding="utf-8")
         eager_importers = [m for m in importers
                            if re.search(rf"^from \.{m} import", init, re.MULTILINE)]
+        assert eager_importers == [], f"eager scipy importers remain: {eager_importers}"
 
-        assert len(eager_importers) > 1, (
-            f"only {eager_importers} imports scipy eagerly; a single deferral would now "
-            f"remove it, so the earlier prescription may be worth revisiting")
+    def test_jrsa_and_wavemap_stay_callable_after_result_class_access(self):
+        """Accessing JRSAResult or WaveMAPResult first must not leave jnwb.jrsa / jnwb.wavemap shadowed as modules."""
+        code = (
+            "import jnwb\n"
+            "_ = jnwb.JRSAResult\n"
+            "assert callable(jnwb.jrsa), type(jnwb.jrsa)\n"
+            "_ = jnwb.WaveMAPResult\n"
+            "assert callable(jnwb.wavemap), type(jnwb.wavemap)\n"
+            "print('OK')\n"
+        )
+        env = dict(os.environ)
+        env["PYTHONPATH"] = str(REPO_ROOT)
+        result = subprocess.run(
+            [sys.executable, "-c", code],
+            capture_output=True, text=True, cwd=REPO_ROOT, env=env, check=False,
+        )
+        assert "OK" in result.stdout, result.stdout + result.stderr

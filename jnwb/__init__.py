@@ -31,38 +31,8 @@ from pathlib import Path
 
 from ._lazy_exports import EXPORT_MODULES, SUBMODULES
 
-# ============================================================================
-# JRSA & RSA: Unified Representational Similarity Analysis & RDM Primitives
-# ============================================================================
-from .jrsa import jrsa, JRSAResult
-from .rsa import rdm, rdm_similarity
-# Imported eagerly, as jrsa is, so the function `wavemap` and not its module is bound to the
-# name; the module needs only NumPy until a clustering function is called.
-from .wavemap import (
-    WaveMAPResult,
-    align_waveforms,
-    normalize_waveforms,
-    wavemap,
-    wavemap_resolution_sweep,
-)
-
-# Central path resolution. `jnwb.paths.describe()` reports every root
-# and whether it currently resolves -- run it first after any drive remap.
-from . import paths
-
-# Poolable TFR summary statistics.
-from .tfr_accumulator import TFRAccumulator, assert_mergeable
-
-# compression, nwb_integrity, nwb_validate, nwb_io, nwb_inspect, nwb_events, addressing,
-# laminar and laminar_curation resolve through _lazy_exports so `import jnwb` stays light (tests/test_import_lazy.py).
-from .continuous import (
-    EffectiveRate,
-    TickClock,
-    derive_tick_clock,
-    effective_rate,
-    epoch_continuous,
-    gaze_departure_onsets,
-)
+# All public submodules and symbols resolve lazily through __getattr__ below so
+# `import jnwb` stays light (tests/test_import_lazy.py).
 
 #: `__version__` is a literal, so two copies carry the same string whether or not they carry
 #: the same code. That is how an installed `0.2.5` whose `read_nwb` accepts no `allow_missing`
@@ -110,107 +80,16 @@ def __getattr__(name: str):
         globals()[name] = module
         return module
     if name in EXPORT_MODULES:
-        module = importlib.import_module(f".{EXPORT_MODULES[name]}", __name__)
+        mod_name = EXPORT_MODULES[name]
+        module = importlib.import_module(f".{mod_name}", __name__)
         value = getattr(module, name)
         globals()[name] = value
+        # Importing .jrsa or .wavemap binds jnwb.<mod_name> to the submodule in globals();
+        # rebind the exported function so jnwb.jrsa / jnwb.wavemap stay callable functions.
+        if mod_name in EXPORT_MODULES and mod_name != name:
+            globals()[mod_name] = getattr(module, mod_name)
         return value
     raise AttributeError(f"module {__name__!r} has no attribute {name!r}")
-
-
-from .trajectory import (
-    build_time_resolved_matrix,
-    compute_population_trajectory,
-)
-
-# Canonical label-permutation primitive for null construction (see
-# jnwb/permutation.py's module docstring).
-from .permutation import (
-    permute_labels,
-    build_permutation_plan,
-    circular_shift_trials,
-    trial_block_permutation,
-    matched_empty_time_null,
-)
-
-# Trial-segmented artifact detection-and-substitution (see jnwb/artifact_repair.py).
-from .artifact_repair import (
-    repair_lfp_trials,
-    repair_band_artifacts,
-    detect_band_outliers,
-    DETECTION_TAILS,
-)
-from .tfr import complex_tfr, morlet_wavelet, ComplexTFR
-from .artifact_detection import (
-    channel_correlation_matrix,
-    bad_channels_from_correlation,
-    trial_correlation_matrix,
-    bad_trials_single_channel,
-    consensus_bad_trials,
-)
-
-# Digital filtering (SOS Butterworth bandpass and IIR notch)
-from .filtering import (
-    bandpass_filter,
-    causal_band_envelope,
-    notch_filter,
-)
-
-# Spectral analysis: band-limited power, coherence, 1/f tilt, imaginary coherency, re-referencing.
-from .spectral import (
-    to_db,
-    aggregate_to_db,
-    DB_AGGREGATIONS,
-    harmonic_analysis,
-    cross_area_coherence,
-    partial_coherence,
-    coherence_bias_floor,
-    spectral_tilt,
-    AperiodicFitResult,
-    aperiodic_fit,
-    band_power,
-    relative_power,
-    RELATIVE_POWER_MODELS,
-    imaginary_coherency,
-    wpli,
-    bipolar_reference,
-    laplacian_reference,
-    CANONICAL_BANDS,
-    compute_psd,
-    compute_multitaper_psd,
-    voltage_curvature_1d,
-    current_source_density_1d,
-)
-
-# Functional connectivity: mutual information, Granger causality, phase slope index, transfer entropy.
-from .connectivity import (
-    spike_mutual_information,
-    network_topology,
-    DirectedResult,
-    as_trials,
-    bin_spikes,
-    granger,
-    granger_spectral,
-    granger_nonparametric,
-    granger_time_reversed,
-    phase_slope_index,
-    transfer_entropy,
-    directed_connectivity,
-    directed_network,
-)
-
-# Spike-response metrics: firing rate/latency/z-score, significance classification, phase locking.
-from .spiking import (
-    compute_response_metrics,
-    classify_response_significance,
-    phase_locking_index,
-    pairwise_phase_consistency,
-    gaussian_smooth_rate,
-    fleiss_kappa,
-    spike_count_correlation,
-    noise_correlation,
-    fano_factor,
-    network_burst_index,
-)
 
 # Export main classes and functions
 __all__ = [
@@ -501,6 +380,11 @@ __all__ = [
     'resample_onsets',
     'raster_psth',
     'vis',
+
+    # Logical namespace facades
+    'nwb',
+    'signal',
+    'spikes',
 
     # Where to find the agent skills, which ship in the sdist and not in the wheel
     'SKILLS_URL',

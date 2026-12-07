@@ -124,7 +124,6 @@ RULINGS = ROOT / "artifacts" / "rulings" / "2026-09-29.md"
 # defined in it; a module that becomes routed fails `test_no_module_exclusion_is_stale`.
 MODULE_EXCLUSIONS = {
     "jnwb.bilinear": "unexported",
-    "jnwb.gpu_pca": "unexported",
     "jnwb.nam": "unexported",
     "jnwb.mcp_server": "unexported",
     "jnwb.testing": "unexported",

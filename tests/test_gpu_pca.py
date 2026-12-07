@@ -41,15 +41,14 @@ def test_the_trajectory_falls_back_to_numpy_when_torch_is_unavailable(monkeypatc
 
 
 def test_the_trajectory_and_the_svd_helper_share_one_fallback():
-    """The NumPy SVD fallback is one private helper, in `jnwb.gpu_pca`, that the trajectory calls."""
-    import jnwb.gpu_pca as gpu_module
+    """The NumPy SVD fallback is one private helper in `jnwb.trajectory`."""
     import jnwb.trajectory as trajectory_module
 
-    assert trajectory_module._svd_numpy is gpu_module._svd_numpy
+    assert callable(trajectory_module._svd_numpy)
 
 
 def test_the_svd_fallback_helper_is_the_explicit_svd_bit_for_bit():
-    from jnwb.gpu_pca import _svd_numpy
+    from jnwb.trajectory import _svd_numpy
 
     scaled = np.random.default_rng(7).standard_normal((40, 6))
     proj, V_top, S = _svd_numpy(scaled, 3)
@@ -59,9 +58,8 @@ def test_the_svd_fallback_helper_is_the_explicit_svd_bit_for_bit():
     np.testing.assert_array_equal(S, S_ref)
 
 
-def test_gpu_pca_is_removed_from_its_module_and_the_package_surface():
+def test_gpu_pca_is_removed_from_the_package_surface():
     import jnwb
-    import jnwb.gpu_pca as gpu_module
 
-    assert not hasattr(gpu_module, "gpu_pca"), "gpu_pca was removed in 0.2.14"
+    assert not hasattr(jnwb, "gpu_pca"), "gpu_pca was removed and folded into trajectory"
     assert "gpu_pca" not in jnwb.__all__

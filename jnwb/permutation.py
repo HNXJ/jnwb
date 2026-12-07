@@ -19,9 +19,20 @@ from ._bins import refuse_nonfinite_times
 from ._rng import (
     Default, REQUIRED, RNGLike, resolve_rng, resolve_seed_alias, sklearn_random_state,
 )
-import pandas as pd
 
 SCHEMES = ("within_group", "global")
+
+
+def _isna_mask(arr: np.ndarray) -> np.ndarray:
+    """Boolean mask of missing entries (None or NaN) without importing pandas."""
+    if arr.dtype.kind in "fc":
+        return np.isnan(arr)
+    if arr.dtype.kind == "O":
+        return np.array(
+            [x is None or (isinstance(x, (float, np.floating)) and np.isnan(x)) for x in arr.flat],
+            dtype=bool,
+        ).reshape(arr.shape)
+    return np.zeros(arr.shape, dtype=bool)
 
 #: Relative width within which a null draw equals the observed statistic: 100 machine
 #: epsilons of the observed value, the tolerance ``scipy.stats.permutation_test`` uses to
@@ -104,7 +115,7 @@ def _count_each_at_least_as_extreme(values, *, atol: float = 0.0) -> np.ndarray:
 def _refuse_missing_groups(groups, func_name: str) -> None:
     """Refuse a group array holding NaN or None: a missing id equals no group, so its samples
     would keep their labels unpermuted and nothing would say so."""
-    missing = int(np.count_nonzero(pd.isna(np.asarray(groups))))
+    missing = int(np.count_nonzero(_isna_mask(np.asarray(groups))))
     if missing:
         raise ValueError(
             f"{func_name}: groups holds {missing} missing label(s) (NaN or None); every sample "
@@ -156,7 +167,7 @@ def _validate_labels(y, func_name: str) -> np.ndarray:
     if y.dtype.kind in "fc":
         refuse_nonfinite_times(y, func_name, "y")
     else:
-        missing = int(np.count_nonzero(pd.isna(y)))
+        missing = int(np.count_nonzero(_isna_mask(y)))
         if missing:
             raise ValueError(
                 f"{func_name}: y holds {missing} missing label(s) (NaN or None); give "
@@ -217,23 +228,38 @@ def _block_structure(labels, groups, blocks, *, func_name: str = "build_permutat
     A block must carry one label and lie inside one group. A block that breaks either rule is
     refused by name, before any draw.
     """
-    codes, uniques = pd.factorize(blocks, sort=False, use_na_sentinel=False)
-    by_block = pd.DataFrame({"block": codes, "label": labels, "group": groups}).groupby("block")
-    block_ids = np.asarray(uniques).tolist()
-    multi = np.flatnonzero(by_block["label"].nunique(dropna=False).to_numpy() > 1)
-    if multi.size:
-        raise ValueError(
-            f"{func_name}: blocks={block_ids[multi[0]]!r} holds more than one label; "
-            "a label that varies inside a block cannot be permuted as one unit."
-        )
-    spanning = np.flatnonzero(by_block["group"].nunique(dropna=False).to_numpy() > 1)
-    if spanning.size:
-        raise ValueError(
-            f"{func_name}: blocks={block_ids[spanning[0]]!r} spans more than one "
-            "group; a block must lie inside one group."
-        )
-    _, first = np.unique(codes, return_index=True)
-    return codes, first
+    block_to_code: dict[Any, int] = {}
+    block_ids: list[Any] = []
+    codes_list: list[int] = []
+    first_list: list[int] = []
+    seen_labels: list[set[Any]] = []
+    seen_groups: list[set[Any]] = []
+    for idx, (blk, lbl, grp) in enumerate(zip(blocks, labels, groups)):
+        key = blk.item() if isinstance(blk, np.generic) else blk
+        code = block_to_code.get(key)
+        if code is None:
+            code = len(block_ids)
+            block_to_code[key] = code
+            block_ids.append(key)
+            first_list.append(idx)
+            seen_labels.append(set())
+            seen_groups.append(set())
+        codes_list.append(code)
+        lbl_key = lbl.item() if isinstance(lbl, np.generic) else lbl
+        grp_key = grp.item() if isinstance(grp, np.generic) else grp
+        seen_labels[code].add(lbl_key)
+        seen_groups[code].add(grp_key)
+        if len(seen_labels[code]) > 1:
+            raise ValueError(
+                f"{func_name}: blocks={block_ids[code]!r} holds more than one label; "
+                "a label that varies inside a block cannot be permuted as one unit."
+            )
+        if len(seen_groups[code]) > 1:
+            raise ValueError(
+                f"{func_name}: blocks={block_ids[code]!r} spans more than one "
+                "group; a block must lie inside one group."
+            )
+    return np.asarray(codes_list, dtype=int), np.asarray(first_list, dtype=int)
 
 
 def _permute_blocks(labels, groups, codes, first, rng):
@@ -354,6 +380,8 @@ def build_permutation_plan(
                 "n_groups": n_groups,
             }
         )
+    import pandas as pd
+
     manifest = pd.DataFrame(draws)
     return {
         "draw_manifest": manifest,
@@ -515,7 +543,7 @@ def trial_block_permutation(
             f"trial_block_permutation: blocks must be 1-D with length {len(y)}; "
             f"got shape {block_array.shape}."
         )
-    if int(np.count_nonzero(pd.isna(block_array))):
+    if int(np.count_nonzero(_isna_mask(block_array))):
         raise ValueError("trial_block_permutation: blocks must not contain NaN or None.")
     y = _validate_labels(y, "trial_block_permutation")
     if groups is None:

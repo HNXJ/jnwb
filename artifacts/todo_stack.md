@@ -14,20 +14,6 @@ At most eight lines per item.
 
 ## Wave 1: organization and repository form
 
-### 20-04 Full lazy imports and pandas removal from permutation
-
-Release: required-0.2.20.
-Role: jnwb-developer. Skill: jnwb-statistics. Blocked by: none.
-Writes: `jnwb/__init__.py`, `jnwb/_lazy_exports.py`, `jnwb/permutation.py`, `jnwb/jrsa/__init__.py`.
-- 20-04: `import jnwb` takes 985 ms warm / 4,554 ms cold across 1,202 modules because `jnwb/__init__.py` eagerly imports 14 modules (`rsa`, `jrsa`, `permutation` -> `pandas`, `continuous`, `wavemap`, etc.). Check: `python scripts/benchmark_import.py` warm median < 100 ms, all 243 `__all__` exports preserved, and `tests/test_import_lazy.py` passes.
-
-### 20-05 Logical namespace facades and legacy module folding
-
-Release: required-0.2.20.
-Role: jnwb-developer. Skill: per module. Blocked by: 20-04.
-Writes: `jnwb/__init__.py`, `jnwb/_lazy_exports.py`, `jnwb/nwb/*.py`, `jnwb/signal/*.py`, `jnwb/spikes/*.py`, `jnwb/decoding/*.py`, `jnwb/spectral/*.py`, `jnwb/laminar/*.py`, `jnwb/statistics/*.py`, `jnwb/trajectory.py`.
-- 20-05: 44 top-level modules fragment logical namespaces (`nwb_*`, `continuous`/`filtering`, `spiking`/`onset_fitting`, `tfr`, `laminar_curation`, `permutation`, `rsa`/`jrsa`, unexported `gpu_pca.py`). Check: backward-compatible lazy facades expose all 11 logical namespaces (R3), `gpu_pca.py` folds into `trajectory.py`, all 243 `0.2.19` exports remain intact, and `harness_gate.py` passes 22/22.
-
 ### 17-134 Rule pairs that disagree
 
 Release: required-0.2.20.
@@ -89,7 +75,7 @@ Writes: `jnwb/devour/_mne.py`, `jnwb/devour/_arrays.py`, `tests/test_devour_mat_
 ### 20-07 jnwb.mne core I/O and bidirectional NWB-MNE conversion
 
 Release: required-0.2.20.
-Role: jnwb-developer. Skill: jnwb-nwb-io. Blocked by: 20-05, 20-06.
+Role: jnwb-developer. Skill: jnwb-nwb-io. Blocked by: 20-06.
 Writes: `jnwb/mne/*.py`, `jnwb/_lazy_exports.py`, `jnwb/__init__.py`, `jnwb/_declarations.py`, `tests/test_mne_io.py`.
 - 20-07: `jnwb` lacks `jnwb.mne` (`inspect`, `get_data`, `events`, `epoch`, `from_nwb`, `to_nwb`) and support for `BaseEpochs`/`Evoked`/lazy `BaseRaw`. Check: bidirectional round-trips preserve SI units, `first_samp` (R6), `bads`, `annotations`, `projs` refusal, spikes excluded (`S16`), and bounded-memory extraction.
 
@@ -112,35 +98,35 @@ Writes: `pyproject.toml`, `.github/workflows/workflow.yml`, `tests/test_optional
 ### 20-10 P0 NWB I/O and continuous memory optimizations
 
 Release: required-0.2.20.
-Role: jnwb-developer. Skill: jnwb-nwb-data. Blocked by: 20-04.
+Role: jnwb-developer. Skill: jnwb-nwb-data. Blocked by: none.
 Writes: `jnwb/metadata.py`, `jnwb/nwb_inspect.py`, `jnwb/nwb_events.py`, `jnwb/nwb_io.py`, `jnwb/continuous.py`, `tests/test_nwb_*.py`.
 - 20-10: `metadata.py` materializes ragged `spike_times`, `acquisition_channel` reads 1 ch at a time, `_extract_onsets` loops in Python, `edges_near_events` loads full channels, `epoch_continuous` doubles RAM. Check: measured against `baseline_0.2.19.json` (`B02`) with exact value/dtype parity and `>=2x` I/O speedup / `>=40%` peak RAM cut.
 
 ### 20-11 P0 TFR CPU/CUDA/JAX and TFRAccumulator optimizations
 
 Release: required-0.2.20.
-Role: jnwb-developer. Skill: jnwb-lfp-spectral. Blocked by: 20-04.
+Role: jnwb-developer. Skill: jnwb-lfp-spectral. Blocked by: none.
 Writes: `jnwb/tfr.py`, `jnwb/tfr_accumulator.py`, `tests/test_tfr.py`, `tests/test_execution_switch.py`.
 - 20-11: `_convolve_gpu` runs 26 H2D / 25 D2H transfers, `_convolve_jax` uses unpadded prime FFTs without `highest` matmul precision (R5), and `TFRAccumulator.add_trial` allocates ~10 temporaries per trial. Check: CUDA `h2d_count <= 2`, `d2h_count == 1`, `>=2x` speedup, `rtol=1e-12` CPU / `1e-11` CUDA f64 / `1e-5` f32.
 
 ### 20-12 P1 Spectral and connectivity shared-FFT and surrogate optimizations
 
 Release: required-0.2.20.
-Role: jnwb-developer. Skill: jnwb-connectivity. Blocked by: 20-04.
+Role: jnwb-developer. Skill: jnwb-connectivity. Blocked by: none.
 Writes: `jnwb/spectral/*.py`, `jnwb/connectivity/*.py`, `artifacts/process/frozen_validated.json`, `tests/test_spectral.py`, `tests/test_connectivity.py`.
 - 20-12: `cross_area_coherence` (`[FROZEN]`, R4) recomputes `lfp_area1` FFTs 51x, `dpss` is uncached, `aperiodic_fit` loops `polyfit`, `directed_network` recomputes per-node work `(N-1)x`, `granger`/`psi`/`transfer_entropy` recompute FFTs and sorts per surrogate. Check: `>=30%` repeated spectral cut, `>=2x` coherence/connectivity speedup, `rtol=1e-12`, RNG invariance, Gate 19 re-verified.
 
 ### 20-13 P1 Stats, JRSA, onset, laminar, and parallel optimizations
 
 Release: required-0.2.20.
-Role: jnwb-developer. Skill: per skill. Blocked by: 20-04.
+Role: jnwb-developer. Skill: per skill. Blocked by: none.
 Writes: `jnwb/onset_fitting.py`, `jnwb/jrsa/*.py`, `jnwb/statistics/*.py`, `jnwb/laminar/*.py`, `jnwb/laminar_curation.py`, `jnwb/_backend.py`, `jnwb/_parallel.py`, `artifacts/process/frozen_validated.json`, `tests/test_laminar*.py`.
 - 20-13: `onset_fitting` uses 3-param finite-diff LSQ, `jrsa` recomputes `pdist` per perm, `vflip2` runs double SVD, `zflip`/`xflip` drop `rfft` cache, `laminar_curation` duplicates Welch/decimate, `_backend` re-probes devices, `_parallel` lacks `prefer="threads"` and worker BLAS pinning. Check: `>=2x` speedups, `rtol=1e-12`, RNG invariance, Gate 19 re-verified.
 
 ### 20-14 P2 Test suite runtime reduction and consolidation
 
 Release: required-0.2.20.
-Role: jnwb-developer. Skill: none. Blocked by: 20-04, 20-10, 20-11, 20-12, 20-13.
+Role: jnwb-developer. Skill: none. Blocked by: 20-10, 20-11, 20-12, 20-13.
 Writes: `tests/test_*.py`, `artifacts/evidence/0.2.20/baseline_0.2.20.json`.
 - 20-14: 8 cycle/audit-stamped test files fragment domain suites and subprocess tests pay ~1 s import overhead (`442.44 s` baseline at `dedc1c6d`). Check: fold cycle-stamped tests into domain suites, keep 100% coverage/gates, and record `jnwb_suite.sh` wall time < 300 s.
 
@@ -207,7 +193,7 @@ Writes: `jnwb/decoding.py`, `docs/population.md`, `skills/jnwb-population/SKILL.
 ### 17-151 Public docs state the adopted direction
 
 Release: required-0.2.20.
-Role: docs-harness. Skill: none. Blocked by: 20-05, 20-09.
+Role: docs-harness. Skill: none. Blocked by: 20-09.
 Writes: `README.md`, `docs/index.md`, `docs/architecture.md`, `docs/agents.md`.
 - 17-151: `README.md`, `docs/index.md`, `docs/architecture.md`, `docs/agents.md` lack the adopted AI-assisted direction and NWB+MNE architecture. Check: updated docs match `artifacts/direction.md` and `docs_build.py` passes.
 

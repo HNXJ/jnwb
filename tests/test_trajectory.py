@@ -360,7 +360,7 @@ class TestPopulationTrajectoryEstimandDivergence:
 
         # Standardized correlation PCA, the recipe compute_population_trajectory applies to its
         # matrix. That function takes a session, not a matrix, so the recipe is restated here.
-        from jnwb.gpu_pca import pin_component_signs
+        from jnwb.trajectory import pin_component_signs
         scaled = (X - X.mean(axis=0)) / X.std(axis=0)
         _, S, Vt = np.linalg.svd(scaled, full_matrices=False)
         comp_corr, proj_corr = pin_component_signs(Vt[:2], scaled @ Vt[:2].T)

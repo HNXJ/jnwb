@@ -55,7 +55,7 @@ def test_every_active_module_is_classified():
 def test_non_public_modules_are_not_exported():
     assert NON_PUBLIC_MODULES.isdisjoint(set(EXPORT_MODULES.values()))
     assert NON_PUBLIC_MODULES.isdisjoint(SUBMODULES)
-    for name in ("gpu_pca", "nwb_io", "bilinear", "nam", "mcp_server"):
+    for name in ("nwb_io", "bilinear", "nam", "mcp_server"):
         assert name not in jnwb.__all__
         assert name not in EXPORT_MODULES
 

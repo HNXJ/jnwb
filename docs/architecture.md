@@ -177,6 +177,9 @@ Every public symbol and its signature live in [Public API](api.md).
 | Module | Core Responsibility |
 |--------|---------------------|
 | [`paths`](api.md) | Data root discovery & volume remap management |
+| [`nwb`](api.md) | Logical NWB namespace facade (inspection, I/O, validation, events, metadata, addressing) |
+| [`signal`](api.md) | Logical signal-processing namespace facade (continuous, filtering, artifacts, referencing) |
+| [`spikes`](api.md) | Logical spiking namespace facade (spike metrics, onset fitting, unit quality, WaveMAP) |
 | [`nwb_inspect`](api.md) | NWB file discovery: acquisitions, units, electrodes and interval tables |
 | [`nwb_integrity`](api.md) | Read-only ragged-index and waveform-block checks of an NWB table and one guarded index repair |
 | [`nwb_validate`](api.md) | Layered NWB validation: read, pynwb schema (cached and installed core), integrity, NWB Inspector, DANDI |

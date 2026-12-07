@@ -91,3 +91,26 @@ log = logging.getLogger(__name__)
 for _cls in (VFlipResult, VFlip2Result, XFlipResult, ZFlipResult, PooledLaminarContrastResult):
     _cls.__module__ = __name__
 del _cls
+
+_FACADE_EXPORTS = {
+    "curate_and_label": "laminar_curation",
+    "detect_bad_channels": "laminar_curation",
+    "evoked_csd_sink": "laminar_curation",
+    "fuse_laminar_anchors": "laminar_curation",
+    "interpolate_channel_runs": "laminar_curation",
+    "LaminarCurationResult": "laminar_curation",
+    "map_peak_channel_to_layer": "laminar_curation",
+    "voltage_curvature_1d": "spectral",
+    "current_source_density_1d": "spectral",
+}
+
+
+def __getattr__(name: str):
+    if name in _FACADE_EXPORTS:
+        import importlib
+
+        mod = importlib.import_module(f"..{_FACADE_EXPORTS[name]}", __name__)
+        val = getattr(mod, name)
+        globals()[name] = val
+        return val
+    raise AttributeError(f"module {__name__!r} has no attribute {name!r}")

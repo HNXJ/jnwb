@@ -616,3 +616,24 @@ def build_representation_ladder(
             "training_authorized": False,
         },
     }
+
+
+_FACADE_EXPORTS = {
+    "jrsa": "jrsa",
+    "JRSAResult": "jrsa",
+    "rdm": "rsa",
+    "rdm_similarity": "rsa",
+    "build_time_resolved_matrix": "trajectory",
+    "compute_population_trajectory": "trajectory",
+}
+
+
+def __getattr__(name: str):
+    if name in _FACADE_EXPORTS:
+        import importlib
+
+        mod = importlib.import_module(f".{_FACADE_EXPORTS[name]}", __package__)
+        val = getattr(mod, name)
+        globals()[name] = val
+        return val
+    raise AttributeError(f"module {__name__!r} has no attribute {name!r}")

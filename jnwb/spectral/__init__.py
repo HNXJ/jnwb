@@ -83,3 +83,22 @@ log = logging.getLogger(__name__)
 for _cls in (AperiodicFitResult,):
     _cls.__module__ = __name__
 del _cls
+
+_FACADE_EXPORTS = {
+    "complex_tfr": "tfr",
+    "morlet_wavelet": "tfr",
+    "ComplexTFR": "tfr",
+    "TFRAccumulator": "tfr_accumulator",
+    "assert_mergeable": "tfr_accumulator",
+}
+
+
+def __getattr__(name: str):
+    if name in _FACADE_EXPORTS:
+        import importlib
+
+        mod = importlib.import_module(f"..{_FACADE_EXPORTS[name]}", __name__)
+        val = getattr(mod, name)
+        globals()[name] = val
+        return val
+    raise AttributeError(f"module {__name__!r} has no attribute {name!r}")
