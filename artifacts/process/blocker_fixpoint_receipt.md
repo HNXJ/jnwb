@@ -2,10 +2,10 @@
 
 | Field | Value |
 |---|---|
-| commit | `f3795fda8cade106734d26402298f9d579d5a7f3` |
+| commit | `9f2852342667264bf9326a2752ccfd6383675979` |
 | new release-blocking problems found | 0 |
 | ruling | `AGENTS.md` section 11, condition 3: an independent blocker-focused pass finds no new release-blocking problem; G-04 (2026-10-19): each advertised scientific claim is checked against the deferred rows |
-| scope | The candidate is `f3795fda` on `dev` (`origin/dev` `fe8ee8ab` + R1–R4 rulings `artifacts/rulings/2026-12-06.md`, `8d5f5d40`, version/CHANGELOG bump `8764b57a`, release records `f1cf6157`..`4c9a56b3`, RC commit `f3795fda`). `12-21` closed with `S13` qualified and rebound; `19-02` main-checkout fast-forward and 8-branch cleanup completed; `16-12` deferred to `0.2.20` alongside OCMA dashboard specs. `19-38` (`release-step-0.2.19`) waits on Hamm's per-SHA `main` push / tag / PyPI authorization. |
+| scope | RC2 `9f285234` on `dev` (`f3795fda` RC1 -> `e514598a` RC1 receipt -> `9f285234` RC2 repairing `CI/CD` `47722977441` `test-floors` job `146314683511`: `scripts/workflow_checks.py` imports `declared_dependency_floors` from `scripts.release.packaging` via `sys.path.append` without `yaml`, plus `test_workflow_checks_floors_runs_stdlib_only` under `python -S`). On `main@e514598a`, `dashboard` `47722977532`, `Test (Python 3.12)`, and `Test (Python 3.15)` passed; `v0.2.19` remains untagged and unpublished. `19-38` (`release-step-0.2.19`) waits on Hamm's per-SHA `main` push / tag / PyPI authorization. |
 
 ## Verification
 
@@ -13,14 +13,15 @@ Each row names the commit it ran against.
 
 | Scope | Verified at | Verdict | New blockers |
 |---|---|---|---|
-| A6 Independent Closure Critic (`research` non-writer) on `f3795fda`: checked `CHANGELOG.md` `0.2.19` and `docs/numerical_changes.md` against `artifacts/roadmap.md` deferred rows, `vflip2` misses, `S13` restriction, `16-12` deferral, `19-38` stack state, and `cooperation.md` | `f3795fda` | ACCEPT | 0 |
-| Full jnwb suite (`scripts/jnwb_suite.sh`, stamp written, retained log `scratch/suite_0219_rc.log`): `11633 passed, 104 skipped, 31 xfailed, 36 subtests passed, 0 failed` (`427.18s` pytest, `23:50:38Z -> 23:58:14Z`) | `f3795fda` | PASS, rc 0 | 0 |
+| A6 Independent Closure Critic (`research` non-writer) on `f3795fda` (full 0.2.19 closure) and RC2 delta `9f285234` (`scripts/workflow_checks.py` stdlib-only fix + `python -S` test) | `f3795fda`, `9f285234` | ACCEPT | 0 |
+| Full jnwb suite (`scripts/jnwb_suite.sh`, stamp written, retained log `scratch/suite_0219_rc2.log`): `11634 passed, 104 skipped, 31 xfailed, 36 subtests passed, 0 failed` (`415.61s` pytest) | `9f285234` | PASS, rc 0 | 0 |
 | `-rs` skip-classification run (retained log `scratch/suite_0219_rc_rs.log`): `11762 passed, 104 skipped, 31 xfailed, 0 failed` (`411.14s`). Every skip is accounted for: `70` figure font (`Liberation Sans`), `4` Chrome/kaleido, `2` `build` job, `10` torch CUDA (row below), `3` Windows-only, `3` `jax` absent, `3` `torch` absent, `1` optional `mne` (`devour` extra; stubbed and absent-`mne` tests pass), `2` Dryad vFLIP2 reference, `1` sibling `omission`, `1` cross-interpreter, `1` Windows `py` launcher, `2` expected pre-tag (`test_release_body_gate`, `test_import_provenance`), `1` vacuous `SOURCE_UNRELEASED_RECORDS` | `f3795fda` | PASS | 0 |
 | Torch CUDA class in `~/.venvs/jnwb-torch`: `309 passed, 3 skipped` (`jax` absent) | `f3795fda` | PASS, rc 0 | 0 |
-| `scripts/harness_gate.py`: `22 of 22` gates passed (`HELD 46, UNHELD 0`) | `f3795fda` | PASS, rc 0 | 0 |
-| `scripts/docs_build.py` (strict MkDocs, `1.17s`) & `scripts/docs_form_gate.py` (`12 of 12`) | `f3795fda` | PASS, rc 0 | 0 |
-| `ruff check --select C901 jnwb/`: clean (`<= 25`); `tests/test_release_requires_an_empty_open_stack.py`: `190 passed` | `f3795fda` | PASS, rc 0 | 0 |
+| `scripts/harness_gate.py`: `22 of 22` gates passed (`HELD 46, UNHELD 0`) | `9f285234` | PASS, rc 0 | 0 |
+| `scripts/docs_build.py` (strict MkDocs, `1.82s`) & `scripts/docs_form_gate.py` (`12 of 12` at `f3795fda`; doc-form in `jnwb_suite.sh` at `9f285234`) | `9f285234` | PASS, rc 0 | 0 |
+| `ruff check --select C901 jnwb/`: clean (`<= 25`); `tests/test_release_requires_an_empty_open_stack.py`: `190 passed` | `9f285234` / `f3795fda` | PASS, rc 0 | 0 |
 | `python -m build` (`jnwb-0.2.19` sdist + wheel), `twine check dist/*`, and `tests/test_skills_are_findable_from_an_installed_copy.py` + `tests/test_distribution_manifest_inspection.py`: `35 passed` (`dist/` removed afterward) | `f3795fda` | PASS | 0 |
+| `scripts/workflow_checks.py` `floors-in` & `floors-check` under `python -S` (`test_workflow_checks_floors_runs_stdlib_only`) and `test_every_checkout_prepend_stands_aside_for_the_variable` | `9f285234` | PASS | 0 |
 
 ## Receipts and records bound to the candidate
 
@@ -40,4 +41,4 @@ Each row names the commit it ran against.
 
 ## Commit
 
-The receipt is committed after `f3795fda` and changes only this file: the permitted receipt-only commit (`RECEIPT_MAY_FOLLOW`).
+The receipt is committed after `9f285234` and changes only this file: the permitted receipt-only commit (`RECEIPT_MAY_FOLLOW`).
