@@ -1482,6 +1482,44 @@ def test_workflow_checks_subcommands(tmp_path):
     assert workflow_checks.check_floors_lock(lock_bad, tmp_path / "floors_bad.txt") == ["numpy"]
 
 
+def test_workflow_checks_floors_runs_stdlib_only(tmp_path):
+    """test-floors runs floors-in and floors-check before PyYAML or project deps are installed."""
+    import subprocess
+    import sys
+
+    floors_in = tmp_path / "floors.in"
+    res_in = subprocess.run(
+        [sys.executable, "-S", str(REPO_ROOT / "scripts" / "workflow_checks.py"), "floors-in", "--out", str(floors_in)],
+        cwd=REPO_ROOT,
+        capture_output=True,
+        text=True,
+    )
+    assert res_in.returncode == 0, res_in.stderr
+    in_text = floors_in.read_text(encoding="utf-8")
+    assert "numpy>=" in in_text
+
+    floors_lock = tmp_path / "floors.lock"
+    floors_lock.write_text(in_text.replace(">=", "=="), encoding="utf-8")
+    floors_txt = tmp_path / "floors.txt"
+    res_check = subprocess.run(
+        [
+            sys.executable,
+            "-S",
+            str(REPO_ROOT / "scripts" / "workflow_checks.py"),
+            "floors-check",
+            "--lock",
+            str(floors_lock),
+            "--out",
+            str(floors_txt),
+        ],
+        cwd=REPO_ROOT,
+        capture_output=True,
+        text=True,
+    )
+    assert res_check.returncode == 0, res_check.stderr
+    assert "numpy==" in floors_txt.read_text(encoding="utf-8")
+
+
 def test_ci_312_leg_enforces_optional_torch_and_jax():
     """17-133: the 3.12 test leg installs .[torch,jax] and sets JNWB_REQUIRE_TORCH/JAX=1."""
     test_job = _load_workflow()["jobs"]["test"]

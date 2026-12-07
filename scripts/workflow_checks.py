@@ -56,10 +56,10 @@ def wheel_problem(built: Path, fetched: Path) -> str:
 
 
 def _declared_dependency_floors():
-    try:
-        from scripts.release_gate import declared_dependency_floors
-    except ModuleNotFoundError:
-        from release_gate import declared_dependency_floors
+    root = str(Path(__file__).resolve().parent.parent)
+    if root not in sys.path:
+        sys.path.append(root)
+    from scripts.release.packaging import declared_dependency_floors
     return declared_dependency_floors()
 
 
