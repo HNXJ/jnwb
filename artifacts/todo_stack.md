@@ -27,7 +27,7 @@ At most eight lines per item.
 Release: release-step-0.2.19.
 Role: jnwb-developer. AUTONOMY: none. Skill: none. Blocked by: Hamm's per-SHA authorization for `main` push, tag `v0.2.19`, and PyPI publication.
 Writes: `artifacts/process/release_checklist.md`.
-- 19-38: `0.2.19` RC preparation runs on `dev`; `main` push, CI, tag `v0.2.19`, TestPyPI/PyPI publication, GitHub Release, and post-push dashboard run remain owner-gated. Check: `scripts/release_gate.py --published` exits `0` after tag `v0.2.19` and the dashboard workflow succeeds at the `main` tip.
+- 19-38: the released `0.2.19` row left `release_plan.json` (`f3795fda`); `main@40612106` `CI/CD` `47857345594` and `dashboard` `47857345254` (`gh-pages@d732907f`; `data.json` names `40612106`) succeeded; `0.2.19` released 2026-12-07 (tag `v0.2.19` at `40612106`; tag `CI/CD` `47872051342` `success` across TestPyPI, PyPI, GitHub Release; `release_gate.py --published` rc `0`). Check met; the item leaves with a future cycle opening.
 
 ## Wave 2: speed, CI and form
 
