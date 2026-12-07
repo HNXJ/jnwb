@@ -1,8 +1,8 @@
-# Open stack (jnwb, 2026-11-30)
+# Open stack (jnwb, 2026-12-07)
 
-`origin/dev` at `91522c5b` (`git ls-remote`, 2026-11-29). Hosted CI ran green at `6554484b` on 2026-11-28 (runs `45893558383` and `45893563903`, read through the public API); automatic CI on `dev` is dropped (`artifacts/rulings/2026-11-28.md`), so no run is expected at `91522c5b`. CI state per SHA in `artifacts/process/release_checklist.md` section 2. Hamm's consolidated ruling of 2026-11-22 (`artifacts/rulings/2026-11-22.md`) ruled every row of the ruling packet.
+`0.2.19` released at `main@40612106` (tag `v0.2.19`, `artifacts/rulings/2026-12-07.md`); `0.2.20` opened 2026-12-07 (`dev@dedc1c6d`, R1–R10). CI state per SHA in `artifacts/process/release_checklist.md` section 2.
 
-Open rows: none (2026-11-30). The four rows of 2026-11-29 (`17-144-src`, `15-11-src`, `16-12-rcpt`, `12-21-close`) are deferred to 0.2.18 by the owner's ruling (`artifacts/rulings/2026-11-30.md`). Their evidence stays in todo 17-144, 15-11 and 16-12 and in roadmap row 12-21, each marked deferred-0.2.18. Deferral is not closure: each item stays open in 0.2.18. Their removed text stays in git history.
+Open rows: none (2026-12-07).
 
 | Id | Open item | Evidence | Owner | Next step |
 |---|---|---|---|---|

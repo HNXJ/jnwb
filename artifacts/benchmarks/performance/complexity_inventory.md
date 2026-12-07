@@ -40,14 +40,14 @@ input scales.
 | INV-10 | `zflip` | `jnwb.laminar` | $\mathcal{O}(C \cdot T \log N_{\text{perseg}} + S \cdot C \cdot F)$ | $\mathcal{O}(C \cdot F \cdot K_{\text{seg}})$ | Adjacent-channel wPLI and phase-slope regression, with surrogates | Welch 1967; Nolte et al. 2008 |
 | INV-11 | `rdm` | `jnwb.rsa` | $\mathcal{O}(N^2 \cdot D)$ | $\mathcal{O}(N^2)$ | All pairwise distances between $N$ patterns of $D$ features | Kriegeskorte et al. 2008 |
 | INV-12 | `rdm_similarity` | `jnwb.rsa` | $\mathcal{O}(N^2 \log N)$ | $\mathcal{O}(N^2)$ | Spearman correlation of two condensed vectors of length $N(N-1)/2$: a sort of each | Kriegeskorte et al. 2008 |
-| INV-13 | `nested_cv_linear_svm` | `jnwb.decoding` | $\mathcal{O}(K \cdot N_{\text{C}} \cdot R^2 \cdot D)$ | $\mathcal{O}(R \cdot D)$ | Nested cross-validation over $N_{\text{C}}$ regularisation values; each fit is a linear SVM by coordinate descent | scikit-learn `LinearSVC` (liblinear) documentation |
+| INV-13 | `nested_cv_linear_svm` | `jnwb.decoding` | $\mathcal{O}(K \cdot N_{\text{C}} \cdot R^2 \cdot D)$ | $\mathcal{O}(R \cdot D)$ | Nested cross-validation over $N_{\text{C}}$ regularisation values; each fit uses `sklearn.svm.SVC(kernel="linear")` | scikit-learn `SVC` (libsvm) documentation |
 | INV-14 | `stream_npz_array` | `jnwb.io` | $\mathcal{O}(E)$ | $\mathcal{O}(\text{slice volume})$ | A stored (uncompressed) member is seeked past what the slice skips, so its time follows the slice volume; a compressed member cannot be seeked and is read forward in fixed-size chunks up to its last selected element, so position bounds the time, and $\mathcal{O}(E)$ covers both | ZIP and `.npy` format specifications |
 ---
 
 ## 3. CPU Parallelism & Concurrency
 
 - **Speed Knob**: `n_jobs` parameter (default 1) forwards to `jnwb._parallel.parallel_map`.
-- **Nested Oversubscription Prevention**: Parallel loops over channels or independent conditions set thread counts to avoid oversubscribing BLAS/OpenMP backend pools.
+- **Nested Oversubscription Prevention**: Suite runners (`scripts/jnwb_suite.sh`) pin BLAS/OpenMP threads to 1; `jnwb._parallel.parallel_map` itself does not yet pin BLAS threads inside worker processes (tracked in 0.2.20 Wave 3).
 - **RNG Child Hygiene**: Parallel surrogate/permutation workers instantiate child streams via `np.random.SeedSequence(seed).spawn(n_workers)`, preventing correlated pseudo-random streams.
 
 ---
@@ -57,8 +57,8 @@ input scales.
 | Primitive | Classification | Justification |
 |---|---|---|
 | `complex_tfr` | `CUDA_AVAILABLE` | CuPy FFT accelerates large channel/frequency tensors |
-| `band_power` / `_welch_csd_gpu` | `CUDA_AVAILABLE` | CuPy implementation with exact SciPy parity and CPU fallback |
+| `_welch_csd_gpu` (`band_power` is `CPU` only) | `CUDA_AVAILABLE` | CuPy implementation for `_welch_csd_gpu` with SciPy parity; `band_power` and `relative_power` enforce `supports=(CPU,)` |
 | `jrsa` (`_cka`, `_rv`) | CPU only | Every metric runs in NumPy; a `device='cuda'` request warns and records `execution['device'] == 'cpu'` |
 | `wpli` | `CUDA_AVAILABLE` | Segment FFT and tensor reduction implemented on CuPy with CPU fallback |
-| `nested_cv_linear_svm` | `CPU_ONLY_JUSTIFIED` | Scikit-learn LinearSVC / liblinear is optimized for CPU |
+| `nested_cv_linear_svm` | `CPU_ONLY_JUSTIFIED` | Scikit-learn `SVC(kernel="linear")` runs on CPU |
 | `vflip` / `xflip` / `zflip` | `CPU_ONLY_JUSTIFIED` | Channel counts ($C \le 128$) are small; host-device transfer cost exceeds compute benefit |
