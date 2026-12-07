@@ -13,25 +13,33 @@
 -->
 <style>
 :root {
-  --bg: #ffffff; --surface: #f6f7f9; --border: #dde1e6; --text: #1b1f24; --muted: #5b6573;
-  --accent: #3b5bdb; --accent-soft: #e7ecfd; --ok: #2b8a3e; --warn: #c26d00; --bad: #c92a2a;
+  --bg: #ffffff; --surface: #f7f6fb; --border: #dfdbe8; --text: #1b1b1b; --muted: #5a5566;
+  --accent: #8a63d2; --accent-2: #c3aa5f; --accent-soft: #efeaf9;
+  --ok: #2b8a3e; --warn: #9a7b24; --bad: #c92a2a;
   --mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
   --sans: system-ui, -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
   --radius: 8px; --gap: 16px;
 }
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme="light"]) {
-    --bg: #0f1216; --surface: #171b21; --border: #2a313a; --text: #e6e9ee; --muted: #9aa4b2;
-    --accent: #7c9cff; --accent-soft: #1d2540; --ok: #69db7c; --warn: #ffa94d; --bad: #ff8787;
+    --bg: #1b1b1b; --surface: #2d2d2d; --border: #404040; --text: #e8e8e8; --muted: #b0b0b0;
+    --accent: #8a63d2; --accent-2: #c3aa5f; --accent-soft: rgba(138, 99, 210, 0.18);
+    --ok: #69db7c; --warn: #c3aa5f; --bad: #e06c75;
   }
 }
 :root[data-theme="dark"] {
-  --bg: #0f1216; --surface: #171b21; --border: #2a313a; --text: #e6e9ee; --muted: #9aa4b2;
-  --accent: #7c9cff; --accent-soft: #1d2540; --ok: #69db7c; --warn: #ffa94d; --bad: #ff8787;
+  --bg: #1b1b1b; --surface: #2d2d2d; --border: #404040; --text: #e8e8e8; --muted: #b0b0b0;
+  --accent: #8a63d2; --accent-2: #c3aa5f; --accent-soft: rgba(138, 99, 210, 0.18);
+  --ok: #69db7c; --warn: #c3aa5f; --bad: #e06c75;
 }
 * { box-sizing: border-box; }
-body { margin: 0; background: var(--bg); color: var(--text); font: 15px/1.5 var(--sans); }
+html, body { margin: 0; background: var(--bg); color: var(--text); font: 15px/1.5 var(--sans); overflow-x: hidden; max-width: 100%; }
 a { color: var(--accent); }
+a:hover { color: var(--accent-2); }
+a:focus-visible, button:focus-visible, input:focus-visible, select:focus-visible, [tabindex]:focus-visible {
+  outline: 2px solid var(--accent-2);
+  outline-offset: 2px;
+}
 code, .mono { font-family: var(--mono); font-size: 0.92em; }
 header.top {
   position: sticky; top: 0; z-index: 10; background: var(--bg); border-bottom: 1px solid var(--border);
@@ -40,32 +48,32 @@ header.top {
 header.top img { height: 28px; }
 header.top .title { font-weight: 600; }
 header.top .meta { color: var(--muted); font-size: 13px; }
-header.top .links { margin-left: auto; display: flex; gap: 12px; font-size: 14px; }
+header.top .links { margin-left: auto; display: flex; gap: 12px; font-size: 14px; align-items: center; }
 nav.tabs { display: flex; gap: 4px; padding: 0 16px; border-bottom: 1px solid var(--border); overflow-x: auto; }
 nav.tabs button {
   background: none; border: 0; border-bottom: 2px solid transparent; color: var(--muted);
   padding: 10px 12px; font: inherit; cursor: pointer; white-space: nowrap;
 }
-nav.tabs button[aria-selected="true"] { color: var(--text); border-bottom-color: var(--accent); }
+nav.tabs button[aria-selected="true"] { color: var(--text); border-bottom-color: var(--accent); font-weight: 600; }
 main { max-width: 1200px; margin: 0 auto; padding: 20px 16px 48px; }
 section[role="tabpanel"][hidden] { display: none; }
 h2 { font-size: 20px; margin: 0 0 4px; }
 p.lede { color: var(--muted); margin: 0 0 var(--gap); }
-.cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: var(--gap); margin-bottom: 24px; }
-.card { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 14px; }
+.cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(180px, 100%), 1fr)); gap: var(--gap); margin-bottom: 24px; }
+.card { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 14px; min-width: 0; }
 .card .label { color: var(--muted); font-size: 13px; }
-.card .value { font-size: 26px; font-weight: 600; margin-top: 2px; }
+.card .value { font-size: 24px; font-weight: 600; margin-top: 2px; overflow-wrap: anywhere; }
 .card .sub { color: var(--muted); font-size: 12px; }
 .card[data-target] { cursor: pointer; }
-.panel { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 14px; margin-bottom: var(--gap); overflow-wrap: anywhere; }
+.panel { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 14px; margin-bottom: var(--gap); overflow-wrap: anywhere; max-width: 100%; }
 .toolbar { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 10px; }
 .toolbar input, .toolbar select {
-  background: var(--bg); color: var(--text); border: 1px solid var(--border); border-radius: 6px; padding: 6px 8px; font: inherit;
+  background: var(--bg); color: var(--text); border: 1px solid var(--border); border-radius: 6px; padding: 6px 8px; font: inherit; max-width: 100%;
 }
-.table-wrap { overflow-x: auto; }
+.table-wrap { overflow-x: auto; max-width: 100%; }
 table { width: 100%; border-collapse: collapse; font-size: 14px; }
 th, td { text-align: left; padding: 6px 8px; border-bottom: 1px solid var(--border); vertical-align: top; }
-th { color: var(--muted); font-weight: 500; cursor: pointer; user-select: none; }
+th { position: sticky; top: 0; background: var(--surface); z-index: 1; color: var(--accent); font-weight: 600; cursor: pointer; user-select: none; }
 td.num, th.num { text-align: right; font-variant-numeric: tabular-nums; }
 #validation-table th:first-child, #validation-table td:first-child,
 #validation-table th:last-child, #validation-table td:last-child { white-space: nowrap; }
@@ -73,9 +81,9 @@ td.num, th.num { text-align: right; font-variant-numeric: tabular-nums; }
 #roadmap-table td:nth-child(-n+2), #roadmap-table th:nth-child(-n+2) { white-space: nowrap; }
 #roadmap-table td { vertical-align: top; }
 #roadmap-table ul { margin: 0; padding-left: 1.2em; }
-.chart { width: 100%; min-height: 320px; }
+.chart { width: 100%; min-height: 320px; overflow: hidden; }
 .tag { display: inline-block; padding: 0 6px; border-radius: 4px; background: var(--accent-soft); color: var(--accent); font-size: 12px; }
-.gallery { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: var(--gap); }
+.gallery { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(260px, 100%), 1fr)); gap: var(--gap); }
 .gallery figure { margin: 0; background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); overflow: hidden; }
 .gallery img { width: 100%; display: block; }
 .gallery figcaption { padding: 8px 10px; font-size: 13px; }
@@ -89,7 +97,7 @@ td.num, th.num { text-align: right; font-variant-numeric: tabular-nums; }
 .chip-in-progress, .chip-not-started { background: var(--surface); color: var(--muted); border: 1px solid var(--border); }
 .legend { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: var(--gap); }
 footer { color: var(--muted); font-size: 12px; text-align: center; padding: 24px 16px; border-top: 1px solid var(--border); }
-@media (max-width: 600px) { header.top .links { margin-left: 0; width: 100%; } .card .value { font-size: 22px; } }
+@media (max-width: 600px) { header.top .links { margin-left: 0; width: 100%; } .card .value { font-size: 20px; } }
 </style>
 </head>
 <body>
@@ -107,13 +115,11 @@ footer { color: var(--muted); font-size: 12px; text-align: center; padding: 24px
 
 <nav class="tabs" role="tablist">
   <button role="tab" aria-controls="overview" aria-selected="true">Overview</button>
-  <button role="tab" aria-controls="releases">Releases</button>
-  <button role="tab" aria-controls="validation">Validation</button>
+  <button role="tab" aria-controls="releases">Releases &amp; Roadmap</button>
+  <button role="tab" aria-controls="validation">Validation &amp; Showcases</button>
   <button role="tab" aria-controls="performance">Performance</button>
-  <button role="tab" aria-controls="api">API</button>
+  <button role="tab" aria-controls="api">API &amp; Skills</button>
   <button role="tab" aria-controls="figures">Figures</button>
-  <button role="tab" aria-controls="openscope-glo">OpenScope GLO</button>
-  <button role="tab" aria-controls="roadmap">Roadmap</button>
 </nav>
 
 <main>
@@ -126,15 +132,18 @@ footer { color: var(--muted); font-size: 12px; text-align: center; padding: 24px
       <div class="card" data-target="releases"><div class="label">Python</div><div class="value" data-slot="overview.python_range"></div><div class="sub">supported versions</div></div>
       <div class="card" data-target="api"><div class="label">Public API</div><div class="value" data-slot="api.total"></div><div class="sub">symbols in <code>jnwb.__all__</code></div></div>
       <div class="card" data-target="validation"><div class="label">Independently verified</div><div class="value" data-slot="overview.verified_count"></div><div class="sub">functions</div></div>
+      <div class="card" data-target="releases"><div class="label">Suite receipt</div><div class="value" data-slot="overview.suite_summary"></div><div class="sub" data-slot="overview.suite_sub"></div></div>
+      <div class="card" data-target="releases"><div class="label">Coverage</div><div class="value" data-slot="overview.suite_coverage"></div><div class="sub">measured line coverage</div></div>
+      <div class="card" data-target="api"><div class="label">Shipped skills</div><div class="value" data-slot="skills.count"></div><div class="sub">domain guides</div></div>
       <div class="card" data-target="releases"><div class="label">CI legs</div><div class="value" data-slot="overview.ci_count"></div><div class="sub">Python × OS, plus dependency floors</div></div>
     </div>
     <div class="panel"><div id="chart-release-counts" class="chart" aria-label="Changelog entries per release"></div></div>
   </section>
 
-  <!-- Releases: changelog by version with kind filter; CI matrix. -->
+  <!-- Releases & Roadmap: changelog (including archive), CI matrix, and release plan. -->
   <section id="releases" role="tabpanel" hidden>
     <h2>Releases</h2>
-    <p class="lede">Each release's changelog entries, by kind.</p>
+    <p class="lede">Each release's changelog entries, by kind, including archived releases.</p>
     <div class="toolbar">
       <select id="release-select" aria-label="Release"></select>
       <select id="release-kind" aria-label="Kind"><option value="">All kinds</option></select>
@@ -143,9 +152,12 @@ footer { color: var(--muted); font-size: 12px; text-align: center; padding: 24px
     <div id="release-entries" class="panel"></div>
     <h2>Test matrix</h2>
     <div class="panel table-wrap"><table id="ci-table"></table></div>
+    <h2>Roadmap</h2>
+    <p class="lede">Planned releases after the declared version. Each row's scope becomes that release's checklist when its cycle opens.</p>
+    <div id="roadmap-table" class="table-wrap"></div>
   </section>
 
-  <!-- Validation: an index of validations, one page each (#validation/<id>), then the proof of work. -->
+  <!-- Validation & Showcases: index, one page each (#validation/<id>), proof of work, and OpenScope GLO. -->
   <section id="validation" role="tabpanel" hidden>
     <div id="validation-index">
       <h2>Validations</h2>
@@ -156,16 +168,30 @@ footer { color: var(--muted); font-size: 12px; text-align: center; padding: 24px
     </div>
     <div id="validation-pages" hidden></div>
     <div id="validation-proof">
-    <h2>Independently verified functions</h2>
-    <p class="lede">Each was verified at the commit shown; the listed tests fail if its behaviour changes.</p>
-    <div class="toolbar"><input id="verified-search" type="search" placeholder="Filter by file or function" aria-label="Filter verified functions"></div>
-    <div class="panel table-wrap"><table id="verified-table"></table></div>
-    <h2>Validation receipts</h2>
-    <p class="lede">Each receipt the dashboard reads, with the commit that last changed it and its SHA-256.</p>
-    <div class="toolbar"><input id="validation-search" type="search" placeholder="Filter by section, receipt or path" aria-label="Filter validation receipts"></div>
-    <div class="panel table-wrap"><table id="validation-table"></table></div>
-    <h2>References</h2>
-    <div id="references" class="panel"></div>
+      <h2>Independently verified functions</h2>
+      <p class="lede">Each was verified at the commit shown; the listed tests fail if its behaviour changes.</p>
+      <div class="toolbar"><input id="verified-search" type="search" placeholder="Filter by file or function" aria-label="Filter verified functions"></div>
+      <div class="panel table-wrap"><table id="verified-table"></table></div>
+      <h2>Validation receipts</h2>
+      <p class="lede">Each receipt the dashboard reads, with the commit that last changed it and its SHA-256.</p>
+      <div class="toolbar"><input id="validation-search" type="search" placeholder="Filter by section, receipt or path" aria-label="Filter validation receipts"></div>
+      <div class="panel table-wrap"><table id="validation-table"></table></div>
+      <h2>References</h2>
+      <div id="references" class="panel"></div>
+    </div>
+    <div id="openscope-glo">
+      <h2>OpenScope GLO</h2>
+      <p class="lede">Showcase records: the question, the method, the result and its limits. Each record links to the jnwb functions it uses. Mouse and macaque results are shown apart.</p>
+      <p id="showcase-status" class="empty" hidden></p>
+      <h3>Published findings</h3>
+      <div id="showcase-published" class="showcase-group"></div>
+      <h3>Exploratory results</h3>
+      <div id="showcase-exploratory" class="showcase-group"></div>
+      <h3>Verified findings</h3>
+      <div id="showcase-verified" class="showcase-group"></div>
+      <h3>Related reproductions</h3>
+      <p class="lede">Reproductions kept outside this repository, with their relation to jnwb as their records state it. The dashboard links them and computes none of their values.</p>
+      <div id="showcase-related"></div>
     </div>
   </section>
 
@@ -173,19 +199,22 @@ footer { color: var(--muted); font-size: 12px; text-align: center; padding: 24px
   <section id="performance" role="tabpanel" hidden>
     <h2>Performance</h2>
     <p class="lede">Measured on the machine and commit each record names.</p>
-    <div class="panel"><div id="chart-baseline" class="chart" aria-label="Baseline timings"></div></div>
+    <div class="panel"><div id="chart-baseline" class="chart" aria-label="Baseline timings"></div><div id="baseline-meta" class="sub"></div></div>
     <div class="panel"><div id="chart-peak-memory" class="chart" aria-label="Peak memory"></div><div id="peak-memory-meta" class="sub"></div></div>
-    <div class="panel"><div id="chart-import" class="chart" aria-label="Import cost"></div></div>
+    <div class="panel"><div id="import-kpis" class="sub"></div><div id="chart-import" class="chart" aria-label="Import cost"></div></div>
     <h2>Computational order</h2>
     <div class="toolbar"><input id="order-search" type="search" placeholder="Filter by export" aria-label="Filter computational order"></div>
     <div class="panel table-wrap"><table id="order-table"></table></div>
   </section>
 
-  <!-- API: symbols by module, linked to the API reference. -->
+  <!-- API & Skills: symbols by module and shipped skills. -->
   <section id="api" role="tabpanel" hidden>
     <h2>Public API</h2>
     <div class="toolbar"><input id="api-search" type="search" placeholder="Find a symbol" aria-label="Find a symbol"></div>
     <div id="api-groups"></div>
+    <h2>Shipped skills</h2>
+    <div class="toolbar"><input id="skills-search" type="search" placeholder="Filter skills" aria-label="Filter skills"></div>
+    <div class="panel table-wrap"><table id="skills-table"></table></div>
   </section>
 
   <!-- Figures: light/dark pairs follow the theme. -->
@@ -193,29 +222,6 @@ footer { color: var(--muted); font-size: 12px; text-align: center; padding: 24px
     <h2>Figures</h2>
     <p class="lede">Generated by the documentation's figure scripts; each links to the page that explains it.</p>
     <div id="figure-gallery" class="gallery"></div>
-  </section>
-
-  <!-- OpenScope GLO: showcase records. Mouse and macaque results sit in separate blocks. -->
-  <section id="openscope-glo" role="tabpanel" hidden>
-    <h2>OpenScope GLO</h2>
-    <p class="lede">Showcase records: the question, the method, the result and its limits. Each record links to the jnwb functions it uses. Mouse and macaque results are shown apart.</p>
-    <p id="showcase-status" class="empty" hidden></p>
-    <h3>Published findings</h3>
-    <div id="showcase-published" class="showcase-group"></div>
-    <h3>Exploratory results</h3>
-    <div id="showcase-exploratory" class="showcase-group"></div>
-    <h3>Verified findings</h3>
-    <div id="showcase-verified" class="showcase-group"></div>
-    <h3>Related reproductions</h3>
-    <p class="lede">Reproductions kept outside this repository, with their relation to jnwb as their records state it. The dashboard links them and computes none of their values.</p>
-    <div id="showcase-related"></div>
-  </section>
-
-  <!-- Roadmap: the release plan, one row per release after the declared version. -->
-  <section id="roadmap" role="tabpanel" hidden>
-    <h2>Roadmap</h2>
-    <p class="lede">Planned releases to the end of the 0.2 series, then 0.3.0. Each row's scope becomes that release's checklist when its cycle opens; released work is under Releases.</p>
-    <div id="roadmap-table"></div>
   </section>
 </main>
 
