@@ -142,12 +142,13 @@ def interpolate_intervals(seg, intervals):
 
 def _floored_robust_z(values, centre):
     """Robust z over the last axis: (values - centre) / (1.4826 * MAD), using a scale-relative
-    floor so constant channels give z = 0 (not NaN) while preserving amplitude scale invariance."""
+    floor so constant channels give z = 0 (not NaN), zero-MAD channels with isolated spikes
+    still flag, and amplitude scaling is preserved."""
     diff = values - centre
     mad = np.median(np.abs(diff), axis=2, keepdims=True) * 1.4826
     scale_floor = np.finfo(float).eps * np.max(np.abs(diff), axis=2, keepdims=True)
-    valid = mad > scale_floor
-    return np.where(valid, diff / np.where(valid, mad, 1.0), 0.0)
+    scale = np.where(mad > scale_floor, mad, scale_floor)
+    return np.where(scale > 0.0, diff / np.where(scale > 0.0, scale, 1.0), 0.0)
 
 
 def _pooled_robust_z(resid, scale):
