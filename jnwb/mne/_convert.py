@@ -112,16 +112,30 @@ def _make_nwb_backed_raw_cls(mne: Any) -> type:
             ds_path = extra["h5_path"]
             s0 = start - extra["first_samp"]
             s1 = stop - extra["first_samp"]
-            with h5py.File(extra["filename"], "r") as h5f:
-                ds = h5f[ds_path]
-                raw_chunk = ds[s0:s1, :] if layout == TIME_BY_CHANNEL else ds[:, s0:s1]
-            block = np.asarray(raw_chunk.T if layout == TIME_BY_CHANNEL else raw_chunk, dtype=np.float64)
-            block = _scale_block_physical(
-                block, extra["conversion"], extra["channel_conversion"], extra["offset"]
-            )
             ch_indices = extra.get("ch_indices")
+            ch_conv = extra["channel_conversion"]
             if ch_indices is not None:
-                block = block[ch_indices]
+                ch_arr = np.asarray(ch_indices, dtype=np.intp)
+                if ch_arr.size == 0:
+                    block = np.empty((0, s1 - s0), dtype=np.float64)
+                else:
+                    uniq, inv = np.unique(ch_arr, return_inverse=True)
+                    ch_sel = uniq.tolist()
+                    with h5py.File(extra["filename"], "r") as h5f:
+                        ds = h5f[ds_path]
+                        raw_chunk = ds[s0:s1, ch_sel] if layout == TIME_BY_CHANNEL else ds[ch_sel, s0:s1]
+                    block = np.asarray(raw_chunk.T if layout == TIME_BY_CHANNEL else raw_chunk, dtype=np.float64)
+                    if ch_conv is not None:
+                        ch_conv = ch_conv[uniq]
+                    block = _scale_block_physical(block, extra["conversion"], ch_conv, extra["offset"])
+                    if inv.size != uniq.size or not np.array_equal(inv, np.arange(uniq.size)):
+                        block = block[inv]
+            else:
+                with h5py.File(extra["filename"], "r") as h5f:
+                    ds = h5f[ds_path]
+                    raw_chunk = ds[s0:s1, :] if layout == TIME_BY_CHANNEL else ds[:, s0:s1]
+                block = np.asarray(raw_chunk.T if layout == TIME_BY_CHANNEL else raw_chunk, dtype=np.float64)
+                block = _scale_block_physical(block, extra["conversion"], ch_conv, extra["offset"])
             if mult is not None:
                 data[:] = mult @ block
             else:

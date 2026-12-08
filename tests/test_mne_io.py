@@ -130,3 +130,29 @@ def test_from_nwb_refuses_irregular_timestamps_and_excludes_spikes(tmp_path):
 
     with pytest.raises(jnwb.AcquisitionNotFoundError, match="constant sampling rate"):
         jnwb.mne.from_nwb(ts_path)
+
+
+def test_lazy_from_nwb_picks_reads_only_requested_channels_from_hdf5(tmp_path, monkeypatch):
+    mne = require_optional("mne", "JNWB_REQUIRE_MNE")
+    import h5py
+
+    raw, data = _make_raw(mne, n_ch=6, n_times=1000)
+    nwb_path = tmp_path / "picks_slab.nwb"
+    assert jnwb.mne.to_nwb(raw, dst=nwb_path, session_description="picks", identifier="pk-01").ok is True
+
+    lazy_raw = jnwb.mne.from_nwb(nwb_path, preload=False, picks=["ch4", "ch1"])
+    seen_keys = []
+    orig_getitem = h5py.Dataset.__getitem__
+
+    def spy_getitem(self, key):
+        if self.name.endswith("/data"):
+            seen_keys.append(key)
+        return orig_getitem(self, key)
+
+    monkeypatch.setattr(h5py.Dataset, "__getitem__", spy_getitem)
+    got = lazy_raw.get_data()
+    np.testing.assert_allclose(got, data[[4, 1]], rtol=1e-12)
+    assert seen_keys, "expected HDF5 data reads"
+    for key in seen_keys:
+        assert isinstance(key, tuple) and len(key) == 2
+        assert key[1] != slice(None), f"read all channels instead of picked slab: {key!r}"
