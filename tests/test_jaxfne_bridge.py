@@ -320,3 +320,55 @@ def test_zero_external_jaxfne_imports_in_jnwb_tree() -> None:
                 ):
                     offenders.append(f"{py_path}:{node.lineno}: from {node.module}")
     assert not offenders, f"Forbidden jaxfne imports found: {offenders}"
+
+
+def test_multitrial_validation_units_session_start_time_lineage_and_unit_columns(tmp_path: Path) -> None:
+    from datetime import datetime, timezone
+
+    v0 = _DummyView(
+        fs_hz=1000.0,
+        dt_ms=1.0,
+        t0_s=0.0,
+        n_steps=20,
+        spike_times_s=[np.array([0.005]), np.array([0.01])],
+        lfp_proxy=np.zeros((20, 2), dtype=np.float64),
+        sources=np.ones((20, 2), dtype=np.float64),
+        field_level="mV",
+        neuron_metadata={"layers": ["L2/3", "L5"], "cell_type": ["exc", "inh"]},
+        metadata={"sources_unit": "nA/mm^3"},
+    )
+    # 1. Per-trial fs_hz mismatch, field_level mismatch, n_steps mismatch, trial_ids length mismatch
+    v_bad_fs = _DummyView(fs_hz=500.0, dt_ms=2.0, t0_s=0.0, n_steps=20, spike_times_s=[[], []], lfp_proxy=np.zeros((20, 2)), field_level="mV")
+    with pytest.raises(ValueError, match="fs_hz"):
+        write_simulation_view_nwb(v0, dst=tmp_path / "bad_fs.nwb", trials=[v0, v_bad_fs])
+
+    v_bad_lvl = _DummyView(fs_hz=1000.0, dt_ms=1.0, t0_s=0.0, n_steps=20, spike_times_s=[[], []], lfp_proxy=np.zeros((20, 2)), field_level="uV")
+    with pytest.raises(ValueError, match="field_level"):
+        write_simulation_view_nwb(v0, dst=tmp_path / "bad_lvl.nwb", trials=[v0, v_bad_lvl])
+
+    v_bad_len = _DummyView(fs_hz=1000.0, dt_ms=1.0, t0_s=0.0, n_steps=20, spike_times_s=[[], []], lfp_proxy=np.zeros((15, 2)), field_level="mV")
+    with pytest.raises(ValueError, match="n_steps"):
+        write_simulation_view_nwb(v_bad_len, dst=tmp_path / "bad_len.nwb")
+
+    bad_trials = _DummyTrials(fs_hz=1000.0, dt_ms=1.0, t0_s=0.0, n_steps=20, trial_ids=[0, 1], condition_labels=["a"], views=[v0])
+    with pytest.raises(ValueError, match="trial_ids"):
+        write_simulation_view_nwb(bad_trials, dst=tmp_path / "bad_ids.nwb")
+
+    # 2. Naive session_start_time refused; explicit tz-aware session_start_time, sources_unit, lineage, and units columns preserved
+    with pytest.raises(ValueError, match="timezone-aware"):
+        write_simulation_view_nwb(v0, dst=tmp_path / "naive.nwb", session_start_time=datetime(2026, 6, 1))
+
+    ts = datetime(2026, 6, 1, 12, 0, tzinfo=timezone.utc)
+    out = tmp_path / "full_v2.nwb"
+    rep = write_simulation_view_nwb(v0, dst=out, session_start_time=ts)
+    assert rep.ok
+    with pynwb.NWBHDF5IO(out, "r") as io:
+        nwb = io.read()
+        assert nwb.session_start_time == ts
+        assert nwb.acquisition["sources"].unit == "nA/mm^3"
+        notes = json.loads(nwb.notes)
+        assert notes["schema"] == "jnwb.jaxfne.v2"
+        assert notes["source_type"] == "_DummyView"
+        assert notes["n_trials"] == 1
+        assert list(nwb.units["layers"][:]) == ["L2/3", "L5"]
+        assert list(nwb.units["cell_type"][:]) == ["exc", "inh"]

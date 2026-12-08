@@ -97,12 +97,12 @@ def test_bidirectional_raw_epochs_evoked_and_lazy_from_nwb(tmp_path):
     np.testing.assert_allclose(loaded_raw.get_data(), data, rtol=1e-12)
 
     # Epochs & Evoked conversion preserve event_id, integer codes, and code filtering
-    ep = jnwb.mne.from_nwb(nwb_path, kind="epochs", table="trials", tmin_s=-0.05, tmax_s=0.1)
+    ep = jnwb.mne.from_nwb(nwb_path, kind="epochs", table="trials", tmin_s=-0.05, tmax_s=0.1, preload=True)
     assert len(ep) == 2
     assert ep.event_id == {"stim": 1, "ctrl": 2}
     assert ep.events[:, 2].tolist() == [1, 2]
     ep_ctrl = jnwb.mne.from_nwb(
-        nwb_path, kind="epochs", table="trials", tmin_s=-0.05, tmax_s=0.1, codes=[2]
+        nwb_path, kind="epochs", table="trials", tmin_s=-0.05, tmax_s=0.1, codes=[2], preload=True
     )
     assert len(ep_ctrl) == 1
     assert ep_ctrl.events[:, 2].tolist() == [2]
@@ -298,3 +298,120 @@ def test_inspect_closes_file_handle_and_dead_conversion_report_removed(tmp_path,
     insp = jnwb.mne.inspect(fif_path)
     assert insp.kind == "raw"
     assert len(closed) >= 1
+
+
+def test_nwb_backed_raw_caches_h5f_and_roundtrips_units_invalid_times_metadata_evoked(tmp_path, monkeypatch):
+    mne = require_optional("mne", "JNWB_REQUIRE_MNE")
+    import h5py
+    import pandas as pd
+    import pynwb
+    from pynwb.ecephys import ElectricalSeries
+
+    # 1. _NWBBackedRaw caches h5py.File across multiple reads and closes cleanly
+    raw, data = _make_raw(mne, n_ch=4, n_times=1000, fs_hz=500.0)
+    raw.set_annotations(
+        mne.Annotations(onset=[0.2, 0.5], duration=[0.05, 0.1], description=["A", "BAD_artifact"])
+    )
+    nwb_path = tmp_path / "cached_h5.nwb"
+    assert jnwb.mne.to_nwb(raw, dst=nwb_path, session_description="cache", identifier="ch-01").ok is True
+
+    open_count = 0
+    orig_h5 = h5py.File
+
+    def spy_h5(*args, **kwargs):
+        nonlocal open_count
+        open_count += 1
+        return orig_h5(*args, **kwargs)
+
+    lazy_raw = jnwb.mne.from_nwb(nwb_path, preload=False)
+    monkeypatch.setattr(h5py, "File", spy_h5)
+    seg1 = lazy_raw.get_data(start=0, stop=200)
+    seg2 = lazy_raw.get_data(start=200, stop=400)
+    assert open_count == 1, f"expected 1 cached h5py.File open, got {open_count}"
+    np.testing.assert_allclose(seg1, data[:, :200], rtol=1e-12)
+    np.testing.assert_allclose(seg2, data[:, 200:400], rtol=1e-12)
+    lazy_raw.close()
+    monkeypatch.undo()
+
+    # BAD_* annotation -> nwb.invalid_times -> BAD_* annotation round-trip
+    with pynwb.NWBHDF5IO(str(nwb_path), "r") as io:
+        nwb_in = io.read()
+        assert nwb_in.invalid_times is not None and len(nwb_in.invalid_times) == 1
+    assert any(d.upper().startswith("BAD") for d in lazy_raw.annotations.description)
+
+    # 2. mV / uV ElectricalSeries scale to SI Volts
+    for unit_name, factor in (("mV", 1e-3), ("uV", 1e-6)):
+        nwb_u = pynwb.NWBFile(
+            session_description="unit",
+            identifier=f"u-{unit_name}",
+            session_start_time=datetime.datetime(2026, 5, 4, tzinfo=datetime.timezone.utc),
+        )
+        dev = nwb_u.create_device(name="p")
+        grp = nwb_u.create_electrode_group(name="g", description="d", location="V1", device=dev)
+        nwb_u.add_electrode(x=0.0, y=0.0, z=0.001, imp=1.0, location="V1", filtering="none", group=grp)
+        reg = nwb_u.create_electrode_table_region([0], "one")
+        vals = np.arange(100, dtype=np.float64).reshape(100, 1)
+        nwb_u.add_acquisition(
+            ElectricalSeries(name="lfp", data=vals, electrodes=reg, rate=500.0)
+        )
+        u_path = tmp_path / f"unit_{unit_name}.nwb"
+        with pynwb.NWBHDF5IO(str(u_path), "w") as io:
+            io.write(nwb_u)
+        with h5py.File(u_path, "r+") as h5f:
+            h5f["acquisition/lfp/data"].attrs["unit"] = unit_name
+        r_u = jnwb.mne.from_nwb(u_path, preload=False)
+        np.testing.assert_allclose(r_u.get_data(), vals.T * factor, rtol=1e-12)
+        r_u.close()
+
+    # 3. Epochs preload=False, epochs.metadata + tmin round-trip, and Evoked direct round-trip
+    ev = np.array([[200, 0, 1], [500, 0, 2]], dtype=np.int64)
+    meta = pd.DataFrame({"cond": ["std", "odd"], "rt": [0.25, 0.31]})
+    ep = jnwb.mne.epoch(
+        raw, ev, tmin_s=-0.05, tmax_s=0.1, event_id={"stim": 1, "ctrl": 2}, metadata=meta
+    )
+    ep_path = tmp_path / "ep_meta.nwb"
+    assert jnwb.mne.to_nwb(ep, dst=ep_path, session_description="ep", identifier="ep-m1").ok is True
+    ep_rt = jnwb.mne.from_nwb(ep_path, kind="epochs")
+    assert ep_rt.tmin == pytest.approx(ep.tmin)
+    assert ep_rt.metadata is not None
+    assert list(ep_rt.metadata["cond"]) == ["std", "odd"]
+    np.testing.assert_allclose(ep_rt.get_data(), ep.get_data(), rtol=1e-12)
+
+    ep_lazy = jnwb.mne.from_nwb(nwb_path, kind="epochs", table="annotations", tmin_s=-0.05, tmax_s=0.1, preload=False)
+    assert ep_lazy.preload is False
+
+    evk = ep.average()
+    evk_path = tmp_path / "evk_rt.nwb"
+    assert jnwb.mne.to_nwb(evk, dst=evk_path, session_description="evk", identifier="evk-rt").ok is True
+    evk_rt = jnwb.mne.from_nwb(evk_path, kind="evoked")
+    assert evk_rt.nave == pytest.approx(evk.nave)
+    assert evk_rt.tmin == pytest.approx(evk.tmin)
+    np.testing.assert_allclose(evk_rt.data, evk.data, rtol=1e-12)
+
+
+def test_to_mne_tfr_and_from_mne_tfr_roundtrip():
+    mne = require_optional("mne", "JNWB_REQUIRE_MNE")
+    rng = np.random.default_rng(17)
+    data = rng.normal(scale=1e-4, size=(4, 500))
+    info = mne.create_info([f"ch{i}" for i in range(4)], sfreq=500.0, ch_types="seeg")
+    raw = mne.io.RawArray(data, info, verbose=False)
+    freqs = np.array([10.0, 20.0, 40.0])
+    tfr = jnwb.mne.compute_tfr(raw, freqs, n_cycles=5.0)
+
+    mne_cpx = jnwb.mne.to_mne_tfr(tfr, info, kind="complex")
+    assert isinstance(mne_cpx, mne.time_frequency.AverageTFRArray)
+    back = jnwb.mne.from_mne_tfr(mne_cpx)
+    np.testing.assert_allclose(back.z, tfr.z, rtol=1e-12)
+
+    mne_pwr = jnwb.mne.to_mne_tfr(tfr, info, kind="power")
+    with pytest.raises(ValueError, match="allow_real_power=True"):
+        jnwb.mne.from_mne_tfr(mne_pwr)
+    back_pwr = jnwb.mne.from_mne_tfr(mne_pwr, allow_real_power=True)
+    np.testing.assert_allclose(back_pwr.power, tfr.power, rtol=1e-12)
+
+    ev = np.array([[100, 0, 1], [300, 0, 1]], dtype=np.int64)
+    epochs = jnwb.mne.epoch(raw, ev, tmin_s=0.0, tmax_s=0.2)
+    acc = jnwb.mne.compute_tfr(epochs, freqs, n_cycles=5.0, streaming=True)
+    mne_acc = jnwb.mne.to_mne_tfr(acc, info, kind="power", freqs=freqs, times=epochs.times)
+    assert isinstance(mne_acc, mne.time_frequency.AverageTFRArray)
+    np.testing.assert_allclose(mne_acc.data, acc.power(), rtol=1e-12)

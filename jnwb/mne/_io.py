@@ -101,7 +101,14 @@ def get_data(
         arr = np.asarray(obj.get_data(picks=indices, start=start_idx, stop=stop_idx), dtype=np.float64)
         first_samp = int(getattr(obj, "first_samp", 0))
     elif kind == "epochs":
-        arr = np.asarray(obj.get_data(picks=indices), dtype=np.float64)[..., start_idx:stop_idx]
+        if (start_s is not None or stop_s is not None) and not getattr(obj, "preload", True):
+            t_req = np.asarray(obj.times[start_idx:stop_idx], dtype=np.float64)
+            arr = np.asarray(
+                obj.get_data(picks=indices, tmin=float(t_req[0]), tmax=float(t_req[-1]) + 0.5 / fs_hz),
+                dtype=np.float64,
+            )[..., : (stop_idx - start_idx)]
+        else:
+            arr = np.asarray(obj.get_data(picks=indices), dtype=np.float64)[..., start_idx:stop_idx]
         first_samp = 0
     elif kind == "evoked":
         arr = np.asarray(obj.data[indices, start_idx:stop_idx], dtype=np.float64)
@@ -217,6 +224,7 @@ def epoch(
     baseline_s: tuple[float | None, float | None] | None = None,
     event_id: Mapping[str, int] | None = None,
     reject: Mapping[str, float] | None = None,
+    metadata: Any = None,
     preload: bool = True,
     allow_unapplied_projs: bool = False,
 ) -> Any:
@@ -240,6 +248,7 @@ def epoch(
         picks=indices,
         baseline=baseline_s,
         reject=dict(reject) if reject is not None else None,
+        metadata=metadata,
         preload=preload,
         verbose=False,
     )

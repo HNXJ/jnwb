@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import datetime
+import json
 from collections.abc import Mapping, Sequence
 from dataclasses import replace
 from pathlib import Path
@@ -31,7 +32,18 @@ from jnwb.nwb_inspect import (
 from jnwb.nwb_io import nwb_read_io
 from jnwb.nwb_write import MutationReport, UndeclaredUnitError
 
-_SUPPORTED_NWB_UNITS = frozenset({"volts", "v", "volt"})
+_NWB_VOLTAGE_UNIT_TO_VOLTS: dict[str, float] = {
+    "v": 1.0,
+    "volt": 1.0,
+    "volts": 1.0,
+    "mv": 1e-3,
+    "millivolt": 1e-3,
+    "millivolts": 1e-3,
+    "uv": 1e-6,
+    "µv": 1e-6,
+    "microvolt": 1e-6,
+    "microvolts": 1e-6,
+}
 _COORD_UNIT_TO_METERS: dict[str, float] = {
     "m": 1.0,
     "meter": 1.0,
@@ -118,6 +130,22 @@ def _scale_block_physical(
     return out
 
 
+def _get_extra_h5f(extra: dict[str, Any]) -> h5py.File:
+    h5f = extra.get("_h5f")
+    if h5f is None or not getattr(getattr(h5f, "id", None), "valid", False):
+        h5f = h5py.File(extra["filename"], "r")
+        extra["_h5f"] = h5f
+    return h5f
+
+
+def _close_extra_h5fs(raw_extras: Any) -> None:
+    for extra in raw_extras or ():
+        if isinstance(extra, dict):
+            h5f = extra.pop("_h5f", None)
+            if h5f is not None and getattr(getattr(h5f, "id", None), "valid", False):
+                h5f.close()
+
+
 def _make_nwb_backed_raw_cls(mne: Any) -> type:
     class _NWBBackedRaw(mne.io.BaseRaw):
         def __init__(self, info: Any, extra: dict[str, Any], first_samp: int, n_times: int) -> None:
@@ -131,6 +159,13 @@ def _make_nwb_backed_raw_cls(mne: Any) -> type:
                 verbose=False,
             )
 
+        def close(self) -> None:
+            _close_extra_h5fs(getattr(self, "_raw_extras", ()))
+            super().close()
+
+        def __del__(self) -> None:
+            _close_extra_h5fs(getattr(self, "_raw_extras", ()))
+
         def _read_segment_file(self, data, idx, fi, start, stop, cals, mult):
             extra = self._raw_extras[fi]
             layout = extra["layout"]
@@ -139,6 +174,8 @@ def _make_nwb_backed_raw_cls(mne: Any) -> type:
             s1 = stop - extra["first_samp"]
             ch_indices = extra.get("ch_indices")
             ch_conv = extra["channel_conversion"]
+            h5f = _get_extra_h5f(extra)
+            ds = h5f[ds_path]
             if ch_indices is not None:
                 ch_arr = np.asarray(ch_indices, dtype=np.intp)
                 if ch_arr.size == 0:
@@ -147,13 +184,9 @@ def _make_nwb_backed_raw_cls(mne: Any) -> type:
                     uniq, inv = np.unique(ch_arr, return_inverse=True)
                     ch_sel = uniq.tolist()
                     if layout == "1d":
-                        with h5py.File(extra["filename"], "r") as h5f:
-                            raw_chunk = h5f[ds_path][s0:s1]
-                        block = np.asarray(raw_chunk, dtype=np.float64).reshape(1, s1 - s0)
+                        block = np.asarray(ds[s0:s1], dtype=np.float64).reshape(1, s1 - s0)
                     else:
-                        with h5py.File(extra["filename"], "r") as h5f:
-                            ds = h5f[ds_path]
-                            raw_chunk = ds[s0:s1, ch_sel] if layout == TIME_BY_CHANNEL else ds[ch_sel, s0:s1]
+                        raw_chunk = ds[s0:s1, ch_sel] if layout == TIME_BY_CHANNEL else ds[ch_sel, s0:s1]
                         block = np.asarray(raw_chunk.T if layout == TIME_BY_CHANNEL else raw_chunk, dtype=np.float64)
                     if ch_conv is not None:
                         ch_conv = ch_conv[uniq]
@@ -161,15 +194,10 @@ def _make_nwb_backed_raw_cls(mne: Any) -> type:
                     if inv.size != uniq.size or not np.array_equal(inv, np.arange(uniq.size)):
                         block = block[inv]
             else:
-                with h5py.File(extra["filename"], "r") as h5f:
-                    ds = h5f[ds_path]
-                    if layout == "1d":
-                        raw_chunk = ds[s0:s1]
-                    else:
-                        raw_chunk = ds[s0:s1, :] if layout == TIME_BY_CHANNEL else ds[:, s0:s1]
                 if layout == "1d":
-                    block = np.asarray(raw_chunk, dtype=np.float64).reshape(1, s1 - s0)
+                    block = np.asarray(ds[s0:s1], dtype=np.float64).reshape(1, s1 - s0)
                 else:
+                    raw_chunk = ds[s0:s1, :] if layout == TIME_BY_CHANNEL else ds[:, s0:s1]
                     block = np.asarray(raw_chunk.T if layout == TIME_BY_CHANNEL else raw_chunk, dtype=np.float64)
                 block = _scale_block_physical(block, extra["conversion"], ch_conv, extra["offset"])
             if mult is not None:
@@ -266,21 +294,50 @@ def _attach_montage(raw_obj: Any, mne: Any, locs_by_name: dict[str, np.ndarray],
     raw_obj.set_montage(montage, on_missing="ignore", verbose=False)
 
 
+_RESERVED_TRIAL_COLS = frozenset({"start_time", "stop_time", "codes", "event_label", "tags", "timeseries"})
+
+
+def _read_mne_notes(nwb: Any) -> dict[str, Any]:
+    raw_notes = getattr(nwb, "notes", None)
+    if not isinstance(raw_notes, str):
+        return {}
+    stripped = raw_notes.strip()
+    if not stripped.startswith("{") or '"mne_source_kind"' not in stripped:
+        return {}
+    parsed = json.loads(stripped)
+    return parsed if isinstance(parsed, dict) else {}
+
+
+def _extract_trial_metadata_df(tbl_obj: Any, keep: Sequence[int] | None, n_rows: int) -> pd.DataFrame | None:
+    if tbl_obj is None:
+        return None
+    df = tbl_obj.to_dataframe()
+    extra_cols = [str(c) for c in df.columns if str(c) not in _RESERVED_TRIAL_COLS]
+    if not extra_cols or len(df) != n_rows:
+        return None
+    sub = df[extra_cols].reset_index(drop=True)
+    if keep is not None:
+        sub = sub.iloc[list(keep)].reset_index(drop=True)
+    return sub
+
+
 def _resolve_epoch_events_and_id(
     nwb: Any,
     table: str | None,
     code_column: str | None,
     codes: Sequence[Any] | None,
-) -> tuple[Any, dict[str, int] | None]:
+) -> tuple[Any, dict[str, int] | None, pd.DataFrame | None]:
     effective_code_col = "codes" if code_column is None else code_column
     ev_tbl = jnwb_events(nwb, table=table, code_column=effective_code_col)
+    n_total = len(ev_tbl.onsets)
     resolved_name = resolve_interval_table(nwb, table)
     tbl_obj = _processing_table(nwb, resolved_name) or _interval_tables(nwb).get(resolved_name)
     event_labels: list[str] | None = None
     if tbl_obj is not None and "event_label" in getattr(tbl_obj, "colnames", ()):
         raw_labels = tbl_obj["event_label"][:]
-        if len(raw_labels) == len(ev_tbl.onsets):
+        if len(raw_labels) == n_total:
             event_labels = [str(v) for v in raw_labels]
+    keep: list[int] | None = None
     if codes is not None:
         want = set(codes)
         keep = [i for i, c in enumerate(ev_tbl.codes or ()) if c in want]
@@ -314,20 +371,75 @@ def _resolve_epoch_events_and_id(
             mapping[lbl] = code_i
         if consistent and mapping:
             reconstructed_id = mapping
-    return ev_tbl, reconstructed_id
+    meta_df = _extract_trial_metadata_df(tbl_obj, keep, n_total)
+    return ev_tbl, reconstructed_id, meta_df
 
 
 def _nwb_annotations_to_mne(nwb: Any, mne: Any, starting_time_s: float) -> Any | None:
+    onsets_list: list[float] = []
+    durations_list: list[float] = []
+    descs_list: list[str] = []
     intervals = getattr(nwb, "intervals", None) or {}
     ann_tbl = intervals.get("annotations")
-    if ann_tbl is None or len(ann_tbl) == 0:
+    if ann_tbl is not None and len(ann_tbl) > 0:
+        df = ann_tbl.to_dataframe()
+        starts = np.asarray(df["start_time"], dtype=np.float64)
+        stops = np.asarray(df["stop_time"], dtype=np.float64) if "stop_time" in df.columns else starts
+        durs = np.maximum(0.0, stops - starts)
+        descs = [str(v) for v in df["codes"].tolist()] if "codes" in df.columns else ["event"] * len(starts)
+        onsets_list.extend((starts - starting_time_s).tolist())
+        durations_list.extend(durs.tolist())
+        descs_list.extend(descs)
+    inv_tbl = getattr(nwb, "invalid_times", None) or intervals.get("invalid_times")
+    if inv_tbl is not None and len(inv_tbl) > 0:
+        inv_df = inv_tbl.to_dataframe()
+        for t0, t1 in zip(inv_df["start_time"], inv_df["stop_time"]):
+            rel_t0 = float(t0) - starting_time_s
+            dur = max(0.0, float(t1) - float(t0))
+            already = any(
+                abs(rel_t0 - o) <= 1e-9 and abs(dur - d) <= 1e-9 and desc.upper().startswith("BAD")
+                for o, d, desc in zip(onsets_list, durations_list, descs_list)
+            )
+            if not already:
+                onsets_list.append(rel_t0)
+                durations_list.append(dur)
+                descs_list.append("BAD_nwb")
+    if not onsets_list:
         return None
-    df = ann_tbl.to_dataframe()
-    onsets = np.asarray(df["start_time"], dtype=np.float64) - starting_time_s
-    stops = np.asarray(df["stop_time"], dtype=np.float64) if "stop_time" in df.columns else onsets + starting_time_s
-    durations = np.maximum(0.0, stops - np.asarray(df["start_time"], dtype=np.float64))
-    descs = [str(v) for v in df["codes"].tolist()] if "codes" in df.columns else ["event"] * len(onsets)
-    return mne.Annotations(onset=onsets, duration=durations, description=descs)
+    return mne.Annotations(onset=onsets_list, duration=durations_list, description=descs_list)
+
+
+def _reconstruct_roundtrip_epochs(
+    raw_obj: Any,
+    nwb: Any,
+    mne: Any,
+    notes_meta: dict[str, Any],
+    table: str | None,
+    code_column: str | None,
+    codes: Sequence[Any] | None,
+) -> Any:
+    from jnwb.mne._io import _coerce_mne_events
+
+    n_t = int(notes_meta["n_times_per_epoch"])
+    ep_tmin = float(notes_meta.get("epoch_tmin_s", 0.0))
+    ev_tbl, reconstructed_id, meta_df = _resolve_epoch_events_and_id(nwb, table, code_column, codes)
+    fs_hz = float(raw_obj.info["sfreq"])
+    data = raw_obj.get_data()
+    n_ch, total_t = data.shape
+    n_ep_total = total_t // n_t
+    ep_all = data[:, : n_ep_total * n_t].reshape(n_ch, n_ep_total, n_t).transpose(1, 0, 2)
+    keep_idx = np.clip(np.round(ev_tbl.onsets * fs_hz / n_t).astype(np.intp), 0, n_ep_total - 1)
+    ep_data = ep_all[keep_idx]
+    ev_arr, resolved_id = _coerce_mne_events(ev_tbl, fs_hz, reconstructed_id)
+    return mne.EpochsArray(
+        ep_data,
+        raw_obj.info.copy(),
+        events=ev_arr,
+        tmin=ep_tmin,
+        event_id=resolved_id,
+        metadata=meta_df,
+        verbose=False,
+    )
 
 
 def from_nwb(
@@ -347,19 +459,23 @@ def from_nwb(
     """Load an NWB ``ElectricalSeries`` into an MNE ``BaseRaw``, ``BaseEpochs``, or ``Evoked``."""
     if kind not in ("raw", "epochs", "evoked"):
         raise ValueError(f"kind must be 'raw', 'epochs', or 'evoked', got {kind!r}")
-    if kind in ("epochs", "evoked") and (tmin_s is None or tmax_s is None):
-        raise ValueError(f"kind={kind!r} requires explicit tmin_s and tmax_s")
     mne = _import_mne()
 
     def _build(nwb: Any) -> Any:
+        notes_meta = _read_mne_notes(nwb)
+        src_kind = notes_meta.get("mne_source_kind")
+        if kind in ("epochs", "evoked") and (tmin_s is None or tmax_s is None):
+            if not (kind == src_kind and (kind == "evoked" or "n_times_per_epoch" in notes_meta)):
+                raise ValueError(f"kind={kind!r} requires explicit tmin_s and tmax_s")
         acq_name = resolve_acquisition(nwb, name)
         container = _resolve_series_container(nwb, acq_name)
         series = _electrical_series_from_acquisition(container, acq_name)
         unit = (_series_object_unit(series) or "").strip().lower()
-        if unit not in _SUPPORTED_NWB_UNITS:
+        if unit not in _NWB_VOLTAGE_UNIT_TO_VOLTS:
             raise UndeclaredUnitError(
-                f"Series '{acq_name}' declares unit {unit!r}, which is not Volts; cannot load as MNE"
+                f"Series '{acq_name}' declares unit {unit!r}, which is not Volts/mV/uV; cannot load as MNE"
             )
+        unit_scale = _NWB_VOLTAGE_UNIT_TO_VOLTS[unit]
         fs_hz = _require_valid_rate(series, acq_name)
         shape = series.data.shape
         n_elec = _pynwb_channel_count(series)
@@ -385,11 +501,11 @@ def from_nwb(
         t0_s = _starting_time_s(series) or 0.0
         first_samp = int(round(t0_s * fs_hz))
         conv = getattr(series, "conversion", None)
-        conv_f = None if conv is None else float(conv)
+        conv_f = unit_scale if (conv is None or np.isnan(float(conv))) else float(conv) * unit_scale
         cc_raw = getattr(series, "channel_conversion", None)
         cc_arr = None if cc_raw is None else np.asarray(cc_raw[:], dtype=np.float64).ravel()
         off = getattr(series, "offset", None)
-        off_f = None if off is None else float(off)
+        off_f = None if off is None else float(off) * unit_scale
 
         can_lazy = (not preload) and isinstance(path_or_nwb, (str, Path)) and hasattr(series.data, "name")
         if can_lazy:
@@ -432,7 +548,20 @@ def from_nwb(
             raw_obj.set_annotations(ann)
         if kind == "raw":
             return raw_obj
-        ev_tbl, reconstructed_id = _resolve_epoch_events_and_id(nwb, table, code_column, codes)
+        if kind == "evoked" and (tmin_s is None or tmax_s is None):
+            return mne.EvokedArray(
+                raw_obj.get_data(),
+                raw_obj.info.copy(),
+                tmin=t0_s,
+                nave=float(notes_meta.get("evoked_nave", 1.0)),
+                comment=str(notes_meta.get("evoked_comment", "")),
+                verbose=False,
+            )
+        if kind == "epochs" and (tmin_s is None or tmax_s is None):
+            return _reconstruct_roundtrip_epochs(
+                raw_obj, nwb, mne, notes_meta, table, code_column, codes
+            )
+        ev_tbl, reconstructed_id, meta_df = _resolve_epoch_events_and_id(nwb, table, code_column, codes)
         from jnwb.mne._io import epoch as mne_epoch
 
         epochs_obj = mne_epoch(
@@ -441,7 +570,8 @@ def from_nwb(
             tmin_s=float(tmin_s),
             tmax_s=float(tmax_s),
             event_id=reconstructed_id,
-            preload=True,
+            metadata=meta_df,
+            preload=(preload if kind == "epochs" else True),
         )
         return epochs_obj.average() if kind == "evoked" else epochs_obj
 
@@ -449,3 +579,104 @@ def from_nwb(
         with nwb_read_io(path_or_nwb) as io:
             return _build(io.read())
     return _build(path_or_nwb)
+
+
+def to_mne_tfr(
+    tfr: Any,
+    info: Any,
+    *,
+    kind: str = "power",
+    times: np.ndarray | None = None,
+    freqs: np.ndarray | None = None,
+    events: np.ndarray | None = None,
+    event_id: Mapping[str, int] | None = None,
+    comment: str | None = None,
+    method: str = "morlet",
+) -> Any:
+    """Convert a ``ComplexTFR`` or ``TFRAccumulator`` into MNE ``AverageTFRArray`` or ``EpochsTFRArray``."""
+    if kind not in ("power", "amplitude", "complex"):
+        raise ValueError(f"kind must be 'power', 'amplitude', or 'complex', got {kind!r}")
+    mne = _import_mne()
+    from jnwb.tfr import ComplexTFR
+    from jnwb.tfr_accumulator import TFRAccumulator
+
+    if isinstance(tfr, ComplexTFR):
+        freqs_arr = np.asarray(tfr.freqs if freqs is None else freqs, dtype=np.float64)
+        times_arr = np.asarray(tfr.times if times is None else times, dtype=np.float64)
+        data = tfr.power if kind == "power" else (tfr.amplitude if kind == "amplitude" else tfr.z)
+        nave = 1
+    elif isinstance(tfr, TFRAccumulator):
+        if freqs is None or times is None:
+            raise ValueError("to_mne_tfr(TFRAccumulator, ...) requires explicit freqs and times")
+        if kind == "complex":
+            raise ValueError("TFRAccumulator stores power only; kind='complex' is not supported")
+        freqs_arr = np.asarray(freqs, dtype=np.float64)
+        times_arr = np.asarray(times, dtype=np.float64)
+        pwr = np.asarray(tfr.power(), dtype=np.float64)
+        data = pwr if kind == "power" else np.sqrt(np.maximum(pwr, 0.0))
+        nave = max(1, int(getattr(tfr, "n_trials", 1)))
+    else:
+        raise TypeError(f"expected ComplexTFR or TFRAccumulator, got {type(tfr).__name__}")
+
+    if data.ndim == 3:
+        return mne.time_frequency.AverageTFRArray(
+            info.copy(), data, times_arr, freqs_arr, nave=nave, comment=comment, method=method
+        )
+    if data.ndim == 4:
+        return mne.time_frequency.EpochsTFRArray(
+            info.copy(),
+            data,
+            times_arr,
+            freqs_arr,
+            events=events,
+            event_id=dict(event_id) if event_id is not None else None,
+            comment=comment,
+            method=method,
+        )
+    raise ValueError(f"expected 3-D or 4-D TFR data, got shape {data.shape}")
+
+
+def from_mne_tfr(
+    mne_tfr: Any,
+    *,
+    picks: Any = None,
+    exclude_bads: bool = True,
+    allow_real_power: bool = False,
+) -> Any:
+    """Convert an MNE ``BaseTFR`` (``AverageTFR`` or ``EpochsTFR``) into a ``jnwb.ComplexTFR``."""
+    mne = _import_mne()
+    base_tfr = getattr(getattr(mne, "time_frequency", None), "BaseTFR", None)
+    if base_tfr is None or not isinstance(mne_tfr, base_tfr):
+        raise TypeError(f"expected mne.time_frequency.BaseTFR, got {type(mne_tfr).__name__}")
+    indices = _resolve_picks_mne(mne_tfr, picks, exclude_bads=exclude_bads, mne=mne)
+    raw_data = np.asarray(mne_tfr.data)
+    ch_axis = raw_data.ndim - 3
+    if ch_axis < 0:
+        raise ValueError(f"expected at least 3-D TFR array, got shape {raw_data.shape}")
+    sel_data = np.take(raw_data, indices, axis=ch_axis)
+    if np.iscomplexobj(sel_data):
+        z = np.asarray(sel_data, dtype=np.complex128)
+    elif allow_real_power:
+        pwr = np.asarray(sel_data, dtype=np.float64)
+        if not np.all(np.isfinite(pwr)) or np.any(pwr < 0.0):
+            raise ValueError("MNE TFR power contains non-finite or negative values")
+        z = np.sqrt(pwr).astype(np.complex128)
+    else:
+        raise ValueError(
+            "from_mne_tfr requires complex MNE TFR data to avoid fabricating phase; "
+            "pass allow_real_power=True to store sqrt(power)+0j"
+        )
+    from jnwb.tfr import ComplexTFR
+
+    freqs = np.asarray(mne_tfr.freqs, dtype=np.float64)
+    times = np.asarray(mne_tfr.times, dtype=np.float64)
+    fs_hz = float(mne_tfr.info["sfreq"])
+    return ComplexTFR(
+        z=z,
+        freqs=freqs,
+        times=times,
+        coi_mask=np.ones((freqs.size, times.size), dtype=bool),
+        fs=fs_hz,
+        n_cycles=np.full(freqs.size, np.nan, dtype=np.float64),
+        normalization="amplitude",
+    )

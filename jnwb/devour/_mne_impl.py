@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import datetime
+import json
 import math
 from collections.abc import Mapping, Sequence
 from pathlib import Path
@@ -281,6 +282,16 @@ def _annotations_to_rows(raw: Any, starting_time_s: float) -> list[dict[str, Any
     return rows
 
 
+def _coerce_meta_cell(val: Any) -> Any:
+    if val is None or (isinstance(val, float) and math.isnan(val)):
+        return np.nan
+    if isinstance(val, np.generic):
+        return val.item()
+    if isinstance(val, (bool, int, float, str)):
+        return val
+    return str(val)
+
+
 def _epochs_to_trial_rows(epochs: Any, fs_hz: float) -> list[dict[str, Any]]:
     n_ep = len(epochs)
     n_times = len(epochs.times)
@@ -288,6 +299,11 @@ def _epochs_to_trial_rows(epochs: Any, fs_hz: float) -> list[dict[str, Any]]:
     ev_arr = getattr(epochs, "events", None)
     ev_id = getattr(epochs, "event_id", None) or {}
     code_to_label = {int(v): str(k) for k, v in ev_id.items()}
+    meta_df = getattr(epochs, "metadata", None)
+    extra_cols: list[str] = []
+    if isinstance(meta_df, pd.DataFrame) and len(meta_df) == n_ep:
+        reserved = {"start_time", "stop_time", "codes", "event_label"}
+        extra_cols = [str(c) for c in meta_df.columns if str(c) not in reserved]
     rows = []
     for k in range(n_ep):
         row: dict[str, Any] = {"start_time": k * dur, "stop_time": (k + 1) * dur}
@@ -296,6 +312,8 @@ def _epochs_to_trial_rows(epochs: Any, fs_hz: float) -> list[dict[str, Any]]:
             row["codes"] = code
             if code in code_to_label:
                 row["event_label"] = code_to_label[code]
+        for col in extra_cols:
+            row[col] = _coerce_meta_cell(meta_df[col].iloc[k])
         rows.append(row)
     return rows
 
@@ -341,6 +359,31 @@ def _stream_raw_h5dataio(raw: Any, indices: list[int], n_times: int, chunk_sampl
     return H5DataIO(_RawChunkIterator(), chunks=(step, n_ch))
 
 
+def _notes_for_mne_object(obj: Any, kind: str) -> str | None:
+    if kind == "epochs":
+        return json.dumps(
+            {
+                "mne_source_kind": "epochs",
+                "epoch_tmin_s": float(obj.times[0]) if len(obj.times) > 0 else 0.0,
+                "epoch_tmax_s": float(obj.times[-1]) if len(obj.times) > 0 else 0.0,
+                "n_times_per_epoch": int(len(obj.times)),
+            },
+            sort_keys=True,
+        )
+    if kind == "evoked":
+        return json.dumps(
+            {
+                "mne_source_kind": "evoked",
+                "evoked_nave": float(getattr(obj, "nave", 1.0)),
+                "evoked_comment": str(getattr(obj, "comment", "") or ""),
+            },
+            sort_keys=True,
+        )
+    if kind == "raw":
+        return None
+    raise ValueError(f"unsupported MNE object kind {kind!r}")
+
+
 def _to_nwb_impl(
     obj: Any,
     *,
@@ -384,9 +427,16 @@ def _to_nwb_impl(
 
     ann_rows = _annotations_to_rows(obj, starting_time_s) if kind == "raw" else []
     extra_intervals = {"annotations": ann_rows} if ann_rows else None
+    invalid_times = [
+        {"start_time": r["start_time"], "stop_time": r["stop_time"]}
+        for r in ann_rows
+        if str(r.get("codes", "")).upper().startswith("BAD")
+    ] or None
     norm_events = _normalize_mne_events(events, fs_hz, event_id)
     if kind == "epochs" and norm_events is None:
         norm_events = _epochs_to_trial_rows(obj, fs_hz)
+
+    notes_str = _notes_for_mne_object(obj, kind)
 
     if kind == "raw":
         n_times = len(obj.times) if hasattr(obj, "times") else int(obj._data.shape[1])
@@ -440,6 +490,8 @@ def _to_nwb_impl(
         events=norm_events,
         events_table=events_table,
         extra_intervals=extra_intervals,
+        invalid_times=invalid_times,
+        notes=notes_str,
         overwrite=overwrite,
         verify=verify,
         provenance_extra=prov_extra,

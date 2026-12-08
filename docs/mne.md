@@ -16,7 +16,7 @@ The entry points below read metadata, events, and bounded voltage arrays from MN
 |---|---|---|
 | `inspect` | `(obj)` | Return metadata (`kind`, `sfreq_hz`, `first_samp`, `ch_names`, `bad_channels`, `active_projs`, `n_samples`) without preloading |
 | `events` | `(raw, stim_channel=None, regexp=None, event_id=None)` | Extract annotations or stim-channel events from `BaseRaw` |
-| `epoch` | `(raw, events_or_onsets, tmin_s=..., tmax_s=..., picks=None, baseline_s=None, event_id=None, reject=None, preload=True, allow_unapplied_projs=False)` | Slice `BaseRaw` into `mne.Epochs` |
+| `epoch` | `(raw, events_or_onsets, tmin_s=..., tmax_s=..., picks=None, baseline_s=None, event_id=None, reject=None, metadata=None, preload=True, allow_unapplied_projs=False)` | Slice `BaseRaw` into `mne.Epochs` |
 | `get_data` | `(obj, picks=None, start_s=None, stop_s=None, unit='V', exclude_bads=True, allow_unapplied_projs=False)` | Return bounded, unit-scaled arrays (`'V'`, `'mV'`, or `'uV'`) |
 
 ## 2. Bidirectional NWB Conversion (`jnwb.mne`)
@@ -57,11 +57,18 @@ Each wrapper extracts bounded voltage data via `get_data` and delegates to the c
 | Wrapper | Signature | Delegates to |
 |---|---|---|
 | `compute_psd` | `(obj, estimator='welch', picks=None, start_s=None, stop_s=None, unit='V', exclude_bads=True, allow_unapplied_projs=False)` | `jnwb.compute_psd` or `jnwb.compute_multitaper_psd` |
-| `compute_tfr` | `(obj, freqs=..., picks=None, start_s=None, stop_s=None, unit='V', n_cycles=7.0, streaming=False, exclude_bads=True, allow_unapplied_projs=False)` | `jnwb.complex_tfr` or `jnwb.TFRAccumulator` |
+| `compute_tfr` | `(obj, freqs=..., picks=None, start_s=None, stop_s=None, unit='V', n_cycles=7.0, streaming=False, chunk_samples=16384, exclude_bads=True, allow_unapplied_projs=False)` | `jnwb.complex_tfr` or `jnwb.TFRAccumulator` |
 | `connectivity` | `(obj, method=..., picks_a=..., picks_b=..., start_s=None, stop_s=None, unit='V', exclude_bads=True, allow_unapplied_projs=False)` | `jnwb.cross_area_coherence`, `wpli`, `granger`, `phase_slope_index`, or `transfer_entropy` |
 | `laminar` | `(obj, method=..., geometry=None, pitch_um=None, picks=None, start_s=None, stop_s=None, unit='V', exclude_bads=False, allow_unapplied_projs=False)` | `jnwb.vflip2_from_lfp`, `zflip`, `current_source_density_1d`, or `curate_and_label` |
 | `geometry_from_mne` | `(obj, picks=None, units='m', exclude_bads=False, strict_linear=True)` | `jnwb.probe_geometry` |
 | `detect_artifacts` | `(obj, scope='channels', picks=None, start_s=None, stop_s=None, unit='V', exclude_bads=False, allow_unapplied_projs=False)` | `jnwb.bad_channels_from_correlation` or `consensus_bad_trials` |
+| `filter` | `(obj, low_cut_hz=None, high_cut_hz=None, notch_hz=None, picks=None, start_s=None, stop_s=None, unit='V', exclude_bads=False, allow_unapplied_projs=False)` | `jnwb.bandpass_filter` and `jnwb.notch_filter` |
+| `rereference` | `(obj, method='car', picks=None, start_s=None, stop_s=None, unit='V', exclude_bads=False, allow_unapplied_projs=False)` | CAR, `jnwb.bipolar_reference`, or `jnwb.laplacian_reference` |
+| `decode` | `(obj, labels=None, n_splits=5, mode='time_resolved', picks=None, start_s=None, stop_s=None, unit='V', exclude_bads=True, allow_unapplied_projs=False, rng=42)` | `jnwb.nested_cv_linear_svm` |
+| `jrsa` | `(obj_a, obj_b=None, picks_a=None, picks_b=None, start_s=None, stop_s=None, unit='V', exclude_bads=True, allow_unapplied_projs=False)` | `jnwb.jrsa` |
+| `compare` | `(obj_a, obj_b, method='cluster', picks=None, start_s=None, stop_s=None, unit='V', exclude_bads=True, allow_unapplied_projs=False)` | `jnwb.cluster_permutation_test` or `confirmatory_compare` |
+| `to_mne_tfr` | `(tfr, info, kind='power', times=None, freqs=None, events=None, event_id=None, comment=None, method='morlet')` | `mne.time_frequency.AverageTFRArray` or `EpochsTFRArray` |
+| `from_mne_tfr` | `(mne_tfr, picks=None, exclude_bads=True, allow_real_power=False)` | `jnwb.ComplexTFR` |
 
 ## 4. Safeguards & Refusals
 

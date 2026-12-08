@@ -2,12 +2,20 @@
 
 from __future__ import annotations
 
+from dataclasses import replace
+import math
 from typing import Any
 
 import numpy as np
 
-from jnwb.devour._mne_impl import _classify_mne_object, _import_mne, _resolve_picks_mne
-from jnwb.mne._io import get_data
+from jnwb.devour._mne_impl import (
+    _check_unapplied_projs,
+    _classify_mne_object,
+    _import_mne,
+    _resolve_picks_mne,
+    _validate_volt_channels,
+)
+from jnwb.mne._io import _OUTPUT_UNIT_SCALE, _slice_bounds, get_data
 from jnwb.nwb_write import UndeclaredUnitError
 
 
@@ -48,28 +56,131 @@ def compute_psd(
     return _dispatch_psd(view.data, view.fs_hz, estimator, kwargs)
 
 
-def _dispatch_tfr(
-    data: np.ndarray,
+def _prepare_streaming_tfr_meta(
+    obj: Any,
+    picks: Any,
+    start_s: float | None,
+    stop_s: float | None,
+    unit: str,
+    exclude_bads: bool,
+    allow_unapplied_projs: bool,
+) -> tuple[str, list[int], float, float, int, int, np.ndarray]:
+    if unit not in _OUTPUT_UNIT_SCALE:
+        raise UndeclaredUnitError(f"unsupported unit {unit!r}; expected 'V', 'mV', or 'uV'")
+    mne = _import_mne()
+    kind = _classify_mne_object(obj, mne)
+    _check_unapplied_projs(obj, allow_unapplied_projs)
+    indices = _resolve_picks_mne(obj, picks, exclude_bads=exclude_bads, mne=mne)
+    _validate_volt_channels(obj, indices)
+    fs_hz = float(obj.info["sfreq"])
+    t0 = float(obj.times[0]) if len(obj.times) > 0 else 0.0
+    start_idx, stop_idx = _slice_bounds(len(obj.times), fs_hz, t0, start_s, stop_s)
+    times_s = np.asarray(obj.times[start_idx:stop_idx], dtype=np.float64)
+    return kind, indices, fs_hz, _OUTPUT_UNIT_SCALE[unit], start_idx, stop_idx, times_s
+
+
+def _stream_epochs_tfr(
+    obj: Any,
+    indices: list[int],
     fs_hz: float,
-    freqs: Any,
-    n_cycles: float,
-    streaming: bool,
-    kind: str,
+    scale: float,
+    start_idx: int,
+    stop_idx: int,
+    freq_arr: np.ndarray,
+    n_cycles: Any,
     kwargs: dict[str, Any],
 ) -> Any:
     from jnwb.tfr import complex_tfr as _core_tfr
+    from jnwb.tfr_accumulator import TFRAccumulator
 
-    freq_arr = np.asarray(freqs, dtype=np.float64)
-    if streaming and kind == "epochs":
-        from jnwb.tfr_accumulator import TFRAccumulator
+    n_times = stop_idx - start_idx
+    acc = TFRAccumulator((len(indices), freq_arr.size, n_times))
+    for ep_i in range(len(obj)):
+        ep_arr = np.asarray(obj[ep_i].get_data(picks=indices), dtype=np.float64)[0, :, start_idx:stop_idx]
+        if scale != 1.0:
+            ep_arr = ep_arr * scale
+        ep_res = _core_tfr(ep_arr, fs=fs_hz, freqs_hz=freq_arr, n_cycles=n_cycles, **kwargs)
+        acc.add_trial(ep_res.z, valid=ep_res.coi_mask)
+    return acc
 
-        n_epochs, n_ch, n_times = data.shape
-        acc = TFRAccumulator((n_ch, freq_arr.size, n_times))
-        for ep in range(n_epochs):
-            ep_res = _core_tfr(data[ep], fs=fs_hz, freqs_hz=freq_arr, n_cycles=n_cycles, **kwargs)
-            acc.add_trial(ep_res.z, valid=ep_res.coi_mask)
-        return acc
-    return _core_tfr(data, fs=fs_hz, freqs_hz=freq_arr, n_cycles=n_cycles, **kwargs)
+
+def _stream_raw_tfr(
+    obj: Any,
+    indices: list[int],
+    fs_hz: float,
+    scale: float,
+    start_idx: int,
+    stop_idx: int,
+    times_s: np.ndarray,
+    freq_arr: np.ndarray,
+    n_cycles: Any,
+    chunk_samples: int,
+    kwargs: dict[str, Any],
+) -> Any:
+    from jnwb.tfr import ComplexTFR, _build_coi_mask, complex_tfr as _core_tfr, morlet_wavelet
+
+    n_ch = len(indices)
+    n_times = stop_idx - start_idx
+    step = max(1, int(chunk_samples))
+    if step >= n_times:
+        arr = np.asarray(obj.get_data(picks=indices, start=start_idx, stop=stop_idx), dtype=np.float64)
+        if scale != 1.0:
+            arr = arr * scale
+        res = _core_tfr(arr, fs=fs_hz, freqs_hz=freq_arr, n_cycles=n_cycles, **kwargs)
+        return replace(res, times=times_s.copy())
+
+    nc_arr = np.broadcast_to(np.asarray(n_cycles, dtype=np.float64), freq_arr.shape)
+    cutoff_sigma = float(kwargs.get("cutoff_sigma", 4.0))
+    pad = int(math.ceil(cutoff_sigma * float(np.max(nc_arr / (2.0 * np.pi * freq_arr))) * fs_hz)) + 4
+    z_out: np.ndarray | None = None
+    first_res: Any = None
+    for c0 in range(start_idx, stop_idx, step):
+        c1 = min(stop_idx, c0 + step)
+        r0 = max(start_idx, c0 - pad)
+        r1 = min(stop_idx, c1 + pad)
+        blk = np.asarray(obj.get_data(picks=indices, start=r0, stop=r1), dtype=np.float64)
+        if scale != 1.0:
+            blk = blk * scale
+        chunk_res = _core_tfr(blk, fs=fs_hz, freqs_hz=freq_arr, n_cycles=n_cycles, **kwargs)
+        if z_out is None:
+            z_out = np.empty((n_ch, freq_arr.size, n_times), dtype=chunk_res.z.dtype)
+            first_res = chunk_res
+        s0 = c0 - r0
+        s1 = c1 - r0
+        z_out[:, :, c0 - start_idx : c1 - start_idx] = chunk_res.z[:, :, s0:s1]
+    assert z_out is not None and first_res is not None
+    norm = str(kwargs.get("normalization", "amplitude"))
+    kernels = [
+        morlet_wavelet(
+            f0_hz=float(f),
+            fs=fs_hz,
+            n_cycles=float(nc),
+            normalization=norm,
+            cutoff_sigma=cutoff_sigma,
+        )[0]
+        for f, nc in zip(first_res.freqs, first_res.n_cycles)
+    ]
+    coi_out = _build_coi_mask(
+        first_res.freqs,
+        first_res.n_cycles,
+        kernels,
+        n_times,
+        kwargs.get("coi_sigma", None),
+        fs_hz,
+        (n_ch,),
+        (),
+        z_out.shape,
+    )
+    return ComplexTFR(
+        z=z_out,
+        freqs=first_res.freqs,
+        times=times_s.copy(),
+        coi_mask=coi_out,
+        fs=first_res.fs,
+        n_cycles=first_res.n_cycles,
+        normalization=first_res.normalization,
+        device=first_res.device,
+    )
 
 
 def compute_tfr(
@@ -82,11 +193,37 @@ def compute_tfr(
     unit: str = "V",
     n_cycles: float = 7.0,
     streaming: bool = False,
+    chunk_samples: int = 16384,
     exclude_bads: bool = True,
     allow_unapplied_projs: bool = False,
     **kwargs: Any,
 ) -> Any:
-    """Compute Morlet TFR (or streaming ``TFRAccumulator`` over epochs) via ``jnwb.tfr``."""
+    """Compute Morlet TFR (or streaming ``TFRAccumulator`` / chunked ``ComplexTFR``) via ``jnwb.tfr``."""
+    from jnwb.tfr import complex_tfr as _core_tfr
+
+    freq_arr = np.asarray(freqs, dtype=np.float64)
+    if streaming:
+        kind, indices, fs_hz, scale, start_idx, stop_idx, times_s = _prepare_streaming_tfr_meta(
+            obj, picks, start_s, stop_s, unit, exclude_bads, allow_unapplied_projs
+        )
+        if kind == "epochs":
+            return _stream_epochs_tfr(
+                obj, indices, fs_hz, scale, start_idx, stop_idx, freq_arr, n_cycles, kwargs
+            )
+        if kind == "raw":
+            return _stream_raw_tfr(
+                obj,
+                indices,
+                fs_hz,
+                scale,
+                start_idx,
+                stop_idx,
+                times_s,
+                freq_arr,
+                n_cycles,
+                chunk_samples,
+                kwargs,
+            )
     view = get_data(
         obj,
         picks=picks,
@@ -96,7 +233,8 @@ def compute_tfr(
         exclude_bads=exclude_bads,
         allow_unapplied_projs=allow_unapplied_projs,
     )
-    return _dispatch_tfr(view.data, view.fs_hz, freqs, n_cycles, streaming, view.kind, kwargs)
+    res = _core_tfr(view.data, fs=view.fs_hz, freqs_hz=freq_arr, n_cycles=n_cycles, **kwargs)
+    return replace(res, times=view.times_s.copy())
 
 
 def _collapse_region(arr: np.ndarray) -> np.ndarray:
@@ -403,3 +541,232 @@ def detect_artifacts(
         allow_unapplied_projs=allow_unapplied_projs,
     )
     return _dispatch_artifacts(view.data, view.kind, scope, kwargs)
+
+
+def filter(
+    obj: Any,
+    *,
+    low_cut_hz: float | None = None,
+    high_cut_hz: float | None = None,
+    notch_hz: float | None = None,
+    picks: Any = None,
+    start_s: float | None = None,
+    stop_s: float | None = None,
+    unit: str = "V",
+    exclude_bads: bool = False,
+    allow_unapplied_projs: bool = False,
+    **kwargs: Any,
+) -> Any:
+    """Apply zero-phase/causal bandpass and/or notch filtering via ``jnwb.filtering``."""
+    has_low = low_cut_hz is not None
+    has_high = high_cut_hz is not None
+    if has_low != has_high:
+        raise ValueError("bandpass filtering requires both low_cut_hz and high_cut_hz")
+    if not has_low and notch_hz is None:
+        raise ValueError("filter requires (low_cut_hz, high_cut_hz) and/or notch_hz")
+    view = get_data(
+        obj,
+        picks=picks,
+        start_s=start_s,
+        stop_s=stop_s,
+        unit=unit,
+        exclude_bads=exclude_bads,
+        allow_unapplied_projs=allow_unapplied_projs,
+    )
+    arr = view.data
+    if has_low and has_high:
+        from jnwb.filtering import bandpass_filter
+
+        arr = bandpass_filter(arr, view.fs_hz, low_cut_hz=low_cut_hz, high_cut_hz=high_cut_hz, axis=-1, **kwargs)
+    if notch_hz is not None:
+        from jnwb.filtering import notch_filter
+
+        arr = notch_filter(arr, view.fs_hz, freq_hz=notch_hz, axis=-1, **kwargs)
+    return replace(view, data=arr)
+
+
+def _rereference_2d(mat: np.ndarray, method: str, kwargs: dict[str, Any]) -> np.ndarray:
+    if method == "car":
+        arr = np.asarray(mat, dtype=np.float64)
+        if not np.all(np.isfinite(arr)):
+            raise ValueError("rereference(method='car'): data contains non-finite values")
+        return arr - np.mean(arr, axis=0, keepdims=True)
+    if method == "bipolar":
+        from jnwb.spectral._reference import bipolar_reference
+
+        return bipolar_reference(mat, **kwargs)
+    if method == "laplacian":
+        from jnwb.spectral._reference import laplacian_reference
+
+        return laplacian_reference(mat, **kwargs)
+    raise ValueError(f"unknown rereference method {method!r}; expected 'car', 'bipolar', or 'laplacian'")
+
+
+def rereference(
+    obj: Any,
+    *,
+    method: str = "car",
+    picks: Any = None,
+    start_s: float | None = None,
+    stop_s: float | None = None,
+    unit: str = "V",
+    exclude_bads: bool = False,
+    allow_unapplied_projs: bool = False,
+    **kwargs: Any,
+) -> Any:
+    """Re-reference MNE signals (CAR, bipolar, or Laplacian) via ``jnwb.spectral._reference``."""
+    view = get_data(
+        obj,
+        picks=picks,
+        start_s=start_s,
+        stop_s=stop_s,
+        unit=unit,
+        exclude_bads=exclude_bads,
+        allow_unapplied_projs=allow_unapplied_projs,
+    )
+    arr = view.data
+    if arr.ndim == 2:
+        ref = _rereference_2d(arr, method, kwargs)
+    elif arr.ndim == 3:
+        ref = np.stack([_rereference_2d(arr[ep], method, kwargs) for ep in range(arr.shape[0])], axis=0)
+    else:
+        raise ValueError(f"rereference expects 2-D or 3-D signal array, got shape {arr.shape}")
+    if method == "bipolar":
+        order = kwargs.get("channel_order")
+        idx_order = list(range(len(view.ch_names))) if order is None else [int(i) for i in order]
+        names = tuple(f"{view.ch_names[b]}-{view.ch_names[a]}" for a, b in zip(idx_order[:-1], idx_order[1:]))
+        types = tuple(view.ch_types[b] for b in idx_order[1:])
+        return replace(view, data=ref, ch_names=names, ch_types=types)
+    return replace(view, data=ref)
+
+
+def decode(
+    obj: Any,
+    *,
+    labels: Any = None,
+    n_splits: int = 5,
+    mode: str = "time_resolved",
+    picks: Any = None,
+    start_s: float | None = None,
+    stop_s: float | None = None,
+    unit: str = "V",
+    exclude_bads: bool = True,
+    allow_unapplied_projs: bool = False,
+    rng: Any = 42,
+    **kwargs: Any,
+) -> dict[str, Any]:
+    """Decode trial labels from MNE ``BaseEpochs`` via ``jnwb.nested_cv_linear_svm``."""
+    if mode not in ("time_resolved", "flat"):
+        raise ValueError(f"unknown decode mode {mode!r}; expected 'time_resolved' or 'flat'")
+    view = get_data(
+        obj,
+        picks=picks,
+        start_s=start_s,
+        stop_s=stop_s,
+        unit=unit,
+        exclude_bads=exclude_bads,
+        allow_unapplied_projs=allow_unapplied_projs,
+    )
+    if view.kind != "epochs":
+        raise ValueError(f"decode requires BaseEpochs input, got {view.kind!r}")
+    y = np.asarray(obj.events[:, 2] if labels is None else labels)
+    from jnwb.decoding import nested_cv_linear_svm
+
+    n_ep, n_ch, n_t = view.data.shape
+    if mode == "flat":
+        return nested_cv_linear_svm(view.data.reshape(n_ep, n_ch * n_t), y, n_splits=n_splits, rng=rng, **kwargs)
+    per_time = [
+        nested_cv_linear_svm(view.data[:, :, t], y, n_splits=n_splits, rng=rng, **kwargs)
+        for t in range(n_t)
+    ]
+    return {
+        "times_s": view.times_s,
+        "accuracy": np.asarray([float(r["accuracy"]) for r in per_time], dtype=np.float64),
+        "auc": np.asarray([float(r["auc"]) for r in per_time], dtype=np.float64),
+        "f1": np.asarray([float(r["f1"]) for r in per_time], dtype=np.float64),
+        "per_time": per_time,
+    }
+
+
+def jrsa(
+    obj_a: Any,
+    obj_b: Any = None,
+    *,
+    picks_a: Any = None,
+    picks_b: Any = None,
+    start_s: float | None = None,
+    stop_s: float | None = None,
+    unit: str = "V",
+    exclude_bads: bool = True,
+    allow_unapplied_projs: bool = False,
+    **kwargs: Any,
+) -> Any:
+    """Run ``jnwb.jrsa`` on one or two MNE objects."""
+    view_a = get_data(
+        obj_a,
+        picks=picks_a,
+        start_s=start_s,
+        stop_s=stop_s,
+        unit=unit,
+        exclude_bads=exclude_bads,
+        allow_unapplied_projs=allow_unapplied_projs,
+    )
+    data_b = None
+    if obj_b is not None or picks_b is not None:
+        target_b = obj_a if obj_b is None else obj_b
+        view_b = get_data(
+            target_b,
+            picks=picks_b,
+            start_s=start_s,
+            stop_s=stop_s,
+            unit=unit,
+            exclude_bads=exclude_bads,
+            allow_unapplied_projs=allow_unapplied_projs,
+        )
+        data_b = view_b.data
+    from jnwb.jrsa import jrsa as _core_jrsa
+
+    return _core_jrsa(view_a.data, data_b, **kwargs)
+
+
+def compare(
+    obj_a: Any,
+    obj_b: Any,
+    *,
+    method: str = "cluster",
+    picks: Any = None,
+    start_s: float | None = None,
+    stop_s: float | None = None,
+    unit: str = "V",
+    exclude_bads: bool = True,
+    allow_unapplied_projs: bool = False,
+    **kwargs: Any,
+) -> Any:
+    """Compare two MNE objects via ``cluster_permutation_test`` or ``confirmatory_compare``."""
+    view_a = get_data(
+        obj_a,
+        picks=picks,
+        start_s=start_s,
+        stop_s=stop_s,
+        unit=unit,
+        exclude_bads=exclude_bads,
+        allow_unapplied_projs=allow_unapplied_projs,
+    )
+    view_b = get_data(
+        obj_b,
+        picks=picks,
+        start_s=start_s,
+        stop_s=stop_s,
+        unit=unit,
+        exclude_bads=exclude_bads,
+        allow_unapplied_projs=allow_unapplied_projs,
+    )
+    if method == "cluster":
+        from jnwb.statistics._cluster import cluster_permutation_test
+
+        return cluster_permutation_test(view_a.data, view_b.data, **kwargs)
+    if method == "confirmatory":
+        from jnwb.statistics._analysis import StatisticalAnalysis
+
+        return StatisticalAnalysis.confirmatory_compare(view_a.data.ravel(), view_b.data.ravel(), **kwargs)
+    raise ValueError(f"unknown compare method {method!r}; expected 'cluster' or 'confirmatory'")

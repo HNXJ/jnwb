@@ -137,3 +137,71 @@ def test_laminar_unit_guard_3d_epochs_bads_linear_order_and_geometry_from_mne():
     raw_zero = mne.io.RawArray(np.zeros((3, 100)), info_zero, verbose=False)
     with pytest.raises(ValueError):
         jnwb.mne.geometry_from_mne(raw_zero)
+
+
+def test_compute_tfr_streaming_raw_and_epochs_and_times_preserved():
+    mne = require_optional("mne", "JNWB_REQUIRE_MNE")
+    fs_hz = 500.0
+    n_ch, n_times = 4, 3000
+    rng = np.random.default_rng(31)
+    data = rng.normal(scale=1e-4, size=(n_ch, n_times))
+    info = mne.create_info([f"ch{i}" for i in range(n_ch)], sfreq=fs_hz, ch_types="seeg")
+    raw = mne.io.RawArray(data, info, first_samp=250, verbose=False)
+    freqs = np.array([15.0, 30.0])
+
+    direct = jnwb.mne.compute_tfr(raw, freqs, start_s=0.6, stop_s=5.6, n_cycles=5.0)
+    streamed = jnwb.mne.compute_tfr(
+        raw, freqs, start_s=0.6, stop_s=5.6, n_cycles=5.0, streaming=True, chunk_samples=800
+    )
+    np.testing.assert_allclose(direct.times, raw.times[300:2800], rtol=1e-12)
+    np.testing.assert_allclose(streamed.times, direct.times, rtol=1e-12)
+    np.testing.assert_allclose(streamed.z, direct.z, rtol=1e-11, atol=1e-14)
+    np.testing.assert_array_equal(streamed.coi_mask, direct.coi_mask)
+
+
+def test_filter_rereference_decode_jrsa_and_compare_wrappers():
+    mne = require_optional("mne", "JNWB_REQUIRE_MNE")
+    fs_hz = 500.0
+    n_ch, n_times = 4, 2000
+    rng = np.random.default_rng(91)
+    data = rng.normal(scale=1e-4, size=(n_ch, n_times))
+    info = mne.create_info([f"ch{i}" for i in range(n_ch)], sfreq=fs_hz, ch_types="seeg")
+    raw = mne.io.RawArray(data, info, verbose=False)
+
+    # filter
+    filt_view = jnwb.mne.filter(raw, low_cut_hz=10.0, high_cut_hz=80.0, notch_hz=60.0)
+    bp_core = jnwb.bandpass_filter(data, fs_hz, low_cut_hz=10.0, high_cut_hz=80.0, axis=-1)
+    nt_core = jnwb.notch_filter(bp_core, fs_hz, freq_hz=60.0, axis=-1)
+    np.testing.assert_allclose(filt_view.data, nt_core, rtol=1e-12)
+
+    # rereference
+    car_view = jnwb.mne.rereference(raw, method="car")
+    np.testing.assert_allclose(car_view.data, data - data.mean(axis=0, keepdims=True), rtol=1e-12)
+    bip_view = jnwb.mne.rereference(raw, method="bipolar")
+    assert bip_view.ch_names == ("ch1-ch0", "ch2-ch1", "ch3-ch2")
+    np.testing.assert_allclose(bip_view.data, jnwb.bipolar_reference(data), rtol=1e-12)
+    lap_view = jnwb.mne.rereference(raw, method="laplacian")
+    np.testing.assert_allclose(lap_view.data, jnwb.laplacian_reference(data), rtol=1e-12)
+
+    # decode, jrsa, compare on epochs
+    ev = np.array([[100 + 150 * i, 0, (i % 2) + 1] for i in range(12)], dtype=np.int64)
+    epochs = jnwb.mne.epoch(raw, ev, tmin_s=0.0, tmax_s=0.1)
+    dec_flat = jnwb.mne.decode(epochs, mode="flat", n_splits=3, rng=42)
+    assert "accuracy" in dec_flat
+    dec_tr = jnwb.mne.decode(epochs, mode="time_resolved", n_splits=3, rng=42)
+    assert dec_tr["accuracy"].shape == (len(epochs.times),)
+
+    jrsa_res = jnwb.mne.jrsa(epochs, picks_a=["ch0", "ch1"], picks_b=["ch2", "ch3"], stats=False)
+    assert hasattr(jrsa_res, "value")
+
+    cmp_res = jnwb.mne.compare(epochs["1"], epochs["2"], method="cluster", n_permutations=20, rng=7)
+    assert "stat_map" in cmp_res and "clusters" in cmp_res
+    conf_res = jnwb.mne.compare(
+        epochs["1"],
+        epochs["2"],
+        method="confirmatory",
+        hypothesis="cond1 vs cond2",
+        n_bootstrap=50,
+        rng=7,
+    )
+    assert "n1" in conf_res and "n2" in conf_res and "mean1" in conf_res

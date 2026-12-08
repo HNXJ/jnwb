@@ -141,7 +141,7 @@ assert report["verification"]["ok"] is True
 
 ## Converting simulation views to NWB (`jnwb.jaxfne.write_simulation_view_nwb`)
 
-`jnwb.jaxfne.write_simulation_view_nwb(view, *, dst, session_description="SYNTHETIC: simulation view", identifier=None, trials=None, overwrite=False, verify=True)` converts a duck-typed `SimulationViewLike` or `SimulationTrialsLike` object into an `NWBFile` and persists it solely through `jnwb.write_nwb`.
+`jnwb.jaxfne.write_simulation_view_nwb(view, *, dst, session_description="SYNTHETIC: simulation view", identifier=None, trials=None, session_start_time=None, overwrite=False, verify=True)` converts a duck-typed `SimulationViewLike` or `SimulationTrialsLike` object into an `NWBFile` and persists it solely through `jnwb.write_nwb`.
 
 - **TimeSeries only:** continuous proxies (`lfp_proxy`, `csd_proxy`, `phi_e_proxy`) are written as `pynwb.TimeSeries` (never `ElectricalSeries`) with `unit=field_level`, raising `UndeclaredUnitError` when any proxy array is present without a non-empty `field_level`. `V_m` and `sources` are also written as `TimeSeries`.
 - **No electrodes table:** normalized `contact_depths` and simulation metadata are recorded as JSON in `nwb.notes`; `nwb.electrodes` is not created.

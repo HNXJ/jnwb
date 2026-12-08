@@ -136,8 +136,11 @@ def _format_contact_depths(contact_depths: Any) -> list[float] | None:
     return [float(x) for x in arr]
 
 
-def _build_notes_payload(ref_view: Any) -> dict[str, Any]:
+def _build_notes_payload(ref_view: Any, view: Any, trial_views: list[Any]) -> dict[str, Any]:
     return {
+        "schema": "jnwb.jaxfne.v2",
+        "source_type": type(view).__name__,
+        "n_trials": len(trial_views),
         "synthetic": True,
         "field_level": getattr(ref_view, "field_level", None),
         "dt_ms": _to_jsonable(getattr(ref_view, "dt_ms", None)),
@@ -171,30 +174,59 @@ def _deterministic_identifier(
     return f"simview-{digest}"
 
 
-def _validate_field_level(ref_view: Any, trial_views: list[Any]) -> str | None:
-    field_level = getattr(ref_view, "field_level", None)
-    has_proxy = any(
-        getattr(v, field, None) is not None
-        for v in trial_views
-        for field in _PROXY_FIELDS
-    )
-    if has_proxy and (not isinstance(field_level, str) or not field_level.strip()):
-        raise UndeclaredUnitError(
-            "field_level must be a non-empty string when any proxy array "
-            "(lfp_proxy, csd_proxy, phi_e_proxy) is present."
-        )
-    return field_level.strip() if isinstance(field_level, str) and field_level.strip() else None
+def _validate_trial_views(
+    ref_view: Any,
+    trial_views: list[Any],
+    trials_obj: Any | None,
+    fs_hz: float,
+) -> str | None:
+    if trials_obj is not None:
+        n_trials = len(trial_views)
+        trial_ids = getattr(trials_obj, "trial_ids", None)
+        if trial_ids is not None and len(trial_ids) != n_trials:
+            raise ValueError(
+                f"trial_ids length ({len(trial_ids)}) does not match views length ({n_trials})"
+            )
+        cond_labels = getattr(trials_obj, "condition_labels", None)
+        if cond_labels is not None and len(cond_labels) != n_trials:
+            raise ValueError(
+                f"condition_labels length ({len(cond_labels)}) does not match views length ({n_trials})"
+            )
+    ref_level_raw = getattr(ref_view, "field_level", None)
+    ref_level = ref_level_raw.strip() if isinstance(ref_level_raw, str) and ref_level_raw.strip() else None
+    for idx, trial in enumerate(trial_views):
+        t_fs = getattr(trial, "fs_hz", None)
+        if t_fs is not None and not np.isclose(float(t_fs), fs_hz, rtol=1e-12, atol=0.0):
+            raise ValueError(f"Trial {idx} fs_hz ({t_fs}) does not match reference fs_hz ({fs_hz})")
+        has_proxy = any(getattr(trial, field, None) is not None for field in _PROXY_FIELDS)
+        t_level_raw = getattr(trial, "field_level", None)
+        t_level = t_level_raw.strip() if isinstance(t_level_raw, str) and t_level_raw.strip() else None
+        if has_proxy and t_level is None:
+            raise UndeclaredUnitError(
+                "field_level must be a non-empty string when any proxy array "
+                "(lfp_proxy, csd_proxy, phi_e_proxy) is present."
+            )
+        if has_proxy and ref_level is not None and t_level != ref_level:
+            raise ValueError(
+                f"Trial {idx} field_level {t_level!r} does not match reference {ref_level!r}"
+            )
+        if ref_level is None and t_level is not None:
+            ref_level = t_level
+    return ref_level
 
 
 def _resolve_series_unit(
     field_name: str, field_level: str | None, metadata: Any
 ) -> str:
+    if isinstance(metadata, Mapping):
+        explicit = metadata.get(f"{field_name}_unit")
+        if isinstance(explicit, str) and explicit.strip():
+            return explicit.strip()
     if field_name in _PROXY_FIELDS:
         assert field_level is not None
         return field_level
     if field_name == "V_m":
-        meta_unit = metadata.get("V_m_unit") if isinstance(metadata, Mapping) else None
-        return str(meta_unit or field_level or "RELATIVE_PROXY")
+        return str(field_level or "RELATIVE_PROXY")
     return "RELATIVE_PROXY"
 
 
@@ -205,7 +237,21 @@ def _concat_series_arrays(trial_views: list[Any], field_name: str) -> np.ndarray
         return None
     if len(present) != len(arrays):
         raise ValueError(f"Field {field_name!r} is present in some trials and missing in others.")
-    converted = [np.asarray(a, dtype=np.float64) for a in present]
+    converted: list[np.ndarray] = []
+    for idx, (trial, raw_arr) in enumerate(zip(trial_views, present)):
+        arr = np.asarray(raw_arr, dtype=np.float64)
+        if arr.ndim == 0:
+            raise ValueError(f"Trial {idx} field {field_name!r} must be at least 1-D")
+        t_steps = getattr(trial, "n_steps", None)
+        if t_steps is not None and int(t_steps) > 0 and arr.shape[0] != int(t_steps):
+            raise ValueError(
+                f"Trial {idx} field {field_name!r} length {arr.shape[0]} != n_steps {int(t_steps)}"
+            )
+        if converted and arr.shape[1:] != converted[0].shape[1:]:
+            raise ValueError(
+                f"Trial {idx} field {field_name!r} trailing shape {arr.shape[1:]} != {converted[0].shape[1:]}"
+            )
+        converted.append(arr)
     merged = converted[0] if len(converted) == 1 else np.concatenate(converted, axis=0)
     if not np.all(np.isfinite(merged)):
         raise ValueError(f"Field {field_name!r} must contain only finite values.")
@@ -281,8 +327,49 @@ def _collect_shifted_spikes(
     return by_unit
 
 
+_RESERVED_UNIT_COLS = frozenset({"id", "spike_times", "obs_intervals", "electrodes", "waveform_mean", "waveform_sd"})
+
+
+def _extract_unit_metadata_columns(
+    neuron_metadata: Any, n_units: int
+) -> dict[str, list[Any]]:
+    if neuron_metadata is None or n_units <= 0:
+        return {}
+    cols: dict[str, list[Any]] = {}
+    if isinstance(neuron_metadata, Mapping):
+        for key, vals in neuron_metadata.items():
+            name = str(key)
+            if name in _RESERVED_UNIT_COLS:
+                continue
+            if isinstance(vals, Sequence) and not isinstance(vals, (str, bytes)) and len(vals) == n_units:
+                cols[name] = [_to_jsonable(v) for v in vals]
+            elif isinstance(vals, np.ndarray) and vals.ndim >= 1 and vals.shape[0] == n_units:
+                cols[name] = [_to_jsonable(v) for v in vals]
+    elif (
+        isinstance(neuron_metadata, Sequence)
+        and not isinstance(neuron_metadata, (str, bytes))
+        and len(neuron_metadata) == n_units
+        and all(isinstance(row, Mapping) for row in neuron_metadata)
+    ):
+        all_keys: list[str] = []
+        for row in neuron_metadata:
+            for key in row:
+                skey = str(key)
+                if skey not in _RESERVED_UNIT_COLS and skey not in all_keys:
+                    all_keys.append(skey)
+        for key in all_keys:
+            cols[key] = [_to_jsonable(row.get(key)) for row in neuron_metadata]
+    for name, vals in list(cols.items()):
+        cols[name] = [
+            v if isinstance(v, (bool, int, float, str)) else json.dumps(v, sort_keys=True)
+            for v in vals
+        ]
+    return cols
+
+
 def _add_units(
     nwb: NWBFile,
+    ref_view: Any,
     trial_views: list[Any],
     has_trials: bool,
     fallback_dt_ms: float,
@@ -291,11 +378,20 @@ def _add_units(
     by_unit = _collect_shifted_spikes(
         trial_views, has_trials, fallback_dt_ms, fallback_n_steps
     )
-    for uid, chunks in by_unit.items():
+    if not by_unit:
+        return
+    unit_items = list(by_unit.items())
+    extra_cols = _extract_unit_metadata_columns(
+        getattr(ref_view, "neuron_metadata", None), len(unit_items)
+    )
+    for col_name in extra_cols:
+        nwb.add_unit_column(name=col_name, description=f"Neuron metadata: {col_name}")
+    for pos, (uid, chunks) in enumerate(unit_items):
         merged = np.sort(np.concatenate(chunks) if len(chunks) > 1 else chunks[0]).astype(
             np.float64
         )
-        nwb.add_unit(id=int(uid), spike_times=merged)
+        kwargs = {col_name: vals[pos] for col_name, vals in extra_cols.items()}
+        nwb.add_unit(id=int(uid), spike_times=merged, **kwargs)
 
 
 def _add_trials_table(
@@ -329,6 +425,25 @@ def _add_trials_table(
         offset_s += dur_s
 
 
+def _resolve_session_start_time(
+    session_start_time: datetime | None, metadata: Any
+) -> datetime:
+    candidate: Any = session_start_time
+    if candidate is None and isinstance(metadata, Mapping) and "session_start_time" in metadata:
+        candidate = metadata["session_start_time"]
+    if candidate is None:
+        return datetime(1970, 1, 1, tzinfo=timezone.utc)
+    if isinstance(candidate, str):
+        candidate = datetime.fromisoformat(candidate)
+    if not isinstance(candidate, datetime):
+        raise ValueError(
+            f"session_start_time must be a timezone-aware datetime, got {type(candidate).__name__}"
+        )
+    if candidate.tzinfo is None or candidate.tzinfo.utcoffset(candidate) is None:
+        raise ValueError("session_start_time must be timezone-aware")
+    return candidate
+
+
 def write_simulation_view_nwb(
     view: SimulationViewLike | SimulationTrialsLike,
     *,
@@ -336,6 +451,7 @@ def write_simulation_view_nwb(
     session_description: str = "SYNTHETIC: simulation view",
     identifier: str | None = None,
     trials: SimulationTrialsLike | Sequence[SimulationViewLike] | None = None,
+    session_start_time: datetime | None = None,
     overwrite: bool = False,
     verify: bool = True,
 ) -> MutationReport:
@@ -392,8 +508,11 @@ def write_simulation_view_nwb(
     has_trials = trials_obj is not None or len(trial_views) > 1 or trials is not None
 
     norm_desc = _normalize_session_description(session_description)
-    field_level = _validate_field_level(ref_view, trial_views)
-    notes_payload = _build_notes_payload(ref_view)
+    field_level = _validate_trial_views(ref_view, trial_views, trials_obj, fs_hz)
+    notes_payload = _build_notes_payload(ref_view, view, trial_views)
+    resolved_start = _resolve_session_start_time(
+        session_start_time, getattr(ref_view, "metadata", None)
+    )
 
     if identifier is None:
         resolved_id = _deterministic_identifier(norm_desc, notes_payload, trial_views, trials_obj)
@@ -405,13 +524,13 @@ def write_simulation_view_nwb(
     nwb = NWBFile(
         session_description=norm_desc,
         identifier=resolved_id,
-        session_start_time=datetime(1970, 1, 1, tzinfo=timezone.utc),
+        session_start_time=resolved_start,
         notes=json.dumps(notes_payload, sort_keys=True),
     )
 
     starting_time_s = 0.0 if has_trials else float(getattr(ref_view, "t0_s", 0.0) or 0.0)
     _add_continuous_series(nwb, ref_view, trial_views, fs_hz, starting_time_s, field_level)
-    _add_units(nwb, trial_views, has_trials, fallback_dt_ms, fallback_n_steps)
+    _add_units(nwb, ref_view, trial_views, has_trials, fallback_dt_ms, fallback_n_steps)
     if has_trials:
         _add_trials_table(nwb, trial_views, trials_obj, fallback_dt_ms, fallback_n_steps)
 

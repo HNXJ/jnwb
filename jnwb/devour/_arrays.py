@@ -275,6 +275,8 @@ def _write_nwb_from_series(
     events: Any = None,
     events_table: str = "trials",
     extra_intervals: Mapping[str, Any] | None = None,
+    invalid_times: Sequence[Mapping[str, Any]] | None = None,
+    notes: str | None = None,
     series_description: str | None = None,
     overwrite: bool = False,
     verify: bool = True,
@@ -285,11 +287,14 @@ def _write_nwb_from_series(
     from pynwb import NWBFile
     from pynwb.ecephys import ElectricalSeries
 
-    nwbfile = NWBFile(
-        session_description=session_description,
-        identifier=identifier,
-        session_start_time=session_start_time,
-    )
+    nwb_kwargs: dict[str, Any] = {
+        "session_description": session_description,
+        "identifier": identifier,
+        "session_start_time": session_start_time,
+    }
+    if notes is not None:
+        nwb_kwargs["notes"] = str(notes)
+    nwbfile = NWBFile(**nwb_kwargs)
     region = _populate_electrodes(nwbfile, channels)
     es_kwargs: dict[str, Any] = {
         "name": series_name,
@@ -311,6 +316,13 @@ def _write_nwb_from_series(
             if tbl_rows:
                 _validate_nonempty_str(tbl_name, "extra_intervals key")
                 _attach_events(nwbfile, tbl_rows, tbl_name)
+    if invalid_times:
+        for row in invalid_times:
+            t0 = _validate_finite_float(row.get("start_time"), "invalid_times start_time")
+            t1 = _validate_finite_float(row.get("stop_time", t0), "invalid_times stop_time")
+            if t1 < t0:
+                raise ValueError(f"invalid_times stop_time ({t1}) < start_time ({t0})")
+            nwbfile.add_invalid_time_interval(start_time=t0, stop_time=t1)
     report = write_nwb(nwbfile, dst=dst, overwrite=overwrite, verify=verify)
     if provenance_extra is not None or source_type is not None:
         prov = report.provenance
