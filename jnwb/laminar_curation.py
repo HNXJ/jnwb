@@ -128,6 +128,57 @@ def _local_neighbor_correlation(corr: np.ndarray, bad: np.ndarray, window: int) 
     return out
 
 
+def _detect_bad_channels_core(
+    data: np.ndarray,
+    fs: float,
+    *,
+    neighbor_contacts: int = 2,
+    min_neighbor_corr_z: float = -4.0,
+    max_power_z: float = 5.0,
+    power_band_hz: Tuple[float, float] = POWER_BAND_HZ,
+    correlation_fs_hz: float = CORRELATION_FS_HZ,
+    max_iterations: int = 4,
+    nperseg: int = WELCH_NPERSEG,
+    return_intermediates: bool = False,
+) -> Any:
+    """Core bad-channel detector, optionally returning Welch PSDs and decimated arrays."""
+    arr = _check_channels_first(data, "data", (2, 3))
+    fs = require_positive_fs(fs, "detect_bad_channels")
+    lo_hz, hi_hz = float(power_band_hz[0]), float(power_band_hz[1])
+    if not (0 <= lo_hz < hi_hz < fs / 2):
+        raise ValueError(f"power_band_hz must satisfy 0 <= low < high < fs/2, got {power_band_hz!r}")
+    if neighbor_contacts < 1 or max_iterations < 1:
+        raise ValueError("neighbor_contacts and max_iterations must be at least 1")
+    n = arr.shape[0]
+    if n < 3:
+        raise ValueError(f"need at least 3 contacts, got {n}")
+    epochs = arr if arr.ndim == 3 else arr[:, None, :]
+    freqs, epoch_psd = signal.welch(epochs, fs=fs, nperseg=min(int(nperseg), epochs.shape[-1]), axis=-1)
+    psd = epoch_psd.mean(axis=1)
+    sel = (freqs >= lo_hz) & (freqs <= hi_hz)
+    if not sel.any():
+        raise ValueError("no PSD bin falls in power_band_hz; lengthen the epochs or widen the band")
+    reduced = _decimated_for_correlation(epochs, fs, correlation_fs_hz)
+    # A dead contact is the input this detector exists for: its log power is -inf and its
+    # correlation undefined, and both flag it below, so neither warns.
+    with np.errstate(divide="ignore", invalid="ignore"):
+        log_power = np.log10(psd[:, sel].mean(axis=1))
+        corr = np.corrcoef(reduced.reshape(n, -1))
+    bad = np.zeros(n, dtype=bool)
+    local = np.full(n, np.nan)
+    for _ in range(int(max_iterations)):
+        local = _local_neighbor_correlation(corr, bad, int(neighbor_contacts))
+        new = (_robust_z_std_fallback(local) < min_neighbor_corr_z) | (np.abs(_robust_z_std_fallback(log_power)) > max_power_z) \
+            | ~np.isfinite(local)
+        if np.array_equal(new, bad):
+            break
+        bad = new
+    det = {"bad_mask": bad, "neighbor_correlation": local, "log_power": log_power}
+    if return_intermediates:
+        return det, freqs, epoch_psd, reduced
+    return det
+
+
 def detect_bad_channels(
     data: np.ndarray,
     fs: float,
@@ -176,38 +227,20 @@ def detect_bad_channels(
     Raises:
         ValueError: On a non-finite input, an invalid band or fewer than 3 contacts.
     """
-    arr = _check_channels_first(data, "data", (2, 3))
-    fs = require_positive_fs(fs, "detect_bad_channels")
-    lo_hz, hi_hz = float(power_band_hz[0]), float(power_band_hz[1])
-    if not (0 <= lo_hz < hi_hz < fs / 2):
-        raise ValueError(f"power_band_hz must satisfy 0 <= low < high < fs/2, got {power_band_hz!r}")
-    if neighbor_contacts < 1 or max_iterations < 1:
-        raise ValueError("neighbor_contacts and max_iterations must be at least 1")
-    n = arr.shape[0]
-    if n < 3:
-        raise ValueError(f"need at least 3 contacts, got {n}")
-    epochs = arr if arr.ndim == 3 else arr[:, None, :]
-    freqs, psd = signal.welch(epochs, fs=fs, nperseg=min(int(nperseg), epochs.shape[-1]), axis=-1)
-    psd = psd.mean(axis=1)
-    sel = (freqs >= lo_hz) & (freqs <= hi_hz)
-    if not sel.any():
-        raise ValueError("no PSD bin falls in power_band_hz; lengthen the epochs or widen the band")
-    reduced = _decimated_for_correlation(epochs, fs, correlation_fs_hz)
-    # A dead contact is the input this detector exists for: its log power is -inf and its
-    # correlation undefined, and both flag it below, so neither warns.
-    with np.errstate(divide="ignore", invalid="ignore"):
-        log_power = np.log10(psd[:, sel].mean(axis=1))
-        corr = np.corrcoef(reduced.reshape(n, -1))
-    bad = np.zeros(n, dtype=bool)
-    local = np.full(n, np.nan)
-    for _ in range(int(max_iterations)):
-        local = _local_neighbor_correlation(corr, bad, int(neighbor_contacts))
-        new = (_robust_z_std_fallback(local) < min_neighbor_corr_z) | (np.abs(_robust_z_std_fallback(log_power)) > max_power_z) \
-            | ~np.isfinite(local)
-        if np.array_equal(new, bad):
-            break
-        bad = new
-    return {"bad_mask": bad, "neighbor_correlation": local, "log_power": log_power}
+    return _detect_bad_channels_core(
+        data,
+        fs,
+        neighbor_contacts=neighbor_contacts,
+        min_neighbor_corr_z=min_neighbor_corr_z,
+        max_power_z=max_power_z,
+        power_band_hz=power_band_hz,
+        correlation_fs_hz=correlation_fs_hz,
+        max_iterations=max_iterations,
+        nperseg=nperseg,
+    )
+
+
+_ORIGINAL_DETECT_BAD_CHANNELS = detect_bad_channels
 
 
 def interpolate_channel_runs(
@@ -957,7 +990,14 @@ def curate_and_label(
     nan = float("nan")
 
     # curation
-    det = detect_bad_channels(x, fs, **det_kwargs)
+    corr_fs = bad_channel_kwargs.get("correlation_fs_hz", CORRELATION_FS_HZ)
+    if detect_bad_channels is _ORIGINAL_DETECT_BAD_CHANNELS:
+        det, freqs, epoch_psd, reduced_3d = _detect_bad_channels_core(
+            x, fs, return_intermediates=True, **det_kwargs
+        )
+    else:
+        det = detect_bad_channels(x, fs, **det_kwargs)
+        freqs = epoch_psd = reduced_3d = None
     bad = det["bad_mask"]
     dens = np.convolve(bad, np.ones(bad_zone_contacts) / bad_zone_contacts, "same")
     unusable = np.zeros(n, dtype=bool)
@@ -974,13 +1014,20 @@ def curate_and_label(
     else:
         erp_c = None
 
-    seg = min(int(nperseg), x.shape[-1])
-    freqs, epoch_psd = signal.welch(x, fs=fs, nperseg=seg, axis=-1)
+    if epoch_psd is None:
+        seg = min(int(nperseg), x.shape[-1])
+        freqs, epoch_psd = signal.welch(x, fs=fs, nperseg=seg, axis=-1)
+        reduced_3d = _decimated_for_correlation(x, fs, corr_fs)
+    elif interp.any():
+        seg = min(int(nperseg), x.shape[-1])
+        epoch_psd = epoch_psd.copy()
+        _, epoch_psd[interp] = signal.welch(x[interp], fs=fs, nperseg=seg, axis=-1)
+        reduced_3d = reduced_3d.copy()
+        reduced_3d[interp] = _decimated_for_correlation(x[interp], fs, corr_fs)
     pooled = epoch_psd.mean(axis=1)
     win_id = np.minimum((np.arange(n_ep) * n_windows) // n_ep, n_windows - 1)
     win_psd = [epoch_psd[:, win_id == k].mean(axis=1) for k in range(n_windows)]
-    reduced = _decimated_for_correlation(
-        x, fs, bad_channel_kwargs.get("correlation_fs_hz", CORRELATION_FS_HZ)).reshape(n, -1)
+    reduced = reduced_3d.reshape(n, -1)
     # The rows are every contact in the order given, so the crossover row is a contact index
     # in that order, as vFLIP's crossover is. Only the report reads it; the anchor does not.
     v2_reasons = _vflip2_unmet_bounds(float(fs), x.shape[2], pitch)

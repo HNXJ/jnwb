@@ -438,3 +438,21 @@ class TestJrsaPhaseSlope:
                 x, y, metric="phase_slope", fs=1000.0, bands=(14, 30), nperseg=256, stats=False
             )
         assert np.isfinite(float(res.value))
+
+
+@pytest.mark.parametrize("metric", ["rsa", "distance_correlation"])
+@pytest.mark.parametrize("null", ["iid", "circular_shift", "block"])
+def test_jrsa_precomputed_perm_runner_rng_and_n_jobs_parity(metric, null):
+    rng = np.random.default_rng(71)
+    x = rng.standard_normal((24, 12))
+    y = 0.4 * x + rng.standard_normal((24, 12))
+    kw = {"block_len": 4} if null == "block" else {}
+
+    r1_rng = np.random.default_rng(909)
+    r1 = jnwb.jrsa(x, y, metric=metric, permutations=30, null=null, n_jobs=1, rng=r1_rng, **kw)
+    r2_rng = np.random.default_rng(909)
+    r2 = jnwb.jrsa(x, y, metric=metric, permutations=30, null=null, n_jobs=2, rng=r2_rng, **kw)
+
+    assert r1_rng.bit_generator.state == r2_rng.bit_generator.state
+    np.testing.assert_allclose(r1.statistic, r2.statistic, rtol=1e-12, atol=0.0)
+    np.testing.assert_allclose(r1.p, r2.p, rtol=1e-12, atol=0.0)

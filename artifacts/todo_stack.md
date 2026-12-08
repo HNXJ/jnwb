@@ -22,17 +22,10 @@ Wave 2 complete (`20-06`, `20-07`, `20-08`, `20-09`).
 
 ## Wave 3: performance optimization
 
-### 20-13 P1 Stats, JRSA, onset, laminar, and parallel optimizations
-
-Release: required-0.2.20.
-Role: jnwb-developer. Skill: per skill. Blocked by: none.
-Writes: `jnwb/onset_fitting.py`, `jnwb/jrsa/*.py`, `jnwb/statistics/*.py`, `jnwb/laminar/*.py`, `jnwb/laminar_curation.py`, `jnwb/_backend.py`, `jnwb/_parallel.py`, `artifacts/process/frozen_validated.json`, `tests/test_laminar*.py`.
-- 20-13: `onset_fitting` uses 3-param finite-diff LSQ, `jrsa` recomputes `pdist` per perm, `vflip2` runs double SVD, `zflip`/`xflip` drop `rfft` cache, `laminar_curation` duplicates Welch/decimate, `_backend` re-probes devices, `_parallel` lacks `prefer="threads"` and worker BLAS pinning. Check: `>=2x` speedups, `rtol=1e-12`, RNG invariance, Gate 19 re-verified.
-
 ### 20-14 P2 Test suite runtime reduction and consolidation
 
 Release: required-0.2.20.
-Role: jnwb-developer. Skill: none. Blocked by: 20-13.
+Role: jnwb-developer. Skill: none. Blocked by: none.
 Writes: `tests/test_*.py`, `artifacts/evidence/0.2.20/baseline_0.2.20.json`.
 - 20-14: 8 cycle/audit-stamped test files fragment domain suites and subprocess tests pay ~1 s import overhead (`442.44 s` baseline at `dedc1c6d`). Check: fold cycle-stamped tests into domain suites, keep 100% coverage/gates, and record `jnwb_suite.sh` wall time < 300 s.
 

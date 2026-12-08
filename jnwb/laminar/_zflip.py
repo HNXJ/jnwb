@@ -7,7 +7,7 @@ from typing import Any, List, Optional, Tuple, Union
 import numpy as np
 from .._dictlike import DictAccessMixin
 from .._rng import Default, RNGLike, recorded_rng, resolve_seed_alias
-from scipy import signal, stats
+from scipy import fft as sp_fft, signal, stats
 from .._spread import is_constant
 from .._units import require_positive_fs, resolve_unit_alias
 from ..permutation import _count_at_least_as_extreme
@@ -717,24 +717,9 @@ def zflip(
     tested_pairs = _tested_pairs(flat_contacts, n_channels)
     surrogates_run = n_surrogates > 0 and bool(tested_pairs)
     if surrogates_run:
-        exceed_count = 0
-        pair_exceed = np.zeros(n_channels - 1, dtype=int)
-        for _ in range(n_surrogates):
-            surr_lfp = _surrogate_phase_randomize(lfp, gen)
-            _, _, Z_surr = signal.stft(
-                surr_lfp, fs=fs, nperseg=nperseg, noverlap=noverlap, boundary=None, padded=False,
-                axis=-1, detrend="linear",
-            )
-            surr_adj_wpli = np.zeros(n_channels - 1, dtype=float)
-            for i in tested_pairs:
-                w_s, _ = _wpli_from_cross_spectra(np.conj(Z_surr[i]) * Z_surr[i + 1])
-                surr_adj_wpli[i] = float(np.mean(w_s[mask]))
-                pair_exceed[i] += _count_at_least_as_extreme(
-                    [surr_adj_wpli[i]], adj_wpli[i], "greater"
-                )
-            exceed_count += _count_at_least_as_extreme(
-                [np.mean(surr_adj_wpli)], mean_wpli_val, "greater"
-            )
+        exceed_count, pair_exceed = _zflip_surrogate_wpli_loop(
+            lfp, gen, n_surrogates, nperseg, noverlap, mask, tested_pairs, adj_wpli, mean_wpli_val
+        )
         if not flat_contacts:
             p_val = float((1 + exceed_count) / (1 + n_surrogates))
         pair_p[tested_pairs] = (1 + pair_exceed[tested_pairs]) / (1 + n_surrogates)
@@ -793,6 +778,59 @@ def zflip(
         surrogate_seed_entropy=seed_entropy if surrogates_run else None,
         window=window_rows,
     )
+
+
+def _zflip_surrogate_wpli_loop(
+    lfp: np.ndarray,
+    gen: np.random.Generator,
+    n_surrogates: int,
+    nperseg: int,
+    noverlap: int,
+    mask: np.ndarray,
+    tested_pairs: List[int],
+    adj_wpli: np.ndarray,
+    mean_wpli_val: float,
+) -> Tuple[int, np.ndarray]:
+    """Run phase-randomized surrogate wPLI loop reusing LFP FFT magnitudes and STFT window."""
+    n_channels = lfp.shape[0]
+    rfft_magnitudes = np.abs(sp_fft.rfft(lfp, axis=1))
+    step = nperseg - noverlap
+    win = signal.get_window("hann", nperseg)
+    t_lin = np.linspace(-1.0, 1.0, nperseg)
+    t_lin /= np.linalg.norm(t_lin)
+    tp = np.asarray(tested_pairs, dtype=int)
+    n_seg = (lfp.shape[1] - nperseg) // step + 1
+    seg_buf = np.empty((n_channels, n_seg, nperseg), dtype=float)
+    exceed_count = 0
+    pair_exceed = np.zeros(n_channels - 1, dtype=int)
+
+    for _ in range(n_surrogates):
+        surr_lfp = _surrogate_phase_randomize(lfp, gen, magnitudes=rfft_magnitudes)
+        segs = np.lib.stride_tricks.sliding_window_view(surr_lfp, nperseg, axis=-1)[:, ::step, :]
+        np.subtract(segs, segs.mean(axis=-1, keepdims=True), out=seg_buf)
+        proj = seg_buf @ t_lin
+        seg_buf -= proj[..., None] * t_lin
+        seg_buf *= win
+        Z_band = sp_fft.rfft(seg_buf, axis=-1, overwrite_x=True)[:, :, mask]
+        Sxy = np.conj(Z_band[tp]) * Z_band[tp + 1]
+        im = np.imag(Sxy)
+        denom = np.sum(np.abs(im), axis=1)
+        num = np.abs(np.sum(im, axis=1))
+        w_f = np.zeros_like(denom)
+        nz = denom > 0
+        w_f[nz] = num[nz] / denom[nz]
+        pair_means = np.mean(w_f, axis=-1)
+        surr_adj_wpli = np.zeros(n_channels - 1, dtype=float)
+        surr_adj_wpli[tp] = pair_means
+        for idx_pos, pair_i in enumerate(tested_pairs):
+            pair_exceed[pair_i] += _count_at_least_as_extreme(
+                [float(pair_means[idx_pos])], adj_wpli[pair_i], "greater"
+            )
+        exceed_count += _count_at_least_as_extreme(
+            [float(np.mean(surr_adj_wpli))], mean_wpli_val, "greater"
+        )
+
+    return exceed_count, pair_exceed
 
 
 # A tolerance the functions above read at call time. It sits at the end of the module so that

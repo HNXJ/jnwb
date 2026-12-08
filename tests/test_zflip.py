@@ -1185,3 +1185,15 @@ class TestSignConventionFromGroundTruth:
         result = _zflip(np.zeros((6, 8192)))
         assert not result.accepted
         assert result.directionality == "unidentifiable"
+
+
+def test_zflip_surrogate_wpli_loop_rng_invariance():
+    rng = np.random.default_rng(404)
+    lfp = rng.standard_normal((8, 1024))
+    r1 = np.random.default_rng(808)
+    res1 = jnwb.zflip(lfp, 1000.0, orientation="superficial_to_deep", n_surrogates=20, rng=r1)
+    r2 = np.random.default_rng(808)
+    res2 = jnwb.zflip(lfp, 1000.0, orientation="superficial_to_deep", n_surrogates=20, rng=r2)
+    assert r1.bit_generator.state == r2.bit_generator.state
+    np.testing.assert_allclose(res1.p_value, res2.p_value, rtol=1e-12, atol=0.0)
+    np.testing.assert_allclose(res1.mean_wpli, res2.mean_wpli, rtol=1e-12, atol=0.0)

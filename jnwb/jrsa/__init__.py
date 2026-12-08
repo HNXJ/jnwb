@@ -920,4 +920,5 @@ class _CallableJRSAModule(_types.ModuleType):
 _this_mod = _sys.modules[__name__]
 if not isinstance(_this_mod, _CallableJRSAModule):
     _this_mod.__class__ = _CallableJRSAModule
+    _this_mod.__doc__ = jrsa.__doc__
 del _this_mod

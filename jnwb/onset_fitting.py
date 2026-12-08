@@ -10,7 +10,7 @@ See ``tests/test_onset_fitting.py`` for synthetic recovery checks before trustin
 from __future__ import annotations
 
 import numpy as np
-from scipy.optimize import least_squares
+from scipy.optimize import least_squares, minimize_scalar
 
 from ._bins import refuse_nonfinite_times
 from ._spread import is_constant, r_squared
@@ -276,33 +276,66 @@ def fit_exponential_onset(
         raise ValueError(f"t0 bounds are empty: [{t0_lo}, {t0_hi}]")
     tau_lo, tau_hi = tau_bounds_ms
 
-    def fit_fixed_t0(t0_fixed):
-        def resid3(params):
-            tau, amp, base = params
-            return onset_model(t_ms, t0_fixed, tau, amp, base) - rate
-        lb = [tau_lo, min_amplitude, -np.inf]
-        ub = [tau_hi, np.inf, np.inf]
-        # A guess outside its bounds is refused by scipy, so each guess is clipped into its own.
-        x0 = np.clip([min(max(30.0, tau_lo), tau_hi), amp0, baseline0], lb, ub)
-        r = least_squares(resid3, x0=x0, bounds=(lb, ub))
-        return r
+    rate_mean = float(rate.mean())
+    rate_centered = rate - rate_mean
+
+    def _varproj_solve(t0_val: float, tau_val: float) -> tuple[float, float, float]:
+        phi = np.where(t_ms >= t0_val, 1.0 - np.exp(-np.maximum(0.0, t_ms - t0_val) / tau_val), 0.0)
+        m_phi = float(phi.mean())
+        d_phi = phi - m_phi
+        s_pp = float(np.dot(d_phi, d_phi))
+        amp_val = float(np.dot(d_phi, rate_centered) / s_pp) if s_pp > 0.0 else float(min_amplitude)
+        if amp_val < min_amplitude:
+            amp_val = float(min_amplitude)
+        base_val = float(rate_mean - amp_val * m_phi)
+        resid = base_val + amp_val * phi - rate
+        return 0.5 * float(np.dot(resid, resid)), amp_val, base_val
 
     grid = np.arange(t0_lo, t0_hi + t0_grid_step_ms, t0_grid_step_ms)
     grid = grid[grid <= t0_hi]
     if grid.size == 0 or grid[-1] < t0_hi:
         grid = np.append(grid, t0_hi)
 
-    best_cost, best_t0, best_res = None, None, None
-    for t0_cand in grid:
-        r = fit_fixed_t0(t0_cand)
-        if best_cost is None or r.cost < best_cost:
-            best_cost, best_t0, best_res = r.cost, t0_cand, r
+    taus_coarse = np.geomspace(tau_lo, tau_hi, 32) if tau_lo < tau_hi else np.array([tau_lo])
+    coarse_costs = np.empty(grid.size, dtype=float)
+    for idx_g, t0_cand in enumerate(grid):
+        dt = np.maximum(0.0, t_ms - t0_cand)
+        phi_m = np.where(t_ms[None, :] >= t0_cand, 1.0 - np.exp(-dt[None, :] / taus_coarse[:, None]), 0.0)
+        m_phi_m = phi_m.mean(axis=1, keepdims=True)
+        d_phi_m = phi_m - m_phi_m
+        s_pp_m = np.einsum("kt,kt->k", d_phi_m, d_phi_m)
+        raw_amp = np.divide(d_phi_m @ rate_centered, s_pp_m, out=np.full(taus_coarse.size, float(min_amplitude)), where=s_pp_m > 0.0)
+        amp_m = np.maximum(raw_amp, float(min_amplitude))
+        base_m = rate_mean - amp_m * m_phi_m[:, 0]
+        resid_m = base_m[:, None] + amp_m[:, None] * phi_m - rate[None, :]
+        coarse_costs[idx_g] = 0.5 * float(np.min(np.einsum("kt,kt->k", resid_m, resid_m)))
+
+    top_idx = np.argsort(coarse_costs)[:5]
+    cand_indices = sorted({j for i in top_idx for j in (i - 1, i, i + 1) if 0 <= j < grid.size})
+
+    best_cost, best_t0, best_tau, best_amp, best_base = None, None, None, None, None
+    log_lo, log_hi = (float(np.log(tau_lo)), float(np.log(tau_hi))) if tau_lo < tau_hi else (0.0, 0.0)
+    for idx_g in cand_indices:
+        t0_cand = float(grid[idx_g])
+        if tau_lo < tau_hi:
+            opt = minimize_scalar(
+                lambda lt, _t0=t0_cand: _varproj_solve(_t0, float(np.exp(lt)))[0],
+                bounds=(log_lo, log_hi),
+                method="bounded",
+                options={"xatol": 1e-6},
+            )
+            tau_opt = float(np.exp(opt.x))
+        else:
+            tau_opt = float(tau_lo)
+        cost_val, amp_val, base_val = _varproj_solve(t0_cand, tau_opt)
+        if best_cost is None or cost_val < best_cost:
+            best_cost, best_t0, best_tau, best_amp, best_base = cost_val, t0_cand, tau_opt, amp_val, base_val
 
     # Local refinement: joint 4-parameter fit, t0 tightly bounded around the grid winner so the
     # wide-range t0/tau tradeoff cannot reopen, seeded at the winning grid point's own solution.
     refine_lo = max(t0_lo, best_t0 - t0_grid_step_ms)
     refine_hi = min(t0_hi, best_t0 + t0_grid_step_ms)
-    tau0, amp0_r, base0_r = best_res.x
+    tau0, amp0_r, base0_r = best_tau, best_amp, best_base
 
     def resid4(params):
         t0, tau, amp, base = params

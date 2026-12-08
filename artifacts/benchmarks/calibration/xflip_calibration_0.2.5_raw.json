@@ -1,5 +1,5 @@
 {
-  "estimator_sha256": "749ac678f84d68f1ec9c5b4d2f7c9f1a79484adb5ccbaed339aee86f8b170a38",
+  "estimator_sha256": "fc18e91fb3856314d790dc886822186be9196b21cbc7794142ab84c4d2a53a8b",
   "estimator_functions": [
     "XFlipResult",
     "_CHOLESKY_JITTERS",
@@ -23,13 +23,17 @@
     "_matrix_probe",
     "_null_tallies",
     "_optimal_contiguous_partition",
+    "_optimal_contiguous_partitions_all",
+    "_parseval_corr_from_phases",
     "_partition_is_contiguous",
     "_partition_of",
     "_partitions",
     "_permuted_correlation",
+    "_prepare_parseval_magnitudes",
     "_raw_probe",
     "_refuse_short_window",
     "_resolve_surrogate_method",
+    "_run_parseval_surrogates",
     "_select_count_by_min_p",
     "_surrogate_homogeneous",
     "_surrogate_p_values",
@@ -37,6 +41,7 @@
     "_surrogate_raw",
     "_surrogate_wishart",
     "_tally_surrogate",
+    "_tally_surrogate_fast",
     "_too_few_channels",
     "_unrestricted_partition",
     "_window_rows",
@@ -434,11 +439,11 @@
     ]
   },
   "environment": {
-    "jnwb": "0.2.18",
+    "jnwb": "0.2.19",
     "python": "3.14.4",
     "numpy": "2.5.5",
     "scipy": "1.18.1",
     "platform": "Linux-7.0.0-44-generic-x86_64-with-glibc2.43"
   },
-  "elapsed_s": 309.7
+  "elapsed_s": 219.0
 }

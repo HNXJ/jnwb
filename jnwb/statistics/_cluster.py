@@ -71,15 +71,15 @@ def _extract_clusters(ndimage, t_map: np.ndarray, threshold: float, tail: str) -
 
 
 def _extremal_cluster_stat(ndimage, t_map: np.ndarray, threshold: float, tail: str) -> float:
+    if t_map.ndim == 1:
+        return _extremal_cluster_stat_1d(t_map, threshold, tail)
     sums = [s for labeled, n_labels in _labelled_maps(ndimage, t_map, threshold, tail)
             for s in _cluster_sums(t_map, labeled, n_labels)]
     if len(sums) == 0:
         return 0.0
     if tail == "greater":
         return max(sums)
-    if tail == "less":
-        return min(sums)
-    return max(abs(s) for s in sums)
+    return min(sums) if tail == "less" else max(abs(s) for s in sums)
 
 
 def _paired_perm_t(
@@ -124,29 +124,29 @@ def _unpaired_perm_t(
     n2: int,
 ) -> np.ndarray:
     p_labels = _permute_from_plan(orig_labels, perm_plan, perm_rng) if perm_plan is not None else perm_rng.permutation(orig_labels)
-    idx0 = np.flatnonzero(p_labels == 0)
-    idx1 = np.flatnonzero(p_labels == 1)
-    s1 = np.sum(pooled_c[idx0], axis=0)
-    ss1 = np.sum(pooled_c_sq[idx0], axis=0)
-    s2 = S_total_c - s1
-    ss2 = SS_total_c - ss1
-    m1 = s1 / n1
-    m2 = s2 / n2
+    w = (p_labels == 0).astype(float)
+    if pooled_c.ndim == 2:
+        s1, ss1 = w @ pooled_c, w @ pooled_c_sq
+    else:
+        s1 = (w @ pooled_c.reshape(w.size, -1)).reshape(mu.shape)
+        ss1 = (w @ pooled_c_sq.reshape(w.size, -1)).reshape(mu.shape)
+    s2, ss2 = S_total_c - s1, SS_total_c - ss1
+    m1, m2 = s1 / n1, s2 / n2
     v1 = np.maximum(ss1 - s1 * m1, 0.0) / (n1 - 1)
     v2 = np.maximum(ss2 - s2 * m2, 0.0) / (n2 - 1)
     se = np.sqrt(v1 / n1 + v2 / n2)
     md = m1 - m2
     suspected = all_const | (se <= 1e-12 * (np.abs(md) + np.abs(mu) + 1e-30))
-    if np.any(suspected):
-        constant = np.zeros(md.shape, dtype=bool)
-        sub = pooled[:, suspected]
-        constant[suspected] = _is_constant(sub[idx0], axis=0) & _is_constant(sub[idx1], axis=0)
-        exact_m = np.zeros_like(md)
-        if np.any(constant):
-            exact_m[constant] = pooled[idx0[0], constant] - pooled[idx1[0], constant]
-    else:
-        constant = all_const
-        exact_m = md
+    if not np.any(suspected):
+        return md / se
+    idx0 = np.flatnonzero(p_labels == 0)
+    idx1 = np.flatnonzero(p_labels == 1)
+    constant = np.zeros(md.shape, dtype=bool)
+    sub = pooled[:, suspected]
+    constant[suspected] = _is_constant(sub[idx0], axis=0) & _is_constant(sub[idx1], axis=0)
+    exact_m = np.zeros_like(md)
+    if np.any(constant):
+        exact_m[constant] = pooled[idx0[0], constant] - pooled[idx1[0], constant]
     return _finite_t(md, se, constant, exact_m)
 
 
@@ -438,3 +438,35 @@ def cluster_permutation_test(
         'scheme': scheme,
         'surrogate_seed_entropy': seed_entropy,
     }
+
+
+def _extremal_cluster_stat_1d(t_map: np.ndarray, threshold: float, tail: str) -> float:
+    """Fast 1-D extremal cluster sum without ``scipy.ndimage.label``."""
+    sums: List[float] = []
+    if tail in ("both", "greater"):
+        above = t_map > threshold
+        if above.any():
+            m = np.empty(t_map.size + 2, dtype=np.int8)
+            m[0] = 0
+            m[-1] = 0
+            m[1:-1] = above
+            d = np.diff(m)
+            for s, e in zip(np.flatnonzero(d == 1).tolist(), np.flatnonzero(d == -1).tolist()):
+                sums.append(float(t_map[s:e].sum()))
+    if tail in ("both", "less"):
+        below = t_map < -threshold
+        if below.any():
+            m = np.empty(t_map.size + 2, dtype=np.int8)
+            m[0] = 0
+            m[-1] = 0
+            m[1:-1] = below
+            d = np.diff(m)
+            for s, e in zip(np.flatnonzero(d == 1).tolist(), np.flatnonzero(d == -1).tolist()):
+                sums.append(float(t_map[s:e].sum()))
+    if not sums:
+        return 0.0
+    if tail == "greater":
+        return max(sums)
+    if tail == "less":
+        return min(sums)
+    return max(abs(s) for s in sums)

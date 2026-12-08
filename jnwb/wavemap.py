@@ -425,4 +425,5 @@ class _CallableWaveMAPModule(_types.ModuleType):
 _this_mod = _sys.modules[__name__]
 if not isinstance(_this_mod, _CallableWaveMAPModule):
     _this_mod.__class__ = _CallableWaveMAPModule
+    _this_mod.__doc__ = wavemap.__doc__
 del _this_mod

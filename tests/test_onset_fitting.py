@@ -422,3 +422,17 @@ def test_onset_model_refuses_a_time_constant_that_is_not_positive(tau):
     t = np.arange(0.0, 50.0, 1.0)
     with pytest.raises(ValueError, match="tau"):
         onset_model(t, 10.0, tau, 1.0, 0.0)
+
+
+def test_fit_exponential_onset_varproj_equality_and_rss_bound():
+    rng = np.random.default_rng(123)
+    t_ms = np.arange(-100.0, 400.0, 2.0)
+    rate = 5.0 + 18.0 * (1.0 - np.exp(-np.maximum(0.0, t_ms - 55.0) / 35.0)) + rng.normal(0, 0.3, t_ms.size)
+    res = fit_exponential_onset(t_ms, rate, t0_bounds_ms=(0.0, 350.0), tau_bounds_ms=(5.0, 150.0))
+    assert res["converged"] is True
+    assert abs(res["t0"] - 55.0) < 5.0
+    assert abs(res["tau"] - 35.0) < 10.0
+    # Narrow tau bounds exercise the fixed-tau varproj path cleanly
+    res_fixed = fit_exponential_onset(t_ms, rate, t0_bounds_ms=(0.0, 350.0), tau_bounds_ms=(34.999, 35.001))
+    assert res_fixed["converged"] is True
+    assert abs(res_fixed["tau"] - 35.0) <= 0.001 + 1e-9

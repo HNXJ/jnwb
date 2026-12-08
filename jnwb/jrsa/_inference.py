@@ -58,6 +58,67 @@ def _check_null_axis(n, scheme, block_len):
         )
 
 
+def _precomputed_perm_runner(x1, x2_work, metric_fn, axis, n, scheme, block_len, kwargs):
+    """Return a precomputed permutation runner for ``_rsa`` and ``_distance_correlation``, or None."""
+    if axis % x2_work.ndim != 0 or scheme not in NULL_SCHEMES:
+        return None
+    name = getattr(metric_fn, "__name__", "")
+    if name not in ("_rsa", "_distance_correlation"):
+        return None
+    from ._backends import _ensure_np
+
+    a1, a2 = _ensure_np(x1, x2_work)
+    if name == "_rsa":
+        from scipy.spatial.distance import squareform
+        from scipy.stats import rankdata
+        from ..rsa import _condensed_distances
+
+        rdm_metric = kwargs.get("rdm_metric", "correlation")
+        m1 = a1 if a1.ndim == 2 else a1.reshape(a1.shape[0], -1)
+        m2 = a2 if a2.ndim == 2 else a2.reshape(a2.shape[0], -1)
+        v1 = _condensed_distances(m1, rdm_metric)
+        v2 = _condensed_distances(m2, rdm_metric)
+        if not (np.all(np.isfinite(v1)) and np.all(np.isfinite(v2))):
+            return None
+        r1 = rankdata(v1)
+        r2 = rankdata(v2)
+        r1c = r1 - r1.mean()
+        r2c = r2 - r2.mean()
+        n1, n2 = float(np.linalg.norm(r1c)), float(np.linalg.norm(r2c))
+        if n1 == 0.0 or n2 == 0.0:
+            return None
+        R1 = squareform(r1c / n1)
+        R2 = squareform(r2c / n2)
+
+        def _run_rsa_perm(seed, rng=None):
+            local_rng = np.random.default_rng(seed)
+            idx = _null_index(local_rng, n, scheme, block_len)
+            return float(0.5 * np.einsum("ij,ij->", R1, R2[idx][:, idx]))
+
+        return _run_rsa_perm
+
+    from scipy.spatial.distance import cdist
+
+    m1 = a1.reshape(a1.shape[0], -1) if a1.ndim > 1 else a1[:, None]
+    m2 = a2.reshape(a2.shape[0], -1) if a2.ndim > 1 else a2[:, None]
+    dA = cdist(m1, m1)
+    dB = cdist(m2, m2)
+    A_c = dA - dA.mean(axis=0) - dA.mean(axis=1, keepdims=True) + dA.mean()
+    B_c = dB - dB.mean(axis=0) - dB.mean(axis=1, keepdims=True) + dB.mean()
+    dcov_xx = float(np.sqrt(abs(np.mean(A_c * A_c))))
+    dcov_yy = float(np.sqrt(abs(np.mean(B_c * B_c))))
+    if not (dcov_xx > 0.0 and dcov_yy > 0.0 and np.isfinite(dcov_xx) and np.isfinite(dcov_yy)):
+        return None
+    denom = float(np.sqrt(dcov_xx * dcov_yy))
+
+    def _run_dcor_perm(seed, rng=None):
+        local_rng = np.random.default_rng(seed)
+        idx = _null_index(local_rng, n, scheme, block_len)
+        return float(np.sqrt(abs(np.mean(A_c * B_c[idx][:, idx]))) / denom)
+
+    return _run_dcor_perm
+
+
 def _permutation_test(x1, x2, metric_fn, n_perm, rng, axis=-1, n_jobs=1,
                       scheme="iid", block_len=None, **kwargs):
     """Permutation null of x2 against x1 along ``axis`` under ``scheme`` (see `_null_index`);
@@ -68,6 +129,9 @@ def _permutation_test(x1, x2, metric_fn, n_perm, rng, axis=-1, n_jobs=1,
 
     # Generate all permutation indices upfront to pass to workers cleanly
     seeds = rng.integers(0, 2**31 - 1, size=n_perm)
+    runner = _precomputed_perm_runner(x1, x2_work, metric_fn, axis, n, scheme, block_len, kwargs)
+    if runner is not None:
+        return np.asarray(parallel_map(runner, seeds, n_jobs=n_jobs))
 
     def _run_single_perm(seed):
         local_rng = np.random.default_rng(seed)

@@ -510,3 +510,20 @@ def test_null_probes_have_no_larger_gradient_than_noise_allows(lfps):
         for name, band in zip(("gamma", "beta"), sim.band_rows(null)):
             r = np.corrcoef(rows, np.log10(band))[0, 1]
             assert abs(r) < R_BOUND, (seed, name, r)
+
+
+def test_vflip2_movmean5_nan_and_band_regress_cache_parity():
+    from jnwb.laminar._vflip2 import _band_regress, _movmean5
+
+    x = np.array([1.0, np.nan, 3.0, 4.0, np.nan, 6.0, 7.0])
+    m = _movmean5(x)
+    assert np.isfinite(m).all()
+    np.testing.assert_allclose(m[0], 2.0, rtol=1e-12)
+    np.testing.assert_allclose(m[3], (3.0 + 4.0 + 6.0) / 3.0, rtol=1e-12)
+
+    y_clean = np.array([1.0, 2.0, 4.0, 7.0, 11.0, 16.0])
+    s1, r1, p1 = _band_regress(y_clean)
+    y_nan = np.array([1.0, 2.0, 4.0, 7.0, 11.0, 16.0, np.nan])
+    s2, r2, p2 = _band_regress(y_nan)
+    np.testing.assert_allclose(r1, r2, rtol=1e-12)
+    np.testing.assert_allclose(p1, p2, rtol=1e-12, atol=1e-12)

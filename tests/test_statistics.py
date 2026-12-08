@@ -1653,3 +1653,28 @@ def test_nonfinite_param_require_draws_permutation(bad_count):
             np.array([1.0, 2.0, 3.0]), np.array([2.0, 3.0, 4.0]),
             n_permutations=bad_count, rng=0,
         )
+
+
+def test_vectorized_bootstrap_ci_and_1d_cluster_perm_rng_parity():
+    rng = np.random.default_rng(303)
+    a = rng.normal(0.5, 1.0, size=40)
+    b_eq = rng.normal(0.0, 1.0, size=40)
+    b_ne = rng.normal(0.0, 1.0, size=25)
+
+    for paired, b_arr in ((True, b_eq), (False, b_eq), (False, b_ne)):
+        r1 = np.random.default_rng(505)
+        res1 = jnwb.StatisticalAnalysis.confirmatory_compare(
+            a, b_arr, "a != b", paired=paired, n_bootstrap=200, rng=r1
+        )
+        r2 = np.random.default_rng(505)
+        res2 = jnwb.StatisticalAnalysis.confirmatory_compare(
+            a, b_arr, "a != b", paired=paired, n_bootstrap=200, rng=r2
+        )
+        assert r1.bit_generator.state == r2.bit_generator.state
+        np.testing.assert_allclose(res1["q_parametric"], res2["q_parametric"], rtol=1e-12, atol=0.0)
+
+    x_1d = rng.normal(0.5, 1.0, size=(12, 80))
+    y_1d = rng.normal(0.0, 1.0, size=(12, 80))
+    c1 = jnwb.cluster_permutation_test(x_1d, y_1d, paired=False, n_permutations=50, rng=np.random.default_rng(606), n_jobs=1)
+    c2 = jnwb.cluster_permutation_test(x_1d, y_1d, paired=False, n_permutations=50, rng=np.random.default_rng(606), n_jobs=2)
+    np.testing.assert_allclose(c1["max_null_stats"], c2["max_null_stats"], rtol=1e-12, atol=0.0)

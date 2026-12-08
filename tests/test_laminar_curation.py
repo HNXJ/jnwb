@@ -945,3 +945,23 @@ class TestEvokedCsdSinkPinnedBehaviors1806:
         erp[4, (times_ms >= 5.0) & (times_ms < 120.0)] = 5.0
         res = evoked_csd_sink(erp, times_ms, pitch_um=100.0, smooth_um=1e-4, onset_earliest_ms=25.0)
         assert res["earliest_onset_ms"] == 25.0
+
+
+def test_curate_and_label_intermediate_reuse_parity():
+    from jnwb.laminar_curation import curate_and_label, detect_bad_channels
+
+    rng = np.random.default_rng(919)
+    lfp = rng.standard_normal((16, 10, 512))
+    res_fast = curate_and_label(lfp, 1000.0, pitch_um=40.0, compute_xflip=False)
+
+    # Monkeypatching detect_bad_channels forces the non-reuse fallback path
+    orig = detect_bad_channels
+    import jnwb.laminar_curation as lc
+    lc.detect_bad_channels = lambda *a, **kw: orig(*a, **kw)
+    try:
+        res_slow = curate_and_label(lfp, 1000.0, pitch_um=40.0, compute_xflip=False)
+    finally:
+        lc.detect_bad_channels = orig
+
+    np.testing.assert_allclose(res_fast.anchor_um, res_slow.anchor_um, rtol=1e-12, atol=0.0, equal_nan=True)
+    assert list(res_fast.labels) == list(res_slow.labels)

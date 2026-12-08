@@ -390,3 +390,14 @@ class TestTheDefaultIsSerialEverywhere:
         assert np.array_equal(np.asarray(serial.statistic),
                               np.asarray(workers.statistic))
         assert np.array_equal(np.asarray(serial.p), np.asarray(workers.p))
+
+
+def test_parallel_map_worker_blas_pinning_runs_cleanly():
+    def _dot(n: int) -> float:
+        a = np.ones(n, dtype=float)
+        return float(a @ a)
+
+    out_proc = parallel_map(_dot, [64, 128, 256], n_jobs=2)
+    out_thr = parallel_map(_dot, [64, 128, 256], n_jobs=2, prefer="threads")
+    assert out_proc == [64.0, 128.0, 256.0]
+    assert out_thr == [64.0, 128.0, 256.0]

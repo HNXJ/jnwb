@@ -1234,3 +1234,16 @@ def test_p_values_match_baseline():
     res_mat = xflip(_matrix(), is_corr_matrix=True, n_samples=300, n_surrogates=10, rng=11)
     np.testing.assert_allclose(res_mat.p_values["omnibus"], 1 / 11, rtol=1e-12)
     np.testing.assert_allclose(res_mat.p_values["boundary_2"], 1 / 11, rtol=1e-12)
+
+
+@pytest.mark.parametrize("surrogate_method", ["homogeneous", "autocorr_preserving"])
+def test_xflip_parseval_batched_surrogates_rng_invariance(surrogate_method):
+    rng = np.random.default_rng(707)
+    raw = rng.standard_normal((16, 2048))
+    r1 = np.random.default_rng(121)
+    res1 = xflip(raw, n_surrogates=40, surrogate_method=surrogate_method, rng=r1)
+    r2 = np.random.default_rng(121)
+    res2 = xflip(raw, n_surrogates=40, surrogate_method=surrogate_method, rng=r2)
+    assert r1.bit_generator.state == r2.bit_generator.state
+    np.testing.assert_allclose(res1.modularity, res2.modularity, rtol=1e-12, atol=0.0)
+    assert res1.p_values == res2.p_values

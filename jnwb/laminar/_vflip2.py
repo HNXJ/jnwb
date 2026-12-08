@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import functools
 import math
 from dataclasses import dataclass
 from typing import Any, Optional, Tuple
@@ -91,8 +92,16 @@ def _matlab_round(x: float) -> int:
 
 def _movmean5(x: np.ndarray) -> np.ndarray:
     """`smoothdata(x, 'movmean', 5)`: centred window of 5, shrunk at the ends, NaN omitted."""
-    out = np.full(x.shape, np.nan)
     n = x.size
+    if n >= 5 and not np.isnan(x).any():
+        out = np.empty(n, dtype=float)
+        out[0] = x[:3].mean()
+        out[1] = x[:4].mean()
+        out[2:-2] = np.lib.stride_tricks.sliding_window_view(x, 5).mean(axis=1)
+        out[-2] = x[-4:].mean()
+        out[-1] = x[-3:].mean()
+        return out
+    out = np.full(x.shape, np.nan)
     for i in range(n):
         window = x[max(0, i - 2):min(n, i + 3)]
         window = window[~np.isnan(window)]
@@ -119,50 +128,86 @@ def _longest_true_run(mask: np.ndarray) -> np.ndarray:
     return np.arange(starts[k], ends[k] + 1)
 
 
-def _freqbands(freqs: np.ndarray, s1: np.ndarray, s2: np.ndarray):
-    """vFLIP2.m's get_freqbands: (deep band, superficial band, orientation)."""
-    low = (freqs > _LOW_BAND_HZ[0]) & (freqs < _LOW_BAND_HZ[1])
-    high = (freqs > _HIGH_BAND_HZ[0]) & (freqs < _HIGH_BAND_HZ[1])
+def _freqbands_idx(
+    freqs: np.ndarray,
+    s1: np.ndarray,
+    s2: np.ndarray,
+    low: Optional[np.ndarray] = None,
+    high: Optional[np.ndarray] = None,
+):
+    """vFLIP2.m's get_freqbands: (deep indices, superficial indices, orientation)."""
+    if low is None:
+        low = (freqs > _LOW_BAND_HZ[0]) & (freqs < _LOW_BAND_HZ[1])
+    if high is None:
+        high = (freqs > _HIGH_BAND_HZ[0]) & (freqs < _HIGH_BAND_HZ[1])
     run1 = _longest_true_run((s1 > s2) & low)
     run2 = _longest_true_run((s1 < s2) & low)
-    deep, sup, orientation = np.array([]), np.array([]), 0
+    deep_idx, sup_idx, orientation = np.array([], dtype=int), np.array([], dtype=int), 0
     if run1.size >= _MIN_LOW_BAND_BINS and run2.size >= _MIN_LOW_BAND_BINS:
         if freqs[run1].min() < freqs[run2].min():
-            deep, orientation, ind_high = freqs[run1], -1, (s1 < s2) & high
+            deep_idx, orientation, ind_high = run1, -1, (s1 < s2) & high
         else:
-            deep, orientation, ind_high = freqs[run2], 1, (s1 > s2) & high
+            deep_idx, orientation, ind_high = run2, 1, (s1 > s2) & high
     elif run1.size >= _MIN_LOW_BAND_BINS:
-        deep, orientation, ind_high = freqs[run1], -1, (s1 < s2) & high
+        deep_idx, orientation, ind_high = run1, -1, (s1 < s2) & high
     elif run2.size >= _MIN_LOW_BAND_BINS:
-        deep, orientation, ind_high = freqs[run2], 1, (s1 > s2) & high
+        deep_idx, orientation, ind_high = run2, 1, (s1 > s2) & high
     if orientation != 0:
-        sup = freqs[_longest_true_run(ind_high)]
-        if sup.size < _MIN_HIGH_BAND_BINS or sup[-1] < _HIGH_BAND_TOP_MIN_HZ:
-            sup = np.array([])
-    return deep, sup, orientation
+        sup_idx = _longest_true_run(ind_high)
+        if sup_idx.size < _MIN_HIGH_BAND_BINS or freqs[sup_idx[-1]] < _HIGH_BAND_TOP_MIN_HZ:
+            sup_idx = np.array([], dtype=int)
+    return deep_idx, sup_idx, orientation
+
+
+def _freqbands(freqs: np.ndarray, s1: np.ndarray, s2: np.ndarray):
+    """vFLIP2.m's get_freqbands: (deep band, superficial band, orientation)."""
+    deep_idx, sup_idx, orientation = _freqbands_idx(freqs, s1, s2)
+    return (
+        freqs[deep_idx] if deep_idx.size else np.array([]),
+        freqs[sup_idx] if sup_idx.size else np.array([]),
+        orientation,
+    )
+
+
+@functools.lru_cache(maxsize=128)
+def _band_design_cache(n_all: int) -> Tuple[np.ndarray, int, int, int]:
+    """Cached quadratic Vandermonde design and rank for ``_band_regress``."""
+    x = np.arange(1, n_all + 1, dtype=float)
+    design = np.column_stack((x ** 2, x, np.ones(n_all)))
+    design.setflags(write=False)
+    rank = int(np.linalg.matrix_rank(design))
+    midpoint = _matlab_round(n_all / 2)
+    nu = max(0, n_all - rank)
+    return design, rank, midpoint, nu
 
 
 def _band_regress(band: np.ndarray) -> Tuple[float, float, float]:
     """(slope at the midpoint, R-squared, p) of `regress(band, [x.^2, x, 1])`, x = 1..n."""
     n_all = band.size
-    x = np.arange(1, n_all + 1, dtype=float)
-    design = np.column_stack((x ** 2, x, np.ones(n_all)))
     keep = ~np.isnan(band)
-    y, design = band[keep], design[keep]
-    n = y.size
-    coef, *_ = np.linalg.lstsq(design, y, rcond=None)
-    rank = int(np.linalg.matrix_rank(design))
+    if np.all(keep):
+        design, rank, midpoint, nu = _band_design_cache(n_all)
+        y = band
+        n = n_all
+        coef, *_ = np.linalg.lstsq(design, y, rcond=None)
+    else:
+        x = np.arange(1, n_all + 1, dtype=float)
+        design = np.column_stack((x ** 2, x, np.ones(n_all)))
+        y, design = band[keep], design[keep]
+        n = y.size
+        coef, *_ = np.linalg.lstsq(design, y, rcond=None)
+        rank = int(np.linalg.matrix_rank(design))
+        midpoint = _matlab_round(n_all / 2)
+        nu = max(0, n - rank)
     yhat = design @ coef
     sse = float(np.sum((y - yhat) ** 2))
     rss = float(np.sum((yhat - y.mean()) ** 2))
     tss = float(np.sum((y - y.mean()) ** 2))
     with np.errstate(divide="ignore", invalid="ignore"):
         r2 = r_squared(sse, tss) if tss else (np.nan if sse == 0 else -np.inf)
-        nu = max(0, n - rank)
         s2 = sse / nu if nu else np.nan
         f = (rss / (rank - 1)) / s2 if rank > 1 else np.nan
     p = float(stats.f.sf(f, rank - 1, nu)) if np.isfinite(f) and nu > 0 else np.nan
-    midpoint = _matlab_round(n_all / 2)
     slope = 2 * coef[0] * midpoint + coef[1]
     return float(slope), float(r2), p
 
@@ -220,6 +265,40 @@ def _crossover(lowband, highband, proximal, orientation) -> float:
         return found[0] + proximal - 1
     ratings = [diff[:c].sum() - diff[c - 1:].sum() for c in found]
     return found[int(np.argmax(ratings))] + proximal - 1
+
+
+def _window_peaks_and_cross(
+    lowband: np.ndarray,
+    highband: np.ndarray,
+    proximal: int,
+    distal: int,
+    startrow: int,
+    endrow: int,
+    half: int,
+    minrange: int,
+    orient: int,
+) -> Optional[Tuple[int, int, float]]:
+    """Validate peak locations and crossover geometry before computing goodness."""
+    high_first, low_first = _first_max(highband), _first_max(lowband)
+    if high_first is None or low_first is None:
+        raise ValueError("a window's band profile is all NaN")
+    high_peak = high_first + proximal
+    low_peak = low_first + proximal
+    if abs(high_peak - low_peak) < minrange:
+        return None
+    if not (
+        _peak_check(lowband, proximal, distal, startrow, endrow, half)
+        and _peak_check(highband, proximal, distal, startrow, endrow, half)
+    ):
+        return None
+    cross = _crossover(lowband, highband, proximal, orient)
+    if (
+        np.isnan(cross)
+        or not ((low_peak < cross < high_peak) or (low_peak > cross > high_peak))
+        or not (low_peak != cross and cross != high_peak and low_peak != high_peak)
+    ):
+        return None
+    return low_peak, high_peak, cross
 
 
 def vflip2(
@@ -361,6 +440,8 @@ def vflip2(
     want = _ORIENTATIONS[orientation]
 
     best_omega, best = -np.inf, None
+    low_mask = (freqs > _LOW_BAND_HZ[0]) & (freqs < _LOW_BAND_HZ[1])
+    high_mask = (freqs > _HIGH_BAND_HZ[0]) & (freqs < _HIGH_BAND_HZ[1])
     proximals = range(startrow, endrow - minrange + 2, step) if step > 0 else range(0)
     for proximal in proximals:
         for distal in range(proximal + minrange, endrow + 1, step):
@@ -373,38 +454,30 @@ def vflip2(
             else:
                 s1 = _movmean5(rel[:half].mean(axis=0))
                 s2 = _movmean5(rel[-half:].mean(axis=0))
-            ps_dist = float(np.sqrt(np.sum((s1 - s2) ** 2)))
-            deep, sup, orient = _freqbands(freqs, s1, s2)
-            if deep.size == 0 or sup.size == 0:
+            deep_idx, sup_idx, orient = _freqbands_idx(freqs, s1, s2, low_mask, high_mask)
+            if deep_idx.size == 0 or sup_idx.size == 0:
                 continue
-            lowband = rel[:, np.isin(freqs, deep)].mean(axis=1)
-            highband = rel[:, np.isin(freqs, sup)].mean(axis=1)
+            lowband = rel[:, deep_idx].mean(axis=1)
+            highband = rel[:, sup_idx].mean(axis=1)
+            geom = _window_peaks_and_cross(
+                lowband, highband, proximal, distal, startrow, endrow, half, minrange, orient
+            )
+            if geom is None:
+                continue
+            low_peak, high_peak, cross = geom
+            ps_dist = float(np.sqrt(np.sum((s1 - s2) ** 2)))
             band_dist = float(np.sqrt(np.sum((lowband - highband) ** 2)))
             goodness = _goodness(lowband, highband)
             if (want == -1 and goodness > 0) or (want == 1 and goodness < 0):
                 goodness = 0.0
             ch_span = abs(proximal - distal) * (intdist / 0.1)
-            f_span = deep.size * sup.size * binsize ** 2
+            f_span = deep_idx.size * sup_idx.size * binsize ** 2
             with np.errstate(divide="ignore", invalid="ignore"):
                 omega = float(np.log(ps_dist * band_dist * abs(goodness) * ch_span * f_span))
-            high_first, low_first = _first_max(highband), _first_max(lowband)
-            if high_first is None or low_first is None:
-                raise ValueError("a window's band profile is all NaN")
-            high_peak = high_first + proximal
-            low_peak = low_first + proximal
-            cross = _crossover(lowband, highband, proximal, orient)
-            good_fit = (
-                omega != 0
-                and _peak_check(lowband, proximal, distal, startrow, endrow, half)
-                and _peak_check(highband, proximal, distal, startrow, endrow, half)
-                and not np.isnan(cross)
-                and ((low_peak < cross < high_peak) or (low_peak > cross > high_peak))
-                and low_peak != cross and cross != high_peak and low_peak != high_peak
-                and abs(high_peak - low_peak) >= minrange
-            )
-            if good_fit and omega > best_omega:
+            if omega != 0 and omega > best_omega:
                 best_omega = omega
-                best = (goodness, deep[0], deep[-1], sup[0], sup[-1], proximal, distal,
+                best = (goodness, freqs[deep_idx[0]], freqs[deep_idx[-1]],
+                        freqs[sup_idx[0]], freqs[sup_idx[-1]], proximal, distal,
                         low_peak, high_peak, int(cross), omega, orient)
 
     if best is None:

@@ -1152,32 +1152,49 @@ def xflip(
     chosen = 0
 
     if n_surrogates > 0:
+        from scipy import fft as sp_fft
+
         surr_q_all, boundary_exceed = _null_tallies(observed, n_surrogates, len(candidates))
         null_factor = None
         rfft_magnitudes = None
+        parseval_weights = None
         if eff_surrogate_method == "homogeneous":
             null_factor = _homogeneous_factor(corr if raw_data is None else np.corrcoef(raw_data))
-        elif eff_surrogate_method == "autocorr_preserving" and raw_data is not None:
-            rfft_magnitudes = np.abs(np.fft.rfft(raw_data, axis=1))
-        for s_idx in range(n_surrogates):
-            if eff_surrogate_method == "permute_channels":
-                surr_corr = _permuted_correlation(corr, n_channels, contiguous, gen)
-            elif eff_surrogate_method == "homogeneous" and raw_data is None:
-                surr_corr = _surrogate_wishart(null_factor, n_samples, gen)
-            elif eff_surrogate_method in ("homogeneous", "autocorr_preserving"):
-                surr_raw = _surrogate_raw(
-                    eff_surrogate_method, raw_data, null_factor, gen,
-                    rfft_magnitudes=rfft_magnitudes,
-                )
-                # Same frame as the observed call above, which carries the off-by-one note.
-                surr_corr = _compute_correlation_matrix(surr_raw, method, window=rows)
-            else:
-                raise ValueError(f"No surrogate generator for surrogate_method '{eff_surrogate_method}'.")
-
-            _tally_surrogate(
-                surr_corr, s_idx, candidates, observed, local_obs, surr_q_all, boundary_exceed,
-                contiguous, min_block_size, n_channels,
+        if eff_surrogate_method in ("homogeneous", "autocorr_preserving") and raw_data is not None:
+            rfft_magnitudes = np.abs(sp_fft.rfft(raw_data, axis=1))
+            if method == "pearson":
+                parseval_weights = _prepare_parseval_magnitudes(rfft_magnitudes, n_samples)
+        if (
+            eff_surrogate_method in ("homogeneous", "autocorr_preserving")
+            and method == "pearson"
+            and raw_data is not None
+            and parseval_weights is not None
+        ):
+            _run_parseval_surrogates(
+                raw_data, null_factor, gen, rfft_magnitudes, parseval_weights,
+                n_surrogates, candidates, observed, local_obs, surr_q_all,
+                boundary_exceed, contiguous, min_block_size, n_channels,
             )
+        else:
+            for s_idx in range(n_surrogates):
+                if eff_surrogate_method == "permute_channels":
+                    surr_corr = _permuted_correlation(corr, n_channels, contiguous, gen)
+                elif eff_surrogate_method == "homogeneous" and raw_data is None:
+                    surr_corr = _surrogate_wishart(null_factor, n_samples, gen)
+                elif eff_surrogate_method in ("homogeneous", "autocorr_preserving"):
+                    surr_raw = _surrogate_raw(
+                        eff_surrogate_method, raw_data, null_factor, gen,
+                        rfft_magnitudes=rfft_magnitudes,
+                    )
+                    # Same frame as the observed call above, which carries the off-by-one note.
+                    surr_corr = _compute_correlation_matrix(surr_raw, method, window=rows)
+                else:
+                    raise ValueError(f"No surrogate generator for surrogate_method '{eff_surrogate_method}'.")
+
+                _tally_surrogate_fast(
+                    surr_corr, s_idx, candidates, observed, local_obs, surr_q_all, boundary_exceed,
+                    contiguous, min_block_size, n_channels,
+                )
         chosen, p_values = _surrogate_p_values(observed, surr_q_all, boundary_exceed, n_surrogates)
     else:
         p_values["omnibus"] = np.nan
@@ -1248,3 +1265,206 @@ _COV_COND_MAX = 1e12
 #: Diagonal jitters tried, smallest first, to factor the homogeneous null's correlation, as
 #: :func:`_homogeneous_factor` states; a numerical guard, no external source.
 _CHOLESKY_JITTERS = (1e-10, 1e-9, 1e-8, 1e-7)
+
+
+def _prepare_parseval_magnitudes(
+    rfft_magnitudes: np.ndarray,
+    n_samples: int,
+) -> Optional[np.ndarray]:
+    """Precompute unit-norm spectral weights for Parseval-exact surrogate correlations."""
+    w = np.full(rfft_magnitudes.shape[1], np.sqrt(2.0), dtype=float)
+    w[0] = 0.0
+    if n_samples % 2 == 0:
+        w[-1] = 1.0
+    weighted = rfft_magnitudes * w[None, :]
+    norms = np.linalg.norm(weighted, axis=1, keepdims=True)
+    if not np.all(norms > 0):
+        return None
+    return weighted / norms
+
+
+def _parseval_corr_from_phases(
+    rand_phases: np.ndarray,
+    parseval_weights: np.ndarray,
+    factor: Optional[np.ndarray],
+) -> np.ndarray:
+    """Compute one Parseval-exact surrogate correlation matrix from drawn phases."""
+    pw = parseval_weights[:, 1:]
+    ph = rand_phases[:, 1:]
+    re = pw * np.cos(ph)
+    im = pw * np.sin(ph)
+    G = re @ re.T + im @ im.T
+    if factor is None:
+        np.fill_diagonal(G, 1.0)
+        return G
+    C = factor @ G @ factor.T
+    s = np.sqrt(np.diag(C))
+    return C / np.outer(s, s)
+
+
+def _run_parseval_surrogates(
+    raw_data: np.ndarray,
+    factor: Optional[np.ndarray],
+    rng: np.random.Generator,
+    magnitudes: np.ndarray,
+    parseval_weights: np.ndarray,
+    n_surrogates: int,
+    candidates: Tuple[int, ...],
+    observed: list,
+    local_obs: list,
+    surr_q_all: np.ndarray,
+    boundary_exceed: list,
+    contiguous: bool,
+    min_block_size: int,
+    n_channels: int,
+) -> None:
+    """Run Parseval surrogate correlations in batches using a thread pool when large."""
+    import multiprocessing
+    import os
+    from concurrent.futures import ThreadPoolExecutor
+
+    n_samples = raw_data.shape[1]
+    n_freqs = magnitudes.shape[1]
+    n_workers = min(4, os.cpu_count() or 1)
+    use_threads = (
+        n_workers > 1
+        and multiprocessing.current_process().name == "MainProcess"
+        and n_surrogates >= 32
+        and n_channels * n_samples >= 32768
+    )
+
+    def _run_one(ph: np.ndarray) -> np.ndarray:
+        corr_s = _parseval_corr_from_phases(ph, parseval_weights, factor)
+        qs = (
+            _optimal_contiguous_partitions_all(corr_s, candidates, min_block_size)
+            if contiguous and len(candidates) > 1
+            else None
+        )
+        return corr_s, qs
+
+    batch_size = 16
+    pool = ThreadPoolExecutor(max_workers=n_workers) if use_threads else None
+    try:
+        for start in range(0, n_surrogates, batch_size):
+            end = min(start + batch_size, n_surrogates)
+            phases_batch = [
+                rng.uniform(0.0, 2.0 * np.pi, size=(n_channels, n_freqs))
+                for _ in range(start, end)
+            ]
+            for ph in phases_batch:
+                ph[:, 0] = 0.0
+                if n_samples % 2 == 0:
+                    ph[:, -1] = 0.0
+            results_batch = list(pool.map(_run_one, phases_batch)) if pool is not None else [_run_one(ph) for ph in phases_batch]
+            for offset, (surr_corr, qs) in enumerate(results_batch):
+                s_idx = start + offset
+                if qs is not None:
+                    for i, q_val in enumerate(qs):
+                        surr_q_all[s_idx, i] = q_val
+                        bb = observed[i][0]
+                        for b in observed[i][1]:
+                            st, en, lbl = _local_labels(bb, b, n_channels)
+                            boundary_exceed[i][b] += _count_at_least_as_extreme(
+                                [_compute_contrast(surr_corr[st:en, st:en], lbl)], local_obs[i][b],
+                                "greater", atol=_TIE_RTOL,
+                            )
+                else:
+                    _tally_surrogate(
+                        surr_corr, s_idx, candidates, observed, local_obs, surr_q_all, boundary_exceed,
+                        contiguous, min_block_size, n_channels,
+                    )
+    finally:
+        if pool is not None:
+            pool.shutdown(wait=True)
+
+
+def _optimal_contiguous_partitions_all(
+    corr: np.ndarray,
+    candidates: Tuple[int, ...],
+    min_block_size: int,
+) -> List[float]:
+    """Single-pass DP returning the optimal contiguous contrast for each ``k`` in ``candidates``."""
+    n = corr.shape[0]
+    max_k = max(candidates)
+    prefix = np.zeros((n + 1, n + 1), dtype=float)
+    prefix[1:, 1:] = np.cumsum(np.cumsum(corr, axis=0), axis=1)
+    diag_cum = np.concatenate(([0.0], np.cumsum(np.diag(corr))))
+
+    u_idx = np.arange(n + 1)[:, None]
+    j_idx = np.arange(n + 1)[None, :]
+    sz = j_idx - u_idx
+    total_sub = prefix[j_idx, j_idx] - prefix[u_idx, j_idx] - prefix[j_idx, u_idx] + prefix[u_idx, u_idx]
+    diag_sub = diag_cum[j_idx] - diag_cum[u_idx]
+    s_uv = 0.5 * (total_sub - diag_sub)
+    p_uv = 0.5 * sz * (sz - 1)
+    W = np.where(sz >= min_block_size, np.divide(s_uv * s_uv, p_uv, out=np.zeros_like(s_uv), where=p_uv > 0), -np.inf)
+
+    dp = np.full((max_k + 1, n + 1), -np.inf)
+    parent = np.full((max_k + 1, n + 1), -1, dtype=int)
+    dp[0, 0] = 0.0
+    if min_block_size <= n:
+        dp[1, min_block_size:] = W[0, min_block_size:]
+        parent[1, min_block_size:] = 0
+
+    for k in range(2, max_k + 1):
+        j_min = k * min_block_size
+        if j_min > n:
+            continue
+        u_min = (k - 1) * min_block_size
+        u_max = n - min_block_size + 1
+        vals = dp[k - 1, u_min:u_max, None] + W[u_min:u_max, j_min:]
+        best = np.argmax(vals, axis=0)
+        best_val = vals[best, np.arange(n - j_min + 1)]
+        found = best_val > -np.inf
+        dp[k, j_min:] = np.where(found, best_val, -np.inf)
+        parent[k, j_min:] = np.where(found, u_min + best, -1)
+
+    out: List[float] = []
+    for k in candidates:
+        if k <= 1 or dp[k, n] == -np.inf:
+            out.append(0.0)
+            continue
+        cuts = []
+        curr_j = n
+        for step_k in range(k, 1, -1):
+            u_idx = int(parent[step_k, curr_j])
+            cuts.append(u_idx)
+            curr_j = u_idx
+        cuts.reverse()
+        labels = np.zeros(n, dtype=int)
+        all_cuts = [0] + cuts + [n]
+        for b_idx in range(len(all_cuts) - 1):
+            labels[all_cuts[b_idx]:all_cuts[b_idx + 1]] = b_idx
+        out.append(_compute_contrast(corr, labels))
+    return out
+
+
+def _tally_surrogate_fast(
+    surr_corr: np.ndarray,
+    s_idx: int,
+    candidates: Tuple[int, ...],
+    observed: list,
+    local_obs: list,
+    surr_q_all: np.ndarray,
+    boundary_exceed: list,
+    contiguous: bool,
+    min_block_size: int,
+    n_channels: int,
+) -> None:
+    """Record one surrogate using single-pass multi-``k`` DP when contiguous."""
+    if contiguous and len(candidates) > 1:
+        qs = _optimal_contiguous_partitions_all(surr_corr, candidates, min_block_size)
+        for i, q_val in enumerate(qs):
+            surr_q_all[s_idx, i] = q_val
+            bb = observed[i][0]
+            for b in observed[i][1]:
+                st, en, lbl = _local_labels(bb, b, n_channels)
+                boundary_exceed[i][b] += _count_at_least_as_extreme(
+                    [_compute_contrast(surr_corr[st:en, st:en], lbl)], local_obs[i][b],
+                    "greater", atol=_TIE_RTOL,
+                )
+        return
+    _tally_surrogate(
+        surr_corr, s_idx, candidates, observed, local_obs, surr_q_all, boundary_exceed,
+        contiguous, min_block_size, n_channels,
+    )

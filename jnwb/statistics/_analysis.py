@@ -172,10 +172,8 @@ class StatisticalAnalysis:
         rng, seed_entropy = surrogate_rng(rng, "_bootstrap_mean_diff_ci")
         if paired and len(a) == len(b) and len(a) > 1:
             diffs = a - b
-            stats_boot = np.empty(n_bootstrap)
-            for i in range(n_bootstrap):
-                sample = rng.choice(diffs, size=len(diffs), replace=True)
-                stats_boot[i] = np.mean(sample)
+            idx = rng.integers(0, len(diffs), size=(n_bootstrap, len(diffs)))
+            stats_boot = diffs[idx].mean(axis=1)
             observed = float(np.mean(diffs))
         else:
             if len(a) < 1 or len(b) < 1:
@@ -185,11 +183,17 @@ class StatisticalAnalysis:
                     "n_bootstrap": int(n_bootstrap),
                     "surrogate_seed_entropy": seed_entropy,
                 }
-            stats_boot = np.empty(n_bootstrap)
-            for i in range(n_bootstrap):
-                sa = rng.choice(a, size=len(a), replace=True)
-                sb = rng.choice(b, size=len(b), replace=True)
-                stats_boot[i] = np.mean(sa) - np.mean(sb)
+            na, nb = len(a), len(b)
+            if na == nb:
+                idx = rng.integers(0, na, size=(n_bootstrap, 2, na))
+                stats_boot = a[idx[:, 0]].mean(axis=1) - b[idx[:, 1]].mean(axis=1)
+            else:
+                idx_a = np.empty((n_bootstrap, na), dtype=np.intp)
+                idx_b = np.empty((n_bootstrap, nb), dtype=np.intp)
+                for i in range(n_bootstrap):
+                    idx_a[i] = rng.integers(0, na, size=na)
+                    idx_b[i] = rng.integers(0, nb, size=nb)
+                stats_boot = a[idx_a].mean(axis=1) - b[idx_b].mean(axis=1)
             observed = float(np.mean(a) - np.mean(b))
 
         lo, hi = percentile_interval(stats_boot, ci)
