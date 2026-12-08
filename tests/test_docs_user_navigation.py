@@ -29,6 +29,8 @@ if str(REPO_ROOT) not in sys.path:
 from scripts import docs_form_gate as gate  # noqa: E402
 from scripts.docs_form_gate import nav_targets  # noqa: E402,F401  (re-exported for other tests)
 
+pytestmark = pytest.mark.docs_contract
+
 DOCS = REPO_ROOT / "docs"
 MKDOCS = REPO_ROOT / "mkdocs.yml"
 

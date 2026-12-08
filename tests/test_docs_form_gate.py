@@ -27,6 +27,8 @@ from scripts import docs_build  # noqa: E402
 from scripts import docs_form_gate as gate  # noqa: E402
 from scripts.gates.docs import check_nwb_onboarding_alignment  # noqa: E402
 
+pytestmark = pytest.mark.docs_contract
+
 CONTRACT = """# Documentation form
 
 ## Vocabulary
@@ -48,7 +50,7 @@ CONTRACT = """# Documentation form
 
 | Kind | Ceiling | Why this number |
 |---|---|---|
-| Concept (`02`–`09`, `architecture`, `reading_nwb`, `repairing_nwb`, `coherence_and_tfr`, `laminar`, `vis`) | 1200 words | fixture |
+| Concept (`02`–`09`, `architecture`, `reading_nwb`, `repairing_nwb`, `coherence_and_tfr`, `laminar`, `mne`, `vis`) | 1200 words | fixture |
 
 Prose after the table.
 """
@@ -99,7 +101,7 @@ graph TD
 ```
 """
 
-#: The fourteen concept pages of the contract's Length table, the Concept row, by file name.
+#: The fifteen concept pages of the contract's Length table, the Concept row, by file name.
 CONCEPT_NAMES = (
     "02_paths_addressing_metadata.md", "03_representational_similarity_jrsa.md",
     "04_spectral_analysis_and_tfr.md", "05_artifact_detection_and_repair.md",
@@ -485,7 +487,7 @@ def test_the_live_tree():
     assert count(r"terms in (\d+) pages") >= 28
 
 
-def test_the_concept_pages_are_the_fourteen_of_the_length_table():
+def test_the_concept_pages_are_the_fifteen_of_the_length_table():
     """Bypass: a concept page missing from the gate's list is not numbered-checked; the list is
     read from the live Length table's Concept row and pinned here."""
     names = gate.concept_page_names(REPO_ROOT)

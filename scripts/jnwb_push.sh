@@ -173,14 +173,10 @@ if [ -n "$commits" ]; then
       echo "refusing: stack gate (scripts/harness_gate.py) failed on a push that changed artifacts/:"
       tail -n 20 "$log"; rm -f "$log"; exit 1
     fi
-    if ! python -m pytest tests/test_stack_item_length.py -q -p no:cacheprovider >"$log" 2>&1; then
-      echo "refusing: tests/test_stack_item_length.py failed on a push that changed artifacts/:"
-      tail -n 20 "$log"; rm -f "$log"; exit 1
-    fi
     # The finished-work markers (a [DONE] heading) are read only by the pointer test; a receipt-only stack edit
-    # skips the suite, so the push runs it here.
-    if ! python -m pytest tests/test_pointer_documents_resolve.py -q -p no:cacheprovider >"$log" 2>&1; then
-      echo "refusing: tests/test_pointer_documents_resolve.py failed on a push that changed artifacts/:"
+    # skips the suite, so the push runs both stack tests in one invocation here.
+    if ! python -m pytest tests/test_stack_item_length.py tests/test_pointer_documents_resolve.py -q -p no:cacheprovider >"$log" 2>&1; then
+      echo "refusing: stack/pointer tests failed on a push that changed artifacts/:"
       tail -n 20 "$log"; rm -f "$log"; exit 1
     fi
     rm -f "$log"

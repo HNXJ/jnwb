@@ -44,6 +44,8 @@ import pytest
 import jnwb
 from jnwb import paths, testing
 
+pytestmark = pytest.mark.docs_contract
+
 _SECTION = re.compile(
     r"^\s*(Args|Arguments|Parameters|Returns|Return|Yields|Raises|Warns|Warnings|Example|"
     r"Examples|Notes|Note|References|See Also|Attributes|Todo)\s*:?\s*$")

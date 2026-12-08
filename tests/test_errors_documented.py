@@ -44,6 +44,8 @@ from tests.test_docs_user_navigation import (  # noqa: E402
     redirect_target,
 )
 
+pytestmark = pytest.mark.docs_contract
+
 DOCS = REPO_ROOT / "docs"
 MKDOCS = REPO_ROOT / "mkdocs.yml"
 GENERATED = "api.md"

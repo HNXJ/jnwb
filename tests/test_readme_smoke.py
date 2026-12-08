@@ -7,6 +7,9 @@ import warnings
 from pathlib import Path
 
 import jnwb
+import pytest
+
+pytestmark = pytest.mark.docs_contract
 
 REPO_ROOT = Path(__file__).resolve().parents[1]
 README = REPO_ROOT / "README.md"

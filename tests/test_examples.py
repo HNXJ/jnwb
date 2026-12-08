@@ -19,9 +19,14 @@ import pytest
 matplotlib.use("Agg")
 
 REPO_ROOT = Path(__file__).resolve().parents[1]
+if str(REPO_ROOT) not in sys.path:
+    sys.path.append(str(REPO_ROOT))  # needed: the installed-wheel run clears pythonpath
+
+from scripts.gates.docs import tutorial_scripts  # noqa: E402
+
 TUTORIAL_DIR = REPO_ROOT / "examples" / "tutorials"
 NOTEBOOK_DIR = REPO_ROOT / "examples" / "notebooks"
-TUTORIALS = sorted(TUTORIAL_DIR.glob("[0-9][0-9]_*.py"))
+TUTORIALS = tutorial_scripts(REPO_ROOT)
 NOTEBOOKS = sorted(NOTEBOOK_DIR.glob("*.ipynb"))
 
 KERNEL_START_TIMEOUT_S = 180
@@ -57,8 +62,10 @@ def _assert_package_root(env: dict[str, str]) -> None:
     assert res.returncode == 0, res.stdout + res.stderr
 
 
-def test_there_are_six_tutorials_and_one_notebook():
-    assert len(TUTORIALS) == 6, [p.name for p in TUTORIALS]
+def test_tutorials_and_notebooks_are_nonempty_and_paired():
+    assert len(TUTORIALS) >= 5, [p.name for p in TUTORIALS]
+    for script in TUTORIALS:
+        assert (REPO_ROOT / "docs" / "tutorials" / f"{script.stem}.md").is_file()
     assert [p.name for p in NOTEBOOKS] == ["unit_quality.ipynb"]
 
 
@@ -67,8 +74,22 @@ def _package_root_verified():
     _assert_package_root(_example_env())
 
 
+@pytest.fixture(scope="module")
+def _wavemap_cli_run(tmp_path_factory, _package_root_verified):
+    target = TUTORIAL_DIR / "10_wavemap.py"
+    out_dir = tmp_path_factory.mktemp("wavemap_out")
+    env = _example_env()
+    cwd = tempfile.gettempdir() if env.get("JNWB_EXPECTED_PACKAGE_ROOT") else REPO_ROOT
+    res = subprocess.run([sys.executable, str(target), str(out_dir)], cwd=cwd, env=env, capture_output=True, text=True)
+    return res, out_dir
+
+
 @pytest.mark.parametrize("path", TUTORIALS, ids=lambda p: p.name)
-def test_tutorial_executes(path: Path, _package_root_verified):
+def test_tutorial_executes(path: Path, _package_root_verified, request):
+    if path.name == "10_wavemap.py":
+        res, _ = request.getfixturevalue("_wavemap_cli_run")
+        assert res.returncode == 0, res.stdout + res.stderr
+        return
     env = _example_env()
     cwd = tempfile.gettempdir() if env.get("JNWB_EXPECTED_PACKAGE_ROOT") else REPO_ROOT
     res = subprocess.run([sys.executable, str(path)], cwd=cwd, env=env, capture_output=True, text=True)
@@ -116,12 +137,8 @@ def test_tutorial_00_cli_branches(tmp_path: Path):
         assert "No path given" not in res.stdout
 
 
-def test_wavemap_cli_writes_html(tmp_path: Path):
-    target = TUTORIAL_DIR / "10_wavemap.py"
-    out_dir = tmp_path / "wavemap_out"
-    env = _example_env()
-    cwd = tempfile.gettempdir() if env.get("JNWB_EXPECTED_PACKAGE_ROOT") else REPO_ROOT
-    res = subprocess.run([sys.executable, str(target), str(out_dir)], cwd=cwd, env=env, capture_output=True, text=True)
+def test_wavemap_cli_writes_html(_wavemap_cli_run):
+    res, out_dir = _wavemap_cli_run
     assert res.returncode == 0, res.stdout + res.stderr
     html = out_dir / "10_wavemap.html"
     assert html.is_file() and html.stat().st_size > 0

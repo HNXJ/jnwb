@@ -11,6 +11,9 @@ import re
 from pathlib import Path
 
 import jnwb
+import pytest
+
+pytestmark = pytest.mark.docs_contract
 
 SKILLS = Path(__file__).resolve().parents[1] / "skills"
 

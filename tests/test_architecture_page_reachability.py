@@ -21,7 +21,10 @@ REPO_ROOT = Path(__file__).resolve().parents[1]
 if str(REPO_ROOT) not in sys.path:
     sys.path.append(str(REPO_ROOT))  # needed: the installed-wheel run clears pythonpath
 
+from tests._mermaid import mermaid_blocks as _mermaid_blocks, parse_mermaid_edges  # noqa: E402
 from tests.test_docs_user_navigation import nav_targets  # noqa: E402
+
+pytestmark = pytest.mark.docs_contract
 
 DOCS = REPO_ROOT / "docs"
 MKDOCS = REPO_ROOT / "mkdocs.yml"
@@ -62,41 +65,22 @@ def _nav_targets():
     return nav_targets(MKDOCS)
 
 
-def _mermaid_blocks(text):
-    return re.findall(r"```mermaid\n(.*?)```", text, re.S)
-
-
 def _graph(block):
     """Labels by node id and edges as (source, target) ids, from `graph` lines of a block.
 
     An edge whose label names an agent becomes a node of its own between its ends, so a path
     along that edge passes through an agent as it would through an agent node.
     """
-    labels, edges = {}, []
-    for line in block.splitlines()[1:]:
-        line = line.strip()
-        if not line or line.startswith("%%") or LAYOUT.match(line):
-            continue
-        parts = EDGE.split(line)
-        edge_labels = parts[2::3]
-        ids = []
-        for chunk in parts[::3]:
-            m = NODE.fullmatch(chunk.strip())
-            # Fail closed: a line the reader cannot parse would otherwise drop its edges, and a
-            # dropped researcher-to-agent edge reads exactly like an absent one.
-            assert m, f"diagram line the reader cannot parse: {line!r}"
-            node_id = m.group(1)
-            label = next((g for g in m.groups()[1:] if g), None)
-            if label is not None or node_id not in labels:
-                labels[node_id] = label if label is not None else node_id
-            ids.append(node_id)
-        for (a, b), label in zip(zip(ids, ids[1:]), edge_labels):
-            if label and AGENT.search(label):
-                via = f"{a}->{b}"
-                labels[via] = label
-                edges.extend([(a, via), (via, b)])
-            else:
-                edges.append((a, b))
+    _, labels, unparsed, labeled_edges = parse_mermaid_edges(block)
+    assert not unparsed, f"diagram line the reader cannot parse: {unparsed[0]!r}"
+    edges = []
+    for a, b, label in labeled_edges:
+        if label and AGENT.search(label):
+            via = f"{a}->{b}"
+            labels[via] = label
+            edges.extend([(a, via), (via, b)])
+        else:
+            edges.append((a, b))
     return labels, edges
 
 

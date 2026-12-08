@@ -31,6 +31,8 @@ if str(REPO_ROOT) not in sys.path:
 
 from scripts import stack_parse  # noqa: E402
 
+pytestmark = pytest.mark.docs_contract
+
 DOCS = REPO_ROOT / "docs"
 
 

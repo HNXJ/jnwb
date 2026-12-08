@@ -40,7 +40,7 @@ page violates a rule, the fix goes to the generator or the script it includes.
 | F7 | No page states a fact that a gate or a test does not enforce and no command in the page demonstrates. | review |
 | F8 | No term from the [slop lexicon](#slop-lexicon) appears in prose. | machine-checked against the lexicon below, across `docs/`, `README.md`, `skills/` and the tutorial scripts |
 | F9 | No page but `references.md` names a path under the evidence or benchmarks folders of `artifacts/`; validation detail goes on the dashboard. | machine-checked across `docs/` |
-| F10 | Concept pages number their H2 headings and leave H3 unnumbered. | machine-checked: `concept headings`, over the fourteen concept pages of the Length table |
+| F10 | Concept pages number their H2 headings and leave H3 unnumbered. | machine-checked: `concept headings`, over the fifteen concept pages of the Length table |
 | F11 | An H2 on a concept page names a module (`jnwb.x`) or a class, never a function; a function is named in an H3. | machine-checked: `module headings`, over the same pages |
 | F12 | No data row appears in two tables of one page; a row that several tables need is kept in the table whose subject owns it. | machine-checked: `repeated table rows`, over every authored page |
 | F13 | A page under `docs/` that cites a source ends with a `## References` section; a page that cites none has none. | machine-checked: `references`, over every page under `docs/` except `references.md`, the list itself, and the generated `api.md`, whose entries cite in the docstrings it is built from. A source is cited by a DOI, a link to an entry of `references.md`, or an author-year form such as `Lee et al. (2021)`; a bare link to `references.md` is a pointer, not a citation |

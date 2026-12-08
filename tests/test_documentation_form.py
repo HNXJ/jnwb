@@ -37,6 +37,8 @@ if str(REPO_ROOT) not in sys.path:
 
 from scripts import docs_form_gate as gate  # noqa: E402
 
+pytestmark = pytest.mark.docs_contract
+
 DOCS = REPO_ROOT / "docs"
 MKDOCS = REPO_ROOT / "mkdocs.yml"
 GENERATED = gate.GENERATED
@@ -273,7 +275,7 @@ def test_the_nav_is_parsed_at_all():
 # ------------------------------------------------------------------------ Length
 
 _NUMBER_WORDS = {w: n for n, w in enumerate(
-    "zero one two three four five six seven eight nine ten eleven twelve thirteen fourteen".split())}
+    "zero one two three four five six seven eight nine ten eleven twelve thirteen fourteen fifteen sixteen seventeen eighteen nineteen twenty".split())}
 _KIND_ROW = re.compile(r"^\| (.+?) \| (\d+) words \| (.+?) \|$", re.M)
 _EXCESS_ROW = re.compile(r"^\| `(\w+)` \| (\d+) \|", re.M)
 _PAGE_RANGE = re.compile(r"`(\d\d)`–`(\d\d)`")

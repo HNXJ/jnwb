@@ -19,6 +19,8 @@ import pytest
 
 import jnwb
 
+pytestmark = pytest.mark.docs_contract
+
 ROOT = Path(__file__).resolve().parents[1]
 SKILLS = ROOT / "skills"
 

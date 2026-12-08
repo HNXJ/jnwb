@@ -17,6 +17,9 @@ from __future__ import annotations
 import re
 import tomllib
 from pathlib import Path
+import pytest
+
+pytestmark = pytest.mark.docs_contract
 
 REPO_ROOT = Path(__file__).resolve().parents[1]
 DOCS = REPO_ROOT / "docs"

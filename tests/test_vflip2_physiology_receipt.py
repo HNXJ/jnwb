@@ -15,6 +15,8 @@ import numpy as np
 import pytest
 from scipy import signal
 
+pytestmark = pytest.mark.xdist_group("vflip2_physiology")
+
 ROOT = pathlib.Path(__file__).resolve().parents[1]
 if str(ROOT) not in sys.path:
     sys.path.append(str(ROOT))  # needed: the installed-wheel run clears pythonpath

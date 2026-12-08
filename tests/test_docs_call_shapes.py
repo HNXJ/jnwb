@@ -54,11 +54,6 @@ import pytest
 
 matplotlib.use("Agg")  # headless, as in the other test modules that draw
 
-# The documented calls span every public module, and `jnwb.vis` needs the `vis` extra. Without it
-# the call list below cannot be built, so the module skips and names the extra instead of erroring
-# at collection.
-pytest.importorskip("plotly", reason="the vis extra is not installed")
-
 import jnwb
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -66,6 +61,7 @@ if str(ROOT) not in sys.path:
     sys.path.append(str(ROOT))  # needed: the installed-wheel run clears pythonpath
 
 from scripts import stack_parse  # noqa: E402
+from tests._browser import BROWSER_SHUTDOWN_TIMEOUT, retry_browser_shutdown  # noqa: E402, F401
 
 PAGES = sorted((ROOT / "docs").rglob("*.md")) + [ROOT / "README.md"]
 BLOCK = re.compile(r"^```python\n(.*?)^```", re.M | re.S)
@@ -288,6 +284,7 @@ OBSERVED_PAGES = frozenset(page for page, _, _, _, _ in CALLS)
 OBSERVED_FORMS = Counter(form for _, _, _, _, form in CALLS)
 
 
+@pytest.mark.docs_contract
 def test_the_sweep_reaches_exactly_the_pages_it_claims_to_reach():
     """The corpus claim, checked in both directions rather than described in prose.
 
@@ -303,6 +300,7 @@ def test_the_sweep_reaches_exactly_the_pages_it_claims_to_reach():
     assert len(CALLS) > 150, f"only {len(CALLS)} documented jnwb calls found"
 
 
+@pytest.mark.docs_contract
 def test_every_declared_call_form_is_exercised_by_the_documentation():
     """A receiver shape the collector stops resolving would otherwise cost nothing.
 
@@ -325,6 +323,7 @@ def test_every_declared_call_form_is_exercised_by_the_documentation():
     )
 
 
+@pytest.mark.docs_contract
 def test_every_python_block_in_the_documentation_parses():
     """A block that stops parsing leaves this file's coverage silently.
 
@@ -340,6 +339,7 @@ def test_every_python_block_in_the_documentation_parses():
     )
 
 
+@pytest.mark.docs_contract
 def test_no_documented_keyword_is_unknown_to_the_live_signature():
     wrong = []
     for page, name, node, sig, _ in CALLS:
@@ -352,6 +352,7 @@ def test_no_documented_keyword_is_unknown_to_the_live_signature():
     assert not wrong, "documented keywords that raise TypeError:\n  " + "\n  ".join(wrong)
 
 
+@pytest.mark.docs_contract
 def test_no_documented_call_passes_more_positionals_than_the_signature_accepts():
     wrong = []
     for page, name, node, sig, _ in CALLS:
@@ -366,6 +367,7 @@ def test_no_documented_call_passes_more_positionals_than_the_signature_accepts()
     assert not wrong, "documented calls that raise TypeError:\n  " + "\n  ".join(wrong)
 
 
+@pytest.mark.docs_contract
 def test_every_documented_call_binds_against_the_live_signature():
     """The two checks above are one-sided; `bind` is the whole arity contract.
 
@@ -489,6 +491,7 @@ SPEC_RESOLVED = [(op, mod, inp, _resolve_spec_row(op, mod, inp))
                  for op, mod, inp in SPEC_ROWS]
 
 
+@pytest.mark.docs_contract
 def test_the_specification_table_is_in_the_corpus_and_every_row_resolves():
     """This page held two of the ten defects and was never read at all.
 
@@ -509,6 +512,7 @@ def test_the_specification_table_is_in_the_corpus_and_every_row_resolves():
     )
 
 
+@pytest.mark.docs_contract
 def test_no_specification_row_documents_a_parameter_that_does_not_exist():
     """`probe_geom`, `corr_matrix`, `coords`, `n_times` and `cross_spec` all lived here."""
     wrong = []
@@ -525,6 +529,7 @@ def test_no_specification_row_documents_a_parameter_that_does_not_exist():
     assert not wrong, "specification inputs that do not exist:\n  " + "\n  ".join(wrong)
 
 
+@pytest.mark.docs_contract
 def test_no_specification_row_omits_a_parameter_the_call_requires():
     """The zflip row documented a `cross_spec` that does not exist and no `fs`, which the
     signature requires. Renaming the first without adding the second still leaves a reader
@@ -548,6 +553,7 @@ def test_no_specification_row_omits_a_parameter_the_call_requires():
     assert not wrong, "required parameters absent from the table:\n  " + "\n  ".join(wrong)
 
 
+@pytest.mark.docs_contract
 def test_every_call_form_written_into_the_specification_table_binds():
     wrong = []
     for operation, _, _, resolved in SPEC_RESOLVED:
@@ -570,6 +576,7 @@ def test_every_call_form_written_into_the_specification_table_binds():
     assert not wrong, "specification call forms that raise:\n  " + "\n  ".join(wrong)
 
 
+@pytest.mark.docs_contract
 @pytest.mark.parametrize("field", ["phase_gradient", "wpli_profile"])
 def test_the_spec_page_does_not_document_zflip_fields_that_do_not_exist(field):
     """The operation table named two `zflip` result fields that were never on the result.
@@ -636,21 +643,6 @@ def _free_names(tree):
 #: one worker.
 BROWSER_EXPORT_CALLS = ("save_and_seal", "write_image", "to_image")
 BROWSER_EXPORT_GROUP = pytest.mark.xdist_group("browser_export")
-BROWSER_SHUTDOWN_TIMEOUT = "Couldn't close or kill browser subprocess"
-
-
-def retry_browser_shutdown(call, attempts=3):
-    """Runs `call`, again when only the browser's shutdown timed out, as it can on a loaded
-    machine even alone on its worker. Any other error is raised at once; each retry warns, so
-    the log shows it fired. `tests/test_vis.py` keeps the same helper."""
-    for attempt in range(1, attempts + 1):
-        try:
-            return call()
-        except RuntimeError as err:
-            if BROWSER_SHUTDOWN_TIMEOUT not in str(err) or attempt == attempts:
-                raise
-            warnings.warn(f"browser shutdown timed out; attempt {attempt + 1} of {attempts}",
-                          RuntimeWarning, stacklevel=2)
 
 
 def _runnable_blocks():
@@ -674,11 +666,13 @@ def _runnable_blocks():
 RUNNABLE = _runnable_blocks()
 
 
+@pytest.mark.docs_contract
 def test_the_documentation_still_contains_blocks_a_reader_can_run():
     """Without this, tightening the runnable filter to zero blocks would read as success."""
     assert len(RUNNABLE) >= 12, f"only {len(RUNNABLE)} runnable documentation blocks found"
 
 
+@pytest.mark.docs_contract
 def test_browser_exports_are_serialized():
     """The group is inert under plain `--dist load`, so the scheduler option is checked too."""
     grouped = [p.id for p in RUNNABLE if BROWSER_EXPORT_GROUP in p.marks]
@@ -702,6 +696,8 @@ def test_runnable_documentation_blocks_execute_outside_the_checkout(block, tmp_p
     blocks deliberately: that one runs them in the tree, this one outside it, and a
     difference between the two is the defect.
     """
+    if any(call in block for call in BROWSER_EXPORT_CALLS) or "jnwb.vis" in block or "vis." in block:
+        pytest.importorskip("plotly", reason="the vis extra is not installed")
     monkeypatch.chdir(tmp_path)
     code = compile(block, "documentation", "exec")
     retry_browser_shutdown(lambda: exec(code, {"__name__": "__doc_block__"}))  # noqa: S102
@@ -882,6 +878,7 @@ RECORDED_WRONG_TYPE_CALLS = {
 }
 
 
+@pytest.mark.docs_contract
 @pytest.mark.parametrize("recorded", sorted(RECORDED_WRONG_TYPE_CALLS))
 def test_the_oracle_refuses_each_recorded_wrong_type_call(recorded):
     verdicts = _oracle_verdicts("recorded", [ast.parse(RECORDED_WRONG_TYPE_CALLS[recorded])])
@@ -890,12 +887,14 @@ def test_the_oracle_refuses_each_recorded_wrong_type_call(recorded):
     assert status == "type", f"{recorded}: expected a type failure, got '{status}': {details}"
 
 
+@pytest.mark.docs_contract
 def test_an_import_alias_resolves_and_its_wrong_type_is_refused():
     text = "import jnwb.visual_qc as vqc\nfig_comp = vqc.compare_session_quality(3.5)\n"
     verdicts = _oracle_verdicts("alias", [ast.parse(text)])
     assert [status for _, status, _ in verdicts] == ["type"], verdicts
 
 
+@pytest.mark.docs_contract
 def test_a_name_the_page_assigns_is_typed_by_the_assignment():
     text = (
         "session_qc_list = {}\n"
@@ -907,12 +906,14 @@ def test_a_name_the_page_assigns_is_typed_by_the_assignment():
     assert status == "type" and any("is dict" in d for d in details), (status, details)
 
 
+@pytest.mark.docs_contract
 def test_an_untyped_argument_leaves_the_call_unchecked_not_failed_or_passed():
     text = "fig_comp = jnwb.visual_qc.compare_session_quality(units_by_session)\n"
     verdicts = _oracle_verdicts("unlisted", [ast.parse(text)])
     assert [status for _, status, _ in verdicts] == ["unchecked"], verdicts
 
 
+@pytest.mark.docs_contract
 def test_an_argument_of_the_annotated_type_passes():
     text = (
         "units_df = jnwb.get_all_units_metadata(nwb)\n"
@@ -923,6 +924,7 @@ def test_an_argument_of_the_annotated_type_passes():
     assert plotted == ["checked"], plotted
 
 
+@pytest.mark.docs_contract
 def test_a_return_annotation_of_any_names_no_class():
     def returns_anything() -> typing.Any:
         return None
@@ -930,6 +932,7 @@ def test_a_return_annotation_of_any_names_no_class():
     assert _return_type(returns_anything) is UNKNOWN
 
 
+@pytest.mark.docs_contract
 @pytest.mark.parametrize(
     "annotation, actual, expected",
     [
@@ -961,6 +964,7 @@ def _counts_line(counts):
             f"no argument {counts['empty']}, arity {counts['arity']}, type {counts['type']}")
 
 
+@pytest.mark.docs_contract
 def test_no_documented_argument_is_of_a_type_its_annotation_refuses():
     verdicts = _live_verdicts()
     assert len(verdicts) > 150, f"only {len(verdicts)} documented calls were checked"
@@ -970,6 +974,7 @@ def test_no_documented_argument_is_of_a_type_its_annotation_refuses():
         "documented calls whose argument type the annotation refuses:\n  " + "\n  ".join(refused))
 
 
+@pytest.mark.docs_contract
 def test_the_fully_typed_calls_meet_the_floor_and_every_call_is_counted():
     verdicts = _live_verdicts()
     counts = _oracle_counts(verdicts)

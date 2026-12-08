@@ -184,7 +184,7 @@ def test_each_example_executes_outside_the_checkout(block: str, tmp_path: Path,
     code = compile(block, "skill example", "exec")
     try:
         if any(call in block for call in BROWSER_EXPORT_CALLS):
-            from tests.test_vis import retry_browser_shutdown
+            from tests._browser import retry_browser_shutdown
 
             retry_browser_shutdown(lambda: exec(code, {"__name__": "__skill_example__"}))  # noqa: S102
         else:

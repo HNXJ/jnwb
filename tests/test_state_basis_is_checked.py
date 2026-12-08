@@ -266,7 +266,10 @@ def test_the_generated_prose_agrees_with_whether_a_gate_reads_the_file() -> None
     imported = pathlib.Path(generator.__file__).resolve()
     assert imported == GENERATOR, f"imported {imported}, not the checkout's {GENERATOR}"
 
-    generated = generator.build()
+    from unittest import mock
+
+    with mock.patch.object(generator, "harness_verdict", return_value=("", "PASS")):
+        generated = generator.build()
     reads = _harness_gate_reads_the_state_file(HARNESS_GATE.read_text(encoding="utf-8"))
 
     if reads:

@@ -7,6 +7,9 @@ beside the pages it draws. The generators are `scripts/figures/generate_figures.
 from __future__ import annotations
 
 from pathlib import Path
+import pytest
+
+pytestmark = pytest.mark.docs_contract
 
 REPO_ROOT = Path(__file__).resolve().parents[1]
 DOCS = REPO_ROOT / "docs"

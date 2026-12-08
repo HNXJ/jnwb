@@ -5,6 +5,9 @@ import re
 from pathlib import Path
 
 from markdown import Markdown
+import pytest
+
+pytestmark = pytest.mark.docs_contract
 
 DOCS_DIR = Path(__file__).resolve().parents[1] / "docs"
 GITHUB_DIR = Path(__file__).resolve().parents[1] / ".github"

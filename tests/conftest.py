@@ -26,8 +26,9 @@ ROOT = Path(__file__).resolve().parents[1]
 MARK = "requires_git_checkout"
 
 #: Tests in this xdist group export through kaleido, which renders in a headless browser.
+from tests._browser import BROWSER_SHUTDOWN_TIMEOUT  # noqa: F401
+
 BROWSER_EXPORT_GROUP = "browser_export"
-BROWSER_SHUTDOWN_TIMEOUT = "Couldn't close or kill browser subprocess"
 #: How long the session browser may take to render its first figure before the suite fails.
 BROWSER_START_SECONDS = 300
 #: kaleido's default limit on one render (``Kaleido(timeout=90)``), plus a margin for its queue.
@@ -221,6 +222,9 @@ def pytest_configure(config: pytest.Config) -> None:
     config.addinivalue_line(
         "markers", f"{MARK}: reads this repository's git data; skipped where there is no .git"
     )
+    config.addinivalue_line(
+        "markers", "docs_contract: fast static documentation, link, AST call-shape, nav, and contract tests"
+    )
     if getattr(config.option, "numprocesses", None) and "PYTEST_XDIST_WORKER" not in os.environ:
         # The xdist controller imports a reported warning's module on one receiving thread per
         # worker; two first imports of scipy.stats racing there deadlock and take a worker down.
@@ -228,15 +232,17 @@ def pytest_configure(config: pytest.Config) -> None:
 
 
 _SLOW_FIRST_FILES = (
-    "test_xflip.py",
+    "test_figure_form.py",
+    "test_fact_gate.py",
+    "test_semantic_mutation_classes.py",
     "test_vflip2_receipt_currency.py",
-    "test_vflip2_recovery.py",
     "test_vflip2_physiology_receipt.py",
+    "test_xflip.py",
+    "test_vflip2_recovery.py",
     "test_vflip2.py",
     "test_vflip2_from_lfp.py",
     "test_xflip_calibration.py",
     "test_zflip.py",
-    "test_semantic_mutation_classes.py",
     "test_examples.py",
     "test_vis.py",
     "test_skill_examples_execute.py",

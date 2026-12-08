@@ -273,6 +273,12 @@ def check_dataset_leakage(repo_root: Optional[Path] = None) -> List[str]:
 NWB_ONBOARDING_SYMBOLS = ("jnwb.inspect", "jnwb.events", "jnwb.event_onsets")
 
 
+def tutorial_scripts(root: Path) -> List[Path]:
+    """Canonical ordered list of numbered executable tutorial scripts under ``examples/tutorials/``."""
+    tutorial_dir = root / "examples" / "tutorials"
+    return sorted(tutorial_dir.glob("[0-9][0-9]_*.py")) if tutorial_dir.is_dir() else []
+
+
 def check_nwb_onboarding_alignment(repo_root: Optional[Path] = None) -> List[str]:
     """Gate 13: README, tutorials, and skill agree on the public NWB workflow.
 
@@ -380,26 +386,13 @@ def check_nwb_onboarding_alignment(repo_root: Optional[Path] = None) -> List[str
     if not mkdocs.exists():
         violations.append("NWB_ONBOARDING: mkdocs.yml missing")
     else:
-        # Parsed, not substring-matched: a commented-out nav line is still a substring of
-        # the file, so the page would be missing from the built site while this passed.
-        import yaml
+        from scripts.docs_form_gate import nav_targets as _nav_targets
 
         try:
-            config = yaml.safe_load(mkdocs.read_text(encoding="utf-8")) or {}
-        except yaml.YAMLError as exc:
-            config = {}
+            nav_pages = set(_nav_targets(mkdocs))
+        except Exception as exc:
+            nav_pages = set()
             violations.append(f"NWB_ONBOARDING: mkdocs.yml does not parse: {exc}")
-
-        def _pages(node) -> List[str]:
-            if isinstance(node, str):
-                return [node]
-            if isinstance(node, dict):
-                return [p for value in node.values() for p in _pages(value)]
-            if isinstance(node, list):
-                return [p for item in node for p in _pages(item)]
-            return []
-
-        nav_pages = set(_pages(config.get("nav", [])))
         for name in expected_scripts:
             page = f"tutorials/{name.replace('.py', '.md')}"
             if page not in nav_pages:

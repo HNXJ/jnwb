@@ -139,45 +139,43 @@ def test_common_mistakes_clock_pattern_puts_each_epoch_on_its_onset(tmp_path, mo
                                start_s + np.array([0.5, 1.0, 1.5, 2.0]), rtol=0, atol=1e-9)
 
 
+@pytest.mark.docs_contract
 def test_readme_documents_inspect_events_onsets():
     text = README.read_text(encoding="utf-8")
     for symbol in ("inspect", "events", "event_onsets", "unit_spike_times"):
         assert f"jnwb.{symbol}" in text
 
 
+@pytest.mark.docs_contract
 def test_mkdocs_tutorials_nav_order():
-    nav = yaml.safe_load(MKDOCS.read_text(encoding="utf-8"))["nav"]
-    tutorials = next(item for item in nav if "Tutorials" in item)["Tutorials"]
-    if isinstance(tutorials, dict):
-        paths = list(tutorials.values())
-    else:
-        paths = [next(iter(entry.values())) for entry in tutorials]
-    # Derived from the scripts on disk rather than restated here: a hardcoded copy of this
-    # list is a second registry that goes stale the moment a tutorial is added, which is
-    # exactly what happened when 00 arrived.
-    expected = [
-        f"tutorials/{script.stem}.md"
-        for script in sorted(TUTORIAL_DIR.glob("[0-9][0-9]_*.py"))
-    ]
+    from scripts.docs_form_gate import nav_groups, pages_under
+    from scripts.gates.docs import tutorial_scripts
+
+    groups = dict(nav_groups(MKDOCS))
+    paths = pages_under(groups["Tutorials"])
+    expected = [f"tutorials/{script.stem}.md" for script in tutorial_scripts(REPO_ROOT)]
     assert len(expected) >= 5
     # Tutorial 00 reads the reader's own file, so it opens the Start group; the rest
     # follow in order under Tutorials.
     assert expected[0] == "tutorials/00_your_own_file.md"
-    start = next(item for item in nav if "Start" in item)["Start"]
-    assert expected[0] in [next(iter(entry.values())) for entry in start]
+    assert expected[0] in pages_under(groups["Start"])
     assert paths == expected[1:]
 
 
+@pytest.mark.docs_contract
 def test_tutorial_docs_include_executable_sources():
-    for n in ("00", "01", "02", "03", "09", "10"):
-        matches = list(REPO_ROOT.glob(f"docs/tutorials/{n}_*.md"))
-        assert len(matches) == 1
-        text = matches[0].read_text(encoding="utf-8")
-        script = TUTORIAL_DIR / f"{matches[0].stem}.py"
-        assert script.exists()
+    from scripts.gates.docs import tutorial_scripts
+
+    scripts = tutorial_scripts(REPO_ROOT)
+    assert len(scripts) >= 5
+    for script in scripts:
+        doc = REPO_ROOT / "docs" / "tutorials" / f"{script.stem}.md"
+        assert doc.is_file(), f"missing tutorial doc {doc}"
+        text = doc.read_text(encoding="utf-8")
         assert f'--8<-- "examples/tutorials/{script.name}"' in text
 
 
+@pytest.mark.docs_contract
 def test_skill_routes_to_public_nwb_api():
     from tests.test_skill_router_reach import _routed_operations
 
@@ -223,6 +221,7 @@ def test_skill_routes_to_public_nwb_api():
     )
 
 
+@pytest.mark.docs_contract
 @pytest.mark.parametrize(
     "path",
     sorted(TUTORIAL_DIR.glob("[0-9][0-9]_*.py")),

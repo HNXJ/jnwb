@@ -21,9 +21,11 @@ Tests:
 from __future__ import annotations
 
 import asyncio
+import sys
 import threading
 import warnings
 import xml.etree.ElementTree as ET
+from pathlib import Path
 import numpy as np
 import pytest
 
@@ -186,21 +188,11 @@ def test_canvas_colorbar_placement():
 # browser for the whole session (`session_browser` in conftest.py), so no export waits on a
 # shutdown. A shutdown that times out after the files are written only warns, so the export
 # test does not retry: a retry would re-run an export that lost a file and hide it.
-BROWSER_SHUTDOWN_TIMEOUT = "Couldn't close or kill browser subprocess"
+REPO_ROOT = Path(__file__).resolve().parents[1]
+if str(REPO_ROOT) not in sys.path:
+    sys.path.append(str(REPO_ROOT))  # needed: the installed-wheel run clears pythonpath
 
-
-def retry_browser_shutdown(call, attempts=3):
-    """Runs `call`, again when only the browser's shutdown timed out, as it can on a loaded
-    machine even alone on its worker. Any other error is raised at once; each retry warns, so
-    the log shows it fired. `tests/test_docs_call_shapes.py` keeps the same helper."""
-    for attempt in range(1, attempts + 1):
-        try:
-            return call()
-        except RuntimeError as err:
-            if BROWSER_SHUTDOWN_TIMEOUT not in str(err) or attempt == attempts:
-                raise
-            warnings.warn(f"browser shutdown timed out; attempt {attempt + 1} of {attempts}",
-                          RuntimeWarning, stacklevel=2)
+from tests._browser import BROWSER_SHUTDOWN_TIMEOUT, retry_browser_shutdown  # noqa: E402, F401
 
 
 def test_only_a_browser_shutdown_timeout_is_retried():

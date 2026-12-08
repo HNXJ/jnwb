@@ -620,7 +620,14 @@ def check_figures(root: Path) -> Result:
     context_module = root / "scripts" / "figures" / "figure_context.py"
     if context_module.is_file():
         figure_submodules.append(context_module)
+    unique_generators: List[Path] = []
+    seen_paths: set[Path] = set()
     for generator in [*generators, *figure_submodules]:
+        resolved = generator.resolve()
+        if resolved not in seen_paths:
+            seen_paths.add(resolved)
+            unique_generators.append(generator)
+    for generator in unique_generators:
         label = generator.relative_to(root).as_posix()
         if not generator.is_file():
             violations.append(f"{label}: figure generator is missing")
@@ -631,7 +638,7 @@ def check_figures(root: Path) -> Result:
     return violations, (
         f"PASS: figure theme independence (G2): {len(shown)} figures shown as light/dark pairs, "
         f"{len(THEME_NEUTRAL)} listed theme-neutral, {light_only} light-only, "
-        f"fixed colors legible in {len(generators)} generators.")
+        f"fixed colors legible in {len(unique_generators)} generators.")
 
 
 # ------------------------------------------------------------------------ 5. parallel facts

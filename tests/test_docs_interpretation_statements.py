@@ -21,6 +21,8 @@ import pytest
 
 import jnwb
 
+pytestmark = pytest.mark.docs_contract
+
 REPO_ROOT = Path(__file__).resolve().parents[1]
 DOCS = REPO_ROOT / "docs"
 

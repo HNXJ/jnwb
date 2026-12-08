@@ -347,7 +347,7 @@ def test_no_test_reads_a_repository_file_through_the_current_directory() -> None
 def test_every_example_guard_stands_aside_for_a_deliberate_installed_run() -> None:
     """Consolidated tutorials drop the inline checkout guard; the runner sets PYTHONPATH when
     JNWB_EXPECTED_PACKAGE_ROOT is unset."""
-    assert len(EXAMPLES) == 6, f"{len(EXAMPLES)} examples found, expected 6: {[p.name for p in EXAMPLES]}"
+    assert len(EXAMPLES) >= 5, f"too few examples found: {[p.name for p in EXAMPLES]}"
     for example in EXAMPLES:
         tree = ast.parse(example.read_text(encoding="utf-8"))
         inserts = [

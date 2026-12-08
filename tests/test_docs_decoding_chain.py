@@ -58,6 +58,7 @@ from __future__ import annotations
 import ast
 import inspect
 import re
+import sys
 from pathlib import Path
 
 import pandas as pd
@@ -67,12 +68,17 @@ import jnwb
 from jnwb._lazy_exports import OPTIONAL_SUBMODULES
 
 REPO_ROOT = Path(__file__).resolve().parents[1]
+if str(REPO_ROOT) not in sys.path:
+    sys.path.append(str(REPO_ROOT))  # needed: the installed-wheel run clears pythonpath
+
+from tests._mermaid import MERMAID_FENCE as MERMAID, _IDENT as IDENT, parse_mermaid_edges  # noqa: E402
+
+pytestmark = pytest.mark.docs_contract
+
 DOCS = REPO_ROOT / "docs"
 DECODING_PAGE = DOCS / "09_decoding_and_visual_qc.md"
 
-MERMAID = re.compile(r"^```mermaid[ \t]*\n(.*?)^```[ \t]*$", re.M | re.S)
 PYTHON = re.compile(r"^```python[ \t]*\n(.*?)^```[ \t]*$", re.M | re.S)
-IDENT = re.compile(r"[A-Za-z_][A-Za-z0-9_]*")
 
 #: Public callables, taken from the shipped symbol list rather than a list written here. An
 #: optional submodule is a module, so it is never one of them, and is not imported to find out.
@@ -81,87 +87,10 @@ PUBLIC = frozenset(
     if n not in OPTIONAL_SUBMODULES and callable(getattr(jnwb, n, None))
 )
 
-_ARROWS = ("-.->", "==>", "-->", "---", "--x", "--o")
-_CLOSERS = {"[": "]", "(": ")", "{": "}"}
-_SKIP = ("graph", "flowchart", "subgraph", "end", "%%", "classdef", "style", "click", "linkstyle")
-
-
-# --------------------------------------------------------------------------- parsing
-
-
-def _tokenize(line: str):
-    """Tokenize one mermaid line into nodes and arrows, or return None if it will not parse.
-
-    Label text is consumed whole, so an arrow drawn *inside* a label -- `addressing:
-    Channel -> Area` on `docs/01` -- is never mistaken for an edge.
-    """
-    tokens: list = []
-    i, n = 0, len(line)
-    while i < n:
-        if line[i].isspace():
-            i += 1
-            continue
-        arrow = next((a for a in _ARROWS if line.startswith(a, i)), None)
-        if arrow is not None:
-            tokens.append(("arrow", arrow))
-            i += len(arrow)
-            continue
-        if line[i] == "|":  # an edge label: |text|
-            close = line.find("|", i + 1)
-            if close < 0:
-                return None
-            i = close + 1
-            continue
-        match = IDENT.match(line, i)
-        if match is None:
-            return None
-        node_id, i = match.group(0), match.end()
-        label = None
-        if i < n and line[i] in _CLOSERS:
-            closer, depth, j = _CLOSERS[line[i]], 0, i
-            while j < n:
-                if line[j] in _CLOSERS and _CLOSERS[line[j]] == closer:
-                    depth += 1
-                elif line[j] == closer:
-                    depth -= 1
-                    if depth == 0:
-                        break
-                j += 1
-            else:
-                return None
-            label, i = line[i + 1 : j], j + 1
-        tokens.append(("node", node_id, label))
-    return tokens
-
 
 def _fence_edges(body: str):
-    """Return (edges, labels, unparsed) for one mermaid fence.
-
-    `edges` is a list of (source_id, target_id); `labels` maps a node id to its declared
-    label, which mermaid lets a later line omit.
-    """
-    lines, unparsed = [], []
-    for raw in body.splitlines():
-        line = raw.strip()
-        if not line or line.casefold().startswith(_SKIP):
-            continue
-        tokens = _tokenize(line)
-        if tokens is None:
-            unparsed.append(line)
-            continue
-        lines.append(tokens)
-
-    labels: dict[str, str] = {}
-    for tokens in lines:
-        for token in tokens:
-            if token[0] == "node" and token[2] is not None:
-                labels.setdefault(token[1], token[2])
-
-    edges = []
-    for tokens in lines:
-        for a, b, c in zip(tokens, tokens[1:], tokens[2:]):
-            if a[0] == "node" and b[0] == "arrow" and c[0] == "node":
-                edges.append((a[1], c[1]))
+    """Return (edges, labels, unparsed) for one mermaid fence."""
+    edges, labels, unparsed, _ = parse_mermaid_edges(body)
     return edges, labels, unparsed
 
 

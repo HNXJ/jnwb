@@ -34,6 +34,8 @@ if str(REPO_ROOT) not in sys.path:
 
 from scripts.mutation_harness import source_path  # noqa: E402
 
+pytestmark = pytest.mark.docs_contract
+
 HARNESS_GATE = REPO_ROOT / "scripts" / "harness_gate.py"
 VERSION_HOOK = REPO_ROOT / "scripts" / "mkdocs_version_hook.py"
 #: The module docstring is the one `help(jnwb.connectivity)` shows, which is the package's;

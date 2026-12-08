@@ -41,6 +41,8 @@ from scripts.assemble_changelog import (  # noqa: E402
 from scripts.gates.boundary import git  # noqa: E402
 from scripts.release_gate import unreleased_entry_lines  # noqa: E402
 
+pytestmark = pytest.mark.docs_contract
+
 CHANGELOG_TEXT = (ROOT / "CHANGELOG.md").read_bytes().decode("utf-8")
 # Released blocks older than the ones CHANGELOG.md keeps sit in the archive, after its preface.
 ARCHIVE_TEXT = (ROOT / "artifacts" / "archive" / "changelog_archive.md").read_bytes().decode("utf-8")

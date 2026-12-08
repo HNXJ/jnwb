@@ -10,6 +10,8 @@ import matplotlib.pyplot as plt
 
 import jnwb
 
+pytestmark = pytest.mark.docs_contract
+
 QUICKSTART_PAGE = Path(__file__).resolve().parents[1] / "docs" / "quickstart.md"
 _PYTHON_BLOCK = re.compile(r"^```python\n(.*?)^```", re.M | re.S)
 
