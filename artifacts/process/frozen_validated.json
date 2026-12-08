@@ -55,7 +55,7 @@
       "verified_at": "d424b021c573c8ed06d13b91ad28ade79beabcfd",
       "killed_by": [
         "tests/test_nwb_read_tolerance_and_visibility.py::test_a_mode_other_than_read_is_refused_before_the_file_opens",
-        "tests/test_deprecations_0_2_17.py::TestNwbReadIoModeRemoved::test_a_mode_is_refused_before_the_file_opens",
+        "tests/test_deprecated_aliases.py::TestNwbReadIoModeRemoved::test_a_mode_is_refused_before_the_file_opens",
         "tests/test_nonfinite_inputs.py::test_nan_path_is_refused_by_name"
       ]
     },
@@ -160,7 +160,7 @@
       "verified_at": "a0dbe5678bd18a50c7bd75da23305f9ab5059ab2",
       "killed_by": [
         "tests/test_spectral.py::TestCrossAreaCoherence::test_identical_signals_have_high_coherence",
-        "tests/test_audit_2026_11_08_spectral.py::test_too_short_advice_gives_two_segments_with_an_explicit_noverlap"
+        "tests/test_spectral.py::test_too_short_advice_gives_two_segments_with_an_explicit_noverlap"
       ]
     },
     {
@@ -181,7 +181,7 @@
       "killed_by": [
         "tests/test_estimator_discrimination.py::TestBipolarReferenceHasAPinnedSign::test_subtracts_the_shallower_channel_from_the_deeper",
         "tests/test_nonfinite_inputs.py::test_nan_and_inf_in_poisoned_leaf_are_refused_by_name[bipolar_reference]",
-        "tests/test_audit_2026_11_08_spectral.py::test_bipolar_reference_refuses_one_channel_by_name"
+        "tests/test_spectral.py::test_bipolar_reference_refuses_one_channel_by_name"
       ]
     },
     {

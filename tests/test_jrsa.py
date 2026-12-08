@@ -456,3 +456,52 @@ def test_jrsa_precomputed_perm_runner_rng_and_n_jobs_parity(metric, null):
     assert r1_rng.bit_generator.state == r2_rng.bit_generator.state
     np.testing.assert_allclose(r1.statistic, r2.statistic, rtol=1e-12, atol=0.0)
     np.testing.assert_allclose(r1.p, r2.p, rtol=1e-12, atol=0.0)
+
+
+def test_jrsa_comment_cites_the_rsa_line_that_holds_the_sentence():
+    import pathlib
+    import re
+
+    pkg = pathlib.Path(jnwb.__file__).resolve().parent
+    lines = (pkg / "jrsa" / "__init__.py").read_text(encoding="utf-8").splitlines()
+    rsa_lines = (pkg / "rsa.py").read_text(encoding="utf-8").splitlines()
+    cites = []
+    for i, line in enumerate(lines):
+        match = re.search(r"rsa\.py:(\d+)", line)
+        if match and "valid test of RDM" in " ".join(lines[i:i + 3]):
+            cites.append(int(match.group(1)))
+    assert cites, "no rsa.py pointer sits beside the RDM sentence; the check examined nothing"
+    for n in cites:
+        assert "valid test of RDM relatedness" in rsa_lines[n - 1], f"rsa.py:{n} does not hold the sentence"
+
+
+def test_jrsa_metrics_validation_and_hsic_cache():
+    from jnwb.jrsa._inference import _permutation_test
+    from jnwb.jrsa._metrics import _hsic, _pearson, _spearman
+
+    rng = np.random.default_rng(7)
+    a = rng.normal(size=30)
+    b = 0.5 * a + rng.normal(scale=0.3, size=30)
+    r_p, _, _, p_p, df_p = _pearson(a, b)
+    r_s, _, _, p_s, df_s = _spearman(a, b)
+    assert np.isfinite(r_p) and np.isfinite(p_p) and df_p == 28.0
+    assert np.isfinite(r_s) and np.isfinite(p_s) and df_s == 28.0
+
+    X = rng.normal(size=(20, 4))
+    Y = rng.normal(size=(20, 4))
+    with pytest.raises(ValueError, match="sigma"):
+        _hsic(X, Y, sigma=0.0)
+    with pytest.raises(ValueError, match="sigma"):
+        _hsic(X, Y, sigma=-1.0)
+    with pytest.raises(ValueError, match="sigma"):
+        _hsic(X, Y, sigma=np.nan)
+    with pytest.raises(ValueError, match="at least 2"):
+        _hsic(X[:1], Y[:1], sigma=1.0)
+
+    v1 = _hsic(X, Y, sigma=1.0)[0]
+    v2 = _hsic(X, Y, sigma=2.0)[0]
+    v1_again = _hsic(X, Y, sigma=1.0)[0]
+    assert v1 == v1_again and v1 != v2
+
+    null = _permutation_test(X, Y, _hsic, n_perm=10, rng=np.random.default_rng(1), axis=0, sigma=1.0)
+    assert null.shape == (10,) and np.all(np.isfinite(null))

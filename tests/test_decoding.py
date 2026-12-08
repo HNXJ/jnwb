@@ -630,3 +630,31 @@ class TestNestedCvRefusesMissingLabels:
         X = np.random.default_rng(0).standard_normal((labels.size, 3))
         with pytest.raises(ValueError, match="nested_cv_linear_svm: labels contains"):
             nested_cv_linear_svm(X, labels, n_splits=3)
+
+
+@pytest.mark.parametrize("n_splits", [0, 1])
+def test_nested_cv_refuses_fewer_than_two_splits_by_name(n_splits):
+    rng = np.random.default_rng(0)
+    X, labels = rng.normal(size=(20, 3)), np.repeat([0, 1], 10)
+    with pytest.raises(ValueError, match="nested_cv_linear_svm"):
+        nested_cv_linear_svm(X, labels, n_splits=n_splits)
+
+
+def test_nested_cv_two_splits_still_runs():
+    rng = np.random.default_rng(0)
+    X, labels = rng.normal(size=(20, 3)), np.repeat([0, 1], 10)
+    assert nested_cv_linear_svm(X, labels, n_splits=2)["status"] == "success"
+
+
+def test_build_inner_validation_partitions_empty_and_roles():
+    outer_df = pd.DataFrame(
+        [
+            {"session": "s1", "analysis": "a", "slot_key": "k", "trial_id": 1, "outer_fold": 0, "outer_group": "g0"},
+            {"session": "s1", "analysis": "a", "slot_key": "k", "trial_id": 2, "outer_fold": 1, "outer_group": "g1"},
+            {"session": "s1", "analysis": "a", "slot_key": "k", "trial_id": 3, "outer_fold": 2, "outer_group": "g2"},
+        ]
+    )
+    inner = build_inner_validation_partitions(outer_df)
+    assert set(inner["inner_role"]) == {"inner_train", "inner_validation"}
+    empty_inner = build_inner_validation_partitions(outer_df.iloc[0:0])
+    assert empty_inner.empty

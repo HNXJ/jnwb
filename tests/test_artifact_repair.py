@@ -342,3 +342,14 @@ def test_detect_band_outliers_keeps_its_pooled_scale_on_a_fixed_input():
     np.testing.assert_allclose(scale, 0.5836889404957837, rtol=1e-12)
     flat, flat_scale = detect_band_outliers(np.full((6, 9), 2.5))
     assert not flat.any() and flat_scale == 0.0
+
+
+def test_repair_takes_no_condition_and_the_doc_says_so():
+    from pathlib import Path
+
+    params = inspect.signature(repair_lfp_trials).parameters
+    assert not [name for name in params if "condition" in name.lower()]
+    repair_doc = Path(__file__).resolve().parents[1] / "docs" / "05_artifact_detection_and_repair.md"
+    text = repair_doc.read_text(encoding="utf-8")
+    assert "Call once per condition" in text
+    assert "condition-matched" not in text

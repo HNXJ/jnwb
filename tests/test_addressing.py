@@ -1266,3 +1266,37 @@ def test_enrich_units_dataframe_custom_channel_col():
 
     with pytest.raises(KeyError, match="missing_col"):
         enrich_units_dataframe(units, elec, channel_col="missing_col")
+
+
+def _electrodes_hw(hardware, areas, group_name=None):
+    df = pd.DataFrame({"channel_id": [0, 1, 2], "hardware_channel": hardware,
+                       "location": areas})
+    if group_name is not None:
+        df["group_name"] = group_name
+    return df
+
+
+def test_a_peak_is_resolved_by_hardware_channel_not_by_identifier():
+    df = _electrodes_hw(hardware=[10, 11, 12], areas=["V1", "V2", "V4"])
+    assert map_peak_channel_to_area(10, df) == "V1"
+    assert map_peak_channel_to_area(1, df) is None
+
+
+def test_hardware_channel_minus_one_is_no_channel():
+    df = _electrodes_hw(hardware=[-1, 11, 12], areas=["V1", "V2", "V4"])
+    assert map_peak_channel_to_area(-1, df) is None
+
+
+def test_a_hardware_channel_on_two_probes_resolves_to_none():
+    df = _electrodes_hw(hardware=[10, 10, 12], areas=["V1", "V2", "V4"],
+                        group_name=["probeA", "probeB", "probeA"])
+    with pytest.warns(UserWarning, match="2 probes"):
+        assert map_peak_channel_to_area(10, df) is None
+
+
+def test_the_common_mistakes_resolver_sentence_names_hardware_channel_first():
+    common_mistakes = Path(__file__).resolve().parents[1] / "docs" / "common_mistakes.md"
+    text = common_mistakes.read_text(encoding="utf-8")
+    assert "They search one identifier column" not in text
+    assert "They search `hardware_channel` when present" in text
+    assert "the row index is used only when none of those columns exist" in text

@@ -172,3 +172,29 @@ def test_curate_and_label_keeps_its_baseline_grade_and_anchor():
     r = jnwb.curate_and_label(synth(), FS, pitch_um=PITCH, compute_xflip=False)
     assert r.grade == "A" and r.anchor_source == "vflip"
     assert abs(r.anchor_um - 24 * PITCH) <= 4 * PITCH
+
+
+def test_fuse_agreement_vocabulary_in_the_op_spec_is_the_code_vocabulary():
+    import re
+
+    opspec = pathlib.Path(__file__).resolve().parents[1] / "docs" / "10_operation_specifications.md"
+    win = np.array([600.0, 610.0, 590.0, 605.0])
+    a_kw = dict(window_um=win, consistency_deep=0.9, consistency_superficial=0.8)
+    reachable = {
+        jnwb.fuse_laminar_anchors(vflip2_um=0.0, vflip_um=0.0, contact_spacing_um=1.0,
+                                  **a_kw)["agreement"],
+        jnwb.fuse_laminar_anchors(vflip2_um=T + 1.0, vflip_um=0.0, contact_spacing_um=1.0,
+                                  **a_kw)["agreement"],
+        jnwb.fuse_laminar_anchors(vflip2_um=0.0, vflip_um=0.0, **a_kw)["agreement"],
+        jnwb.fuse_laminar_anchors(vflip2_um=0.0, **a_kw)["agreement"],
+    }
+    assert reachable == {"agree", "disagree", "unresolved"}
+    rows = [line for line in opspec.read_text(encoding="utf-8").splitlines()
+            if line.startswith("| `fuse_laminar_anchors`")]
+    assert len(rows) == 1, f"expected one doc row, found {len(rows)}"
+    row = rows[0]
+    quoted = set(re.findall(r"'(agree|disagree|unresolved|unavailable)'", row))
+    assert quoted == reachable, f"op-spec row quotes {sorted(quoted)}, code returns {sorted(reachable)}"
+    assert "`'agree'` when their separation is at most `VFLIP2_VFLIP_AGREEMENT_T_CONTACTS`" in row
+    assert "`'disagree'` above it" in row
+    assert "capped at `'B'` unless the agreement is `'agree'`" in row

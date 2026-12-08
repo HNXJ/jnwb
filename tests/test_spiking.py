@@ -1174,3 +1174,12 @@ def test_nonfinite_param_phase_locking_index_n_bins(n_bins):
     t = np.linspace(0.0, 1.0, 100)
     with pytest.raises(ValueError, match="n_bins"):
         jnwb.phase_locking_index([0.2], np.zeros_like(t), t, n_bins=n_bins)
+
+
+def test_unit_counts_basic_binning():
+    from jnwb.spiking import _unit_counts
+
+    trains = [np.array([0.05, 0.15]), np.array([0.25])]
+    uc = _unit_counts(trains, (0.0, 0.4), 100.0)
+    assert uc.shape == (2, 4)
+    np.testing.assert_array_equal(uc, np.array([[1.0, 1.0, 0.0, 0.0], [0.0, 0.0, 1.0, 0.0]]))

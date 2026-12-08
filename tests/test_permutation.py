@@ -642,3 +642,18 @@ class TestPrivateCallersBitIdentical:
         assert res["lag_ms"] == pytest.approx(-10.0, rel=0, abs=0)
         assert res["surrogate_seed_entropy"] == 7
 
+
+def test_permutation_plan_matches_permute_labels():
+    import hashlib
+
+    rng = np.random.default_rng(123)
+    labels = rng.integers(0, 3, size=60)
+    groups = np.repeat(np.arange(5), 12)
+    plan = build_permutation_plan(labels, groups, n_permutations=10, rng=17)
+    for _, row in plan["draw_manifest"].iterrows():
+        p = permute_labels(
+            labels, groups=groups, scheme="within_group", rng=np.random.default_rng(int(row["seed"]))
+        )
+        digest = hashlib.sha256(np.ascontiguousarray(p).tobytes()).hexdigest()
+        assert digest == row["label_digest"]
+

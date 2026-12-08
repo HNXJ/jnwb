@@ -168,3 +168,8 @@ def test_a_flat_condition_is_refused_by_name_whatever_its_value(value):
         jnwb.rdm(X)
     assert np.all(np.isfinite(jnwb.rdm(X, metric="euclidean")))
     assert np.isnan(float(jnwb.jrsa(X, X[::-1].copy(), metric="rsa", stats=False).value))
+
+
+def test_rdm_similarity_single_element_returns_nan():
+    r, p = jnwb.rdm_similarity(np.array([0.5]), np.array([0.8]), metric="pearson")
+    assert np.isnan(r) and np.isnan(p)

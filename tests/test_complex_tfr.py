@@ -490,3 +490,43 @@ class TestComplexTFRFastPathParity:
                 ref[ch, fi] = sp_signal.fftconvolve(x_ct[ch], w, mode="same")
         expected = ref if time_axis == -1 else np.moveaxis(ref, 0, -1)
         np.testing.assert_allclose(res.z, expected.astype(dtype), rtol=rtol, atol=1e-12 if dtype == np.complex128 else 1e-6)
+
+
+@pytest.mark.parametrize("cutoff", [-1.0, np.nan, np.inf])
+def test_morlet_wavelet_refuses_a_bad_cutoff_by_name(cutoff):
+    with pytest.raises(ValueError, match="cutoff_sigma"):
+        morlet_wavelet(10.0, 1000.0, cutoff_sigma=cutoff)
+
+
+def test_complex_tfr_refuses_a_negative_coi_sigma_by_name():
+    x = np.random.default_rng(0).normal(size=2000)
+    with pytest.raises(ValueError, match="coi_sigma"):
+        complex_tfr(x, fs=1000.0, freqs=np.array([10.0]), coi_sigma=-1.0)
+
+
+class TestTFRReadOnlyViewAndParity:
+    def test_coi_mask_is_readonly_broadcast_view(self):
+        rng = np.random.default_rng(7)
+        data = rng.standard_normal((6, 4, 512))
+        freqs = np.linspace(5.0, 60.0, 16)
+        res = complex_tfr(data, fs=500.0, freqs=freqs, n_cycles=5.0)
+
+        assert res.coi_mask.shape == res.z.shape
+        assert res.coi_mask.flags.writeable is False
+        assert res.coi_mask.base is not None
+        assert res.coi_mask.base.nbytes == len(freqs) * 512
+        assert res.coi_mask.nbytes == 6 * 4 * len(freqs) * 512
+        assert res.coi_mask.strides[0] == 0
+        assert res.coi_mask.strides[1] == 0
+        with pytest.raises((ValueError, TypeError)):
+            res.coi_mask[0, 0, 0, 0] = False
+
+    def test_cpu_fft_matches_fftconvolve(self):
+        rng = np.random.default_rng(9)
+        data = rng.standard_normal((3, 500))
+        freqs = np.array([6.0, 15.0, 40.0])
+        res = complex_tfr(data, fs=500.0, freqs=freqs, n_cycles=5.0)
+        for fi, f in enumerate(freqs):
+            _, w = morlet_wavelet(f, 500.0, n_cycles=5.0, normalization="amplitude")
+            ref = signal.fftconvolve(data, w[None, :], mode="same", axes=-1)
+            np.testing.assert_allclose(res.z[:, fi, :], ref, rtol=1e-12, atol=1e-12)

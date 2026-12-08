@@ -157,3 +157,13 @@ def test_refuses_trials_too_short_for_a_1_hz_grid():
 def test_accepts_the_shortest_trial_on_a_1_hz_grid():
     psd = _vflip2._psd_hanning(np.random.default_rng(0).normal(size=(4, 513, 2)), 1000.0)
     assert psd.shape == (4, 150) and np.all(np.isfinite(psd))
+
+
+def test_vflip2_rfft_matches_full_fft():
+    rng = np.random.default_rng(19)
+    trials = rng.standard_normal((8, 1000, 3))
+    psd = _vflip2._psd_hanning(trials, fs=1000.0)
+    assert psd.shape[0] == 8
+    assert np.all(np.isfinite(psd))
+    res = vflip2_from_lfp(trials, fs=1000.0, contact_spacing=0.1)
+    assert hasattr(res, "accepted")

@@ -1062,3 +1062,28 @@ def test_the_stored_seek_exception_on_the_streaming_page_is_the_one_the_code_mak
     assert "A compressed entry is read forward" in page
     doc = " ".join(inspect.getdoc(jnwb.io._stored_seek_is_reliable).split())
     assert "CPython 3.12.0 loses count of the bytes left in a stored entry" in doc
+
+
+def test_imaginary_coherency_sign_holds_below_pi_and_reverses_beyond_it():
+    rng = np.random.default_rng(3)
+    fs = 500.0
+    x = rng.standard_normal(40_000)
+    spectrum = np.fft.rfft(x)
+
+    def lagged(phase):
+        return np.fft.irfft(spectrum * np.exp(-1j * phase), n=x.size)
+
+    below = jnwb.imaginary_coherency(x, lagged(0.5), fs=fs, freq_range=(5.0, 80.0),
+                                     signal_class="lfp")
+    beyond = jnwb.imaginary_coherency(x, lagged(4.0), fs=fs, freq_range=(5.0, 80.0),
+                                      signal_class="lfp")
+    assert below["icoh_mean"] > 0, below
+    assert beyond["icoh_mean"] < 0, beyond
+    arch_flat = _flat(_page("docs/architecture.md"))
+    assert "coherence_and_tfr.md" in arch_flat, "docs/architecture.md lacks pointer to coherence_and_tfr.md"
+    assert "below pi" not in arch_flat, "docs/architecture.md still states the unwrapped 'below pi' form"
+
+    coh_flat = _flat(_page("docs/coherence_and_tfr.md"))
+    assert "wrapped lag phase is in (0, pi)" in coh_flat, "docs/coherence_and_tfr.md lacks the (0, pi) condition"
+    assert "in (pi, 2pi) the sign reverses" in coh_flat, "docs/coherence_and_tfr.md lacks the (pi, 2pi) reversal"
+    assert "below pi" not in coh_flat, "docs/coherence_and_tfr.md still states the unwrapped 'below pi' form"

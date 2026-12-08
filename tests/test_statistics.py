@@ -1678,3 +1678,69 @@ def test_vectorized_bootstrap_ci_and_1d_cluster_perm_rng_parity():
     c1 = jnwb.cluster_permutation_test(x_1d, y_1d, paired=False, n_permutations=50, rng=np.random.default_rng(606), n_jobs=1)
     c2 = jnwb.cluster_permutation_test(x_1d, y_1d, paired=False, n_permutations=50, rng=np.random.default_rng(606), n_jobs=2)
     np.testing.assert_allclose(c1["max_null_stats"], c2["max_null_stats"], rtol=1e-12, atol=0.0)
+
+
+def test_fdr_docstring_counts_the_forwarding_pairs():
+    from jnwb.statistics import _analysis
+
+    pairs = sorted(
+        name for name in vars(_analysis.StatisticalAnalysis)
+        if not name.startswith("_") and callable(vars(_analysis).get(name))
+    )
+    assert pairs == ["clopper_pearson", "exact_sign_flip", "fdr_correct", "mann_whitney_p_floor"]
+    assert "The other three module/class pairs" in " ".join(_analysis.fdr_correct.__doc__.split())
+
+
+def test_cross_modal_comparison_lag_sweep():
+    rng = np.random.default_rng(31)
+    x = rng.standard_normal(400)
+    y = 0.6 * np.roll(x, 2) + 0.4 * rng.standard_normal(400)
+    res = cross_modal_comparison(
+        x, y, lag_range_ms=(-50, 50), bin_ms=5.0, n_permutations=20, rng=7
+    )
+    assert abs(res["lag_ms"] - (-10.0)) <= 5.0
+    assert 0.0 < res["lag_corrected_pvalue"] <= 1.0
+
+
+def test_fire_indicator_parity_and_boundaries():
+    spikes = np.array([0.0, 0.1, 0.2, 0.3, 0.5, 1.0, 1.05, 1.1])
+    onsets = np.array([0.0, 0.1, 0.25, 1.0, 2.0])
+    got = fire_indicator(spikes, onsets, window_ms=(0.0, 100.0))
+    expected = np.array(
+        [fires_in_window(spikes, float(o), window_ms=(0.0, 100.0)) for o in onsets],
+        dtype=bool,
+    )
+    np.testing.assert_array_equal(got, expected)
+
+    empty = fire_indicator(spikes, np.array([]), window_ms=(0.0, 100.0))
+    assert empty.dtype == bool and empty.shape == (0,)
+
+    with pytest.raises(ValueError, match="sorted"):
+        fire_indicator(np.array([0.5, 0.1]), onsets, window_ms=(0.0, 100.0))
+    with pytest.raises(ValueError, match="onsets_s"):
+        fire_indicator(spikes, np.array([0.0, np.nan]), window_ms=(0.0, 100.0))
+    with pytest.raises(ValueError, match="non-positive"):
+        fire_indicator(spikes, onsets, window_ms=(10.0, 10.0))
+
+
+def test_cluster_permutation_constant_voxels_and_n_jobs():
+    from jnwb.statistics._cluster import cluster_permutation_test
+
+    rng = np.random.default_rng(99)
+    X = rng.normal(0.0, 1.0, size=(12, 8))
+    Y = rng.normal(0.0, 1.0, size=(12, 8))
+    X[:, 0] = 0.0
+    Y[:, 0] = 0.0
+    X[:, 1] = 2.0
+    Y[:, 1] = 1.0
+    X[:, 2] = np.array([1.0, -1.0] * 6)
+    Y[:, 2] = 0.0
+
+    with pytest.warns(RuntimeWarning):
+        r1 = cluster_permutation_test(X, Y, paired=True, n_permutations=20, rng=3, n_jobs=1)
+    with pytest.warns(RuntimeWarning):
+        r2 = cluster_permutation_test(X, Y, paired=True, n_permutations=20, rng=3, n_jobs=2)
+    np.testing.assert_allclose(r1["stat_map"], r2["stat_map"], rtol=1e-12, equal_nan=True)
+    np.testing.assert_allclose(r1["max_null_stats"], r2["max_null_stats"], rtol=1e-12)
+    assert r1["stat_map"][0] == 0.0
+    assert np.isnan(r1["stat_map"][1])

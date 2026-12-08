@@ -378,7 +378,11 @@ def bench_b08_laminar(np: Any) -> Dict[str, Any]:
     }
 
 
-def bench_b09_parallel() -> Dict[str, Any]:
+def bench_b09_parallel(
+    *,
+    suite_seconds: float | None = None,
+    suite_commit: str | None = None,
+) -> Dict[str, Any]:
     from jnwb._parallel import parallel_map
 
     def _work(val: int) -> int:
@@ -388,15 +392,24 @@ def bench_b09_parallel() -> Dict[str, Any]:
     items = list(range(8))
     r_ser = _time_cold_warm(lambda: parallel_map(_work, items, n_jobs=1), repeats=2, measure_alloc=False)
     r_par = _time_cold_warm(lambda: parallel_map(_work, items, n_jobs=4), repeats=2, measure_alloc=False)
-    return {
+    out: Dict[str, Any] = {
         "parallel_map_8x50ms_njobs1": _strip_result(r_ser),
         "parallel_map_8x50ms_njobs4": _strip_result(r_par),
         "recorded_0_2_19_full_suite_s": 442.44,
         "recorded_0_2_19_suite_commit": "dedc1c6d5a10214e8a5d2ecdbcec1e1e8853662f",
     }
+    if suite_seconds is not None:
+        out["measured_full_suite_s"] = round(float(suite_seconds), 2)
+    if suite_commit is not None:
+        out["measured_suite_commit"] = suite_commit
+    return out
 
 
-def run_all() -> Dict[str, Any]:
+def run_all(
+    *,
+    suite_seconds: float | None = None,
+    suite_commit: str | None = None,
+) -> Dict[str, Any]:
     os.environ.setdefault("OPENBLAS_NUM_THREADS", "1")
     os.environ.setdefault("OMP_NUM_THREADS", "1")
     os.environ.setdefault("MKL_NUM_THREADS", "1")
@@ -426,14 +439,14 @@ def run_all() -> Dict[str, Any]:
         "b06_connectivity": bench_b06_connectivity(np),
         "b07_stats_jrsa": bench_b07_stats_jrsa(np),
         "b08_laminar": bench_b08_laminar(np),
-        "b09_parallel": bench_b09_parallel(),
+        "b09_parallel": bench_b09_parallel(suite_seconds=suite_seconds, suite_commit=suite_commit),
     }
     return results
 
 
 def _render_markdown(payload: Dict[str, Any]) -> str:
     lines = [
-        "# jnwb 0.2.19 Baseline Performance Receipt (Wave 0)",
+        f"# jnwb {payload['version']} Baseline Performance Receipt",
         "",
         f"- **Version:** `{payload['version']}` at `{payload['commit']}`",
         f"- **Timestamp (UTC):** `{payload['timestamp_utc']}`",
@@ -458,17 +471,23 @@ def _render_markdown(payload: Dict[str, Any]) -> str:
             lines.append(f"| {grp.split('_')[0].upper()} | `{name}` | {val['cold_ms']:.3f} | {val['warm_median_ms']:.3f} | {alloc_s} | {hwm_s} |")
     lines.append("")
     lines.append(f"Full `0.2.19` suite wall clock at `{payload['b09_parallel']['recorded_0_2_19_suite_commit'][:8]}`: `{payload['b09_parallel']['recorded_0_2_19_full_suite_s']} s` (`-n 11`).")
+    if "measured_full_suite_s" in payload["b09_parallel"]:
+        sc = payload["b09_parallel"].get("measured_suite_commit", payload["commit"])[:8]
+        lines.append(f"Measured `0.2.20` suite wall clock at `{sc}`: `{payload['b09_parallel']['measured_full_suite_s']} s` (`-n 11`).")
     return "\n".join(lines) + "\n"
 
 
 def main() -> int:
-    parser = argparse.ArgumentParser(description="Run 0.2.19 baseline benchmarks for 0.2.20 Wave 0.")
-    parser.add_argument("--write", action="store_true", help="Write baseline_0.2.19.json and baseline_0.2.19.md")
+    parser = argparse.ArgumentParser(description="Run baseline benchmarks for jnwb 0.2.20.")
+    parser.add_argument("--write", action="store_true", help="Write <out-prefix>.json and <out-prefix>.md")
+    parser.add_argument("--out-prefix", default="baseline_0.2.19", help="Output filename stem (default: baseline_0.2.19)")
+    parser.add_argument("--suite-seconds", type=float, default=None, help="Measured full suite wall time in seconds")
+    parser.add_argument("--suite-commit", default=None, help="Commit SHA at which --suite-seconds was measured")
     args = parser.parse_args()
-    payload = run_all()
+    payload = run_all(suite_seconds=args.suite_seconds, suite_commit=args.suite_commit)
     if args.write:
-        (OUT_DIR / "baseline_0.2.19.json").write_text(json.dumps(payload, indent=2) + "\n", encoding="utf-8")
-        (OUT_DIR / "baseline_0.2.19.md").write_text(_render_markdown(payload), encoding="utf-8")
+        (OUT_DIR / f"{args.out_prefix}.json").write_text(json.dumps(payload, indent=2) + "\n", encoding="utf-8")
+        (OUT_DIR / f"{args.out_prefix}.md").write_text(_render_markdown(payload), encoding="utf-8")
     print(_render_markdown(payload))
     return 0
 

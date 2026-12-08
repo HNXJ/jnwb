@@ -62,21 +62,16 @@ def test_there_are_five_tutorials_and_one_notebook():
     assert [p.name for p in NOTEBOOKS] == ["unit_quality.ipynb"]
 
 
-@pytest.fixture(scope="module")
-def executed_tutorials():
-    env = _example_env()
-    _assert_package_root(env)
-    cwd = tempfile.gettempdir() if env.get("JNWB_EXPECTED_PACKAGE_ROOT") else REPO_ROOT
-    results = {}
-    for path in TUTORIALS:
-        res = subprocess.run([sys.executable, str(path)], cwd=cwd, env=env, capture_output=True, text=True)
-        results[path] = res
-    return results
+@pytest.fixture(scope="session")
+def _package_root_verified():
+    _assert_package_root(_example_env())
 
 
 @pytest.mark.parametrize("path", TUTORIALS, ids=lambda p: p.name)
-def test_tutorial_executes(path: Path, executed_tutorials):
-    res = executed_tutorials[path]
+def test_tutorial_executes(path: Path, _package_root_verified):
+    env = _example_env()
+    cwd = tempfile.gettempdir() if env.get("JNWB_EXPECTED_PACKAGE_ROOT") else REPO_ROOT
+    res = subprocess.run([sys.executable, str(path)], cwd=cwd, env=env, capture_output=True, text=True)
     assert res.returncode == 0, res.stdout + res.stderr
 
 

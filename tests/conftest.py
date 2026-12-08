@@ -227,7 +227,26 @@ def pytest_configure(config: pytest.Config) -> None:
         import scipy.stats  # noqa: F401
 
 
+_SLOW_FIRST_FILES = (
+    "test_vflip2_receipt_currency.py",
+    "test_vflip2_recovery.py",
+    "test_vflip2_physiology_receipt.py",
+    "test_vflip2.py",
+    "test_xflip_calibration.py",
+    "test_examples.py",
+    "test_docs_operation_statements.py",
+    "test_mutation_harness_validity.py",
+    "test_release_body_gate.py",
+    "test_release_recovery_gates.py",
+    "test_substitution_class_sweep.py",
+    "test_curation_calibration_receipt.py",
+    "test_fusion_agreement.py",
+)
+_SLOW_FIRST_RANK = {name: i for i, name in enumerate(_SLOW_FIRST_FILES)}
+
+
 def pytest_collection_modifyitems(config: pytest.Config, items: list[pytest.Item]) -> None:
+    items.sort(key=lambda item: _SLOW_FIRST_RANK.get(item.path.name, len(_SLOW_FIRST_FILES)))
     if is_git_checkout():
         return
     skip = pytest.mark.skip(reason=f"no .git under {ROOT}: a source export has no git data")

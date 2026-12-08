@@ -452,3 +452,36 @@ class TestComputePopulationTrajectoryDeviceFallback:
         assert res['device_used'] == 'cpu'
 
 
+def test_trajectory_center_matches_right_open_counts_with_boundaries():
+    from jnwb._bins import right_open_counts
+
+    class _Sess:
+        def __init__(self, trains):
+            self._trains = trains
+            self._units = pd.DataFrame({"area": ["V1"] * len(trains)}, index=list(range(len(trains))))
+
+        def get_units(self, quality=None, area=None):
+            return self._units
+
+        def get_spike_times(self, uid):
+            return self._trains[uid]
+
+    onsets = np.array([1.0, 2.0, 3.0])
+    trains = {
+        0: np.array([0.9, 1.0, 1.02, 1.1, 2.05, 2.9, 3.1]),
+        1: np.array([]),
+    }
+    sess = _Sess(trains)
+    epochs_df = pd.DataFrame({"start_time": onsets})
+    X, uids, centers = build_time_resolved_matrix(
+        sess, "V1", epochs_df, (-100.0, 100.0), bin_size_ms=20.0, label="center"
+    )
+    assert uids == [0, 1]
+    assert centers.shape == (10,)
+    expected_u0 = right_open_counts(
+        (trains[0] - o for o in onsets), -0.1, 0.1, 0.02, 10
+    )
+    np.testing.assert_array_equal(X[:, 0, :], expected_u0)
+    np.testing.assert_array_equal(X[:, 1, :], 0.0)
+
+

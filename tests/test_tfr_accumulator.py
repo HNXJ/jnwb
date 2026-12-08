@@ -706,3 +706,30 @@ class TestFlatChunkedUniformParity:
         assert np.all(np.isfinite(acc.sum_unit_z))
         np.testing.assert_allclose(acc.sum_unit_z, 1.0 + 0j, rtol=1e-12, atol=1e-12)
         np.testing.assert_allclose(acc.itc(), 1.0, rtol=1e-12, atol=1e-12)
+
+
+class TestTFRAccumulatorShapeAndWrite:
+    def test_add_trial_rejects_mismatched_shape(self):
+        acc = TFRAccumulator(shape=(4, 10))
+        with pytest.raises(ValueError, match="must match accumulator shape"):
+            acc.add_trial(np.ones((4, 11), dtype=np.complex128))
+        with pytest.raises(ValueError, match="must match accumulator shape"):
+            acc.add_trial(np.ones((2, 4, 10), dtype=np.complex128))
+
+    @pytest.mark.parametrize("shape", [(64,), (8, 64), (3, 8, 64)])
+    def test_write_supports_1d_2d_3d(self, shape):
+        import io
+        import h5py
+
+        rng = np.random.default_rng(11)
+        acc = TFRAccumulator(shape=shape)
+        z = rng.standard_normal(shape) + 1j * rng.standard_normal(shape)
+        acc.add_trial(z)
+
+        buf = io.BytesIO()
+        with h5py.File(buf, "w") as f:
+            grp = f.create_group("tfr")
+            acc.write(grp, {"unit": "uV"})
+            assert grp["n"].shape == shape
+            assert grp["mean"].shape == shape
+            assert grp.attrs["unit"] == "uV"

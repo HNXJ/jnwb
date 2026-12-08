@@ -644,3 +644,12 @@ def test_spread_refuses_zero_amplitude_on_every_site_left_after_channel_zero():
     assert jnwb.waveform_features(w, 30000.0)["peak_channel"] == 0
     with pytest.raises(ValueError, match="waveform_spread"):
         waveform_spread(w, site_spacing_um=20.0)
+
+
+def test_waveform_spread_flat_after_channel_zero_raises_value_error():
+    """Raise ValueError when every site left after dropping channel 0 has zero amplitude."""
+    w = np.zeros((4, 30), dtype=float)
+    w[0, 10] = -100.0
+    w[0, 15] = 20.0
+    with pytest.raises(ValueError, match="zero amplitude"):
+        waveform_spread(w, site_spacing_um=20.0)

@@ -48,9 +48,9 @@ Releases 0.2.13, 0.2.12, 0.2.11, 0.2.10, 0.2.9, 0.2.8, 0.2.7, 0.2.6.1, 0.2.6, 0.
 
 ### Breaking
 
-- Removed `TFRAnalyzer.LEGACY_VIZ_BANDS` and `StatisticalAnalysis.ALPHA_FDR` (`tests/test_deprecations_0_2_17.py`).
-- Removed five unused `visual_qc.MADELANE_*` colors (`tests/test_deprecations_0_2_17.py`).
-- `nwb_read_io(mode=)` removed: a mode raises TypeError before the file opens (`tests/test_deprecations_0_2_17.py`).
+- Removed `TFRAnalyzer.LEGACY_VIZ_BANDS` and `StatisticalAnalysis.ALPHA_FDR` (`tests/test_deprecated_aliases.py`).
+- Removed five unused `visual_qc.MADELANE_*` colors (`tests/test_deprecated_aliases.py`).
+- `nwb_read_io(mode=)` removed: a mode raises TypeError before the file opens (`tests/test_deprecated_aliases.py`).
 
 ### Added
 
@@ -61,7 +61,7 @@ Releases 0.2.13, 0.2.12, 0.2.11, 0.2.10, 0.2.9, 0.2.8, 0.2.7, 0.2.6.1, 0.2.6, 0.
 
 ### Changed
 
-- `DEFAULT_BANDS` keeps its warning until no known consumer imports it (`tests/test_deprecations_0_2_17.py`).
+- `DEFAULT_BANDS` keeps its warning until no known consumer imports it (`tests/test_deprecated_aliases.py`).
 - `jnwb/addressing.py`: `enrich_units_dataframe` refuses a NaN, Inf or negative `threshold` by name.
 - `pyproject.toml` description and `README.md` say "agent-integrated", as the GitHub repository description does.
 - `scripts/ci_inflight.py` vendors the in-flight CI count `jnwb_push.sh` reads; `JNWB_CI_API` overrides its API base.

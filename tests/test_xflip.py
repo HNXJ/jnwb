@@ -1247,3 +1247,14 @@ def test_xflip_parseval_batched_surrogates_rng_invariance(surrogate_method):
     assert r1.bit_generator.state == r2.bit_generator.state
     np.testing.assert_allclose(res1.modularity, res2.modularity, rtol=1e-12, atol=0.0)
     assert res1.p_values == res2.p_values
+
+
+def test_xflip_cached_magnitudes_match_uncached():
+    from jnwb.laminar._xflip import _surrogate_phase_randomize
+
+    rng = np.random.default_rng(23)
+    data = rng.standard_normal((8, 256))
+    mags = np.abs(np.fft.rfft(data, axis=1))
+    s1 = _surrogate_phase_randomize(data, np.random.default_rng(5))
+    s2 = _surrogate_phase_randomize(data, np.random.default_rng(5), magnitudes=mags)
+    np.testing.assert_allclose(s1, s2, rtol=1e-14, atol=1e-14)

@@ -370,3 +370,40 @@ def test_two_seeds_change_the_embedding():
     a = jnwb.wavemap(x, resolution=1.0, rng=0)
     b = jnwb.wavemap(x, resolution=1.0, rng=1)
     assert a.embedding is not None and not np.allclose(a.embedding, b.embedding)
+
+
+@needs_extra
+def test_wavemap_graph_matches_umap_fit():
+    import umap
+    from jnwb.wavemap import wavemap
+
+    rng = np.random.default_rng(42)
+    x = rng.normal(size=(60, 12))
+    res = wavemap(x, resolution=1.5, n_neighbors=8, embedding=False, rng=5)
+    fit_graph = umap.UMAP(
+        n_neighbors=8, min_dist=0.1, metric="euclidean", random_state=res.parameters["umap_seed"]
+    ).fit(x).graph_
+    diff = res.graph - fit_graph
+    assert diff.nnz == 0 or np.max(np.abs(diff.data)) <= 1e-5
+
+
+@needs_extra
+def test_wavemap_graph_falls_back_without_numba_aware_pairwise_distances(monkeypatch):
+    import umap
+    import umap.distances as dist
+    from jnwb.wavemap import wavemap
+
+    rng = np.random.default_rng(42)
+    x = rng.normal(size=(60, 12))
+    res_orig = wavemap(x, resolution=1.5, n_neighbors=8, embedding=False, rng=5)
+    fit_graph = umap.UMAP(
+        n_neighbors=8, min_dist=0.1, metric="euclidean", random_state=res_orig.parameters["umap_seed"]
+    ).fit(x).graph_
+
+    monkeypatch.delattr(dist, "numba_aware_pairwise_distances", raising=False)
+    res = wavemap(x, resolution=1.5, n_neighbors=8, embedding=False, rng=5)
+    diff = res.graph - fit_graph
+    assert diff.nnz == 0 or np.max(np.abs(diff.data)) <= 1e-5
+
+    res_cos = wavemap(x, resolution=1.5, n_neighbors=8, metric="cosine", embedding=False, rng=5)
+    assert res_cos.graph.shape == (60, 60)
