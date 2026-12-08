@@ -16,7 +16,7 @@ from pathlib import Path
 from typing import Any, Protocol, runtime_checkable
 
 import numpy as np
-from pynwb import NWBFile, TimeSeries
+from pynwb import NWBHDF5IO, NWBFile, TimeSeries
 
 from jnwb._units import require_positive_fs
 from jnwb.nwb_write import MutationReport, UndeclaredUnitError, write_nwb
@@ -28,7 +28,34 @@ __all__ = [
 ]
 
 _PROXY_FIELDS = ("lfp_proxy", "csd_proxy", "phi_e_proxy")
-_OPTIONAL_SERIES_FIELDS = ("V_m", "sources")
+_DECLARED_UNIT_SERIES_FIELDS = (
+    "V_d",
+    "I_ax_solved",
+    "I_ax_raw",
+    "I_ax_active",
+    "I_reset",
+    "q",
+)
+_OPTIONAL_SERIES_FIELDS = ("V_m", "sources", *_DECLARED_UNIT_SERIES_FIELDS)
+_KNOWN_VIEW_ATTRS = frozenset(
+    {
+        "fs_hz",
+        "dt_ms",
+        "t0_s",
+        "n_steps",
+        "spike_times_s",
+        "contact_depths",
+        "field_level",
+        "field_calibration",
+        "representation",
+        "neuron_metadata",
+        "metadata",
+        "trials",
+        "time_s",
+        *_PROXY_FIELDS,
+        *_OPTIONAL_SERIES_FIELDS,
+    }
+)
 
 
 @runtime_checkable
@@ -212,6 +239,21 @@ def _validate_trial_views(
             )
         if ref_level is None and t_level is not None:
             ref_level = t_level
+        attr_names = (
+            set(getattr(trial, "__dataclass_fields__", ()))
+            | set(getattr(trial, "__dict__", ()))
+        )
+        unsupported = sorted(
+            name
+            for name in attr_names
+            if not name.startswith("_")
+            and name not in _KNOWN_VIEW_ATTRS
+            and getattr(trial, name, None) is not None
+        )
+        if unsupported:
+            raise ValueError(
+                f"Trial {idx} has unsupported non-None field(s): {unsupported}"
+            )
     return ref_level
 
 
@@ -222,6 +264,10 @@ def _resolve_series_unit(
         explicit = metadata.get(f"{field_name}_unit")
         if isinstance(explicit, str) and explicit.strip():
             return explicit.strip()
+    if field_name in _DECLARED_UNIT_SERIES_FIELDS:
+        raise UndeclaredUnitError(
+            f"metadata['{field_name}_unit'] must be a non-empty string when {field_name!r} is present."
+        )
     if field_name in _PROXY_FIELDS:
         assert field_level is not None
         return field_level
@@ -265,8 +311,9 @@ def _add_continuous_series(
     fs_hz: float,
     starting_time_s: float,
     field_level: str | None,
-) -> None:
+) -> list[tuple[str, str, np.ndarray]]:
     metadata = getattr(ref_view, "metadata", None)
+    written: list[tuple[str, str, np.ndarray]] = []
     for field_name in (*_PROXY_FIELDS, *_OPTIONAL_SERIES_FIELDS):
         data = _concat_series_arrays(trial_views, field_name)
         if data is None:
@@ -281,6 +328,8 @@ def _add_continuous_series(
             description=f"Simulation view {field_name}",
         )
         nwb.add_acquisition(ts)
+        written.append((field_name, unit, data))
+    return written
 
 
 def _iter_unit_spikes(spike_times_s: Any) -> list[tuple[int, np.ndarray]]:
@@ -529,9 +578,25 @@ def write_simulation_view_nwb(
     )
 
     starting_time_s = 0.0 if has_trials else float(getattr(ref_view, "t0_s", 0.0) or 0.0)
-    _add_continuous_series(nwb, ref_view, trial_views, fs_hz, starting_time_s, field_level)
+    expected_series = _add_continuous_series(
+        nwb, ref_view, trial_views, fs_hz, starting_time_s, field_level
+    )
     _add_units(nwb, ref_view, trial_views, has_trials, fallback_dt_ms, fallback_n_steps)
     if has_trials:
         _add_trials_table(nwb, trial_views, trials_obj, fallback_dt_ms, fallback_n_steps)
 
-    return write_nwb(nwb, dst=dst, overwrite=overwrite, verify=verify)
+    report = write_nwb(nwb, dst=dst, overwrite=overwrite, verify=verify)
+    if verify:
+        with NWBHDF5IO(str(dst), "r") as io:
+            read_nwb = io.read()
+            for name, unit, data in expected_series:
+                if name not in read_nwb.acquisition:
+                    raise ValueError(f"Round-trip verification failed: missing acquisition {name!r}")
+                ts = read_nwb.acquisition[name]
+                if ts.unit != unit:
+                    raise ValueError(
+                        f"Round-trip verification failed for {name!r}: unit {ts.unit!r} != {unit!r}"
+                    )
+                if not np.allclose(ts.data[:], data, rtol=1e-12, atol=0.0):
+                    raise ValueError(f"Round-trip verification failed for {name!r}: data mismatch")
+    return report

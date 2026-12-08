@@ -372,3 +372,101 @@ def test_multitrial_validation_units_session_start_time_lineage_and_unit_columns
         assert notes["n_trials"] == 1
         assert list(nwb.units["layers"][:]) == ["L2/3", "L5"]
         assert list(nwb.units["cell_type"][:]) == ["exc", "inh"]
+
+
+def test_xfer08_lossless_adex2comp_units_roundtrip_and_unsupported_refusal(tmp_path: Path) -> None:
+    """XFER-08: lossless 2-comp persistence, declared units, round-trip check, and unsupported-field refusal."""
+    rng = np.random.default_rng(7)
+    n, u = 12, 2
+    vd = rng.normal(-64.0, 2.0, size=(n, u))
+    iax_s = rng.normal(0.0, 5.0, size=(n, u))
+    iax_r = rng.normal(0.0, 5.0, size=(n, u))
+    iax_a = rng.normal(0.0, 3.0, size=(n, u))
+    ires = rng.normal(0.0, 1.0, size=(n, u))
+    q = rng.normal(0.5, 0.2, size=(n, u))
+
+    @dataclass
+    class _AdEx2CompView(_DummyView):
+        V_d: Any = None
+        I_ax_solved: Any = None
+        I_ax_raw: Any = None
+        I_ax_active: Any = None
+        I_reset: Any = None
+        q: Any = None
+
+    meta_ok = {
+        "V_m_unit": "mV",
+        "V_d_unit": "mV",
+        "I_ax_solved_unit": "pA",
+        "I_ax_raw_unit": "pA",
+        "I_ax_active_unit": "pA",
+        "I_reset_unit": "pA",
+        "q_unit": "dimensionless",
+    }
+    v_ok = _AdEx2CompView(
+        fs_hz=1000.0,
+        dt_ms=1.0,
+        t0_s=0.0,
+        n_steps=n,
+        spike_times_s=(np.array([0.004]), np.array([0.008])),
+        V_m=rng.normal(-65.0, 2.0, size=(n, u)),
+        V_d=vd,
+        I_ax_solved=iax_s,
+        I_ax_raw=iax_r,
+        I_ax_active=iax_a,
+        I_reset=ires,
+        q=q,
+        field_level=None,
+        metadata=meta_ok,
+    )
+    out = tmp_path / "adex2comp.nwb"
+    rep = write_simulation_view_nwb(v_ok, dst=out, verify=True)
+    assert rep.ok is True
+    with pynwb.NWBHDF5IO(out, "r") as io:
+        nwb = io.read()
+        expected = {
+            "V_d": (vd, "mV"),
+            "I_ax_solved": (iax_s, "pA"),
+            "I_ax_raw": (iax_r, "pA"),
+            "I_ax_active": (iax_a, "pA"),
+            "I_reset": (ires, "pA"),
+            "q": (q, "dimensionless"),
+        }
+        for name, (arr, unit) in expected.items():
+            assert name in nwb.acquisition, f"Missing {name} in NWB acquisition"
+            assert nwb.acquisition[name].unit == unit
+            np.testing.assert_allclose(nwb.acquisition[name].data[:], arr, rtol=1e-12, atol=0.0)
+
+    # Missing unit for any 2-comp/modal field must raise UndeclaredUnitError (no file written).
+    v_no_unit = _AdEx2CompView(
+        fs_hz=1000.0,
+        dt_ms=1.0,
+        t0_s=0.0,
+        n_steps=n,
+        spike_times_s=(np.array([0.004]), np.array([0.008])),
+        V_d=vd,
+        field_level=None,
+        metadata={},
+    )
+    bad_unit_path = tmp_path / "no_unit.nwb"
+    with pytest.raises(UndeclaredUnitError, match="V_d_unit"):
+        write_simulation_view_nwb(v_no_unit, dst=bad_unit_path)
+    assert not bad_unit_path.exists()
+
+    # Unknown non-None field on view must be refused explicitly (no silent drop, no file written).
+    @dataclass
+    class _UnsupportedFieldView(_DummyView):
+        I_syn_dend: Any = None
+
+    v_unsup = _UnsupportedFieldView(
+        fs_hz=1000.0,
+        dt_ms=1.0,
+        t0_s=0.0,
+        n_steps=n,
+        spike_times_s=(np.array([0.004]), np.array([0.008])),
+        I_syn_dend=np.zeros((n, u)),
+    )
+    unsup_path = tmp_path / "unsup.nwb"
+    with pytest.raises(ValueError, match="I_syn_dend"):
+        write_simulation_view_nwb(v_unsup, dst=unsup_path)
+    assert not unsup_path.exists()
