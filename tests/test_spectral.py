@@ -2471,3 +2471,77 @@ def test_nonfinite_param_band_power_freq_range(freq_range):
     trace = np.random.default_rng(0).normal(size=1000)
     with pytest.raises(ValueError, match="freq_range"):
         jnwb.band_power(trace, fs=1000.0, freq_range=freq_range, normalize=False)
+
+
+class TestSpectralSlabAndBatchParity:
+    def test_cached_dpss_readonly_and_multitaper_slab_parity(self):
+        from jnwb.spectral._psd import _cached_dpss
+
+        tapers, ratios = _cached_dpss(512, 3.5, 6)
+        assert not tapers.flags.writeable
+        assert not ratios.flags.writeable
+
+        rng = np.random.default_rng(11)
+        # 64 channels x 1024 samples triggers the ThreadPoolExecutor slab path (>=16 rows, >=262144 ops)
+        data = rng.normal(size=(64, 1024))
+        freqs, psd = jnwb.compute_multitaper_psd(data, fs=1000.0, nw=3.5, axis=-1)
+        assert psd.shape == (64, freqs.shape[0])
+        # Compare against single-row calls (non-threaded path)
+        for idx in (0, 17, 63):
+            f_single, p_single = jnwb.compute_multitaper_psd(
+                data[idx], fs=1000.0, nw=3.5, axis=-1
+            )
+            np.testing.assert_allclose(freqs, f_single, rtol=1e-12, atol=0.0)
+            np.testing.assert_allclose(psd[idx], p_single, rtol=1e-12, atol=0.0)
+
+        # Non-terminal axis and odd n_samples
+        data_odd = rng.normal(size=(4, 513, 3))
+        f_odd, p_odd = jnwb.compute_multitaper_psd(data_odd, fs=500.0, axis=1)
+        assert p_odd.shape == (4, f_odd.shape[0], 3)
+        _, p_odd_02 = jnwb.compute_multitaper_psd(data_odd[2, :, 1], fs=500.0, axis=0)
+        np.testing.assert_allclose(p_odd[2, :, 1], p_odd_02, rtol=1e-12, atol=0.0)
+
+    def test_aperiodic_fit_fixed_batch_parity_and_flat_nan(self):
+        freqs = np.linspace(1.0, 100.0, 129)
+        rng = np.random.default_rng(22)
+        offsets = rng.uniform(0.5, 2.5, size=(3, 4))
+        exps = rng.uniform(0.8, 2.2, size=(3, 4))
+        psd_3d = 10.0 ** (offsets[..., None] - exps[..., None] * np.log10(freqs))
+        psd_3d[1, 2, :] = 1.0  # flat spectrum -> r_squared = nan
+
+        res = jnwb.aperiodic_fit(freqs, psd_3d, freq_range_hz=(2.0, 80.0), mode="fixed", robust=False)
+        assert len(res) == 3 and len(res[0]) == 4
+        assert np.isnan(res[1][2].r_squared)
+        for i in range(3):
+            for j in range(4):
+                single = jnwb.aperiodic_fit(
+                    freqs, psd_3d[i, j], freq_range_hz=(2.0, 80.0), mode="fixed", robust=False
+                )
+                np.testing.assert_allclose(res[i][j].offset, single.offset, rtol=1e-12, atol=1e-12)
+                np.testing.assert_allclose(res[i][j].exponent, single.exponent, rtol=1e-12, atol=1e-12)
+                if np.isnan(single.r_squared):
+                    assert np.isnan(res[i][j].r_squared)
+                else:
+                    np.testing.assert_allclose(res[i][j].r_squared, single.r_squared, rtol=1e-12, atol=1e-12)
+
+    def test_cross_area_coherence_batch_rng_and_n_jobs_parity(self):
+        rng = np.random.default_rng(33)
+        a1 = rng.normal(size=4000)
+        a2 = 0.4 * np.roll(a1, 3) + rng.normal(scale=0.8, size=4000)
+
+        rng1 = np.random.default_rng(101)
+        res1 = jnwb.cross_area_coherence(
+            a1, a2, fs=1000.0, freq_bands_hz="canonical", nperseg=256, noverlap=128, n_surrogates=20, rng=rng1, n_jobs=1
+        )
+        rng2 = np.random.default_rng(101)
+        res2 = jnwb.cross_area_coherence(
+            a1, a2, fs=1000.0, freq_bands_hz="canonical", nperseg=256, noverlap=128, n_surrogates=20, rng=rng2, n_jobs=2
+        )
+
+        # Exact RNG stream invariance
+        assert rng1.bit_generator.state == rng2.bit_generator.state
+        for band, val in res1["band_coherence"].items():
+            np.testing.assert_allclose(val, res2["band_coherence"][band], rtol=1e-12, atol=0.0)
+            np.testing.assert_allclose(
+                res1["band_significance"][band], res2["band_significance"][band], rtol=1e-12, atol=0.0
+            )

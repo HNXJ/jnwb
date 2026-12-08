@@ -169,6 +169,15 @@ def _surrogate_scheme(n_trials: int) -> str:
     return "circular_shift"
 
 
+def _surrogate_derangement(n_trials: int, rng: np.random.Generator) -> np.ndarray:
+    """Uniform random derangement of ``range(n_trials)`` via rejection sampling."""
+    identity = np.arange(n_trials)
+    perm = rng.permutation(n_trials)
+    while np.any(perm == identity):
+        perm = rng.permutation(n_trials)
+    return perm
+
+
 def _surrogate_source(a: np.ndarray, rng: np.random.Generator) -> np.ndarray:
     """
     Destroy cross-signal timing while preserving each trial's own autocorrelation.
@@ -180,11 +189,7 @@ def _surrogate_source(a: np.ndarray, rng: np.random.Generator) -> np.ndarray:
     """
     n_trials, n_times = a.shape
     if _surrogate_scheme(n_trials) == "trial_permutation":
-        # rejection sampling: uniform over derangements, so no trial keeps its partner
-        perm = rng.permutation(n_trials)
-        while np.any(perm == np.arange(n_trials)):
-            perm = rng.permutation(n_trials)
-        return a[perm]
+        return a[_surrogate_derangement(n_trials, rng)]
     lo = max(1, n_times // 10)
     return _circular_shift_trials(a, rng, min_shift=lo, max_shift=max(lo + 1, n_times - lo), axis=-1)
 

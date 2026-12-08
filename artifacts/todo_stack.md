@@ -22,13 +22,6 @@ Wave 2 complete (`20-06`, `20-07`, `20-08`, `20-09`).
 
 ## Wave 3: performance optimization
 
-### 20-12 P1 Spectral and connectivity shared-FFT and surrogate optimizations
-
-Release: required-0.2.20.
-Role: jnwb-developer. Skill: jnwb-connectivity. Blocked by: none.
-Writes: `jnwb/spectral/*.py`, `jnwb/connectivity/*.py`, `artifacts/process/frozen_validated.json`, `tests/test_spectral.py`, `tests/test_connectivity.py`.
-- 20-12: `cross_area_coherence` (`[FROZEN]`, R4) recomputes `lfp_area1` FFTs 51x, `dpss` is uncached, `aperiodic_fit` loops `polyfit`, `directed_network` recomputes per-node work `(N-1)x`, `granger`/`psi`/`transfer_entropy` recompute FFTs and sorts per surrogate. Check: `>=30%` repeated spectral cut, `>=2x` coherence/connectivity speedup, `rtol=1e-12`, RNG invariance, Gate 19 re-verified.
-
 ### 20-13 P1 Stats, JRSA, onset, laminar, and parallel optimizations
 
 Release: required-0.2.20.
@@ -39,7 +32,7 @@ Writes: `jnwb/onset_fitting.py`, `jnwb/jrsa/*.py`, `jnwb/statistics/*.py`, `jnwb
 ### 20-14 P2 Test suite runtime reduction and consolidation
 
 Release: required-0.2.20.
-Role: jnwb-developer. Skill: none. Blocked by: 20-12, 20-13.
+Role: jnwb-developer. Skill: none. Blocked by: 20-13.
 Writes: `tests/test_*.py`, `artifacts/evidence/0.2.20/baseline_0.2.20.json`.
 - 20-14: 8 cycle/audit-stamped test files fragment domain suites and subprocess tests pay ~1 s import overhead (`442.44 s` baseline at `dedc1c6d`). Check: fold cycle-stamped tests into domain suites, keep 100% coverage/gates, and record `jnwb_suite.sh` wall time < 300 s.
 

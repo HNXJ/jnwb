@@ -14,7 +14,15 @@ from .._units import REQUIRED, _OMITTED, _check_signal_class, require_positive_f
 from scipy import signal, stats
 from ..spectral import CANONICAL_BANDS
 from ..spectral._coupling import MIN_IDENTIFIABLE_SEGMENTS, welch_segment_count
-from ._common import DirectedResult, _fixed_order, _surrogate_p, _surrogate_rng, _surrogate_scheme, _surrogate_source
+from ._common import (
+    DirectedResult,
+    _fixed_order,
+    _surrogate_derangement,
+    _surrogate_p,
+    _surrogate_rng,
+    _surrogate_scheme,
+    _surrogate_source,
+)
 from ._trials import _detrend_trials, _pair_trials, as_trials
 
 _NEG_SPECTRAL_TOL = 1e-8  # negative spectral GC beyond this is unstable; numerical, no source
@@ -357,22 +365,17 @@ def _stack_var_design(
         (design, y) with design = [intercept | lag1..lagP of each source]
     """
     n_trials, n_times = target.shape
-    n_rows = n_trials * (n_times - order)
+    n_here = n_times - order
+    n_rows = n_trials * n_here
     n_cols = 1 + order * len(sources)
     design = np.empty((n_rows, n_cols), dtype=float)
-    y = np.empty(n_rows, dtype=float)
     design[:, 0] = 1.0
-    row = 0
-    for tr in range(n_trials):
-        n_here = n_times - order
-        sl = slice(row, row + n_here)
-        y[sl] = target[tr, order:]
-        col = 1
-        for src in sources:
-            for lag in range(1, order + 1):
-                design[sl, col] = src[tr, order - lag : n_times - lag]
-                col += 1
-        row += n_here
+    y = np.ascontiguousarray(target[:, order:], dtype=float).reshape(n_rows)
+    col = 1
+    for src in sources:
+        win = np.lib.stride_tricks.sliding_window_view(src, order + 1, axis=-1)
+        design[:, col : col + order] = win[:, :, -2::-1].reshape(n_rows, order)
+        col += order
     return design, y
 
 
@@ -462,14 +465,97 @@ def _stack_lag_columns(src: np.ndarray, order: int) -> np.ndarray:
     """Lag columns ``lag 1..order`` of ``src``, stacked over trials."""
     n_trials, n_times = src.shape
     n_here = n_times - order
-    cols = np.empty((n_trials * n_here, order), dtype=float)
-    row = 0
-    for tr in range(n_trials):
-        sl = slice(row, row + n_here)
-        for lag in range(1, order + 1):
-            cols[sl, lag - 1] = src[tr, order - lag : n_times - lag]
-        row += n_here
-    return cols
+    win = np.lib.stride_tricks.sliding_window_view(src, order + 1, axis=-1)
+    return np.ascontiguousarray(win[:, :, -2::-1].reshape(n_trials * n_here, order), dtype=float)
+
+
+def _granger_qr_setup(
+    d_r: np.ndarray,
+    yy: np.ndarray,
+    src: np.ndarray,
+    p: int,
+    n_trials: int,
+) -> Optional[Tuple[Any, ...]]:
+    """Precompute reduced QR + FWL projection for fast OLS Granger surrogates."""
+    n_obs, k_r = d_r.shape
+    if n_obs <= k_r + p:
+        return None
+    Q_r, R_r = np.linalg.qr(d_r, mode="reduced")
+    if R_r.shape[0] != k_r or np.linalg.cond(R_r) >= 1e10:
+        return None
+    y_perp = yy - Q_r @ (Q_r.T @ yy)
+    if _surrogate_scheme(n_trials) != "trial_permutation":
+        return ("shift", Q_r, y_perp)
+    n_here = n_obs // n_trials
+    S_2d = _stack_lag_columns(src, p)
+    STS = S_2d.T @ S_2d
+    Q_3d = Q_r.reshape(n_trials, n_here, k_r)
+    S_3d = S_2d.reshape(n_trials, n_here, p)
+    y_2d = y_perp.reshape(n_trials, n_here)
+    M_QS = np.einsum("tna,snb->tsab", Q_3d, S_3d)
+    M_Sy = np.einsum("snb,tn->tsb", S_3d, y_2d)
+    return ("perm", STS, M_QS, M_Sy, np.arange(n_trials))
+
+
+def _granger_gc_from_fwl(
+    G: np.ndarray,
+    rhs: np.ndarray,
+    rss_r: float,
+    sig2_r: float,
+    n_obs: int,
+) -> Optional[float]:
+    """Solve ``G @ beta = rhs`` for FWL delta-RSS; return ``None`` if ill-conditioned."""
+    eigvals = np.linalg.eigvalsh(G)
+    if eigvals[0] <= 1e-10 * max(float(eigvals[-1]), 1e-30):
+        return None
+    beta_s = np.linalg.solve(G, rhs)
+    delta_rss = float(rhs @ beta_s)
+    if not (0.0 <= delta_rss < 0.99 * rss_r):
+        return None
+    rss_u = rss_r - delta_rss
+    sig2_u = rss_u / max(n_obs, 1)
+    if not (sig2_u > 0.0) or not np.isfinite(sig2_u):
+        return float("nan")
+    return float(np.log(sig2_r / sig2_u))
+
+
+def _granger_surrogate_fast(
+    src: np.ndarray,
+    tgt_restr: Tuple[np.ndarray, np.ndarray, float, float],
+    z_list: List[np.ndarray],
+    p: int,
+    ridge: float,
+    solve_on: str,
+    qr_state: Optional[Tuple[Any, ...]],
+    sur_rng: np.random.Generator,
+) -> float:
+    """Run one surrogate draw matching ``_surrogate_source`` RNG stream via QR/FWL."""
+    d_r, _, rss_r, sig2_r = tgt_restr
+    n_obs = d_r.shape[0]
+    if qr_state is not None and qr_state[0] == "perm":
+        _, STS, M_QS, M_Sy, trial_idx = qr_state
+        perm = _surrogate_derangement(src.shape[0], sur_rng)
+        A = M_QS[trial_idx, perm].sum(axis=0)
+        rhs = M_Sy[trial_idx, perm].sum(axis=0)
+        gc_val = _granger_gc_from_fwl(STS - A.T @ A, rhs, rss_r, sig2_r, n_obs)
+        if gc_val is not None:
+            return gc_val
+        return _granger_direction(
+            src[perm], src, z_list, p, ridge, solve_on, restricted=tgt_restr
+        )["gc"]
+
+    src_surr = _surrogate_source(src, sur_rng)
+    if qr_state is not None and qr_state[0] == "shift":
+        _, Q_r, y_perp = qr_state
+        S = _stack_lag_columns(src_surr, p)
+        A = Q_r.T @ S
+        rhs = S.T @ y_perp
+        gc_val = _granger_gc_from_fwl(S.T @ S - A.T @ A, rhs, rss_r, sig2_r, n_obs)
+        if gc_val is not None:
+            return gc_val
+    return _granger_direction(
+        src_surr, src, z_list, p, ridge, solve_on, restricted=tgt_restr
+    )["gc"]
 
 
 def _granger_direction(
@@ -480,21 +566,40 @@ def _granger_direction(
     ridge: float,
     solve_on: str,
     restricted: Optional[Tuple[np.ndarray, np.ndarray, float, float]] = None,
+    src_lags: Optional[np.ndarray] = None,
+    qr_cache: Optional[Tuple[np.ndarray, np.ndarray, np.ndarray, np.ndarray]] = None,
 ) -> Dict[str, Any]:
     """Fit one Granger direction ``src -> tgt``, reusing ``restricted`` when supplied."""
     if restricted is None:
         restricted = _fit_restricted_var(tgt, z_list, p, ridge, solve_on)
     d_r, yy, rss_r, sig2_r = restricted
-    d_u = np.hstack([d_r, _stack_lag_columns(src, p)])
-    n_obs = d_u.shape[0]
-    if n_obs <= d_u.shape[1]:
+    S = _stack_lag_columns(src, p) if src_lags is None else src_lags
+    n_obs = d_r.shape[0]
+    k_u = d_r.shape[1] + S.shape[1]
+    if n_obs <= k_u:
         raise ValueError(
-            f"order={p} leaves {n_obs} observations for {d_u.shape[1]} parameters; "
+            f"order={p} leaves {n_obs} observations for {k_u} parameters; "
             "lower the order or supply more trials/samples"
         )
-    rss_u, res_u = _ols_rss(d_u, yy, ridge, solve_on)
-    df_u = n_obs - d_u.shape[1]
-    df_extra = d_u.shape[1] - d_r.shape[1]
+    rss_u: Optional[float] = None
+    res_u: Optional[np.ndarray] = None
+    if qr_cache is not None and solve_on == CPU and np.isfinite(ridge) and ridge == 0.0:
+        Q_r, y_perp, STS = qr_cache[0], qr_cache[1], qr_cache[2]
+        A = Q_r.T @ S
+        G = STS - A.T @ A
+        eigvals = np.linalg.eigvalsh(G)
+        if eigvals[0] > 1e-10 * max(float(eigvals[-1]), 1e-30):
+            rhs = S.T @ y_perp
+            beta_s = np.linalg.solve(G, rhs)
+            cand_rss = rss_r - float(rhs @ beta_s)
+            if cand_rss >= 0.0:
+                rss_u = cand_rss
+                res_u = y_perp - (S - Q_r @ A) @ beta_s
+    if rss_u is None or res_u is None:
+        d_u = np.hstack([d_r, S])
+        rss_u, res_u = _ols_rss(d_u, yy, ridge, solve_on)
+    df_u = n_obs - k_u
+    df_extra = k_u - d_r.shape[1]
     sig2_u = rss_u / max(n_obs, 1)
     # A zero unrestricted residual variance means the VAR could not be fitted, not
     # that the directed influence is zero.
@@ -692,15 +797,17 @@ def granger(
         # np.empty refuses a float count, as the loop this replaced did.
         n_xy = np.empty(n_surrogates if n_surrogates > 0 else 0)
         n_yx = np.empty_like(n_xy)
-        for i in range(n_xy.size):
-            n_xy[i] = _granger_direction(
-                _surrogate_source(x, sur_rng), y, z_list, o_xy, ridge, solve_on,
-                restricted=restr_xy,
-            )["gc"]
-            n_yx[i] = _granger_direction(
-                _surrogate_source(y, sur_rng), x, z_list, o_yx, ridge, solve_on,
-                restricted=restr_yx,
-            )["gc"]
+        if n_xy.size > 0:
+            use_fwl = solve_on == CPU and np.isfinite(ridge) and ridge == 0.0
+            qr_xy = _granger_qr_setup(restr_xy[0], restr_xy[1], x, o_xy, n_trials) if use_fwl else None
+            qr_yx = _granger_qr_setup(restr_yx[0], restr_yx[1], y, o_yx, n_trials) if use_fwl else None
+            for i in range(n_xy.size):
+                n_xy[i] = _granger_surrogate_fast(
+                    x, restr_xy, z_list, o_xy, ridge, solve_on, qr_xy, sur_rng
+                )
+                n_yx[i] = _granger_surrogate_fast(
+                    y, restr_yx, z_list, o_yx, ridge, solve_on, qr_yx, sur_rng
+                )
         return o_xy, o_yx, f_xy, f_yx, n_xy, n_yx
 
     # One device for every fit. A GPU failure part-way discards the GPU fits and recomputes

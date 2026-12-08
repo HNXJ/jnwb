@@ -1,10 +1,14 @@
 """Power spectra: Welch and multitaper PSD, harmonic analysis, 1/f tilt and the aperiodic fit."""
 
+import functools
 import logging
+import multiprocessing
+import os
+from concurrent.futures import ThreadPoolExecutor
 from dataclasses import dataclass
 from typing import Any, Dict, List, Optional, Tuple, Union
 import numpy as np
-from scipy import optimize, signal
+from scipy import fft as sp_fft, optimize, signal
 from .._dictlike import DictAccessMixin
 from .._spread import is_constant as _is_constant, r_squared as _r_squared
 from .._backend import CPU, CUDA, resolve_device, warn_device_fallback
@@ -700,9 +704,50 @@ def aperiodic_fit(
     # Multidimensional batch handling across leading dimensions
     leading_shape = psd_arr.shape[:-1]
     flat_psd = psd_arr.reshape(-1, len(freqs_arr))
-    results_flat = [_fit_single_1d(row) for row in flat_psd]
+    if mode == "fixed" and not robust:
+        results_flat = _aperiodic_fit_fixed_batch(
+            flat_psd[:, mask], log_freqs, range_tuple
+        )
+    else:
+        results_flat = [_fit_single_1d(row) for row in flat_psd]
     results_arr = np.array(results_flat, dtype=object).reshape(leading_shape)
     return results_arr.tolist()
+
+
+def _aperiodic_fit_fixed_batch(
+    psd_sel: np.ndarray,
+    log_freqs: np.ndarray,
+    range_tuple: Tuple[float, float],
+) -> List[AperiodicFitResult]:
+    """Vectorized closed-form OLS aperiodic fit in ``mode='fixed', robust=False``."""
+    Y = np.log10(psd_sel)
+    design = np.column_stack((np.ones_like(log_freqs), -log_freqs))
+    pinv_t = np.linalg.pinv(design).T
+    params = Y @ pinv_t
+    b_arr = params[:, 0]
+    chi_arr = params[:, 1]
+    fitted = params @ design.T
+    ss_tot = np.sum((Y - np.mean(Y, axis=1, keepdims=True)) ** 2, axis=1)
+    ss_res = np.sum((Y - fitted) ** 2, axis=1)
+    flat_tol = (
+        log_freqs.size
+        * np.finfo(float).eps
+        * np.maximum(1.0, np.max(np.abs(Y), axis=1)) ** 2
+    )
+    return [
+        AperiodicFitResult(
+            offset=float(b_arr[i]),
+            exponent=float(chi_arr[i]),
+            knee=None,
+            r_squared=_r_squared(
+                float(ss_res[i]), float(ss_tot[i]), floor=float(flat_tol[i])
+            ),
+            freq_range=range_tuple,
+            mode="fixed",
+            accepted=True,
+        )
+        for i in range(Y.shape[0])
+    ]
 
 
 def _welch_csd_gpu(
@@ -862,16 +907,16 @@ def compute_multitaper_psd(
     if not (1 <= k_tapers <= n_samples):
         raise ValueError(f"k_tapers ({k_tapers}) must be between 1 and signal length ({n_samples}).")
 
-    from scipy.signal.windows import dpss
-
-    tapers = dpss(n_samples, NW=nw, Kmax=k_tapers, sym=False)  # shape: (K, N)
+    tapers, taper_energies = _cached_dpss(n_samples, float(nw), int(k_tapers))
 
     # Detrend data by subtracting mean along time axis. A trace constant along `axis` is
     # exactly 0 after it; the subtraction alone leaves rounding residue (about 1e-32).
     # Non-finite input is refused above, so a non-finite mean here is overflow, not input.
     arr_mean = np.mean(arr, axis=axis, keepdims=True)
-    flat = _is_constant(arr, axis=axis, keepdims=True) & np.isfinite(arr_mean)
-    detrended = np.where(flat, 0.0, arr - arr_mean)
+    is_const = _is_constant(arr, axis=axis, keepdims=True) & np.isfinite(arr_mean)
+    detrended = arr - arr_mean
+    if np.any(is_const):
+        detrended[np.broadcast_to(is_const, detrended.shape)] = 0.0
 
     # Bring evaluated axis to last position
     detrended = np.moveaxis(detrended, axis, -1)
@@ -883,29 +928,56 @@ def compute_multitaper_psd(
     n_freqs = len(freqs)
 
     psd_accum = np.zeros((flat.shape[0], n_freqs), dtype=float)
-    for k in range(k_tapers):
-        taper_k = tapers[k]
-        taper_energy = np.sum(taper_k ** 2)
-        # Apply taper
-        tapered = flat * taper_k  # (M, N)
-        fft_k = np.fft.rfft(tapered, n=n_fft, axis=-1)
-        psd_k = (np.abs(fft_k) ** 2) / (fs * taper_energy)
-        # One-sided scaling. DC is never doubled, and the Nyquist bin is never doubled --
-        # but an rfft grid only HAS a Nyquist bin when n_fft is even. For odd n_fft the last
-        # bin is an ordinary positive frequency and must be doubled like the rest. Excluding
-        # it unconditionally left the top bin of every odd-length epoch a factor of two too
-        # small: a tone at 499.5 Hz in a 1001-sample record reported 0.0999 there against
-        # 0.1993 for the same tone one bin lower. Broadband Parseval hardly notices one bin
-        # in 501, which is why this survived a total-power check.
-        if n_fft % 2 == 0:
-            if n_freqs > 2:
-                psd_k[:, 1:-1] *= 2.0
-        elif n_freqs > 1:
-            psd_k[:, 1:] *= 2.0
-        psd_accum += psd_k
+    n_rows = flat.shape[0]
+    inv_norms = 1.0 / (fs * np.asarray(taper_energies, dtype=float))
+
+    def _accum_slab(r0: int, r1: int) -> None:
+        slab = flat[r0:r1]
+        tapered = np.empty_like(slab)
+        acc = np.zeros((r1 - r0, n_freqs), dtype=float)
+        for k in range(k_tapers):
+            np.multiply(slab, tapers[k], out=tapered)
+            fft_k = sp_fft.rfft(tapered, n=n_fft, axis=-1, overwrite_x=True)
+            acc += (fft_k.real * fft_k.real + fft_k.imag * fft_k.imag) * float(inv_norms[k])
+        psd_accum[r0:r1] = acc
+
+    n_workers = min(4, os.cpu_count() or 1)
+    if (
+        n_workers > 1
+        and multiprocessing.current_process().name == "MainProcess"
+        and n_rows >= 16
+        and n_rows * n_samples * k_tapers >= 262144
+    ):
+        step = max(1, (n_rows + n_workers - 1) // n_workers)
+        ranges = [(i, min(i + step, n_rows)) for i in range(0, n_rows, step)]
+        with ThreadPoolExecutor(max_workers=len(ranges)) as pool:
+            list(pool.map(lambda r: _accum_slab(r[0], r[1]), ranges))
+    else:
+        _accum_slab(0, n_rows)
+
+    # One-sided scaling + averaging once after the taper loop.
+    if n_fft % 2 == 0:
+        if n_freqs > 2:
+            psd_accum[:, 1:-1] *= 2.0
+    elif n_freqs > 1:
+        psd_accum[:, 1:] *= 2.0
 
     psd_mean = psd_accum / k_tapers
     psd_out = psd_mean.reshape(orig_shape + (n_freqs,))
     # Move frequency axis back to original axis position
     psd_out = np.moveaxis(psd_out, -1, axis)
     return freqs, psd_out
+
+
+@functools.lru_cache(maxsize=64)
+def _cached_dpss(
+    n_samples: int, nw: float, k_tapers: int
+) -> Tuple[np.ndarray, np.ndarray]:
+    """Return cached read-only DPSS tapers ``(K, N)`` and their energies ``(K,)``."""
+    from scipy.signal.windows import dpss
+
+    tapers = dpss(n_samples, NW=nw, Kmax=k_tapers, sym=False)
+    energies = np.sum(tapers * tapers, axis=-1)
+    tapers.setflags(write=False)
+    energies.setflags(write=False)
+    return tapers, energies

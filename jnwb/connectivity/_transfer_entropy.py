@@ -122,7 +122,7 @@ def _te_round_off(entropies: Tuple[float, ...], cells: Tuple[int, ...]) -> float
 
 def _prepare_te_target(
     tgt_q: np.ndarray, k: int, l: int, delay: int
-) -> Tuple[int, np.ndarray, np.ndarray, float, int, float, int, int]:
+) -> Tuple[int, np.ndarray, np.ndarray, float, int, float, int, int, int, int]:
     """Precompute target-side embedding and entropies shared across surrogates."""
     _, n_times = tgt_q.shape
     start = max(k, delay + l - 1)
@@ -137,24 +137,50 @@ def _prepare_te_target(
     code_ab = _codes([a, code_b])
     h_ab, k_ab = _entropy_plugin_and_cells(code_ab)
     h_b, k_b = _entropy_plugin_and_cells(code_b)
-    return start, code_b, code_ab, h_ab, k_ab, h_b, k_b, a.size
+    r_b = int(code_b.max()) + 1 if code_b.size else 1
+    r_ab = int(code_ab.max()) + 1 if code_ab.size else 1
+    return start, code_b, code_ab, h_ab, k_ab, h_b, k_b, a.size, r_b, r_ab
 
 
 def _te_from_prepared(
     src_q: np.ndarray,
-    prepared: Tuple[int, np.ndarray, np.ndarray, float, int, float, int, int],
+    prepared: Tuple[int, np.ndarray, np.ndarray, float, int, float, int, int, int, int],
     l: int,
     delay: int,
     bias_correction: Optional[str],
     return_round_off: bool = False,
+    *,
+    src_min: Optional[int] = None,
+    src_radix: Optional[int] = None,
 ) -> Tuple[float, ...]:
     """Compute TE(source -> target) using precomputed target terms."""
-    start, code_b, code_ab, h_ab, k_ab, h_b, k_b, n_samples = prepared
+    start, code_b, code_ab, h_ab, k_ab, h_b, k_b, n_samples, r_b, r_ab = prepared
     n_times = src_q.shape[1]
-    x_cols = [src_q[:, start - delay - j : n_times - delay - j].reshape(-1) for j in range(0, l)]
-    code_c = _codes(x_cols)
-    h_bc, k_bc = _entropy_plugin_and_cells(_codes([code_b, code_c]))
-    h_abc, k_abc = _entropy_plugin_and_cells(_codes([code_ab, code_c]))
+
+    if src_min is None or src_radix is None:
+        s_min = int(src_q.min()) if src_q.size else 0
+        s_rad = (int(src_q.max()) - s_min + 1) if src_q.size else 1
+    else:
+        s_min = src_min
+        s_rad = src_radix
+
+    r_c = s_rad ** l if s_rad > 0 else 1
+    if r_c <= 65536 and r_ab * r_c <= 65536:
+        if l == 1:
+            code_c = src_q[:, start - delay : n_times - delay].reshape(-1) - s_min
+        else:
+            code_c = np.zeros(n_samples, dtype=np.int64)
+            for j in range(0, l):
+                col = src_q[:, start - delay - j : n_times - delay - j].reshape(-1)
+                code_c = code_c * s_rad + (col - s_min)
+        h_bc, k_bc = _entropy_plugin_and_cells(code_b * r_c + code_c)
+        h_abc, k_abc = _entropy_plugin_and_cells(code_ab * r_c + code_c)
+    else:
+        x_cols = [src_q[:, start - delay - j : n_times - delay - j].reshape(-1) for j in range(0, l)]
+        code_c = _codes(x_cols)
+        h_bc, k_bc = _entropy_plugin_and_cells(_codes([code_b, code_c]))
+        h_abc, k_abc = _entropy_plugin_and_cells(_codes([code_ab, code_c]))
+
     te_plugin = float(h_ab + h_bc - h_b - h_abc)
     te = te_plugin
     if bias_correction == "mm":
@@ -354,10 +380,16 @@ def transfer_entropy(
 
     prep_y = _prepare_te_target(yq, k, l, delay)
     prep_x = _prepare_te_target(xq, k, l, delay)
+    x_min = int(xq.min()) if xq.size else 0
+    x_rad = (int(xq.max()) - x_min + 1) if xq.size else 1
+    y_min = int(yq.min()) if yq.size else 0
+    y_rad = (int(yq.max()) - y_min + 1) if yq.size else 1
     te_xy, plug_xy, n_used, n_joint_xy, ro_xy = _te_from_prepared(
-        xq, prep_y, l, delay, bias_correction, return_round_off=True)
+        xq, prep_y, l, delay, bias_correction, return_round_off=True,
+        src_min=x_min, src_radix=x_rad)
     te_yx, plug_yx, _, n_joint_yx, ro_yx = _te_from_prepared(
-        yq, prep_x, l, delay, bias_correction, return_round_off=True)
+        yq, prep_x, l, delay, bias_correction, return_round_off=True,
+        src_min=y_min, src_radix=y_rad)
 
     p_xy = p_yx = p_net = None
     eff_xy, eff_yx = te_xy, te_yx
@@ -370,14 +402,18 @@ def transfer_entropy(
         plug_null_yx = np.empty(int(n_surrogates))
         ro_null_xy = np.empty(int(n_surrogates))
         ro_null_yx = np.empty(int(n_surrogates))
+        xq_i64 = xq.astype(np.int64, copy=False)
+        yq_i64 = yq.astype(np.int64, copy=False)
         for i in range(int(n_surrogates)):
             null_xy[i], plug_null_xy[i], _, _, ro_null_xy[i] = _te_from_prepared(
-                _surrogate_source(xq, surrogate_rng).astype(np.int64),
+                _surrogate_source(xq_i64, surrogate_rng),
                 prep_y, l, delay, bias_correction, return_round_off=True,
+                src_min=x_min, src_radix=x_rad,
             )
             null_yx[i], plug_null_yx[i], _, _, ro_null_yx[i] = _te_from_prepared(
-                _surrogate_source(yq, surrogate_rng).astype(np.int64),
+                _surrogate_source(yq_i64, surrogate_rng),
                 prep_x, l, delay, bias_correction, return_round_off=True,
+                src_min=y_min, src_radix=y_rad,
             )
         # INTENTIONAL BREAK (0.2.7): the test compares plug-in values, observed and
         # surrogate alike. The surrogate removes any zero-lag X-Y dependence, so it occupies

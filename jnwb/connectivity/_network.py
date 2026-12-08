@@ -261,11 +261,23 @@ def directed_network(
                 series[job[0][0]], series[job[0][1]], method=method, **job[1]
             )
 
-    pair_results = parallel_map(
-        run_pair,
-        list(zip(pairs, pair_kwargs)),
-        n_jobs=n_jobs,
-    )
+    if (
+        key in ("granger", "gc")
+        and not conditional
+        and n_jobs == 1
+        and "Z" not in base
+        and isinstance(base.get("order", 4), int)
+        and not isinstance(base.get("order", 4), bool)
+        and base.get("device", "cpu") == "cpu"
+        and int(base.get("n_surrogates", 0)) == 0
+    ):
+        pair_results = _directed_network_granger_precomputed(series, pairs, pair_kwargs)
+    else:
+        pair_results = parallel_map(
+            run_pair,
+            list(zip(pairs, pair_kwargs)),
+            n_jobs=n_jobs,
+        )
     recorded_seeds: Dict[Tuple[str, str], Optional[int]] = {}
     # Cells (j, i) whose p is the same test as (i, j): PSI runs one lead test per pair.
     mirrored = np.zeros((n, n), dtype=bool)
@@ -330,3 +342,130 @@ def directed_network(
         "params": kwargs,
         "warnings": warnings_all,
     }
+
+
+def _directed_network_granger_precomputed(
+    series: List[Any],
+    pairs: List[Tuple[int, int]],
+    pair_kwargs: List[Dict[str, Any]],
+) -> List[DirectedResult]:
+    """Precompute per-node detrending, restricted VAR, lag matrix, and ADF once per node."""
+    from ._granger import (
+        _adf_pvalue,
+        _fit_restricted_var,
+        _granger_direction,
+        _ljung_box_pvalue,
+        _stack_lag_columns,
+        granger as granger_fn,
+    )
+    from ._trials import _detrend_trials, as_trials
+    from .._layout import require_trial_length
+
+    kw0 = pair_kwargs[0]
+    if any(k not in ("order", "ridge", "detrend", "rng", "signal_class", "device", "n_surrogates") for k in kw0):
+        return [directed_connectivity(series[i], series[j], method="granger", **kw) for (i, j), kw in zip(pairs, pair_kwargs)]
+
+    order = int(kw0.get("order", 4))
+    ridge = float(kw0.get("ridge", 0.0))
+    detrend = kw0.get("detrend", "demean")
+    if order < 1 or not np.isfinite(ridge) or ridge < 0:
+        return [granger_fn(series[i], series[j], **kw) for (i, j), kw in zip(pairs, pair_kwargs)]
+
+    node_trials: List[np.ndarray] = []
+    node_restr: List[Tuple[np.ndarray, np.ndarray, float, float]] = []
+    node_lags: List[np.ndarray] = []
+    node_adf: List[float] = []
+    for s in series:
+        arr = as_trials(s, time_axis=-1, name="X")
+        require_trial_length(arr, order, "granger", history_name="order", time_axis=-1)
+        arr_d = _detrend_trials(arr, detrend)
+        node_trials.append(arr_d)
+        restr = _fit_restricted_var(arr_d, [], order, ridge, "cpu")
+        node_restr.append(restr)
+        node_lags.append(_stack_lag_columns(arr_d, order))
+        node_adf.append(_adf_pvalue(arr_d[0]))
+
+    n_trials, n_times = node_trials[0].shape
+    block = n_times - order
+    nlags_lb = min(10, max(order * 2, 2))
+    out: List[DirectedResult] = []
+    for (i, j), kw in zip(pairs, pair_kwargs):
+        if node_trials[i].shape != node_trials[j].shape:
+            out.append(granger_fn(series[i], series[j], **kw))
+            continue
+        fit_xy = _granger_direction(
+            node_trials[i], node_trials[j], [], order, ridge, "cpu",
+            restricted=node_restr[j], src_lags=node_lags[i],
+        )
+        fit_yx = _granger_direction(
+            node_trials[j], node_trials[i], [], order, ridge, "cpu",
+            restricted=node_restr[i], src_lags=node_lags[j],
+        )
+
+        def _diag(adf_p: float, resid: np.ndarray) -> Dict[str, Any]:
+            lb_p = _ljung_box_pvalue(resid[:block], nlags=nlags_lb)
+            w = []
+            if np.isnan(adf_p):
+                w.append("stationarity_not_tested")
+            elif adf_p > 0.05:
+                w.append("possible_nonstationarity_adf_p>0.05")
+            if np.isnan(lb_p):
+                w.append("residual_whiteness_not_tested")
+            elif lb_p < 0.05:
+                w.append("residual_autocorrelation_ljung_box_p<0.05")
+            return {
+                "adf_pvalue": adf_p,
+                "ljung_box_pvalue": lb_p,
+                "warnings": w,
+                "stationarity_ok": bool(not np.isnan(adf_p) and adf_p <= 0.05),
+                "residual_whiteness_ok": bool(not np.isnan(lb_p) and lb_p >= 0.05),
+            }
+
+        diag_xy = _diag(node_adf[j], fit_xy["resid_u"])
+        diag_yx = _diag(node_adf[i], fit_yx["resid_u"])
+        warnings_all = list(dict.fromkeys(diag_xy["warnings"] + diag_yx["warnings"]))
+        if fit_xy.get("degenerate") or fit_yx.get("degenerate"):
+            warnings_all.append("degenerate_residual_variance_var_not_identifiable")
+        seed = kw.get("rng", 0)
+        out.append(
+            DirectedResult(
+                method="granger",
+                x_to_y=fit_xy["gc"],
+                y_to_x=fit_yx["gc"],
+                net=fit_xy["gc"] - fit_yx["gc"],
+                unit="log variance ratio",
+                p_x_to_y=fit_xy["p_f"],
+                p_y_to_x=fit_yx["p_f"],
+                p_net=None,
+                n_trials=n_trials,
+                n_times=n_times,
+                params={
+                    "order_x_to_y": order,
+                    "order_y_to_x": order,
+                    "order_arg": order,
+                    "criterion": None,
+                    "max_lag": 8,
+                    "order_cap": order,
+                    "ridge": ridge,
+                    "detrend": detrend,
+                    "n_conditioning": 0,
+                    "seed": None if isinstance(seed, np.random.Generator) else seed,
+                    "surrogate_seed_entropy": None,
+                    "surrogate_scheme": None,
+                    "device_used": "cpu",
+                },
+                diagnostics={
+                    "direction_x_to_y": diag_xy,
+                    "direction_y_to_x": diag_yx,
+                    "f_x_to_y": fit_xy["f_stat"],
+                    "f_y_to_x": fit_yx["f_stat"],
+                    "df_x_to_y": (fit_xy["df_num"], fit_xy["df_den"]),
+                    "df_y_to_x": (fit_yx["df_num"], fit_yx["df_den"]),
+                    "n_observations": fit_xy["n_obs"],
+                    "surrogates": {"n_surrogates": 0},
+                    "warnings": warnings_all,
+                    "ok_for_interpretation": len(warnings_all) == 0,
+                },
+            )
+        )
+    return out

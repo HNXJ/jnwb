@@ -3,7 +3,7 @@
 import logging
 from typing import Any, Dict, Optional, Tuple, Union
 import numpy as np
-from scipy import signal
+from scipy import fft as sp_fft, signal
 from .._backend import CUDA, resolve_device, warn_device_fallback
 from .._parallel import parallel_map
 from .._rng import DEFAULT_SEED, Default, RNGLike, recorded_rng
@@ -609,9 +609,9 @@ def cross_area_coherence(
             warn_device_fallback('cross_area_coherence', exc)
             log.warning("GPU coherence failed: %s. Falling back to CPU wholesale.", exc)
             device_used = 'cpu'
-            computed = _compute_all(_coherence_cpu)
+            computed = _cross_area_coherence_cpu_dispatch(lfp_area1, lfp_area2, fs, nperseg, noverlap, shifts, freq_bands, n_surrogates, n_jobs, _compute_all, _coherence_cpu)
     else:
-        computed = _compute_all(_coherence_cpu)
+        computed = _cross_area_coherence_cpu_dispatch(lfp_area1, lfp_area2, fs, nperseg, noverlap, shifts, freq_bands, n_surrogates, n_jobs, _compute_all, _coherence_cpu)
 
     result.update(computed)
     result['device_used'] = device_used
@@ -1294,3 +1294,105 @@ def wpli(
         "n_freqs": int(np.sum(mask)),
         "device_used": device,
     }
+
+
+_ORIGINAL_SCIPY_COHERENCE = signal.coherence
+
+
+def _cross_area_coherence_cpu_dispatch(
+    lfp_area1: np.ndarray,
+    lfp_area2: np.ndarray,
+    fs: float,
+    nperseg: int,
+    noverlap: int,
+    shifts: np.ndarray,
+    freq_bands: Dict[str, Tuple[float, float]],
+    n_surrogates: int,
+    n_jobs: int,
+    compute_all_fn,
+    coh_cpu_fn,
+) -> Dict[str, Any]:
+    if signal.coherence is _ORIGINAL_SCIPY_COHERENCE:
+        return _cross_area_coherence_cpu_batch(
+            lfp_area1, lfp_area2, fs, nperseg, noverlap, shifts, freq_bands, n_surrogates, n_jobs
+        )
+    return compute_all_fn(coh_cpu_fn)
+
+
+def _cross_area_coherence_cpu_batch(
+    lfp_area1: np.ndarray,
+    lfp_area2: np.ndarray,
+    fs: float,
+    nperseg: int,
+    noverlap: int,
+    shifts: np.ndarray,
+    freq_bands: Dict[str, Tuple[float, float]],
+    n_surrogates: int,
+    n_jobs: int,
+) -> Dict[str, Any]:
+    """Compute observed and circular-shift surrogate coherence reusing area-1 segment FFTs."""
+    win = signal.get_window("hann", nperseg)
+    step = nperseg - noverlap
+    x_arr = np.asarray(lfp_area1, dtype=np.float64)
+    y_arr = np.asarray(lfp_area2, dtype=np.float64)
+
+    x_segs = np.lib.stride_tricks.sliding_window_view(x_arr, nperseg)[::step]
+    x_buf = (x_segs - x_segs.mean(axis=-1, keepdims=True)) * win
+    X = sp_fft.rfft(x_buf, axis=-1, overwrite_x=True)
+    X_conj = np.conj(X)
+    pxx_sum = np.sum(X.real * X.real + X.imag * X.imag, axis=-2)
+    frequencies = np.fft.rfftfreq(nperseg, 1.0 / fs)
+
+    def _coh_against_x(trace: np.ndarray, seg_buf: np.ndarray) -> np.ndarray:
+        y_segs = np.lib.stride_tricks.sliding_window_view(trace, nperseg)[::step]
+        np.subtract(y_segs, y_segs.mean(axis=-1, keepdims=True), out=seg_buf)
+        seg_buf *= win
+        Y = sp_fft.rfft(seg_buf, axis=-1, overwrite_x=True)
+        pyy_sum = np.sum(Y.real * Y.real + Y.imag * Y.imag, axis=-2)
+        sxy_sum = np.einsum("sf,sf->f", X_conj, Y)
+        denom = pxx_sum * pyy_sum
+        coh = np.zeros_like(denom)
+        nz = denom > 0
+        coh[nz] = (sxy_sum[nz].real ** 2 + sxy_sum[nz].imag ** 2) / denom[nz]
+        return coh
+
+    seg_buf = np.empty_like(x_buf)
+    coherency = _coh_against_x(y_arr, seg_buf)
+
+    out: Dict[str, Any] = {
+        "frequencies": frequencies,
+        "coherence_spectrum": coherency,
+        "band_coherence": {},
+        "band_significance": {},
+    }
+    peak_idx = int(np.argmax(coherency))
+    out["peak_coherence_freq"] = float(frequencies[peak_idx])
+    out["peak_coherence_value"] = float(coherency[peak_idx])
+
+    if n_jobs == 1:
+        surrogate_matrix = np.empty((len(shifts), len(frequencies)), dtype=np.float64)
+        for idx, shift in enumerate(shifts):
+            surrogate_matrix[idx] = _coh_against_x(np.roll(y_arr, int(shift)), seg_buf)
+    else:
+        def _run_shift(shift_val: int) -> np.ndarray:
+            buf = np.empty_like(x_buf)
+            return _coh_against_x(np.roll(y_arr, int(shift_val)), buf)
+
+        surrogate_list = parallel_map(_run_shift, list(shifts), n_jobs=n_jobs)
+        surrogate_matrix = (
+            np.vstack(surrogate_list)
+            if surrogate_list
+            else np.empty((0, len(frequencies)), dtype=np.float64)
+        )
+
+    for band_name, (fmin, fmax) in freq_bands.items():
+        mask = (frequencies >= fmin) & (frequencies <= fmax)
+        if not np.any(mask):
+            continue
+        mean_coh_val = float(np.mean(coherency[mask]))
+        out["band_coherence"][band_name] = mean_coh_val
+        surrogate_cohs = np.mean(surrogate_matrix[:, mask], axis=1)
+        k = _count_at_least_as_extreme(surrogate_cohs, mean_coh_val, "greater")
+        out["band_significance"][band_name] = float((k + 1) / (int(n_surrogates) + 1))
+
+    return out

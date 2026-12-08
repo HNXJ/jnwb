@@ -156,7 +156,7 @@
     {
       "file": "jnwb/spectral/_coupling.py",
       "qualname": "cross_area_coherence",
-      "sha256": "25299dca945e572c42987d6ae87449453815dca0309fbdebfe25d56e9a7f8b2b",
+      "sha256": "3b7e214354f274f99c6a79896a5b0fefddd4ce708931155406c7fb70c781cc4a",
       "verified_at": "a0dbe5678bd18a50c7bd75da23305f9ab5059ab2",
       "killed_by": [
         "tests/test_spectral.py::TestCrossAreaCoherence::test_identical_signals_have_high_coherence",
@@ -166,7 +166,7 @@
     {
       "file": "jnwb/connectivity/_granger.py",
       "qualname": "granger",
-      "sha256": "e8185fde0b43df964a54dc28e60075f900a17733d05bbab4eb877a93157a234f",
+      "sha256": "5b7f64f22dc1a04a491470613ac6dee5f1c6d760619f802615cdf807dc61ddb5",
       "verified_at": "a61b1d399d2477dd583dbb77ed6ba2e88edd4eb7",
       "killed_by": [
         "tests/test_composition_randomness.py::TestDirectedNetworkSurrogatesFollowTheCallerSeed::test_two_different_seeds_give_different_p_values[granger]",

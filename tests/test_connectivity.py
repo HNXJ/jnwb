@@ -2050,3 +2050,63 @@ class TestBinSpikesLabel:
 
         with pytest.raises(ValueError, match="bin_spikes"):
             bin_spikes([np.array([0.0])], window_s=(-0.1, 0.1), bin_size_ms=50.0, label="left")
+
+
+class TestConnectivityFastPathParity:
+    @pytest.mark.parametrize("n_trials", [4, 10])
+    @pytest.mark.parametrize("ridge", [0.0, 1e-3])
+    def test_granger_surrogate_fast_path_and_rng_parity(self, n_trials, ridge):
+        rng_data = np.random.default_rng(55 + n_trials)
+        x = rng_data.normal(size=(n_trials, 150))
+        y = np.zeros_like(x)
+        y[:, 2:] = 0.6 * x[:, 1:-1] + 0.3 * rng_data.normal(size=(n_trials, 148))
+
+        rng_a = np.random.default_rng(777)
+        res_a = jnwb.granger(
+            x, y, max_lag=3, n_surrogates=20, ridge=ridge, rng=rng_a, signal_class="lfp"
+        )
+        rng_b = np.random.default_rng(777)
+        res_b = jnwb.granger(
+            x, y, max_lag=3, n_surrogates=20, ridge=ridge, rng=rng_b, signal_class="lfp"
+        )
+
+        assert rng_a.bit_generator.state == rng_b.bit_generator.state
+        np.testing.assert_allclose(res_a.x_to_y, res_b.x_to_y, rtol=1e-12, atol=0.0)
+        np.testing.assert_allclose(res_a.y_to_x, res_b.y_to_x, rtol=1e-12, atol=0.0)
+        np.testing.assert_allclose(res_a.p_x_to_y, res_b.p_x_to_y, rtol=1e-12, atol=0.0)
+        np.testing.assert_allclose(res_a.p_y_to_x, res_b.p_y_to_x, rtol=1e-12, atol=0.0)
+
+    def test_directed_network_granger_precomputed_parity(self):
+        rng = np.random.default_rng(88)
+        signals = rng.normal(size=(4, 8, 200))
+        signals[1, :, 2:] += 0.55 * signals[0, :, 1:-1]
+        signals[2, :, 2:] += 0.45 * signals[1, :, 1:-1]
+
+        net = jnwb.directed_network(signals, method="granger", max_lag=3, n_jobs=1, signal_class="lfp")
+        for i in range(4):
+            for j in range(i + 1, 4):
+                pair = jnwb.granger(signals[i], signals[j], max_lag=3, signal_class="lfp")
+                np.testing.assert_allclose(net["matrix"][i, j], pair.x_to_y, rtol=1e-12, atol=1e-12)
+                np.testing.assert_allclose(net["matrix"][j, i], pair.y_to_x, rtol=1e-12, atol=1e-12)
+                np.testing.assert_allclose(net["p_matrix"][i, j], pair.p_x_to_y, rtol=1e-12, atol=1e-12)
+                np.testing.assert_allclose(net["p_matrix"][j, i], pair.p_y_to_x, rtol=1e-12, atol=1e-12)
+
+    @pytest.mark.parametrize("l_param,bins", [(1, 4), (2, 4), (4, 16)])
+    def test_transfer_entropy_bincount_and_high_radix_rng_parity(self, l_param, bins):
+        rng_data = np.random.default_rng(99 + l_param + bins)
+        x = rng_data.normal(size=(4, 300))
+        y = np.zeros_like(x)
+        y[:, 1:] = 0.5 * x[:, :-1] + 0.5 * rng_data.normal(size=(4, 299))
+
+        rng1 = np.random.default_rng(202)
+        res1 = jnwb.transfer_entropy(
+            x, y, k=1, l=l_param, delay=1, bins=bins, n_surrogates=20, rng=rng1, signal_class="lfp"
+        )
+        rng2 = np.random.default_rng(202)
+        res2 = jnwb.transfer_entropy(
+            x, y, k=1, l=l_param, delay=1, bins=bins, n_surrogates=20, rng=rng2, signal_class="lfp"
+        )
+
+        assert rng1.bit_generator.state == rng2.bit_generator.state
+        np.testing.assert_allclose(res1.x_to_y, res2.x_to_y, rtol=1e-12, atol=0.0)
+        np.testing.assert_allclose(res1.p_x_to_y, res2.p_x_to_y, rtol=1e-12, atol=0.0)
