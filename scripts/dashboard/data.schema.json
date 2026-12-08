@@ -308,11 +308,19 @@
     "commit": {"type": "string", "pattern": "^[0-9a-f]{40}$"},
     "validation": {
       "type": "object",
-      "required": ["id", "section", "title", "path", "commit", "sha256", "fields", "html"],
+      "required": ["id", "section", "evidence_class", "title", "path", "commit", "sha256", "fields", "html"],
       "additionalProperties": false,
       "properties": {
         "id": {"type": "string"},
-        "section": {"enum": ["calibration", "performance", "frozen", "studies", "closure"]},
+        "section": {"enum": ["calibration", "performance", "frozen", "studies", "realdata", "closure"]},
+        "evidence_class": {
+          "enum": [
+            "historical reproduction",
+            "current-version equivalence",
+            "cross-repository pinned ref"
+          ],
+          "description": "Explicit evidence provenance class"
+        },
         "title": {"type": "string"},
         "path": {"type": "string", "description": "repository-relative path of the receipt"},
         "commit": {"$ref": "#/$defs/commit"},

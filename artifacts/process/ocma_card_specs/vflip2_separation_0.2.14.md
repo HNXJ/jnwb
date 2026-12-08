@@ -1,8 +1,8 @@
 # OCMA card spec: `vflip2_separation_0.2.14`
 
-STATUS: draft-awaiting-Hamm
+STATUS: ruled-R9-2026-12-07
 
-Drafted 2026-11-12 at jnwb `92d118ea` (ocma plan decision 5). No card code exists for this spec. Hamm rules it before any code.
+Drafted 2026-11-12 at jnwb `92d118ea` (ocma plan decision 5). Ruled 2026-12-07 (`artifacts/rulings/2026-12-07.md`, R9 Option 1): shipped as `id="vflip2_separation_0.2.14"`, `section="calibration"`, `evidence_class="current-version equivalence"` in `scripts/build_dashboard.py`.
 
 | Field | Value |
 |---|---|

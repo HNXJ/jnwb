@@ -128,6 +128,7 @@
     {
       "id": "xflip_calibration_0.2.5",
       "section": "calibration",
+      "evidence_class": "current-version equivalence",
       "title": "xFLIP Empirical Calibration & Operating Characteristics Receipt",
       "path": "artifacts/benchmarks/calibration/xflip_calibration_0.2.5.md",
       "commit": "86a736a7fb90b901173b0fc0f9face2950f7ca4c",
@@ -138,6 +139,7 @@
     {
       "id": "vflip_calibration_0.2.4",
       "section": "calibration",
+      "evidence_class": "current-version equivalence",
       "title": "vFLIP support-score calibration",
       "path": "artifacts/benchmarks/calibration/vflip_calibration_0.2.4.md",
       "commit": "d50680f44afbde08f4e13ac031d8552cc7b586fa",
@@ -148,6 +150,7 @@
     {
       "id": "curation_calibration_0.2.13",
       "section": "calibration",
+      "evidence_class": "current-version equivalence",
       "title": "Curation calibration: defaults of `curate_and_label`",
       "path": "artifacts/benchmarks/calibration/curation_calibration_0.2.13.md",
       "commit": "ceccdcb9905f10b0f7a91b5a6ad345d7ab1d39b6",
@@ -160,6 +163,7 @@
     {
       "id": "cuda_parity_0.2.4",
       "section": "calibration",
+      "evidence_class": "historical reproduction",
       "title": "CUDA execution and CPU parity receipt (0.2.4-15)",
       "path": "artifacts/benchmarks/calibration/cuda_parity_0.2.4.md",
       "commit": "d50680f44afbde08f4e13ac031d8552cc7b586fa",
@@ -170,6 +174,7 @@
     {
       "id": "baseline_performance",
       "section": "performance",
+      "evidence_class": "historical reproduction",
       "title": "Baseline timings",
       "path": "artifacts/benchmarks/performance/baseline_performance.json",
       "commit": "d50680f44afbde08f4e13ac031d8552cc7b586fa",
@@ -182,6 +187,7 @@
     {
       "id": "peak_memory",
       "section": "performance",
+      "evidence_class": "current-version equivalence",
       "title": "Peak memory",
       "path": "artifacts/benchmarks/performance/peak_memory.json",
       "commit": "0ffa0c7d0262902baa43bdcab83fcca382aadb5c",
@@ -195,6 +201,7 @@
     {
       "id": "import_breakdown",
       "section": "performance",
+      "evidence_class": "current-version equivalence",
       "title": "Import cost",
       "path": "artifacts/benchmarks/performance/import_breakdown.json",
       "commit": "4490eaad9657012156718e5069a9bd7ad0972263",
@@ -210,6 +217,7 @@
     {
       "id": "frozen_validated",
       "section": "frozen",
+      "evidence_class": "current-version equivalence",
       "title": "Independently verified functions",
       "path": "artifacts/process/frozen_validated.json",
       "commit": "f0019cce1d249eec08157d8c7d6dc75b11476725",
@@ -222,6 +230,7 @@
     {
       "id": "studies-1",
       "section": "studies",
+      "evidence_class": "historical reproduction",
       "title": "Fleiss, J. L. (1971). Measuring nominal scale agreement among many raters. *Psychological Bulletin* 76(5), 378-382. [doi:10.1037/h0031619](https://doi.org/10.1037/h0031619)",
       "path": "docs/references.md",
       "commit": "be9e65387a7b132c5499bea2ea05e0cb5448c5ae",
@@ -237,6 +246,7 @@
     {
       "id": "studies-2",
       "section": "studies",
+      "evidence_class": "historical reproduction",
       "title": "Hill, D. N., Mehta, S. B., & Kleinfeld, D. (2011). Quality metrics to accompany spike sorting of extracellular signals. *Journal of Neuroscience* 31(24), 8699-8705. [doi:10.1523/JNEUROSCI.0971-11.2011](https://doi.org/10.1523/JNEUROSCI.0971-11.2011)",
       "path": "docs/references.md",
       "commit": "be9e65387a7b132c5499bea2ea05e0cb5448c5ae",
@@ -252,6 +262,7 @@
     {
       "id": "studies-3",
       "section": "studies",
+      "evidence_class": "historical reproduction",
       "title": "Major, A. J., et al. (2025). A. J. Major et al. reply. *Nature Neuroscience* 29(2), 284-286. [doi:10.1038/s41593-025-02168-x](https://doi.org/10.1038/s41593-025-02168-x). Code: Mendoza-Halliday, D., et al. (2023). vFLIP2.m, version 8 (2025-11-04). Dryad dataset. [doi:10.5061/dryad.9w0vt4bnp](https://doi.org/10.5061/dryad.9w0vt4bnp)",
       "path": "docs/references.md",
       "commit": "be9e65387a7b132c5499bea2ea05e0cb5448c5ae",
@@ -271,6 +282,7 @@
     {
       "id": "studies-4",
       "section": "studies",
+      "evidence_class": "historical reproduction",
       "title": "Siegle, J. H., et al. (2021). Survey of spiking in the mouse visual system reveals functional hierarchy. *Nature* 592(7852), 86-92. [doi:10.1038/s41586-020-03171-x](https://doi.org/10.1038/s41586-020-03171-x). Jia, X., et al. (2019). High-density extracellular probes reveal dendritic backpropagation and facilitate neuron classification. *Journal of Neurophysiology* 121(5), 1831-1847. [doi:10.1152/jn.00680.2018](https://doi.org/10.1152/jn.00680.2018)",
       "path": "docs/references.md",
       "commit": "be9e65387a7b132c5499bea2ea05e0cb5448c5ae",
@@ -287,6 +299,7 @@
     {
       "id": "blocker_fixpoint_receipt",
       "section": "closure",
+      "evidence_class": "current-version equivalence",
       "title": "Blocker fixpoint receipt, 0.2.13",
       "path": "artifacts/process/blocker_fixpoint_receipt.md",
       "commit": "436022cee7a96341e9318da267269a618a32d01f",

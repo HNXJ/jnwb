@@ -40,47 +40,7 @@ Role: jnwb-developer. Skill: jnwb-laminar. Blocked by: 18-14.
 Writes: `artifacts/evidence/0.2.20/csd_muae_*.md`, `tests/test_laminar_curation.py`.
 - 18-15: on 15-11 probes earliest CSD sink and MUAe onset sit 1400 um apart (95% CI 840–2000, n=13). Check: preregistered spec in `artifacts/evidence/0.2.20/`, planted displacement/noise/physiological offset controls in `tests/` pass, and receipt attributes the gap with CI, n, and provenance.
 
-### 17-156 Four cardless-receipt OCMA card specs
-
-Release: required-0.2.20.
-Role: jnwb-developer. Skill: none. Blocked by: none.
-Writes: `artifacts/process/ocma_card_specs/*.md`, `scripts/build_dashboard.py`, `tests/test_build_dashboard.py`.
-- 17-156: four draft OCMA card specs under `artifacts/process/ocma_card_specs/` remain `draft-awaiting-Hamm` since `2026-11-12`. Check: specs ruled per R9, cards built with explicit evidence classes, and `tests/test_build_dashboard.py` passes.
-
-### 16-12 Dashboard real-data cards for isi_cv, WaveMAP and omission
-
-Release: required-0.2.20.
-Role: jnwb-developer. Skill: none. Blocked by: 17-156.
-Writes: `scripts/build_dashboard.py`, `tests/test_build_dashboard.py`.
-- 16-12: `isi_cv` current-version equivalence preserved (historical provenance lost); WaveMAP receipts live in `omission`. Check: per-card evidence classes explicitly tagged per R9 (`isi_cv` equivalence card shipped; external `omission` WaveMAP deferred unless pinned ref exists), `tests/test_build_dashboard.py` passes.
-
-### 17-102 Showcase and calibration files nothing names
-
-Release: required-0.2.20.
-Role: jnwb-developer. Skill: none. Blocked by: 17-156.
-Writes: `artifacts/benchmarks/calibration/*.json`, `artifacts/showcases/openscope_glo/*.md`, `scripts/build_dashboard.py`.
-- 17-102: 17/24 `openscope_glo/scripts/`, 8/23 `receipts/` (823 KB), and `curation_calibration_0.2.13_raw.json` (1.1 MB) are unreferenced. Check: provably dead calibration blobs pruned per R8 and Paper2Agent-GLO figures integrated if delivered before Wave 4 freeze (else deferred to `0.2.21`).
-
-### 19-35 Eye-timed trial events
-
-Release: required-0.2.20.
-Role: jnwb-developer. Skill: jnwb-paradigm. Blocked by: none.
-Writes: `jnwb/nwb_events.py`, `docs/reading_nwb.md`, `skills/jnwb-paradigm/SKILL.md`, `tests/test_nwb_events.py`.
-- 19-35: reward pulse lags code 40 by 2–130 ms per session (`omission` JNWB-021/028). Check: if `omission` channel-convention spec satisfies `B2` and Hamm rules API before Wave 4 freeze, implement and recover planted pulse lags; else defer to `0.2.21` (R8).
-
-### 19-36 Gaze-break onset
-
-Release: required-0.2.20.
-Role: jnwb-developer. Skill: jnwb-paradigm. Blocked by: none.
-Writes: `jnwb/nwb_events.py`, `docs/reading_nwb.md`, `skills/jnwb-paradigm/SKILL.md`, `tests/test_nwb_events.py`.
-- 19-36: `omission` candidate `scripts/gz_gaze_break.py` has no library form (`gaze_departure_onsets` repaired in `0.2.19`). Check: if `omission` spec arrives and Hamm rules API before Wave 4 freeze, ship generic estimator and tests; else defer to `0.2.21` (R8).
-
-### 19-37 Cross-validated functional clustering
-
-Release: required-0.2.20.
-Role: jnwb-developer. Skill: jnwb-population. Blocked by: none.
-Writes: `jnwb/decoding.py`, `docs/population.md`, `skills/jnwb-population/SKILL.md`, `tests/test_decoding.py`.
-- 19-37: `omission` JNWB-031 asks for cross-validated functional clustering of response profiles. Check: if `omission` estimand spec arrives and Hamm rules API before Wave 4 freeze, ship generic estimator and tests; else defer to `0.2.21` (R8).
+`17-156`, `16-12`, and `17-102` dead-blob pruning completed; undelivered external items (`19-35`, `19-36`, `19-37`, `21-02`) deferred to `0.2.21` per R8 (`artifacts/roadmap.md`).
 
 ## Wave 5: docs, review and release qualification
 
@@ -108,6 +68,6 @@ Writes: `skills/*/SKILL.md`, `AGENTS.md`, `docs/quickstart.md`.
 ### 20-15 Release qualification, remote CI, and publication
 
 Release: release-step-0.2.20.
-Role: jnwb-developer. AUTONOMY: none. Skill: none. Blocked by: 17-129, 18-15, 16-12, 17-102.
+Role: jnwb-developer. AUTONOMY: none. Skill: none. Blocked by: 17-129, 18-15.
 Writes: `jnwb/__init__.py`, `artifacts/process/release_checklist.md`, `artifacts/process/blocker_fixpoint_receipt.md`, `artifacts/process/release_plan.json`.
 - 20-15: qualify `0.2.20` RC (version bump, `assemble_changelog.py`, A1–A6 gates, independent A6 critic `ACCEPT`, remote `workflow_dispatch` across `3.12`/`3.15`/floors/`mne==1.8`/pandas 3/wheel), then await Hamm's per-SHA `main`/tag/PyPI authorization. Check: `release_gate.py --published` rc 0 and 100/100 rubric met.

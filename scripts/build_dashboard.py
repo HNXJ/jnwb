@@ -57,7 +57,15 @@ BENCHMARKS = REPO_ROOT / "artifacts" / "benchmarks"
 BASELINE = BENCHMARKS / "performance" / "baseline_performance.json"
 PEAK_MEMORY = BENCHMARKS / "performance" / "peak_memory.json"
 IMPORT_BREAKDOWN = BENCHMARKS / "performance" / "import_breakdown.json"
+GPU_OVERHEAD = BENCHMARKS / "performance" / "gpu_launch_overhead_0.2.5.md"
+COMPLEXITY_INVENTORY = BENCHMARKS / "performance" / "complexity_inventory.md"
+REALDATA_ISI_CV = BENCHMARKS / "realdata" / "isi_cv_recompute_receipt.json"
 SUITE_RECEIPT = BENCHMARKS / "performance" / "suite_receipt.json"
+EVIDENCE_CLASSES = (
+    "historical reproduction",
+    "current-version equivalence",
+    "cross-repository pinned ref",
+)
 REFERENCES = REPO_ROOT / "docs" / "references.md"
 ASSETS = REPO_ROOT / "docs" / "assets"
 FIGURES = ASSETS / "figures"
@@ -788,15 +796,18 @@ def _record(path: Path, card: str) -> dict:
 
 
 def _card(card: str, section: str, path: Path, title: str, fields: dict,
-          recorded_commit: str | None = None) -> dict:
+          recorded_commit: str | None = None, *,
+          evidence_class: str = "current-version equivalence") -> dict:
     """One card: the receipt's path, the commit that last changed it, its SHA-256 and the fields
     read from it. ``recorded_commit`` is the commit the receipt itself states, when it states one."""
+    if evidence_class not in EVIDENCE_CLASSES:
+        raise ValueError(f"validations: unknown evidence_class {evidence_class!r}")
     rel = _receipt(path, card)
     commit = _git("log", "-1", "--format=%H", "--", rel)
     if not re.fullmatch(r"[0-9a-f]{40}", commit):
         raise RuntimeError(f"validations: {rel} has no commit in git history: {commit!r}")
-    entry = {"id": card, "section": section, "title": title, "path": rel, "commit": commit,
-             "sha256": _digest(path), "fields": fields, "html": None}
+    entry = {"id": card, "section": section, "evidence_class": evidence_class, "title": title,
+             "path": rel, "commit": commit, "sha256": _digest(path), "fields": fields, "html": None}
     if recorded_commit is not None:
         if not re.fullmatch(r"[0-9a-f]{40}", recorded_commit):
             raise ValueError(f"validations: {rel} states no 40-digit commit: {recorded_commit!r}")
@@ -842,6 +853,8 @@ def _calibration_fields(text: str) -> dict:
 def _calibration_card(path: Path) -> dict:
     rel = _receipt(path, path.stem)
     text = _read(path)
+    ev_cls = ("historical reproduction" if path.name == "cuda_parity_0.2.4.md"
+              else "current-version equivalence")
     if path.suffix == ".json":
         record = json.loads(text)
         fields: dict = {}
@@ -853,11 +866,43 @@ def _calibration_card(path: Path) -> dict:
             fields["estimator_digest"] = str(est[first_key])[:16]
         if record.get("release"):
             fields["summary"] = f"release {record['release']} ({len(est) if isinstance(est, dict) else 0} estimators)"
-        return _card(path.stem, "calibration", path, f"Calibration raw receipt: {path.stem}", fields)
+        return _card(path.stem, "calibration", path, f"Calibration raw receipt: {path.stem}",
+                     fields, evidence_class=ev_cls)
     title = _title_line(text)
     if title is None:
         raise ValueError(f"validations: {rel} has no title line")
-    return _card(path.stem, "calibration", path, _scrub_public_text(title), _calibration_fields(text))
+    return _card(path.stem, "calibration", path, _scrub_public_text(title),
+                 _calibration_fields(text), evidence_class=ev_cls)
+
+
+def _gpu_overhead_card() -> dict:
+    rel = _receipt(GPU_OVERHEAD, "gpu_launch_overhead_0.2.5")
+    text = _read(GPU_OVERHEAD)
+    title = _title_line(text)
+    if title is None:
+        raise ValueError(f"validations: {rel} has no title line")
+    clean_title = _scrub_public_text(re.sub(r",?\s*\btodo\b[^)]*", "", title))
+    fields: dict = {}
+    device_m = re.search(r"^\|\s*Device\s*\|\s*([^|]+)\|", text, re.M)
+    if device_m:
+        fields["device"] = device_m.group(1).strip()
+    ref_m = re.search(r"working tree at `([0-9a-f]+)`", text)
+    if ref_m:
+        fields["stated_ref"] = ref_m.group(1)
+    return _card("gpu_launch_overhead_0.2.5", "performance", GPU_OVERHEAD, clean_title, fields,
+                 evidence_class="historical reproduction")
+
+
+def _complexity_inventory_card() -> dict:
+    rel = _receipt(COMPLEXITY_INVENTORY, "complexity_inventory")
+    text = _read(COMPLEXITY_INVENTORY)
+    title = _title_line(text)
+    if title is None:
+        raise ValueError(f"validations: {rel} has no title line")
+    rows = len(re.findall(r"^\|\s*INV-\d+\s*\|", text, re.M))
+    return _card("complexity_inventory", "performance", COMPLEXITY_INVENTORY,
+                 _scrub_public_text(title), {"inventory_rows": rows},
+                 evidence_class="current-version equivalence")
 
 
 def _performance_cards() -> list[dict]:
@@ -866,19 +911,47 @@ def _performance_cards() -> list[dict]:
     imports = _record(IMPORT_BREAKDOWN, "import_breakdown")
     return [
         _card("baseline_performance", "performance", BASELINE, "Baseline timings",
-              {"rows": sum(not name.startswith("_") for name in baseline)}),
+              {"rows": sum(not name.startswith("_") for name in baseline)},
+              evidence_class="historical reproduction"),
         _card("peak_memory", "performance", PEAK_MEMORY, "Peak memory",
-              {"operations": len(peak["operations"])}, recorded_commit=peak.get("commit")),
+              {"operations": len(peak["operations"])}, recorded_commit=peak.get("commit"),
+              evidence_class="current-version equivalence"),
         _card("import_breakdown", "performance", IMPORT_BREAKDOWN, "Import cost",
               {"version": imports["version"], "python": imports["python"],
-               "warm_median_ms": round(imports["warm_median_ms"]), "runs": imports["runs"]}),
+               "warm_median_ms": round(imports["warm_median_ms"]), "runs": imports["runs"]},
+              evidence_class="current-version equivalence"),
+        _gpu_overhead_card(),
+        _complexity_inventory_card(),
+    ]
+
+
+def _realdata_cards() -> list[dict]:
+    rec = _record(REALDATA_ISI_CV, "isi_cv_recompute_receipt")
+    res = rec["result"]
+    return [
+        _card(
+            "isi_cv_recompute_receipt",
+            "realdata",
+            REALDATA_ISI_CV,
+            "Real-data isi_cv recomputation equivalence",
+            {
+                "verdict": str(res["verdict"]),
+                "n_files": int(res["n_files"]),
+                "n_units": int(res["n_units"]),
+                "n_included": int(res["n_included"]),
+                "max_abs_diff": f"{res['max_abs_diff']:.3e}",
+            },
+            recorded_commit=rec["provenance"]["head"],
+            evidence_class="current-version equivalence",
+        )
     ]
 
 
 def _frozen_card() -> dict:
     record = _record(FROZEN, "frozen_validated")
     return _card("frozen_validated", "frozen", FROZEN, "Independently verified functions",
-                 {"functions": len(record["functions"])})
+                 {"functions": len(record["functions"])},
+                 evidence_class="current-version equivalence")
 
 
 def _study_cards() -> list[dict]:
@@ -902,7 +975,8 @@ def _study_cards() -> list[dict]:
     if not rows:
         raise ValueError(f"{_rel(REFERENCES)} has no studies table rows")
     return [_card(f"studies-{number}", "studies", REFERENCES, _scrub_public_text(cells[0]),
-                  {"result": _scrub_public_text(cells[1]), "tests": _TEST_ID.findall(cells[2])})
+                  {"result": _scrub_public_text(cells[1]), "tests": _TEST_ID.findall(cells[2])},
+                  evidence_class="historical reproduction")
             for number, cells in enumerate(rows, 1)]
 
 
@@ -916,7 +990,8 @@ def _closure_card() -> dict:
     if title is None:
         raise ValueError(f"validations: {_rel(CLOSURE_RECEIPT)} has no title line")
     return _card("blocker_fixpoint_receipt", "closure", CLOSURE_RECEIPT, title,
-                 {"new_blockers": blockers}, recorded_commit=commit)
+                 {"new_blockers": blockers}, recorded_commit=commit,
+                 evidence_class="current-version equivalence")
 
 
 def _validation_html() -> list[Path]:
@@ -930,7 +1005,7 @@ def validations_section() -> list[dict]:
     """The validation cards, in section order. An HTML output named for a card's id is linked
     from that card."""
     cards = [*(_calibration_card(path) for path in CALIBRATION_RECEIPTS),
-             *_performance_cards(), _frozen_card(), *_study_cards(), _closure_card()]
+             *_performance_cards(), *_realdata_cards(), _frozen_card(), *_study_cards(), _closure_card()]
     for card in cards:
         name = f"{card['id']}.html"
         if (VALIDATION_HTML / name).is_file():

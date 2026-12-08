@@ -748,7 +748,7 @@ def test_the_peak_memory_card_records_the_commit_its_record_states(data):
 
 def test_performance_files_no_parser_reads_get_no_card(data):
     paths = {card["path"] for card in _cards(data)}
-    unread = ["import_profile.txt", "gpu_launch_overhead_0.2.5.md", "complexity_inventory.md"]
+    unread = ["import_profile.txt"]
     for name in unread:
         assert f"artifacts/benchmarks/performance/{name}" not in paths, name
 
@@ -1118,3 +1118,27 @@ def test_skills_suite_archive_and_no_methods_narrower(data):
     allunits = next(e for e in data["showcases"]["entries"] if e["id"] == "glo_s1_allunits")
     assert allunits["replications"][0]["methods"]["verdict"] == "partial"
     assert allunits["replications"][0]["methods"]["reason"] == allunits["replications"][0]["note"]
+
+
+def test_validation_cards_carry_evidence_class_and_r9_cards(data):
+    builder = _builder()
+    cards = {c["id"]: c for c in _cards(data)}
+    for card in cards.values():
+        assert card["evidence_class"] in builder.EVIDENCE_CLASSES, card["id"]
+
+    gpu_card = cards["gpu_launch_overhead_0.2.5"]
+    assert gpu_card["section"] == "performance"
+    assert gpu_card["evidence_class"] == "historical reproduction"
+    assert gpu_card["fields"]["device"] == "NVIDIA RTX A4000"
+
+    inv_card = cards["complexity_inventory"]
+    assert inv_card["section"] == "performance"
+    assert inv_card["evidence_class"] == "current-version equivalence"
+    assert inv_card["fields"]["inventory_rows"] == 14
+
+    isi_card = cards["isi_cv_recompute_receipt"]
+    assert isi_card["section"] == "realdata"
+    assert isi_card["evidence_class"] == "current-version equivalence"
+    assert isi_card["fields"]["verdict"] == "reproduced"
+    assert isi_card["fields"]["n_files"] == 22
+    assert isi_card["fields"]["n_units"] == 9061

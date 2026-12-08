@@ -239,7 +239,7 @@ def test_the_page_renders_the_origin_line():
 def test_the_validations_panel_renders_every_card():
     cards = json.loads(FIXTURE.read_text(encoding="utf-8"))["validations"]
     assert cards, "the fixture must hold validation cards"
-    shown = ("title", "path", "commit", "sha256", "fields", "html", "recorded_commit")
+    shown = ("title", "path", "commit", "sha256", "fields", "html", "recorded_commit", "evidence_class")
     carried = {key for card in cards for key in card} - {"id", "section"}
     assert carried <= set(shown), f"cards carry fields the panel does not show: {carried - set(shown)}"
     source = RENDERER.read_text(encoding="utf-8")
