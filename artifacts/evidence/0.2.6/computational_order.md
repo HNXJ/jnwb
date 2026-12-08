@@ -941,6 +941,7 @@ algorithm column still describes the replaced code for both rows.
 | `preflight` | plan description | Reads the fields of one `Question` and loops once over its named signals; it touches no data array, so no data dimension exists to scale. |
 | `setup_vector_graphics` | no input | Takes no data; sets 3 matplotlib rcParams. |
 | `vis` | module | Module-valued export (the optional `vis` extra): a namespace, not a callable. Nothing to scale. |
+| `mne` | module | Module-valued export (the optional `mne` extra): a namespace, not a callable. Nothing to scale. |
 | `visual_qc` | module | Module-valued export: a namespace, not a callable. Nothing to scale. |
 | `WaveMAPResult` | result container | frozen dataclass, no __post_init__; binds the arrays and graph `wavemap` built. |
 

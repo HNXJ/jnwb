@@ -65,7 +65,7 @@ from scripts.release.readiness import (  # noqa: E402
     peak_memory_record_violation, receipt_commit_violation, receipt_finished_items, relabelled_after_receipt,
     required_work_outside_held_items, roadmap_rows, table_data_rows, uncommitted_paths, unassembled_fragments)
 
-TUTORIAL_EXTRAS = ("vis", "wavemap")
+TUTORIAL_EXTRAS = ("vis", "wavemap", "mne")
 def jnwb_source_version(root: pathlib.Path | None = None) -> str:
     """Return the version declared in ``jnwb/__init__.py``."""
     return _jnwb_source_version(root)

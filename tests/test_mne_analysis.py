@@ -1,0 +1,72 @@
+"""Tests for jnwb.mne direct analysis wrappers and rtol=1e-12 parity with core."""
+
+from __future__ import annotations
+
+import datetime
+import sys
+from pathlib import Path
+
+import numpy as np
+import pandas as pd
+import pytest
+
+import jnwb
+
+REPO_ROOT = Path(__file__).resolve().parents[1]
+if str(REPO_ROOT) not in sys.path:
+    sys.path.append(str(REPO_ROOT))
+
+from tests.conftest import require_optional  # noqa: E402
+
+
+def test_mne_analysis_wrappers_match_core_engines_rtol_1e_12():
+    mne = require_optional("mne", "JNWB_REQUIRE_MNE")
+    fs_hz = 500.0
+    n_ch, n_times = 8, 2000
+    rng = np.random.default_rng(21)
+    data = rng.normal(scale=1e-4, size=(n_ch, n_times))
+    info = mne.create_info([f"ch{i}" for i in range(n_ch)], sfreq=fs_hz, ch_types="seeg")
+    info.set_meas_date(datetime.datetime(2026, 6, 1, tzinfo=datetime.timezone.utc))
+    raw = mne.io.RawArray(data, info, verbose=False)
+
+    # 1. PSD (welch + multitaper)
+    f_mne, p_mne = jnwb.mne.compute_psd(raw, estimator="welch")
+    f_core, p_core = jnwb.compute_psd(data, fs=fs_hz, axis=-1)
+    np.testing.assert_allclose(f_mne, f_core, rtol=1e-12)
+    np.testing.assert_allclose(p_mne, p_core, rtol=1e-12)
+
+    fm_mne, pm_mne = jnwb.mne.compute_psd(raw, estimator="multitaper")
+    fm_core, pm_core = jnwb.compute_multitaper_psd(data, fs=fs_hz, axis=-1)
+    np.testing.assert_allclose(fm_mne, fm_core, rtol=1e-12)
+    np.testing.assert_allclose(pm_mne, pm_core, rtol=1e-12)
+
+    # 2. TFR (direct + streaming TFRAccumulator)
+    freqs = np.array([10.0, 20.0, 40.0])
+    tfr_mne = jnwb.mne.compute_tfr(raw, freqs, n_cycles=5.0)
+    tfr_core = jnwb.complex_tfr(data, fs=fs_hz, freqs=freqs, n_cycles=5.0)
+    np.testing.assert_allclose(tfr_mne.z, tfr_core.z, rtol=1e-12)
+
+    ev = np.array([[250, 0, 1], [750, 0, 1], [1250, 0, 1]], dtype=np.int64)
+    epochs = jnwb.mne.epoch(raw, ev, tmin_s=-0.1, tmax_s=0.3)
+    acc = jnwb.mne.compute_tfr(epochs, freqs, n_cycles=5.0, streaming=True)
+    assert isinstance(acc, jnwb.TFRAccumulator)
+    assert acc.power().shape == (n_ch, freqs.size, len(epochs.times))
+
+    # 3. Connectivity
+    w_mne = jnwb.mne.connectivity(raw, method="wpli", picks_a="ch0", picks_b="ch1")
+    w_core = jnwb.wpli(data[0], data[1], fs=fs_hz)
+    assert w_mne["wpli"] == pytest.approx(w_core["wpli"], rel=1e-12)
+
+    # 4. Laminar (explicit geometry / pitch_um required where needed)
+    with pytest.raises(ValueError, match="geometry or pitch_um"):
+        jnwb.mne.laminar(raw, method="csd")
+    geom = jnwb.probe_geometry(pd.DataFrame({"x": 0.0, "y": 0.0, "z": np.arange(n_ch) * 100.0}), units="um", nominal_pitch=100.0)
+    csd_mne = jnwb.mne.laminar(raw, method="csd", geometry=geom, conductivity_s_per_m=0.3)
+    csd_core = jnwb.current_source_density_1d(data, pitch_um=100.0, conductivity_s_per_m=0.3)
+    np.testing.assert_allclose(csd_mne, csd_core, rtol=1e-12)
+
+    # 5. Artifact detection (channels & trials)
+    bad_ch_mask, _, _ = jnwb.mne.detect_artifacts(raw, scope="channels")
+    assert bad_ch_mask.shape == (n_ch,)
+    bad_tr_mask, _ = jnwb.mne.detect_artifacts(epochs, scope="trials")
+    assert bad_tr_mask.shape == (len(epochs),)

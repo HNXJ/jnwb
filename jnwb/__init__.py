@@ -380,6 +380,7 @@ __all__ = [
     'resample_onsets',
     'raster_psth',
     'vis',
+    'mne',
 
     # Logical namespace facades
     'nwb',

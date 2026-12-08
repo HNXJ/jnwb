@@ -217,4 +217,5 @@ Every public symbol and its signature live in [Public API](api.md).
 | [`visual_qc`](api.md) | Multi-panel unit waveform and session QC figures |
 | [`viz`](api.md) | Publication vector graphics standards & multi-panel saving |
 | [`vis`](api.md) | Plotly figures; needs the optional `vis` extra ([Plotly Figures](vis.md)) |
+| [`mne`](api.md) | MNE-Python interoperability and direct analysis wrappers; needs the optional `mne` extra |
 | [`execution`](api.md) | Caller-held records of what ran where, and a filesystem result cache ([Execution](execution.md)) |

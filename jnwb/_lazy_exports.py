@@ -8,7 +8,7 @@ SUBMODULES = frozenset({
     "visual_qc", "io", "laminar", "laminar_curation", "vis", "addressing",
     "nwb_io", "nwb_inspect", "nwb_events", "nwb_integrity", "nwb_validate", "nwb_write",
     "compression", "devour", "jaxfne",
-    "nwb", "signal", "spikes",
+    "nwb", "signal", "spikes", "mne",
     "paths", "rsa", "wavemap", "tfr_accumulator", "continuous", "trajectory",
     "permutation", "artifact_repair", "tfr", "artifact_detection", "filtering",
     "spectral", "connectivity", "spiking",
@@ -18,7 +18,7 @@ SUBMODULES = frozenset({
 #: mapped to that extra's name in ``pyproject.toml``. Each raises ``ImportError`` naming
 #: ``pip install jnwb[<extra>]`` when the extra is absent; this table lets a caller that walks
 #: ``jnwb.__all__`` know which names may be unavailable without importing them.
-OPTIONAL_SUBMODULES: dict[str, str] = {"vis": "vis"}
+OPTIONAL_SUBMODULES: dict[str, str] = {"vis": "vis", "mne": "mne"}
 
 EXPORT_MODULES: dict[str, str] = {
     # paths

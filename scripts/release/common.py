@@ -34,9 +34,9 @@ def _get(name: str, default):
     return getattr(mod, name, default) if mod is not None else default
 
 
-REQUIRED_EXTRAS = ("test", "docs", "vis", "wavemap")
+REQUIRED_EXTRAS = ("test", "docs", "vis", "wavemap", "mne")
 # The extras STEP 8 installs before running the tutorials, as CI's tutorial step has them.
-TUTORIAL_EXTRAS = ("vis", "wavemap")
+TUTORIAL_EXTRAS = ("vis", "wavemap", "mne")
 
 
 _VERSION_RE = re.compile(r"^__version__\s*=\s*['\"]([^'\"]+)['\"]", re.MULTILINE)

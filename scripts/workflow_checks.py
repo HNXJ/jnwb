@@ -107,7 +107,7 @@ def write_wheel_test_reqs(
     import tomllib
 
     extras = tomllib.loads(pyproject_path.read_text(encoding="utf-8"))["project"]["optional-dependencies"]
-    requirements = extras["test"] + extras["docs"] + extras["vis"] + extras["wavemap"]
+    requirements = extras["test"] + extras["docs"] + extras["vis"] + extras["wavemap"] + extras["mne"]
     out_path.write_text("\n".join(requirements), encoding="utf-8")
     return out_path
 

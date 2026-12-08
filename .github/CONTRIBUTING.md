@@ -18,7 +18,7 @@ git clone https://github.com/HNXJ/jnwb.git     # with a GitHub SSH key: git@gith
 cd jnwb
 python -m venv .venv
 .venv/Scripts/activate        # Windows;  source .venv/bin/activate  elsewhere
-pip install -e ".[test,docs,vis,wavemap]"
+pip install -e ".[test,docs,vis,wavemap,mne]"
 ```
 
 These are the extras CI installs for the suite; collection imports `jnwb.vis`, which needs

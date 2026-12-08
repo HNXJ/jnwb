@@ -18,33 +18,7 @@ Wave 1 complete (`20-04`, `20-05`, `17-134..141`, `17-135..137`).
 
 ## Wave 2: first-class jnwb.mne
 
-### 20-06 Fix devour.from_mne bugs and provenance
-
-Release: required-0.2.20.
-Role: jnwb-developer. Skill: jnwb-nwb-io. Blocked by: none.
-Writes: `jnwb/devour/_mne.py`, `jnwb/devour/_arrays.py`, `tests/test_devour_mat_mne.py`.
-- 20-06: `jnwb/devour/_mne.py` shifts events by `raw.first_samp`, writes `event_code` instead of `codes`, breaks on type-string/bool `picks`, drops `ch_types`/`bads`/`coord_frame`/`annotations`/`projs`, forces 2x RAM copy, and emits inaccurate `MutationReport`. Check: all 10 interop contracts pass in `tests/test_devour_mat_mne.py` with `JNWB_REQUIRE_MNE=1` while `from_arrays`/`from_mat` remain usable without `mne`.
-
-### 20-07 jnwb.mne core I/O and bidirectional NWB-MNE conversion
-
-Release: required-0.2.20.
-Role: jnwb-developer. Skill: jnwb-nwb-io. Blocked by: 20-06.
-Writes: `jnwb/mne/*.py`, `jnwb/_lazy_exports.py`, `jnwb/__init__.py`, `jnwb/_declarations.py`, `tests/test_mne_io.py`.
-- 20-07: `jnwb` lacks `jnwb.mne` (`inspect`, `get_data`, `events`, `epoch`, `from_nwb`, `to_nwb`) and support for `BaseEpochs`/`Evoked`/lazy `BaseRaw`. Check: bidirectional round-trips preserve SI units, `first_samp` (R6), `bads`, `annotations`, `projs` refusal, spikes excluded (`S16`), and bounded-memory extraction.
-
-### 20-08 jnwb.mne direct analysis wrappers over shared core
-
-Release: required-0.2.20.
-Role: jnwb-developer. Skill: per skill. Blocked by: 20-07.
-Writes: `jnwb/mne/*.py`, `jnwb/_declarations.py`, `tests/test_mne_analysis.py`.
-- 20-08: `jnwb.mne` needs `compute_psd`, `compute_tfr`, `connectivity`, `laminar`, and `detect_artifacts` delegating to shared `jnwb` numerical engines with zero duplicated algorithms. Check: `jnwb.mne` outputs match NWB-extracted array paths within `rtol=1e-12` and satisfy `D1`/`I1`/`I4`/`S16`.
-
-### 20-09 Optional mne extra, CI qualification, and jnwb-mne skill
-
-Release: required-0.2.20.
-Role: jnwb-developer. Skill: jnwb. Blocked by: 20-08.
-Writes: `pyproject.toml`, `.github/workflows/workflow.yml`, `tests/test_optional_vis_extra.py`, `skills/jnwb-mne/SKILL.md`, `skills/jnwb/SKILL.md`.
-- 20-09: `[mne]` optional extra is absent, `OPTIONAL_SUBMODULES` lacks `"mne": "mne"`, CI skips real-MNE tests, and `skills/jnwb-mne` does not exist yet (R2, R10). Check: `smoke_installed.py` passes without `mne`, `JNWB_REQUIRE_MNE=1` runs on CI, and `tests/test_skills_validation.py` passes.
+Wave 2 complete (`20-06`, `20-07`, `20-08`, `20-09`).
 
 ## Wave 3: performance optimization
 
@@ -146,7 +120,7 @@ Writes: `jnwb/decoding.py`, `docs/population.md`, `skills/jnwb-population/SKILL.
 ### 17-151 Public docs state the adopted direction
 
 Release: required-0.2.20.
-Role: docs-harness. Skill: none. Blocked by: 20-09.
+Role: docs-harness. Skill: none. Blocked by: none.
 Writes: `README.md`, `docs/index.md`, `docs/architecture.md`, `docs/agents.md`.
 - 17-151: `README.md`, `docs/index.md`, `docs/architecture.md`, `docs/agents.md` lack the adopted AI-assisted direction and NWB+MNE architecture. Check: updated docs match `artifacts/direction.md` and `docs_build.py` passes.
 

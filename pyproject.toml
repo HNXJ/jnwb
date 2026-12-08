@@ -113,8 +113,11 @@ docs = [
 devour = [
     "mne>=1.8",
 ]
+mne = [
+    "mne>=1.8",
+]
 all = [
-    "jnwb[mcp,torch,jax,gpu,vis,validate,wavemap,test,docs,dashboard,devour]",
+    "jnwb[mcp,torch,jax,gpu,vis,validate,wavemap,test,docs,dashboard,devour,mne]",
 ]
 
 [project.urls]

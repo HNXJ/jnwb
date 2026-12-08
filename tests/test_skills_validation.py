@@ -47,6 +47,7 @@ CANONICAL_SKILLS = {
     "jnwb-landmark-viz",
     "jnwb-qc",
     "jnwb-laminar",
+    "jnwb-mne",
 }
 
 ROOT_DIR = Path(__file__).resolve().parent.parent
@@ -386,6 +387,10 @@ def test_skill_routing_signatures_match_runtime():
                 # read when the extra is installed, as the CI job that installs it does.
                 skipped += 1
                 continue
+            if func_name.startswith("mne.") and importlib.util.find_spec("mne") is None:
+                # `jnwb.mne` raises ImportError without the optional extra.
+                skipped += 1
+                continue
             target = jnwb
             for attr in func_name.split("."):
                 assert hasattr(target, attr), (
@@ -514,6 +519,8 @@ def test_all_referenced_symbols_exist():
     pattern = re.compile(r"\bjnwb\.([a-zA-Z0-9_]+)")
     public = set(jnwb.__all__)
 
+    from jnwb._lazy_exports import OPTIONAL_SUBMODULES
+
     checked = 0
     breaches = set()
     for skill_name in sorted(CANONICAL_SKILLS):
@@ -522,9 +529,16 @@ def test_all_referenced_symbols_exist():
             if _PACKAGE_METADATA.match(symbol):
                 continue
             checked += 1
-            assert hasattr(jnwb, symbol), (
-                f"jnwb.{symbol} referenced in {skill_name} does not resolve"
-            )
+            if symbol in OPTIONAL_SUBMODULES:
+                pkg = {"vis": "plotly", "mne": "mne"}.get(symbol, symbol)
+                if importlib.util.find_spec(pkg) is not None:
+                    assert hasattr(jnwb, symbol), (
+                        f"jnwb.{symbol} referenced in {skill_name} does not resolve"
+                    )
+            else:
+                assert hasattr(jnwb, symbol), (
+                    f"jnwb.{symbol} referenced in {skill_name} does not resolve"
+                )
             if symbol not in public:
                 breaches.add((skill_name, symbol))
 
@@ -539,7 +553,10 @@ def test_all_referenced_symbols_exist():
         f"{sorted(_NON_PUBLIC_ROUTES_PENDING_REPAIR - breaches)}"
     )
 
-    unresolved = [s for s in jnwb.__all__ if not hasattr(jnwb, s)]
+    unresolved = [
+        s for s in jnwb.__all__
+        if s not in OPTIONAL_SUBMODULES and not hasattr(jnwb, s)
+    ]
     assert unresolved == [], f"jnwb.__all__ exports names that do not resolve: {unresolved}"
 
 

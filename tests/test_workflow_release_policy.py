@@ -571,6 +571,7 @@ class TestTheInstalledSmokeScript:
             "import sys",
             f"sys.path.append({str(REPO_ROOT)!r})",  # needed: child process has no pythonpath
             "sys.modules['plotly'] = None" if block_plotly else "",
+            "sys.modules['mne'] = None" if block_plotly else "",
             "import jnwb",
         ])
         env = dict(os.environ)
@@ -1069,7 +1070,7 @@ class TestPandas3LegIsNonBlocking:
     def test_the_leg_installs_pandas_3_after_jnwb(self):
         # Both installs share one `run:` block, so the order is read within its text.
         body = "\n".join(self._runs())
-        jnwb = body.find(".[test,docs,vis,wavemap]")
+        jnwb = body.find(".[test,docs,vis,wavemap,mne]")
         pandas = body.find('pip install "pandas>=3')
         assert body.count('pip install "pandas>=3') == 1, body
         assert 0 <= jnwb < pandas, (jnwb, pandas)

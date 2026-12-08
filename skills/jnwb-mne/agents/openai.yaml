@@ -1,0 +1,5 @@
+interface:
+  display_name: jnwb-mne
+  description: MNE-Python interoperability, bidirectional NWB conversion, and direct spectral, TFR, connectivity, laminar, and artifact wrappers.
+policy:
+  allow_implicit_invocation: true

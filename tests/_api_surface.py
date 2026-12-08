@@ -61,6 +61,7 @@ MODULE_DISPOSITION: Dict[str, Disposition] = {
     "unit_quality": "public",
     "viz": "public",
     "vis": "public",
+    "mne": "public",
     "vis.canvas": "public",
     "vis.hierarchy": "public",
     "vis.laminar": "public",

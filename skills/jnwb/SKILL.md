@@ -24,6 +24,7 @@ Electrophysiology analysis in general: NWB processing, spike dynamics, time-freq
 | Matplotlib figures, equal-trial rasters, vector export | `jnwb-figures` |
 | Quality control: unit metrics/classes, WaveMAP, table audits, visual QC, result records | `jnwb-qc` |
 | Plotly multi-panel figures, SVG/PNG/HTML export, sidecar (`vis` extra) | `jnwb-landmark-viz` |
+| MNE-Python inspection, bidirectional NWB conversion, direct analysis (`mne` extra) | `jnwb-mne` |
 
 Multi-skill tasks use the matching row below in run order:
 

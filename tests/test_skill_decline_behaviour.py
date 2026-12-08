@@ -556,6 +556,49 @@ def _():
     assert len(canvas.fig.data) == 1 and notes == []
 
 
+# -------------------------------------------------------------------------------------- mne
+
+
+def _mne_raw():
+    mne = pytest.importorskip("mne")
+    info = mne.create_info(["ch0", "ch1", "ch2", "ch3"], sfreq=500.0, ch_types="seeg")
+    data = np.random.default_rng(0).normal(scale=1e-4, size=(4, 1000))
+    return mne.io.RawArray(data, info, verbose=False)
+
+
+@case("jnwb-mne", "supported")
+def _():
+    raw = _mne_raw()
+    freqs, psd = jnwb.mne.compute_psd(raw)
+    assert psd.shape == (4, freqs.size) and np.all(np.isfinite(psd))
+
+
+@case("jnwb-mne", "request")
+def _():
+    raw = _mne_raw()
+    with pytest.raises(ValueError, match="geometry or pitch_um"):
+        jnwb.mne.laminar(raw, method="csd")
+
+
+@case("jnwb-mne", "failure")
+def _():
+    raw = _mne_raw()
+    fit = jnwb.mne.laminar(raw, method="vflip")
+    assert not fit.accepted and fit.crossover_contact is None
+
+
+@case("jnwb-mne", "decline")
+def _():
+    mne = pytest.importorskip("mne")
+    assert_states("jnwb-mne", "Unapplied projectors refused", "Spikes never pooled")
+    info = mne.create_info(["ch0", "ch1"], sfreq=500.0, ch_types="seeg")
+    raw = mne.io.RawArray(np.zeros((2, 500)), info, verbose=False)
+    proj = mne.Projection(kind=1, active=False, desc="test", data={"col_names": ["ch0", "ch1"], "row_names": None, "data": np.ones((1, 2)) / np.sqrt(2), "ncol": 2, "nrow": 1})
+    raw.add_proj(proj)
+    with pytest.raises(ValueError, match="unapplied SSP projector"):
+        jnwb.mne.get_data(raw)
+
+
 # --------------------------------------------------------------------------------------- qc
 
 

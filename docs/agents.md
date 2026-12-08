@@ -93,6 +93,7 @@ the skill that covers it:
 | Matplotlib figures, equal-trial rasters, vector export | `jnwb-figures` |
 | Quality control: unit metrics/classes, WaveMAP, table audits, visual QC, result records | `jnwb-qc` |
 | Plotly multi-panel figures, SVG/PNG/HTML export, sidecar (`vis` extra) | `jnwb-landmark-viz` |
+| MNE-Python inspection, bidirectional NWB conversion, direct analysis (`mne` extra) | `jnwb-mne` |
 
 The scientific safeguards, worth reading even if you never install a skill, are section 4 of
 the [router skill](https://github.com/HNXJ/jnwb/blob/main/skills/jnwb/SKILL.md).

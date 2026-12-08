@@ -398,3 +398,87 @@ def test_from_mne_real_mne_round_trip_and_epochs_refusal(tmp_path):
             identifier="epochs-01",
             dst=tmp_path / "epochs.nwb",
         )
+
+
+def test_from_mne_ten_interop_contracts_and_streaming_memory(tmp_path):
+    import tracemalloc
+    import h5py
+
+    mne = require_optional("mne", "JNWB_REQUIRE_MNE")
+    fs_hz = 500.0
+    n_ch, n_times = 4, 400
+    rng = np.random.default_rng(7)
+    data = rng.normal(scale=1e-4, size=(n_ch, n_times))
+    info = mne.create_info(["ch0", "ch1", "ch2", "STIM"], sfreq=fs_hz, ch_types=["seeg", "eeg", "seeg", "stim"])
+    info.set_meas_date(datetime.datetime(2026, 4, 1, tzinfo=datetime.timezone.utc))
+    info["bads"] = ["ch1"]
+    with info._unlock():
+        for i in range(3):
+            info["chs"][i]["loc"][:3] = [0.001 * (i + 1), 0.002 * (i + 1), 0.003 * (i + 1)]
+    raw = mne.io.RawArray(data, info, first_samp=150, verbose=False)
+    raw.set_annotations(mne.Annotations(onset=[0.1, 0.4], duration=[0.05, 0.1], description=["stim", "resp"]))
+
+    # 1. Duplicate picks & bool mask / type-string picks
+    with pytest.raises(ValueError, match="duplicate"):
+        jnwb.devour.from_mne(raw, picks=[0, 0], session_description="dup", identifier="dup", dst=tmp_path / "dup.nwb")
+
+    # 2. Unapplied proj refusal
+    proj = mne.Projection(kind=1, active=False, desc="avg", data={"col_names": ["ch0", "ch1", "ch2"], "row_names": None, "data": np.ones((1, 3)) / np.sqrt(3), "ncol": 3, "nrow": 1})
+    raw.add_proj(proj)
+    with pytest.raises(ValueError, match="unapplied SSP projector"):
+        jnwb.devour.from_mne(raw, picks="seeg", session_description="proj", identifier="proj", dst=tmp_path / "proj.nwb")
+    raw.del_proj(0)
+
+    # 3. Type-string / bool-mask picks, first_samp, codes, ch_type, bad, coord_frame, annotations, provenance
+    dst = tmp_path / "contracts.nwb"
+    ev = np.array([[160, 0, 1], [220, 0, 2]], dtype=np.int64)
+    rep = jnwb.devour.from_mne(
+        raw,
+        picks=[True, True, True, False],
+        session_description="contracts",
+        identifier="contracts-01",
+        dst=dst,
+        events=ev,
+        event_id={"A": 1, "B": 2},
+    )
+    assert rep.ok is True
+    assert rep.provenance.parameters["first_samp"] == 150
+    assert rep.provenance.parameters["mne_version"] == mne.__version__
+    assert rep.provenance.parameters["n_annotations"] == 2
+    assert rep.lineage.source_type == "mne.RawArray"
+
+    with h5py.File(dst, "r") as h5f:
+        assert float(h5f["acquisition/raw/starting_time"][()]) == pytest.approx(150 / fs_hz)
+        assert "codes" in h5f["intervals/trials"]
+        assert "annotations" in h5f["intervals"]
+        assert "ch_type" in h5f["general/extracellular_ephys/electrodes"]
+        assert "bad" in h5f["general/extracellular_ephys/electrodes"]
+        assert "coord_frame" in h5f["general/extracellular_ephys/electrodes"]
+
+    # 4. Bounded-memory chunked streaming on preload=False (B03 < 45 MiB for 32 ch x 120 s x 1 kHz)
+    n_stream_ch, n_stream_t = 32, 120_000
+    fif_path = tmp_path / "stream_raw.fif"
+    stream_info = mne.create_info([f"E{i}" for i in range(n_stream_ch)], sfreq=1000.0, ch_types="seeg")
+    stream_info.set_meas_date(datetime.datetime(2026, 4, 2, tzinfo=datetime.timezone.utc))
+    with stream_info._unlock():
+        for i in range(n_stream_ch):
+            stream_info["chs"][i]["loc"][:3] = [0.0, 0.0, 0.001 * (i + 1)]
+    mne.io.RawArray(np.zeros((n_stream_ch, n_stream_t), dtype=np.float64), stream_info, verbose=False).save(
+        fif_path, overwrite=True, verbose=False
+    )
+    lazy_raw = mne.io.read_raw_fif(fif_path, preload=False, verbose=False)
+    tracemalloc.start()
+    try:
+        stream_dst = tmp_path / "stream_out.nwb"
+        rep_stream = jnwb.devour.from_mne(
+            lazy_raw,
+            session_description="stream b03",
+            identifier="stream-b03",
+            dst=stream_dst,
+            verify=False,
+        )
+        _curr, peak_bytes = tracemalloc.get_traced_memory()
+    finally:
+        tracemalloc.stop()
+    assert rep_stream.ok is True
+    assert peak_bytes < 45 * 1024 * 1024, f"peak={peak_bytes / (1024 * 1024):.2f} MiB >= 45 MiB"

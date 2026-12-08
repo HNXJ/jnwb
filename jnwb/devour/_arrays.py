@@ -5,6 +5,7 @@ from __future__ import annotations
 import datetime
 import math
 from collections.abc import Mapping, Sequence
+from dataclasses import replace
 from pathlib import Path
 from typing import Any
 
@@ -12,6 +13,7 @@ import numpy as np
 import pandas as pd
 
 from jnwb.nwb_write import AmbiguousMappingError, MutationReport, UndeclaredUnitError, write_nwb
+from jnwb.ontology import Lineage, Provenance
 
 _UNIT_SCALE: dict[str, float] = {
     "V": 1.0,
@@ -141,6 +143,15 @@ def _populate_electrodes(nwbfile: Any, channels: list[dict[str, Any]]) -> Any:
     device = nwbfile.create_device(name="recording_device")
     groups: dict[str, Any] = {}
     nwbfile.add_electrode_column(name="channel_name", description="Channel label")
+    has_ch_type = any(rec.get("ch_type") is not None for rec in channels)
+    has_bad = any("bad" in rec and rec.get("bad") is not None for rec in channels)
+    has_coord_frame = any(_is_nonempty_text(rec.get("coord_frame")) for rec in channels)
+    if has_ch_type:
+        nwbfile.add_electrode_column(name="ch_type", description="Channel type")
+    if has_bad:
+        nwbfile.add_electrode_column(name="bad", description="Bad channel flag")
+    if has_coord_frame:
+        nwbfile.add_electrode_column(name="coord_frame", description="Coordinate frame")
     for rec in channels:
         grp_name = rec.get("group_name")
         if not _is_nonempty_text(grp_name):
@@ -157,6 +168,12 @@ def _populate_electrodes(nwbfile: Any, channels: list[dict[str, Any]]) -> Any:
             "group": groups[grp_name],
             "channel_name": str(rec["name"]),
         }
+        if has_ch_type:
+            kwargs["ch_type"] = "" if rec.get("ch_type") is None else str(rec["ch_type"])
+        if has_bad:
+            kwargs["bad"] = bool(rec.get("bad", False))
+        if has_coord_frame:
+            kwargs["coord_frame"] = "" if rec.get("coord_frame") is None else str(rec["coord_frame"])
         for coord in ("x", "y", "z", "imp"):
             if coord in rec and rec[coord] is not None:
                 kwargs[coord] = float(rec[coord])
@@ -236,6 +253,76 @@ def _attach_events(nwbfile: Any, events: Any, events_table: str) -> None:
         extra = {col: row.get(col) for col in extra_cols}
         table.add_row(start_time=start, stop_time=stop, **extra)
     nwbfile.add_time_intervals(table)
+
+
+def _write_nwb_from_series(
+    series_data: Any,
+    *,
+    fs_hz: float,
+    channels: list[dict[str, Any]],
+    session_description: str,
+    identifier: str,
+    session_start_time: datetime.datetime,
+    dst: Path,
+    series_name: str = "raw",
+    container: str = "acquisition",
+    starting_time_s: float = 0.0,
+    events: Any = None,
+    events_table: str = "trials",
+    extra_intervals: Mapping[str, Any] | None = None,
+    series_description: str | None = None,
+    overwrite: bool = False,
+    verify: bool = True,
+    provenance_extra: Mapping[str, Any] | None = None,
+    source_type: str | None = None,
+) -> MutationReport:
+    """Build an ``NWBFile`` from an already-oriented Volt array or chunked ``H5DataIO`` and write it."""
+    from pynwb import NWBFile
+    from pynwb.ecephys import ElectricalSeries
+
+    nwbfile = NWBFile(
+        session_description=session_description,
+        identifier=identifier,
+        session_start_time=session_start_time,
+    )
+    region = _populate_electrodes(nwbfile, channels)
+    es_kwargs: dict[str, Any] = {
+        "name": series_name,
+        "data": series_data,
+        "electrodes": region,
+        "rate": fs_hz,
+        "starting_time": starting_time_s,
+        "conversion": 1.0,
+    }
+    if series_description:
+        es_kwargs["description"] = series_description
+    es = ElectricalSeries(**es_kwargs)
+    _attach_series(nwbfile, es, container)
+    if events is not None:
+        _validate_nonempty_str(events_table, "events_table")
+        _attach_events(nwbfile, events, events_table)
+    if extra_intervals:
+        for tbl_name, tbl_rows in extra_intervals.items():
+            if tbl_rows:
+                _validate_nonempty_str(tbl_name, "extra_intervals key")
+                _attach_events(nwbfile, tbl_rows, tbl_name)
+    report = write_nwb(nwbfile, dst=dst, overwrite=overwrite, verify=verify)
+    if provenance_extra is not None or source_type is not None:
+        prov = report.provenance
+        if provenance_extra is not None and prov is not None:
+            merged_params = dict(prov.parameters)
+            merged_params.update(provenance_extra)
+            prov = Provenance(
+                software_version=prov.software_version,
+                backend=prov.backend,
+                parameters=merged_params,
+                environment=dict(prov.environment),
+            )
+        lin = report.lineage
+        if source_type is not None and lin is not None:
+            lin = Lineage(source_type=source_type, source_id=lin.source_id, operation=lin.operation)
+        report = replace(report, provenance=prov, lineage=lin)
+    return report
 
 
 def from_arrays(
@@ -325,9 +412,6 @@ def from_arrays(
     NWBVerificationError
         ``verify`` is True and a post-write check fails.
     """
-    from pynwb import NWBFile
-    from pynwb.ecephys import ElectricalSeries
-
     dst_path = _check_dst_format(dst)
     scale = _resolve_unit_scale(unit)
     rate = _validate_finite_float(fs_hz, "fs_hz", positive=True)
@@ -341,23 +425,19 @@ def from_arrays(
     ch_records = _normalize_channels(channels)
     oriented = _orient_data(data, len(ch_records), layout)
     volts = np.asarray(oriented, dtype=np.float64) * scale
-
-    nwbfile = NWBFile(
+    return _write_nwb_from_series(
+        volts,
+        fs_hz=rate,
+        channels=ch_records,
         session_description=desc,
         identifier=ident,
         session_start_time=start_dt,
+        dst=dst_path,
+        series_name=s_name,
+        container=container,
+        starting_time_s=t0,
+        events=events,
+        events_table=events_table,
+        overwrite=overwrite,
+        verify=verify,
     )
-    region = _populate_electrodes(nwbfile, ch_records)
-    es = ElectricalSeries(
-        name=s_name,
-        data=volts,
-        electrodes=region,
-        rate=rate,
-        starting_time=t0,
-        conversion=1.0,
-    )
-    _attach_series(nwbfile, es, container)
-    if events is not None:
-        _validate_nonempty_str(events_table, "events_table")
-        _attach_events(nwbfile, events, events_table)
-    return write_nwb(nwbfile, dst=dst_path, overwrite=overwrite, verify=verify)
