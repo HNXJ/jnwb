@@ -266,8 +266,8 @@ def directed_network(
         and not conditional
         and n_jobs == 1
         and "Z" not in base
-        and isinstance(base.get("order", 4), int)
-        and not isinstance(base.get("order", 4), bool)
+        and isinstance(base.get("order", "auto"), int)
+        and not isinstance(base.get("order", "auto"), bool)
         and base.get("device", "cpu") == "cpu"
         and int(base.get("n_surrogates", 0)) == 0
     ):
@@ -352,11 +352,10 @@ def _directed_network_granger_precomputed(
     """Precompute per-node detrending, restricted VAR, lag matrix, and ADF once per node."""
     from ._granger import (
         _adf_pvalue,
-        _fit_restricted_var,
-        _granger_direction,
+        _fit_restricted_var_cpu,
+        _granger_direction_cpu,
         _ljung_box_pvalue,
         _stack_lag_columns,
-        granger as granger_fn,
     )
     from ._trials import _detrend_trials, as_trials
     from .._layout import require_trial_length
@@ -365,11 +364,11 @@ def _directed_network_granger_precomputed(
     if any(k not in ("order", "ridge", "detrend", "rng", "signal_class", "device", "n_surrogates") for k in kw0):
         return [directed_connectivity(series[i], series[j], method="granger", **kw) for (i, j), kw in zip(pairs, pair_kwargs)]
 
-    order = int(kw0.get("order", 4))
+    order = int(kw0["order"])
     ridge = float(kw0.get("ridge", 0.0))
-    detrend = kw0.get("detrend", "demean")
+    detrend = kw0.get("detrend", "zscore")
     if order < 1 or not np.isfinite(ridge) or ridge < 0:
-        return [granger_fn(series[i], series[j], **kw) for (i, j), kw in zip(pairs, pair_kwargs)]
+        return [directed_connectivity(series[i], series[j], method="granger", **kw) for (i, j), kw in zip(pairs, pair_kwargs)]
 
     node_trials: List[np.ndarray] = []
     node_restr: List[Tuple[np.ndarray, np.ndarray, float, float]] = []
@@ -380,7 +379,7 @@ def _directed_network_granger_precomputed(
         require_trial_length(arr, order, "granger", history_name="order", time_axis=-1)
         arr_d = _detrend_trials(arr, detrend)
         node_trials.append(arr_d)
-        restr = _fit_restricted_var(arr_d, [], order, ridge, "cpu")
+        restr = _fit_restricted_var_cpu(arr_d, order, ridge)
         node_restr.append(restr)
         node_lags.append(_stack_lag_columns(arr_d, order))
         node_adf.append(_adf_pvalue(arr_d[0]))
@@ -391,16 +390,10 @@ def _directed_network_granger_precomputed(
     out: List[DirectedResult] = []
     for (i, j), kw in zip(pairs, pair_kwargs):
         if node_trials[i].shape != node_trials[j].shape:
-            out.append(granger_fn(series[i], series[j], **kw))
+            out.append(directed_connectivity(series[i], series[j], method="granger", **kw))
             continue
-        fit_xy = _granger_direction(
-            node_trials[i], node_trials[j], [], order, ridge, "cpu",
-            restricted=node_restr[j], src_lags=node_lags[i],
-        )
-        fit_yx = _granger_direction(
-            node_trials[j], node_trials[i], [], order, ridge, "cpu",
-            restricted=node_restr[i], src_lags=node_lags[j],
-        )
+        fit_xy = _granger_direction_cpu(node_restr[j], node_lags[i], order, ridge)
+        fit_yx = _granger_direction_cpu(node_restr[i], node_lags[j], order, ridge)
 
         def _diag(adf_p: float, resid: np.ndarray) -> Dict[str, Any]:
             lb_p = _ljung_box_pvalue(resid[:block], nlags=nlags_lb)

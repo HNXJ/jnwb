@@ -907,3 +907,17 @@ def _return_as(result, return_type):
 for _cls in (JRSAResult,):
     _cls.__module__ = __name__
 del _cls
+
+
+import sys as _sys
+import types as _types
+
+
+class _CallableJRSAModule(_types.ModuleType):
+    __call__ = staticmethod(jrsa)
+
+
+_this_mod = _sys.modules[__name__]
+if not isinstance(_this_mod, _CallableJRSAModule):
+    _this_mod.__class__ = _CallableJRSAModule
+del _this_mod

@@ -1369,21 +1369,16 @@ def _cross_area_coherence_cpu_batch(
     out["peak_coherence_freq"] = float(frequencies[peak_idx])
     out["peak_coherence_value"] = float(coherency[peak_idx])
 
-    if n_jobs == 1:
-        surrogate_matrix = np.empty((len(shifts), len(frequencies)), dtype=np.float64)
-        for idx, shift in enumerate(shifts):
-            surrogate_matrix[idx] = _coh_against_x(np.roll(y_arr, int(shift)), seg_buf)
-    else:
-        def _run_shift(shift_val: int) -> np.ndarray:
-            buf = np.empty_like(x_buf)
-            return _coh_against_x(np.roll(y_arr, int(shift_val)), buf)
+    def _run_shift(shift_val: int) -> np.ndarray:
+        buf = seg_buf if n_jobs == 1 else np.empty_like(x_buf)
+        return _coh_against_x(np.roll(y_arr, int(shift_val)), buf)
 
-        surrogate_list = parallel_map(_run_shift, list(shifts), n_jobs=n_jobs)
-        surrogate_matrix = (
-            np.vstack(surrogate_list)
-            if surrogate_list
-            else np.empty((0, len(frequencies)), dtype=np.float64)
-        )
+    surrogate_list = parallel_map(_run_shift, list(shifts), n_jobs=n_jobs)
+    surrogate_matrix = (
+        np.vstack(surrogate_list)
+        if surrogate_list
+        else np.empty((0, len(frequencies)), dtype=np.float64)
+    )
 
     for band_name, (fmin, fmax) in freq_bands.items():
         mask = (frequencies >= fmin) & (frequencies <= fmax)

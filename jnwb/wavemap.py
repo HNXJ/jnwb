@@ -412,3 +412,17 @@ def wavemap_resolution_sweep(waveforms, resolutions: Sequence[float], *, n_runs:
             k[i, r], smallest[i, r] = counts.size, counts.min()
     return {"resolution": res, "modularity": q, "n_clusters": k, "min_cluster_size": smallest,
             "units": units, "umap_seed": seeds[:, 0], "louvain_seed": seeds[:, 1]}
+
+
+import sys as _sys
+import types as _types
+
+
+class _CallableWaveMAPModule(_types.ModuleType):
+    __call__ = staticmethod(wavemap)
+
+
+_this_mod = _sys.modules[__name__]
+if not isinstance(_this_mod, _CallableWaveMAPModule):
+    _this_mod.__class__ = _CallableWaveMAPModule
+del _this_mod

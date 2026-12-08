@@ -395,16 +395,22 @@ def _lstsq_gpu(design: np.ndarray, y: np.ndarray) -> np.ndarray:
         raise _GPUSolveFailed(exc) from exc
 
 
+def _ols_rss_cpu(design: np.ndarray, y: np.ndarray, ridge: float) -> Tuple[float, np.ndarray]:
+    """CPU-only RSS and residuals via ``_ridge_lstsq`` (never touches CUDA)."""
+    beta = _ridge_lstsq(design, y, ridge)
+    resid = y - design @ beta
+    return _sum_of_products(resid, resid), resid
+
+
 def _ols_rss(design: np.ndarray, y: np.ndarray, ridge: float,
              device: str = CPU) -> Tuple[float, np.ndarray]:
     """RSS and residuals of one fit. With ``device='cuda'`` and ``ridge <= 0`` only the
     coefficients are solved on the GPU; residuals and their sum stay on the CPU."""
     if device == CUDA and np.isfinite(ridge) and ridge <= 0:
         beta = _lstsq_gpu(design, y)
-    else:
-        beta = _ridge_lstsq(design, y, ridge)
-    resid = y - design @ beta
-    return _sum_of_products(resid, resid), resid
+        resid = y - design @ beta
+        return _sum_of_products(resid, resid), resid
+    return _ols_rss_cpu(design, y, ridge)
 
 
 def _sum_of_products(a: np.ndarray, b: np.ndarray) -> float:
@@ -598,8 +604,21 @@ def _granger_direction(
     if rss_u is None or res_u is None:
         d_u = np.hstack([d_r, S])
         rss_u, res_u = _ols_rss(d_u, yy, ridge, solve_on)
+    return _granger_stats_from_rss(rss_r, sig2_r, rss_u, res_u, n_obs, d_r.shape[1], k_u)
+
+
+def _granger_stats_from_rss(
+    rss_r: float,
+    sig2_r: float,
+    rss_u: float,
+    res_u: np.ndarray,
+    n_obs: int,
+    k_r: int,
+    k_u: int,
+) -> Dict[str, Any]:
+    """Compute Granger log-variance ratio and F-test statistics from RSS values."""
     df_u = n_obs - k_u
-    df_extra = k_u - d_r.shape[1]
+    df_extra = k_u - k_r
     sig2_u = rss_u / max(n_obs, 1)
     # A zero unrestricted residual variance means the VAR could not be fitted, not
     # that the directed influence is zero.
@@ -622,6 +641,38 @@ def _granger_direction(
         "sig2_unrestricted": float(sig2_u),
         "degenerate": bool(degenerate),
     }
+
+
+def _fit_restricted_var_cpu(
+    tgt: np.ndarray,
+    p: int,
+    ridge: float,
+) -> Tuple[np.ndarray, np.ndarray, float, float]:
+    """CPU-only restricted VAR fit for precomputed network evaluation."""
+    d_r, yy = _stack_var_design(tgt, [tgt], p)
+    rss_r, _ = _ols_rss_cpu(d_r, yy, ridge)
+    sig2_r = rss_r / max(d_r.shape[0], 1)
+    return d_r, yy, rss_r, sig2_r
+
+
+def _granger_direction_cpu(
+    restricted: Tuple[np.ndarray, np.ndarray, float, float],
+    src_lags: np.ndarray,
+    p: int,
+    ridge: float,
+) -> Dict[str, Any]:
+    """CPU-only Granger direction fit from precomputed restricted VAR and lag matrix."""
+    d_r, yy, rss_r, sig2_r = restricted
+    n_obs = d_r.shape[0]
+    k_u = d_r.shape[1] + src_lags.shape[1]
+    if n_obs <= k_u:
+        raise ValueError(
+            f"order={p} leaves {n_obs} observations for {k_u} parameters; "
+            "lower the order or supply more trials/samples"
+        )
+    d_u = np.hstack([d_r, src_lags])
+    rss_u, res_u = _ols_rss_cpu(d_u, yy, ridge)
+    return _granger_stats_from_rss(rss_r, sig2_r, rss_u, res_u, n_obs, d_r.shape[1], k_u)
 
 
 def _granger_order_cap(max_lag: int, n_times: int, n_free: int, n_conditioning: int) -> int:
