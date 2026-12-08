@@ -104,25 +104,6 @@ def _resolve_epoch_centers(
     return np.round(onsets_f).astype(np.int64)
 
 
-def _nan_pad_epoch(
-    arr: np.ndarray,
-    start: int,
-    end: int,
-    n_samples: int,
-    n_win: int,
-    out_dtype: np.dtype,
-) -> np.ndarray:
-    epoch_shape = (n_win,) if arr.ndim == 1 else (n_win, arr.shape[1])
-    epoch = np.full(epoch_shape, np.nan, dtype=out_dtype)
-    valid_start = max(0, start)
-    valid_end = min(n_samples, end)
-    if valid_start < valid_end:
-        target_start = valid_start - start
-        target_end = target_start + (valid_end - valid_start)
-        epoch[target_start:target_end] = arr[valid_start:valid_end]
-    return epoch
-
-
 def epoch_continuous(
     data: np.ndarray,
     onsets: np.ndarray | Sequence[float],

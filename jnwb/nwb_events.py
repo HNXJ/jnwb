@@ -278,16 +278,15 @@ def _extract_onsets_from_columns(
         sel_codes: tuple[Any, ...] = ()
         if has_code_col:
             c_arr = np.asarray(code_raw)[mask]
-            if c_arr.dtype.kind == "S":
+            kind = c_arr.dtype.kind
+            if kind == "S":
                 sel_codes = tuple(v.decode("utf-8", errors="replace") for v in c_arr)
-            elif c_arr.dtype.kind == "U":
+            elif kind in ("U", "i", "u", "f"):
                 sel_codes = tuple(c_arr.tolist())
-            elif c_arr.dtype.kind in ("i", "u"):
-                sel_codes = tuple(int(v) for v in c_arr.tolist())
-            elif c_arr.dtype.kind == "f":
-                sel_codes = tuple(float(v) for v in c_arr.tolist())
-            else:
+            elif kind == "O":
                 sel_codes = tuple(_normalize_cell_code(v) for v in c_arr)
+            else:
+                raise TypeError(f"Unsupported event code column dtype: {c_arr.dtype!r}")
         stop_arr = np.asarray(np.asarray(stop_raw)[mask], dtype=np.float64) if has_stop else None
         return sel_onsets, sel_codes, stop_arr
 

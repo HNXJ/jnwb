@@ -1173,6 +1173,8 @@ def _try_acquisition_channel_h5py(
             return None
 
         ndt = _ndt(series_grp)
+        if ndt not in _SCHEMA_FIXED_DATA_UNIT and ndt != "TimeSeries":
+            return None
         _warn_h5py_channel_unit(series_grp, ds, acq_name, channel, ndt)
 
         shape = ds.shape
