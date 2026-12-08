@@ -228,13 +228,22 @@ def pytest_configure(config: pytest.Config) -> None:
 
 
 _SLOW_FIRST_FILES = (
+    "test_xflip.py",
     "test_vflip2_receipt_currency.py",
     "test_vflip2_recovery.py",
     "test_vflip2_physiology_receipt.py",
     "test_vflip2.py",
+    "test_vflip2_from_lfp.py",
     "test_xflip_calibration.py",
+    "test_zflip.py",
+    "test_semantic_mutation_classes.py",
     "test_examples.py",
+    "test_vis.py",
+    "test_skill_examples_execute.py",
+    "test_docs_call_shapes.py",
     "test_docs_operation_statements.py",
+    "test_the_suite_can_qualify_an_installed_copy.py",
+    "test_state_basis_is_checked.py",
     "test_mutation_harness_validity.py",
     "test_release_body_gate.py",
     "test_release_recovery_gates.py",

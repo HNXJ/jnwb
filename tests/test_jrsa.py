@@ -462,13 +462,13 @@ def test_jrsa_comment_cites_the_rsa_line_that_holds_the_sentence():
     import pathlib
     import re
 
-    pkg = pathlib.Path(jnwb.__file__).resolve().parent
-    lines = (pkg / "jrsa" / "__init__.py").read_text(encoding="utf-8").splitlines()
-    rsa_lines = (pkg / "rsa.py").read_text(encoding="utf-8").splitlines()
+    jrsa_pkg = pathlib.Path(jnwb.__file__).resolve().parent
+    jrsa_init_lines = (jrsa_pkg / "jrsa" / "__init__.py").read_text(encoding="utf-8").splitlines()
+    rsa_lines = (jrsa_pkg / "rsa.py").read_text(encoding="utf-8").splitlines()
     cites = []
-    for i, line in enumerate(lines):
+    for i, line in enumerate(jrsa_init_lines):
         match = re.search(r"rsa\.py:(\d+)", line)
-        if match and "valid test of RDM" in " ".join(lines[i:i + 3]):
+        if match and "valid test of RDM" in " ".join(jrsa_init_lines[i:i + 3]):
             cites.append(int(match.group(1)))
     assert cites, "no rsa.py pointer sits beside the RDM sentence; the check examined nothing"
     for n in cites:
