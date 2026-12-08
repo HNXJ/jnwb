@@ -146,12 +146,15 @@ def _populate_electrodes(nwbfile: Any, channels: list[dict[str, Any]]) -> Any:
     has_ch_type = any(rec.get("ch_type") is not None for rec in channels)
     has_bad = any("bad" in rec and rec.get("bad") is not None for rec in channels)
     has_coord_frame = any(_is_nonempty_text(rec.get("coord_frame")) for rec in channels)
+    has_coord_units = any(_is_nonempty_text(rec.get("coord_units")) for rec in channels)
     if has_ch_type:
         nwbfile.add_electrode_column(name="ch_type", description="Channel type")
     if has_bad:
         nwbfile.add_electrode_column(name="bad", description="Bad channel flag")
     if has_coord_frame:
         nwbfile.add_electrode_column(name="coord_frame", description="Coordinate frame")
+    if has_coord_units:
+        nwbfile.add_electrode_column(name="coord_units", description="Coordinate units")
     for rec in channels:
         grp_name = rec.get("group_name")
         if not _is_nonempty_text(grp_name):
@@ -174,6 +177,8 @@ def _populate_electrodes(nwbfile: Any, channels: list[dict[str, Any]]) -> Any:
             kwargs["bad"] = bool(rec.get("bad", False))
         if has_coord_frame:
             kwargs["coord_frame"] = "" if rec.get("coord_frame") is None else str(rec["coord_frame"])
+        if has_coord_units:
+            kwargs["coord_units"] = "" if rec.get("coord_units") is None else str(rec["coord_units"])
         for coord in ("x", "y", "z", "imp"):
             if coord in rec and rec[coord] is not None:
                 kwargs[coord] = float(rec[coord])

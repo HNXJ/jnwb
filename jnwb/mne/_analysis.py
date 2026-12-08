@@ -6,7 +6,9 @@ from typing import Any
 
 import numpy as np
 
+from jnwb.devour._mne_impl import _classify_mne_object, _import_mne, _resolve_picks_mne
 from jnwb.mne._io import get_data
+from jnwb.nwb_write import UndeclaredUnitError
 
 
 def _dispatch_psd(data: np.ndarray, fs_hz: float, estimator: str, kwargs: dict[str, Any]) -> tuple[np.ndarray, np.ndarray]:
@@ -180,6 +182,48 @@ def connectivity(
     return _dispatch_connectivity(sig_a, sig_b, view_a.fs_hz, method, kwargs)
 
 
+def geometry_from_mne(
+    obj: Any,
+    *,
+    picks: Any = None,
+    units: str = "m",
+    exclude_bads: bool = False,
+    strict_linear: bool = True,
+) -> Any:
+    """Build a ``ProbeGeometry`` (in micrometers) from MNE ``info['chs'][i]['loc'][:3]``."""
+    mne = _import_mne()
+    _classify_mne_object(obj, mne)
+    indices = _resolve_picks_mne(obj, picks, exclude_bads=exclude_bads, mne=mne)
+    chs = obj.info.get("chs", []) if hasattr(obj, "info") else []
+    if len(chs) <= max(indices):
+        raise ValueError("obj.info['chs'] is missing selected channel metadata")
+    coords = np.empty((len(indices), 3), dtype=np.float64)
+    for row_i, ch_idx in enumerate(indices):
+        loc = chs[ch_idx].get("loc")
+        if loc is None or len(loc) < 3:
+            raise ValueError(f"channel {obj.ch_names[ch_idx]!r} is missing 3D loc coordinates")
+        coords[row_i] = np.asarray(loc[:3], dtype=np.float64)
+    if not np.all(np.isfinite(coords)):
+        raise ValueError("MNE channel coordinates contain NaN or infinite values")
+    if np.allclose(coords, 0.0):
+        raise ValueError("MNE channel coordinates are all zero; pass explicit geometry or pitch_um")
+    from jnwb.addressing import probe_geometry
+
+    return probe_geometry(coords, units=units, strict_linear=strict_linear)
+
+
+def _apply_geometry_order(data: np.ndarray, geometry: Any, channel_axis: int) -> np.ndarray:
+    order = getattr(geometry, "linear_order", None) if geometry is not None else None
+    if order is None:
+        return data
+    order_arr = np.asarray(order, dtype=np.intp)
+    if order_arr.ndim != 1 or order_arr.size != data.shape[channel_axis]:
+        raise ValueError(
+            f"geometry.linear_order length {order_arr.size} != channel count {data.shape[channel_axis]}"
+        )
+    return np.take(data, order_arr, axis=channel_axis)
+
+
 def _require_pitch(geometry: Any, pitch_um: float | None, method: str) -> float:
     if pitch_um is not None:
         return float(pitch_um)
@@ -200,8 +244,14 @@ def _dispatch_laminar(
     method: str,
     geometry: Any,
     pitch_um: float | None,
+    kind: str,
     kwargs: dict[str, Any],
 ) -> Any:
+    if method in ("vflip", "xflip", "zflip", "curate") and data.ndim != 2:
+        raise ValueError(
+            f"laminar(method={method!r}) requires 2-D (n_channels, n_times) input; "
+            f"got {data.ndim}-D {kind!r} data"
+        )
     if method == "vflip":
         from jnwb.laminar._vflip import vflip_from_lfp as _vflip
 
@@ -209,30 +259,58 @@ def _dispatch_laminar(
     if method == "vflip2":
         from jnwb.laminar._vflip2 import vflip2_from_lfp as _vflip2
 
-        p_um = pitch_um if pitch_um is not None else (
-            getattr(geometry, "nominal_pitch", None) if geometry is not None else None
-        )
-        return _vflip2(data, fs=fs_hz, contact_spacing_um=p_um, **kwargs)
+        p_um = _require_pitch(geometry, pitch_um, method)
+        ch_axis = 1 if data.ndim == 3 else 0
+        ordered = _apply_geometry_order(data, geometry, ch_axis)
+        if ordered.ndim == 3:
+            ordered = np.transpose(ordered, (1, 2, 0))
+        return _vflip2(ordered, fs=fs_hz, contact_spacing_um=p_um, **kwargs)
     if method == "xflip":
         from jnwb.laminar._xflip import xflip as _xflip
 
-        return _xflip(data, **kwargs)
+        ordered = _apply_geometry_order(data, geometry, 0)
+        return _xflip(ordered, **kwargs)
     if method == "zflip":
         from jnwb.laminar._zflip import zflip as _zflip
 
         p_um = _require_pitch(geometry, pitch_um, method)
-        return _zflip(data, fs=fs_hz, pitch_um=p_um, **kwargs)
+        ordered = _apply_geometry_order(data, geometry, 0)
+        return _zflip(ordered, fs=fs_hz, pitch_um=p_um, **kwargs)
     if method == "csd":
         from jnwb.spectral._reference import current_source_density_1d as _csd
 
         p_um = _require_pitch(geometry, pitch_um, method)
-        return _csd(data, pitch_um=p_um, **kwargs)
+        ch_axis = 1 if data.ndim == 3 else 0
+        ordered = _apply_geometry_order(data, geometry, ch_axis)
+        csd_kwargs = dict(kwargs)
+        if ordered.ndim == 3:
+            csd_kwargs.setdefault("axis", 1)
+        return _csd(ordered, pitch_um=p_um, **csd_kwargs)
     if method == "curate":
         from jnwb.laminar_curation import curate_and_label as _curate
 
         p_um = _require_pitch(geometry, pitch_um, method)
-        return _curate(data, fs=fs_hz, pitch_um=p_um, **kwargs)
+        ordered = _apply_geometry_order(data, geometry, 0)
+        return _curate(ordered, fs=fs_hz, pitch_um=p_um, **kwargs)
     raise ValueError(f"unknown laminar method {method!r}")
+
+
+def _check_interior_bad_gap(obj: Any, picks: Any, mne: Any) -> None:
+    bads = set(str(b) for b in (obj.info.get("bads", []) if hasattr(obj, "info") else ()))
+    if not bads:
+        return
+    all_idx = _resolve_picks_mne(obj, picks, exclude_bads=False, mne=mne)
+    kept_flags = [str(obj.ch_names[i]) not in bads for i in all_idx]
+    if all(kept_flags):
+        return
+    first_kept = next((pos for pos, ok in enumerate(kept_flags) if ok), None)
+    last_kept = next((pos for pos in range(len(kept_flags) - 1, -1, -1) if kept_flags[pos]), None)
+    if first_kept is not None and last_kept is not None:
+        if any(not kept_flags[pos] for pos in range(first_kept + 1, last_kept)):
+            raise ValueError(
+                "excluding interior bad channels breaks uniform pitch_um spacing; "
+                "pass exclude_bads=False or an explicit geometry"
+            )
 
 
 def laminar(
@@ -245,11 +323,17 @@ def laminar(
     start_s: float | None = None,
     stop_s: float | None = None,
     unit: str = "V",
-    exclude_bads: bool = True,
+    exclude_bads: bool = False,
     allow_unapplied_projs: bool = False,
     **kwargs: Any,
 ) -> Any:
     """Run laminar depth estimation (vFLIP, vFLIP2, xFLIP, zFLIP, CSD, curation) on MNE data."""
+    if method == "csd" and unit != "V":
+        raise UndeclaredUnitError(
+            f"laminar(method='csd') requires Volt-scaled input (unit='V'), got unit={unit!r}"
+        )
+    if exclude_bads and geometry is None and method in ("csd", "curate", "zflip", "vflip2"):
+        _check_interior_bad_gap(obj, picks, _import_mne())
     view = get_data(
         obj,
         picks=picks,
@@ -259,7 +343,7 @@ def laminar(
         exclude_bads=exclude_bads,
         allow_unapplied_projs=allow_unapplied_projs,
     )
-    return _dispatch_laminar(view.data, view.fs_hz, method, geometry, pitch_um, kwargs)
+    return _dispatch_laminar(view.data, view.fs_hz, method, geometry, pitch_um, view.kind, kwargs)
 
 
 def _dispatch_artifacts(data: np.ndarray, kind: str, scope: str, kwargs: dict[str, Any]) -> Any:

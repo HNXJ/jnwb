@@ -15,14 +15,14 @@ from jnwb.mne._analysis import (
     compute_tfr,
     connectivity,
     detect_artifacts,
+    geometry_from_mne,
     laminar,
 )
 from jnwb.mne._convert import from_nwb, to_nwb
 from jnwb.mne._io import epoch, events, get_data, inspect
-from jnwb.mne._types import ConversionReport, MNEInspection, MNESignalView
+from jnwb.mne._types import MNEInspection, MNESignalView
 
 __all__ = [
-    "ConversionReport",
     "MNEInspection",
     "MNESignalView",
     "compute_psd",
@@ -32,6 +32,7 @@ __all__ = [
     "epoch",
     "events",
     "from_nwb",
+    "geometry_from_mne",
     "get_data",
     "inspect",
     "laminar",

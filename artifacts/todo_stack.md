@@ -52,24 +52,17 @@ Wave 6 complete (`20-16`, `20-17`).
 
 ## Wave 7: MNE-JNWB and JaxFNE interoperability
 
-### 20-18 Fix P0 `jnwb.mne` bugs and deduplicate helpers
-
-Release: required-0.2.20.
-Role: jnwb-developer. Skill: jnwb-mne. Blocked by: none.
-Writes: `jnwb/mne/*.py`, `jnwb/devour/_mne_impl.py`, `jnwb/_declarations.py`, `tests/test_mne_io.py`, `tests/test_mne_analysis.py`.
-- 20-18: `from_nwb(kind="epochs")` drops codes, `to_nwb` double-counts `first_samp` on `annotations`, `laminar()` mis-scales uV/mV CSD and 3D epochs, and `loc[:3]` drops/mismatches m vs um. Check: all 4 P0 bugs fixed with regression tests, dead `ConversionReport` removed, and helpers unified.
-
 ### 20-19 `jnwb.mne` lazy streaming, round-trip, TFR converters, and wrappers
 
 Release: required-0.2.20.
-Role: jnwb-developer. Skill: jnwb-mne. Blocked by: 20-18.
+Role: jnwb-developer. Skill: jnwb-mne. Blocked by: none.
 Writes: `jnwb/mne/*.py`, `jnwb/devour/_mne_impl.py`, `docs/mne.md`, `skills/jnwb-mne/SKILL.md`, `tests/test_mne_*.py`.
 - 20-19: `compute_tfr(streaming=True)` materializes raw/epochs, `_NWBBackedRaw` reopens HDF5 per read, `epochs.metadata`/`invalid_times`/TFR converters are absent, and `filter`/`rereference`/`decode`/`jrsa`/`compare` lack wrappers. Check: bounded-RAM streaming, round-trip, and new wrappers pass parity tests.
 
 ### 20-20 `jnwb.jaxfne` multi-trial validation, units, provenance, and MNE interop
 
 Release: required-0.2.20.
-Role: jnwb-developer. Skill: jnwb-nwb-io. Blocked by: 20-18.
+Role: jnwb-developer. Skill: jnwb-nwb-io. Blocked by: none.
 Writes: `jnwb/jaxfne.py`, `tests/test_jaxfne.py`.
 - 20-20: `jaxfne.py` validates only trial 0, hardcodes `RELATIVE_PROXY` / `1970-01-01`, hides `neuron_metadata` in `nwb.notes`, and drops `SimulationViewLike` lineage. Check: multi-trial invariants, explicit units/provenance, and `units` columns pass `tests/test_jaxfne.py`.
 

@@ -17,6 +17,7 @@ if str(REPO_ROOT) not in sys.path:
     sys.path.append(str(REPO_ROOT))
 
 from tests.conftest import require_optional  # noqa: E402
+from jnwb.nwb_write import UndeclaredUnitError  # noqa: E402
 
 
 def test_mne_analysis_wrappers_match_core_engines_rtol_1e_12():
@@ -70,3 +71,69 @@ def test_mne_analysis_wrappers_match_core_engines_rtol_1e_12():
     assert bad_ch_mask.shape == (n_ch,)
     bad_tr_mask, _ = jnwb.mne.detect_artifacts(epochs, scope="trials")
     assert bad_tr_mask.shape == (len(epochs),)
+
+
+def test_laminar_unit_guard_3d_epochs_bads_linear_order_and_geometry_from_mne():
+    mne = require_optional("mne", "JNWB_REQUIRE_MNE")
+    fs_hz = 500.0
+    n_ch, n_times = 10, 2500
+    rng = np.random.default_rng(77)
+    data = rng.normal(scale=1e-4, size=(n_ch, n_times))
+    info = mne.create_info([f"ch{i}" for i in range(n_ch)], sfreq=fs_hz, ch_types="seeg")
+    info.set_meas_date(datetime.datetime(2026, 6, 1, tzinfo=datetime.timezone.utc))
+    with info._unlock():
+        for i in range(n_ch):
+            info["chs"][i]["loc"][:3] = [0.0, 0.0, 0.0001 * i]
+    raw = mne.io.RawArray(data, info, verbose=False)
+
+    # 1. CSD refuses non-Volt units
+    for bad_unit in ("uV", "mV"):
+        with pytest.raises(UndeclaredUnitError):
+            jnwb.mne.laminar(raw, method="csd", pitch_um=100.0, unit=bad_unit, conductivity_s_per_m=0.3)
+
+    # 2. 3D epochs: CSD uses axis=1; vflip2 transposes (1, 2, 0); 2D-only methods refuse 3D
+    ev = np.array([[500, 0, 1], [1500, 0, 1]], dtype=np.int64)
+    epochs = jnwb.mne.epoch(raw, ev, tmin_s=0.0, tmax_s=1.2)
+    csd_ep = jnwb.mne.laminar(epochs, method="csd", pitch_um=100.0, conductivity_s_per_m=0.3)
+    csd_ep_core = jnwb.current_source_density_1d(
+        epochs.get_data(), pitch_um=100.0, conductivity_s_per_m=0.3, axis=1
+    )
+    assert csd_ep.shape == (len(epochs), n_ch - 2, len(epochs.times))
+    np.testing.assert_allclose(csd_ep, csd_ep_core, rtol=1e-12)
+
+    geom = jnwb.mne.geometry_from_mne(raw)
+    assert geom.nominal_pitch == pytest.approx(100.0)
+    vf2_ep = jnwb.mne.laminar(epochs, method="vflip2", geometry=geom)
+    vf2_core = jnwb.vflip2_from_lfp(
+        np.transpose(epochs.get_data(), (1, 2, 0)), fs=fs_hz, contact_spacing_um=100.0
+    )
+    assert vf2_ep.accepted == vf2_core.accepted
+    assert vf2_ep.omega == vf2_core.omega
+
+    for m2d in ("vflip", "xflip", "zflip", "curate"):
+        with pytest.raises(ValueError, match="2-D"):
+            extra = {"orientation": "upright"} if m2d == "zflip" else {}
+            jnwb.mne.laminar(epochs, method=m2d, pitch_um=100.0, **extra)
+
+    # 3. Default exclude_bads=False preserves interior bad contact; exclude_bads=True refuses gap
+    raw_bad = raw.copy()
+    raw_bad.info["bads"] = ["ch3"]
+    csd_all = jnwb.mne.laminar(raw_bad, method="csd", pitch_um=100.0, conductivity_s_per_m=0.3)
+    assert csd_all.shape == (n_ch - 2, n_times)
+    with pytest.raises(ValueError, match="interior bad channels"):
+        jnwb.mne.laminar(raw_bad, method="csd", pitch_um=100.0, exclude_bads=True, conductivity_s_per_m=0.3)
+
+    # 4. geometry.linear_order applied to CSD
+    rev_coords = pd.DataFrame({"x": 0.0, "y": 0.0, "z": np.arange(n_ch)[::-1] * 100.0})
+    rev_geom = jnwb.probe_geometry(rev_coords, units="um", nominal_pitch=100.0)
+    csd_rev = jnwb.mne.laminar(raw, method="csd", geometry=rev_geom, conductivity_s_per_m=0.3)
+    csd_rev_core = jnwb.current_source_density_1d(
+        data[np.asarray(rev_geom.linear_order)], pitch_um=100.0, conductivity_s_per_m=0.3
+    )
+    np.testing.assert_allclose(csd_rev, csd_rev_core, rtol=1e-12)
+
+    # 5. geometry_from_mne refuses zero/missing coordinates
+    info_zero = mne.create_info(["a", "b", "c"], sfreq=fs_hz, ch_types="seeg")
+    raw_zero = mne.io.RawArray(np.zeros((3, 100)), info_zero, verbose=False)
+    with pytest.raises(ValueError):
+        jnwb.mne.geometry_from_mne(raw_zero)

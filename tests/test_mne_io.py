@@ -96,9 +96,21 @@ def test_bidirectional_raw_epochs_evoked_and_lazy_from_nwb(tmp_path):
     assert len(loaded_raw.annotations) == 2
     np.testing.assert_allclose(loaded_raw.get_data(), data, rtol=1e-12)
 
-    # Epochs & Evoked conversion
+    # Epochs & Evoked conversion preserve event_id, integer codes, and code filtering
     ep = jnwb.mne.from_nwb(nwb_path, kind="epochs", table="trials", tmin_s=-0.05, tmax_s=0.1)
     assert len(ep) == 2
+    assert ep.event_id == {"stim": 1, "ctrl": 2}
+    assert ep.events[:, 2].tolist() == [1, 2]
+    ep_ctrl = jnwb.mne.from_nwb(
+        nwb_path, kind="epochs", table="trials", tmin_s=-0.05, tmax_s=0.1, codes=[2]
+    )
+    assert len(ep_ctrl) == 1
+    assert ep_ctrl.events[:, 2].tolist() == [2]
+    with pytest.raises(ValueError, match="matched no events"):
+        jnwb.mne.from_nwb(
+            nwb_path, kind="epochs", table="trials", tmin_s=-0.05, tmax_s=0.1, codes=[999]
+        )
+
     ep_path = tmp_path / "ep.nwb"
     assert jnwb.mne.to_nwb(ep, dst=ep_path, session_description="ep", identifier="ep-01").ok is True
 
@@ -156,3 +168,133 @@ def test_lazy_from_nwb_picks_reads_only_requested_channels_from_hdf5(tmp_path, m
     for key in seen_keys:
         assert isinstance(key, tuple) and len(key) == 2
         assert key[1] != slice(None), f"read all channels instead of picked slab: {key!r}"
+
+
+def test_annotation_first_samp_parity_and_numeric_epoch_codes(tmp_path):
+    mne = require_optional("mne", "JNWB_REQUIRE_MNE")
+    import pynwb
+
+    raw, _ = _make_raw(mne, first_samp=100, fs_hz=500.0)
+    nwb_path = tmp_path / "ann_parity.nwb"
+    ev = np.array([[200, 0, 10], [400, 0, 20]], dtype=np.int64)
+    assert jnwb.mne.to_nwb(
+        raw, dst=nwb_path, session_description="ann", identifier="ann-01", events=ev
+    ).ok is True
+
+    with pynwb.NWBHDF5IO(str(nwb_path), "r") as io:
+        nwb = io.read()
+        ann_df = nwb.intervals["annotations"].to_dataframe()
+        np.testing.assert_allclose(ann_df["start_time"].to_numpy(), raw.annotations.onset, rtol=1e-12)
+
+    loaded = jnwb.mne.from_nwb(nwb_path, preload=True)
+    np.testing.assert_allclose(loaded.annotations.onset, raw.annotations.onset, rtol=1e-12)
+    np.testing.assert_allclose(loaded.annotations.duration, raw.annotations.duration, rtol=1e-12)
+    assert list(loaded.annotations.description) == list(raw.annotations.description)
+
+    # Numeric-only events without event_label preserve distinct integer codes.
+    ep_num = jnwb.mne.from_nwb(nwb_path, kind="epochs", table="trials", tmin_s=-0.05, tmax_s=0.1)
+    assert ep_num.events[:, 2].tolist() == [10, 20]
+
+    # Raw with meas_date=None + explicit session_start_time
+    raw_no_meas = raw.copy()
+    raw_no_meas.set_meas_date(None)
+    raw_no_meas.set_annotations(mne.Annotations(onset=[0.2, 0.8], duration=[0.05, 0.05], description=["A", "B"]))
+    nwb_no_meas = tmp_path / "ann_no_meas.nwb"
+    assert jnwb.mne.to_nwb(
+        raw_no_meas,
+        dst=nwb_no_meas,
+        session_description="ann2",
+        identifier="ann-02",
+        session_start_time=datetime.datetime(2026, 5, 1, tzinfo=datetime.timezone.utc),
+    ).ok is True
+    loaded2 = jnwb.mne.from_nwb(nwb_no_meas, preload=True)
+    np.testing.assert_allclose(loaded2.annotations.onset, raw_no_meas.annotations.onset, rtol=1e-12)
+
+
+def test_3d_coords_montage_units_missing_nan_and_1d_series(tmp_path):
+    mne = require_optional("mne", "JNWB_REQUIRE_MNE")
+    import pynwb
+    from pynwb.ecephys import ElectricalSeries
+
+    raw, _ = _make_raw(mne, n_ch=3, n_times=200, fs_hz=500.0)
+    with raw.info._unlock():
+        raw.info["chs"][0]["loc"][:3] = [0.0, 0.0, 0.0]
+        raw.info["chs"][1]["loc"][:3] = [0.0, 0.0, 0.001]
+        raw.info["chs"][2]["loc"][:3] = [0.0, 0.0, 0.002]
+
+    # Passing channels=[...] still merges x,y,z + coord_units="m" from raw.info["chs"]
+    nwb_path = tmp_path / "coords.nwb"
+    ch_meta = [{"name": f"ch{i}", "location": "V1"} for i in range(3)]
+    assert jnwb.mne.to_nwb(
+        raw, dst=nwb_path, session_description="coords", identifier="co-01", channels=ch_meta
+    ).ok is True
+
+    loaded = jnwb.mne.from_nwb(nwb_path, preload=True)
+    for i in range(3):
+        np.testing.assert_allclose(loaded.info["chs"][i]["loc"][:3], raw.info["chs"][i]["loc"][:3], rtol=1e-12)
+    montage = loaded.get_montage()
+    assert montage is not None
+
+    # NWB with missing coords -> NaN (not 0.0), rel_x/rel_y/rel_z + um scaling, and 1D ElectricalSeries
+    nwb_um = pynwb.NWBFile(
+        session_description="um",
+        identifier="um-01",
+        session_start_time=datetime.datetime(2026, 5, 3, tzinfo=datetime.timezone.utc),
+    )
+    dev = nwb_um.create_device(name="p")
+    grp = nwb_um.create_electrode_group(name="g", description="d", location="V1", device=dev)
+    nwb_um.add_electrode_column(name="label", description="lbl")
+    nwb_um.add_electrode_column(name="rel_x", description="rx")
+    nwb_um.add_electrode_column(name="rel_y", description="ry")
+    nwb_um.add_electrode_column(name="rel_z", description="rz")
+    nwb_um.add_electrode(x=np.nan, y=np.nan, z=np.nan, rel_x=0.0, rel_y=0.0, rel_z=100.0, imp=1.0, location="V1", filtering="none", group=grp, label="E0")
+    nwb_um.add_electrode(x=np.nan, y=np.nan, z=np.nan, rel_x=np.nan, rel_y=np.nan, rel_z=np.nan, imp=1.0, location="V1", filtering="none", group=grp, label="E1")
+    reg = nwb_um.create_electrode_table_region([0, 1], "all")
+    nwb_um.add_acquisition(ElectricalSeries(name="lfp", data=np.zeros((100, 2)), electrodes=reg, rate=500.0))
+    um_path = tmp_path / "um.nwb"
+    with pynwb.NWBHDF5IO(str(um_path), "w") as io:
+        io.write(nwb_um)
+
+    raw_um = jnwb.mne.from_nwb(um_path, coord_units="um", preload=True)
+    assert raw_um.ch_names == ["E0", "E1"]
+    np.testing.assert_allclose(raw_um.info["chs"][0]["loc"][:3], [0.0, 0.0, 1e-4], rtol=1e-12)
+    assert np.all(np.isnan(raw_um.info["chs"][1]["loc"][:3]))
+
+    # 1D ElectricalSeries
+    nwb_1d = pynwb.NWBFile(
+        session_description="1d",
+        identifier="1d-01",
+        session_start_time=datetime.datetime(2026, 5, 3, tzinfo=datetime.timezone.utc),
+    )
+    dev1 = nwb_1d.create_device(name="p")
+    grp1 = nwb_1d.create_electrode_group(name="g", description="d", location="V1", device=dev1)
+    nwb_1d.add_electrode(x=0.0, y=0.0, z=0.001, imp=1.0, location="V1", filtering="none", group=grp1)
+    reg1 = nwb_1d.create_electrode_table_region([0], "one")
+    nwb_1d.add_acquisition(ElectricalSeries(name="lfp1d", data=np.arange(50, dtype=np.float64), electrodes=reg1, rate=500.0))
+    path_1d = tmp_path / "one_d.nwb"
+    with pynwb.NWBHDF5IO(str(path_1d), "w") as io:
+        io.write(nwb_1d)
+    for pre in (False, True):
+        r1 = jnwb.mne.from_nwb(path_1d, preload=pre)
+        np.testing.assert_allclose(r1.get_data(), np.arange(50, dtype=np.float64)[None, :], rtol=1e-12)
+
+
+def test_inspect_closes_file_handle_and_dead_conversion_report_removed(tmp_path, monkeypatch):
+    mne = require_optional("mne", "JNWB_REQUIRE_MNE")
+    assert not hasattr(jnwb.mne, "ConversionReport")
+
+    raw, _ = _make_raw(mne, n_ch=2, n_times=100, fs_hz=500.0)
+    fif_path = tmp_path / "sample_raw.fif"
+    raw.save(str(fif_path), overwrite=True, verbose=False)
+
+    closed = []
+    orig_close = mne.io.BaseRaw.close
+
+    def spy_close(self):
+        closed.append(True)
+        return orig_close(self)
+
+    monkeypatch.setattr(mne.io.BaseRaw, "close", spy_close)
+    insp = jnwb.mne.inspect(fif_path)
+    assert insp.kind == "raw"
+    assert len(closed) >= 1

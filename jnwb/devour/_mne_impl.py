@@ -77,11 +77,14 @@ def _resolve_single_pick(item: Any, ch_names: list[str]) -> int:
     raise TypeError(f"unsupported pick entry type: {type(item).__name__}")
 
 
-def _resolve_picks_fallback(ch_names: list[str], picks: Any) -> list[int]:
+def _resolve_picks_fallback(
+    ch_names: list[str], picks: Any, bads: Sequence[str] = ()
+) -> list[int]:
+    bads_set = set(bads)
     if picks is None:
-        indices = list(range(len(ch_names)))
+        indices = [i for i, name in enumerate(ch_names) if name not in bads_set]
     elif isinstance(picks, slice):
-        indices = list(range(*picks.indices(len(ch_names))))
+        indices = [i for i in range(*picks.indices(len(ch_names))) if ch_names[i] not in bads_set]
     elif isinstance(picks, str):
         indices = [_resolve_single_pick(picks, ch_names)]
     elif isinstance(picks, (Sequence, np.ndarray)) and not isinstance(picks, bytes):
@@ -114,7 +117,9 @@ def _coerce_bool_picks(picks: Any, ch_names: list[str]) -> Any:
     return picks
 
 
-def _resolve_picks_for_to_nwb(obj: Any, picks: Any, mne: Any) -> list[int]:
+def _resolve_picks_mne(
+    obj: Any, picks: Any, *, exclude_bads: bool = False, mne: Any
+) -> list[int]:
     ch_names = list(obj.ch_names)
     picks = _coerce_bool_picks(picks, ch_names)
     pick_mod = getattr(getattr(mne, "io", None), "pick", None)
@@ -122,12 +127,14 @@ def _resolve_picks_for_to_nwb(obj: Any, picks: Any, mne: Any) -> list[int]:
     if picks_fn is not None and hasattr(obj, "info") and "chs" in obj.info and obj.info["chs"]:
         info_chs = obj.info["chs"]
         if isinstance(info_chs[0], Mapping) and "kind" in info_chs[0]:
-            idx_arr = picks_fn(obj.info, picks, none="all", exclude=(), allow_empty=False)
+            exclude = "bads" if exclude_bads else ()
+            idx_arr = picks_fn(obj.info, picks, none="all", exclude=exclude, allow_empty=False)
             indices = [int(i) for i in idx_arr]
             if len(set(indices)) != len(indices):
                 raise ValueError("picks must not contain duplicate channels")
             return indices
-    return _resolve_picks_fallback(ch_names, picks)
+    bads = list(obj.info.get("bads", [])) if exclude_bads else ()
+    return _resolve_picks_fallback(ch_names, picks, bads)
 
 
 def _validate_volt_channels(obj: Any, indices: list[int]) -> list[str]:
@@ -142,14 +149,16 @@ def _validate_volt_channels(obj: Any, indices: list[int]) -> list[str]:
     return sel_types
 
 
-def _extract_location_and_coords(ch_info: Mapping[str, Any], name: str) -> tuple[str, dict[str, Any]]:
+def _extract_location_and_coords(
+    ch_info: Mapping[str, Any], name: str, *, allow_origin_xyz: bool = False
+) -> tuple[str, dict[str, Any]]:
     extras: dict[str, Any] = {}
     loc = ch_info.get("loc")
     has_xyz = False
     if loc is not None and len(loc) >= 3:
         xyz = [float(loc[0]), float(loc[1]), float(loc[2])]
-        if all(math.isfinite(v) for v in xyz) and any(v != 0.0 for v in xyz):
-            extras.update({"x": xyz[0], "y": xyz[1], "z": xyz[2]})
+        if all(math.isfinite(v) for v in xyz) and (any(v != 0.0 for v in xyz) or allow_origin_xyz):
+            extras.update({"x": xyz[0], "y": xyz[1], "z": xyz[2], "coord_units": "m"})
             has_xyz = True
     if "coord_frame" in ch_info and ch_info["coord_frame"] is not None:
         extras["coord_frame"] = str(ch_info["coord_frame"])
@@ -163,11 +172,25 @@ def _extract_location_and_coords(ch_info: Mapping[str, Any], name: str) -> tuple
     )
 
 
+def _has_finite_nonzero_xyz(chs: Sequence[Mapping[str, Any]], indices: Sequence[int]) -> bool:
+    for idx in indices:
+        if idx >= len(chs):
+            continue
+        loc = chs[idx].get("loc")
+        if loc is not None and len(loc) >= 3:
+            xyz = [float(loc[0]), float(loc[1]), float(loc[2])]
+            if all(math.isfinite(v) for v in xyz) and any(v != 0.0 for v in xyz):
+                return True
+    return False
+
+
 def _build_channels_from_mne(
     obj: Any, indices: list[int], ch_types: list[str], channels: Any
 ) -> list[dict[str, Any]]:
     selected_names = [str(obj.ch_names[i]) for i in indices]
     bads = set(str(b) for b in obj.info.get("bads", []))
+    chs = obj.info.get("chs", [])
+    has_any_coords = bool(obj.info.get("dig")) or _has_finite_nonzero_xyz(chs, indices)
     if channels is not None:
         records = _normalize_channels(channels)
         passed_names = [str(rec["name"]) for rec in records]
@@ -175,16 +198,32 @@ def _build_channels_from_mne(
             raise ValueError(
                 f"channels names {passed_names} do not match selected channels {selected_names}"
             )
-        for rec, ctype in zip(records, ch_types):
+        for idx, rec, ctype in zip(indices, records, ch_types):
             rec.setdefault("ch_type", ctype)
             rec.setdefault("bad", rec["name"] in bads)
+            if idx < len(chs):
+                ch_info = chs[idx]
+                loc = ch_info.get("loc")
+                if (
+                    has_any_coords
+                    and not any(k in rec and rec[k] is not None for k in ("x", "y", "z"))
+                    and loc is not None
+                    and len(loc) >= 3
+                ):
+                    xyz = [float(loc[0]), float(loc[1]), float(loc[2])]
+                    if all(math.isfinite(v) for v in xyz):
+                        rec["x"], rec["y"], rec["z"] = xyz
+                        rec.setdefault("coord_units", "m")
+                if "coord_frame" in ch_info and ch_info["coord_frame"] is not None:
+                    rec.setdefault("coord_frame", str(ch_info["coord_frame"]))
         return records
-    chs = obj.info.get("chs", [])
     if len(chs) <= max(indices):
         raise ValueError("obj.info['chs'] is missing selected channel metadata")
     records = []
     for idx, name, ctype in zip(indices, selected_names, ch_types):
-        loc_str, coords = _extract_location_and_coords(chs[idx], name)
+        loc_str, coords = _extract_location_and_coords(
+            chs[idx], name, allow_origin_xyz=has_any_coords
+        )
         records.append({
             "name": name,
             "location": loc_str,
@@ -226,9 +265,17 @@ def _annotations_to_rows(raw: Any, starting_time_s: float) -> list[dict[str, Any
     ann = getattr(raw, "annotations", None)
     if ann is None or len(ann) == 0:
         return []
+    del starting_time_s  # MNE's raw.annotations.onset already includes first_time
+    orig_time = getattr(ann, "orig_time", None)
+    meas_date = raw.info.get("meas_date") if hasattr(raw, "info") else None
+    offset_s = (
+        float((orig_time - meas_date).total_seconds())
+        if orig_time is not None and meas_date is not None
+        else 0.0
+    )
     rows = []
     for onset, duration, desc in zip(ann.onset, ann.duration, ann.description):
-        t0 = float(onset) + starting_time_s
+        t0 = float(onset) + offset_s
         t1 = t0 + max(0.0, float(duration))
         rows.append({"start_time": t0, "stop_time": t1, "codes": str(desc)})
     return rows
@@ -326,7 +373,7 @@ def _to_nwb_impl(
     start_dt = session_start_time if session_start_time is not None else obj.info.get("meas_date")
     _validate_session_start_time(start_dt)
     projs_applied = _check_unapplied_projs(obj, allow_unapplied_projs)
-    indices = _resolve_picks_for_to_nwb(obj, picks, mne)
+    indices = _resolve_picks_mne(obj, picks, exclude_bads=False, mne=mne)
     ch_types = _validate_volt_channels(obj, indices)
     ch_records = _build_channels_from_mne(obj, indices, ch_types, channels)
 

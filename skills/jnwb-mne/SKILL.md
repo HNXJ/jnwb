@@ -14,12 +14,13 @@ Inspecting MNE `BaseRaw`, `BaseEpochs`, or `Evoked` objects, converting between 
 - `jnwb.mne.get_data(obj, picks=None, start_s=None, stop_s=None, unit='V', exclude_bads=True, allow_unapplied_projs=False)`: Extract bounded, unit-scaled signals from MNE.
 - `jnwb.mne.events(raw, stim_channel=None, regexp=None, event_id=None)`: Extract annotations or stim-channel events from `BaseRaw`.
 - `jnwb.mne.epoch(raw, events_or_onsets, tmin_s=..., tmax_s=..., picks=None, baseline_s=None, event_id=None, reject=None, preload=True, allow_unapplied_projs=False)`: Slice `BaseRaw` into `mne.Epochs` around events or onsets.
-- `jnwb.mne.from_nwb(path_or_nwb, name=None, kind='raw', picks=None, preload=False, table=None, tmin_s=None, tmax_s=None, code_column=None, codes=None)`: Load NWB `ElectricalSeries` as lazy `BaseRaw`, `BaseEpochs`, or `Evoked`.
+- `jnwb.mne.from_nwb(path_or_nwb, name=None, kind='raw', picks=None, preload=False, table=None, tmin_s=None, tmax_s=None, code_column=None, codes=None, coord_units=None)`: Load NWB `ElectricalSeries` as lazy `BaseRaw`, `BaseEpochs`, or `Evoked`.
 - `jnwb.mne.to_nwb(obj, dst=..., session_description=..., identifier=..., session_start_time=None, channels=None, picks=None, series_name='raw', container='acquisition', events=None, event_id=None, events_table='trials', overwrite=False, verify=True, allow_unapplied_projs=False, chunk_samples=16384)`: Convert `BaseRaw`, `BaseEpochs`, or `Evoked` to NWB.
 - `jnwb.mne.compute_psd(obj, estimator='welch', picks=None, start_s=None, stop_s=None, unit='V', exclude_bads=True, allow_unapplied_projs=False)`: Compute Welch or multitaper PSD on MNE data.
 - `jnwb.mne.compute_tfr(obj, freqs=..., picks=None, start_s=None, stop_s=None, unit='V', n_cycles=7.0, streaming=False, exclude_bads=True, allow_unapplied_projs=False)`: Compute Morlet TFR or streaming epoch accumulation on MNE data.
 - `jnwb.mne.connectivity(obj, method=..., picks_a=..., picks_b=..., start_s=None, stop_s=None, unit='V', exclude_bads=True, allow_unapplied_projs=False)`: Compute coupling or directed connectivity between MNE channel picks.
-- `jnwb.mne.laminar(obj, method=..., geometry=None, pitch_um=None, picks=None, start_s=None, stop_s=None, unit='V', exclude_bads=True, allow_unapplied_projs=False)`: Compute laminar crossover, CSD, or curation on MNE data.
+- `jnwb.mne.laminar(obj, method=..., geometry=None, pitch_um=None, picks=None, start_s=None, stop_s=None, unit='V', exclude_bads=False, allow_unapplied_projs=False)`: Compute laminar crossover, CSD, or curation on MNE data.
+- `jnwb.mne.geometry_from_mne(obj, picks=None, units='m', exclude_bads=False, strict_linear=True)`: Build a `ProbeGeometry` in micrometers from MNE 3D coordinates.
 - `jnwb.mne.detect_artifacts(obj, scope='channels', picks=None, start_s=None, stop_s=None, unit='V', exclude_bads=False, allow_unapplied_projs=False)`: Detect bad channels or consensus bad trials on MNE data.
 
 ## 3. Invariants & Safeguards

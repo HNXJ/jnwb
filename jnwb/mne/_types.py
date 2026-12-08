@@ -47,27 +47,6 @@ class MNESignalView:
     times_s: np.ndarray
 
 
-@dataclass(frozen=True)
-class ConversionReport:
-    """Provenance record for an NWB <-> MNE conversion."""
-
-    direction: str
-    source_kind: str
-    target_kind: str
-    mne_version: str
-    fs_hz: float
-    first_samp: int
-    starting_time_s: float
-    n_channels: int
-    n_times: int
-    ch_types: tuple[str, ...]
-    bads: tuple[str, ...]
-    n_annotations: int
-    projs_applied: bool
-    dropped_fields: tuple[str, ...]
-    source_filenames: tuple[str, ...]
-
-
-for _cls in (MNEInspection, MNESignalView, ConversionReport):
+for _cls in (MNEInspection, MNESignalView):
     _cls.__module__ = "jnwb.mne"
 del _cls

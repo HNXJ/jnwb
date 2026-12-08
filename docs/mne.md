@@ -34,7 +34,7 @@ raw = jnwb.mne.from_nwb(
 )
 ```
 
-`from_nwb(path_or_nwb, name=None, kind='raw', picks=None, preload=False, table=None, tmin_s=None, tmax_s=None, code_column=None, codes=None)` returns a lazy `BaseRaw` when `preload=False`, or `BaseEpochs` / `Evoked` when `kind` requests epoched or averaged data. It restores `raw.first_samp` from the NWB `starting_time` (`int(round(starting_time * sfreq_hz))`).
+`from_nwb(path_or_nwb, name=None, kind='raw', picks=None, preload=False, table=None, tmin_s=None, tmax_s=None, code_column=None, codes=None, coord_units=None)` returns a lazy `BaseRaw` when `preload=False`, or `BaseEpochs` / `Evoked` when `kind` requests epoched or averaged data. It restores `raw.first_samp` from the NWB `starting_time` (`int(round(starting_time * sfreq_hz))`).
 
 ### Writing MNE to NWB (`to_nwb`)
 
@@ -59,7 +59,8 @@ Each wrapper extracts bounded voltage data via `get_data` and delegates to the c
 | `compute_psd` | `(obj, estimator='welch', picks=None, start_s=None, stop_s=None, unit='V', exclude_bads=True, allow_unapplied_projs=False)` | `jnwb.compute_psd` or `jnwb.compute_multitaper_psd` |
 | `compute_tfr` | `(obj, freqs=..., picks=None, start_s=None, stop_s=None, unit='V', n_cycles=7.0, streaming=False, exclude_bads=True, allow_unapplied_projs=False)` | `jnwb.complex_tfr` or `jnwb.TFRAccumulator` |
 | `connectivity` | `(obj, method=..., picks_a=..., picks_b=..., start_s=None, stop_s=None, unit='V', exclude_bads=True, allow_unapplied_projs=False)` | `jnwb.cross_area_coherence`, `wpli`, `granger`, `phase_slope_index`, or `transfer_entropy` |
-| `laminar` | `(obj, method=..., geometry=None, pitch_um=None, picks=None, start_s=None, stop_s=None, unit='V', exclude_bads=True, allow_unapplied_projs=False)` | `jnwb.vflip2_from_lfp`, `zflip`, `current_source_density_1d`, or `curate_and_label` |
+| `laminar` | `(obj, method=..., geometry=None, pitch_um=None, picks=None, start_s=None, stop_s=None, unit='V', exclude_bads=False, allow_unapplied_projs=False)` | `jnwb.vflip2_from_lfp`, `zflip`, `current_source_density_1d`, or `curate_and_label` |
+| `geometry_from_mne` | `(obj, picks=None, units='m', exclude_bads=False, strict_linear=True)` | `jnwb.probe_geometry` |
 | `detect_artifacts` | `(obj, scope='channels', picks=None, start_s=None, stop_s=None, unit='V', exclude_bads=False, allow_unapplied_projs=False)` | `jnwb.bad_channels_from_correlation` or `consensus_bad_trials` |
 
 ## 4. Safeguards & Refusals
