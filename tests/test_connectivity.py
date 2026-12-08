@@ -2279,3 +2279,15 @@ def test_bin_spikes_trial_starts_right_open_boundaries():
     )
     np.testing.assert_allclose(rates, counts / 0.01, rtol=1e-14)
     assert centers.shape == (30,)
+
+
+def test_granger_nonparametric_signal_class_and_empty_bands():
+    from jnwb.connectivity import granger_nonparametric
+
+    rng = np.random.default_rng(1)
+    x = rng.normal(size=(4, 1200))
+    y = rng.normal(size=(4, 1200))
+    with pytest.raises(ValueError, match="bands_hz"):
+        granger_nonparametric(x, y, fs=1000.0, bands_hz={})
+    with pytest.raises(ValueError, match="spikes"):
+        granger_nonparametric(x, y, fs=1000.0, bands_hz={"beta": (15.0, 30.0)}, signal_class=("lfp", "spikes"))

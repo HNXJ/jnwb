@@ -97,6 +97,15 @@ def _tie_width(observed, atol: float = 0.0):
     return np.maximum(float(atol), _TIE_RTOL * np.abs(observed))
 
 
+def random_derangement(n: int, rng: np.random.Generator) -> np.ndarray:
+    """Uniform random derangement of ``range(n)`` via rejection sampling."""
+    identity = np.arange(n)
+    while True:
+        perm = rng.permutation(n)
+        if not np.any(perm == identity):
+            return perm
+
+
 def _count_each_at_least_as_extreme(values, *, atol: float = 0.0) -> np.ndarray:
     """For every element ``v`` of ``values``, the number of elements at least ``v`` by the
     rule of ``_count_at_least_as_extreme(values, v, 'greater', atol=atol)``.

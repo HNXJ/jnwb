@@ -74,7 +74,7 @@ __all__ = [
     "spectral",
     "state_space",
     "wavemap",
-    # High-level primitives
+    # High-level plotting functions
     "plot_spectrolaminar_map",
     "plot_opposing_gradients",
     "plot_csd",

@@ -269,6 +269,8 @@ def directed_network(
         and isinstance(base.get("order", "auto"), int)
         and not isinstance(base.get("order", "auto"), bool)
         and base.get("device", "cpu") == "cpu"
+        and isinstance(base.get("n_surrogates", 0), (int, np.integer))
+        and not isinstance(base.get("n_surrogates", 0), bool)
         and int(base.get("n_surrogates", 0)) == 0
     ):
         pair_results = _directed_network_granger_precomputed(series, pairs, pair_kwargs)
@@ -351,29 +353,31 @@ def _directed_network_granger_precomputed(
 ) -> List[DirectedResult]:
     """Precompute per-node detrending, restricted VAR, lag matrix, and ADF once per node."""
     from ._granger import (
-        _adf_pvalue,
         _fit_restricted_var_cpu,
         _granger_direction_cpu,
-        _ljung_box_pvalue,
+        _granger_order_cap,
+        _series_diagnostics,
         _stack_lag_columns,
     )
     from ._trials import _detrend_trials, as_trials
     from .._layout import require_trial_length
 
     kw0 = pair_kwargs[0]
-    if any(k not in ("order", "ridge", "detrend", "rng", "signal_class", "device", "n_surrogates") for k in kw0):
+    allowed = ("order", "ridge", "detrend", "rng", "signal_class", "device", "n_surrogates", "max_lag", "criterion")
+    if any(k not in allowed for k in kw0):
         return [directed_connectivity(series[i], series[j], method="granger", **kw) for (i, j), kw in zip(pairs, pair_kwargs)]
 
     order = int(kw0["order"])
+    max_lag = int(kw0.get("max_lag", 20))
     ridge = float(kw0.get("ridge", 0.0))
     detrend = kw0.get("detrend", "zscore")
-    if order < 1 or not np.isfinite(ridge) or ridge < 0:
+    criterion = kw0.get("criterion", "bic")
+    if order < 1 or max_lag < 1 or criterion not in ("aic", "bic", "hqic") or not np.isfinite(ridge) or ridge < 0:
         return [directed_connectivity(series[i], series[j], method="granger", **kw) for (i, j), kw in zip(pairs, pair_kwargs)]
 
     node_trials: List[np.ndarray] = []
     node_restr: List[Tuple[np.ndarray, np.ndarray, float, float]] = []
     node_lags: List[np.ndarray] = []
-    node_adf: List[float] = []
     for s in series:
         arr = as_trials(s, time_axis=-1, name="X")
         require_trial_length(arr, order, "granger", history_name="order", time_axis=-1)
@@ -382,40 +386,20 @@ def _directed_network_granger_precomputed(
         restr = _fit_restricted_var_cpu(arr_d, order, ridge)
         node_restr.append(restr)
         node_lags.append(_stack_lag_columns(arr_d, order))
-        node_adf.append(_adf_pvalue(arr_d[0]))
 
-    n_trials, n_times = node_trials[0].shape
-    block = n_times - order
-    nlags_lb = min(10, max(order * 2, 2))
     out: List[DirectedResult] = []
     for (i, j), kw in zip(pairs, pair_kwargs):
         if node_trials[i].shape != node_trials[j].shape:
             out.append(directed_connectivity(series[i], series[j], method="granger", **kw))
             continue
+        n_trials_ij, n_times_ij = node_trials[i].shape
+        block = n_times_ij - order
+        order_cap_ij = _granger_order_cap(max_lag, n_times_ij, n_trials_ij * n_times_ij, 0)
         fit_xy = _granger_direction_cpu(node_restr[j], node_lags[i], order, ridge)
         fit_yx = _granger_direction_cpu(node_restr[i], node_lags[j], order, ridge)
 
-        def _diag(adf_p: float, resid: np.ndarray) -> Dict[str, Any]:
-            lb_p = _ljung_box_pvalue(resid[:block], nlags=nlags_lb)
-            w = []
-            if np.isnan(adf_p):
-                w.append("stationarity_not_tested")
-            elif adf_p > 0.05:
-                w.append("possible_nonstationarity_adf_p>0.05")
-            if np.isnan(lb_p):
-                w.append("residual_whiteness_not_tested")
-            elif lb_p < 0.05:
-                w.append("residual_autocorrelation_ljung_box_p<0.05")
-            return {
-                "adf_pvalue": adf_p,
-                "ljung_box_pvalue": lb_p,
-                "warnings": w,
-                "stationarity_ok": bool(not np.isnan(adf_p) and adf_p <= 0.05),
-                "residual_whiteness_ok": bool(not np.isnan(lb_p) and lb_p >= 0.05),
-            }
-
-        diag_xy = _diag(node_adf[j], fit_xy["resid_u"])
-        diag_yx = _diag(node_adf[i], fit_yx["resid_u"])
+        diag_xy = _series_diagnostics(node_trials[j][0], fit_xy["resid_u"][:block], order)
+        diag_yx = _series_diagnostics(node_trials[i][0], fit_yx["resid_u"][:block], order)
         warnings_all = list(dict.fromkeys(diag_xy["warnings"] + diag_yx["warnings"]))
         if fit_xy.get("degenerate") or fit_yx.get("degenerate"):
             warnings_all.append("degenerate_residual_variance_var_not_identifiable")
@@ -430,15 +414,15 @@ def _directed_network_granger_precomputed(
                 p_x_to_y=fit_xy["p_f"],
                 p_y_to_x=fit_yx["p_f"],
                 p_net=None,
-                n_trials=n_trials,
-                n_times=n_times,
+                n_trials=n_trials_ij,
+                n_times=n_times_ij,
                 params={
                     "order_x_to_y": order,
                     "order_y_to_x": order,
                     "order_arg": order,
                     "criterion": None,
-                    "max_lag": 8,
-                    "order_cap": order,
+                    "max_lag": max_lag,
+                    "order_cap": int(order_cap_ij),
                     "ridge": ridge,
                     "detrend": detrend,
                     "n_conditioning": 0,

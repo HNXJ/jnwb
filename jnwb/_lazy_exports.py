@@ -293,3 +293,36 @@ EXPORT_MODULES: dict[str, str] = {
     "fano_factor": "spiking",
     "network_burst_index": "spiking",
 }
+
+
+def make_lazy_getattr(
+    export_modules: dict[str, str],
+    module_name: str,
+    module_globals: dict[str, object],
+    *,
+    package: str | None = None,
+    prefix: str = "..",
+):
+    """Build a ``__getattr__`` resolver for lazy facade re-exports."""
+    import importlib
+
+    pkg = package or module_name
+
+    def _lazy_getattr(name: str):
+        if name in export_modules:
+            import sys
+
+            mod_name = export_modules[name]
+            mod = importlib.import_module(f"{prefix}{mod_name}", pkg)
+            val = getattr(mod, name)
+            module_globals[name] = val
+            # Importing .wavemap or .jrsa binds jnwb.<mod_name> to the submodule in
+            # jnwb.__dict__; restore the exported callable so jnwb.wavemap / jnwb.jrsa
+            # are not shadowed when a facade is accessed first.
+            top = sys.modules.get("jnwb")
+            if top is not None and mod_name in EXPORT_MODULES and top.__dict__.get(mod_name) is mod:
+                top.__dict__[mod_name] = getattr(mod, mod_name)
+            return val
+        raise AttributeError(f"module {module_name!r} has no attribute {name!r}")
+
+    return _lazy_getattr

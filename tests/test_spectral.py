@@ -2639,3 +2639,8 @@ class TestSegmentRfftParity:
         np.testing.assert_allclose(freqs, ref_f, rtol=1e-14, atol=1e-14)
         np.testing.assert_allclose(pxx, ref_pxx, rtol=1e-12, atol=1e-12)
         np.testing.assert_allclose(sxy, ref_sxy, rtol=1e-12, atol=1e-12)
+
+
+def test_spectral_tilt_rejects_2d_input():
+    with pytest.raises(ValueError, match="1-D"):
+        spectral_tilt(np.ones((2, 200)), fs=1000.0)

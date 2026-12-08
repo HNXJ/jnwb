@@ -110,3 +110,14 @@ class TestWpliDevice:
         x, y = _lagged_pair()
         with pytest.raises(ValueError, match="unrecognised device"):
             func(x, y, fs=FS, device="gpu0")
+
+    def test_wpli_is_invariant_to_dc_offset_and_rejects_bad_freq_range(self):
+        x, y = _lagged_pair()
+        ref = jnwb.wpli(x, y, fs=FS, freq_range=(1.0, 90.0))
+        shifted = jnwb.wpli(x + 50.0, y - 30.0, fs=FS, freq_range=(1.0, 90.0))
+        assert shifted["wpli"] == pytest.approx(ref["wpli"], abs=1e-10)
+        assert shifted["wpli_debiased_sq"] == pytest.approx(ref["wpli_debiased_sq"], abs=1e-10)
+        with pytest.raises(ValueError, match="contains no bin"):
+            jnwb.wpli(x, y, fs=FS, freq_range=(40.0, 10.0))
+        with pytest.raises(ValueError, match="freq_range"):
+            jnwb.wpli(x, y, fs=FS, freq_range=(np.nan, 40.0))

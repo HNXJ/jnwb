@@ -700,13 +700,6 @@ ACCEPTED_HANDLER_RECOVERY = {
         "A singular covariance is pseudo-inverted and the result is returned as a partial "
         "correlation, with a UserWarning naming the window and the reason. The handler and the "
         "cond > 1e12 branch set one reason and share that warning, so neither route is silent.",
-    ("laminar/_xflip.py", "_window_rows", "TypeError", ("rows",), False, 1):
-        "A non-iterable window becomes rows = (), which fails the two-int check on the next "
-        "line and raises TypeError naming the window. The substitute never reaches a "
-        "computation; it routes to the refusal.",
-    ("laminar/_zflip.py", "_window_rows", "TypeError", ("pair",), False, 1):
-        "As in _xflip._window_rows: pair = () fails the two-int check on the next line, "
-        "which raises ValueError naming the window.",
     ("nam.py", "<module>", "ImportError", ("_BaseModule", "_TORCH_AVAILABLE"), False, 1):
         "Module-level torch import guard. It sets _TORCH_AVAILABLE = False -- the label is "
         "exactly what the handler writes down.",

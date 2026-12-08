@@ -438,3 +438,32 @@ def test_partial_coherence_names_the_circular_shift_its_null_drew():
     drawn = jnwb.partial_coherence(x, y, z, fs=FS, freq_bands="canonical", n_surrogates=5, rng=7)
     assert drawn["n_surrogates_used"] == 5, "the fixture must draw a null"
     assert drawn["surrogate_scheme"] == "circular_shift"
+
+
+def test_partial_coherence_rejects_two_segments():
+    rng = np.random.default_rng(11)
+    x, y, z = rng.normal(size=(3, 384))
+    with pytest.raises(ValueError, match="3|segment"):
+        jnwb.partial_coherence(x, y, z, fs=FS, freq_bands_hz="canonical", nperseg=256, noverlap=128)
+
+
+def test_partial_coherence_allows_out_of_band_zero_power():
+    rng = np.random.default_rng(12)
+    fs = 1000.0
+    n = 4096
+    freqs = np.fft.rfftfreq(n, 1.0 / fs)
+    passband = (freqs >= 12.0) & (freqs <= 35.0)
+
+    def _bandlimit(sig: np.ndarray) -> np.ndarray:
+        spec = np.fft.rfft(sig)
+        spec[~passband] = 0.0
+        return np.fft.irfft(spec, n=n)
+
+    x = _bandlimit(rng.normal(size=n))
+    y = _bandlimit(rng.normal(size=n))
+    z = _bandlimit(rng.normal(size=n))
+    res = jnwb.partial_coherence(
+        x, y, z, fs=fs, freq_bands_hz={"beta": (15.0, 28.0)}, nperseg=256, n_surrogates=1
+    )
+    assert np.isfinite(res["band_coherence"]["beta"])
+    assert np.isfinite(res["peak_coherence_value"])

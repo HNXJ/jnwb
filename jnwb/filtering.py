@@ -1,4 +1,4 @@
-'''Digital Filtering primitives for continuous neural and physiological time series.
+'''Digital filtering routines for continuous neural and physiological time series.
 
 Provides Second-Order Sections (SOS) bandpass and notch filtering with explicit
 distinction between zero-phase forward-backward filtering (acausal, zero phase distortion,
@@ -71,18 +71,18 @@ def bandpass_filter(
         func_name="bandpass_filter",
     )
     nyquist = fs / 2.0
-    if not np.isfinite(low_cut_hz):
+    if isinstance(low_cut_hz, bool) or not np.isfinite(low_cut_hz):
         raise ValueError(f"low_cut_hz must be finite; got {low_cut_hz}.")
     if low_cut_hz <= 0:
         raise ValueError(f"low_cut_hz must be strictly positive; got {low_cut_hz}.")
-    if not np.isfinite(high_cut_hz):
+    if isinstance(high_cut_hz, bool) or not np.isfinite(high_cut_hz):
         raise ValueError(f"bandpass_filter: high_cut_hz must be finite; got {high_cut_hz}.")
     if high_cut_hz >= nyquist:
         raise ValueError(f"high_cut_hz ({high_cut_hz} Hz) must be less than Nyquist frequency ({nyquist} Hz).")
     if low_cut_hz >= high_cut_hz:
         raise ValueError(f"low_cut_hz ({low_cut_hz}) must be strictly less than high_cut_hz ({high_cut_hz}).")
-    if isinstance(order, bool) or not np.isfinite(order) or order < 1:
-        raise ValueError(f"Filter order must be finite and at least 1; got {order}.")
+    if isinstance(order, bool) or not isinstance(order, (int, np.integer)) or order < 1:
+        raise ValueError(f"Filter order must be a positive integer >= 1; got {order}.")
 
     arr = np.asarray(data, dtype=float)
     if not np.isfinite(arr).all():

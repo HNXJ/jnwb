@@ -163,10 +163,11 @@ class TFRAnalyzer:
                 f"but superficial_mask has {len(sup_mask)} and deep_mask has {len(deep_mask)}"
             )
 
+        out_dtype = np.result_type(band_power.dtype, np.float64)
         sup_avg = band_power[sup_mask].mean(axis=0) if sup_mask.any() \
-                  else np.full(band_power.shape[1:], np.nan, dtype=band_power.dtype)
+                  else np.full(band_power.shape[1:], np.nan, dtype=out_dtype)
         deep_avg = band_power[deep_mask].mean(axis=0) if deep_mask.any() \
-                   else np.full(band_power.shape[1:], np.nan, dtype=band_power.dtype)
+                   else np.full(band_power.shape[1:], np.nan, dtype=out_dtype)
 
         return np.stack([sup_avg, deep_avg], axis=0)
 
@@ -183,8 +184,13 @@ class TFRAnalyzer:
             {'mean', 'std', 'sem', 'n_trials'}
         """
         mean_tfr = np.mean(tfr_data, axis=-1)
-        std_tfr  = np.std(tfr_data, axis=-1, ddof=1)
-        sem_tfr  = std_tfr / np.sqrt(tfr_data.shape[-1])
+        n_trials = tfr_data.shape[-1]
+        if n_trials < 2:
+            std_tfr = np.full(mean_tfr.shape, np.nan, dtype=float)
+            sem_tfr = np.full(mean_tfr.shape, np.nan, dtype=float)
+        else:
+            std_tfr = np.std(tfr_data, axis=-1, ddof=1)
+            sem_tfr = std_tfr / np.sqrt(n_trials)
 
         return {
             'mean':     mean_tfr,

@@ -1183,3 +1183,18 @@ def test_unit_counts_basic_binning():
     uc = _unit_counts(trains, (0.0, 0.4), 100.0)
     assert uc.shape == (2, 4)
     np.testing.assert_array_equal(uc, np.array([[1.0, 1.0, 0.0, 0.0], [0.0, 0.0, 1.0, 0.0]]))
+
+
+def test_compute_response_metrics_rejects_nonfinite_windows():
+    with pytest.raises(ValueError, match="baseline_window_s"):
+        compute_response_metrics(np.array([0.1]), np.array([0.5]), baseline_window_s=(-np.inf, 0.0))
+    with pytest.raises(ValueError, match="response_window_s"):
+        compute_response_metrics(np.array([0.1]), np.array([0.5]), response_window_s=(0.0, np.inf))
+
+
+def test_noise_correlation_rejects_nan_condition_id():
+    from jnwb.spiking import noise_correlation
+
+    counts = np.ones((2, 4))
+    with pytest.raises(ValueError, match="condition_id"):
+        noise_correlation(counts, np.array([0.0, 0.0, np.nan, 1.0]), min_trials=2)

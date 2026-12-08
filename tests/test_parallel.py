@@ -247,6 +247,34 @@ class TestNJobsDoesNotChangeResults:
             for key, ref in serial.items():
                 np.testing.assert_array_equal(got[key], ref, err_msg=f"{label}: {key}")
 
+    def test_directed_network_granger_fixed_order_and_unequal_lengths(self):
+        from jnwb.connectivity import directed_network, granger
+
+        rng = np.random.default_rng(11)
+        sig = rng.standard_normal((3, 500))
+        sig[1, 2:] += 0.6 * sig[0, :-2]
+        out1 = directed_network(sig, method="granger", order=2, n_jobs=1)
+        out2 = directed_network(sig, method="granger", order=2, n_jobs=2)
+        np.testing.assert_allclose(out1["matrix"], out2["matrix"], rtol=1e-12)
+        np.testing.assert_allclose(out1["p_matrix"], out2["p_matrix"], rtol=1e-12, equal_nan=True)
+        for pair in out1["results"]:
+            assert out1["results"][pair].params == out2["results"][pair].params
+
+        short0 = rng.standard_normal(200)
+        long1 = rng.standard_normal(400)
+        long2 = np.roll(long1, 2) + 0.3 * rng.standard_normal(400)
+        from jnwb.connectivity._network import _directed_network_granger_precomputed
+        net_res = _directed_network_granger_precomputed(
+            [short0, long1, long2], [(1, 2)], [{"order": 2}]
+        )
+        ref = granger(long1, long2, order=2)
+        got = net_res[0]
+        assert got.n_times == 400
+        assert got.params["order_cap"] == ref.params["order_cap"]
+        assert got.params["max_lag"] == ref.params["max_lag"]
+        np.testing.assert_allclose(got.x_to_y, ref.x_to_y, rtol=1e-12)
+        np.testing.assert_allclose(got.p_x_to_y, ref.p_x_to_y, rtol=1e-12)
+
     def test_defaults_are_serial(self):
         """A library that saturates every core by default fights the caller's own pool."""
         import inspect

@@ -93,9 +93,9 @@ def compute_response_metrics(
     # a negative count over a negative duration, came out positive.
     for name, (start, stop) in (("baseline_window_s", baseline_window_s),
                                 ("response_window_s", response_window_s)):
-        if not start < stop:
+        if not (np.isfinite(start) and np.isfinite(stop)) or not start < stop:
             raise ValueError(
-                f"compute_response_metrics: {name} needs start < stop, got ({start}, {stop})"
+                f"compute_response_metrics: {name} needs finite start < stop, got ({start}, {stop})"
             )
 
     metrics = {
@@ -953,6 +953,13 @@ def noise_correlation(
             f"noise_correlation: condition_id must give one label per trial; counts has "
             f"{n_trials} trials, condition_id has shape {labels.shape}."
         )
+    if labels.dtype.kind in "fc" and not np.all(np.isfinite(labels)):
+        raise ValueError("noise_correlation: condition_id must not contain NaN or Inf.")
+    if labels.dtype == object and any(
+        v is None or (isinstance(v, (float, np.floating)) and not np.isfinite(v))
+        for v in labels
+    ):
+        raise ValueError("noise_correlation: condition_id must not contain missing values.")
     nonfinite = np.flatnonzero(~np.all(np.isfinite(arr), axis=1))
     if nonfinite.size:
         raise ValueError(

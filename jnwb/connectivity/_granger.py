@@ -1432,6 +1432,7 @@ def granger_nonparametric(
     rng: RNGLike = Default(0),
     detrend: Optional[str] = "zscore",
     time_axis: int = -1,
+    signal_class: Union[str, Tuple[str, str]] = _OMITTED,
     seed: Any = Default(0),
     bands: Any = Default(REQUIRED),
 ) -> DirectedResult:
@@ -1492,6 +1493,7 @@ def granger_nonparametric(
         wavelet transforms of time series data. Phys. Rev. Lett. doi:10.1103/PhysRevLett.100.018701 -- the
         Geweke measure from a factorized cross-spectrum.
     """
+    _check_signal_class("granger_nonparametric", signal_class, 2)
     seed = resolve_seed_alias(rng, seed, alias_name='seed', func_name='granger_nonparametric')
     surrogate_rng, seed_entropy = _surrogate_rng(seed, "granger_nonparametric")
     require_positive_fs(fs, "granger_nonparametric")
@@ -1499,10 +1501,10 @@ def granger_nonparametric(
         bands_hz, bands, canonical_name="bands_hz", alias_name="bands",
         func_name="granger_nonparametric",
     )
-    if bands_hz is None:
+    if bands_hz is None or (isinstance(bands_hz, dict) and len(bands_hz) == 0):
         raise ValueError(
             "granger_nonparametric needs bands_hz: 'canonical', a (fmin, fmax) pair, or a "
-            "{name: (fmin, fmax)} dict"
+            "non-empty {name: (fmin, fmax)} dict"
         )
     if isinstance(n_freqs, bool) or not isinstance(n_freqs, (int, np.integer)) or n_freqs < 2:
         raise ValueError(f"n_freqs must be an integer >= 2; got {n_freqs!r}")
@@ -1686,9 +1688,9 @@ def _net_surrogate_p(
 
     null = np.empty(int(n_surrogates))
     for i in range(int(n_surrogates)):
-        x_s = _detrend_trials(_surrogate_source(x_p, surrogate_rng), detrend)
+        x_s = _surrogate_source(x_d, surrogate_rng)
         null_xy = _granger_direction(x_s, y_d, [], order, 0.0, CPU, restricted=restr_xy)["gc"]
-        y_s = _detrend_trials(_surrogate_source(y_p, surrogate_rng), detrend)
+        y_s = _surrogate_source(y_d, surrogate_rng)
         null_yx = _granger_direction(y_s, x_d, [], order, 0.0, CPU, restricted=restr_yx)["gc"]
         null[i] = null_xy - null_yx
     return _surrogate_p(

@@ -1,4 +1,4 @@
-"""Continuous time-series operations and alignment primitives for jnwb."""
+"""Continuous time-series and alignment operations for jnwb."""
 
 from __future__ import annotations
 

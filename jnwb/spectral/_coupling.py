@@ -8,9 +8,9 @@ from .._backend import CUDA, resolve_device, warn_device_fallback
 from .._parallel import parallel_map
 from .._rng import DEFAULT_SEED, Default, RNGLike, recorded_rng
 from .._units import REQUIRED, _OMITTED, _check_signal_class, resolve_unit_alias
-from ..permutation import _count_at_least_as_extreme
+from ..permutation import _count_at_least_as_extreme, random_derangement
 from .._spread import is_constant as _is_constant
-from ._common import _require_band_bins, CANONICAL_BANDS, _resolve_fs
+from ._common import _require_band_bins, _require_finite_freq_range, CANONICAL_BANDS, _resolve_fs
 from ._psd import _welch_csd_gpu
 
 log = logging.getLogger(__package__)
@@ -97,20 +97,33 @@ def _wpli_from_cross_spectra(Sxy, xp=np):
 
 
 def _require_identifiable_segmentation(
-    n_samples: int, nperseg: int, noverlap: int, func_name: str, quantity: str
+    n_samples: int,
+    nperseg: int,
+    noverlap: int,
+    func_name: str,
+    quantity: str,
+    *,
+    min_segments: Optional[int] = None,
 ) -> int:
     """Reject a segmentation that cannot identify a cross-spectral ratio.
 
     Shared by every estimator that divides a cross-spectrum by the auto-spectra
-    (`cross_area_coherence`, `imaginary_coherency`, `wpli`). With a single segment the
-    numerator and denominator are built from the same one spectral realization, so the
-    ratio collapses to its maximum by algebra: coherence is 1.0 at every frequency and
-    wPLI is +/-1, for ANY two signals including independent noise. Plain PSD estimators
-    are NOT affected -- a one-segment periodogram is noisy but unbiased -- so this guard
-    deliberately does not apply to them.
+    (`cross_area_coherence`, `imaginary_coherency`, `wpli`, `partial_coherence`). With a single
+    segment the numerator and denominator are built from the same one spectral realization, so
+    the ratio collapses to its maximum by algebra. For 3-channel ``partial_coherence``, at
+    least 3 segments are needed so the 3x3 cross-spectral matrix has full rank.
     """
+    if min_segments is None:
+        min_segments = MIN_IDENTIFIABLE_SEGMENTS
     n_segments = welch_segment_count(n_samples, nperseg, noverlap)
-    if n_segments < MIN_IDENTIFIABLE_SEGMENTS:
+    if n_segments < min_segments:
+        if min_segments > MIN_IDENTIFIABLE_SEGMENTS:
+            raise ValueError(
+                f"{func_name}: {quantity} requires at least {min_segments} Welch "
+                f"segments for full rank, got {n_segments} ({n_samples} samples, "
+                f"nperseg={nperseg}, noverlap={noverlap}). Supply a smaller nperseg, "
+                "a smaller noverlap, or a longer recording."
+            )
         raise ValueError(
             f"{func_name}: {quantity} is not identifiable from {n_segments} Welch "
             f"segment(s) ({n_samples} samples, nperseg={nperseg}, noverlap={noverlap}). "
@@ -196,46 +209,71 @@ def _csd_spectra_cpu(x, y, fs, nperseg, noverlap):
 
 
 def _partial_coherence_from_matrix(
-    matrix: np.ndarray, freqs: np.ndarray
+    matrix: np.ndarray,
+    freqs: np.ndarray,
+    check_mask: Optional[np.ndarray] = None,
 ) -> np.ndarray:
     """Invert scaled cross-spectral matrix ``matrix`` of shape ``(n_freqs, n, n)``."""
     n = matrix.shape[1]
     diag = np.real(np.diagonal(matrix, axis1=1, axis2=2))
     usable = np.all(diag > 0, axis=1)
     scale = np.sqrt(np.where(diag > 0, diag, 1.0))
-    unit = matrix / (scale[:, :, None] * scale[:, None, :])
+    with np.errstate(divide="ignore", invalid="ignore"):
+        unit = matrix / (scale[:, :, None] * scale[:, None, :])
+    unit = np.where(usable[:, None, None], unit, np.eye(n, dtype=complex)[None, :, :])
     eig = np.linalg.eigvalsh(unit)
     with np.errstate(divide="ignore", invalid="ignore"):
         ratio = eig[:, 0] / eig[:, -1]
     singular = ~usable | ~(ratio > PARTIAL_SINGULAR_RTOL)
-    if np.any(singular):
-        k = int(np.argmax(singular))
+    checked_singular = singular if check_mask is None else (singular & check_mask)
+    if np.any(checked_singular):
+        k = int(np.argmax(checked_singular))
+        r_val = 0.0 if not usable[k] else ratio[k]
         raise ValueError(
             f"partial coherence is undefined at {freqs[k]:.6g} Hz: the cross-spectral matrix of "
             f"the {n} channels is singular there (smallest/largest eigenvalue of the unit-diagonal "
-            f"matrix {ratio[k]:.3g}, cutoff {PARTIAL_SINGULAR_RTOL:g}). A conditioning signal that "
+            f"matrix {r_val:.3g}, cutoff {PARTIAL_SINGULAR_RTOL:g}). A conditioning signal that "
             "is a linear combination of the others, or fewer Welch segments than channels, "
             "makes it singular. Supply a longer recording, a smaller nperseg, or drop the "
             "dependent signal."
         )
-    inverse = np.linalg.inv(unit)
-    return np.abs(inverse[:, 0, 1]) ** 2 / (
-        np.real(inverse[:, 0, 0]) * np.real(inverse[:, 1, 1])
-    )
+    out = np.full(matrix.shape[0], np.nan, dtype=float)
+    good = ~singular
+    if np.any(good):
+        inverse = np.linalg.inv(unit[good])
+        out[good] = np.abs(inverse[:, 0, 1]) ** 2 / (
+            np.real(inverse[:, 0, 0]) * np.real(inverse[:, 1, 1])
+        )
+    return out
 
 
 def _random_derangement(n: int, rng: np.random.Generator) -> np.ndarray:
-    """A uniform random derangement of ``range(n)``: no index maps to itself.
+    """A uniform random derangement of ``range(n)``: no index maps to itself."""
+    return random_derangement(n, rng)
 
-    Rejection sampling: a uniform permutation is redrawn until none of its entries is a fixed
-    point. A uniform permutation conditioned on having no fixed point is a uniform derangement.
-    The expected number of draws is about e for large n.
-    """
-    identity = np.arange(n)
-    while True:
-        perm = rng.permutation(n)
-        if not np.any(perm == identity):
-            return perm
+
+def _resolve_segment_params(
+    n_samples: int,
+    nperseg: Optional[int],
+    noverlap: Optional[int],
+    *,
+    default_max: int,
+) -> Tuple[int, int]:
+    """Resolve and validate ``nperseg`` and ``noverlap`` for segmented spectral estimators."""
+    if nperseg is None:
+        nperseg = min(max(n_samples // 8, MIN_COHERENCE_NPERSEG), default_max)
+    nperseg = int(nperseg)
+    if nperseg < 2:
+        raise ValueError(f"nperseg must be >= 2, got {nperseg}")
+    if noverlap is None:
+        noverlap = nperseg // 2
+    noverlap = int(noverlap)
+    if not (0 <= noverlap < nperseg):
+        raise ValueError(
+            f"noverlap must satisfy 0 <= noverlap < nperseg, got noverlap={noverlap} "
+            f"with nperseg={nperseg}"
+        )
+    return nperseg, noverlap
 
 
 def _pooled_coherence(pxx, pyy, sxy) -> np.ndarray:
@@ -666,7 +704,7 @@ def partial_coherence(
         TypeError: If ``freq_bands_hz`` (and its alias ``freq_bands``) is omitted, or ``rng``
             is not an int, a ``numpy.random.Generator``, or ``None``.
         ValueError: X, Y or Z not 1-D; unequal lengths; empty or non-finite input; ``freq_bands`` None;
-            ``n_surrogates < 1``; ``nperseg`` or ``noverlap`` out of range; fewer than two Welch segments;
+            ``n_surrogates < 1``; ``nperseg`` or ``noverlap`` out of range; fewer than three Welch segments;
             or a cross-spectral matrix singular at some frequency, the message naming that frequency.
             A constant X, Y or Z gives NaN values, as a constant trace does for :func:`cross_area_coherence`.
 
@@ -714,21 +752,10 @@ def partial_coherence(
     _require_equal_lengths(x, z, "partial_coherence")
 
     n_samples = int(len(x))
-    if nperseg is None:
-        nperseg = min(max(n_samples // 8, MIN_COHERENCE_NPERSEG), 4096)
-    nperseg = int(nperseg)
-    if nperseg < 2:
-        raise ValueError(f"nperseg must be >= 2, got {nperseg}")
-    if noverlap is None:
-        noverlap = nperseg // 2
-    noverlap = int(noverlap)
-    if not (0 <= noverlap < nperseg):
-        raise ValueError(
-            f"noverlap must satisfy 0 <= noverlap < nperseg, got noverlap={noverlap} "
-            f"with nperseg={nperseg}"
-        )
+    nperseg, noverlap = _resolve_segment_params(n_samples, nperseg, noverlap, default_max=4096)
     n_segments = _require_identifiable_segmentation(
-        n_samples, nperseg, noverlap, "partial_coherence", "the cross-spectral matrix"
+        n_samples, nperseg, noverlap, "partial_coherence", "the 3-channel cross-spectral matrix",
+        min_segments=3,
     )
     rng, seed_entropy = recorded_rng(rng, "partial_coherence")
 
@@ -764,6 +791,12 @@ def partial_coherence(
     S_xz = _cross_spectrum_from_rfft(X_seg, Z_seg, weights)
     S_xz_conj = np.conj(S_xz)
     n_freqs = len(freqs)
+    masks = {
+        name: (freqs >= fmin) & (freqs <= fmax)
+        for name, (fmin, fmax) in freq_bands.items()
+    }
+    masks = {name: mask for name, mask in masks.items() if np.any(mask)}
+    in_band_mask = np.logical_or.reduce(list(masks.values())) if masks else None
 
     def _partial_from_y(y_trace: np.ndarray):
         _, Y_seg, _ = _segment_rfft_cpu(y_trace, fs, nperseg, noverlap)
@@ -780,7 +813,7 @@ def partial_coherence(
         matrix[:, 2, 0] = S_xz_conj
         matrix[:, 1, 2] = S_yz
         matrix[:, 2, 1] = np.conj(S_yz)
-        return _partial_coherence_from_matrix(matrix, freqs), S_yy, S_xy
+        return _partial_coherence_from_matrix(matrix, freqs, check_mask=in_band_mask), S_yy, S_xy
 
     frequencies = freqs
     spectrum, S_yy_obs, S_xy_obs = _partial_from_y(y)
@@ -788,11 +821,6 @@ def partial_coherence(
     unconditioned_spectrum = np.zeros(n_freqs, dtype=float)
     nz_obs = denom_obs > 0
     unconditioned_spectrum[nz_obs] = np.abs(S_xy_obs[nz_obs]) ** 2 / denom_obs[nz_obs]
-    masks = {
-        name: (frequencies >= fmin) & (frequencies <= fmax)
-        for name, (fmin, fmax) in freq_bands.items()
-    }
-    masks = {name: mask for name, mask in masks.items() if np.any(mask)}
     observed = {name: float(np.mean(spectrum[mask])) for name, mask in masks.items()}
     unconditioned = {name: float(np.mean(unconditioned_spectrum[mask])) for name, mask in masks.items()}
 
@@ -813,14 +841,21 @@ def partial_coherence(
         k = _count_at_least_as_extreme(null_band, observed[name], "greater")
         significance[name] = float((k + 1) / (int(n_surrogates) + 1))
 
-    peak_idx = int(np.argmax(spectrum))
+    finite_spec = np.isfinite(spectrum)
+    if np.any(finite_spec):
+        peak_idx = int(np.nanargmax(spectrum))
+        peak_freq = float(frequencies[peak_idx])
+        peak_val = float(spectrum[peak_idx])
+    else:
+        peak_freq = float('nan')
+        peak_val = float('nan')
     return {
         'coherence_spectrum': spectrum,
         'frequencies': frequencies,
         'band_coherence': observed,
         'band_significance': significance,
-        'peak_coherence_freq': float(frequencies[peak_idx]),
-        'peak_coherence_value': float(spectrum[peak_idx]),
+        'peak_coherence_freq': peak_freq,
+        'peak_coherence_value': peak_val,
         'nperseg': nperseg,
         'noverlap': noverlap,
         'n_segments_used': n_segments,
@@ -1226,6 +1261,15 @@ def wpli(
         alias_name="freq_range",
         func_name="wpli",
     )
+    if not isinstance(freq_range, (tuple, list, np.ndarray)) or np.ndim(freq_range) != 1 or len(freq_range) != 2:
+        raise ValueError(f"wpli: freq_range must be a (low, high) pair; got {freq_range!r}.")
+    if any(
+        isinstance(b, (bool, np.bool_))
+        or not isinstance(b, (int, float, np.number))
+        or not np.isfinite(b)
+        for b in freq_range
+    ):
+        raise ValueError(f"wpli: freq_range bounds must be finite; got {freq_range!r}.")
     _require_1d_pair(x, y, "wpli")
     x = np.asarray(x, dtype=float).ravel()
     y = np.asarray(y, dtype=float).ravel()
@@ -1233,11 +1277,7 @@ def wpli(
     _require_finite_nonempty_pair(x, y, "wpli")
     flat = _is_constant(x) or _is_constant(y)
     n = len(x)
-
-    if nperseg is None:
-        nperseg = min(max(n // 8, MIN_COHERENCE_NPERSEG), 256)
-    if noverlap is None:
-        noverlap = nperseg // 2
+    nperseg, noverlap = _resolve_segment_params(n, nperseg, noverlap, default_max=256)
     _require_identifiable_segmentation(n, nperseg, noverlap, "wpli", "wpli")
 
     device = resolve_device(device, context="wpli", prefer="cupy", stacklevel=3)
@@ -1251,10 +1291,14 @@ def wpli(
             n_segments = welch_segment_count(n, nperseg, noverlap)
             starts = cp.arange(n_segments) * (nperseg - noverlap)
             index = starts[:, None] + cp.arange(nperseg)[None, :]
-            # Periodic Hann and no detrending, as scipy.signal.stft on the CPU path.
+            # Periodic Hann with constant (per-segment mean) detrending, matching scipy.signal.stft.
             window = 0.5 - 0.5 * cp.cos(2.0 * cp.pi * cp.arange(nperseg) / nperseg)
-            X_fft = cp.fft.rfft(x_g[index] * window, axis=-1)  # (n_seg, n_freqs)
-            Y_fft = cp.fft.rfft(y_g[index] * window, axis=-1)
+            x_seg = x_g[index]
+            y_seg = y_g[index]
+            x_seg = x_seg - cp.mean(x_seg, axis=-1, keepdims=True)
+            y_seg = y_seg - cp.mean(y_seg, axis=-1, keepdims=True)
+            X_fft = cp.fft.rfft(x_seg * window, axis=-1)  # (n_seg, n_freqs)
+            Y_fft = cp.fft.rfft(y_seg * window, axis=-1)
             w_f, w_deb_sq_f = _wpli_from_cross_spectra((cp.conj(X_fft) * Y_fft).T, xp=cp)
             # The CPU grid, so both devices select the same bins at a band edge.
             freqs = sp_fft.rfftfreq(nperseg, 1.0 / fs)
@@ -1265,18 +1309,20 @@ def wpli(
             device = "cpu"
 
     if device != "cuda":
-        # CPU STFT
+        # CPU STFT with per-segment constant detrending to prevent DC leakage.
         freqs, _, Zx = signal.stft(
-            x, fs=fs, nperseg=nperseg, noverlap=noverlap, boundary=None, padded=False
+            x, fs=fs, nperseg=nperseg, noverlap=noverlap, detrend="constant",
+            boundary=None, padded=False,
         )
         _, _, Zy = signal.stft(
-            y, fs=fs, nperseg=nperseg, noverlap=noverlap, boundary=None, padded=False
+            y, fs=fs, nperseg=nperseg, noverlap=noverlap, detrend="constant",
+            boundary=None, padded=False,
         )
         w_f, w_deb_sq_f = _wpli_from_cross_spectra(np.conj(Zx) * Zy)  # (n_freqs, n_segments)
         n_segments = Zx.shape[1]
     if flat:
-        # Neither STFT removes the mean, so a constant trace keeps rounding residue in the
-        # bins above DC, and wPLI, being scale-free, turned that residue into a value.
+        # A constant trace keeps rounding residue in the bins above DC, and wPLI,
+        # being scale-free, would turn that residue into a value.
         w_f = np.full(len(freqs), np.nan)
         w_deb_sq_f = np.full(len(freqs), np.nan)
 

@@ -1,7 +1,7 @@
 """
 jnwb.laminar -- Laminar electrophysiology analysis.
 
-Provides validated computational primitives for cortical depth and laminar analysis:
+Provides validated computational routines for cortical depth and laminar analysis:
 - Vectorized Frequency-based Laminar Identity Profile (vFLIP): identifies the
   spectrolaminar crossover contact between supragranular gamma dominance and
   infragranular alpha/beta dominance along linear electrode array shafts.
@@ -92,6 +92,8 @@ for _cls in (VFlipResult, VFlip2Result, XFlipResult, ZFlipResult, PooledLaminarC
     _cls.__module__ = __name__
 del _cls
 
+from .._lazy_exports import make_lazy_getattr
+
 _FACADE_EXPORTS = {
     "curate_and_label": "laminar_curation",
     "detect_bad_channels": "laminar_curation",
@@ -104,13 +106,4 @@ _FACADE_EXPORTS = {
     "current_source_density_1d": "spectral",
 }
 
-
-def __getattr__(name: str):
-    if name in _FACADE_EXPORTS:
-        import importlib
-
-        mod = importlib.import_module(f"..{_FACADE_EXPORTS[name]}", __name__)
-        val = getattr(mod, name)
-        globals()[name] = val
-        return val
-    raise AttributeError(f"module {__name__!r} has no attribute {name!r}")
+__getattr__ = make_lazy_getattr(_FACADE_EXPORTS, __name__, globals())

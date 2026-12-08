@@ -1,4 +1,4 @@
-"""Test primitives: exact intervals, the Mann-Whitney p floor, the sign flip and shuffle p-values."""
+"""Test functions: exact intervals, the Mann-Whitney p floor, the sign flip and shuffle p-values."""
 
 from __future__ import annotations
 
@@ -201,8 +201,8 @@ def exact_sign_flip(
             p_value = float((upper if alt == "greater" else lower) / n_total)
     else:
         # Monte Carlo sign-flip permutations
-        if n_mc <= 0:
-            raise ValueError(f"n_mc must be positive, got {n_mc}")
+        if isinstance(n_mc, bool) or not isinstance(n_mc, (int, np.integer)) or n_mc <= 0:
+            raise ValueError(f"n_mc must be a positive integer, got {n_mc}")
         gen = resolve_rng(rng, func_name="exact_sign_flip")
 
         # Draw random +/- 1 signs: shape (n_mc, n)
@@ -292,6 +292,10 @@ def shuffle_pvalue_paired(
     rng = resolve_rng(rng, func_name="shuffle_pvalue_paired")
     a = np.asarray(a, dtype=float)
     b = np.asarray(b, dtype=float)
+    if a.ndim != 1 or b.ndim != 1:
+        raise ValueError(
+            f"shuffle_pvalue_paired: a and b must be 1-D; got shapes {a.shape} and {b.shape}"
+        )
     if len(a) != len(b):
         raise ValueError(
             f"shuffle_pvalue_paired: a and b must be paired (equal length); got {len(a)} and {len(b)}"
@@ -358,6 +362,10 @@ def shuffle_pvalue_unpaired(
     rng = resolve_rng(rng, func_name="shuffle_pvalue_unpaired")
     a = np.asarray(a, dtype=float)
     b = np.asarray(b, dtype=float)
+    if a.ndim != 1 or b.ndim != 1:
+        raise ValueError(
+            f"shuffle_pvalue_unpaired: a and b must be 1-D; got shapes {a.shape} and {b.shape}"
+        )
     _require_shuffle_inputs(a, b, n_shuffles, "shuffle_pvalue_unpaired")
     alt = _require_alternative_casefold(alternative, "shuffle_pvalue_unpaired")
     if len(a) < 2 or len(b) < 2:

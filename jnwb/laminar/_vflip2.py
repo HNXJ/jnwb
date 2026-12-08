@@ -85,6 +85,54 @@ class VFlip2Result(DictAccessMixin):
         return {name: getattr(self, name) for name in self.__dataclass_fields__}
 
 
+def _resolve_window_rows(
+    window: Any,
+    n_rows: int,
+    *,
+    invalid_type_exc: type[Exception] = TypeError,
+    min_contacts: Optional[int] = None,
+    caller: str = "window",
+    bad_type_msg: Optional[str] = None,
+) -> Tuple[int, int]:
+    """Validate and resolve inclusive ascending ``(first, last)`` rows from a ``VFlip2Result`` or pair."""
+    if isinstance(window, VFlip2Result):
+        if window.proximal_channel is None or window.distal_channel is None:
+            raise ValueError("window: the VFlip2Result holds no window; vflip2 found none.")
+        if not window.accepted:
+            raise ValueError(
+                f"window: the VFlip2Result is rejected (omega {window.omega} <= omega_cut "
+                f"{window.omega_cut}); pass its (proximal_channel, distal_channel) as a pair "
+                "to use its window anyway."
+            )
+        rows = (window.proximal_channel, window.distal_channel)
+    else:
+        rows = (
+            tuple(window)
+            if isinstance(window, (list, tuple)) or (isinstance(window, np.ndarray) and window.ndim >= 1)
+            else ()
+        )
+        if len(rows) != 2 or not all(
+            isinstance(r, (int, np.integer)) and not isinstance(r, (bool, np.bool_)) for r in rows
+        ):
+            msg = bad_type_msg or (
+                f"window must be a VFlip2Result or a (proximal, distal) pair of int rows, got {window!r}"
+            )
+            if invalid_type_exc is TypeError:
+                raise TypeError(msg)
+            raise ValueError(msg)
+    first, last = sorted(int(r) for r in rows)
+    if first < 0 or last >= n_rows:
+        raise ValueError(
+            f"window rows ({first}, {last}) fall outside the probe's rows 0..{n_rows - 1}"
+        )
+    if min_contacts is not None and last - first + 1 < min_contacts:
+        raise ValueError(
+            f"window rows ({first}, {last}) hold {last - first + 1} contact(s); {caller} requires "
+            f"at least {min_contacts}."
+        )
+    return first, last
+
+
 def _matlab_round(x: float) -> int:
     """MATLAB's round: halves go away from zero."""
     return int(math.floor(abs(x) + 0.5)) * (1 if x >= 0 else -1)

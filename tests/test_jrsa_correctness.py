@@ -373,7 +373,8 @@ class TestPairedSampleMetricsRefuseAnotherShape:
 
     CASES = [
         ("_mutual_information", "mutual_information", {}, 0.703381880655481),
-        ("_granger", "granger_ssr_ftest", {"max_lag": 2}, 0.5740658518718919),
+        # Lag selection uses common-sample AIC (n_eff = len(a) - max_lag).
+        ("_granger", "granger_ssr_ftest", {"max_lag": 2}, 1.4690125871465105),
         ("_transfer_entropy", "transfer_entropy_histogram_nats", {}, 0.4586287778013274),
         ("_phase_slope", "phase_slope", {"fs": 100.0, "nperseg": 64}, 1.0366532110513618),
     ]
@@ -1486,3 +1487,27 @@ def test_n_null_nan_totals_over_windows_on_the_sliding_path():
                   permutations=99, rng=2)
     assert not np.isfinite(res.value[1]), "precondition: window 1 has a non-finite value"
     assert res.execution["n_null_nan"] == 99
+
+
+def test_transfer_entropy_single_sample_and_nan_return_nan():
+    from jnwb.jrsa._metrics import _transfer_entropy
+
+    assert np.isnan(_transfer_entropy(np.array([1.0]), np.array([1.0]))[0])
+    assert np.isnan(_transfer_entropy(np.full(10, np.nan), np.ones(10))[0])
+
+
+def test_granger_jrsa_uses_common_sample_aic():
+    from jnwb.jrsa._metrics import _granger
+
+    rng = np.random.default_rng(4)
+    n = 120
+    x = rng.normal(size=n)
+    y = np.zeros(n)
+    for t in range(1, n):
+        y[t] = 0.7 * x[t - 1] + 0.1 * rng.normal()
+    # Unequal-sample statsmodels AIC multiplies log(sigma^2) by (n - lag), so scaling
+    # both signals changes the selected lag; common-sample AIC is scale-invariant.
+    f_unit, _, _, _, df_unit = _granger(y, x, max_lag=3)
+    f_micro, _, _, _, df_micro = _granger(y * 1e-6, x * 1e-6, max_lag=3)
+    assert df_micro == df_unit
+    np.testing.assert_allclose(float(f_micro), float(f_unit), rtol=1e-10)

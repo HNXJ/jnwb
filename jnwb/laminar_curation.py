@@ -77,13 +77,21 @@ _RANGE_FLOOR = 1e-30
 def _robust_z_std_fallback(values: np.ndarray) -> np.ndarray:
     """Median/MAD z-score; the standard deviation stands in for a zero MAD."""
     values = np.asarray(values, dtype=float)
+    finite = np.isfinite(values)
+    if not np.any(finite):
+        return np.full_like(values, np.nan)
     med = np.nanmedian(values)
+    magnitude = np.finfo(float).eps * float(np.max(np.abs(values[finite])))
     mad = np.nanmedian(np.abs(values - med)) * 1.4826
-    if mad > 0:
+    if mad > magnitude:
         scale = mad
     else:
         sd = np.nanstd(values)
-        scale = sd if sd > 0 else 1.0  # constant values z to 0; all-NaN values stay NaN
+        if sd <= magnitude:
+            out = np.zeros_like(values)
+            out[~finite] = np.nan
+            return out
+        scale = sd
     return (values - med) / scale
 
 

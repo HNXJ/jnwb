@@ -196,3 +196,11 @@ class TestCausalBandEnvelope:
         with pytest.raises(ValueError):
             causal_band_envelope(x, fs=1000.0, band_hz=(10.0, 30.0), smooth_ms=20.0, axis=2)
 
+
+def test_bandpass_filter_rejects_float_order_and_bool_cuts():
+    x = np.ones(200)
+    with pytest.raises(ValueError, match="order"):
+        bandpass_filter(x, fs=1000.0, low_cut_hz=10.0, high_cut_hz=30.0, order=2.5)
+    with pytest.raises(ValueError, match="low_cut_hz"):
+        bandpass_filter(x, fs=1000.0, low_cut_hz=True, high_cut_hz=30.0)
+

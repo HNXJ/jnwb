@@ -55,8 +55,6 @@ __all__ = [
     "repair_band_artifacts",
 ]
 
-_MAD_FLOOR = 1e-9  # floor for a zero median absolute deviation; numerical guard, no external source
-
 Z_THRESH = 6.0                       # cross-channel-synchrony threshold, see docstring above
 
 
@@ -143,11 +141,13 @@ def interpolate_intervals(seg, intervals):
 
 
 def _floored_robust_z(values, centre):
-    """Robust z over the last axis: (values - centre) / (1.4826 * MAD), with the MAD floored at
-    1e-9 so a constant channel gives z = 0, not NaN."""
-    mad = np.median(np.abs(values - centre), axis=2, keepdims=True) * 1.4826
-    mad = np.where(mad < _MAD_FLOOR, _MAD_FLOOR, mad)
-    return (values - centre) / mad
+    """Robust z over the last axis: (values - centre) / (1.4826 * MAD), using a scale-relative
+    floor so constant channels give z = 0 (not NaN) while preserving amplitude scale invariance."""
+    diff = values - centre
+    mad = np.median(np.abs(diff), axis=2, keepdims=True) * 1.4826
+    scale_floor = np.finfo(float).eps * np.max(np.abs(diff), axis=2, keepdims=True)
+    valid = mad > scale_floor
+    return np.where(valid, diff / np.where(valid, mad, 1.0), 0.0)
 
 
 def _pooled_robust_z(resid, scale):
@@ -260,6 +260,34 @@ def repair_lfp_trials(segments, times_ms=None, z_thresh=Z_THRESH,
         "max_fraction_trials_flagged_at_a_sample": 0.0,
         "warnings": [],
     }
+    if times_ms is not None:
+        times_arr = np.asarray(times_ms, dtype=float)
+        if times_arr.ndim != 1 or times_arr.shape[0] != segments.shape[2]:
+            raise ValueError(
+                f"repair_lfp_trials: times_ms must be 1-D with length {segments.shape[2]}; "
+                f"got shape {times_arr.shape}"
+            )
+        if not np.all(np.isfinite(times_arr)):
+            raise ValueError("repair_lfp_trials: times_ms must be finite.")
+    else:
+        times_arr = None
+    if effective_exclude is not None:
+        try:
+            lo_ex, hi_ex = effective_exclude
+        except (TypeError, ValueError) as exc:
+            raise ValueError(
+                f"repair_lfp_trials: exclude_window_ms must be a (start, end) pair; got {effective_exclude!r}"
+            ) from exc
+        if (
+            isinstance(lo_ex, bool)
+            or isinstance(hi_ex, bool)
+            or not (np.isfinite(lo_ex) and np.isfinite(hi_ex))
+            or float(lo_ex) > float(hi_ex)
+        ):
+            raise ValueError(
+                f"repair_lfp_trials: exclude_window_ms bounds must be finite with start <= end; "
+                f"got {effective_exclude!r}"
+            )
     if n_trials < min_trials:
         raise ValueError(
             f"repair_lfp_trials needs at least {min_trials} trials for a cross-trial "
@@ -276,9 +304,8 @@ def repair_lfp_trials(segments, times_ms=None, z_thresh=Z_THRESH,
 
     flagged = synchrony > z_thresh                                         # (trials, times)
 
-    if effective_exclude is not None and times_ms is not None:
-        times_ms = np.asarray(times_ms, dtype=float)
-        in_excluded_window = (times_ms >= effective_exclude[0]) & (times_ms < effective_exclude[1])
+    if effective_exclude is not None and times_arr is not None:
+        in_excluded_window = (times_arr >= effective_exclude[0]) & (times_arr < effective_exclude[1])
         diagnostics["reward_excluded_cells"] = int((flagged & in_excluded_window[None, :]).sum())
         flagged = flagged & ~in_excluded_window[None, :]
 
@@ -496,8 +523,14 @@ def repair_band_artifacts(
             f"repair_band_artifacts needs at least 5 trials for a cross-trial "
             f"median; got {n_trials}"
         )
+    freqs = np.asarray(freqs, dtype=float)
+    if freqs.ndim != 1 or freqs.shape[0] != power.shape[2]:
+        raise ValueError(
+            f"repair_band_artifacts: freqs_hz must be 1-D with length {power.shape[2]}; "
+            f"got shape {freqs.shape}"
+        )
 
-    repaired = power.copy()
+    repaired = power.astype(float, copy=True)
     frac_flagged = {}
 
     for name, (lo, hi) in band_ranges.items():

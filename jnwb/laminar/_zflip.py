@@ -16,7 +16,7 @@ from ..spectral import (
     _require_identifiable_segmentation,
     _wpli_from_cross_spectra,
 )
-from ._vflip2 import VFlip2Result
+from ._vflip2 import VFlip2Result, _resolve_window_rows
 from ._xflip import _surrogate_phase_randomize
 
 
@@ -180,29 +180,17 @@ def _window_rows(window: Any, n_channels: int) -> Tuple[int, int]:
     """(first, last) probe rows, inclusive and ascending, of a window zflip may fit."""
     if isinstance(window, VFlip2Result):
         _require_accepted_vflip2(window, "window")
-        pair = (window.proximal_channel, window.distal_channel)
-    else:
-        try:
-            pair = tuple(window)
-        except TypeError:
-            pair = ()
-    if len(pair) != 2 or not all(isinstance(r, (int, np.integer)) and not isinstance(r, bool)
-                                 for r in pair):
-        raise ValueError(
+    return _resolve_window_rows(
+        window,
+        n_channels,
+        invalid_type_exc=ValueError,
+        min_contacts=3,
+        caller="zflip",
+        bad_type_msg=(
             f"window must be an accepted VFlip2Result or a (proximal, distal) pair of integer "
             f"probe rows; got {window!r}."
-        )
-    first, last = sorted(int(r) for r in pair)
-    if first < 0 or last >= n_channels:
-        raise ValueError(
-            f"window rows ({first}, {last}) fall outside the probe's rows 0 to {n_channels - 1}."
-        )
-    if last - first + 1 < 3:
-        raise ValueError(
-            f"window rows ({first}, {last}) hold {last - first + 1} contact(s); zflip requires "
-            "at least 3."
-        )
-    return first, last
+        ),
+    )
 
 
 def _check_orientation(orientation: Any) -> Tuple[str, Optional[VFlip2Result]]:

@@ -56,26 +56,14 @@ Wave 7 complete (`20-18`, `20-19`, `20-20`).
 
 ## Wave 8: scientific correctness and architecture deduplication
 
-### 20-21 Scientific and mathematical defect fixes across core modules
-
-Release: required-0.2.20.
-Role: jnwb-developer. Skill: jnwb. Blocked by: none.
-Writes: `jnwb/connectivity/*.py`, `jnwb/spectral/*.py`, `jnwb/artifact_repair.py`, `jnwb/artifact_detection.py`, `jnwb/statistics/*.py`, `jnwb/jrsa/*.py`, `jnwb/spiking.py`, `jnwb/decoding.py`, `jnwb/filtering.py`, `jnwb/analyzers.py`, `tests/test_*.py`.
-- 20-21: `directed_network` `n_jobs`/order, `repair_lfp_trials` absolute MAD floor, `partial_coherence` `K=2`/out-of-band crash, `wpli` DC leakage, paired cluster `t` cancellation/scheme, `jrsa` TE `0.0`/AIC, and small-`n` Rayleigh `p=0` fail controls. Check: red-first tests pass for all fixes.
-
-### 20-22 Architecture deduplication and shared internal helpers
-
-Release: required-0.2.20.
-Role: jnwb-developer. Skill: jnwb. Blocked by: 20-21.
-Writes: `jnwb/_lazy_exports.py`, `jnwb/nwb/__init__.py`, `jnwb/signal/__init__.py`, `jnwb/spikes/__init__.py`, `jnwb/jrsa/_metrics.py`, `jnwb/spectral/_coupling.py`, `jnwb/connectivity/_common.py`, `jnwb/laminar/*.py`, `jnwb/trajectory.py`, `tests/test_*.py`.
-- 20-22: 7 lazy-facade `__getattr__` copies, 6 Welch paths, identical `_cka`/`_rv`, duplicate derangement/MAD/window helpers, and redundant `U` in `_svd_numpy` inflate maintenance. Check: shared helpers preserve `243+` exports, `C901`, and `rtol=1e-12` parity.
+Wave 8 complete (`20-21`, `20-22`).
 
 ## Wave 9: profile-driven CPU, GPU, and JAX optimization
 
 ### 20-23 Profile-driven CPU optimizations and batched coupling paths
 
 Release: required-0.2.20.
-Role: jnwb-developer. Skill: jnwb-lfp-spectral. Blocked by: 20-22.
+Role: jnwb-developer. Skill: jnwb-lfp-spectral. Blocked by: none.
 Writes: `jnwb/decoding.py`, `jnwb/laminar/_vflip2.py`, `jnwb/spectral/_coupling.py`, `jnwb/connectivity/*.py`, `jnwb/jrsa/_inference.py`, `jnwb/artifact_repair.py`, `jnwb/_bins.py`, `jnwb/spiking.py`, `tests/test_*.py`.
 - 20-23: `nested_cv_linear_svm` (38.9 s/50 bins), `vflip2` (1.16 s), `imaginary_coherency` (4-FFT), `partial_coherence`, `psi`, `jrsa` `cka`/`rv`/`hsic` nulls, `_onset_counts`, and `phase_locking_index` dominate CPU profiles. Check: >=2x-10x speedups at `rtol=1e-12` parity.
 

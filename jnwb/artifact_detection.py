@@ -147,6 +147,10 @@ def bad_channels_from_correlation(corr: np.ndarray, z_thresh: float = 5.0) -> Tu
         ValueError: If ``corr`` contains any infinite entry.
     """
     corr_arr = np.asarray(corr, dtype=float)
+    if corr_arr.ndim != 2 or corr_arr.shape[0] != corr_arr.shape[1]:
+        raise ValueError(
+            f"bad_channels_from_correlation: corr must be 2-D square, got shape {corr_arr.shape}."
+        )
     refuse_infinite(corr_arr, "bad_channels_from_correlation", "corr")
     n = corr.shape[0]
     if n < 2:
@@ -215,7 +219,11 @@ def bad_trials_single_channel(
         return np.zeros(n, dtype=bool), np.full(n, np.nan), np.full(n, np.nan)
     corr = trial_correlation_matrix(trial_waveforms)
     _, corr_z, unconnected = _offdiag_median_z(corr)
-    max_amp = np.max(np.abs(trial_waveforms), axis=1)
+    abs_w = np.abs(trial_waveforms)
+    has_finite = np.any(np.isfinite(abs_w), axis=1)
+    max_amp = np.full(n, np.nan, dtype=float)
+    if np.any(has_finite):
+        max_amp[has_finite] = np.nanmax(abs_w[has_finite], axis=1)
     amp_z = _robust_z_zero_fallback(max_amp)
     flag = (corr_z < -corr_z_thresh) | (amp_z > amp_z_thresh) | unconnected
     return flag, corr_z, amp_z

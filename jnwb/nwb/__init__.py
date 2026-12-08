@@ -6,7 +6,7 @@ duplicating implementations or loading ``pynwb`` at import time.
 """
 from __future__ import annotations
 
-import importlib
+from .._lazy_exports import make_lazy_getattr
 
 _EXPORT_MODULES: dict[str, str] = {
     # nwb_io
@@ -92,14 +92,7 @@ _EXPORT_MODULES: dict[str, str] = {
 
 __all__ = list(_EXPORT_MODULES)
 
-
-def __getattr__(name: str):
-    if name in _EXPORT_MODULES:
-        mod = importlib.import_module(f"..{_EXPORT_MODULES[name]}", __name__)
-        val = getattr(mod, name)
-        globals()[name] = val
-        return val
-    raise AttributeError(f"module {__name__!r} has no attribute {name!r}")
+__getattr__ = make_lazy_getattr(_EXPORT_MODULES, __name__, globals())
 
 
 def __dir__() -> list[str]:

@@ -658,3 +658,12 @@ def test_build_inner_validation_partitions_empty_and_roles():
     assert set(inner["inner_role"]) == {"inner_train", "inner_validation"}
     empty_inner = build_inner_validation_partitions(outer_df.iloc[0:0])
     assert empty_inner.empty
+
+
+def test_decoding_rejects_object_nan_labels_and_handles_empty_fold():
+    labels = np.array(["a", None, "b", "a"], dtype=object)
+    with pytest.raises(ValueError, match="missing"):
+        majority_baseline(labels)
+    assert np.isnan(fold_majority_baseline(np.array([]), np.array([0, 1])))
+    with pytest.raises(ValueError, match="nested_cv_linear_svm"):
+        nested_cv_linear_svm(np.ones((4, 2, 2)), np.array([0, 1, 0, 1]), n_splits=2)

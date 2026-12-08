@@ -65,6 +65,8 @@ for _cls in (StatisticalAnalysis,):
     _cls.__module__ = __name__
 del _cls
 
+from .._lazy_exports import make_lazy_getattr
+
 _FACADE_EXPORTS = {
     "permute_labels": "permutation",
     "build_permutation_plan": "permutation",
@@ -73,13 +75,4 @@ _FACADE_EXPORTS = {
     "matched_empty_time_null": "permutation",
 }
 
-
-def __getattr__(name: str):
-    if name in _FACADE_EXPORTS:
-        import importlib
-
-        mod = importlib.import_module(f"..{_FACADE_EXPORTS[name]}", __name__)
-        val = getattr(mod, name)
-        globals()[name] = val
-        return val
-    raise AttributeError(f"module {__name__!r} has no attribute {name!r}")
+__getattr__ = make_lazy_getattr(_FACADE_EXPORTS, __name__, globals())

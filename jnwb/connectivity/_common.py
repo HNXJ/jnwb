@@ -169,13 +169,7 @@ def _surrogate_scheme(n_trials: int) -> str:
     return "circular_shift"
 
 
-def _surrogate_derangement(n_trials: int, rng: np.random.Generator) -> np.ndarray:
-    """Uniform random derangement of ``range(n_trials)`` via rejection sampling."""
-    identity = np.arange(n_trials)
-    perm = rng.permutation(n_trials)
-    while np.any(perm == identity):
-        perm = rng.permutation(n_trials)
-    return perm
+from ..permutation import random_derangement as _surrogate_derangement
 
 
 def _surrogate_source(a: np.ndarray, rng: np.random.Generator) -> np.ndarray:

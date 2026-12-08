@@ -353,3 +353,38 @@ def test_repair_takes_no_condition_and_the_doc_says_so():
     text = repair_doc.read_text(encoding="utf-8")
     assert "Call once per condition" in text
     assert "condition-matched" not in text
+
+
+@pytest.mark.parametrize("scale", [1e-11, 1e-9, 1e-6, 1.0, 1e3])
+def test_repair_lfp_trials_is_scale_invariant(scale):
+    rng = np.random.default_rng(17)
+    base = rng.normal(size=(10, 8, 120))
+    base[2, :, 40:44] += 15.0
+    times = np.arange(120, dtype=float)
+    ref_rep, ref_frac, ref_diag = repair_lfp_trials(base, times_ms=times)
+    rep, frac, diag = repair_lfp_trials(base * scale, times_ms=times)
+    assert ref_frac > 0.0
+    assert frac == pytest.approx(ref_frac, rel=1e-12)
+    assert diag["n_flagged_cells"] == ref_diag["n_flagged_cells"]
+    np.testing.assert_allclose(rep, ref_rep * scale, rtol=1e-12, atol=1e-12 * scale)
+
+
+def test_repair_validation_guards():
+    rng = np.random.default_rng(18)
+    seg = rng.normal(size=(6, 4, 50))
+    with pytest.raises(ValueError, match="times_ms"):
+        repair_lfp_trials(seg, times_ms=np.arange(40.0))
+    bad_t = np.arange(50.0)
+    bad_t[5] = np.nan
+    with pytest.raises(ValueError, match="times_ms"):
+        repair_lfp_trials(seg, times_ms=bad_t)
+    with pytest.raises(ValueError, match="exclude_window_ms"):
+        repair_lfp_trials(seg, times_ms=np.arange(50.0), exclude_window_ms=(20.0, 5.0))
+
+    power_int = np.full((6, 2, 5, 20), 10, dtype=int)
+    power_int[0, :, 1, 5] = 1000
+    freqs = np.linspace(5.0, 25.0, 5)
+    with pytest.raises(ValueError, match="freqs_hz"):
+        repair_band_artifacts(power_int, freqs[:4])
+    rep, _ = repair_band_artifacts(power_int, freqs, band_ranges_hz={"b": (5.0, 15.0)})
+    assert np.issubdtype(rep.dtype, np.floating)

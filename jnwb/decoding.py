@@ -46,8 +46,20 @@ def _reject_missing_labels(labels: np.ndarray, func_name: str, name: str) -> np.
     accuracy of predicting the majority class is undefined when some labels name no class.
     """
     labels = np.asarray(labels)
-    # Only inexact dtypes can carry NaN or infinity; object and string labels are compared
-    # by equality and are left to `np.unique` exactly as before.
+    missing_obj = (
+        labels.dtype == object
+        and any(v is None or (isinstance(v, (float, np.floating)) and not np.isfinite(v)) for v in labels.ravel())
+    )
+    if missing_obj:
+        n_missing = sum(
+            1 for v in labels.ravel()
+            if v is None or (isinstance(v, (float, np.floating)) and not np.isfinite(v))
+        )
+        raise ValueError(
+            f"{func_name}: {name} contains {n_missing} missing or non-finite label(s) of "
+            f"{labels.size}. A missing label is not a class -- counting it as one scored "
+            f"the absence itself. Drop those trials, or label them explicitly."
+        )
     if labels.dtype.kind in "fc" and not np.all(np.isfinite(labels)):
         n_missing = int(np.count_nonzero(~np.isfinite(labels)))
         raise ValueError(
@@ -82,6 +94,8 @@ def fold_majority_baseline(y_train: np.ndarray, y_test: np.ndarray) -> float:
     """
     y_train = _reject_missing_labels(y_train, "fold_majority_baseline", "y_train")
     y_test = _reject_missing_labels(y_test, "fold_majority_baseline", "y_test")
+    if len(y_train) == 0 or len(y_test) == 0:
+        return float("nan")
     classes, counts = np.unique(y_train, return_counts=True)
     majority_class = classes[int(np.argmax(counts))]
     return float(np.mean(y_test == majority_class))
@@ -282,6 +296,14 @@ def nested_cv_linear_svm(
     """
     X = np.asarray(X, dtype=float)
     labels = _reject_missing_labels(labels, "nested_cv_linear_svm", "labels")
+    if X.ndim != 2:
+        raise ValueError(f"nested_cv_linear_svm: X must be 2-D (n_trials, n_features), got shape {X.shape}.")
+    if X.shape[0] != len(labels):
+        raise ValueError(
+            f"nested_cv_linear_svm: X has {X.shape[0]} trials but labels has {len(labels)}."
+        )
+    if not np.all(np.isfinite(X)):
+        raise ValueError("nested_cv_linear_svm: X must be finite; drop or repair NaN or Inf values first.")
     grouped = groups is not None
     cv_scheme = "nested_stratified_group" if grouped else "nested_stratified"
     if grouped:
@@ -618,6 +640,8 @@ def build_representation_ladder(
     }
 
 
+from ._lazy_exports import make_lazy_getattr
+
 _FACADE_EXPORTS = {
     "jrsa": "jrsa",
     "JRSAResult": "jrsa",
@@ -627,13 +651,4 @@ _FACADE_EXPORTS = {
     "compute_population_trajectory": "trajectory",
 }
 
-
-def __getattr__(name: str):
-    if name in _FACADE_EXPORTS:
-        import importlib
-
-        mod = importlib.import_module(f".{_FACADE_EXPORTS[name]}", __package__)
-        val = getattr(mod, name)
-        globals()[name] = val
-        return val
-    raise AttributeError(f"module {__name__!r} has no attribute {name!r}")
+__getattr__ = make_lazy_getattr(_FACADE_EXPORTS, __name__, globals(), package=__package__, prefix=".")

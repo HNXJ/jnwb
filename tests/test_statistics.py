@@ -1744,3 +1744,43 @@ def test_cluster_permutation_constant_voxels_and_n_jobs():
     np.testing.assert_allclose(r1["max_null_stats"], r2["max_null_stats"], rtol=1e-12)
     assert r1["stat_map"][0] == 0.0
     assert np.isnan(r1["stat_map"][1])
+
+
+def test_paired_cluster_t_avoids_cancellation_and_refuses_within_group():
+    from jnwb.statistics._cluster import _paired_perm_t, cluster_permutation_test
+
+    rng = np.random.default_rng(7)
+    diff = 1e7 + rng.normal(0.0, 1e-2, size=(12, 4))
+    flips_rng = np.random.default_rng(5)
+    t_got = _paired_perm_t(
+        flips_rng,
+        diff,
+        diff.reshape(12, 4),
+        np.sum(diff ** 2, axis=0),
+        (12, 1),
+        12,
+        np.zeros(4, dtype=bool),
+        np.zeros(4, dtype=bool),
+        False,
+    )
+    flips = np.random.default_rng(5).choice([-1.0, 1.0], size=(12, 1))
+    flipped = diff * flips
+    t_ref = np.mean(flipped, axis=0) / (np.std(flipped, axis=0, ddof=1) / np.sqrt(12))
+    np.testing.assert_allclose(t_got, t_ref, rtol=1e-11)
+
+    X = rng.normal(size=(8, 10))
+    Y = rng.normal(size=(8, 10))
+    groups = np.array([0, 0, 0, 0, 1, 1, 1, 1])
+    with pytest.raises(ValueError, match="within_group"):
+        cluster_permutation_test(X, Y, paired=True, groups=groups, scheme="within_group")
+
+
+def test_statistics_input_dimension_and_n_mc_guards():
+    from jnwb.statistics import exact_sign_flip, shuffle_pvalue_paired, shuffle_pvalue_unpaired
+
+    with pytest.raises(ValueError, match="n_mc"):
+        exact_sign_flip(np.arange(21.0), n_mc=True)
+    with pytest.raises(ValueError, match="1-D"):
+        shuffle_pvalue_paired(np.ones((2, 3)), np.ones((2, 3)), 10, 0)
+    with pytest.raises(ValueError, match="1-D"):
+        shuffle_pvalue_unpaired(np.ones((2, 3)), np.ones((2, 3)), 10, 0)

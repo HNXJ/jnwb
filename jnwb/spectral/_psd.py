@@ -337,8 +337,12 @@ def spectral_tilt(
         func_name="spectral_tilt",
     )
     freq_range = _require_finite_freq_range(freq_range_hz, "spectral_tilt")
-    lfp_trace = _flat_as_zero(_require_two_samples(
-        _require_finite_nonempty_trace(lfp_trace, "spectral_tilt"), "spectral_tilt"))
+    lfp_trace = _require_finite_nonempty_trace(lfp_trace, "spectral_tilt")
+    if lfp_trace.ndim != 1:
+        raise ValueError(
+            f"spectral_tilt: lfp_trace must be 1-D, got shape {lfp_trace.shape}."
+        )
+    lfp_trace = _flat_as_zero(_require_two_samples(lfp_trace, "spectral_tilt"))
     # NaN marks a slope the spectrum cannot support. These fields reported 0.0, which reads as
     # a measured flat spectrum.
     # INTENTIONAL BREAK (0.2.10): the `exponent` key, deprecated in 0.2.7 for `slope`, is gone.
@@ -417,7 +421,7 @@ def spectral_tilt(
     offset_log = coeffs[1]
 
     result['slope'] = float(slope)
-    result['offset'] = float(10 ** offset_log)
+    result['offset'] = float(10.0 ** offset_log) if offset_log <= 308.0 else float("inf")
 
     # Fit quality (R-squared)
     fitted = np.polyval(coeffs, log_freqs)

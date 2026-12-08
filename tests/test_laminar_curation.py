@@ -965,3 +965,12 @@ def test_curate_and_label_intermediate_reuse_parity():
 
     np.testing.assert_allclose(res_fast.anchor_um, res_slow.anchor_um, rtol=1e-12, atol=0.0, equal_nan=True)
     assert list(res_fast.labels) == list(res_slow.labels)
+
+
+def test_robust_z_std_fallback_ignores_float_roundoff_on_near_constant():
+    from jnwb.laminar_curation import _robust_z_std_fallback
+
+    vals = np.full(10, 1.0)
+    vals[0] += 1e-16
+    z = _robust_z_std_fallback(vals)
+    np.testing.assert_array_equal(z, np.zeros(10))

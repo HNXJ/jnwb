@@ -119,6 +119,29 @@ def _centred_columns(X):
                     X - np.mean(X, axis=0, keepdims=True))
 
 
+def _linear_gram_cosine(x1, x2, caller: str):
+    """Centered linear Gram cosine similarity shared by ``_cka`` and ``_rv``."""
+    x1, x2 = _ensure_np(x1, x2 if x2 is not None else x1)
+    X = x1 if x1.ndim == 2 else x1.reshape(x1.shape[0], -1)
+    Y = x2 if x2.ndim == 2 else x2.reshape(x2.shape[0], -1)
+    _require_same_rows(caller, X, Y)
+
+    X_c = _centred_columns(X)
+    Y_c = _centred_columns(Y)
+    # Scale-invariant: normalise first to avoid 1e-12 floor bias on small-amplitude inputs.
+    nx, ny = np.linalg.norm(X_c), np.linalg.norm(Y_c)
+    if nx == 0 or ny == 0:
+        nan = np.float64(np.nan)
+        return nan, nan, nan, None, None
+    X_c = X_c / nx
+    Y_c = Y_c / ny
+    num = np.sum((X_c.T @ Y_c) ** 2)
+    denom_x = np.sum((X_c.T @ X_c) ** 2)
+    denom_y = np.sum((Y_c.T @ Y_c) ** 2)
+    val = np.float64(num / np.sqrt(denom_x * denom_y))
+    return val, val, val, None, None
+
+
 def _cka(x1, x2, axis=-1, kernel="linear", **kwargs):
     """Centered Kernel Alignment optimized for linear complexity O(md^2) when d << m."""
     # The linear-kernel identity below is what makes this O(m*d1*d2) rather than O(m^3);
@@ -130,76 +153,12 @@ def _cka(x1, x2, axis=-1, kernel="linear", **kwargs):
             "The linear form is computed in closed form, not from an explicit Gram matrix, "
             "so another kernel cannot be substituted. Use metric='hsic' for a kernel CKA."
         )
-    x1, x2 = _ensure_np(x1, x2 if x2 is not None else x1)
-    X = x1 if x1.ndim == 2 else x1.reshape(x1.shape[0], -1)
-    Y = x2 if x2.ndim == 2 else x2.reshape(x2.shape[0], -1)
-    _require_same_rows("_cka", X, Y)
-
-    # Standard centering: H @ K @ H.
-    # For linear kernel: Kx = X @ X.T.
-    # Center matrix: X_c = (I - 1/m * 11^T) @ X = X - mean(X, axis=0).
-    # Then centered Gram matrix is X_c @ X_c.T.
-    # Its trace/dot product is equivalent to trace((X_c @ X_c.T) @ (Y_c @ Y_c.T))
-    # which can be computed as ||X_c.T @ Y_c||_F^2, which is O(m * d1 * d2) instead of O(m^3).
-    X_c = _centred_columns(X)
-    Y_c = _centred_columns(Y)
-
-    # Calculate trace of Kx_c @ Ky_c which is ||X_c.T @ Y_c||_F^2
-    # CKA is invariant to scaling either input, so normalise first. The ratio used to carry a
-    # 1e-12 offset under a quantity that scales as amplitude^8, which drove CKA toward 0 for
-    # small-amplitude inputs (0.72 -> 0.08 at 1e-3 scale) and reported 0.0 for a constant one.
-    nx, ny = np.linalg.norm(X_c), np.linalg.norm(Y_c)
-    if nx == 0 or ny == 0:
-        nan = np.float64(np.nan)
-        return nan, nan, nan, None, None
-    X_c = X_c / nx
-    Y_c = Y_c / ny
-    cross = X_c.T @ Y_c
-    num = np.sum(cross ** 2)
-    
-    # Denominators are ||X_c.T @ X_c||_F^2 and ||Y_c.T @ Y_c||_F^2
-    denom_x = np.sum((X_c.T @ X_c) ** 2)
-    denom_y = np.sum((Y_c.T @ Y_c) ** 2)
-    
-    cka_val = num / np.sqrt(denom_x * denom_y)
-    return np.float64(cka_val), np.float64(cka_val), np.float64(cka_val), None, None
+    return _linear_gram_cosine(x1, x2, "_cka")
 
 
 def _rv(x1, x2, axis=-1, **kwargs):
     """RV coefficient optimized via trace identity to run at O(md^2) when d << m."""
-    x1, x2 = _ensure_np(x1, x2 if x2 is not None else x1)
-    X = x1 if x1.ndim == 2 else x1.reshape(x1.shape[0], -1)
-    Y = x2 if x2.ndim == 2 else x2.reshape(x2.shape[0], -1)
-    _require_same_rows("_rv", X, Y)
-
-    # Standard formula uses full gram matrices: S_xx = X @ X.T (m x m)
-    # trace(S_xy @ S_xy.T) = trace(X @ Y.T @ Y @ X.T) = trace(X.T @ X @ Y.T @ Y)
-    # = Frobenius norm of (X.T @ Y) squared. This drops calculation from O(m^3) to O(m * d1 * d2 + d1^3).
-    # The RV coefficient is defined on column-centred matrices, exactly as _cka centres
-    # above. Without centring the Gram matrices are dominated by the common mean, so any
-    # two representations sharing an offset look identical: two independent Gaussian
-    # samples shifted by +50 returned RV = 1.0000, and independent zero-mean samples
-    # returned 0.16 where the centred value is the small-sample floor.
-    X = _centred_columns(X)
-    Y = _centred_columns(Y)
-
-    # RV is invariant to scaling either input; normalise first (see _cka).
-    nx, ny = np.linalg.norm(X), np.linalg.norm(Y)
-    if nx == 0 or ny == 0:
-        nan = np.float64(np.nan)
-        return nan, nan, nan, None, None
-    X = X / nx
-    Y = Y / ny
-    C_xy = X.T @ Y
-    num = np.sum(C_xy ** 2)
-    
-    C_xx = X.T @ X
-    C_yy = Y.T @ Y
-    denom_x = np.sum(C_xx ** 2)
-    denom_y = np.sum(C_yy ** 2)
-    
-    rv = num / np.sqrt(denom_x * denom_y)
-    return np.float64(rv), np.float64(rv), np.float64(rv), None, None
+    return _linear_gram_cosine(x1, x2, "_rv")
 
 
 _HSIC_X_CACHE: list = []
@@ -359,12 +318,17 @@ def _granger(x1, x2, axis=-1, max_lag=5, **kwargs):
         # We can fetch the AIC from res[lag][1][1].aic
         best_lag = 1
         min_aic = float('inf')
+        n_eff = len(a) - max_lag
         for lag in range(1, max_lag + 1):
             try:
-                # res[lag][1] is a list of [res_restricted, res_unrestricted, joint_test_results] or similar.
-                # In statsmodels: res[lag][1] contains (results_d, results_m, lr_result) where results_m is the unrestricted OLS model result.
                 unrestricted_model = res[lag][1][1]
-                aic = unrestricted_model.aic
+                if n_eff > 0:
+                    resid = np.asarray(unrestricted_model.resid)[-n_eff:]
+                    rss = float(np.sum(resid ** 2))
+                    k_params = 2 * lag + 1
+                    aic = n_eff * np.log(rss / n_eff) + 2.0 * k_params if rss > 0 else float('-inf')
+                else:
+                    aic = unrestricted_model.aic
                 if aic < min_aic:
                     min_aic = aic
                     best_lag = lag
@@ -435,32 +399,39 @@ def _transfer_entropy(x1, x2, axis=-1, bins=10, **kwargs):
     _require_paired_shape(x1, x2, "transfer_entropy_histogram_nats")
     a = x1.ravel()
     b = x2.ravel()
-    
+    if len(a) < 2 or not (np.all(np.isfinite(a)) and np.all(np.isfinite(b))):
+        nan = np.float64(np.nan)
+        return nan, nan, nan, None, None
+
     # We estimate TE(Y -> X) = H(X_t, X_{t-1}) + H(X_{t-1}, Y_{t-1}) - H(X_{t-1}) - H(X_t, X_{t-1}, Y_{t-1})
     # with Y = b, X = a.
     xt = a[1:]
     xt1 = a[:-1]
     yt1 = b[:-1]
-    
+
     # Digitise and joint histogram of 3 variables
     sample = np.column_stack([xt, xt1, yt1])
     hist_3d, _ = np.histogramdd(sample, bins=bins)
-    p_3d = hist_3d / hist_3d.sum()
-    
+    total = hist_3d.sum()
+    if total <= 0:
+        nan = np.float64(np.nan)
+        return nan, nan, nan, None, None
+    p_3d = hist_3d / total
+
     # Marginals
     p_xt_xt1 = p_3d.sum(axis=2)
     p_xt1_yt1 = p_3d.sum(axis=0)
     p_xt1 = p_3d.sum(axis=(0, 2))
-    
+
     # Entropies
     h_3d = _entropy(p_3d)
     h_xt_xt1 = _entropy(p_xt_xt1)
     h_xt1_yt1 = _entropy(p_xt1_yt1)
     h_xt1 = _entropy(p_xt1)
-    
+
     te = h_xt_xt1 + h_xt1_yt1 - h_xt1 - h_3d
-    te = max(0.0, te)  # non-negative constraint
-    
+    te = np.float64(np.nan) if np.isnan(te) else max(0.0, float(te))
+
     return np.float64(te), np.float64(te), np.float64(te), None, None
 
 

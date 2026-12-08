@@ -1,6 +1,6 @@
 """Representational Dissimilarity Matrix (RDM) and Representational Similarity Analysis (RSA).
 
-Provides core generic primitives for computing RDMs and comparing them across
+Provides core generic routines for computing RDMs and comparing them across
 representations, modalities, models, or time points.
 """
 

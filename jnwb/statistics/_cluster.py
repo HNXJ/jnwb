@@ -97,6 +97,13 @@ def _paired_perm_t(
     sum_d = (flips.ravel() @ diff_2d).reshape(diff.shape[1:])
     m = sum_d / n_obs
     v = np.maximum(sum_diff2 - sum_d * m, 0.0) / (n_obs - 1)
+    cancel = (~zero_diff) & (sum_diff2 > 0) & (v * (n_obs - 1) <= 1e-8 * sum_diff2)
+    if np.any(cancel):
+        flat_cancel = cancel.ravel()
+        sub = diff_2d[:, flat_cancel] * flips.ravel()[:, None]
+        v_flat = v.ravel().copy()
+        v_flat[flat_cancel] = np.var(sub, axis=0, ddof=1)
+        v = v_flat.reshape(v.shape)
     se = np.sqrt(v / n_obs)
     constant = zero_diff
     exact_m = np.zeros_like(m)
@@ -243,12 +250,18 @@ def _prepare_cluster_inputs(
             "drop or repair NaN or infinite values first."
         )
 
+    explicit_scheme = scheme
     if scheme is None:
         scheme = "within_group" if groups is not None else "global"
     elif scheme not in ("global", "within_group"):
         raise ValueError(f"scheme must be 'global' or 'within_group'; got {scheme!r}.")
 
     if paired:
+        if explicit_scheme == "within_group":
+            raise ValueError(
+                "cluster_permutation_test: paired=True uses within-pair sign flips and does not "
+                "support scheme='within_group'; pass scheme='global' or scheme=None."
+            )
         scheme = "global"
         if X_arr.shape != Y_arr.shape:
             raise ValueError(f"Paired cluster permutation requires identical shapes; got {X_arr.shape} vs {Y_arr.shape}.")

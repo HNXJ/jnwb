@@ -966,6 +966,17 @@ class TestTFRAnalyzerCompareConditions(unittest.TestCase):
         with self.assertRaises(KeyError):
             res['n_significant']
 
+    def test_tfr_analyzer_empty_mask_int_dtype_and_single_trial_average(self):
+        int_bp = np.ones((3, 5), dtype=int)
+        avg = TFRAnalyzer.average_across_channels(
+            int_bp, {'superficial_mask': [False, False, False], 'deep_mask': [True, True, True]}
+        )
+        self.assertTrue(np.all(np.isnan(avg[0])))
+        single = np.ones((2, 3, 4, 1))
+        res = TFRAnalyzer.trial_average(single)
+        self.assertTrue(np.all(np.isnan(res['std'])))
+        self.assertTrue(np.all(np.isnan(res['sem'])))
+
 
 if __name__ == '__main__':
     unittest.main(verbosity=2)

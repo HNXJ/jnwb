@@ -1,11 +1,11 @@
 """Logical signal-processing namespace facade (`jnwb.signal`).
 
 Lazily re-exports continuous time-series, filtering, artifact detection/repair,
-and referencing primitives without duplicating implementations.
+and referencing operations without duplicating implementations.
 """
 from __future__ import annotations
 
-import importlib
+from .._lazy_exports import make_lazy_getattr
 
 _EXPORT_MODULES: dict[str, str] = {
     # continuous
@@ -37,14 +37,7 @@ _EXPORT_MODULES: dict[str, str] = {
 
 __all__ = list(_EXPORT_MODULES)
 
-
-def __getattr__(name: str):
-    if name in _EXPORT_MODULES:
-        mod = importlib.import_module(f"..{_EXPORT_MODULES[name]}", __name__)
-        val = getattr(mod, name)
-        globals()[name] = val
-        return val
-    raise AttributeError(f"module {__name__!r} has no attribute {name!r}")
+__getattr__ = make_lazy_getattr(_EXPORT_MODULES, __name__, globals())
 
 
 def __dir__() -> list[str]:

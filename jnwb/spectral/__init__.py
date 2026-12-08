@@ -84,6 +84,8 @@ for _cls in (AperiodicFitResult,):
     _cls.__module__ = __name__
 del _cls
 
+from .._lazy_exports import make_lazy_getattr
+
 _FACADE_EXPORTS = {
     "complex_tfr": "tfr",
     "morlet_wavelet": "tfr",
@@ -92,13 +94,4 @@ _FACADE_EXPORTS = {
     "assert_mergeable": "tfr_accumulator",
 }
 
-
-def __getattr__(name: str):
-    if name in _FACADE_EXPORTS:
-        import importlib
-
-        mod = importlib.import_module(f"..{_FACADE_EXPORTS[name]}", __name__)
-        val = getattr(mod, name)
-        globals()[name] = val
-        return val
-    raise AttributeError(f"module {__name__!r} has no attribute {name!r}")
+__getattr__ = make_lazy_getattr(_FACADE_EXPORTS, __name__, globals())

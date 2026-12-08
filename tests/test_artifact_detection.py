@@ -1,6 +1,7 @@
 r"""Synthetic ground-truth tests for jnwb.artifact_detection. Small in-memory arrays, no NWB I/O,
 per project convention (seconds not minutes)."""
 import numpy as np
+import pytest
 
 from jnwb.artifact_detection import (
     bad_channels_from_correlation,
@@ -202,3 +203,14 @@ class TestArtifactDetectionPublicAPI:
         flags = np.array([[True, False], [True, True], [False, False]])
         cons_bad, frac = jnwb.consensus_bad_trials(flags, min_frac_channels=0.5)
         assert cons_bad.shape == (2,)
+
+    def test_bad_trials_ignores_isolated_nan_and_bad_channels_requires_square(self):
+        rng = np.random.default_rng(4)
+        trials = rng.standard_normal((8, 50))
+        trials[0, 10] = np.nan
+        trials[0, 20] = 100.0
+        bad, _, amp_z = jnwb.bad_trials_single_channel(trials, amp_z_thresh=3.0)
+        assert np.isfinite(amp_z[0])
+        assert bad[0]
+        with pytest.raises(ValueError, match="2-D square"):
+            jnwb.bad_channels_from_correlation(np.eye(4)[:, :3])

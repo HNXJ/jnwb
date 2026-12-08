@@ -10,7 +10,7 @@ import numpy as np
 from .._dictlike import DictAccessMixin
 from .._rng import recorded_rng
 from .._units import Default, resolve_unit_alias
-from ._vflip2 import LAYER4_THICKNESS_MM, VFlip2Result
+from ._vflip2 import LAYER4_THICKNESS_MM, VFlip2Result, _resolve_window_rows
 from scipy.cluster.hierarchy import fcluster, linkage
 from scipy.linalg import toeplitz
 from scipy.spatial.distance import squareform
@@ -96,33 +96,7 @@ class XFlipResult(DictAccessMixin):
 
 def _window_rows(window: Any, n_rows: int) -> Tuple[int, int]:
     """The inclusive, ascending probe rows `(first, last)` a `window=` argument names."""
-    if isinstance(window, VFlip2Result):
-        if window.proximal_channel is None or window.distal_channel is None:
-            raise ValueError("window: the VFlip2Result holds no window; vflip2 found none.")
-        if not window.accepted:
-            raise ValueError(
-                f"window: the VFlip2Result is rejected (omega {window.omega} <= omega_cut "
-                f"{window.omega_cut}); pass its (proximal_channel, distal_channel) as a pair "
-                "to use its window anyway."
-            )
-        rows = (window.proximal_channel, window.distal_channel)
-    else:
-        try:
-            rows = tuple(window)
-        except TypeError:
-            rows = ()
-        if len(rows) != 2 or not all(
-            isinstance(r, (int, np.integer)) and not isinstance(r, (bool, np.bool_)) for r in rows
-        ):
-            raise TypeError(
-                f"window must be a VFlip2Result or a (proximal, distal) pair of int rows, got {window!r}"
-            )
-    first, last = sorted(int(r) for r in rows)
-    if first < 0 or last >= n_rows:
-        raise ValueError(
-            f"window rows ({first}, {last}) fall outside the probe's rows 0..{n_rows - 1}"
-        )
-    return first, last
+    return _resolve_window_rows(window, n_rows, invalid_type_exc=TypeError, caller="xflip")
 
 
 def _refuse_short_window(rows: Optional[Tuple[int, int]], min_block_size: int) -> None:
@@ -1359,15 +1333,7 @@ def _run_parseval_surrogates(
             for offset, (surr_corr, qs) in enumerate(results_batch):
                 s_idx = start + offset
                 if qs is not None:
-                    for i, q_val in enumerate(qs):
-                        surr_q_all[s_idx, i] = q_val
-                        bb = observed[i][0]
-                        for b in observed[i][1]:
-                            st, en, lbl = _local_labels(bb, b, n_channels)
-                            boundary_exceed[i][b] += _count_at_least_as_extreme(
-                                [_compute_contrast(surr_corr[st:en, st:en], lbl)], local_obs[i][b],
-                                "greater", atol=_TIE_RTOL,
-                            )
+                    _record_qs(qs, s_idx, observed, local_obs, surr_q_all, boundary_exceed, n_channels, surr_corr)
                 else:
                     _tally_surrogate(
                         surr_corr, s_idx, candidates, observed, local_obs, surr_q_all, boundary_exceed,
@@ -1439,6 +1405,28 @@ def _optimal_contiguous_partitions_all(
     return out
 
 
+def _record_qs(
+    qs: Tuple[float, ...],
+    s_idx: int,
+    observed: list,
+    local_obs: list,
+    surr_q_all: np.ndarray,
+    boundary_exceed: list,
+    n_channels: int,
+    surr_corr: np.ndarray,
+) -> None:
+    """Record multi-k partition contrast and per-boundary exceedances for one surrogate."""
+    for i, q_val in enumerate(qs):
+        surr_q_all[s_idx, i] = q_val
+        bb = observed[i][0]
+        for b in observed[i][1]:
+            st, en, lbl = _local_labels(bb, b, n_channels)
+            boundary_exceed[i][b] += _count_at_least_as_extreme(
+                [_compute_contrast(surr_corr[st:en, st:en], lbl)], local_obs[i][b],
+                "greater", atol=_TIE_RTOL,
+            )
+
+
 def _tally_surrogate_fast(
     surr_corr: np.ndarray,
     s_idx: int,
@@ -1454,15 +1442,7 @@ def _tally_surrogate_fast(
     """Record one surrogate using single-pass multi-``k`` DP when contiguous."""
     if contiguous and len(candidates) > 1:
         qs = _optimal_contiguous_partitions_all(surr_corr, candidates, min_block_size)
-        for i, q_val in enumerate(qs):
-            surr_q_all[s_idx, i] = q_val
-            bb = observed[i][0]
-            for b in observed[i][1]:
-                st, en, lbl = _local_labels(bb, b, n_channels)
-                boundary_exceed[i][b] += _count_at_least_as_extreme(
-                    [_compute_contrast(surr_corr[st:en, st:en], lbl)], local_obs[i][b],
-                    "greater", atol=_TIE_RTOL,
-                )
+        _record_qs(qs, s_idx, observed, local_obs, surr_q_all, boundary_exceed, n_channels, surr_corr)
         return
     _tally_surrogate(
         surr_corr, s_idx, candidates, observed, local_obs, surr_q_all, boundary_exceed,
