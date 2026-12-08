@@ -31,7 +31,7 @@ Inspecting MNE `BaseRaw`, `BaseEpochs`, or `Evoked` objects, converting between 
 
 ## 4. Minimal workflow
 ```python
-# Input: synthetic MNE RawArray.
+# Input: stochastic synthetic.
 import datetime
 import pathlib
 import tempfile

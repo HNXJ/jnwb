@@ -353,9 +353,11 @@ def _to_nwb_impl(
         n_ep, n_ch, n_t = ep_arr.shape
         n_times = n_ep * n_t
         series_data = np.transpose(ep_arr, (0, 2, 1)).reshape(n_times, n_ch)
-    else:
+    elif kind == "evoked":
         n_times = int(obj.data.shape[1])
         series_data = np.asarray(obj.data[indices, :], dtype=np.float64).T
+    else:
+        raise ValueError(f"unsupported MNE object kind {kind!r}")
 
     dropped: list[str] = []
     if obj.info.get("projs") and not projs_applied:

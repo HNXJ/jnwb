@@ -205,9 +205,11 @@ def get_data(
     elif kind == "epochs":
         arr = np.asarray(obj.get_data(picks=indices), dtype=np.float64)[..., start_idx:stop_idx]
         first_samp = 0
-    else:
+    elif kind == "evoked":
         arr = np.asarray(obj.data[indices, start_idx:stop_idx], dtype=np.float64)
         first_samp = 0
+    else:
+        raise ValueError(f"unsupported MNE object kind {kind!r}")
     scale = _OUTPUT_UNIT_SCALE[unit]
     if scale != 1.0:
         arr = arr * scale
