@@ -696,3 +696,13 @@ class TestFlatChunkedUniformParity:
         np.testing.assert_allclose(acc.mean_of_ratios(), ref_power, rtol=1e-12, atol=1e-12)
         merged = acc.merge(acc)
         np.testing.assert_allclose(merged.power(), np.abs(z_base) ** 2, rtol=1e-12, atol=1e-12)
+
+    @pytest.mark.parametrize("shape", [(2, 2), (4, 10, 2000)])
+    def test_subnormal_magnitude_itc_finite_in_direct_and_chunked_paths(self, shape):
+        """Subnormal |z| must normalize cleanly without 1/mag -> inf overflow."""
+        z = np.full(shape, 1e-310 + 0j, dtype=np.complex128)
+        acc = TFRAccumulator(shape)
+        acc.add_trial(z)
+        assert np.all(np.isfinite(acc.sum_unit_z))
+        np.testing.assert_allclose(acc.sum_unit_z, 1.0 + 0j, rtol=1e-12, atol=1e-12)
+        np.testing.assert_allclose(acc.itc(), 1.0, rtol=1e-12, atol=1e-12)

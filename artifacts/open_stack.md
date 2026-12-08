@@ -2,10 +2,11 @@
 
 `0.2.19` released at `main@40612106` (tag `v0.2.19`, `artifacts/rulings/2026-12-07.md`); `0.2.20` opened 2026-12-07 (`dev@dedc1c6d`, R1–R10). CI state per SHA in `artifacts/process/release_checklist.md` section 2.
 
-Open rows: none (2026-12-07).
+Open rows: 1 (2026-12-07).
 
 | Id | Open item | Evidence | Owner | Next step |
 |---|---|---|---|---|
+| `O-goal-stack` | `jnwb` lacks `artifacts/goal_stack.md`, creating a goal-tripping risk when `todo_stack.md` empties | `artifacts/goal_stack.md` absent at `f0dbe4e9`; `Jynx` `PORTFOLIO_LEARNING_LOOP.md` §4 records `0.2.20` Wave 3 & PyPI release quality | Hamm | (a) Ratify creating `artifacts/goal_stack.md` anchored to `0.2.20` Wave 3 + PyPI release quality (Recommended); (b) keep `goal_stack.md` absent |
 
 Closed 2026-11-28: `matrix-ci` by Hamm's ruling, option (c): the Python gate amended to the release-kind rule (minor: the floor and 3.15; major: every declared version). Record and superseded rule: `artifacts/rulings/2026-11-28.md`; fact R7's prior content (rulings 2026-09-22, 06-92) superseded; the row stays live at `artifacts/fact_stack.md:111`.
 

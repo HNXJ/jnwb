@@ -433,12 +433,13 @@ class TFRAccumulator:
         if not mag_in_diff:
             np.sqrt(p, out=diff)
         if float(diff.min()) > 0.0:
-            np.divide(1.0, diff, out=diff)
+            np.divide(z128.real, diff, out=z128.real)
+            np.divide(z128.imag, diff, out=z128.imag)
         else:
             mask = diff > 0.0
-            np.divide(1.0, diff, out=diff, where=mask)
-            diff[~mask] = 0.0
-        z128 *= diff
+            np.divide(z128.real, diff, out=z128.real, where=mask)
+            np.divide(z128.imag, diff, out=z128.imag, where=mask)
+            z128[~mask] = 0.0
         sum_unit_1d[sel] += z128
 
         np.subtract(p, mean_1d[sel], out=delta)
@@ -493,8 +494,10 @@ class TFRAccumulator:
             sum_z_1d[sel] += np.where(v_c, z_c, 0)
             u = unit_buf[:k]
             u.fill(0)
+            mask = v_c & (mag > 0)
             with np.errstate(invalid="ignore", divide="ignore"):
-                np.divide(z_c, mag, out=u, where=v_c & (mag > 0))
+                np.divide(z_c.real, mag, out=u.real, where=mask)
+                np.divide(z_c.imag, mag, out=u.imag, where=mask)
             sum_unit_1d[sel] += u
 
     def _add_trial_flat_uniform(self, z: np.ndarray, valid: np.ndarray | None) -> None:
@@ -678,14 +681,17 @@ class TFRAccumulator:
             sum_z_slice += z_i
             if bool(np.all(mag_i > 0)):
                 if unit_buf is not None:
-                    np.divide(z_i, mag_i, out=unit_buf)
+                    np.divide(z_i.real, mag_i, out=unit_buf.real)
+                    np.divide(z_i.imag, mag_i, out=unit_buf.imag)
                     sum_unit_slice += unit_buf
                 else:
-                    sum_unit_slice += z_i / mag_i
+                    sum_unit_slice += (z_i.real / mag_i) + 1j * (z_i.imag / mag_i)
             else:
                 u = np.zeros_like(z_i, dtype=self.sum_unit_z.dtype) if unit_buf is None else unit_buf
                 u.fill(0)
-                np.divide(z_i, mag_i, out=u, where=mag_i > 0)
+                mask = mag_i > 0
+                np.divide(z_i.real, mag_i, out=u.real, where=mask)
+                np.divide(z_i.imag, mag_i, out=u.imag, where=mask)
                 sum_unit_slice += u
         else:
             n_new = n_slice + v_i
@@ -698,8 +704,10 @@ class TFRAccumulator:
             sum_z_slice += np.where(v_i, z_i, 0)
             u = np.zeros_like(z_i, dtype=self.sum_unit_z.dtype) if unit_buf is None else unit_buf
             u.fill(0)
+            mask = v_i & (mag_i > 0)
             with np.errstate(invalid="ignore", divide="ignore"):
-                np.divide(z_i, mag_i, out=u, where=v_i & (mag_i > 0))
+                np.divide(z_i.real, mag_i, out=u.real, where=mask)
+                np.divide(z_i.imag, mag_i, out=u.imag, where=mask)
             sum_unit_slice += u
 
         if r_i is not None:
