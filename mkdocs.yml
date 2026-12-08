@@ -94,6 +94,7 @@ nav:
   - Tutorials:
       - End-to-End Analysis: tutorials/01_end_to_end_analysis.md
       - Laminar Analysis: tutorials/02_laminar.md
+      - MNE Interoperability: tutorials/03_mne_interop.md
       - Open Data: tutorials/09_open_data.md
       - WaveMAP: tutorials/10_wavemap.md
 
@@ -101,11 +102,12 @@ nav:
       - Reading NWB: reading_nwb.md
       - Writing NWB: writing_nwb.md
       - Addressing & Metadata: 02_paths_addressing_metadata.md
+      - Artifact Detection & Repair: 05_artifact_detection_and_repair.md
       - Spikes & Onset Dynamics: 06_spikes_psth_and_onset_dynamics.md
       - Spectra & Decibels: 04_spectral_analysis_and_tfr.md
       - Coherence & TFR: coherence_and_tfr.md
       - Laminar Depth: laminar.md
-      - Artifact Detection & Repair: 05_artifact_detection_and_repair.md
+      - MNE-Python Interoperability: mne.md
       - Statistical Inference & Nulls: 07_statistical_inference_and_nulls.md
       - Directed Connectivity: 08_directed_connectivity_and_information.md
       - Decoding & Unit-Quality Plots: 09_decoding_and_visual_qc.md

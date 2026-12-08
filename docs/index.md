@@ -6,9 +6,9 @@
 
 **Version {{ jnwb_version }}**
 
-Dataset-agnostic Python library for Neurodata Without Borders (NWB 2.0+) electrophysiology: addressing, spikes, LFP, spectral analysis, statistics, population methods, decoding, connectivity, laminar CSD, filtering, QC, and visualization.
+Dataset-agnostic Python library for Neurodata Without Borders (NWB 2.0+) and MNE-Python (`jnwb.mne`) electrophysiology: addressing, spikes, LFP, spectral analysis, statistics, population methods, decoding, connectivity, laminar CSD, filtering, QC, and visualization.
 
-Condition codes, task structure, and experimental hypotheses belong in project code. The library operates on NWB files, numeric arrays, and metadata tables.
+Researchers call `jnwb` operations directly in Python, and AI agents compose the same core operations through skills ([Analyzing with an Agent](agents.md)). Condition codes, task structure, and experimental hypotheses belong in project code; the library operates on NWB files, MNE objects, numeric arrays, and metadata tables.
 
 **New to NWB in jnwb?** Start with the [Tutorials](tutorials/01_end_to_end_analysis.md):
 `inspect` → `events` / `event_onsets` → align spikes/LFP → compose an analysis.
@@ -17,7 +17,7 @@ Condition codes, task structure, and experimental hypotheses belong in project c
 
 ```bash
 pip install -U jnwb
-pip install "jnwb[torch,gpu]"   # optional CuPy / PyTorch
+pip install "jnwb[mne,torch,gpu]"   # optional MNE-Python / CuPy / PyTorch
 ```
 
 Requires Python 3.12 or newer; CI tests 3.12 and 3.15 on Linux. See [Installation](install.md).
@@ -47,6 +47,7 @@ print(f"Beta band power: {beta_power:.4f}")
 - [Installation](install.md): setup and verification
 - [Quickstart](quickstart.md): runnable tour of core operations
 - [Reading NWB data](reading_nwb.md): NWB reads, data roots and array slices
+- [MNE-Python Interoperability](mne.md): `jnwb.mne` inspection, NWB conversion, and direct wrappers
 - [Addressing & metadata](02_paths_addressing_metadata.md)
 - [Analyzing with an agent](agents.md): what ships, the MCP server, and the skills
 - [Architecture](architecture.md): the two entry paths, scope, invariants and the module map

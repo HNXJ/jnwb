@@ -57,8 +57,8 @@ def _assert_package_root(env: dict[str, str]) -> None:
     assert res.returncode == 0, res.stdout + res.stderr
 
 
-def test_there_are_five_tutorials_and_one_notebook():
-    assert len(TUTORIALS) == 5, [p.name for p in TUTORIALS]
+def test_there_are_six_tutorials_and_one_notebook():
+    assert len(TUTORIALS) == 6, [p.name for p in TUTORIALS]
     assert [p.name for p in NOTEBOOKS] == ["unit_quality.ipynb"]
 
 

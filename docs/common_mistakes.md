@@ -327,13 +327,13 @@ from observations.
 | A component that could not be estimated: fewer units than requested components, no variance to decompose | `NaN`, never a padded `0.0` |
 
 ```python
-# An area with no units. The trajectory is not at the origin; there is no trajectory.
+# An area with no units has no trajectory.
 res = jnwb.compute_population_trajectory(session, area="NONEXISTENT", epochs_df=epochs,
                                          time_window_ms=(-1000, 2000))
 assert np.all(np.isnan(res["trajectory"]))
 assert np.all(np.isnan(res["explained_variance_ratio"]))
 
-# An empty layer mask. The average over no channels is not zero.
+# An empty layer mask yields NaN rather than zero.
 sup, deep = jnwb.TFRAnalyzer.average_across_channels(tfr, layer_mask=mask)
 assert np.all(np.isnan(sup))
 ```

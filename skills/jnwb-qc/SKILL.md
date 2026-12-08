@@ -7,9 +7,9 @@ description: Quality control of unit and electrode tables and of results -- unit
 
 ## 1. Trigger
 Measuring or classifying unit quality, checking a session's unit and electrode tables before
-analysis, drawing unit-quality plots to inspect a sorting, or recording and checking what produced a result: the jnwb that ran, its
-parameters and seed, and the inputs the result came from. Reading the tables routes to
-`jnwb-nwb-data`; publication figures route to `jnwb-figures`.
+analysis, or drawing unit-quality plots to inspect a sorting. Also covers recording and
+checking result provenance: the jnwb version, parameters, seed, and input paths. Reading the
+tables routes to `jnwb-nwb-data`; publication figures route to `jnwb-figures`.
 
 ## 2. Routing
 
@@ -70,6 +70,6 @@ assert record.provenance.version_claim_matches_execution
 - [`docs/06_spikes_psth_and_onset_dynamics.md`](../../docs/06_spikes_psth_and_onset_dynamics.md)
 - [`docs/09_decoding_and_visual_qc.md`](../../docs/09_decoding_and_visual_qc.md)
 - [`docs/09_decoding_and_visual_qc.md`](../../docs/09_decoding_and_visual_qc.md), including `examples/notebooks/unit_quality.ipynb`
-- Tutorials under `examples/tutorials/` (`00_your_own_file.py`, `01_end_to_end_analysis.py`, `02_laminar.py`, `09_open_data.py`, `10_wavemap.py`)
+- Tutorials under `examples/tutorials/` (`00_your_own_file.py`, `01_end_to_end_analysis.py`, `02_laminar.py`, `03_mne_interop.py`, `09_open_data.py`, `10_wavemap.py`)
 - [`docs/architecture.md`](../../docs/architecture.md)
 - [`docs/api.md`](../../docs/api.md)

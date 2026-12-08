@@ -1,4 +1,4 @@
-# Repairing NWB files
+# Repairing NWB Files
 
 A file that opens is not a file that is correct. This page covers defects in multi-probe
 spike-sorted NWB files that a read does not show, how to detect each, and what to check before

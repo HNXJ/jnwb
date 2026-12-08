@@ -169,7 +169,7 @@ def test_mkdocs_tutorials_nav_order():
 
 
 def test_tutorial_docs_include_executable_sources():
-    for n in ("00", "01", "02", "09", "10"):
+    for n in ("00", "01", "02", "03", "09", "10"):
         matches = list(REPO_ROOT.glob(f"docs/tutorials/{n}_*.md"))
         assert len(matches) == 1
         text = matches[0].read_text(encoding="utf-8")

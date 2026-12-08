@@ -78,6 +78,9 @@ How jnwb reads the file itself is on [Reading NWB Data](reading_nwb.md).
 ```mermaid
 graph LR
     F[NWB session] --> I[jnwb.inspect]
+    F -->|jnwb.mne.from_nwb| M[MNE Raw / Epochs / Evoked]
+    M -->|jnwb.mne.to_nwb| F
+    M --> O
     I -->|reports| N[series, event and unit names]
     F --> A[jnwb.acquisition_channel]
     F --> E[jnwb.event_onsets]
@@ -116,11 +119,11 @@ hold:
 
 | Criterion | Holds when |
 |---|---|
-| Generic | it is not about one dataset's structure |
-| Dataset-independent | it names no study, session or condition |
+| Generic | independent of any single dataset's structure |
+| Dataset-independent | names no study, session or condition |
 | Scientifically stable | its definition does not move with a hypothesis |
-| Explicitly parameterized | every scientific choice is a caller input, not a default in hiding |
-| Independently testable | it can be verified without the study that motivated it |
+| Explicitly parameterized | every scientific choice is an explicit caller input |
+| Independently testable | verifiable without the study that motivated it |
 
 A question that existing operations answer in composition gets a composition, and new code is
 written only for a missing generic capability.
@@ -167,7 +170,7 @@ and [Directed Connectivity](08_directed_connectivity_and_information.md) the dir
 * When trials nest within sessions or subjects, exchangeability schemes (`within_group` permutations, grouped CV) must respect that structure; hierarchical or cluster-bootstrap analyses are the project's choice when the inferential unit is above the trial.
 
 ### Valid nulls and synthetic signals
-* A null finding ($p \ge \alpha$) is an observation, not an error. Parameters, frequency bands and windows are never retrofitted to reach significance.
+* A null finding ($p \ge \alpha$) is a valid observation; parameters, frequency bands and windows are never retrofitted to reach significance.
 * Synthetic signals exist for verification, in `jnwb.testing`, and are never presented as measurements.
 
 ## 7. Module Map

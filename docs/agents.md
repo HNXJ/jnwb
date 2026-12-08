@@ -1,9 +1,11 @@
 # Analyzing with an Agent
 
-`jnwb` is usable by a coding agent. This page says
-what reaches your machine from `pip install jnwb`, what does not, and how to supply
-the rest. [Architecture](architecture.md) shows where skills sit relative to the library and
-the outcomes a skill can end a task in.
+`jnwb` separates into a scientific core (`operations + documentation + verification`) and an
+AI-native routing layer (`core + skills`). Every skill task ends in one of four outcomes:
+compose and execute, request a missing input, report a non-identifiable failure, or decline
+an unsupported inference. This page says what reaches your machine from `pip install jnwb`,
+what does not, and how to supply the rest. [Architecture](architecture.md) diagrams both
+entry paths and the routing outcomes.
 
 ## What the installed package gives you
 

@@ -9,9 +9,10 @@ For a new session, use the [Tutorials](tutorials/01_end_to_end_analysis.md) sequ
 0. [Your own NWB file](tutorials/00_your_own_file.md): discover the layout of a file you did not write.
 1. [End-to-End Analysis](tutorials/01_end_to_end_analysis.md): `inspect`, `events` / `event_onsets`, `edges_near_events`, spiking PSTH, LFP spectral power, wPLI, and paired inference.
 2. [Laminar Analysis](tutorials/02_laminar.md): CSD, `vflip2_from_lfp`, `zflip`, and `xflip`.
-3. [Open Data](tutorials/09_open_data.md) and [WaveMAP](tutorials/10_wavemap.md): real DANDI 000253 excerpt workflows.
+3. [MNE Interoperability](tutorials/03_mne_interop.md): `jnwb.mne.inspect`, `to_nwb`, lazy `from_nwb`, and direct wrappers.
+4. [Open Data](tutorials/09_open_data.md) and [WaveMAP](tutorials/10_wavemap.md): real DANDI 000253 excerpt workflows.
 
-Run locally: `python examples/tutorials/00_your_own_file.py` (add your own file path as an argument), then `01_end_to_end_analysis.py`, `02_laminar.py`, `09_open_data.py`, and `10_wavemap.py`. `examples/` ships in neither the wheel nor the sdist, so these need a [clone](install.md#source-checkout), not `pip install jnwb`.
+Run locally: `python examples/tutorials/00_your_own_file.py` (add your own file path as an argument), then `01_end_to_end_analysis.py`, `02_laminar.py`, `03_mne_interop.py`, `09_open_data.py`, and `10_wavemap.py`. `examples/` ships in neither the wheel nor the sdist, so these need a [clone](install.md#source-checkout), not `pip install jnwb`.
 
 ## Install & Import
 
@@ -32,6 +33,7 @@ import numpy as np
 | **Spiking & latencies** | `jnwb.raster_psth`, `jnwb.fit_exponential_onset` | PSTH + onset fit | arrays, `dict` |
 | **Hypothesis testing** | `jnwb.paired_fire_prob_test`, `jnwb.permute_labels` | paired test + permutation | `dict`, array |
 | **Representational geometry** | `jnwb.jrsa` | jRSA | `JRSAResult` |
+| **MNE interoperability** | `jnwb.mne.from_nwb`, `jnwb.mne.to_nwb` | NWB ↔ MNE conversion | MNE object, `MutationReport` |
 
 ---
 

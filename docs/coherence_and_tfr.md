@@ -1,6 +1,6 @@
 # Coherence & Time-Frequency Representations (TFR)
 
-Coherence between two signals, and complex Morlet TFRs with streaming accumulation. Power spectra and decibel formation are on [Power Spectra & Decibels](04_spectral_analysis_and_tfr.md).
+Cross-channel coherence, imaginary coherency, wPLI, and complex Morlet TFRs with streaming accumulation. Single-channel power spectra and decibel formation live on [Spectra & Decibels](04_spectral_analysis_and_tfr.md).
 
 ---
 

@@ -10,7 +10,7 @@
 
 # jnwb
 
-`jnwb` is a dataset-agnostic Python toolbox for analyzing Neurodata Without Borders (NWB 2.0+) electrophysiology data. Researchers call its operations directly, and AI agents use the same operations through [the agent entry page](https://github.com/HNXJ/jnwb/blob/main/artifacts/agents.md) and twelve [skills](https://github.com/HNXJ/jnwb/tree/main/skills).
+`jnwb` is a dataset-agnostic Python toolbox for analyzing Neurodata Without Borders (NWB 2.0+) and MNE-Python (`jnwb.mne`) electrophysiology data. Researchers call its operations directly, and AI agents compose the same core operations through [the agent entry page](https://github.com/HNXJ/jnwb/blob/main/artifacts/agents.md) and fourteen [skills](https://github.com/HNXJ/jnwb/tree/main/skills).
 
 Requires Python **3.12 or newer**. Tested in CI on 3.12 and 3.15 on Linux. This checkout is `0.2.19`.
 
@@ -18,7 +18,7 @@ Requires Python **3.12 or newer**. Tested in CI on 3.12 and 3.15 on Linux. This 
 
 ```bash
 pip install jnwb
-pip install "jnwb[torch,jax,vis,wavemap]"
+pip install "jnwb[torch,jax,vis,wavemap,mne]"
 ```
 
 ## Quickstart
@@ -39,6 +39,7 @@ spikes = jnwb.unit_spike_times("session.nwb", unit_index=0)
 | --- | --- |
 | Documentation | [jnwb.readthedocs.io](https://jnwb.readthedocs.io/) |
 | Public API | [API](https://jnwb.readthedocs.io/en/latest/api/) |
+| MNE interoperability | [MNE-Python guide](https://jnwb.readthedocs.io/en/latest/mne/) |
 | Numerical changes | [Numerical changes](https://jnwb.readthedocs.io/en/latest/numerical_changes/) |
 | Common mistakes | [Common mistakes](https://jnwb.readthedocs.io/en/latest/common_mistakes/) |
 | Agent skills | [skills/](https://github.com/HNXJ/jnwb/tree/main/skills) and [agents](https://github.com/HNXJ/jnwb/blob/main/artifacts/agents.md) |

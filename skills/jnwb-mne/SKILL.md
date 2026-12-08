@@ -6,7 +6,7 @@ description: MNE-Python interoperability, bidirectional NWB conversion, and dire
 # `jnwb-mne` — MNE-Python Interoperability
 
 ## 1. Trigger
-Inspecting MNE `BaseRaw`, `BaseEpochs`, or `Evoked` objects, converting between NWB and MNE, or running `jnwb` analyses directly on MNE objects (`mne` extra).
+Inspecting MNE `BaseRaw`, `BaseEpochs`, or `Evoked` objects, converting between NWB and MNE, or running `jnwb` operations directly on MNE objects (`mne` extra).
 
 ## 2. Routing
 
@@ -61,6 +61,8 @@ with tempfile.TemporaryDirectory() as tmpdir:
 Check `report.ok`, confirm `insp = jnwb.mne.inspect(raw)` matches `first_samp`, `sfreq_hz`, and `ch_names`, and check `np.allclose` against NWB-extracted arrays when round-tripping.
 
 ## 6. Documentation
+- [`docs/mne.md`](../../docs/mne.md): MNE-Python interoperability guide, conversion, and safeguards.
+- [`examples/tutorials/03_mne_interop.py`](../../examples/tutorials/03_mne_interop.py): executable synthetic MNE-NWB tutorial.
 - [`docs/api.md`](../../docs/api.md): public module summary and exports.
 - [`docs/architecture.md`](../../docs/architecture.md): module map and optional extras.
 - [`docs/errors.md`](../../docs/errors.md): unit and layout refusals.

@@ -44,7 +44,7 @@ assert res.x_to_y >= 0.0
 
 ## 5. Verification
 - Synthetic unidirectional AR simulations yield $F_{X \to Y} > F_{Y \to X}$.
-- PSI is positive for the driver and negative for the receiver **over a band wide enough to hold several frequency bins**, on broadband input rather than a sinusoid. On 2000 samples at 1 kHz with a 10 ms delay, a 20 Hz sine over `(18.0, 24.0)` gives `net = nan`, since the band holds one 5.26 Hz bin (an `nperseg` of 190 when it is left unset), while broadband noise over `(15.0, 30.0)` gives `net ≈ 0.64`. When no band has a slope, `net`, `x_to_y` and `y_to_x` are NaN. `docs/common_mistakes.md` section 7 runs this receipt.
+- PSI is positive for the driver and negative for the receiver **over a band wide enough to hold several frequency bins**, on broadband input rather than a sinusoid. On 2000 samples at 1 kHz with a 10 ms delay, a 20 Hz sine over `(18.0, 24.0)` gives `net = nan` because the band holds one 5.26 Hz bin (`nperseg` of 190 when unset). Broadband noise over `(15.0, 30.0)` gives `net ≈ 0.64`. When no band has a slope, `net`, `x_to_y` and `y_to_x` are NaN. `docs/common_mistakes.md` section 7 runs this receipt.
 
 ## 6. Documentation
 - [`docs/08_directed_connectivity_and_information.md`](../../docs/08_directed_connectivity_and_information.md)

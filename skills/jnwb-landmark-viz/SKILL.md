@@ -7,7 +7,7 @@ description: Multi-panel Plotly publication figures through jnwb.vis, with SVG, 
 # `jnwb-landmark-viz` — Plotly Publication Figures (`jnwb.vis`)
 
 ## 1. Trigger
-Multi-panel publication figures in Plotly: spectrolaminar maps, laminar gradients and CSD, multi-condition rasters and PSTHs, sorted population heatmaps, decoding timecourses, RSM heatmaps, spectral modulation and Granger spectra, and hierarchy regressions, exported as SVG, PNG and HTML with an argument sidecar (`_argument.json`). Needs the optional `vis` extra.
+Multi-panel publication figures in Plotly: spectrolaminar maps, laminar gradients and CSD, multi-condition rasters and PSTHs, sorted population heatmaps, decoding timecourses, RSM heatmaps, spectral modulation, Granger spectra, and hierarchy regressions. Figures export as SVG, PNG and HTML with an argument sidecar (`_argument.json`), and need the optional `vis` extra.
 
 ## 2. Routing
 

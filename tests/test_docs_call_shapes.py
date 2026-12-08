@@ -90,6 +90,7 @@ COVERED_PAGES = frozenset({
     "docs/errors.md",
     "docs/index.md",
     "docs/laminar.md",
+    "docs/mne.md",
     "docs/quickstart.md",
     "docs/reading_nwb.md",
     "docs/recipes.md",

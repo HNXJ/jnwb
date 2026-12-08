@@ -387,6 +387,7 @@ FIGURE_EXEMPT = frozenset({
     "api.md", "glossary.md", "references.md", "errors.md", "install.md", "recipes.md",
     "agents.md", "documentation_form.md", "10_operation_specifications.md", "architecture.md",
     "01_architecture_and_philosophy.md", "execution.md", "numerical_changes.md",
+    "mne.md", "03_mne_interop.md",
 })
 #: A light figure as written in a page: a markdown image or an `<img>` tag, `#only-light` after it.
 _LIGHT_FIGURE = re.compile(r"([^\s\"'()]+\.png)#only-light")

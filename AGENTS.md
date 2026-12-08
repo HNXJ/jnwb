@@ -51,7 +51,7 @@ Five slots, one file each; this file routes to them and never restates them. Ver
 
 ## 4. Invariants this library protects
 
-Stated once, in `artifacts/fact_stack.md`; the safeguards applied while analysing are in section 4 of `skills/jnwb/SKILL.md`.
+Stated once, in `artifacts/fact_stack.md`; the safeguards applied while analyzing are in section 4 of `skills/jnwb/SKILL.md`.
 
 | § | Invariant | Fact rows |
 |---|---|---|
@@ -100,7 +100,7 @@ Cut adjective stacks, negation ("X is not Y"), restated obviousness, repeated ca
 
 ## 11. Release acceptance
 
-A release opens only when documentation is low-verbosity and consistently formed, code is low-complexity and switchable, the open stack holds no row, no required item remains, and an independent blocker-focused closure pass finds no new blocker; it checks each advertised scientific claim against the deferred rows, and a claim resting on one makes that row required or is cut. A finding that blocks nothing waits in the todo stack. A problem leaves repaired, shown false (evidence that survives a hostile reader, in the commit message), or moved to the todo stack as `Release: required-<cycle>` if it blocks, else `Release: deferred-<next>`, which `scripts/release_gate.py` derives from the declared version. Never delete a row because its repair is inconvenient. Full text: `artifacts/rulings/standing.md`.
+A release opens only when documentation is low-verbosity and consistently formed, code is low-complexity and switchable, the open stack holds no row, no required item remains, and an independent blocker-focused closure pass finds no new blocker. That pass checks each advertised scientific claim against the deferred rows, and a claim resting on one makes that row required or is cut. A finding that blocks nothing waits in the todo stack. A problem leaves repaired, shown false (evidence that survives a hostile reader, in the commit message), or moved to the todo stack as `Release: required-<cycle>` if it blocks, else `Release: deferred-<next>`, which `scripts/release_gate.py` derives from the declared version. Never delete a row because its repair is inconvenient. Full text: `artifacts/rulings/standing.md`.
 
 ## 12. Autonomy
 

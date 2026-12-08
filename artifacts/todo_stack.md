@@ -44,30 +44,11 @@ Writes: `artifacts/evidence/0.2.20/csd_muae_*.md`, `tests/test_laminar_curation.
 
 ## Wave 5: docs, review and release qualification
 
-### 17-151 Public docs state the adopted direction
-
-Release: required-0.2.20.
-Role: docs-harness. Skill: none. Blocked by: none.
-Writes: `README.md`, `docs/index.md`, `docs/architecture.md`, `docs/agents.md`.
-- 17-151: `README.md`, `docs/index.md`, `docs/architecture.md`, `docs/agents.md` lack the adopted AI-assisted direction and NWB+MNE architecture. Check: updated docs match `artifacts/direction.md` and `docs_build.py` passes.
-
-### 17-162 Documentation form and MNE guide consolidation
-
-Release: required-0.2.20.
-Role: docs-harness. Skill: none. Blocked by: 17-151.
-Writes: `docs/mne.md`, `docs/coherence_and_tfr.md`, `examples/*.py`, `mkdocs.yml`, `tests/test_examples.py`.
-- 17-162: 0.2.17 §11 review findings (`r2_documentation_review.md`), split numbered/unnumbered doc pages, dual spectral pages, plus new `jnwb.mne` guide and executable tutorial. Check: `docs_build.py` strict passes and `tests/test_examples.py` passes.
-
-### 17-129 Prose against the writing style
-
-Release: required-0.2.20.
-Role: docs-harness. Skill: none. Blocked by: 17-162.
-Writes: `skills/*/SKILL.md`, `AGENTS.md`, `docs/quickstart.md`.
-- 17-129: sentences over 40 words remain in 8 of 12 skills and `AGENTS.md` (runs last). Check: zero sentences over 40 words in listed files, American spelling, and `harness_gate.py` passes 22/22.
+Wave 5a complete (`17-151`, `17-162`, `17-129`).
 
 ### 20-15 Release qualification, remote CI, and publication
 
 Release: release-step-0.2.20.
-Role: jnwb-developer. AUTONOMY: none. Skill: none. Blocked by: 17-129, 18-15.
+Role: jnwb-developer. AUTONOMY: none. Skill: none. Blocked by: 18-15.
 Writes: `jnwb/__init__.py`, `artifacts/process/release_checklist.md`, `artifacts/process/blocker_fixpoint_receipt.md`, `artifacts/process/release_plan.json`.
 - 20-15: qualify `0.2.20` RC (version bump, `assemble_changelog.py`, A1–A6 gates, independent A6 critic `ACCEPT`, remote `workflow_dispatch` across `3.12`/`3.15`/floors/`mne==1.8`/pandas 3/wheel), then await Hamm's per-SHA `main`/tag/PyPI authorization. Check: `release_gate.py --published` rc 0 and 100/100 rubric met.

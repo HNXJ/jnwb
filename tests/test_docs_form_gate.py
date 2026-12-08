@@ -106,7 +106,7 @@ CONCEPT_NAMES = (
     "06_spikes_psth_and_onset_dynamics.md", "07_statistical_inference_and_nulls.md",
     "08_directed_connectivity_and_information.md", "09_decoding_and_visual_qc.md",
     "architecture.md", "reading_nwb.md", "repairing_nwb.md", "coherence_and_tfr.md",
-    "laminar.md", "vis.md",
+    "laminar.md", "mne.md", "vis.md",
 )
 
 CONCEPT = """# Concept

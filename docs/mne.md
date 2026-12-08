@@ -1,0 +1,74 @@
+# MNE-Python Interoperability
+
+The `jnwb.mne` namespace connects MNE-Python (`BaseRaw`, `BaseEpochs`, `Evoked`) to `jnwb` without duplicating the underlying algorithms. It requires the optional `mne` extra:
+
+```bash
+pip install "jnwb[mne]"
+```
+
+If `mne` is absent, `import jnwb` succeeds and `jnwb.mne` raises `MissingOptionalDependencyError` only when called. See the [MNE Interoperability tutorial](tutorials/03_mne_interop.md) for a runnable script.
+
+## 1. Inspection, Events & Extraction (`jnwb.mne`)
+
+The entry points below read metadata, events, and bounded voltage arrays from MNE objects without preloading bulk data during inspection.
+
+| Operation | Signature | Role |
+|---|---|---|
+| `inspect` | `(obj)` | Return metadata (`kind`, `sfreq_hz`, `first_samp`, `ch_names`, `bad_channels`, `active_projs`, `n_samples`) without preloading |
+| `events` | `(raw, stim_channel=None, regexp=None, event_id=None)` | Extract annotations or stim-channel events from `BaseRaw` |
+| `epoch` | `(raw, events_or_onsets, tmin_s=..., tmax_s=..., picks=None, baseline_s=None, event_id=None, reject=None, preload=True, allow_unapplied_projs=False)` | Slice `BaseRaw` into `mne.Epochs` |
+| `get_data` | `(obj, picks=None, start_s=None, stop_s=None, unit='V', exclude_bads=True, allow_unapplied_projs=False)` | Return bounded, unit-scaled arrays (`'V'`, `'mV'`, or `'uV'`) |
+
+## 2. Bidirectional NWB Conversion (`jnwb.mne`)
+
+`from_nwb` and `to_nwb` convert continuous `ElectricalSeries` and epochs between NWB 2.0+ files and MNE objects while preserving sample-time alignment (`first_samp`) and channel metadata.
+
+### Reading NWB into MNE (`from_nwb`)
+
+```python
+raw = jnwb.mne.from_nwb(
+    "session.nwb",
+    name="lfp",
+    kind="raw",
+    preload=False,
+)
+```
+
+`from_nwb(path_or_nwb, name=None, kind='raw', picks=None, preload=False, table=None, tmin_s=None, tmax_s=None, code_column=None, codes=None)` returns a lazy `BaseRaw` when `preload=False`, or `BaseEpochs` / `Evoked` when `kind` requests epoched or averaged data. It restores `raw.first_samp` from the NWB `starting_time` (`int(round(starting_time * sfreq_hz))`).
+
+### Writing MNE to NWB (`to_nwb`)
+
+```python
+report = jnwb.mne.to_nwb(
+    raw,
+    dst="session.nwb",
+    channels=[{"name": "ch0", "location": "V1"}, {"name": "ch1", "location": "V1"}],
+    session_description="MNE conversion",
+    identifier="mne-01",
+)
+```
+
+`to_nwb(obj, dst=..., session_description=..., identifier=..., session_start_time=None, channels=None, picks=None, series_name='raw', container='acquisition', events=None, event_id=None, events_table='trials', overwrite=False, verify=True, allow_unapplied_projs=False, chunk_samples=16384)` streams data through `write_nwb`, records `starting_time = raw.first_samp / sfreq_hz`, and returns a `MutationReport`.
+
+## 3. Direct Analysis Wrappers (`jnwb.mne`)
+
+Each wrapper extracts bounded voltage data via `get_data` and delegates to the canonical `jnwb` operation.
+
+| Wrapper | Signature | Delegates to |
+|---|---|---|
+| `compute_psd` | `(obj, estimator='welch', picks=None, start_s=None, stop_s=None, unit='V', exclude_bads=True, allow_unapplied_projs=False)` | `jnwb.compute_psd` or `jnwb.compute_multitaper_psd` |
+| `compute_tfr` | `(obj, freqs=..., picks=None, start_s=None, stop_s=None, unit='V', n_cycles=7.0, streaming=False, exclude_bads=True, allow_unapplied_projs=False)` | `jnwb.complex_tfr` or `jnwb.TFRAccumulator` |
+| `connectivity` | `(obj, method=..., picks_a=..., picks_b=..., start_s=None, stop_s=None, unit='V', exclude_bads=True, allow_unapplied_projs=False)` | `jnwb.cross_area_coherence`, `wpli`, `granger`, `phase_slope_index`, or `transfer_entropy` |
+| `laminar` | `(obj, method=..., geometry=None, pitch_um=None, picks=None, start_s=None, stop_s=None, unit='V', exclude_bads=True, allow_unapplied_projs=False)` | `jnwb.vflip2_from_lfp`, `zflip`, `current_source_density_1d`, or `curate_and_label` |
+| `detect_artifacts` | `(obj, scope='channels', picks=None, start_s=None, stop_s=None, unit='V', exclude_bads=False, allow_unapplied_projs=False)` | `jnwb.bad_channels_from_correlation` or `consensus_bad_trials` |
+
+## 4. Safeguards & Refusals
+
+`jnwb.mne` enforces the same failure semantics as the rest of `jnwb` (see [Errors](errors.md) and [Public API](api.md)).
+
+| Condition | Behavior | Override |
+|---|---|---|
+| Inactive SSP projectors | Refuses with `ValueError` in `get_data`, `epoch`, `to_nwb`, and analysis wrappers | Pass `allow_unapplied_projs=True` or call `obj.apply_proj()` |
+| Non-volt channels (`stim`, `mag`, `grad`) | Refuses with `UndeclaredUnitError` | Narrow `picks` to voltage channels (`eeg`, `seeg`, `ecog`, `dbs`) |
+| Spiking `units` table | Ignored by `from_nwb`; spikes and LFP are never pooled | Read spikes separately via `jnwb.unit_spike_times` |
+| Missing laminar geometry | `laminar` for `zflip`, `csd`, or `curate` refuses missing `geometry` or `pitch_um` | Pass explicit probe geometry or `pitch_um` |
