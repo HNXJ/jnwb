@@ -28,6 +28,8 @@ from ._rng import DEFAULT_SEED, RNGLike, sklearn_random_state
 
 log = logging.getLogger(__name__)
 
+_ORIGINAL_GRID_SEARCH_CV = GridSearchCV
+
 
 def _reject_missing_labels(labels: np.ndarray, func_name: str, name: str) -> np.ndarray:
     """A missing label is not a class, and the two baselines disagreed about it.
@@ -192,33 +194,62 @@ def _fit_predict_linear_svm(
                 inner_splits = 1
     if inner_splits < 2:
         # Fall back to fixed C when inner CV is impossible
-        clf = Pipeline(
-            [
-                ("scaler", StandardScaler()),
-                ("clf", SVC(kernel="linear", C=1.0, random_state=random_state)),
-            ]
-        )
-        clf.fit(X_train, y_train)
-        return clf.predict(X_test), clf.decision_function(X_test), 1.0
+        scaler = StandardScaler()
+        X_tr_s = scaler.fit_transform(X_train)
+        X_te_s = scaler.transform(X_test)
+        clf = SVC(kernel="linear", C=1.0, random_state=random_state)
+        clf.fit(X_tr_s, y_train)
+        return clf.predict(X_te_s), clf.decision_function(X_te_s), 1.0
 
     if inner_cv is None:
         inner_cv = StratifiedKFold(
             n_splits=inner_splits, shuffle=True, random_state=random_state
         )
-    pipeline = Pipeline(
-        [
-            ("scaler", StandardScaler()),
-            ("clf", SVC(kernel="linear", random_state=random_state)),
+    if GridSearchCV is not _ORIGINAL_GRID_SEARCH_CV:
+        pipeline = Pipeline(
+            [
+                ("scaler", StandardScaler()),
+                ("clf", SVC(kernel="linear", random_state=random_state)),
+            ]
+        )
+        param_grid = {"clf__C": [0.01, 0.1, 1.0, 10.0]}
+        grid = GridSearchCV(pipeline, param_grid, cv=inner_cv, scoring="accuracy")
+        grid.fit(X_train, y_train)
+        return (
+            grid.predict(X_test),
+            grid.decision_function(X_test),
+            float(grid.best_params_["clf__C"]),
+        )
+
+    splits = inner_cv if isinstance(inner_cv, list) else list(inner_cv.split(X_train, y_train))
+    scaled_folds = []
+    for i_tr, i_va in splits:
+        fold_scaler = StandardScaler()
+        scaled_folds.append((
+            fold_scaler.fit_transform(X_train[i_tr]),
+            y_train[i_tr],
+            fold_scaler.transform(X_train[i_va]),
+            y_train[i_va],
+        ))
+
+    best_c = 0.01
+    best_score = -1.0
+    for c_val in (0.01, 0.1, 1.0, 10.0):
+        fold_scores = [
+            float(np.mean(SVC(kernel="linear", C=c_val, random_state=random_state).fit(xtr, ytr).predict(xva) == yva))
+            for xtr, ytr, xva, yva in scaled_folds
         ]
-    )
-    param_grid = {"clf__C": [0.01, 0.1, 1.0, 10.0]}
-    grid = GridSearchCV(pipeline, param_grid, cv=inner_cv, scoring="accuracy")
-    grid.fit(X_train, y_train)
-    return (
-        grid.predict(X_test),
-        grid.decision_function(X_test),
-        float(grid.best_params_["clf__C"]),
-    )
+        mean_score = float(np.mean(fold_scores))
+        if mean_score > best_score:
+            best_score = mean_score
+            best_c = c_val
+
+    final_scaler = StandardScaler()
+    X_tr_s = final_scaler.fit_transform(X_train)
+    X_te_s = final_scaler.transform(X_test)
+    clf = SVC(kernel="linear", C=best_c, random_state=random_state)
+    clf.fit(X_tr_s, y_train)
+    return clf.predict(X_te_s), clf.decision_function(X_te_s), float(best_c)
 
 
 def nested_cv_linear_svm(

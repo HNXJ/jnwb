@@ -60,23 +60,11 @@ Wave 8 complete (`20-21`, `20-22`).
 
 ## Wave 9: profile-driven CPU, GPU, and JAX optimization
 
-### 20-23 Profile-driven CPU optimizations and batched coupling paths
-
-Release: required-0.2.20.
-Role: jnwb-developer. Skill: jnwb-lfp-spectral. Blocked by: none.
-Writes: `jnwb/decoding.py`, `jnwb/laminar/_vflip2.py`, `jnwb/spectral/_coupling.py`, `jnwb/connectivity/*.py`, `jnwb/jrsa/_inference.py`, `jnwb/artifact_repair.py`, `jnwb/_bins.py`, `jnwb/spiking.py`, `tests/test_*.py`.
-- 20-23: `nested_cv_linear_svm` (38.9 s/50 bins), `vflip2` (1.16 s), `imaginary_coherency` (4-FFT), `partial_coherence`, `psi`, `jrsa` `cka`/`rv`/`hsic` nulls, `_onset_counts`, and `phase_locking_index` dominate CPU profiles. Check: >=2x-10x speedups at `rtol=1e-12` parity.
-
-### 20-24 GPU/JAX batched TFR convolution and refreshed `0.2.20` baseline
-
-Release: required-0.2.20.
-Role: jnwb-developer. Skill: jnwb-lfp-spectral. Blocked by: 20-23.
-Writes: `jnwb/tfr.py`, `jnwb/_backend.py`, `artifacts/evidence/0.2.20/baseline_0.2.20.json`, `artifacts/evidence/0.2.20/baseline_0.2.20.md`, `tests/test_complex_tfr.py`, `tests/test_execution_switch.py`.
-- 20-24: `_convolve_jax` lacks `@jax.jit` (644 ms cold / 26.8 ms vs 6.45 ms), `_convolve_gpu` loops 25 FFTs, and CPU `c64` computes in `c128`. Check: jitted/batched GPU/JAX + native CPU `c64` pass `rtol=1e-12`/`1e-5` and refresh `baseline_0.2.20`.
+Wave 9 complete (`20-23`, `20-24`; `_convolve_cpu` intentionally kept `float64`/`complex128` to preserve `test_probe10`'s `< 1e-5` precision contract).
 
 ### 20-15 Release qualification, remote CI, and publication
 
 Release: release-step-0.2.20.
-Role: jnwb-developer. AUTONOMY: none. Skill: none. Blocked by: 18-15, 20-24.
+Role: jnwb-developer. AUTONOMY: none. Skill: none. Blocked by: 18-15.
 Writes: `jnwb/__init__.py`, `artifacts/process/release_checklist.md`, `artifacts/process/blocker_fixpoint_receipt.md`, `artifacts/process/release_plan.json`.
 - 20-15: qualify `0.2.20` RC (version bump, `assemble_changelog.py`, A1–A6 gates, independent A6 critic `ACCEPT`, remote `workflow_dispatch` across `3.12`/`3.15`/floors/`mne==1.8`/pandas 3/wheel), then await Hamm's per-SHA `main`/tag/PyPI authorization. Check: `release_gate.py --published` rc 0 and 100/100 rubric met.

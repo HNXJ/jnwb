@@ -143,11 +143,11 @@ def _movmean5(x: np.ndarray) -> np.ndarray:
     n = x.size
     if n >= 5 and not np.isnan(x).any():
         out = np.empty(n, dtype=float)
-        out[0] = x[:3].mean()
-        out[1] = x[:4].mean()
-        out[2:-2] = np.lib.stride_tricks.sliding_window_view(x, 5).mean(axis=1)
-        out[-2] = x[-4:].mean()
-        out[-1] = x[-3:].mean()
+        out[0] = (x[0] + x[1] + x[2]) / 3.0
+        out[1] = (x[0] + x[1] + x[2] + x[3]) / 4.0
+        out[2:-2] = (x[:-4] + x[1:-3] + x[2:-2] + x[3:-1] + x[4:]) / 5.0
+        out[-2] = (x[-4] + x[-3] + x[-2] + x[-1]) / 4.0
+        out[-1] = (x[-3] + x[-2] + x[-1]) / 3.0
         return out
     out = np.full(x.shape, np.nan)
     for i in range(n):
@@ -167,11 +167,15 @@ def _first_max(x: np.ndarray) -> Optional[int]:
 
 def _longest_true_run(mask: np.ndarray) -> np.ndarray:
     """Indices of the first longest run of True, as vFLIP2.m's find_longest_true_run."""
-    edges = np.diff(np.concatenate(([0], mask.astype(int), [0])))
-    starts = np.flatnonzero(edges == 1)
-    ends = np.flatnonzero(edges == -1) - 1
-    if starts.size == 0:
-        return np.array([], dtype=int)
+    if not mask.any():
+        return np.empty(0, dtype=int)
+    padded = np.empty(mask.size + 2, dtype=bool)
+    padded[0] = False
+    padded[-1] = False
+    padded[1:-1] = mask
+    diff = np.flatnonzero(padded[1:] != padded[:-1])
+    starts = diff[0::2]
+    ends = diff[1::2] - 1
     k = int(np.argmax(ends - starts + 1))
     return np.arange(starts[k], ends[k] + 1)
 
@@ -255,7 +259,13 @@ def _band_regress(band: np.ndarray) -> Tuple[float, float, float]:
         r2 = r_squared(sse, tss) if tss else (np.nan if sse == 0 else -np.inf)
         s2 = sse / nu if nu else np.nan
         f = (rss / (rank - 1)) / s2 if rank > 1 else np.nan
-    p = float(stats.f.sf(f, rank - 1, nu)) if np.isfinite(f) and nu > 0 else np.nan
+    if np.isfinite(f) and nu > 0:
+        if rank - 1 == 2:
+            p = float((1.0 + 2.0 * f / nu) ** (-0.5 * nu)) if f >= 0.0 else 1.0
+        else:
+            p = float(stats.f.sf(f, rank - 1, nu))
+    else:
+        p = np.nan
     slope = 2 * coef[0] * midpoint + coef[1]
     return float(slope), float(r2), p
 
@@ -492,21 +502,23 @@ def vflip2(
     high_mask = (freqs > _HIGH_BAND_HZ[0]) & (freqs < _HIGH_BAND_HZ[1])
     proximals = range(startrow, endrow - minrange + 2, step) if step > 0 else range(0)
     for proximal in proximals:
+        running_max = np.maximum.accumulate(psd[proximal - 1:endrow], axis=0)
         for distal in range(proximal + minrange, endrow + 1, step):
             window = psd[proximal - 1:distal]
-            with np.errstate(divide="ignore", invalid="ignore"):
-                rel = window / window.max(axis=0)
+            w_max = running_max[distal - proximal]
             half = (distal - proximal) // 2
             if half == 0:
                 s1 = s2 = np.full(freqs.size, np.nan)
             else:
-                s1 = _movmean5(rel[:half].mean(axis=0))
-                s2 = _movmean5(rel[-half:].mean(axis=0))
+                with np.errstate(divide="ignore", invalid="ignore"):
+                    s1 = _movmean5(window[:half].mean(axis=0) / w_max)
+                    s2 = _movmean5(window[-half:].mean(axis=0) / w_max)
             deep_idx, sup_idx, orient = _freqbands_idx(freqs, s1, s2, low_mask, high_mask)
             if deep_idx.size == 0 or sup_idx.size == 0:
                 continue
-            lowband = rel[:, deep_idx].mean(axis=1)
-            highband = rel[:, sup_idx].mean(axis=1)
+            with np.errstate(divide="ignore", invalid="ignore"):
+                lowband = (window[:, deep_idx] / w_max[deep_idx]).mean(axis=1)
+                highband = (window[:, sup_idx] / w_max[sup_idx]).mean(axis=1)
             geom = _window_peaks_and_cross(
                 lowband, highband, proximal, distal, startrow, endrow, half, minrange, orient
             )

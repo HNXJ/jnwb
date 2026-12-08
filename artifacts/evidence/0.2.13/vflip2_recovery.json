@@ -1704,7 +1704,7 @@
      27.0
     ],
     "n_ties": 1,
-    "omega": 12.104331010801769,
+    "omega": 12.10433101080177,
     "orientation": "upright",
     "table_agrees": true,
     "window": [
@@ -1872,7 +1872,7 @@
      26.0
     ],
     "n_ties": 1,
-    "omega": 11.629250485928702,
+    "omega": 11.6292504859287,
     "orientation": "upright",
     "table_agrees": true,
     "window": [
@@ -2856,7 +2856,7 @@
      31.0
     ],
     "n_ties": 1,
-    "omega": 12.02151012550553,
+    "omega": 12.021510125505529,
     "orientation": "upright",
     "table_agrees": true,
     "window": [
@@ -3585,7 +3585,7 @@
      45.0,
      62.0
     ],
-    "omega": 6.159924289781554,
+    "omega": 6.1599242897815545,
     "orientation": "inverted",
     "window": [
      5,
@@ -6065,7 +6065,7 @@
      30.0
     ],
     "n_ties": 1,
-    "omega": 11.567220846381156,
+    "omega": 11.567220846381154,
     "orientation": "upright",
     "table_agrees": true,
     "window": [
@@ -6233,7 +6233,7 @@
      52.0
     ],
     "n_ties": 1,
-    "omega": 11.704975665857196,
+    "omega": 11.704975665857198,
     "orientation": "upright",
     "table_agrees": true,
     "window": [
@@ -6689,7 +6689,7 @@
      28.0
     ],
     "n_ties": 1,
-    "omega": 11.264797426808903,
+    "omega": 11.2647974268089,
     "orientation": "upright",
     "table_agrees": true,
     "window": [
@@ -7219,7 +7219,7 @@
      28.0
     ],
     "n_ties": 1,
-    "omega": 11.50499101902559,
+    "omega": 11.504991019025592,
     "orientation": "inverted",
     "table_agrees": true,
     "window": [
@@ -7411,7 +7411,7 @@
      50.0
     ],
     "n_ties": 1,
-    "omega": 11.862347173443922,
+    "omega": 11.86234717344392,
     "orientation": "inverted",
     "table_agrees": true,
     "window": [
@@ -9091,7 +9091,7 @@
      28.0
     ],
     "n_ties": 1,
-    "omega": 11.264797426808903,
+    "omega": 11.2647974268089,
     "orientation": "inverted",
     "table_agrees": true,
     "window": [
@@ -9307,7 +9307,7 @@
      36.0
     ],
     "n_ties": 1,
-    "omega": 11.718718855267987,
+    "omega": 11.718718855267989,
     "orientation": "inverted",
     "table_agrees": true,
     "window": [
@@ -9587,14 +9587,14 @@
   "dependencies": {
    "jnwb": {
     "files": 114,
-    "sha256": "d1ff4a74cf48353b8da4ba0fa7881ce66dde58b5ae38eef6e0e57d24f4f71e67"
+    "sha256": "9134908c6e1ed1a84cd729b1225cdc377143d8a45090bc6c39c5ad46e722f5da"
    }
   },
   "md_sha256": "4ce410ed0bbf7a26a5cb323da6a7d64602794ad873b92866f5b8f6369b88b4a8",
   "oracle": "artifacts/evidence/0.2.13/vflip2_oracle.json",
   "oracle_sha256": "2e95222cdcebc63618b892c75ce9423730bfaddc61ab13b86e027cdfb481a498",
-  "payload_sha256": "c35496b4a27a98dbfc3f9c7c35df969ecea8b8d98ba26a3991fe75d7522c1525",
-  "probes_sha256": "f5b4f71ac7f7dc8a15290e15a10cf5cd5efdd085c418a434203f3f090119d58d",
+  "payload_sha256": "dc8f95098fb14e29b35dbe0dbc52cb6ea6b261dbd5ab387821c97ac8a1a6f1e6",
+  "probes_sha256": "130c226bf989bca3476409661f4fb540c5ac25468621cf38c1eb05c2b46d6e9d",
   "producer": "scripts/vflip2_recovery.py",
   "producer_sha256": "3bae983623947f3b478fefc2607634376098d54b8838c8ee29a0c71857e9c88a"
  }

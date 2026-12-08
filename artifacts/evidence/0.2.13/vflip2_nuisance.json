@@ -11,17 +11,17 @@
   "dependencies": {
    "jnwb": {
     "files": 114,
-    "sha256": "d1ff4a74cf48353b8da4ba0fa7881ce66dde58b5ae38eef6e0e57d24f4f71e67"
+    "sha256": "9134908c6e1ed1a84cd729b1225cdc377143d8a45090bc6c39c5ad46e722f5da"
    },
    "scripts/__init__.py": "7e160b87d0dadd311e6ca90b9de85fee8967b19b22ddb0d56dbfd20ea2c950b2",
    "scripts/vflip2_recovery.py": "3bae983623947f3b478fefc2607634376098d54b8838c8ee29a0c71857e9c88a"
   },
   "md_sha256": "ef124f48b87c8829d30651f6e782f397b6e8345a7bc800a01834a1ea91106d79",
-  "payload_sha256": "7e5109f2d02f4fb8563866c890257a6088c2918f4d15d79a41e69817be7e633e",
+  "payload_sha256": "0bf7bd1a25d3b9a2178fdaaa086e1f8351de6059f8d49615b2971205c2240f8d",
   "producer": "scripts/vflip2_nuisance.py",
   "producer_sha256": "fc2f7d59344e0b38e2efbaa30823c971afc0f40973c3187a9a500513dd6bc99f",
   "recovery": "artifacts/evidence/0.2.13/vflip2_recovery.json",
-  "recovery_sha256": "974f5a3c4086e29533202c369aaa6d12cb27f2cff13eab533dce63dc57beb003"
+  "recovery_sha256": "7942d80dd814e34d153a7212640be30917b795dd178d69c5e9ac04927f0cc80f"
  },
  "reproduction": {
   "k": 24,
@@ -285,7 +285,7 @@
       "accepted": false,
       "child": 37,
       "index": 21,
-      "omega": 5.882440944081979,
+      "omega": 5.882440944081978,
       "refused": null,
       "window": [
        5,
@@ -354,7 +354,7 @@
       "accepted": false,
       "child": 43,
       "index": 27,
-      "omega": 5.484455882699355,
+      "omega": 5.484455882699354,
       "refused": null,
       "window": [
        0,
@@ -687,7 +687,7 @@
       "accepted": true,
       "child": 73,
       "index": 57,
-      "omega": 6.6619577181243725,
+      "omega": 6.661957718124372,
       "refused": null,
       "window": [
        4,
@@ -786,7 +786,7 @@
       "accepted": true,
       "child": 82,
       "index": 66,
-      "omega": 7.24128214326085,
+      "omega": 7.241282143260851,
       "refused": null,
       "window": [
        16,
@@ -862,7 +862,7 @@
       "accepted": true,
       "child": 89,
       "index": 73,
-      "omega": 6.023674996824876,
+      "omega": 6.023674996824875,
       "refused": null,
       "window": [
        4,
@@ -1528,7 +1528,7 @@
       "accepted": true,
       "child": 42,
       "index": 26,
-      "omega": 11.332348071098135,
+      "omega": 11.332348071098133,
       "refused": null,
       "window": [
        0,
@@ -1580,7 +1580,7 @@
       "accepted": true,
       "child": 46,
       "index": 30,
-      "omega": 11.214856157964988,
+      "omega": 11.21485615796499,
       "refused": null,
       "window": [
        0,
@@ -1879,7 +1879,7 @@
       "accepted": true,
       "child": 69,
       "index": 53,
-      "omega": 11.369682768229055,
+      "omega": 11.369682768229053,
       "refused": null,
       "window": [
        0,
@@ -2074,7 +2074,7 @@
       "accepted": true,
       "child": 84,
       "index": 68,
-      "omega": 11.52496342319746,
+      "omega": 11.524963423197462,
       "refused": null,
       "window": [
        0,
@@ -2347,7 +2347,7 @@
       "accepted": true,
       "child": 105,
       "index": 89,
-      "omega": 11.311345040180889,
+      "omega": 11.31134504018089,
       "refused": null,
       "window": [
        0,
@@ -2797,7 +2797,7 @@
       "accepted": true,
       "child": 42,
       "index": 26,
-      "omega": 6.159924289781554,
+      "omega": 6.1599242897815545,
       "refused": null,
       "window": [
        5,
@@ -4344,7 +4344,7 @@
       "accepted": true,
       "child": 69,
       "index": 53,
-      "omega": 11.567220846381156,
+      "omega": 11.567220846381154,
       "refused": null,
       "window": [
        0,
@@ -4435,7 +4435,7 @@
       "accepted": true,
       "child": 76,
       "index": 60,
-      "omega": 11.704975665857196,
+      "omega": 11.704975665857198,
       "refused": null,
       "window": [
        1,
@@ -4682,7 +4682,7 @@
       "accepted": true,
       "child": 95,
       "index": 79,
-      "omega": 11.264797426808903,
+      "omega": 11.2647974268089,
       "refused": null,
       "window": [
        0,
@@ -5305,7 +5305,7 @@
       "accepted": true,
       "child": 46,
       "index": 30,
-      "omega": 6.436850588605174,
+      "omega": 6.436850588605173,
       "refused": null,
       "window": [
        3,
@@ -5318,7 +5318,7 @@
       "accepted": true,
       "child": 47,
       "index": 31,
-      "omega": 7.596295766326438,
+      "omega": 7.596295766326437,
       "refused": null,
       "window": [
        7,
@@ -5351,7 +5351,7 @@
       "accepted": false,
       "child": 50,
       "index": 34,
-      "omega": 5.493815663913831,
+      "omega": 5.493815663913832,
       "refused": null,
       "window": [
        13,
@@ -6014,7 +6014,7 @@
       "accepted": true,
       "child": 110,
       "index": 94,
-      "omega": 6.511031242543549,
+      "omega": 6.511031242543548,
       "refused": null,
       "window": [
        2,
@@ -6351,7 +6351,7 @@
       "accepted": true,
       "child": 34,
       "index": 18,
-      "omega": 11.743007710528525,
+      "omega": 11.743007710528527,
       "refused": null,
       "window": [
        0,
@@ -6442,7 +6442,7 @@
       "accepted": true,
       "child": 41,
       "index": 25,
-      "omega": 11.997864806685023,
+      "omega": 11.99786480668502,
       "refused": null,
       "window": [
        0,
@@ -7965,7 +7965,7 @@
       "accepted": false,
       "child": 64,
       "index": 48,
-      "omega": 5.618678582970005,
+      "omega": 5.618678582970004,
       "refused": null,
       "window": [
        7,
@@ -8044,7 +8044,7 @@
       "accepted": false,
       "child": 71,
       "index": 55,
-      "omega": 5.8341931925458885,
+      "omega": 5.834193192545889,
       "refused": null,
       "window": [
        9,
@@ -8057,7 +8057,7 @@
       "accepted": true,
       "child": 72,
       "index": 56,
-      "omega": 7.563637722727693,
+      "omega": 7.563637722727692,
       "refused": null,
       "window": [
        0,
@@ -8070,7 +8070,7 @@
       "accepted": true,
       "child": 73,
       "index": 57,
-      "omega": 6.701845351613652,
+      "omega": 6.701845351613651,
       "refused": null,
       "window": [
        4,
@@ -8103,7 +8103,7 @@
       "accepted": true,
       "child": 76,
       "index": 60,
-      "omega": 7.063422239478338,
+      "omega": 7.063422239478339,
       "refused": null,
       "window": [
        13,
@@ -8364,7 +8364,7 @@
       "accepted": true,
       "child": 100,
       "index": 84,
-      "omega": 7.115909135813901,
+      "omega": 7.115909135813902,
       "refused": null,
       "window": [
        10,
@@ -8387,7 +8387,7 @@
       "accepted": true,
       "child": 102,
       "index": 86,
-      "omega": 6.058768673766855,
+      "omega": 6.058768673766856,
       "refused": null,
       "window": [
        21,
@@ -8410,7 +8410,7 @@
       "accepted": true,
       "child": 104,
       "index": 88,
-      "omega": 6.328333467884233,
+      "omega": 6.328333467884234,
       "refused": null,
       "window": [
        15,
@@ -8907,7 +8907,7 @@
       "accepted": true,
       "child": 41,
       "index": 25,
-      "omega": 12.125703219986203,
+      "omega": 12.125703219986201,
       "refused": null,
       "window": [
        0,
@@ -9193,7 +9193,7 @@
       "accepted": true,
       "child": 63,
       "index": 47,
-      "omega": 11.698795789484915,
+      "omega": 11.698795789484913,
       "refused": null,
       "window": [
        0,
@@ -9648,7 +9648,7 @@
       "accepted": true,
       "child": 98,
       "index": 82,
-      "omega": 11.753141199160615,
+      "omega": 11.753141199160613,
       "refused": null,
       "window": [
        0,
@@ -9830,7 +9830,7 @@
       "accepted": true,
       "child": 112,
       "index": 96,
-      "omega": 11.996200435126383,
+      "omega": 11.996200435126381,
       "refused": null,
       "window": [
        0,
@@ -10514,7 +10514,7 @@
       "accepted": false,
       "child": 71,
       "index": 55,
-      "omega": 5.818839279842032,
+      "omega": 5.818839279842031,
       "refused": null,
       "window": [
        4,
@@ -10550,7 +10550,7 @@
       "accepted": true,
       "child": 74,
       "index": 58,
-      "omega": 6.4539089595925985,
+      "omega": 6.453908959592598,
       "refused": null,
       "window": [
        11,
@@ -11216,7 +11216,7 @@
       "accepted": true,
       "child": 30,
       "index": 14,
-      "omega": 11.730357817614621,
+      "omega": 11.730357817614623,
       "refused": null,
       "window": [
        0,
@@ -11749,7 +11749,7 @@
       "accepted": true,
       "child": 71,
       "index": 55,
-      "omega": 11.530618972069744,
+      "omega": 11.530618972069743,
       "refused": null,
       "window": [
        0,
@@ -12641,7 +12641,7 @@
       "accepted": true,
       "child": 42,
       "index": 26,
-      "omega": 6.159924289781554,
+      "omega": 6.1599242897815545,
       "refused": null,
       "window": [
        5,
@@ -14188,7 +14188,7 @@
       "accepted": true,
       "child": 69,
       "index": 53,
-      "omega": 11.567220846381156,
+      "omega": 11.567220846381154,
       "refused": null,
       "window": [
        0,
@@ -14279,7 +14279,7 @@
       "accepted": true,
       "child": 76,
       "index": 60,
-      "omega": 11.704975665857196,
+      "omega": 11.704975665857198,
       "refused": null,
       "window": [
        1,
@@ -14526,7 +14526,7 @@
       "accepted": true,
       "child": 95,
       "index": 79,
-      "omega": 11.264797426808903,
+      "omega": 11.2647974268089,
       "refused": null,
       "window": [
        0,
@@ -15130,7 +15130,7 @@
       "accepted": true,
       "child": 45,
       "index": 29,
-      "omega": 6.124655469060252,
+      "omega": 6.124655469060251,
       "refused": null,
       "window": [
        0,
@@ -15955,7 +15955,7 @@
       "accepted": true,
       "child": 19,
       "index": 3,
-      "omega": 11.923434309326456,
+      "omega": 11.923434309326458,
       "refused": null,
       "window": [
        0,
@@ -16124,7 +16124,7 @@
       "accepted": true,
       "child": 32,
       "index": 16,
-      "omega": 11.377178682849408,
+      "omega": 11.37717868284941,
       "refused": null,
       "window": [
        0,
@@ -17525,7 +17525,7 @@
       "accepted": true,
       "child": 42,
       "index": 26,
-      "omega": 6.159924289781554,
+      "omega": 6.1599242897815545,
       "refused": null,
       "window": [
        5,
@@ -19072,7 +19072,7 @@
       "accepted": true,
       "child": 69,
       "index": 53,
-      "omega": 11.567220846381156,
+      "omega": 11.567220846381154,
       "refused": null,
       "window": [
        0,
@@ -19163,7 +19163,7 @@
       "accepted": true,
       "child": 76,
       "index": 60,
-      "omega": 11.704975665857196,
+      "omega": 11.704975665857198,
       "refused": null,
       "window": [
        1,
@@ -19410,7 +19410,7 @@
       "accepted": true,
       "child": 95,
       "index": 79,
-      "omega": 11.264797426808903,
+      "omega": 11.2647974268089,
       "refused": null,
       "window": [
        0,
@@ -19821,7 +19821,7 @@
       "accepted": false,
       "child": 26,
       "index": 10,
-      "omega": 5.9546848811523025,
+      "omega": 5.954684881152303,
       "refused": null,
       "window": [
        9,
@@ -20105,7 +20105,7 @@
       "accepted": true,
       "child": 52,
       "index": 36,
-      "omega": 6.0576779943698025,
+      "omega": 6.057677994369802,
       "refused": null,
       "window": [
        3,
@@ -20178,7 +20178,7 @@
       "accepted": false,
       "child": 59,
       "index": 43,
-      "omega": 5.811277476988176,
+      "omega": 5.8112774769881765,
       "refused": null,
       "window": [
        11,
@@ -20257,7 +20257,7 @@
       "accepted": true,
       "child": 66,
       "index": 50,
-      "omega": 7.013571539016801,
+      "omega": 7.0135715390168,
       "refused": null,
       "window": [
        17,
@@ -20343,7 +20343,7 @@
       "accepted": false,
       "child": 74,
       "index": 58,
-      "omega": 4.022334558006273,
+      "omega": 4.022334558006272,
       "refused": null,
       "window": [
        3,
@@ -20697,7 +20697,7 @@
       "accepted": true,
       "child": 107,
       "index": 91,
-      "omega": 7.197587013183253,
+      "omega": 7.197587013183254,
       "refused": null,
       "window": [
        2,
@@ -20830,7 +20830,7 @@
       "accepted": true,
       "child": 16,
       "index": 0,
-      "omega": 11.448593080427814,
+      "omega": 11.448593080427816,
       "refused": null,
       "window": [
        0,
@@ -21805,7 +21805,7 @@
       "accepted": true,
       "child": 91,
       "index": 75,
-      "omega": 11.42777218126767,
+      "omega": 11.427772181267672,
       "refused": null,
       "window": [
        0,
@@ -21857,7 +21857,7 @@
       "accepted": true,
       "child": 95,
       "index": 79,
-      "omega": 11.142623443813092,
+      "omega": 11.142623443813093,
       "refused": null,
       "window": [
        0,
@@ -22351,7 +22351,7 @@
       "accepted": true,
       "child": 34,
       "index": 18,
-      "omega": 6.015068209461871,
+      "omega": 6.01506820946187,
       "refused": null,
       "window": [
        12,
@@ -22483,7 +22483,7 @@
       "accepted": true,
       "child": 46,
       "index": 30,
-      "omega": 6.555439631893184,
+      "omega": 6.555439631893183,
       "refused": null,
       "window": [
        5,
@@ -22959,7 +22959,7 @@
       "accepted": false,
       "child": 90,
       "index": 74,
-      "omega": 5.724705337754851,
+      "omega": 5.724705337754852,
       "refused": null,
       "window": [
        2,
@@ -23426,7 +23426,7 @@
       "accepted": true,
       "child": 27,
       "index": 11,
-      "omega": 11.315447716227485,
+      "omega": 11.315447716227487,
       "refused": null,
       "window": [
        0,
@@ -23465,7 +23465,7 @@
       "accepted": true,
       "child": 30,
       "index": 14,
-      "omega": 11.01999804483981,
+      "omega": 11.019998044839808,
       "refused": null,
       "window": [
        0,
@@ -24544,7 +24544,7 @@
       "accepted": true,
       "child": 113,
       "index": 97,
-      "omega": 11.873526730602766,
+      "omega": 11.873526730602768,
       "refused": null,
       "window": [
        1,
@@ -24708,7 +24708,7 @@
       "accepted": true,
       "child": 25,
       "index": 9,
-      "omega": 6.715192531395514,
+      "omega": 6.715192531395513,
       "refused": null,
       "window": [
        18,
@@ -25574,7 +25574,7 @@
       "accepted": true,
       "child": 105,
       "index": 89,
-      "omega": 6.868093287161754,
+      "omega": 6.868093287161753,
       "refused": null,
       "window": [
        2,
@@ -26471,7 +26471,7 @@
       "accepted": true,
       "child": 73,
       "index": 57,
-      "omega": 11.239479307514985,
+      "omega": 11.239479307514983,
       "refused": null,
       "window": [
        0,
@@ -27339,7 +27339,7 @@
       "accepted": true,
       "child": 42,
       "index": 26,
-      "omega": 6.159924289781554,
+      "omega": 6.1599242897815545,
       "refused": null,
       "window": [
        5,
@@ -28561,7 +28561,7 @@
       "accepted": true,
       "child": 44,
       "index": 28,
-      "omega": 10.87694921484145,
+      "omega": 10.876949214841447,
       "refused": null,
       "window": [
        1,
@@ -28938,7 +28938,7 @@
       "accepted": true,
       "child": 73,
       "index": 57,
-      "omega": 11.122231562740456,
+      "omega": 11.122231562740458,
       "refused": null,
       "window": [
        0,
@@ -29159,7 +29159,7 @@
       "accepted": true,
       "child": 90,
       "index": 74,
-      "omega": 10.94535113282477,
+      "omega": 10.945351132824769,
       "refused": null,
       "window": [
        0,
@@ -29458,7 +29458,7 @@
       "accepted": true,
       "child": 113,
       "index": 97,
-      "omega": 10.808069057015478,
+      "omega": 10.80806905701548,
       "refused": null,
       "window": [
        1,
@@ -29703,7 +29703,7 @@
       "accepted": true,
       "child": 29,
       "index": 13,
-      "omega": 10.99233020689304,
+      "omega": 10.992330206893039,
       "refused": null,
       "window": [
        0,
@@ -30418,7 +30418,7 @@
       "accepted": true,
       "child": 84,
       "index": 68,
-      "omega": 11.474976247836274,
+      "omega": 11.474976247836276,
       "refused": null,
       "window": [
        0,
@@ -31274,7 +31274,7 @@
       "accepted": true,
       "child": 47,
       "index": 31,
-      "omega": 10.89627224027874,
+      "omega": 10.896272240278742,
       "refused": null,
       "window": [
        0,
@@ -32158,7 +32158,7 @@
       "accepted": true,
       "child": 115,
       "index": 99,
-      "omega": 11.639253694269806,
+      "omega": 11.639253694269804,
       "refused": null,
       "window": [
        0,
@@ -32897,7 +32897,7 @@
       "accepted": true,
       "child": 69,
       "index": 53,
-      "omega": 11.567220846381156,
+      "omega": 11.567220846381154,
       "refused": null,
       "window": [
        0,
@@ -32988,7 +32988,7 @@
       "accepted": true,
       "child": 76,
       "index": 60,
-      "omega": 11.704975665857196,
+      "omega": 11.704975665857198,
       "refused": null,
       "window": [
        1,
@@ -33235,7 +33235,7 @@
       "accepted": true,
       "child": 95,
       "index": 79,
-      "omega": 11.264797426808903,
+      "omega": 11.2647974268089,
       "refused": null,
       "window": [
        0,
@@ -33597,7 +33597,7 @@
       "accepted": true,
       "child": 20,
       "index": 4,
-      "omega": 11.788745642260823,
+      "omega": 11.788745642260825,
       "refused": null,
       "window": [
        0,
@@ -34390,7 +34390,7 @@
       "accepted": true,
       "child": 81,
       "index": 65,
-      "omega": 12.227883823284941,
+      "omega": 12.227883823284943,
       "refused": null,
       "window": [
        0,
@@ -38678,7 +38678,7 @@
       "accepted": true,
       "child": 61,
       "index": 45,
-      "omega": 10.536612964831706,
+      "omega": 10.536612964831704,
       "refused": null,
       "window": [
        0,
@@ -38717,7 +38717,7 @@
       "accepted": true,
       "child": 64,
       "index": 48,
-      "omega": 10.883885066841659,
+      "omega": 10.883885066841657,
       "refused": null,
       "window": [
        0,
@@ -39016,7 +39016,7 @@
       "accepted": true,
       "child": 87,
       "index": 71,
-      "omega": 10.892647795122416,
+      "omega": 10.892647795122418,
       "refused": null,
       "window": [
        0,
@@ -39700,7 +39700,7 @@
       "accepted": true,
       "child": 42,
       "index": 26,
-      "omega": 6.159924289781554,
+      "omega": 6.1599242897815545,
       "refused": null,
       "window": [
        5,
@@ -41247,7 +41247,7 @@
       "accepted": true,
       "child": 69,
       "index": 53,
-      "omega": 11.567220846381156,
+      "omega": 11.567220846381154,
       "refused": null,
       "window": [
        0,
@@ -41338,7 +41338,7 @@
       "accepted": true,
       "child": 76,
       "index": 60,
-      "omega": 11.704975665857196,
+      "omega": 11.704975665857198,
       "refused": null,
       "window": [
        1,
@@ -41585,7 +41585,7 @@
       "accepted": true,
       "child": 95,
       "index": 79,
-      "omega": 11.264797426808903,
+      "omega": 11.2647974268089,
       "refused": null,
       "window": [
        0,
@@ -42016,7 +42016,7 @@
       "accepted": true,
       "child": 28,
       "index": 12,
-      "omega": 6.130204031662462,
+      "omega": 6.130204031662463,
       "refused": null,
       "window": [
        1,
@@ -42418,7 +42418,7 @@
       "accepted": true,
       "child": 64,
       "index": 48,
-      "omega": 6.031852818046319,
+      "omega": 6.0318528180463185,
       "refused": null,
       "window": [
        7,
@@ -42497,7 +42497,7 @@
       "accepted": true,
       "child": 71,
       "index": 55,
-      "omega": 6.235820522974612,
+      "omega": 6.2358205229746115,
       "refused": null,
       "window": [
        9,
@@ -42615,7 +42615,7 @@
       "accepted": true,
       "child": 81,
       "index": 65,
-      "omega": 7.755224703703809,
+      "omega": 7.755224703703808,
       "refused": null,
       "window": [
        12,
@@ -42628,7 +42628,7 @@
       "accepted": true,
       "child": 82,
       "index": 66,
-      "omega": 7.637842107964142,
+      "omega": 7.637842107964141,
       "refused": null,
       "window": [
        16,
@@ -42912,7 +42912,7 @@
       "accepted": true,
       "child": 108,
       "index": 92,
-      "omega": 6.513561224163192,
+      "omega": 6.513561224163191,
       "refused": null,
       "window": [
        6,
@@ -43132,7 +43132,7 @@
       "accepted": true,
       "child": 23,
       "index": 7,
-      "omega": 12.217849452121781,
+      "omega": 12.21784945212178,
       "refused": null,
       "window": [
        0,
@@ -43210,7 +43210,7 @@
       "accepted": true,
       "child": 29,
       "index": 13,
-      "omega": 11.956887784303863,
+      "omega": 11.956887784303865,
       "refused": null,
       "window": [
        1,
@@ -43236,7 +43236,7 @@
       "accepted": true,
       "child": 31,
       "index": 15,
-      "omega": 11.80719737875913,
+      "omega": 11.807197378759131,
       "refused": null,
       "window": [
        0,
@@ -43873,7 +43873,7 @@
       "accepted": true,
       "child": 80,
       "index": 64,
-      "omega": 11.877108146417296,
+      "omega": 11.877108146417294,
       "refused": null,
       "window": [
        0,
@@ -44237,7 +44237,7 @@
       "accepted": true,
       "child": 108,
       "index": 92,
-      "omega": 11.602352289684665,
+      "omega": 11.602352289684667,
       "refused": null,
       "window": [
        0,
@@ -44302,7 +44302,7 @@
       "accepted": true,
       "child": 113,
       "index": 97,
-      "omega": 11.776124185528284,
+      "omega": 11.776124185528282,
       "refused": null,
       "window": [
        0,
@@ -44423,7 +44423,7 @@
       "accepted": true,
       "child": 21,
       "index": 5,
-      "omega": 7.780612344380174,
+      "omega": 7.780612344380175,
       "refused": null,
       "window": [
        17,
@@ -44512,7 +44512,7 @@
       "accepted": true,
       "child": 29,
       "index": 13,
-      "omega": 6.854498731084875,
+      "omega": 6.854498731084876,
       "refused": null,
       "window": [
        18,
@@ -45395,7 +45395,7 @@
       "accepted": true,
       "child": 108,
       "index": 92,
-      "omega": 6.801243296614973,
+      "omega": 6.801243296614972,
       "refused": null,
       "window": [
        6,
@@ -46213,7 +46213,7 @@
       "accepted": true,
       "child": 69,
       "index": 53,
-      "omega": 12.260368026941102,
+      "omega": 12.2603680269411,
       "refused": null,
       "window": [
        0,

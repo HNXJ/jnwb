@@ -129,16 +129,25 @@ def _onset_counts(spike_times, onsets, start_s, stop_s, edges, scale: float,
     onsets = np.asarray(onsets, dtype=float).ravel()
     lo = _first_not_below(st, onsets, float(start_s), inclusive=right)
     hi = np.maximum(_first_not_below(st, onsets, float(stop_s), inclusive=right or right_closed), lo)
-    counts = np.zeros((onsets.size, len(edges) - 1))
+    n_bins = len(edges) - 1
+    counts_per_onset = hi - lo
+    total = int(counts_per_onset.sum())
+    if total == 0 or n_bins == 0:
+        return np.zeros((onsets.size, n_bins), dtype=float)
     low = np.nextafter(edges[0], np.inf) if right else edges[0]
-    for i, t0 in enumerate(onsets):
-        rel = np.clip((st[lo[i]:hi[i]] - t0) * scale, low, edges[-1])
-        if right:
-            counts[i] = np.bincount(np.searchsorted(edges, rel, side="left") - 1,
-                                    minlength=len(edges) - 1)
-        else:
-            counts[i], _ = np.histogram(rel, bins=edges)
-    return counts
+    onset_idx = np.repeat(np.arange(onsets.size, dtype=np.intp), counts_per_onset)
+    offsets = np.cumsum(counts_per_onset) - counts_per_onset
+    spike_idx = np.arange(total, dtype=np.intp) + np.repeat(lo - offsets, counts_per_onset)
+    rel = np.clip((st[spike_idx] - onsets[onset_idx]) * scale, low, edges[-1])
+    if right:
+        bin_idx = np.searchsorted(edges, rel, side="left") - 1
+    else:
+        bin_idx = np.minimum(np.searchsorted(edges, rel, side="right") - 1, n_bins - 1)
+    return (
+        np.bincount(onset_idx * n_bins + bin_idx, minlength=onsets.size * n_bins)
+        .reshape(onsets.size, n_bins)
+        .astype(float)
+    )
 
 
 def onset_locked_counts(spike_times, onsets, start_s, stop_s, edges, scale: float,

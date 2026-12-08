@@ -58,16 +58,74 @@ def _check_null_axis(n, scheme, block_len):
         )
 
 
+def _build_gram_perm_runner(a1, a2, n, scheme, block_len, kwargs, name):
+    if name == "_cka" and kwargs.get("kernel", "linear") != "linear":
+        return None
+    from ._metrics import _centred_columns
+
+    m1 = a1 if a1.ndim == 2 else a1.reshape(a1.shape[0], -1)
+    m2 = a2 if a2.ndim == 2 else a2.reshape(a2.shape[0], -1)
+    if m1.shape[0] != m2.shape[0]:
+        return None
+    X_c = _centred_columns(m1)
+    Y_c = _centred_columns(m2)
+    nx, ny = float(np.linalg.norm(X_c)), float(np.linalg.norm(Y_c))
+    if nx == 0.0 or ny == 0.0:
+        return None
+    X_c = X_c / nx
+    Y_c = Y_c / ny
+    denom = float(np.sqrt(np.sum((X_c.T @ X_c) ** 2) * np.sum((Y_c.T @ Y_c) ** 2)))
+    if not (denom > 0.0 and np.isfinite(denom)):
+        return None
+
+    def _run_gram_perm(seed, rng=None):
+        local_rng = np.random.default_rng(seed)
+        idx = _null_index(local_rng, n, scheme, block_len)
+        return float(np.sum((X_c.T @ Y_c[idx]) ** 2) / denom)
+
+    return _run_gram_perm
+
+
+def _build_hsic_perm_runner(a1, a2, n, scheme, block_len, kwargs):
+    sigma_f = float(kwargs.get("sigma", 1.0))
+    if not np.isfinite(sigma_f) or sigma_f <= 0 or n < 2:
+        return None
+    m1 = a1 if a1.ndim == 2 else a1.reshape(a1.shape[0], -1)
+    m2 = a2 if a2.ndim == 2 else a2.reshape(a2.shape[0], -1)
+    if m1.shape[0] != m2.shape[0]:
+        return None
+    from scipy.spatial.distance import cdist
+    from ._metrics import _hsic_x_kernel
+
+    Kx, row_sum_kx, sum_kx = _hsic_x_kernel(m1, sigma_f)
+    Ky = np.exp(-cdist(m2, m2, "sqeuclidean") / (2.0 * sigma_f ** 2))
+    if not np.allclose(Ky, Ky.T):
+        return None
+    Kx_c = Kx - row_sum_kx[:, None] / n - row_sum_kx[None, :] / n + sum_kx / (n ** 2)
+    inv_denom = 1.0 / ((n - 1) ** 2)
+
+    def _run_hsic_perm(seed, rng=None):
+        local_rng = np.random.default_rng(seed)
+        idx = _null_index(local_rng, n, scheme, block_len)
+        return float(np.einsum("ij,ij->", Kx_c, Ky[idx][:, idx]) * inv_denom)
+
+    return _run_hsic_perm
+
+
 def _precomputed_perm_runner(x1, x2_work, metric_fn, axis, n, scheme, block_len, kwargs):
-    """Return a precomputed permutation runner for ``_rsa`` and ``_distance_correlation``, or None."""
+    """Return a precomputed permutation runner for ``_rsa``, ``_distance_correlation``, ``_cka``, ``_rv``, ``_hsic``, or None."""
     if axis % x2_work.ndim != 0 or scheme not in NULL_SCHEMES:
         return None
     name = getattr(metric_fn, "__name__", "")
-    if name not in ("_rsa", "_distance_correlation"):
+    if name not in ("_rsa", "_distance_correlation", "_cka", "_rv", "_hsic"):
         return None
     from ._backends import _ensure_np
 
     a1, a2 = _ensure_np(x1, x2_work)
+    if name in ("_cka", "_rv"):
+        return _build_gram_perm_runner(a1, a2, n, scheme, block_len, kwargs, name)
+    if name == "_hsic":
+        return _build_hsic_perm_runner(a1, a2, n, scheme, block_len, kwargs)
     if name == "_rsa":
         from scipy.spatial.distance import squareform
         from scipy.stats import rankdata

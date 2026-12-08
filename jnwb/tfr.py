@@ -8,6 +8,7 @@ boundary masking, and direct compatibility with `TFRAccumulator`.
 from __future__ import annotations
 
 from concurrent.futures import ThreadPoolExecutor
+import functools
 import multiprocessing
 import os
 import warnings
@@ -188,67 +189,107 @@ def morlet_wavelet(
     return t, raw * norm_factor
 
 
+def _zero_center_kernels(
+    kernels: list[np.ndarray], n_fft: int, c_dtype: np.dtype
+) -> np.ndarray:
+    """Zero-center each odd-length kernel at index 0 in a ``(n_kernels, n_fft)`` array."""
+    w_centered = np.zeros((len(kernels), n_fft), dtype=c_dtype)
+    for fi, w in enumerate(kernels):
+        w_flat = np.asarray(w, dtype=c_dtype).ravel()
+        k_half = (w_flat.size - 1) // 2
+        w_centered[fi, :k_half + 1] = w_flat[k_half:]
+        if k_half > 0:
+            w_centered[fi, n_fft - k_half:] = w_flat[:k_half]
+    return w_centered
+
+
 def _convolve_gpu(arr, kernels, time_dim, out_shape, dtype):
     """Run every kernel's convolution on the GPU; return a NumPy array shaped like the CPU path."""
     import cupy as cp
 
+    time_dim = time_dim % arr.ndim
     c_dtype = np.complex64 if np.dtype(dtype) == np.complex64 else np.complex128
     r_dtype = np.float32 if c_dtype == np.complex64 else np.float64
-    arr_moved = np.moveaxis(np.asarray(arr, dtype=r_dtype), time_dim, -1)
+    arr_moved = arr if time_dim == arr.ndim - 1 else np.moveaxis(arr, time_dim, -1)
+    arr_moved = np.asarray(arr_moved, dtype=r_dtype)
     n_times = arr_moved.shape[-1]
+    n_rows = max(1, int(np.prod(arr_moved.shape[:-1])))
     max_k = max(w.size for w in kernels)
     n_fft = sp_fft.next_fast_len(n_times + max_k - 1)
-    w_stack = np.zeros((len(kernels), max_k), dtype=c_dtype)
-    for fi, w in enumerate(kernels):
-        w_stack[fi, :w.size] = np.asarray(w, dtype=c_dtype).ravel()
+    w_centered = _zero_center_kernels(kernels, n_fft, c_dtype)
 
     x_gpu = cp.asarray(arr_moved)
-    w_gpu = cp.asarray(w_stack)
+    w_gpu = cp.asarray(w_centered)
     x_fft = cp.fft.fft(x_gpu, n=n_fft, axis=-1)
-    w_fft = cp.fft.fft(w_gpu, n=n_fft, axis=-1)
+    w_fft = cp.fft.fft(w_gpu, axis=-1)
+    freq_tile = max(
+        1,
+        min(len(kernels), (256 * 1024 * 1024) // max(1, n_rows * n_fft * np.dtype(c_dtype).itemsize)),
+    )
     z_moved = cp.empty((*arr_moved.shape[:-1], len(kernels), n_times), dtype=dtype)
-    for fi, w in enumerate(kernels):
-        start = (w.size - 1) // 2
-        full = cp.fft.ifft(x_fft * w_fft[fi], axis=-1)
-        z_moved[..., fi, :] = full[..., start:start + n_times].astype(dtype, copy=False)
+    for b0 in range(0, len(kernels), freq_tile):
+        b1 = min(b0 + freq_tile, len(kernels))
+        full = cp.fft.ifft(x_fft[..., None, :] * w_fft[b0:b1], axis=-1)
+        z_moved[..., b0:b1, :] = full[..., :n_times].astype(dtype, copy=False)
+    if time_dim == arr.ndim - 1:
+        return cp.asnumpy(z_moved)
     z_gpu = cp.moveaxis(z_moved, (-2, -1), (time_dim, time_dim + 1))
     return cp.asnumpy(z_gpu)
 
 
-def _convolve_jax(arr, kernels, time_dim, out_shape, dtype, jax_device):
-    """Run every kernel's convolution through JAX on ``jax_device``, in 32 bits.
-
-    The Metal path. ``mode="same"`` is written out: a full linear convolution by FFT of
-    length ``n_times + len(w) - 1``, cropped to the ``n_times`` samples centred on the
-    input, which is the crop :func:`scipy.signal.fftconvolve` applies. Every kernel has odd
-    length ``2K + 1``, so the crop starts at ``K``.
-    """
+@functools.lru_cache(maxsize=32)
+def _get_jax_convolve_fn(n_times: int, n_fft: int, freq_tile: int):
+    """Return a JIT-compiled JAX batched FFT convolution function for static shapes."""
     import jax
     import jax.numpy as jnp
 
+    @jax.jit
+    def _jit_convolve(x_dev, w_dev):
+        with jax.default_matmul_precision("highest"):
+            x_fft = jnp.fft.fft(x_dev, n=n_fft, axis=-1)
+            w_fft = jnp.fft.fft(w_dev, axis=-1)
+            n_freqs = w_dev.shape[0]
+            if freq_tile >= n_freqs:
+                return jnp.fft.ifft(x_fft[..., None, :] * w_fft, axis=-1)[..., :n_times]
+            chunks = [
+                jnp.fft.ifft(
+                    x_fft[..., None, :] * w_fft[b0:min(b0 + freq_tile, n_freqs)],
+                    axis=-1,
+                )[..., :n_times]
+                for b0 in range(0, n_freqs, freq_tile)
+            ]
+            return jnp.concatenate(chunks, axis=-2)
+
+    return _jit_convolve
+
+
+def _convolve_jax(arr, kernels, time_dim, out_shape, dtype, jax_device):
+    """Run every kernel's convolution through JAX on ``jax_device`` using batched JIT FFTs."""
+    import jax
+
+    time_dim = time_dim % arr.ndim
     use_f64 = np.dtype(dtype) == np.complex128 and bool(jax.config.jax_enable_x64)
     r_dtype = np.float64 if use_f64 else np.float32
     c_dtype = np.complex128 if use_f64 else np.complex64
-    moved = np.moveaxis(np.asarray(arr, dtype=r_dtype), time_dim, -1)
+    moved = arr if time_dim == arr.ndim - 1 else np.moveaxis(arr, time_dim, -1)
+    moved = np.asarray(moved, dtype=r_dtype)
     n_times = moved.shape[-1]
+    n_rows = max(1, int(np.prod(moved.shape[:-1])))
     max_k = max(w.size for w in kernels)
     n_fft = sp_fft.next_fast_len(n_times + max_k - 1)
-    w_stack = np.zeros((len(kernels), max_k), dtype=c_dtype)
-    for fi, w in enumerate(kernels):
-        w_stack[fi, :w.size] = np.asarray(w, dtype=c_dtype).ravel()
+    w_centered = _zero_center_kernels(kernels, n_fft, c_dtype)
+    freq_tile = max(
+        1,
+        min(len(kernels), (256 * 1024 * 1024) // max(1, n_rows * n_fft * np.dtype(c_dtype).itemsize)),
+    )
 
     x_dev = jax.device_put(moved, jax_device)
-    w_dev = jax.device_put(w_stack, jax_device)
-    with jax.default_matmul_precision("highest"):
-        x_fft = jnp.fft.fft(x_dev, n=n_fft, axis=-1)
-        w_fft = jnp.fft.fft(w_dev, n=n_fft, axis=-1)
-        slices = []
-        for fi, w in enumerate(kernels):
-            start = (w.size - 1) // 2
-            full = jnp.fft.ifft(x_fft * w_fft[fi], axis=-1)
-            slices.append(full[..., start:start + n_times])
-        z_dev = jnp.moveaxis(jnp.stack(slices, axis=-2), (-2, -1), (time_dim, time_dim + 1))
-    return np.asarray(z_dev).astype(dtype, copy=False)
+    w_dev = jax.device_put(w_centered, jax_device)
+    z_dev = _get_jax_convolve_fn(n_times, n_fft, freq_tile)(x_dev, w_dev)
+    z_moved = np.asarray(z_dev).astype(dtype, copy=False)
+    if time_dim == arr.ndim - 1:
+        return z_moved
+    return np.ascontiguousarray(np.moveaxis(z_moved, (-2, -1), (time_dim, time_dim + 1)))
 
 
 def _convolve_cpu_bucket(
@@ -264,13 +305,7 @@ def _convolve_cpu_bucket(
     arr_fft = sp_fft.fft(
         arr_2d, n=n_fft, axis=-1, workers=n_threads if n_rows >= 8 else 1
     )
-    w_centered = np.zeros((len(idx_list), n_fft), dtype=np.complex128)
-    for bi, fi in enumerate(idx_list):
-        w_flat = np.asarray(kernels[fi], dtype=np.complex128).ravel()
-        k_half = (w_flat.size - 1) // 2
-        w_centered[bi, :k_half + 1] = w_flat[k_half:]
-        if k_half > 0:
-            w_centered[bi, n_fft - k_half:] = w_flat[:k_half]
+    w_centered = _zero_center_kernels([kernels[fi] for fi in idx_list], n_fft, np.complex128)
     w_fft_real = np.ascontiguousarray(sp_fft.fft(w_centered, axis=-1).real)
 
     freq_tile = min(len(idx_list), 4)
@@ -307,6 +342,7 @@ def _convolve_cpu(
     dtype: np.dtype,
 ) -> np.ndarray:
     """Run CPU Morlet convolution with bucketed zero-centered FFTs and minimal scratch."""
+    time_dim = time_dim % arr.ndim
     arr_moved = arr if time_dim == arr.ndim - 1 else np.moveaxis(arr, time_dim, -1)
     arr_2d = np.ascontiguousarray(arr_moved, dtype=np.float64).reshape(-1, n_times)
     n_rows = arr_2d.shape[0]

@@ -144,8 +144,8 @@
     {
       "file": "jnwb/spectral/_coupling.py",
       "qualname": "imaginary_coherency",
-      "sha256": "d7fc27c43037a647fbf7d278a46b39e1591b07083b74d3b66d329b7792f1de6c",
-      "verified_at": "a0dbe5678bd18a50c7bd75da23305f9ab5059ab2",
+      "sha256": "3c001c43c1b8c05154b4ff5bf7b776f5eb628ea5e8e7517935c2de11b62eb7e2",
+      "verified_at": "b8c1f02696ebc2cbc7367961921b32136acb8a5e",
       "killed_by": [
         "tests/test_estimator_discrimination.py::TestImaginaryCoherencyAgainstAnIndependentOracle::test_matches_an_independent_oracle_on_a_phase_shifted_pair",
         "tests/test_estimator_discrimination.py::TestImaginaryCoherencyAgainstAnIndependentOracle::test_a_phase_shifted_pair_produces_a_non_zero_estimate_of_the_right_sign",

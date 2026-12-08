@@ -499,8 +499,25 @@ def phase_locking_index(
     if unit_spike_times.size == 0:
         return result
 
-    cos_phase = np.interp(unit_spike_times, lfp_timestamps, np.cos(lfp_phase))
-    sin_phase = np.interp(unit_spike_times, lfp_timestamps, np.sin(lfp_phase))
+    if lfp_timestamps.size == 1:
+        cos_phase = np.full(unit_spike_times.size, np.cos(lfp_phase[0]))
+        sin_phase = np.full(unit_spike_times.size, np.sin(lfp_phase[0]))
+    else:
+        idx1 = np.clip(
+            np.searchsorted(lfp_timestamps, unit_spike_times, side="right"),
+            1,
+            lfp_timestamps.size - 1,
+        )
+        idx0 = idx1 - 1
+        alpha = (unit_spike_times - lfp_timestamps[idx0]) / (
+            lfp_timestamps[idx1] - lfp_timestamps[idx0]
+        )
+        p0, p1 = lfp_phase[idx0], lfp_phase[idx1]
+        c0, c1 = np.cos(p0), np.cos(p1)
+        s0, s1 = np.sin(p0), np.sin(p1)
+        at_end = unit_spike_times == lfp_timestamps[-1]
+        cos_phase = np.where(at_end, np.cos(lfp_phase[-1]), c0 + alpha * (c1 - c0))
+        sin_phase = np.where(at_end, np.sin(lfp_phase[-1]), s0 + alpha * (s1 - s0))
     spike_phases = np.arctan2(sin_phase, cos_phase)
 
     # A non-finite LFP phase at a spike's sample, or in the sample beside it that the

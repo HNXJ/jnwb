@@ -330,13 +330,11 @@ def repair_lfp_trials(segments, times_ms=None, z_thresh=Z_THRESH,
         return segments.copy(), frac_flagged, diagnostics
 
     # ---- cross-trial median substitution (repair_band_artifacts pattern) ---------------------
-    cross_trial_median = np.median(segments, axis=0)                        # (channels, times)
+    flagged_t = np.flatnonzero(flagged.any(axis=0))
+    cross_trial_median_sub = np.median(segments[:, :, flagged_t], axis=0)   # (channels, flagged_t)
     repaired = segments.copy()
-    for ti in range(n_times):
-        bad_trials = np.where(flagged[:, ti])[0]
-        if bad_trials.size == 0:
-            continue
-        repaired[bad_trials, :, ti] = cross_trial_median[:, ti]
+    tri_idx, sub_t_idx = np.nonzero(flagged[:, flagged_t])
+    repaired[tri_idx, :, flagged_t[sub_t_idx]] = cross_trial_median_sub[:, sub_t_idx].T
 
     return repaired, frac_flagged, diagnostics
 

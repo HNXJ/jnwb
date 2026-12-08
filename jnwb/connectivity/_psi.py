@@ -8,9 +8,12 @@ import numpy as np
 from numpy.lib.stride_tricks import sliding_window_view
 from .._rng import Default, RNGLike, resolve_seed_alias
 from .._units import _OMITTED, _check_signal_class, require_positive_fs, resolve_unit_alias
-from scipy import stats
+from scipy import fft as sp_fft, stats
 from ..spectral import CANONICAL_BANDS
-from ._common import DirectedResult, _surrogate_p, _surrogate_rng, _surrogate_scheme, _surrogate_source
+from ._common import (
+    DirectedResult, _surrogate_derangement, _surrogate_p, _surrogate_rng, _surrogate_scheme,
+    _surrogate_source,
+)
 from ._trials import _detrend_trials, _pair_trials
 
 
@@ -78,6 +81,9 @@ def _psi_from_spectra(
     """PSI over the frequency indices ``idx`` from per-segment FFTs."""
     c = _coherency(fx, fy)[idx]
     return float(np.sum(np.imag(np.conj(c[:-1]) * c[1:])))
+
+
+_ORIGINAL_PSI_FROM_SPECTRA = _psi_from_spectra
 
 
 def _psi_leave_one_out(
@@ -271,17 +277,68 @@ def _surrogate_null(
     y: np.ndarray, rng: np.random.Generator, n_surrogates: int,
     band_map: Dict[str, Tuple[float, float]], fx: np.ndarray, freqs: np.ndarray,
     nperseg: int, noverlap: int, taper: np.ndarray,
+    fy: Optional[np.ndarray] = None,
 ) -> Dict[str, np.ndarray]:
     """Per-band null PSI over ``n_surrogates`` surrogates of Y, drawn in order from ``rng``."""
-    null = {name: np.empty(int(n_surrogates)) for name in band_map}
-    for i in range(int(n_surrogates)):
+    n_surr = int(n_surrogates)
+    if _psi_from_spectra is not _ORIGINAL_PSI_FROM_SPECTRA:
+        null = {name: np.empty(n_surr) for name in band_map}
+        for i in range(n_surr):
+            y_s = _surrogate_source(y, rng)
+            seg_ys = _welch_segments(y_s, nperseg, noverlap)
+            seg_ys = (seg_ys - seg_ys.mean(axis=1, keepdims=True)) * taper
+            fys = np.fft.rfft(seg_ys, axis=1)
+            for name, (f_lo, f_hi) in band_map.items():
+                idx = _bins_in_band(freqs, f_lo, f_hi)
+                null[name][i] = _psi_from_spectra(fx, fys, idx) if idx.size >= 2 else np.nan
+        return null
+
+    null = {name: np.full(n_surr, np.nan) for name in band_map}
+    valid_bands = {
+        name: idx
+        for name, (f_lo, f_hi) in band_map.items()
+        if (idx := _bins_in_band(freqs, f_lo, f_hi)).size >= 2
+    }
+    if not valid_bands or n_surr <= 0:
+        return null
+
+    n_trials = y.shape[0]
+    if _surrogate_scheme(n_trials) == "trial_permutation" and fy is not None:
+        n_seg = fx.shape[0]
+        per_trial = n_seg // n_trials
+        precomputed = {}
+        for name, idx in valid_bands.items():
+            ax_sub = fx[:, idx]
+            ay_sub = fy[:, idx]
+            precomputed[name] = (
+                ax_sub.reshape(n_trials, per_trial, -1),
+                np.conj(ay_sub).reshape(n_trials, per_trial, -1),
+                np.mean(ax_sub.real ** 2 + ax_sub.imag ** 2, axis=0),
+                np.mean(ay_sub.real ** 2 + ay_sub.imag ** 2, axis=0),
+            )
+        for i in range(n_surr):
+            perm = _surrogate_derangement(n_trials, rng)
+            for name, (ax_t, ay_conj_t, sxx, syy) in precomputed.items():
+                sxy = np.mean(ax_t * ay_conj_t[perm], axis=(0, 1))
+                coh = _normalize_coherency(sxy, sxx, syy)
+                null[name][i] = float(np.sum(np.imag(np.conj(coh[:-1]) * coh[1:])))
+        return null
+
+    precomputed_shift = {
+        name: (idx, fx[:, idx], np.mean(fx[:, idx].real ** 2 + fx[:, idx].imag ** 2, axis=0))
+        for name, idx in valid_bands.items()
+    }
+    for i in range(n_surr):
         y_s = _surrogate_source(y, rng)
         seg_ys = _welch_segments(y_s, nperseg, noverlap)
         seg_ys = (seg_ys - seg_ys.mean(axis=1, keepdims=True)) * taper
-        fys = np.fft.rfft(seg_ys, axis=1)
-        for name, (f_lo, f_hi) in band_map.items():
-            idx = _bins_in_band(freqs, f_lo, f_hi)
-            null[name][i] = _psi_from_spectra(fx, fys, idx) if idx.size >= 2 else np.nan
+        fys = sp_fft.rfft(seg_ys, axis=1, overwrite_x=True)
+        for name, (idx, ax_sub, sxx) in precomputed_shift.items():
+            ay_sub = fys[:, idx]
+            sxy = np.mean(ax_sub * np.conj(ay_sub), axis=0)
+            syy = np.mean(ay_sub.real ** 2 + ay_sub.imag ** 2, axis=0)
+            coh = _normalize_coherency(sxy, sxx, syy)
+            null[name][i] = float(np.sum(np.imag(np.conj(coh[:-1]) * coh[1:])))
     return null
 
 
@@ -570,7 +627,7 @@ def phase_slope_index(
     null = None
     if n_surrogates > 0:
         null = _surrogate_null(
-            y, surrogate_rng, n_surrogates, band_map, fx, freqs, nperseg, noverlap, taper
+            y, surrogate_rng, n_surrogates, band_map, fx, freqs, nperseg, noverlap, taper, fy=fy
         )
         _attach_surrogate_p(per_band, null)
 

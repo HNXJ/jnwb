@@ -10,7 +10,7 @@ from .._rng import DEFAULT_SEED, Default, RNGLike, recorded_rng
 from .._units import REQUIRED, _OMITTED, _check_signal_class, resolve_unit_alias
 from ..permutation import _count_at_least_as_extreme, random_derangement
 from .._spread import is_constant as _is_constant
-from ._common import _require_band_bins, _require_finite_freq_range, CANONICAL_BANDS, _resolve_fs
+from ._common import _require_band_bins, CANONICAL_BANDS, _resolve_fs
 from ._psd import _welch_csd_gpu
 
 log = logging.getLogger(__package__)
@@ -172,9 +172,9 @@ def _segment_rfft_cpu(
     arr = np.asarray(x, dtype=np.float64)
     step = nperseg - noverlap
     segs = np.lib.stride_tricks.sliding_window_view(arr, nperseg, axis=-1)[..., ::step, :]
-    segs = segs - segs.mean(axis=-1, keepdims=True)
     win = signal.get_window("hann", nperseg)
-    X = np.fft.rfft(segs * win, axis=-1)
+    buf = (segs - segs.mean(axis=-1, keepdims=True)) * win
+    X = sp_fft.rfft(buf, axis=-1, overwrite_x=True)
     scale = 1.0 / (fs * float(np.sum(win ** 2)))
     weights = np.full(nperseg // 2 + 1, 2.0 * scale, dtype=np.float64)
     weights[0] = scale
@@ -202,9 +202,11 @@ def _csd_spectra_cpu(x, y, fs, nperseg, noverlap):
     Accepts a 1-D trace or an ``(n_trials, n_times)`` array; the average runs over the last
     axis, so each row is one trial's Welch estimate.
     """
-    freqs, pxx = signal.welch(x, fs=fs, nperseg=nperseg, noverlap=noverlap, axis=-1)
-    _, pyy = signal.welch(y, fs=fs, nperseg=nperseg, noverlap=noverlap, axis=-1)
-    _, sxy = signal.csd(x, y, fs=fs, nperseg=nperseg, noverlap=noverlap, axis=-1)
+    freqs, X, weights = _segment_rfft_cpu(x, fs, nperseg, noverlap)
+    _, Y, _ = _segment_rfft_cpu(y, fs, nperseg, noverlap)
+    pxx = _auto_spectrum_from_rfft(X, weights)
+    pyy = _auto_spectrum_from_rfft(Y, weights)
+    sxy = _cross_spectrum_from_rfft(X, Y, weights)
     return freqs, pxx, pyy, sxy
 
 
@@ -240,10 +242,21 @@ def _partial_coherence_from_matrix(
     out = np.full(matrix.shape[0], np.nan, dtype=float)
     good = ~singular
     if np.any(good):
-        inverse = np.linalg.inv(unit[good])
-        out[good] = np.abs(inverse[:, 0, 1]) ** 2 / (
-            np.real(inverse[:, 0, 0]) * np.real(inverse[:, 1, 1])
-        )
+        if n == 3:
+            u_good = unit[good]
+            u01 = u_good[:, 0, 1]
+            u02 = u_good[:, 0, 2]
+            u12 = u_good[:, 1, 2]
+            u21 = u_good[:, 2, 1]
+            c00 = 1.0 - (u12.real ** 2 + u12.imag ** 2)
+            c11 = 1.0 - (u02.real ** 2 + u02.imag ** 2)
+            num = u01 - u02 * u21
+            out[good] = (num.real ** 2 + num.imag ** 2) / (c00 * c11)
+        else:
+            inverse = np.linalg.inv(unit[good])
+            out[good] = np.abs(inverse[:, 0, 1]) ** 2 / (
+                np.real(inverse[:, 0, 0]) * np.real(inverse[:, 1, 1])
+            )
     return out
 
 
@@ -786,10 +799,15 @@ def partial_coherence(
 
     freqs, X_seg, weights = _segment_rfft_cpu(x, fs, nperseg, noverlap)
     _, Z_seg, _ = _segment_rfft_cpu(z, fs, nperseg, noverlap)
+    inv_nseg_w = weights / X_seg.shape[-2]
+    X_conj = np.conj(X_seg)
     S_xx = _auto_spectrum_from_rfft(X_seg, weights)
     S_zz = _auto_spectrum_from_rfft(Z_seg, weights)
-    S_xz = _cross_spectrum_from_rfft(X_seg, Z_seg, weights)
+    S_xz = np.einsum("sf,sf->f", X_conj, Z_seg) * inv_nseg_w
     S_xz_conj = np.conj(S_xz)
+    win = signal.get_window("hann", nperseg)
+    step = nperseg - noverlap
+    y_arr = np.asarray(y, dtype=np.float64)
     n_freqs = len(freqs)
     masks = {
         name: (freqs >= fmin) & (freqs <= fmax)
@@ -797,12 +815,18 @@ def partial_coherence(
     }
     masks = {name: mask for name, mask in masks.items() if np.any(mask)}
     in_band_mask = np.logical_or.reduce(list(masks.values())) if masks else None
+    seg_buf_shape = (n_segments, nperseg)
+    shared_buf = np.empty(seg_buf_shape, dtype=np.float64)
 
-    def _partial_from_y(y_trace: np.ndarray):
-        _, Y_seg, _ = _segment_rfft_cpu(y_trace, fs, nperseg, noverlap)
-        S_yy = _auto_spectrum_from_rfft(Y_seg, weights)
-        S_xy = _cross_spectrum_from_rfft(X_seg, Y_seg, weights)
-        S_yz = _cross_spectrum_from_rfft(Y_seg, Z_seg, weights)
+    def _partial_from_y(y_trace: np.ndarray, seg_buf: Optional[np.ndarray] = None):
+        y_segs = np.lib.stride_tricks.sliding_window_view(y_trace, nperseg)[::step]
+        buf = seg_buf if seg_buf is not None else np.empty(seg_buf_shape, dtype=np.float64)
+        np.subtract(y_segs, y_segs.mean(axis=-1, keepdims=True), out=buf)
+        buf *= win
+        Y_seg = sp_fft.rfft(buf, axis=-1, overwrite_x=True)
+        S_yy = np.sum(Y_seg.real ** 2 + Y_seg.imag ** 2, axis=-2) * inv_nseg_w
+        S_xy = np.einsum("sf,sf->f", X_conj, Y_seg) * inv_nseg_w
+        S_yz = np.einsum("sf,sf->f", np.conj(Y_seg), Z_seg) * inv_nseg_w
         matrix = np.empty((n_freqs, 3, 3), dtype=complex)
         matrix[:, 0, 0] = S_xx
         matrix[:, 1, 1] = S_yy
@@ -816,7 +840,7 @@ def partial_coherence(
         return _partial_coherence_from_matrix(matrix, freqs, check_mask=in_band_mask), S_yy, S_xy
 
     frequencies = freqs
-    spectrum, S_yy_obs, S_xy_obs = _partial_from_y(y)
+    spectrum, S_yy_obs, S_xy_obs = _partial_from_y(y_arr, shared_buf)
     denom_obs = S_xx * S_yy_obs
     unconditioned_spectrum = np.zeros(n_freqs, dtype=float)
     nz_obs = denom_obs > 0
@@ -824,14 +848,15 @@ def partial_coherence(
     observed = {name: float(np.mean(spectrum[mask])) for name, mask in masks.items()}
     unconditioned = {name: float(np.mean(unconditioned_spectrum[mask])) for name, mask in masks.items()}
 
-    low_val, high_val = 1, len(y) - 1
+    low_val, high_val = 1, len(y_arr) - 1
     shifts = (
         rng.integers(low_val, high_val, size=int(n_surrogates))
         if low_val < high_val
         else np.zeros(int(n_surrogates), dtype=int)
     )
+    buf_for_worker = shared_buf if n_jobs == 1 else None
     null_spectra = parallel_map(
-        lambda shift: _partial_from_y(np.roll(y, int(shift)))[0],
+        lambda shift: _partial_from_y(np.roll(y_arr, int(shift)), buf_for_worker)[0],
         list(shifts),
         n_jobs=n_jobs,
     )
@@ -1144,9 +1169,7 @@ def imaginary_coherency(
             warn_device_fallback("imaginary_coherency", e)
             device = 'cpu'
     if device != 'cuda':
-        freqs, pxx = signal.welch(x, fs=fs, nperseg=nperseg, noverlap=noverlap)
-        _, pyy = signal.welch(y, fs=fs, nperseg=nperseg, noverlap=noverlap)
-        _, sxy = signal.csd(x, y, fs=fs, nperseg=nperseg, noverlap=noverlap)
+        freqs, pxx, pyy, sxy = _csd_spectra_cpu(x, y, fs, nperseg, noverlap)
     # Both branches return scipy's orientation, E[conj(X) Y]. Its conjugate, E[X conj(Y)],
     # has a positive imaginary part when `x` leads -- the sign `phase_slope_index` reports.
     # Conjugation negates the imaginary part exactly and leaves every magnitude untouched.

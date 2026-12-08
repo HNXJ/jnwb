@@ -16,13 +16,32 @@ def _discrete_mi_from_labels(x: np.ndarray, y: np.ndarray) -> float:
     n = len(x)
     if n == 0:
         return 0.0
-    # Map labels to compact indices
-    _, x_inv = np.unique(x, return_inverse=True)
-    _, y_inv = np.unique(y, return_inverse=True)
-    n_x = int(x_inv.max()) + 1
-    n_y = int(y_inv.max()) + 1
-    joint = np.zeros((n_x, n_y), dtype=float)
-    np.add.at(joint, (x_inv, y_inv), 1.0)
+    if (
+        x.dtype.kind in ("b", "i", "u")
+        and y.dtype.kind in ("b", "i", "u")
+        and int(x.min()) >= 0
+        and int(y.min()) >= 0
+        and ((x_max := int(x.max())) + 1) * ((y_max := int(y.max())) + 1) <= 65536
+    ):
+        n_x, n_y = x_max + 1, y_max + 1
+        joint = (
+            np.bincount(
+                x.astype(np.intp, copy=False) * n_y + y.astype(np.intp, copy=False),
+                minlength=n_x * n_y,
+            )
+            .reshape(n_x, n_y)
+            .astype(float)
+        )
+    else:
+        _, x_inv = np.unique(x, return_inverse=True)
+        _, y_inv = np.unique(y, return_inverse=True)
+        n_x = int(x_inv.max()) + 1
+        n_y = int(y_inv.max()) + 1
+        joint = (
+            np.bincount(x_inv * n_y + y_inv, minlength=n_x * n_y)
+            .reshape(n_x, n_y)
+            .astype(float)
+        )
     p_xy = joint / n
     p_x = p_xy.sum(axis=1, keepdims=True)
     p_y = p_xy.sum(axis=0, keepdims=True)

@@ -19,7 +19,7 @@
  ],
  "estimator_sha256": {
   "vflip_from_lfp": "aedf1f4f9d762716a651346dc024131f15ed6b0bd877cbcbe7ab96cfd371904f",
-  "vflip2_from_lfp": "a4f340721b7dd6b5faa759ef3034de406b041bafc79914a29b961056185df46a"
+  "vflip2_from_lfp": "f04ea84eaf95c5b342b8ba1a188c1f03351f844d24ea090f205f8ed7fa226540"
  },
  "n_draws": 400,
  "seeds": [
