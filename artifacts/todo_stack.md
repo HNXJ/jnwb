@@ -22,20 +22,6 @@ Wave 2 complete (`20-06`, `20-07`, `20-08`, `20-09`).
 
 ## Wave 3: performance optimization
 
-### 20-10 P0 NWB I/O and continuous memory optimizations
-
-Release: required-0.2.20.
-Role: jnwb-developer. Skill: jnwb-nwb-data. Blocked by: none.
-Writes: `jnwb/metadata.py`, `jnwb/nwb_inspect.py`, `jnwb/nwb_events.py`, `jnwb/nwb_io.py`, `jnwb/continuous.py`, `tests/test_nwb_*.py`.
-- 20-10: `metadata.py` materializes ragged `spike_times`, `acquisition_channel` reads 1 ch at a time, `_extract_onsets` loops in Python, `edges_near_events` loads full channels, `epoch_continuous` doubles RAM. Check: measured against `baseline_0.2.19.json` (`B02`) with exact value/dtype parity and `>=2x` I/O speedup / `>=40%` peak RAM cut.
-
-### 20-11 P0 TFR CPU/CUDA/JAX and TFRAccumulator optimizations
-
-Release: required-0.2.20.
-Role: jnwb-developer. Skill: jnwb-lfp-spectral. Blocked by: none.
-Writes: `jnwb/tfr.py`, `jnwb/tfr_accumulator.py`, `tests/test_tfr.py`, `tests/test_execution_switch.py`.
-- 20-11: `_convolve_gpu` runs 26 H2D / 25 D2H transfers, `_convolve_jax` uses unpadded prime FFTs without `highest` matmul precision (R5), and `TFRAccumulator.add_trial` allocates ~10 temporaries per trial. Check: CUDA `h2d_count <= 2`, `d2h_count == 1`, `>=2x` speedup, `rtol=1e-12` CPU / `1e-11` CUDA f64 / `1e-5` f32.
-
 ### 20-12 P1 Spectral and connectivity shared-FFT and surrogate optimizations
 
 Release: required-0.2.20.
@@ -53,7 +39,7 @@ Writes: `jnwb/onset_fitting.py`, `jnwb/jrsa/*.py`, `jnwb/statistics/*.py`, `jnwb
 ### 20-14 P2 Test suite runtime reduction and consolidation
 
 Release: required-0.2.20.
-Role: jnwb-developer. Skill: none. Blocked by: 20-10, 20-11, 20-12, 20-13.
+Role: jnwb-developer. Skill: none. Blocked by: 20-12, 20-13.
 Writes: `tests/test_*.py`, `artifacts/evidence/0.2.20/baseline_0.2.20.json`.
 - 20-14: 8 cycle/audit-stamped test files fragment domain suites and subprocess tests pay ~1 s import overhead (`442.44 s` baseline at `dedc1c6d`). Check: fold cycle-stamped tests into domain suites, keep 100% coverage/gates, and record `jnwb_suite.sh` wall time < 300 s.
 

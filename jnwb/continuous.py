@@ -260,32 +260,43 @@ def epoch_continuous(
                 stacklevel=2,
             )
 
-    epochs_list: list[np.ndarray] = []
-    retained_list: list[int] = []
-
-    for event_idx, (idx, onset_val) in enumerate(zip(center_indices, onsets_arr)):
-        start = idx + n_pre
-        end = idx + n_post
-        if 0 <= start and end <= n_samples:
-            epochs_list.append(arr[start:end].astype(out_dtype, copy=False))
-            retained_list.append(event_idx)
-        elif boundary_policy == "error":
+    starts = center_indices + n_pre
+    ends = center_indices + n_post
+    if boundary_policy == "error":
+        bad = np.flatnonzero((starts < 0) | (ends > n_samples))
+        if bad.size:
+            k = int(bad[0])
             raise ValueError(
-                f"Epoch window [{start}, {end}) for onset {onset_val} extends outside data [0, {n_samples})"
+                f"Epoch window [{starts[k]}, {ends[k]}) for onset {onsets_arr[k]} extends outside data [0, {n_samples})"
             )
-        elif boundary_policy == "drop":
-            continue
-        else:  # "nan"
-            epochs_list.append(_nan_pad_epoch(arr, start, end, n_samples, n_win, out_dtype))
-            retained_list.append(event_idx)
+        retained_arr = np.arange(onsets_arr.size, dtype=np.int64)
+    elif boundary_policy == "drop":
+        retained_arr = np.flatnonzero((starts >= 0) & (ends <= n_samples)).astype(np.int64)
+    else:  # "nan"
+        retained_arr = np.arange(onsets_arr.size, dtype=np.int64)
 
-    retained_arr = np.array(retained_list, dtype=np.int64)
-    if not epochs_list:
+    n_kept = retained_arr.size
+    if n_kept == 0:
         empty_shape = (0, n_win) if arr.ndim == 1 else (0, n_win, arr.shape[1])
         empty_epochs = np.empty(empty_shape, dtype=out_dtype)
         return (empty_epochs, time_axis_s, retained_arr) if return_indices else (empty_epochs, time_axis_s)
 
-    epochs_arr = np.stack(epochs_list, axis=0)
+    out_shape = (n_kept, n_win) if arr.ndim == 1 else (n_kept, n_win, arr.shape[1])
+    epochs_arr = np.empty(out_shape, dtype=out_dtype)
+    if boundary_policy == "nan" and np.any((starts < 0) | (ends > n_samples)):
+        epochs_arr.fill(np.nan)
+        for out_i, ev_i in enumerate(retained_arr):
+            start = int(starts[ev_i])
+            end = int(ends[ev_i])
+            valid_start = max(0, start)
+            valid_end = min(n_samples, end)
+            if valid_start < valid_end:
+                t_start = valid_start - start
+                epochs_arr[out_i, t_start : t_start + (valid_end - valid_start)] = arr[valid_start:valid_end]
+    else:
+        for out_i, ev_i in enumerate(retained_arr):
+            epochs_arr[out_i] = arr[int(starts[ev_i]) : int(ends[ev_i])]
+
     return (epochs_arr, time_axis_s, retained_arr) if return_indices else (epochs_arr, time_axis_s)
 
 

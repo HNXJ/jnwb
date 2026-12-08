@@ -650,3 +650,49 @@ class TestMeanIsACopy:
         acc.mean[...] = 0.0
         np.testing.assert_array_equal(acc.power(), before)
         assert "returns a copy" in " ".join(TFRAccumulator.mean.__doc__.lower().split())
+
+
+class TestFlatChunkedUniformParity:
+    """1D flat L2/L3-chunked and lazy-uniform-n paths match full-tensor references."""
+
+    @pytest.mark.parametrize("dtype", [np.complex64, np.complex128])
+    def test_large_uniform_and_midstream_nan_fallback_parity(self, dtype):
+        rng = np.random.default_rng(202011)
+        shape = (4, 10, 2000)  # 80,000 >= 65,536 triggers _add_trial_flat_uniform
+        z1 = (rng.standard_normal(shape) + 1j * rng.standard_normal(shape)).astype(dtype)
+        z2 = (rng.standard_normal(shape) + 1j * rng.standard_normal(shape)).astype(dtype)
+        z2[2, 3, 500] = np.nan + 0j  # trigger mid-stream fallback to materialized _n
+        z2[0, 0, 0] = 0.0 + 0.0j     # zero-magnitude cell
+
+        acc_fast = TFRAccumulator(shape)
+        acc_fast.add_trial(z1)
+        assert acc_fast._n_uniform == 1
+        acc_fast.add_trial(z2)
+        assert acc_fast._n_uniform is None
+
+        z1_d = z1.astype(np.complex128)
+        z2_d = z2.astype(np.complex128)
+        v1 = np.isfinite(z1_d.real) & np.isfinite(z1_d.imag)
+        v2 = np.isfinite(z2_d.real) & np.isfinite(z2_d.imag)
+        p_stack = np.where(np.stack([v1, v2]), np.abs(np.stack([z1_d, z2_d])) ** 2, np.nan)
+        with np.errstate(invalid="ignore"):
+            ref_power = np.nanmean(p_stack, axis=0)
+            ref_var = np.nanvar(p_stack, axis=0, ddof=1)
+
+        np.testing.assert_allclose(acc_fast.power(), ref_power, rtol=1e-12, atol=1e-12)
+        np.testing.assert_allclose(acc_fast.var(), ref_var, rtol=1e-10, atol=1e-12)
+        assert acc_fast.n[2, 3, 500] == 1 and acc_fast.n[0, 0, 0] == 2
+
+    def test_large_with_baseline_and_non_contiguous_parity(self):
+        rng = np.random.default_rng(202012)
+        shape = (4, 10, 2000)
+        z_base = (rng.standard_normal((4, 10, 4000)) + 1j * rng.standard_normal((4, 10, 4000)))[:, :, ::2]
+        assert not z_base.flags.c_contiguous
+        b = np.full((4, 10, 1), 2.5, dtype=np.float64)
+
+        acc = TFRAccumulator(shape)
+        acc.add_trial(z_base, baseline=b)
+        ref_power = np.abs(z_base) ** 2 / b
+        np.testing.assert_allclose(acc.mean_of_ratios(), ref_power, rtol=1e-12, atol=1e-12)
+        merged = acc.merge(acc)
+        np.testing.assert_allclose(merged.power(), np.abs(z_base) ** 2, rtol=1e-12, atol=1e-12)

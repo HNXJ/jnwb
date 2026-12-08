@@ -596,3 +596,64 @@ class TestMetal:
         assert any("GPU computation failed" in m for m in messages), messages
         assert result.device == "cpu"
         assert np.array_equal(result.z, self._tfr("cpu").z)
+
+
+class TestConvolveGpuTransferCounts:
+    """_convolve_gpu performs <= 2 H2D transfers and == 1 D2H transfer regardless of n_freqs."""
+
+    def test_convolve_gpu_transfer_budget_and_cpu_parity(self, monkeypatch):
+        import sys
+        import types
+
+        h2d_count = 0
+        d2h_count = 0
+
+        class _FakeCpArray:
+            def __init__(self, arr):
+                self._arr = np.asarray(arr)
+
+            def __getitem__(self, item):
+                return _FakeCpArray(self._arr[item])
+
+            def __setitem__(self, item, val):
+                self._arr[item] = val._arr if isinstance(val, _FakeCpArray) else val
+
+            def __mul__(self, other):
+                o = other._arr if isinstance(other, _FakeCpArray) else other
+                return _FakeCpArray(self._arr * o)
+
+            def astype(self, dtype, copy=False):
+                return _FakeCpArray(self._arr.astype(dtype, copy=copy))
+
+        def _asarray(arr):
+            nonlocal h2d_count
+            h2d_count += 1
+            return _FakeCpArray(np.array(arr, copy=True))
+
+        def _asnumpy(obj):
+            nonlocal d2h_count
+            d2h_count += 1
+            return np.array(obj._arr, copy=True)
+
+        fake_cp = types.SimpleNamespace(
+            asarray=_asarray,
+            asnumpy=_asnumpy,
+            empty=lambda shape, dtype=np.complex128: _FakeCpArray(np.empty(shape, dtype=dtype)),
+            moveaxis=lambda a, src, dst: _FakeCpArray(np.moveaxis(a._arr, src, dst)),
+            fft=types.SimpleNamespace(
+                fft=lambda a, n=None, axis=-1: _FakeCpArray(np.fft.fft(a._arr, n=n, axis=axis)),
+                ifft=lambda a, axis=-1: _FakeCpArray(np.fft.ifft(a._arr, axis=axis)),
+            ),
+        )
+        monkeypatch.setitem(sys.modules, "cupy", fake_cp)
+
+        rng = np.random.default_rng(77)
+        arr = rng.standard_normal((3, 256))
+        freqs = np.geomspace(8.0, 80.0, 12)
+        kernels = [jnwb.morlet_wavelet(f, 500.0, n_cycles=5.0)[1].reshape(1, -1) for f in freqs]
+        out_gpu = tfr_module._convolve_gpu(arr, kernels, time_dim=1, out_shape=(3, 12, 256), dtype=np.complex128)
+        out_cpu = jnwb.complex_tfr(arr, fs=500.0, freqs_hz=freqs, n_cycles=5.0, dtype=np.complex128, device="cpu").z
+
+        assert h2d_count <= 2, f"expected <= 2 H2D transfers, got {h2d_count}"
+        assert d2h_count == 1, f"expected == 1 D2H transfer, got {d2h_count}"
+        np.testing.assert_allclose(out_gpu, out_cpu, rtol=1e-11, atol=1e-12)

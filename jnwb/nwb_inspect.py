@@ -1072,6 +1072,178 @@ def _require_valid_rate(series: Any, acq_name: str) -> float:
     return float(rate)
 
 
+def _collect_h5py_series_candidates(h5f: h5py.File) -> list[tuple[str, h5py.Group]]:
+    """Collect ``(name, series_group)`` pairs from acquisition and processing modules."""
+    containers: list[tuple[h5py.Group, bool]] = []
+    acq = h5f.get("acquisition")
+    if isinstance(acq, h5py.Group):
+        containers.append((acq, True))
+    proc = h5f.get("processing")
+    if isinstance(proc, h5py.Group):
+        for mod_name in sorted(proc.keys()):
+            mod = proc[mod_name]
+            if isinstance(mod, h5py.Group):
+                containers.append((mod, False))
+
+    candidates: list[tuple[str, h5py.Group]] = []
+    for container, allow_top_alias in containers:
+        for k in sorted(container.keys()):
+            grp = container[k]
+            if not isinstance(grp, h5py.Group):
+                continue
+            if isinstance(grp.get("data"), h5py.Dataset):
+                candidates.append((k, grp))
+                continue
+            for sub_name, _rel, _ds, _r in _series_members(grp):
+                if sub_name is None:
+                    continue
+                sub_grp = grp.get(sub_name)
+                if isinstance(sub_grp, h5py.Group):
+                    label = k if (allow_top_alias and "/" not in sub_name) else sub_name
+                    candidates.append((label, sub_grp))
+    return candidates
+
+
+def _warn_h5py_channel_unit(
+    series_grp: h5py.Group,
+    ds: h5py.Dataset,
+    acq_name: str,
+    channel: int,
+    ndt: str | None,
+) -> None:
+    """Emit unit-mismatch and relative-proxy warnings matching the PyNWB channel reader."""
+    stored_unit = ds.attrs.get("unit")
+    if stored_unit is None:
+        return
+    stored_unit = _decode_bytes_replace(stored_unit)
+    fixed = _SCHEMA_FIXED_DATA_UNIT.get(ndt)
+    if fixed is not None and stored_unit != fixed:
+        conv_attr = ds.attrs.get("conversion")
+        cc_ds = series_grp.get("channel_conversion")
+        factors = (
+            "none"
+            if not isinstance(cc_ds, h5py.Dataset)
+            else np.asarray(cc_ds[:], dtype=np.float64).ravel().tolist()
+        )
+        warnings.warn(
+            f"acquisition_channel: series '{acq_name}' declares neurodata_type {ndt!r}, for which "
+            f"the NWB schema fixes the data unit to {fixed!r}, but the file stores unit "
+            f"{stored_unit!r} (dtype {ds.dtype}). The returned array has had conversion="
+            f"{conv_attr!r} and channel_conversion={factors} (channel {channel}) applied, and is "
+            f"being presented as {fixed}, which is wrong if the series does not hold extracellular "
+            f"voltage. `series.unit` cannot show you this: pynwb substitutes the schema's fixed "
+            f"value on read.",
+            RuntimeWarning,
+            stacklevel=4,
+        )
+    if stored_unit == "RELATIVE_PROXY":
+        warnings.warn(
+            f"acquisition_channel: series '{acq_name}' stores unit 'RELATIVE_PROXY', "
+            "which is an uncalibrated relative proxy rather than physical voltage.",
+            UserWarning,
+            stacklevel=4,
+        )
+
+
+def _try_acquisition_channel_h5py(
+    path: Path, name: str | None, channel: int
+) -> tuple[np.ndarray, float] | None:
+    """Fast direct-h5py single-channel reader; returns ``None`` to fall back to PyNWB."""
+    from jnwb.nwb_io import MissingRequiredNWBFieldError
+
+    if not path.exists():
+        raise FileNotFoundError(f"NWB file not found: {path}")
+    with h5py.File(str(path), "r") as h5f:
+        if "session_description" not in h5f:
+            raise MissingRequiredNWBFieldError("session_description")
+        if isinstance(h5f["session_description"], h5py.Group):
+            return None
+
+        candidates = _collect_h5py_series_candidates(h5f)
+        matches = candidates if name is None else [(n, g) for n, g in candidates if n == name]
+        if len(matches) != 1:
+            return None
+        acq_name, series_grp = matches[0]
+
+        ds = series_grp.get("data")
+        if not isinstance(ds, h5py.Dataset):
+            return None
+        rate = _series_rate(series_grp)
+        if rate is None or not (np.isfinite(rate) and rate > 0) or "timestamps" in series_grp:
+            return None
+
+        ndt = _ndt(series_grp)
+        _warn_h5py_channel_unit(series_grp, ds, acq_name, channel, ndt)
+
+        shape = ds.shape
+        if len(shape) == 1:
+            if channel != 0:
+                raise ChannelIndexError(
+                    f"Channel index {channel} out of range for 1D series '{acq_name}' with shape {shape}"
+                )
+            n_ch = 1
+            arr = np.asarray(ds[:], dtype=np.float64)
+        elif len(shape) == 2:
+            elec_ds = series_grp.get("electrodes")
+            n_elec = int(elec_ds.shape[0]) if isinstance(elec_ds, h5py.Dataset) and elec_ds.ndim >= 1 else None
+            layout, basis = _resolve_layout(shape, n_elec, ndt)
+            if layout == AMBIGUOUS_LAYOUT:
+                raise AmbiguousLayoutError(
+                    f"Cannot tell which axis of series '{acq_name}' holds channels: "
+                    f"shape {tuple(shape)} against {n_elec} electrodes, so neither "
+                    f"dimension matches or both do. Guessing would return a slice "
+                    f"across channels as a channel's time course."
+                )
+            n_ch = shape[1] if layout == TIME_BY_CHANNEL else shape[0]
+            if channel < 0 or channel >= n_ch:
+                raise ChannelIndexError(
+                    f"Channel index {channel} out of range for series '{acq_name}' "
+                    f"with {n_ch} channels (layout {layout}, decided by {basis})"
+                )
+            raw_slice = ds[:, channel] if layout == TIME_BY_CHANNEL else ds[channel, :]
+            arr = np.asarray(raw_slice, dtype=np.float64)
+        else:
+            raise ValueError(f"Unsupported series data shape {shape} for '{acq_name}' (expected 1D or 2D)")
+
+        conversion = ds.attrs.get("conversion")
+        if conversion is not None and not np.isnan(float(conversion)):
+            c_val = float(conversion)
+            if c_val != 1.0:
+                arr = arr * c_val
+        cc_ds = series_grp.get("channel_conversion")
+        if isinstance(cc_ds, h5py.Dataset):
+            if cc_ds.size != n_ch:
+                raise ValueError(
+                    f"Series '{acq_name}' stores {cc_ds.size} channel_conversion factors "
+                    f"for {n_ch} channels; the physical value of channel {channel} "
+                    f"cannot be computed"
+                )
+            factor = float(cc_ds[channel])
+            if factor != 1.0:
+                arr = arr * factor
+        off_ds = series_grp.get("offset")
+        off_val = off_ds[()] if isinstance(off_ds, h5py.Dataset) else ds.attrs.get("offset")
+        if off_val is not None and not np.isnan(float(off_val)):
+            o_val = float(off_val)
+            if o_val != 0.0:
+                arr = arr + o_val
+
+        st_ds = series_grp.get("starting_time")
+        if isinstance(st_ds, h5py.Dataset):
+            start = float(st_ds[()])
+            if not np.isnan(start) and start != 0.0:
+                warnings.warn(
+                    f"acquisition_channel: series '{acq_name}' has starting_time={start!r} s, so "
+                    f"sample 0 of the returned array is at {start!r} s in session time. Event "
+                    f"times from the file's interval tables are session times: subtract "
+                    f"{start!r} s from them before epoch_continuous, or every epoch is misaligned "
+                    f"by {start!r} s.",
+                    UserWarning,
+                    stacklevel=3,
+                )
+        return arr, float(rate)
+
+
 def acquisition_channel(
     path_or_nwb: NWBInput,
     name: str | None = None,
@@ -1182,6 +1354,10 @@ def acquisition_channel(
             )
         return data, rate
 
+    if isinstance(path_or_nwb, (str, Path)):
+        fast = _try_acquisition_channel_h5py(Path(path_or_nwb), name, channel)
+        if fast is not None:
+            return fast
     return _with_nwb(path_or_nwb, _read)
 
 

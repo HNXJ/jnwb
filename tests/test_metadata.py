@@ -1516,3 +1516,48 @@ class TestUnitsTablePathAndElectrodeRow:
 
         with pytest.raises(KeyError, match="no_such_col"):
             units_table(nwb, channel_col="no_such_col")
+
+
+class TestGetAllUnitsMetadataFastPathParity:
+    """Direct h5py get_all_units_metadata(path) matches open NWBFile reads."""
+
+    def test_path_and_open_nwb_match_with_and_without_quality_filter(self, tmp_path):
+        import datetime as dt
+        import pynwb
+        from jnwb.metadata import get_all_units_metadata
+        from jnwb.nwb_io import MissingRequiredNWBFieldError
+
+        path = tmp_path / "ses-77_units.nwb"
+        nwb = pynwb.NWBFile(
+            session_description="units parity",
+            identifier="UNITS_PARITY",
+            session_start_time=dt.datetime(2026, 1, 1, tzinfo=dt.timezone.utc),
+        )
+        dev = nwb.create_device(name="probe0")
+        eg = nwb.create_electrode_group(name="shank0", description="s0", location="V1", device=dev)
+        for i in range(4):
+            nwb.add_electrode(x=0.0, y=0.0, z=float(i * 50), imp=1.0, location="V1", filtering="none", group=eg)
+        nwb.add_unit_column("peak_channel_id", "peak ch")
+        nwb.add_unit_column("quality", "qc")
+        for u in range(6):
+            nwb.add_unit(spike_times=[0.1 * (u + 1)], peak_channel_id=u % 4, quality=float(u % 3))
+        with pynwb.NWBHDF5IO(str(path), "w") as io:
+            io.write(nwb)
+
+        for fq in (False, True):
+            df_fast = get_all_units_metadata(path, filter_quality=fq, quality_threshold=1.0)
+            with pynwb.NWBHDF5IO(str(path), "r") as io:
+                df_open = get_all_units_metadata(io.read(), filter_quality=fq, quality_threshold=1.0)
+            pd.testing.assert_frame_equal(df_fast, df_open)
+
+        # Missing session_description is still refused unless allow_missing waives it
+        import h5py
+
+        bad_path = tmp_path / "ses-78_bad.nwb"
+        bad_path.write_bytes(path.read_bytes())
+        with h5py.File(str(bad_path), "r+") as h5f:
+            del h5f["session_description"]
+        with pytest.raises(MissingRequiredNWBFieldError):
+            get_all_units_metadata(bad_path, on_read_error="raise")
+        waived_df = get_all_units_metadata(bad_path, allow_missing=("session_description",))
+        assert len(waived_df) == 6

@@ -93,6 +93,149 @@ def _note_waiver(waived_by_input, name, waived) -> None:
             waived_by_input[name] = known + (field,)
 
 
+def _apply_quality_filter(units_df: pd.DataFrame, *, session_id, filter_quality: bool, quality_threshold: float) -> pd.DataFrame:
+    if not filter_quality:
+        return units_df
+    has_quality = 'quality' in units_df.columns
+    q_num = (pd.to_numeric(units_df['quality'], errors='coerce') if has_quality
+             else pd.Series(np.nan, index=units_df.index))
+    if q_num.notna().any():
+        # An infinite quality is no quality code, so it does not pass.
+        finite = np.isfinite(q_num.astype(float))
+        units_df = units_df[(q_num >= quality_threshold) & finite]
+    elif 'is_stable' in units_df.columns:
+        units_df = units_df[units_df['is_stable']]
+    else:
+        reason = ("the 'quality' column holds no usable value" if has_quality
+                  else "the units table has no 'quality' column")
+        warnings.warn(
+            f"{session_id}: filter_quality=True, but {reason}, so none of "
+            f"its {len(units_df)} units can pass the filter and all are "
+            f"excluded.",
+            RuntimeWarning,
+            stacklevel=4,
+        )
+        units_df = units_df.iloc[0:0]
+    log.info(f"  Filtered to {len(units_df)} units with quality >= {quality_threshold}")
+    return units_df
+
+
+def _scalar_table_h5py(grp) -> tuple[pd.DataFrame | None, bool]:
+    """Read scalar (non-ragged) columns from an NWB DynamicTable HDF5 group.
+
+    Returns ``(df, ok)`` where ``ok=False`` signals an unsupported structure
+    requiring full PyNWB/HDMF fallback.
+    """
+    import h5py
+
+    raw_colnames = grp.attrs.get("colnames")
+    if raw_colnames is None:
+        return None, False
+    if isinstance(raw_colnames, (str, bytes)):
+        colnames = [raw_colnames.decode("utf-8", errors="replace") if isinstance(raw_colnames, bytes) else str(raw_colnames)]
+    else:
+        colnames = [c.decode("utf-8", errors="replace") if isinstance(c, bytes) else str(c) for c in raw_colnames]
+    if not colnames:
+        return None, False
+
+    ragged_targets: set[str] = set()
+    for name in grp.keys():
+        ds = grp[name]
+        if isinstance(ds, h5py.Dataset):
+            ndt = ds.attrs.get("neurodata_type")
+            if isinstance(ndt, bytes):
+                ndt = ndt.decode("utf-8", errors="replace")
+            if ndt == "VectorIndex":
+                ragged_targets.add(name)
+                if name.endswith("_index"):
+                    ragged_targets.add(name[:-6])
+
+    n_rows: int | None = None
+    data: dict[str, object] = {}
+    for col in colnames:
+        if col in ragged_targets or col not in grp:
+            continue
+        ds = grp[col]
+        if not isinstance(ds, h5py.Dataset):
+            return None, False
+        if ds.ndim != 1:
+            continue
+        if n_rows is None:
+            n_rows = int(ds.shape[0])
+        elif int(ds.shape[0]) != n_rows:
+            return None, False
+        if h5py.check_ref_dtype(ds.dtype) is not None:
+            if col == "group":
+                refs = ds[:]
+                data["group_name"] = [ds.file[r].name.rsplit("/", 1)[-1] if r else "" for r in refs]
+                continue
+            return None, False
+        arr = ds[:]
+        if arr.dtype.kind in ("S", "O"):
+            data[col] = [v.decode("utf-8", errors="replace") if isinstance(v, (bytes, np.bytes_)) else v for v in arr]
+        else:
+            data[col] = arr
+
+    if "id" in grp and isinstance(grp["id"], h5py.Dataset):
+        idx = pd.Index(grp["id"][:], name="id")
+    else:
+        idx = pd.RangeIndex(n_rows or 0)
+    return pd.DataFrame(data, index=idx), True
+
+
+def _try_extract_units_h5py(
+    nwb_path: Path,
+    *,
+    session_id,
+    raw_session,
+    filter_quality: bool,
+    quality_threshold: float,
+    stable_threshold: float,
+    stable_labels,
+    allow_missing,
+) -> tuple[pd.DataFrame | None, tuple[str, ...], bool]:
+    """Fast direct-h5py units metadata reader. Returns ``(df_or_None, waived, handled)``."""
+    import h5py
+    from jnwb.nwb_io import MissingRequiredNWBFieldError
+
+    allow_set = _normalise_allow_missing(allow_missing)
+    with h5py.File(str(nwb_path), "r") as h5f:
+        waived: tuple[str, ...] = ()
+        if "session_description" not in h5f:
+            if "session_description" not in allow_set:
+                raise MissingRequiredNWBFieldError("session_description")
+            waived = ("session_description",)
+        elif isinstance(h5f["session_description"], h5py.Group):
+            return None, (), False
+        if "units" not in h5f:
+            log.warning(f"{raw_session}: No units found")
+            return None, waived, True
+        units_grp = h5f["units"]
+        if not isinstance(units_grp, h5py.Group):
+            return None, (), False
+        raw_units, ok = _scalar_table_h5py(units_grp)
+        if not ok or raw_units is None:
+            return None, (), False
+        elec_df = None
+        ext = h5f.get("general/extracellular_ephys")
+        if isinstance(ext, h5py.Group) and "electrodes" in ext and isinstance(ext["electrodes"], h5py.Group):
+            elec_df, elec_ok = _scalar_table_h5py(ext["electrodes"])
+            if not elec_ok:
+                return None, (), False
+
+    from jnwb.addressing import enrich_units_dataframe
+
+    units_df = enrich_units_dataframe(
+        raw_units, elec_df, stable_threshold=stable_threshold, stable_labels=stable_labels
+    )
+    units_df["session_id"] = session_id
+    log.info(f"{session_id}: {len(units_df)} units extracted")
+    units_df = _apply_quality_filter(
+        units_df, session_id=session_id, filter_quality=filter_quality, quality_threshold=quality_threshold
+    )
+    return units_df, waived, True
+
+
 def _extract_units_frame(nwb, *, session_id, raw_session, filter_quality,
                          quality_threshold, stable_threshold, stable_labels):
     """One input's enriched units frame, or ``None`` when it has no units table.
@@ -105,7 +248,25 @@ def _extract_units_frame(nwb, *, session_id, raw_session, filter_quality,
         log.warning(f"{raw_session}: No units found")
         return None, ()
 
-    raw_units = nwb.units.to_dataframe().copy()
+    ragged_exclude = set()
+    for col in getattr(nwb.units, "columns", ()):
+        if hasattr(col, "target"):
+            ragged_exclude.add(col.name)
+            ragged_exclude.add(col.target.name)
+    import inspect
+
+    to_df_params = inspect.signature(nwb.units.to_dataframe).parameters
+    supports_exclude = "exclude" in to_df_params or any(
+        p.kind == inspect.Parameter.VAR_KEYWORD for p in to_df_params.values()
+    )
+    if ragged_exclude and supports_exclude:
+        raw_units = nwb.units.to_dataframe(exclude=ragged_exclude).copy()
+    else:
+        raw_units = nwb.units.to_dataframe().copy()
+        if ragged_exclude:
+            drop_cols = [c for c in ragged_exclude if c in raw_units.columns]
+            if drop_cols:
+                raw_units = raw_units.drop(columns=drop_cols)
     elec_df = nwb.electrodes.to_dataframe().copy() if nwb.electrodes is not None else None
 
     from jnwb.addressing import enrich_units_dataframe
@@ -116,28 +277,9 @@ def _extract_units_frame(nwb, *, session_id, raw_session, filter_quality,
 
     log.info(f"{session_id}: {len(units_df)} units extracted")
 
-    if filter_quality:
-        has_quality = 'quality' in units_df.columns
-        q_num = (pd.to_numeric(units_df['quality'], errors='coerce') if has_quality
-                 else pd.Series(np.nan, index=units_df.index))
-        if q_num.notna().any():
-            # An infinite quality is no quality code, so it does not pass.
-            finite = np.isfinite(q_num.astype(float))
-            units_df = units_df[(q_num >= quality_threshold) & finite]
-        elif 'is_stable' in units_df.columns:
-            units_df = units_df[units_df['is_stable']]
-        else:
-            reason = ("the 'quality' column holds no usable value" if has_quality
-                      else "the units table has no 'quality' column")
-            warnings.warn(
-                f"{session_id}: filter_quality=True, but {reason}, so none of "
-                f"its {len(units_df)} units can pass the filter and all are "
-                f"excluded.",
-                RuntimeWarning,
-                stacklevel=3,
-            )
-            units_df = units_df.iloc[0:0]
-        log.info(f"  Filtered to {len(units_df)} units with quality >= {quality_threshold}")
+    units_df = _apply_quality_filter(
+        units_df, session_id=session_id, filter_quality=filter_quality, quality_threshold=quality_threshold
+    )
 
     return units_df, tuple(getattr(nwb, WAIVED_REQUIREMENTS_ATTR, ()) or ())
 
@@ -250,12 +392,23 @@ def get_all_units_metadata(
         session_id, raw_session = _session_id_from_path(nwb_path)
 
         try:
-            with nwb_read_io(str(nwb_path), load_namespaces=True,
-                             allow_missing=allow_missing) as io:
-                units_df, waived = _extract_units_frame(
-                    io.read(), session_id=session_id, raw_session=raw_session,
-                    filter_quality=filter_quality, quality_threshold=quality_threshold,
-                    stable_threshold=stable_threshold, stable_labels=stable_labels)
+            units_df, waived, handled = _try_extract_units_h5py(
+                nwb_path,
+                session_id=session_id,
+                raw_session=raw_session,
+                filter_quality=filter_quality,
+                quality_threshold=quality_threshold,
+                stable_threshold=stable_threshold,
+                stable_labels=stable_labels,
+                allow_missing=allow_missing,
+            )
+            if not handled:
+                with nwb_read_io(str(nwb_path), load_namespaces=True,
+                                 allow_missing=allow_missing) as io:
+                    units_df, waived = _extract_units_frame(
+                        io.read(), session_id=session_id, raw_session=raw_session,
+                        filter_quality=filter_quality, quality_threshold=quality_threshold,
+                        stable_threshold=stable_threshold, stable_labels=stable_labels)
         except _NWB_READ_ERRORS as e:
             log.error(f"{nwb_path.name}: {e}")
             if on_read_error == "raise":

@@ -740,3 +740,71 @@ class TestEdgesNearEventsInProcessing:
         with pytest.raises(KeyError, match="no 'absent'"):
             edges_near_events(
                 path, "processing/behavior/absent", [1.0], threshold=0.5, window_s=(0.1, 0.1))
+
+
+class TestH5pyEventsFastPathParity:
+    """Direct h5py event & bounded-slice readers agree with PyNWB object reads."""
+
+    def test_events_and_onsets_match_open_nwb_across_int_and_str_codes(self, tmp_path):
+        from pynwb import NWBFile
+        from jnwb.nwb_events import event_onsets, events
+
+        for kind, vals in [("int", [1, 2, 1, 3, 2]), ("str", ["stim", "ctrl", "stim", "omit", "ctrl"])]:
+            path = tmp_path / f"ev_{kind}.nwb"
+            nwb = NWBFile(
+                session_description="fast path parity",
+                identifier=f"FAST_{kind}",
+                session_start_time=datetime(2020, 1, 1, tzinfo=tzutc()),
+            )
+            nwb.add_trial_column("codes", "trial codes")
+            for idx, code in enumerate(vals):
+                nwb.add_trial(start_time=float(idx) + 0.25, stop_time=float(idx) + 0.75, codes=code)
+            with NWBHDF5IO(str(path), "w") as io:
+                io.write(nwb)
+
+            with NWBHDF5IO(str(path), "r") as io:
+                nwb_open = io.read()
+                ev_open = events(nwb_open)
+                on_open = event_onsets(nwb_open, codes=[vals[0], vals[1]])
+
+            ev_fast = events(path)
+            on_fast = event_onsets(path, codes=[vals[0], vals[1]])
+            np.testing.assert_array_equal(ev_fast.onsets, ev_open.onsets)
+            np.testing.assert_array_equal(ev_fast.codes, ev_open.codes)
+            np.testing.assert_array_equal(ev_fast.stop_times, ev_open.stop_times)
+            np.testing.assert_array_equal(on_fast, on_open)
+
+    def test_nonfinite_onset_in_matching_row_refused_by_h5py_path(self, tmp_path):
+        from pynwb import NWBFile
+        from jnwb.nwb_events import InvalidOnsetValueError, event_onsets
+
+        path = tmp_path / "nan_onset.nwb"
+        nwb = NWBFile(
+            session_description="nan onset",
+            identifier="NAN_ONSET",
+            session_start_time=datetime(2020, 1, 1, tzinfo=tzutc()),
+        )
+        nwb.add_trial_column("codes", "codes")
+        nwb.add_trial(start_time=1.0, stop_time=1.5, codes=1)
+        nwb.add_trial(start_time=float("nan"), stop_time=2.5, codes=2)
+        with NWBHDF5IO(str(path), "w") as io:
+            io.write(nwb)
+
+        np.testing.assert_allclose(event_onsets(path, codes=[1]), [1.0])
+        with pytest.raises(InvalidOnsetValueError):
+            event_onsets(path, codes=[2])
+
+    def test_edges_near_events_bounded_slice_matches_full_series(self, tmp_path):
+        import pandas as pd
+
+        path = tmp_path / "square_slice.nwb"
+        _write_square_wave(path, rate=True)
+        with NWBHDF5IO(str(path), "r") as io:
+            nwb_open = io.read()
+            ref = edges_near_events(
+                nwb_open, "acquisition/photodiode", [0.9, 2.1], threshold=0.5, window_s=(0.2, 0.5)
+            )
+        got = edges_near_events(
+            path, "acquisition/photodiode", [0.9, 2.1], threshold=0.5, window_s=(0.2, 0.5)
+        )
+        pd.testing.assert_frame_equal(got, ref)

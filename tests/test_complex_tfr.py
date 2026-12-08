@@ -465,3 +465,28 @@ class TestMorletAdmissibilityAndDtype:
         t = np.arange(500) / 1000.0
         with pytest.raises(ValueError, match="freqs"):
             complex_tfr(np.cos(2 * np.pi * 10 * t), 1000.0, [10.0, bad_freq])
+
+
+class TestComplexTFRFastPathParity:
+    """Bucketed & multi-slab CPU TFR matches scipy.signal.fftconvolve across axes and dtypes."""
+
+    @pytest.mark.parametrize("dtype,rtol", [(np.complex128, 1e-12), (np.complex64, 1e-5)])
+    @pytest.mark.parametrize("time_axis", [-1, 0])
+    def test_multifreq_threaded_slab_matches_fftconvolve(self, dtype, rtol, time_axis):
+        from scipy import signal as sp_signal
+
+        rng = np.random.default_rng(202011)
+        n_ch, n_times = 10, 1200
+        x_ct = rng.standard_normal((n_ch, n_times))
+        x = x_ct if time_axis == -1 else x_ct.T
+        freqs = np.geomspace(4.0, 120.0, 16)
+        res = complex_tfr(x, fs=1000.0, freqs_hz=freqs, n_cycles=7.0, time_axis=time_axis, dtype=dtype, device="cpu")
+        assert res.z.dtype == np.dtype(dtype)
+
+        ref = np.empty((n_ch, len(freqs), n_times), dtype=np.complex128)
+        for fi, f0 in enumerate(freqs):
+            _, w = morlet_wavelet(f0, 1000.0, n_cycles=7.0)
+            for ch in range(n_ch):
+                ref[ch, fi] = sp_signal.fftconvolve(x_ct[ch], w, mode="same")
+        expected = ref if time_axis == -1 else np.moveaxis(ref, 0, -1)
+        np.testing.assert_allclose(res.z, expected.astype(dtype), rtol=rtol, atol=1e-12 if dtype == np.complex128 else 1e-6)

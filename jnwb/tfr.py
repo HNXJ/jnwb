@@ -7,6 +7,9 @@ boundary masking, and direct compatibility with `TFRAccumulator`.
 
 from __future__ import annotations
 
+from concurrent.futures import ThreadPoolExecutor
+import multiprocessing
+import os
 import warnings
 from dataclasses import dataclass
 from typing import Optional, Tuple, Union
@@ -188,15 +191,28 @@ def morlet_wavelet(
 def _convolve_gpu(arr, kernels, time_dim, out_shape, dtype):
     """Run every kernel's convolution on the GPU; return a NumPy array shaped like the CPU path."""
     import cupy as cp
-    from cupyx.scipy.signal import fftconvolve
 
-    x = cp.asarray(arr)
-    z = np.empty(out_shape, dtype=dtype)
+    c_dtype = np.complex64 if np.dtype(dtype) == np.complex64 else np.complex128
+    r_dtype = np.float32 if c_dtype == np.complex64 else np.float64
+    arr_moved = np.moveaxis(np.asarray(arr, dtype=r_dtype), time_dim, -1)
+    n_times = arr_moved.shape[-1]
+    max_k = max(w.size for w in kernels)
+    n_fft = sp_fft.next_fast_len(n_times + max_k - 1)
+    w_stack = np.zeros((len(kernels), max_k), dtype=c_dtype)
     for fi, w in enumerate(kernels):
-        sl = [slice(None)] * len(out_shape)
-        sl[time_dim] = fi
-        z[tuple(sl)] = cp.asnumpy(fftconvolve(x, cp.asarray(w), mode="same", axes=time_dim)).astype(dtype)
-    return z
+        w_stack[fi, :w.size] = np.asarray(w, dtype=c_dtype).ravel()
+
+    x_gpu = cp.asarray(arr_moved)
+    w_gpu = cp.asarray(w_stack)
+    x_fft = cp.fft.fft(x_gpu, n=n_fft, axis=-1)
+    w_fft = cp.fft.fft(w_gpu, n=n_fft, axis=-1)
+    z_moved = cp.empty((*arr_moved.shape[:-1], len(kernels), n_times), dtype=dtype)
+    for fi, w in enumerate(kernels):
+        start = (w.size - 1) // 2
+        full = cp.fft.ifft(x_fft * w_fft[fi], axis=-1)
+        z_moved[..., fi, :] = full[..., start:start + n_times].astype(dtype, copy=False)
+    z_gpu = cp.moveaxis(z_moved, (-2, -1), (time_dim, time_dim + 1))
+    return cp.asnumpy(z_gpu)
 
 
 def _convolve_jax(arr, kernels, time_dim, out_shape, dtype, jax_device):
@@ -210,20 +226,117 @@ def _convolve_jax(arr, kernels, time_dim, out_shape, dtype, jax_device):
     import jax
     import jax.numpy as jnp
 
-    moved = np.moveaxis(np.asarray(arr, dtype=np.float32), time_dim, -1)
+    use_f64 = np.dtype(dtype) == np.complex128 and bool(jax.config.jax_enable_x64)
+    r_dtype = np.float64 if use_f64 else np.float32
+    c_dtype = np.complex128 if use_f64 else np.complex64
+    moved = np.moveaxis(np.asarray(arr, dtype=r_dtype), time_dim, -1)
     n_times = moved.shape[-1]
-    x = jax.device_put(moved, jax_device)
-    z = np.empty(out_shape, dtype=dtype)
+    max_k = max(w.size for w in kernels)
+    n_fft = sp_fft.next_fast_len(n_times + max_k - 1)
+    w_stack = np.zeros((len(kernels), max_k), dtype=c_dtype)
     for fi, w in enumerate(kernels):
-        w_flat = np.asarray(w, dtype=np.complex64).ravel()
-        n_full = n_times + w_flat.size - 1
-        start = (w_flat.size - 1) // 2
-        spectrum = jnp.fft.fft(x, n=n_full) * jnp.fft.fft(jax.device_put(w_flat, jax_device), n=n_full)
-        full = np.asarray(jnp.fft.ifft(spectrum))
-        sl = [slice(None)] * len(out_shape)
-        sl[time_dim] = fi
-        z[tuple(sl)] = np.moveaxis(full[..., start:start + n_times], -1, time_dim).astype(dtype)
-    return z
+        w_stack[fi, :w.size] = np.asarray(w, dtype=c_dtype).ravel()
+
+    x_dev = jax.device_put(moved, jax_device)
+    w_dev = jax.device_put(w_stack, jax_device)
+    with jax.default_matmul_precision("highest"):
+        x_fft = jnp.fft.fft(x_dev, n=n_fft, axis=-1)
+        w_fft = jnp.fft.fft(w_dev, n=n_fft, axis=-1)
+        slices = []
+        for fi, w in enumerate(kernels):
+            start = (w.size - 1) // 2
+            full = jnp.fft.ifft(x_fft * w_fft[fi], axis=-1)
+            slices.append(full[..., start:start + n_times])
+        z_dev = jnp.moveaxis(jnp.stack(slices, axis=-2), (-2, -1), (time_dim, time_dim + 1))
+    return np.asarray(z_dev).astype(dtype, copy=False)
+
+
+def _convolve_cpu_bucket(
+    arr_2d: np.ndarray,
+    kernels: list[np.ndarray],
+    idx_list: list[int],
+    n_fft: int,
+    z_2d: np.ndarray,
+    n_threads: int,
+) -> None:
+    """Convolve one frequency bucket over all channels into ``z_2d``."""
+    n_rows, n_times = arr_2d.shape
+    arr_fft = sp_fft.fft(
+        arr_2d, n=n_fft, axis=-1, workers=n_threads if n_rows >= 8 else 1
+    )
+    w_centered = np.zeros((len(idx_list), n_fft), dtype=np.complex128)
+    for bi, fi in enumerate(idx_list):
+        w_flat = np.asarray(kernels[fi], dtype=np.complex128).ravel()
+        k_half = (w_flat.size - 1) // 2
+        w_centered[bi, :k_half + 1] = w_flat[k_half:]
+        if k_half > 0:
+            w_centered[bi, n_fft - k_half:] = w_flat[:k_half]
+    w_fft_real = np.ascontiguousarray(sp_fft.fft(w_centered, axis=-1).real)
+
+    freq_tile = min(len(idx_list), 4)
+    is_contig = idx_list == list(range(idx_list[0], idx_list[-1] + 1))
+
+    def _run_rows(r0: int, r1: int) -> None:
+        prod = np.empty((freq_tile, n_fft), dtype=np.complex128)
+        for b0 in range(0, len(idx_list), freq_tile):
+            b1 = min(b0 + freq_tile, len(idx_list))
+            nb = b1 - b0
+            w_tile = w_fft_real[b0:b1]
+            target_sel: slice | list[int] = (
+                slice(idx_list[b0], idx_list[b1 - 1] + 1) if is_contig else idx_list[b0:b1]
+            )
+            for r in range(r0, r1):
+                np.multiply(arr_fft[r], w_tile, out=prod[:nb])
+                full = sp_fft.ifft(prod[:nb], axis=-1, overwrite_x=True)
+                z_2d[r, target_sel, :] = full[:, :n_times]
+
+    if n_threads > 1 and n_rows >= 8:
+        slab = max(1, (n_rows + n_threads - 1) // n_threads)
+        slabs = [(r0, min(r0 + slab, n_rows)) for r0 in range(0, n_rows, slab)]
+        with ThreadPoolExecutor(max_workers=len(slabs)) as pool:
+            list(pool.map(lambda ab: _run_rows(ab[0], ab[1]), slabs))
+    else:
+        _run_rows(0, n_rows)
+
+
+def _convolve_cpu(
+    arr: np.ndarray,
+    kernels: list[np.ndarray],
+    time_dim: int,
+    n_times: int,
+    dtype: np.dtype,
+) -> np.ndarray:
+    """Run CPU Morlet convolution with bucketed zero-centered FFTs and minimal scratch."""
+    arr_moved = arr if time_dim == arr.ndim - 1 else np.moveaxis(arr, time_dim, -1)
+    arr_2d = np.ascontiguousarray(arr_moved, dtype=np.float64).reshape(-1, n_times)
+    n_rows = arr_2d.shape[0]
+    n_freqs = len(kernels)
+    z_2d = np.empty((n_rows, n_freqs, n_times), dtype=dtype)
+
+    is_main = multiprocessing.current_process().name == "MainProcess"
+    n_threads = (
+        min(4, os.cpu_count() or 1)
+        if (is_main and n_rows >= 8 and n_rows * n_freqs >= 128)
+        else 1
+    )
+
+    req_lens = [sp_fft.next_fast_len(n_times + w.size - 1) for w in kernels]
+    min_len, max_len = min(req_lens), max(req_lens)
+    if n_freqs <= 3 or max_len <= int(1.1 * min_len):
+        buckets = [list(range(n_freqs))]
+    else:
+        order = sorted(range(n_freqs), key=req_lens.__getitem__)
+        mid = n_freqs // 2
+        buckets = [sorted(b) for b in (order[:mid], order[mid:]) if b]
+
+    for idx_list in buckets:
+        n_fft = max(req_lens[i] for i in idx_list)
+        _convolve_cpu_bucket(arr_2d, kernels, idx_list, n_fft, z_2d, n_threads)
+
+    z_moved = z_2d.reshape((*arr_moved.shape[:-1], n_freqs, n_times))
+    if time_dim == arr.ndim - 1:
+        return z_moved
+    return np.ascontiguousarray(np.moveaxis(z_moved, (-2, -1), (time_dim, time_dim + 1)))
 
 
 def _validate_tfr_inputs(
@@ -438,20 +551,7 @@ def complex_tfr(
             warn_device_fallback("complex_tfr", exc)
             device_used = CPU
     if z_out is None:
-        z_out = np.zeros(out_shape, dtype=dtype)
-        max_kernel_len = max(w.size for w in kernels)
-        n_fft = sp_fft.next_fast_len(n_times + max_kernel_len - 1)
-        arr_fft = sp_fft.fft(arr, n=n_fft, axis=time_dim)
-        sl_crop = [slice(None)] * arr.ndim
-        for fi, w in enumerate(kernels):
-            w_fft = sp_fft.fft(w, n=n_fft, axis=time_dim)
-            full = sp_fft.ifft(arr_fft * w_fft, axis=time_dim)
-            start = (w.size - 1) // 2
-            sl_crop[time_dim] = slice(start, start + n_times)
-            # the frequency axis sits at time_dim in the output; time moves one to the right
-            sl = [slice(None)] * len(out_shape)
-            sl[time_dim] = fi
-            z_out[tuple(sl)] = full[tuple(sl_crop)].astype(dtype)
+        z_out = _convolve_cpu(arr, kernels, time_dim, n_times, dtype)
 
     coi_broadcast = _build_coi_mask(
         freqs_arr, cycles_arr, kernels, n_times, coi_sigma, fs,

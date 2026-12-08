@@ -235,7 +235,9 @@ class TFRAccumulator:
                     "already stores float32/complex64 on the way to disk."
                 )
         # shape = (n_channels, n_freqs, n_times)
-        self.n = np.zeros(shape, np.int64)
+        self._shape = tuple(shape)
+        self._n: Optional[np.ndarray] = None
+        self._n_uniform: Optional[int] = 0
         self._mean = _register_trial_averaged(np.zeros(shape, np.float64))  # of |z|^2
         self.M2 = np.zeros(shape, np.float64)
         self.sum_z = np.zeros(shape, np.complex128)
@@ -246,7 +248,16 @@ class TFRAccumulator:
 
     @property
     def shape(self) -> tuple:
-        return self.n.shape
+        return self._shape if self._n is None else self._n.shape
+
+    def _materialize_n(self, prefix_increment_slices: int = 0) -> np.ndarray:
+        """Allocate per-cell count array on demand if counts are still uniform."""
+        if self._n is None:
+            self._n = np.full(self._shape, self._n_uniform, np.int64)
+            if prefix_increment_slices > 0:
+                self._n[:prefix_increment_slices] += 1
+            self._n_uniform = None
+        return self._n
 
     @property
     def mean(self) -> np.ndarray:
@@ -270,6 +281,8 @@ class TFRAccumulator:
         attr = "_" + name
 
         def fget(self):
+            if integral and self._n is None:
+                return self._materialize_n()
             return getattr(self, attr)
 
         def fset(self, value):
@@ -277,7 +290,9 @@ class TFRAccumulator:
                 setattr(self, attr, None)
                 return
             if integral:
-                setattr(self, attr, _as_counts(value, name))
+                self._n = _as_counts(value, name)
+                self._n_uniform = None
+                self._shape = self._n.shape
                 return
             setattr(self, attr, np.asarray(value, dtype=dtype))
 
@@ -334,10 +349,6 @@ class TFRAccumulator:
             # Cast before any state changes: an integer z raised in the ITC update, after the
             # running mean had already taken the trial.
             z = z.astype(np.complex128)
-        if valid is None:
-            valid = np.isfinite(z.real) & np.isfinite(z.imag)
-        p = np.abs(z) ** 2
-        ratio = None
         if baseline is not None:
             b = np.asarray(baseline)
             if np.iscomplexobj(b):
@@ -352,6 +363,32 @@ class TFRAccumulator:
                     "baseline contains negative values, so it is not ratio-scale power; "
                     "decibels are never accumulated"
                 )
+            has_prior = (
+                (self._n_uniform > 0)
+                if self._n_uniform is not None
+                else bool(np.any(self._n > 0))
+            )
+            if self.sum_ratio is None and has_prior:
+                raise ValueError(
+                    "earlier trials were added without a baseline, so a per-trial ratio "
+                    "mean over all trials cannot be formed; pass baseline= to every trial"
+                )
+        elif self.sum_ratio is not None:
+            raise ValueError(
+                "earlier trials carried a baseline; pass baseline= to every trial so the "
+                "per-trial ratio mean covers the same trials as power()"
+            )
+
+        if z.ndim >= 2 and z.size >= 65536:
+            self._add_trial_chunked(z, valid, b if baseline is not None else None)
+            return
+
+        if valid is None:
+            valid = np.isfinite(z.real) & np.isfinite(z.imag)
+        mag = np.abs(z)
+        p = mag * mag
+        ratio = None
+        if baseline is not None:
             if np.any(valid & (b == 0)):
                 raise ValueError(
                     "baseline is zero at a valid cell, so the ratio is infinite there; "
@@ -359,41 +396,316 @@ class TFRAccumulator:
                     "cells invalid with valid= instead."
                 )
             _refuse_infinite_baseline(valid & np.isinf(b))
-            if self.sum_ratio is None and np.any(self.n > 0):
-                raise ValueError(
-                    "earlier trials were added without a baseline, so a per-trial ratio "
-                    "mean over all trials cannot be formed; pass baseline= to every trial"
-                )
-            # Formed before any state changes, so a trial that raises leaves nothing behind.
             with np.errstate(divide="ignore", invalid="ignore", over="ignore"):
                 elementwise = p / b
             _refuse_ratio_overflow(valid & np.isinf(elementwise) & np.isfinite(p))
             ratio = np.where(valid, elementwise, 0.0)
-        elif self.sum_ratio is not None:
-            raise ValueError(
-                "earlier trials carried a baseline; pass baseline= to every trial so the "
-                "per-trial ratio mean covers the same trials as power()"
+
+        self._update_slice(
+            slice(None),
+            z,
+            valid,
+            p,
+            mag,
+            ratio,
+        )
+
+    def _update_flat_uniform(
+        self,
+        sel: slice,
+        z128: np.ndarray,
+        p: np.ndarray,
+        mean_1d: np.ndarray,
+        m2_1d: np.ndarray,
+        sum_z_1d: np.ndarray,
+        sum_unit_1d: np.ndarray,
+        n_prev: int,
+        inv_n: float,
+        delta: np.ndarray,
+        diff: np.ndarray,
+        mag_in_diff: bool,
+    ) -> None:
+        """Apply fast scalar-count Welford + ITC update to an all-valid 1D chunk."""
+        if n_prev == 0:
+            mean_1d[sel].fill(0.0)
+        sum_z_1d[sel] += z128
+
+        if not mag_in_diff:
+            np.sqrt(p, out=diff)
+        if float(diff.min()) > 0.0:
+            np.divide(1.0, diff, out=diff)
+        else:
+            mask = diff > 0.0
+            np.divide(1.0, diff, out=diff, where=mask)
+            diff[~mask] = 0.0
+        z128 *= diff
+        sum_unit_1d[sel] += z128
+
+        np.subtract(p, mean_1d[sel], out=delta)
+        np.multiply(delta, inv_n, out=diff)
+        mean_1d[sel] += diff
+        np.subtract(p, mean_1d[sel], out=diff)
+        diff *= delta
+        m2_1d[sel] += diff
+
+    def _update_flat_masked(
+        self,
+        z_1d: np.ndarray,
+        valid_1d: np.ndarray | None,
+        start_pos: int,
+        chunk: int,
+    ) -> None:
+        """Finish remaining 1D chunks after uniform-count fallback."""
+        total = z_1d.size
+        n_1d = self.n.reshape(-1)
+        mean_1d = self._mean.reshape(-1)
+        m2_1d = self.M2.reshape(-1)
+        sum_z_1d = self.sum_z.reshape(-1)
+        sum_unit_1d = self.sum_unit_z.reshape(-1)
+        buf_len = min(chunk, total - start_pos)
+        z128_buf = np.empty(buf_len, dtype=np.complex128)
+        mag_buf = np.empty(buf_len, dtype=np.float64)
+        p_buf = np.empty(buf_len, dtype=np.float64)
+        unit_buf = np.empty(buf_len, dtype=self.sum_unit_z.dtype)
+
+        for pos in range(start_pos, total, chunk):
+            k = min(chunk, total - pos)
+            sel = slice(pos, pos + k)
+            z_raw = z_1d[sel]
+            z_c = z128_buf[:k]
+            np.copyto(z_c, z_raw)
+            v_c = (np.isfinite(z_c.real) & np.isfinite(z_c.imag)) if valid_1d is None else valid_1d[sel]
+            mag = mag_buf[:k]
+            p = p_buf[:k]
+            np.abs(z_c, out=mag)
+            np.multiply(mag, mag, out=p)
+
+            n_c = n_1d[sel]
+            mean_c = mean_1d[sel]
+            mean_c[n_c == 0] = 0.0
+            n_new = n_c + v_c
+            with np.errstate(invalid="ignore", divide="ignore"):
+                delta = np.where(v_c, p - mean_c, 0.0)
+                inc = np.divide(delta, n_new, out=np.zeros_like(delta), where=n_new > 0)
+                mean_c += inc
+                m2_1d[sel] += np.where(v_c, delta * (p - mean_c), 0.0)
+            n_c[...] = n_new
+            sum_z_1d[sel] += np.where(v_c, z_c, 0)
+            u = unit_buf[:k]
+            u.fill(0)
+            with np.errstate(invalid="ignore", divide="ignore"):
+                np.divide(z_c, mag, out=u, where=v_c & (mag > 0))
+            sum_unit_1d[sel] += u
+
+    def _add_trial_flat_uniform(self, z: np.ndarray, valid: np.ndarray | None) -> None:
+        """Process C-contiguous uniform-count trial in L2/L3-friendly 1D chunks."""
+        z_1d = z.reshape(-1)
+        mean_1d = self._mean.reshape(-1)
+        m2_1d = self.M2.reshape(-1)
+        sum_z_1d = self.sum_z.reshape(-1)
+        sum_unit_1d = self.sum_unit_z.reshape(-1)
+        valid_1d = None if valid is None else valid.reshape(-1)
+
+        total = z_1d.size
+        chunk = 32768
+        buf_len = min(chunk, total)
+        z128_buf = np.empty(buf_len, dtype=np.complex128)
+        p_buf = np.empty(buf_len, dtype=np.float64)
+        delta_buf = np.empty(buf_len, dtype=np.float64)
+        diff_buf = np.empty(buf_len, dtype=np.float64)
+        n_prev = self._n_uniform
+        inv_n = 1.0 / (n_prev + 1)
+        is_c64 = z.dtype == np.complex64
+        fallback_pos: int | None = None
+
+        for pos in range(0, total, chunk):
+            k = min(chunk, total - pos)
+            sel = slice(pos, pos + k)
+            z_c = z_1d[sel]
+            if valid_1d is not None and not bool(np.all(valid_1d[sel])):
+                fallback_pos = pos
+                break
+            z128 = z128_buf[:k]
+            p = p_buf[:k]
+            delta = delta_buf[:k]
+            diff = diff_buf[:k]
+            np.copyto(z128, z_c)
+            if is_c64:
+                np.multiply(z128.real, z128.real, out=p)
+                np.multiply(z128.imag, z128.imag, out=diff)
+                p += diff
+                all_fin = bool(np.isfinite(float(p.max())))
+                mag_in_diff = False
+            else:
+                np.abs(z128, out=diff)
+                all_fin = bool(np.isfinite(float(diff.max())))
+                np.multiply(diff, diff, out=p)
+                mag_in_diff = True
+            if valid_1d is None and not all_fin:
+                fallback_pos = pos
+                break
+            self._update_flat_uniform(
+                sel, z128, p, mean_1d, m2_1d, sum_z_1d, sum_unit_1d,
+                n_prev, inv_n, delta, diff, mag_in_diff,
             )
 
-        # Welford update, masked; an empty cell's running mean starts from zero whatever was
-        # assigned to it.
-        self._mean[self.n == 0] = 0.0
-        n_new = self.n + valid
-        delta = np.where(valid, p - self._mean, 0.0)
-        inc = np.divide(delta, n_new, out=np.zeros_like(delta), where=n_new > 0)
-        self._mean += inc
-        self.M2 += np.where(valid, delta * (p - self._mean), 0.0)
-        self.n = n_new
+        if fallback_pos is None:
+            self._n_uniform = n_prev + 1
+            return
 
-        mag = np.abs(z)
-        self.sum_z += np.where(valid, z, 0)
-        self.sum_unit_z += np.where(
-            valid & (mag > 0), np.divide(z, mag, out=np.zeros_like(z), where=mag > 0), 0
-        )
-        if ratio is not None:
+        self._n = np.full(self._shape, n_prev, np.int64)
+        if fallback_pos > 0:
+            self._n.reshape(-1)[:fallback_pos] += 1
+        self._n_uniform = None
+        self._update_flat_masked(z_1d, valid_1d, fallback_pos, chunk)
+
+    def _add_trial_chunked(
+        self,
+        z: np.ndarray,
+        valid: np.ndarray | None,
+        b: np.ndarray | None,
+    ) -> None:
+        """Process ``add_trial`` in bounded-memory chunks."""
+        if (
+            b is None
+            and self._n_uniform is not None
+            and z.flags.c_contiguous
+            and self._mean.flags.c_contiguous
+            and self.M2.flags.c_contiguous
+            and self.sum_z.flags.c_contiguous
+            and self.sum_unit_z.flags.c_contiguous
+            and (valid is None or valid.flags.c_contiguous)
+        ):
+            self._add_trial_flat_uniform(z, valid)
+            return
+
+        n_slices = z.shape[0]
+        slice_shape = z.shape[1:]
+        mag_buf = np.empty(slice_shape, dtype=np.float64)
+        p_buf = np.empty(slice_shape, dtype=np.float64)
+        delta_buf = np.empty(slice_shape, dtype=np.float64)
+        diff_buf = np.empty(slice_shape, dtype=np.float64)
+        unit_buf = np.empty(slice_shape, dtype=self.sum_z.dtype)
+
+        # Validate baseline ratios across all slices before mutating accumulator state.
+        ratios: list[np.ndarray] | None = [] if b is not None else None
+        p_slices: list[np.ndarray] | None = [] if b is not None else None
+        mag_slices: list[np.ndarray] | None = [] if b is not None else None
+        valid_slices: list[np.ndarray] | None = [] if b is not None else None
+
+        if b is not None:
+            for i in range(n_slices):
+                z_i = z[i]
+                v_i = (np.isfinite(z_i.real) & np.isfinite(z_i.imag)) if valid is None else valid[i]
+                mag_i = np.abs(z_i)
+                p_i = mag_i * mag_i
+                b_i = b[i]
+                if np.any(v_i & (b_i == 0)):
+                    raise ValueError(
+                        "baseline is zero at a valid cell, so the ratio is infinite there; "
+                        "relative_power and aggregate_to_db refuse the same input. Mark those "
+                        "cells invalid with valid= instead."
+                    )
+                _refuse_infinite_baseline(v_i & np.isinf(b_i))
+                with np.errstate(divide="ignore", invalid="ignore", over="ignore"):
+                    elementwise = p_i / b_i
+                _refuse_ratio_overflow(v_i & np.isinf(elementwise) & np.isfinite(p_i))
+                ratios.append(np.where(v_i, elementwise, 0.0))
+                p_slices.append(p_i)
+                mag_slices.append(mag_i)
+                valid_slices.append(v_i)
+
+        for i in range(n_slices):
+            z_i = z[i]
+            if b is not None:
+                v_i = valid_slices[i]
+                p_i = p_slices[i]
+                mag_i = mag_slices[i]
+                r_i = ratios[i]
+            else:
+                v_i = (np.isfinite(z_i.real) & np.isfinite(z_i.imag)) if valid is None else valid[i]
+                np.abs(z_i, out=mag_buf)
+                np.multiply(mag_buf, mag_buf, out=p_buf)
+                p_i = p_buf
+                mag_i = mag_buf
+                r_i = None
+            self._update_slice(
+                i,
+                z_i,
+                v_i,
+                p_i,
+                mag_i,
+                r_i,
+                delta_buf=delta_buf,
+                diff_buf=diff_buf,
+                unit_buf=unit_buf,
+            )
+
+    def _update_slice(
+        self,
+        idx: int | slice,
+        z_i: np.ndarray,
+        v_i: np.ndarray,
+        p_i: np.ndarray,
+        mag_i: np.ndarray,
+        r_i: np.ndarray | None,
+        *,
+        delta_buf: np.ndarray | None = None,
+        diff_buf: np.ndarray | None = None,
+        unit_buf: np.ndarray | None = None,
+    ) -> None:
+        """Apply masked Welford, ITC, and optional ratio updates to one slice."""
+        n_slice = self.n[idx]
+        mean_slice = self._mean[idx]
+        m2_slice = self.M2[idx]
+        sum_z_slice = self.sum_z[idx]
+        sum_unit_slice = self.sum_unit_z[idx]
+
+        mean_slice[n_slice == 0] = 0.0
+        if bool(np.all(v_i)):
+            n_slice += 1
+            if delta_buf is not None and diff_buf is not None:
+                np.subtract(p_i, mean_slice, out=delta_buf)
+                np.divide(delta_buf, n_slice, out=diff_buf)
+                mean_slice += diff_buf
+                np.subtract(p_i, mean_slice, out=diff_buf)
+                diff_buf *= delta_buf
+                m2_slice += diff_buf
+            else:
+                delta = p_i - mean_slice
+                mean_slice += delta / n_slice
+                m2_slice += delta * (p_i - mean_slice)
+            sum_z_slice += z_i
+            if bool(np.all(mag_i > 0)):
+                if unit_buf is not None:
+                    np.divide(z_i, mag_i, out=unit_buf)
+                    sum_unit_slice += unit_buf
+                else:
+                    sum_unit_slice += z_i / mag_i
+            else:
+                u = np.zeros_like(z_i, dtype=self.sum_unit_z.dtype) if unit_buf is None else unit_buf
+                u.fill(0)
+                np.divide(z_i, mag_i, out=u, where=mag_i > 0)
+                sum_unit_slice += u
+        else:
+            n_new = n_slice + v_i
+            with np.errstate(invalid="ignore", divide="ignore"):
+                delta = np.where(v_i, p_i - mean_slice, 0.0)
+                inc = np.divide(delta, n_new, out=np.zeros_like(delta), where=n_new > 0)
+                mean_slice += inc
+                m2_slice += np.where(v_i, delta * (p_i - mean_slice), 0.0)
+            n_slice[...] = n_new
+            sum_z_slice += np.where(v_i, z_i, 0)
+            u = np.zeros_like(z_i, dtype=self.sum_unit_z.dtype) if unit_buf is None else unit_buf
+            u.fill(0)
+            with np.errstate(invalid="ignore", divide="ignore"):
+                np.divide(z_i, mag_i, out=u, where=v_i & (mag_i > 0))
+            sum_unit_slice += u
+
+        if r_i is not None:
             if self.sum_ratio is None:
                 self.sum_ratio = np.zeros(self.shape, np.float64)
-            self.sum_ratio += ratio
+            self.sum_ratio[idx] += r_i
 
     def merge(self, other: "TFRAccumulator") -> "TFRAccumulator":
         """Exact pooling. merge(A, B) == summarize(A union B).
@@ -439,6 +751,14 @@ class TFRAccumulator:
     # every downstream mean.
     def power(self) -> np.ndarray:
         """Trial-mean power; NaN where no trial was valid."""
+        if self._n_uniform is not None:
+            arr = (
+                self._mean.copy()
+                if self._n_uniform > 0
+                else np.full(self._shape, np.nan, dtype=np.float64)
+            )
+            out = _register_trial_averaged(arr)
+            return out.view(_TrialAveragedPower)
         out = _register_trial_averaged(np.where(self.n > 0, self._mean, np.nan))
         return out.view(_TrialAveragedPower)
 

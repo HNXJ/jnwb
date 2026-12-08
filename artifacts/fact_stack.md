@@ -162,7 +162,7 @@ evidence and a critic's sign-off.
 | `jnwb.spiking.compute_response_metrics` | `baseline_window_s` | `None` | omitted, the body uses `(-0.250, -0.050)` s | `jnwb/spiking.py:25`; `:81-85` |
 | `jnwb.spiking.compute_response_metrics` | `response_window` | `None` | alias of `response_window_s`; omitted, the body uses `(0.0, 0.150)` s | `jnwb/spiking.py:30`; `:86-90` |
 | `jnwb.spiking.compute_response_metrics` | `response_window_s` | `None` | omitted, the body uses `(0.0, 0.150)` s | `jnwb/spiking.py:26`; `:86-90` |
-| `jnwb.tfr_accumulator.TFRAccumulator.add_trial` | `baseline` | `None` | no baseline: power is accumulated, not per-trial ratios; every trial must agree on carrying one | `jnwb/tfr_accumulator.py:298`; `:360-372` |
+| `jnwb.tfr_accumulator.TFRAccumulator.add_trial` | `baseline` | `None` | no baseline: power is accumulated, not per-trial ratios; every trial must agree on carrying one | `jnwb/tfr_accumulator.py:313`; `:366-380` |
 | `jnwb.artifact_repair.repair_lfp_trials` | `exclude_window_ms` | `None` | None disables the repair-exclusion interval | `jnwb.artifact_repair.repair_lfp_trials(exclude_window_ms)` |
 | `jnwb.artifact_repair.repair_lfp_trials` | `reward_window_ms` | `None` | deprecated alias of `exclude_window_ms`; None disables | `jnwb.artifact_repair.repair_lfp_trials(reward_window_ms)` |
 | `jnwb.laminar_curation.evoked_csd_sink` | `sink_window_ms` | `(40.0, 150.0)` | search window (ms) of the strongest-sink contact; the CSD itself is Mitzdorf 1985 | `jnwb.laminar_curation.evoked_csd_sink(sink_window_ms)` |

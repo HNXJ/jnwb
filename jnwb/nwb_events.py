@@ -186,12 +186,156 @@ def _read_interval_table(nwb: NWBFile, table: str) -> tuple[str, TimeIntervals]:
     return name, _interval_table_object(nwb, name)
 
 
-def _read_column_values(table_obj: Any, col_name: str, n_rows: int) -> list[Any]:
+def _read_column_raw(table_obj: Any, col_name: str, n_rows: int) -> Any:
     col = table_obj[col_name]
     if hasattr(col, "target"):
         return [col[i] for i in range(n_rows)]
-    raw = col[:]
-    return raw.tolist() if isinstance(raw, np.ndarray) else list(raw)
+    return col[:]
+
+
+def _vectorized_code_mask(code_arr: np.ndarray, wanted: tuple[CodeValue, ...]) -> np.ndarray | None:
+    """Vectorized code-match mask preserving ``codes_equal`` non-coercion, or None."""
+    if not isinstance(code_arr, np.ndarray) or code_arr.ndim != 1:
+        return None
+    kind = code_arr.dtype.kind
+    if kind in ("i", "u", "f"):
+        num_wanted = [w for w in wanted if isinstance(w, (int, float, np.integer, np.floating)) and not isinstance(w, (bool, np.bool_))]
+        if not num_wanted:
+            return np.zeros(code_arr.shape[0], dtype=bool)
+        finite_w = [w for w in num_wanted if not pd.isna(w)]
+        mask = np.isin(code_arr, finite_w) if finite_w else np.zeros(code_arr.shape[0], dtype=bool)
+        if any(pd.isna(w) for w in num_wanted) and kind == "f":
+            mask |= np.isnan(code_arr)
+        return mask
+    if kind in ("U", "S"):
+        str_wanted = [w for w in wanted if isinstance(w, str)]
+        if not str_wanted:
+            return np.zeros(code_arr.shape[0], dtype=bool)
+        if kind == "S":
+            str_arr = np.char.decode(code_arr, "utf-8", errors="replace")
+        else:
+            str_arr = code_arr
+        return np.isin(str_arr, str_wanted)
+    return None
+
+
+def _extract_onsets_from_columns(
+    colnames: list[str],
+    n_rows: int,
+    read_col: Any,
+    *,
+    codes: CodeSequence | None,
+    code_column: str | None,
+    onset_column: str,
+) -> tuple[np.ndarray, tuple[Any, ...], np.ndarray | None]:
+    if onset_column not in colnames:
+        raise ColumnNotFoundError(
+            f"Onset column '{onset_column}' not found. Columns: {colnames}"
+        )
+
+    wanted = _as_code_sequence(codes)
+    if wanted is not None:
+        if code_column is None or code_column not in colnames:
+            raise ColumnNotFoundError(
+                f"Code column '{code_column}' not found. Columns: {colnames}"
+            )
+        if len(wanted) == 0:
+            return (
+                np.asarray([], dtype=np.float64),
+                tuple(),
+                np.asarray([], dtype=np.float64) if "stop_time" in colnames else None,
+            )
+    elif code_column is not None and code_column != "codes" and code_column not in colnames:
+        raise ColumnNotFoundError(
+            f"Code column '{code_column}' not found. Columns: {colnames}"
+        )
+
+    has_code_col = code_column is not None and code_column in colnames
+    has_stop = "stop_time" in colnames
+    onset_raw = read_col(onset_column)
+    code_raw = read_col(code_column) if has_code_col else None
+    stop_raw = read_col("stop_time") if has_stop else None
+
+    if isinstance(onset_raw, np.ndarray) and onset_raw.dtype.kind in ("f", "i", "u"):
+        mask = np.ones(n_rows, dtype=bool)
+        if wanted is not None:
+            vec_mask = _vectorized_code_mask(code_raw, wanted) if isinstance(code_raw, np.ndarray) else None
+            if vec_mask is None:
+                vec_mask = np.array([_row_matches_codes(code_raw[i], wanted) for i in range(n_rows)], dtype=bool)
+            mask = vec_mask
+        sel_onsets = np.asarray(onset_raw[mask], dtype=np.float64)
+        bad = np.flatnonzero(~np.isfinite(sel_onsets))
+        if bad.size:
+            orig_idx = int(np.flatnonzero(mask)[int(bad[0])])
+            val = onset_raw[orig_idx]
+            if pd.isna(val):
+                raise InvalidOnsetValueError(
+                    f"Missing onset in column '{onset_column}' at table row {orig_idx}"
+                )
+            raise InvalidOnsetValueError(
+                f"Non-finite onset in column '{onset_column}' at table row {orig_idx}: {val}"
+            )
+        sel_codes: tuple[Any, ...] = ()
+        if has_code_col:
+            c_arr = np.asarray(code_raw)[mask]
+            if c_arr.dtype.kind == "S":
+                sel_codes = tuple(v.decode("utf-8", errors="replace") for v in c_arr)
+            elif c_arr.dtype.kind == "U":
+                sel_codes = tuple(c_arr.tolist())
+            elif c_arr.dtype.kind in ("i", "u"):
+                sel_codes = tuple(int(v) for v in c_arr.tolist())
+            elif c_arr.dtype.kind == "f":
+                sel_codes = tuple(float(v) for v in c_arr.tolist())
+            else:
+                sel_codes = tuple(_normalize_cell_code(v) for v in c_arr)
+        stop_arr = np.asarray(np.asarray(stop_raw)[mask], dtype=np.float64) if has_stop else None
+        return sel_onsets, sel_codes, stop_arr
+
+    onset_vals = onset_raw.tolist() if isinstance(onset_raw, np.ndarray) else list(onset_raw)
+    code_vals = (code_raw.tolist() if isinstance(code_raw, np.ndarray) else list(code_raw)) if has_code_col else None
+    stop_vals = (stop_raw.tolist() if isinstance(stop_raw, np.ndarray) else list(stop_raw)) if has_stop else None
+
+    selected_codes: list[Any] = []
+    selected_onsets: list[float] = []
+    selected_stops: list[float] = []
+    for row_idx in range(n_rows):
+        if wanted is not None and not _row_matches_codes(code_vals[row_idx], wanted):
+            continue
+        val = onset_vals[row_idx]
+        if pd.isna(val):
+            raise InvalidOnsetValueError(f"Missing onset in column '{onset_column}' at table row {row_idx}")
+        onset = float(val)
+        if not np.isfinite(onset):
+            raise InvalidOnsetValueError(
+                f"Non-finite onset in column '{onset_column}' at table row {row_idx}: {val}"
+            )
+        if has_code_col:
+            selected_codes.append(_normalize_cell_code(code_vals[row_idx]))
+        selected_onsets.append(onset)
+        if has_stop:
+            s_val = stop_vals[row_idx]
+            selected_stops.append(float(s_val) if pd.notna(s_val) else np.nan)
+    stop_arr = np.asarray(selected_stops, dtype=np.float64) if has_stop else None
+    return np.asarray(selected_onsets, dtype=np.float64), tuple(selected_codes), stop_arr
+
+
+def _extract_onsets(
+    table_obj: TimeIntervals,
+    *,
+    codes: CodeSequence | None,
+    code_column: str | None,
+    onset_column: str,
+) -> tuple[np.ndarray, tuple[Any, ...], np.ndarray | None]:
+    colnames = list(table_obj.colnames)
+    n_rows = len(table_obj)
+    return _extract_onsets_from_columns(
+        colnames,
+        n_rows,
+        lambda c: _read_column_raw(table_obj, c, n_rows),
+        codes=codes,
+        code_column=code_column,
+        onset_column=onset_column,
+    )
 
 
 def _refuse_code_type(code: Any) -> None:
@@ -256,78 +400,71 @@ def _row_matches_codes(cell: Any, wanted: tuple[CodeValue, ...] | None) -> bool:
 _DEFAULT_CODE_COLUMN = "codes"
 
 
-def _extract_onsets(
-    table_obj: TimeIntervals,
-    *,
-    codes: CodeSequence | None,
-    code_column: str | None,
-    onset_column: str,
-) -> tuple[np.ndarray, tuple[Any, ...], np.ndarray | None]:
-    colnames = list(table_obj.colnames)
-    if onset_column not in colnames:
-        raise ColumnNotFoundError(
-            f"Onset column '{onset_column}' not found. Columns: {colnames}"
-        )
+def _try_interval_table_h5py(path: Path, table: str | None):
+    """Open ``path`` with h5py and resolve the interval table group, or return ``(None, None)``."""
+    import h5py
+    from jnwb.nwb_io import MissingRequiredNWBFieldError
 
-    wanted = _as_code_sequence(codes)
-    if wanted is not None:
-        if code_column is None or code_column not in colnames:
-            raise ColumnNotFoundError(
-                f"Code column '{code_column}' not found. Columns: {colnames}"
-            )
-        if len(wanted) == 0:
-            return (
-                np.asarray([], dtype=np.float64),
-                tuple(),
-                np.asarray([], dtype=np.float64) if "stop_time" in colnames else None,
-            )
-    elif code_column is not None and code_column != "codes" and code_column not in colnames:
-        raise ColumnNotFoundError(
-            f"Code column '{code_column}' not found. Columns: {colnames}"
-        )
-
-    has_code_col = code_column is not None and code_column in colnames
-    has_stop = "stop_time" in colnames
-    n_rows = len(table_obj)
-    onset_vals = _read_column_values(table_obj, onset_column, n_rows)
-    code_vals = _read_column_values(table_obj, code_column, n_rows) if has_code_col else None
-    stop_vals = _read_column_values(table_obj, "stop_time", n_rows) if has_stop else None
-
-    selected_codes: list[Any] = []
-    selected_onsets: list[float] = []
-    selected_stops: list[float] = []
-
-    for row_idx in range(n_rows):
-        if wanted is not None:
-            if not _row_matches_codes(code_vals[row_idx], wanted):
-                continue
-        onset_raw = onset_vals[row_idx]
-        if pd.isna(onset_raw):
-            raise InvalidOnsetValueError(
-                f"Missing onset in column '{onset_column}' at table row {row_idx}"
-            )
-        onset = float(onset_raw)
-        if not np.isfinite(onset):
-            raise InvalidOnsetValueError(
-                f"Non-finite onset in column '{onset_column}' at table row {row_idx}: {onset_raw}"
-            )
-        if has_code_col:
-            selected_codes.append(_normalize_cell_code(code_vals[row_idx]))
-        selected_onsets.append(onset)
-        if has_stop:
-            stop_raw = stop_vals[row_idx]
-            selected_stops.append(float(stop_raw) if pd.notna(stop_raw) else np.nan)
-
-    stop_arr = (
-        np.asarray(selected_stops, dtype=np.float64)
-        if has_stop
-        else None
-    )
-    return (
-        np.asarray(selected_onsets, dtype=np.float64),
-        tuple(selected_codes),
-        stop_arr,
-    )
+    if not path.exists():
+        raise FileNotFoundError(f"NWB file not found: {path}")
+    h5f = h5py.File(str(path), "r")
+    try:
+        if "session_description" not in h5f:
+            raise MissingRequiredNWBFieldError("session_description")
+        if isinstance(h5f["session_description"], h5py.Group):
+            h5f.close()
+            return None, None
+        iv = h5f.get("intervals")
+        names = sorted(k for k in iv.keys() if isinstance(iv[k], h5py.Group)) if isinstance(iv, h5py.Group) else []
+        proc = h5f.get("processing")
+        if table is None:
+            if not names:
+                h5f.close()
+                return None, None
+            if "trials" in names:
+                tname = "trials"
+            elif len(names) == 1:
+                tname = names[0]
+            else:
+                h5f.close()
+                return None, None
+            grp = iv[tname]
+        else:
+            tname = _normalize_table_name(table)
+            if isinstance(iv, h5py.Group) and tname in names:
+                grp = iv[tname]
+            elif tname.startswith("processing/") and isinstance(proc, h5py.Group):
+                sub = h5f.get(tname)
+                if not isinstance(sub, h5py.Group):
+                    h5f.close()
+                    return None, None
+                grp = sub
+            else:
+                h5f.close()
+                return None, None
+        raw_colnames = grp.attrs.get("colnames")
+        if raw_colnames is None:
+            h5f.close()
+            return None, None
+        colnames = [
+            c.decode("utf-8", errors="replace") if isinstance(c, bytes) else str(c)
+            for c in ([raw_colnames] if isinstance(raw_colnames, (str, bytes)) else raw_colnames)
+        ]
+        # Fall back if any requested/present column is ragged (VectorIndex) or reference
+        for col in colnames:
+            if col not in grp or not isinstance(grp[col], h5py.Dataset):
+                h5f.close()
+                return None, None
+            ndt = grp[col].attrs.get("neurodata_type")
+            if isinstance(ndt, bytes):
+                ndt = ndt.decode("utf-8", errors="replace")
+            if ndt == "VectorIndex" or h5py.check_ref_dtype(grp[col].dtype) is not None:
+                h5f.close()
+                return None, None
+        return h5f, (tname, grp, colnames)
+    except Exception:
+        h5f.close()
+        raise
 
 
 def events(
@@ -420,6 +557,47 @@ def events(
             stop_times=stops,
         )
 
+    if isinstance(path_or_nwb, (str, Path)):
+        h5f, resolved = _try_interval_table_h5py(Path(path_or_nwb), table)
+        if h5f is not None:
+            try:
+                name, grp, colnames = resolved
+                active_code_col = code_column
+                if code_column is not None and code_column not in colnames:
+                    if code_column != _DEFAULT_CODE_COLUMN:
+                        raise ColumnNotFoundError(
+                            f"Code column '{code_column}' not found. Columns: {colnames}"
+                        )
+                    warnings.warn(
+                        f"No '{_DEFAULT_CODE_COLUMN}' column in interval table '{name}'; "
+                        f"returning onsets without codes. Columns: {colnames}. "
+                        f"Pass code_column= to read one of them as event codes.",
+                        UserWarning,
+                        stacklevel=2,
+                    )
+                    active_code_col = None
+                n_rows = int(grp[onset_column].shape[0]) if onset_column in grp else 0
+                onsets, codes_out, stops = _extract_onsets_from_columns(
+                    colnames,
+                    n_rows,
+                    lambda c: grp[c][:],
+                    codes=None,
+                    code_column=active_code_col,
+                    onset_column=onset_column,
+                )
+                return EventTable(
+                    table=name,
+                    path=_table_path(name),
+                    code_column=active_code_col,
+                    onset_column=onset_column,
+                    time_unit="seconds",
+                    codes=codes_out,
+                    onsets=onsets,
+                    stop_times=stops,
+                )
+            finally:
+                h5f.close()
+
     return _with_nwb(path_or_nwb, _build)
 
 
@@ -481,6 +659,24 @@ def event_onsets(
         )
         return onsets
 
+    if isinstance(path_or_nwb, (str, Path)):
+        h5f, resolved = _try_interval_table_h5py(Path(path_or_nwb), table)
+        if h5f is not None:
+            try:
+                _name, grp, colnames = resolved
+                n_rows = int(grp[onset_column].shape[0]) if onset_column in grp else 0
+                onsets, _, _ = _extract_onsets_from_columns(
+                    colnames,
+                    n_rows,
+                    lambda c: grp[c][:],
+                    codes=codes,
+                    code_column=code_column,
+                    onset_column=onset_column,
+                )
+                return onsets
+            finally:
+                h5f.close()
+
     return _with_nwb(path_or_nwb, _build)
 
 
@@ -509,7 +705,10 @@ def _series_at(nwb: NWBFile, series_path: str) -> TimeSeries:
     return obj
 
 
-def _series_samples(series: TimeSeries) -> tuple[np.ndarray, np.ndarray]:
+def _series_samples(
+    series: TimeSeries,
+    t_bounds: tuple[float, float] | None = None,
+) -> tuple[np.ndarray, np.ndarray]:
     """Return ``(times_s, values)`` of a one-dimensional TimeSeries on the session clock.
 
     A series with a ``rate`` has sample ``i`` at ``starting_time + i / rate``, as
@@ -517,13 +716,12 @@ def _series_samples(series: TimeSeries) -> tuple[np.ndarray, np.ndarray]:
     Values are physical: scaled by ``conversion``, ``channel_conversion`` and ``offset`` as
     ``acquisition_channel`` scales them.
     """
-    values = np.asarray(series.data[:], dtype=np.float64)
-    if values.ndim != 1:
+    shape = getattr(series.data, "shape", None)
+    if shape is not None and len(shape) != 1:
         raise ValueError(
-            f"edges_near_events: series '{series.name}' has shape {values.shape}; "
+            f"edges_near_events: series '{series.name}' has shape {shape}; "
             "one-dimensional data is required"
         )
-    values = _to_physical(series, values, 0, 1, series.name)
     if series.rate is not None:
         rate = float(series.rate)
         if not (np.isfinite(rate) and rate > 0):
@@ -532,8 +730,28 @@ def _series_samples(series: TimeSeries) -> tuple[np.ndarray, np.ndarray]:
                 "which is not a finite positive rate"
             )
         start = 0.0 if series.starting_time is None else float(series.starting_time)
-        times = start + np.arange(values.size) / rate
+        n_total = int(shape[0]) if shape is not None else len(series.data)
+        if t_bounds is not None and n_total > 0:
+            lo = max(0, int(np.floor((t_bounds[0] - start) * rate)) - 1)
+            hi = min(n_total, int(np.ceil((t_bounds[1] - start) * rate)) + 2)
+        else:
+            lo, hi = 0, n_total
+        values = np.asarray(series.data[lo:hi], dtype=np.float64)
+        if values.ndim != 1:
+            raise ValueError(
+                f"edges_near_events: series '{series.name}' has shape {values.shape}; "
+                "one-dimensional data is required"
+            )
+        values = _to_physical(series, values, 0, 1, series.name)
+        times = start + np.arange(lo, lo + values.size) / rate
     else:
+        values = np.asarray(series.data[:], dtype=np.float64)
+        if values.ndim != 1:
+            raise ValueError(
+                f"edges_near_events: series '{series.name}' has shape {values.shape}; "
+                "one-dimensional data is required"
+            )
+        values = _to_physical(series, values, 0, 1, series.name)
         if series.timestamps is None:
             raise ValueError(
                 f"edges_near_events: series '{series.name}' has neither a rate nor timestamps"
@@ -653,7 +871,13 @@ def edges_near_events(
     centers = np.asarray(events, dtype=np.float64).ravel()
 
     def _build(nwb: NWBFile) -> pd.DataFrame:
-        times, values = _series_samples(_series_at(nwb, series_path))
+        finite_c = centers[np.isfinite(centers)]
+        t_bounds = (
+            (float(finite_c.min()) - before_s, float(finite_c.max()) + after_s)
+            if finite_c.size > 0
+            else None
+        )
+        times, values = _series_samples(_series_at(nwb, series_path), t_bounds=t_bounds)
         rising, falling = _edge_times(times, values, threshold)
         rising_edge = _nearest_in_window(rising, centers, before_s, after_s)
         falling_edge = _nearest_in_window(falling, centers, before_s, after_s)
