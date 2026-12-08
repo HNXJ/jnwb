@@ -22,12 +22,7 @@ Wave 2 complete (`20-06`, `20-07`, `20-08`, `20-09`).
 
 ## Wave 3: performance optimization
 
-### 20-14 P2 Test suite runtime reduction and consolidation
-
-Release: required-0.2.20.
-Role: jnwb-developer. Skill: none. Blocked by: none.
-Writes: `tests/test_*.py`, `artifacts/evidence/0.2.20/baseline_0.2.20.json`.
-- 20-14: 8 cycle/audit-stamped test files fragment domain suites and subprocess tests pay ~1 s import overhead (`442.44 s` baseline at `dedc1c6d`). Check: fold cycle-stamped tests into domain suites, keep 100% coverage/gates, and record `jnwb_suite.sh` wall time < 300 s.
+Wave 3 complete (`20-10`, `20-11`, `20-12`, `20-13`, `20-14`).
 
 ## Wave 4: scientific capabilities and dashboard cards
 
@@ -113,6 +108,6 @@ Writes: `skills/*/SKILL.md`, `AGENTS.md`, `docs/quickstart.md`.
 ### 20-15 Release qualification, remote CI, and publication
 
 Release: release-step-0.2.20.
-Role: jnwb-developer. AUTONOMY: none. Skill: none. Blocked by: 20-14, 17-129, 18-15, 16-12, 17-102.
+Role: jnwb-developer. AUTONOMY: none. Skill: none. Blocked by: 17-129, 18-15, 16-12, 17-102.
 Writes: `jnwb/__init__.py`, `artifacts/process/release_checklist.md`, `artifacts/process/blocker_fixpoint_receipt.md`, `artifacts/process/release_plan.json`.
 - 20-15: qualify `0.2.20` RC (version bump, `assemble_changelog.py`, A1–A6 gates, independent A6 critic `ACCEPT`, remote `workflow_dispatch` across `3.12`/`3.15`/floors/`mne==1.8`/pandas 3/wheel), then await Hamm's per-SHA `main`/tag/PyPI authorization. Check: `release_gate.py --published` rc 0 and 100/100 rubric met.
