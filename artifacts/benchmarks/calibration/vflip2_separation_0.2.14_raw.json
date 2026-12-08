@@ -18,8 +18,8 @@
   "vflip2_from_lfp"
  ],
  "estimator_sha256": {
-  "vflip_from_lfp": "549057ae1548bd0bb5e163843148db9e1876af014b4b79ed5ab55cc7c28b638c",
-  "vflip2_from_lfp": "aab9fe95e237799b6d0e23dce0a7bcd8541208a672a89b53982d35d1ac104813"
+  "vflip_from_lfp": "aedf1f4f9d762716a651346dc024131f15ed6b0bd877cbcbe7ab96cfd371904f",
+  "vflip2_from_lfp": "a4f340721b7dd6b5faa759ef3034de406b041bafc79914a29b961056185df46a"
  },
  "n_draws": 400,
  "seeds": [

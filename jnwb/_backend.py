@@ -83,14 +83,17 @@ DEFAULT_SUPPORTS = (CPU, CUDA)
 #: clash with a CUDA library another package loaded first in the same process. A context
 #: variable, so concurrent resolutions each read only their own probes.
 _LOAD_FAILURES: ContextVar[Optional[dict]] = ContextVar("_LOAD_FAILURES", default=None)
+_MISSING = object()
 _BACKEND_MODULES = {"CuPy": "cupy", "PyTorch": "torch", "JAX": "jax"}
-_PROBE_CACHE: Dict[Tuple[str, int, object], bool] = {}
+_PROBE_CACHE: Dict[Tuple[str, int, Tuple[int, ...], object], bool] = {}
 
 
 def _probe(backend: str, probe) -> bool:
     """Run ``probe``, recording an ``OSError`` it raises under ``backend``."""
     mod_name = _BACKEND_MODULES.get(backend)
-    cache_key = (backend, id(sys.modules.get(mod_name)) if mod_name else 0, probe)
+    meta_ids = tuple(id(m) for m in sys.meta_path)
+    mod = sys.modules.get(mod_name, _MISSING) if mod_name else _MISSING
+    cache_key = (backend, id(mod), meta_ids, probe)
     cached = _PROBE_CACHE.get(cache_key)
     if cached is not None:
         return cached
@@ -104,7 +107,8 @@ def _probe(backend: str, probe) -> bool:
     except (ImportError, RuntimeError, AttributeError):
         _PROBE_CACHE[cache_key] = False
         return False
-    _PROBE_CACHE[cache_key] = available
+    post_mod = sys.modules.get(mod_name, _MISSING) if mod_name else _MISSING
+    _PROBE_CACHE[(backend, id(post_mod), meta_ids, probe)] = available
     return available
 
 

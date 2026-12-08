@@ -1,5 +1,5 @@
 {
- "estimator_sha256": "549057ae1548bd0bb5e163843148db9e1876af014b4b79ed5ab55cc7c28b638c",
+ "estimator_sha256": "aedf1f4f9d762716a651346dc024131f15ed6b0bd877cbcbe7ab96cfd371904f",
  "estimator_functions": [
   "VFlipResult",
   "_CONTRAST_FLOOR",
@@ -27,9 +27,12 @@
   "jnwb._backend.CUDA",
   "jnwb._backend.DEFAULT_SUPPORTS",
   "jnwb._backend.METAL",
+  "jnwb._backend._BACKEND_MODULES",
   "jnwb._backend._LOADER_TEXT",
   "jnwb._backend._LOADER_WINERRORS",
   "jnwb._backend._LOAD_FAILURES",
+  "jnwb._backend._MISSING",
+  "jnwb._backend._PROBE_CACHE",
   "jnwb._backend._cupy_device_count",
   "jnwb._backend._is_64_bit",
   "jnwb._backend._is_loader_error",
@@ -61,7 +64,7 @@
  "n_samples": 5000,
  "fs": 1000.0,
  "environment": {
-  "jnwb": "0.2.18",
+  "jnwb": "0.2.19",
   "numpy": "2.5.5",
   "scipy": "1.18.1",
   "python": "3.14.4"

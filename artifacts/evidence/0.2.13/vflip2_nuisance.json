@@ -11,7 +11,7 @@
   "dependencies": {
    "jnwb": {
     "files": 114,
-    "sha256": "2d086789e853292a41829005d81e2e5f794b7fc6a76bbccc13994cd594753f55"
+    "sha256": "f8c4d1bd3fa14a1c98b78c7be7e27de998ea0e0e31f9882ddcde9ba67406fd65"
    },
    "scripts/__init__.py": "7e160b87d0dadd311e6ca90b9de85fee8967b19b22ddb0d56dbfd20ea2c950b2",
    "scripts/vflip2_recovery.py": "3bae983623947f3b478fefc2607634376098d54b8838c8ee29a0c71857e9c88a"
@@ -21,7 +21,7 @@
   "producer": "scripts/vflip2_nuisance.py",
   "producer_sha256": "fc2f7d59344e0b38e2efbaa30823c971afc0f40973c3187a9a500513dd6bc99f",
   "recovery": "artifacts/evidence/0.2.13/vflip2_recovery.json",
-  "recovery_sha256": "3e3f44734d1794284ff1d1b94672c436cb59e78ee673d710550e8c6c35cb6a01"
+  "recovery_sha256": "96a82cbf5259c49e744357df9cd3ccd93017d704e8c4a616f78dac2ad224d7a5"
  },
  "reproduction": {
   "k": 24,
