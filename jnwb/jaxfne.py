@@ -56,6 +56,34 @@ _KNOWN_VIEW_ATTRS = frozenset(
         *_OPTIONAL_SERIES_FIELDS,
     }
 )
+_KNOWN_TRIALS_ATTRS = frozenset(
+    {
+        "fs_hz",
+        "dt_ms",
+        "t0_s",
+        "n_steps",
+        "trial_ids",
+        "condition_labels",
+        "views",
+        "batch_id",
+        "metadata",
+        "time_s",
+    }
+)
+
+
+def _unsupported_non_none_attrs(obj: Any, allowed: frozenset[str]) -> list[str]:
+    attr_names = (
+        set(getattr(obj, "__dataclass_fields__", ()))
+        | set(getattr(obj, "__dict__", ()))
+    )
+    return sorted(
+        name
+        for name in attr_names
+        if not name.startswith("_")
+        and name not in allowed
+        and getattr(obj, name, None) is not None
+    )
 
 
 @runtime_checkable
@@ -163,8 +191,13 @@ def _format_contact_depths(contact_depths: Any) -> list[float] | None:
     return [float(x) for x in arr]
 
 
-def _build_notes_payload(ref_view: Any, view: Any, trial_views: list[Any]) -> dict[str, Any]:
-    return {
+def _build_notes_payload(
+    ref_view: Any,
+    view: Any,
+    trial_views: list[Any],
+    trials_obj: Any | None = None,
+) -> dict[str, Any]:
+    payload: dict[str, Any] = {
         "schema": "jnwb.jaxfne.v2",
         "source_type": type(view).__name__,
         "n_trials": len(trial_views),
@@ -178,6 +211,16 @@ def _build_notes_payload(ref_view: Any, view: Any, trial_views: list[Any]) -> di
         "neuron_metadata": _to_jsonable(getattr(ref_view, "neuron_metadata", None)),
         "metadata": _to_jsonable(getattr(ref_view, "metadata", None)),
     }
+    if trials_obj is not None:
+        batch_id = getattr(trials_obj, "batch_id", None)
+        if batch_id is not None:
+            payload["batch_id"] = _to_jsonable(batch_id)
+        trials_meta = getattr(trials_obj, "metadata", None)
+        if (isinstance(trials_meta, Mapping) and len(trials_meta) > 0) or (
+            trials_meta is not None and not isinstance(trials_meta, Mapping)
+        ):
+            payload["trials_metadata"] = _to_jsonable(trials_meta)
+    return payload
 
 
 def _deterministic_identifier(
@@ -239,20 +282,16 @@ def _validate_trial_views(
             )
         if ref_level is None and t_level is not None:
             ref_level = t_level
-        attr_names = (
-            set(getattr(trial, "__dataclass_fields__", ()))
-            | set(getattr(trial, "__dict__", ()))
-        )
-        unsupported = sorted(
-            name
-            for name in attr_names
-            if not name.startswith("_")
-            and name not in _KNOWN_VIEW_ATTRS
-            and getattr(trial, name, None) is not None
-        )
+        unsupported = _unsupported_non_none_attrs(trial, _KNOWN_VIEW_ATTRS)
         if unsupported:
             raise ValueError(
                 f"Trial {idx} has unsupported non-None field(s): {unsupported}"
+            )
+    if trials_obj is not None:
+        unsupported_trials = _unsupported_non_none_attrs(trials_obj, _KNOWN_TRIALS_ATTRS)
+        if unsupported_trials:
+            raise ValueError(
+                f"Trials container has unsupported non-None field(s): {unsupported_trials}"
             )
     return ref_level
 
@@ -264,6 +303,11 @@ def _resolve_series_unit(
         explicit = metadata.get(f"{field_name}_unit")
         if isinstance(explicit, str) and explicit.strip():
             return explicit.strip()
+        if field_name == "sources" and isinstance(metadata.get("source_contract"), Mapping):
+            sc = metadata["source_contract"]
+            sc_unit = sc.get("unit") or sc.get("units")
+            if isinstance(sc_unit, str) and sc_unit.strip():
+                return sc_unit.strip()
     if field_name in _DECLARED_UNIT_SERIES_FIELDS:
         raise UndeclaredUnitError(
             f"metadata['{field_name}_unit'] must be a non-empty string when {field_name!r} is present."
@@ -558,7 +602,7 @@ def write_simulation_view_nwb(
 
     norm_desc = _normalize_session_description(session_description)
     field_level = _validate_trial_views(ref_view, trial_views, trials_obj, fs_hz)
-    notes_payload = _build_notes_payload(ref_view, view, trial_views)
+    notes_payload = _build_notes_payload(ref_view, view, trial_views, trials_obj=trials_obj)
     resolved_start = _resolve_session_start_time(
         session_start_time, getattr(ref_view, "metadata", None)
     )
@@ -599,4 +643,14 @@ def write_simulation_view_nwb(
                     )
                 if not np.allclose(ts.data[:], data, rtol=1e-12, atol=0.0):
                     raise ValueError(f"Round-trip verification failed for {name!r}: data mismatch")
+            read_notes = json.loads(read_nwb.notes)
+            if "batch_id" in notes_payload and read_notes.get("batch_id") != notes_payload["batch_id"]:
+                raise ValueError("Round-trip verification failed: batch_id mismatch")
+            if (
+                "trials_metadata" in notes_payload
+                and read_notes.get("trials_metadata") != notes_payload["trials_metadata"]
+            ):
+                raise ValueError("Round-trip verification failed: trials_metadata mismatch")
+            if has_trials and (read_nwb.trials is None or len(read_nwb.trials) != len(trial_views)):
+                raise ValueError("Round-trip verification failed: trials table count mismatch")
     return report

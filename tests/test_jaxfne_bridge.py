@@ -470,3 +470,122 @@ def test_xfer08_lossless_adex2comp_units_roundtrip_and_unsupported_refusal(tmp_p
     with pytest.raises(ValueError, match="I_syn_dend"):
         write_simulation_view_nwb(v_unsup, dst=unsup_path)
     assert not unsup_path.exists()
+
+
+def test_xfer11_trials_batch_metadata_source_contract_and_container_refusal(tmp_path: Path) -> None:
+    """XFER-11: persist batch_id/trials metadata, source_contract unit fallback, and refuse unknown trials attrs."""
+
+    @dataclass
+    class _BatchTrials(_DummyTrials):
+        batch_id: str | None = None
+        metadata: dict[str, Any] | None = None
+
+    @dataclass
+    class _UnsupportedTrials(_BatchTrials):
+        extra_trial_weights: Any = None
+
+    n, u = 10, 2
+    v0 = _DummyView(
+        fs_hz=1000.0,
+        dt_ms=1.0,
+        t0_s=0.0,
+        n_steps=n,
+        spike_times_s=(np.array([0.002]), np.array([0.006])),
+        V_m=np.linspace(-65.0, -58.0, n * u).reshape(n, u),
+        sources=np.linspace(0.0, 1.0, n * u).reshape(n, u),
+        metadata={"V_m_unit": "mV", "source_contract": {"unit": "pA"}},
+    )
+    v1 = _DummyView(
+        fs_hz=1000.0,
+        dt_ms=1.0,
+        t0_s=0.0,
+        n_steps=n,
+        spike_times_s=(np.array([0.003]), np.array([0.007])),
+        V_m=np.linspace(-64.0, -57.0, n * u).reshape(n, u),
+        sources=np.linspace(0.5, 1.5, n * u).reshape(n, u),
+        metadata={"V_m_unit": "mV", "source_contract": {"unit": "pA"}},
+    )
+
+    trials_a = _BatchTrials(
+        fs_hz=1000.0,
+        dt_ms=1.0,
+        t0_s=0.0,
+        n_steps=n,
+        trial_ids=["t0", "t1"],
+        condition_labels=["ctrl", "stim"],
+        views=[v0, v1],
+        batch_id="batch-2026-12-08",
+        metadata={"protocol": "macaque_6L", "seed": 7},
+    )
+    out_a = tmp_path / "batch_a.nwb"
+    write_simulation_view_nwb(trials_a, dst=out_a, verify=True)
+
+    with pynwb.NWBHDF5IO(str(out_a), "r") as io:
+        read_a = io.read()
+        notes_a = json.loads(read_a.notes)
+        assert notes_a["batch_id"] == "batch-2026-12-08"
+        assert notes_a["trials_metadata"] == {"protocol": "macaque_6L", "seed": 7}
+        assert len(read_a.trials) == 2
+        assert read_a.acquisition["sources"].unit == "pA"
+        id_a = read_a.identifier
+
+    trials_b = _BatchTrials(
+        fs_hz=1000.0,
+        dt_ms=1.0,
+        t0_s=0.0,
+        n_steps=n,
+        trial_ids=["t0", "t1"],
+        condition_labels=["ctrl", "stim"],
+        views=[v0, v1],
+        batch_id="batch-2026-12-08-b",
+        metadata={"protocol": "macaque_6L", "seed": 8},
+    )
+    out_b = tmp_path / "batch_b.nwb"
+    write_simulation_view_nwb(trials_b, dst=out_b, verify=True)
+    with pynwb.NWBHDF5IO(str(out_b), "r") as io:
+        assert io.read().identifier != id_a
+
+    # source_contract {"units": ...} fallback and explicit sources_unit override.
+    v_units = _DummyView(
+        fs_hz=1000.0,
+        dt_ms=1.0,
+        t0_s=0.0,
+        n_steps=n,
+        spike_times_s=(np.array([0.002]), np.array([0.006])),
+        sources=np.ones((n, u)),
+        metadata={"source_contract": {"units": "nA"}},
+    )
+    out_units = tmp_path / "sc_units.nwb"
+    write_simulation_view_nwb(v_units, dst=out_units, verify=True)
+    with pynwb.NWBHDF5IO(str(out_units), "r") as io:
+        assert io.read().acquisition["sources"].unit == "nA"
+
+    v_override = _DummyView(
+        fs_hz=1000.0,
+        dt_ms=1.0,
+        t0_s=0.0,
+        n_steps=n,
+        spike_times_s=(np.array([0.002]), np.array([0.006])),
+        sources=np.ones((n, u)),
+        metadata={"sources_unit": "uA", "source_contract": {"unit": "nA"}},
+    )
+    out_override = tmp_path / "sc_override.nwb"
+    write_simulation_view_nwb(v_override, dst=out_override, verify=True)
+    with pynwb.NWBHDF5IO(str(out_override), "r") as io:
+        assert io.read().acquisition["sources"].unit == "uA"
+
+    # Unsupported non-None attribute on trials container must be refused before write.
+    bad_trials = _UnsupportedTrials(
+        fs_hz=1000.0,
+        dt_ms=1.0,
+        t0_s=0.0,
+        n_steps=n,
+        trial_ids=["t0", "t1"],
+        condition_labels=["ctrl", "stim"],
+        views=[v0, v1],
+        extra_trial_weights=[0.4, 0.6],
+    )
+    bad_path = tmp_path / "bad_trials.nwb"
+    with pytest.raises(ValueError, match="unsupported"):
+        write_simulation_view_nwb(bad_trials, dst=bad_path)
+    assert not bad_path.exists()
