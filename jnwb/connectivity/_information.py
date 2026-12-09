@@ -86,6 +86,7 @@ def spike_mutual_information(
             non-finite, or not a whole multiple of ``bin_ms``), if ``bin_ms`` is not
             finite and positive, if ``estimator`` is unknown, or if either spike-train
             input is empty.
+        OverflowError: If binned spike counts overflow the underlying integer dtype.
 
     References:
         Shannon, C. E. (1948). A mathematical theory of communication. Bell Syst.

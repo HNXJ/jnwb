@@ -158,10 +158,10 @@ evidence and a critic's sign-off.
 | `jnwb.onset_fitting.fit_exponential_onset` | `baseline_window` | `None` | alias of `baseline_window_ms`; None uses the first 10% of samples as the baseline-rate initial guess (the fit still frees baseline) | `jnwb.onset_fitting.fit_exponential_onset(baseline_window)` |
 | `jnwb.onset_fitting.fit_exponential_onset` | `baseline_window_ms` | `None` | as above | as above |
 | `jnwb.spectral._decibels.band_power` | `baseline` | `None` | no baseline trace; with the default `normalize=True` the call raises, so a dB value needs one | `jnwb.spectral._decibels.band_power(baseline)` |
-| `jnwb.spiking.compute_response_metrics` | `baseline_window` | `None` | alias of `baseline_window_s`; omitted, the body uses `(-0.250, -0.050)` s | `jnwb/spiking.py:29`; `:81-85` |
-| `jnwb.spiking.compute_response_metrics` | `baseline_window_s` | `None` | omitted, the body uses `(-0.250, -0.050)` s | `jnwb/spiking.py:25`; `:81-85` |
-| `jnwb.spiking.compute_response_metrics` | `response_window` | `None` | alias of `response_window_s`; omitted, the body uses `(0.0, 0.150)` s | `jnwb/spiking.py:30`; `:86-90` |
-| `jnwb.spiking.compute_response_metrics` | `response_window_s` | `None` | omitted, the body uses `(0.0, 0.150)` s | `jnwb/spiking.py:26`; `:86-90` |
+| `jnwb.spiking.compute_response_metrics` | `baseline_window` | `None` | alias of `baseline_window_s`; omitted, the body uses `(-0.250, -0.050)` s | `jnwb/spiking.py:30`; `:81-85` |
+| `jnwb.spiking.compute_response_metrics` | `baseline_window_s` | `None` | omitted, the body uses `(-0.250, -0.050)` s | `jnwb/spiking.py:26`; `:81-85` |
+| `jnwb.spiking.compute_response_metrics` | `response_window` | `None` | alias of `response_window_s`; omitted, the body uses `(0.0, 0.150)` s | `jnwb/spiking.py:31`; `:86-90` |
+| `jnwb.spiking.compute_response_metrics` | `response_window_s` | `None` | omitted, the body uses `(0.0, 0.150)` s | `jnwb/spiking.py:27`; `:86-90` |
 | `jnwb.tfr_accumulator.TFRAccumulator.add_trial` | `baseline` | `None` | no baseline: power is accumulated, not per-trial ratios; every trial must agree on carrying one | `jnwb/tfr_accumulator.py:314`; `:366-380` |
 | `jnwb.artifact_repair.repair_lfp_trials` | `exclude_window_ms` | `None` | None disables the repair-exclusion interval | `jnwb.artifact_repair.repair_lfp_trials(exclude_window_ms)` |
 | `jnwb.artifact_repair.repair_lfp_trials` | `reward_window_ms` | `None` | deprecated alias of `exclude_window_ms`; None disables | `jnwb.artifact_repair.repair_lfp_trials(reward_window_ms)` |
@@ -193,7 +193,7 @@ evidence and a critic's sign-off.
 | `jnwb.spectral._coupling.cross_area_coherence` | `n_surrogates` | `50` | 50 circular-shift surrogates per band; the smallest attainable p is 1/51 | `jnwb/spectral/_coupling.py:312`; `:348-358` |
 | `jnwb.spectral._coupling.partial_coherence` | `n_surrogates` | `50` | as above; below 1 is refused | `jnwb/spectral/_coupling.py:682`; `:686-690`, `:723-728` |
 | `jnwb.statistics._analysis.StatisticalAnalysis.permutation_test` | `n_permutations` | `5000` | 5000 flat-shuffle draws of the mean-difference null | `jnwb.statistics._analysis.StatisticalAnalysis.permutation_test(n_permutations)` |
-| `jnwb.statistics._cluster.cluster_permutation_test` | `n_permutations` | `1000` | 1000 permutation draws; p = (1 + k) / (B + 1) (Maris & Oostenveld 2007) | `jnwb/statistics/_cluster.py:439` |
+| `jnwb.statistics._cluster.cluster_permutation_test` | `n_permutations` | `1000` | 1000 permutation draws; p = (1 + k) / (B + 1) (Maris & Oostenveld 2007) | `jnwb/statistics/_cluster.py:443` |
 | `jnwb.statistics._regression.cross_modal_comparison` | `n_permutations` | `1000` | 1000 circular shifts in the lag-corrected null | `jnwb/statistics/_regression.py:160`; `jnwb.statistics._regression.cross_modal_comparison(n_permutations)` |
 | `jnwb.statistics._regression.shuffle_r2_ci` | `n_shuffle` | `200` | 200 label shuffles form the null CI and p | `jnwb.statistics._regression.shuffle_r2_ci(n_shuffle)` |
 | `jnwb.connectivity._network.directed_connectivity` | `method` | `'granger'` | the default of the three estimators (`granger`/`psi`/`te`) | `jnwb.connectivity._network.directed_connectivity(method)` |

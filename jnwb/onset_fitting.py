@@ -17,7 +17,6 @@ from ._spread import is_constant, r_squared
 from ._units import resolve_unit_alias
 from .unit_quality import _positive_finite
 
-_MIN_AMPLITUDE = 1e-6  # floor on the initial amplitude guess; numerical guard, no external source
 _BOUNDARY_TOL_FLOOR = 1e-9  # t0-boundary tolerance floor; numerical guard, no external source
 _BOUNDARY_TOL_ULPS = 100.0  # t0-boundary tolerance in ulps of the bounds' span; numerical guard, no external source
 

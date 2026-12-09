@@ -303,7 +303,7 @@ def repair_lfp_trials(segments, times_ms=None, z_thresh=Z_THRESH,
     zero_mad_mask = mad_seg == 0.0
     zero_mad_frac = zero_mad_mask.mean(axis=1)  # (trials, 1)
     majority_zero_trials = zero_mad_frac[:, 0] >= 0.5
-    if np.any(majority_zero_trials):
+    if np.any(majority_zero_trials) and np.any(mad_seg > 0.0):
         max_abs_ch = np.max(np.abs(diff_seg), axis=2, keepdims=True)
         affected = majority_zero_trials[:, None, None] & zero_mad_mask & (max_abs_ch > 0.0)
         if np.any(affected):

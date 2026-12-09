@@ -355,6 +355,10 @@ def _prepare_cluster_inputs(
             "drop or repair NaN or infinite values first."
         )
 
+    if threshold is not None and not isinstance(threshold, Default):
+        if not np.isfinite(float(threshold)):
+            raise ValueError(f"cluster_permutation_test: threshold must be finite; got {threshold!r}.")
+
     explicit_scheme = scheme
     if scheme is None:
         if paired:

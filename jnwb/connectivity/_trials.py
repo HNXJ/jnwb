@@ -191,6 +191,7 @@ def bin_spikes(
             the message names the nearest valid windows. Also if a ``trial_starts`` entry is
             not finite; the message names its index. Also if ``label`` is not ``"center"`` or
             ``"right"``.
+        OverflowError: If an integer ``dtype`` overflows for the binned spike counts.
     """
     check_bin_label(label, "bin_spikes")
     # `window` named no unit while its neighbour `bin_size_ms` did, in the same call.

@@ -138,7 +138,7 @@ NWB_IO_ROUTES = (
     "jnwb.check_ragged_indices", "jnwb.check_waveform_blocks", "jnwb.compress_fp32",
     "jnwb.devour.from_arrays", "jnwb.devour.from_mat", "jnwb.devour.from_mne",
     "jnwb.jaxfne.write_simulation_view_nwb",
-    "jnwb.normalize_series_unit", "jnwb.nwb_fingerprint",
+    "jnwb.normalize_series_unit", "jnwb.nwb_fingerprint", "jnwb.open_hdf5_array",
     "jnwb.repair_nwb", "jnwb.repair_ragged_index", "jnwb.transform_nwb",
     "jnwb.validate_nwb", "jnwb.verify_nwb", "jnwb.write_nwb",
 )

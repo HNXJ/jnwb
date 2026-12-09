@@ -822,6 +822,9 @@ class TFRAccumulator:
         (e.g. Volt-scale signals where ``M2`` scales as ``V^4``), in which case ``float64``
         is selected automatically; ``"float32"`` casts with an underflow/overflow warning;
         ``"float64"`` always stores ``float64``.
+
+        Raises:
+            ValueError: If ``m2_dtype`` is invalid.
         """
         shape = self.n.shape
         if not shape:

@@ -33,6 +33,19 @@ REVIEWED_BY_REQUEST = {
     "jnwb.tfr.complex_tfr":
         "Every device path writes the requested dtype: _convolve_gpu and _convolve_jax allocate "
         "and cast to it, and the CPU path allocates z_out with it and casts each convolution.",
+    "jnwb.tfr_accumulator.TFRAccumulator.write":
+        "m2_dtype='auto' selects float64 when Volt-scale M2/mean values exceed float32 normal "
+        "range; explicit float32/float64 casts M2 and mean to the requested dtype (with a warning "
+        "if float32 risks underflow/overflow).",
+    "jnwb.connectivity._trials.bin_spikes":
+        "output='count' checks integer overflow and casts via _cast_spike_counts; output='rate' "
+        "refuses integer dtypes and casts counts/bin_sec to any requested floating dtype.",
+    "jnwb.spiking.SpikeTrainsCSR.bin_counts":
+        "Allocates out directly in the requested dtype (default int32; float64 if None) and "
+        "checks per-unit integer overflow before writing each slice.",
+    "jnwb.spiking.SpikeTrainsCSR.window_counts":
+        "Allocates out directly in the requested dtype (default int32; float64 if None) and "
+        "checks per-unit integer overflow before writing each slice.",
 }
 
 

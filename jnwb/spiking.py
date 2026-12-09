@@ -11,7 +11,8 @@ import warnings
 from typing import Any, Optional, Tuple, Dict, List, Union
 import numpy as np
 
-from ._bins import onset_window, refuse_infinite, refuse_nonfinite_times, whole_bin_count
+from ._bins import SpikeTrainsCSR, onset_window, refuse_infinite, refuse_nonfinite_times, whole_bin_count
+SpikeTrainsCSR.__module__ = "jnwb.spiking"
 from ._spread import is_constant
 from ._units import _REQUIRED, _window_from_positional, resolve_unit_alias
 from scipy import stats
@@ -864,6 +865,7 @@ def spike_count_correlation(
             more than one positional value.
         ValueError: If `spike_times` is a bare array, a spike time is non-finite, `bin_ms` is not
             positive and finite, or the window is not whole bins or is fewer than 3 bins.
+        OverflowError: If binned spike counts overflow the underlying integer dtype.
 
     References:
         Cohen, M. R., and Kohn, A. (2011). Measuring and interpreting neuronal correlations.
@@ -1166,6 +1168,7 @@ def network_burst_index(
         ValueError: If `spike_times` is a bare array, a time is non-finite, `bin_ms` or
             `threshold_hz` is not positive and finite, `min_duration_ms` is negative or
             non-finite, or the window is not whole bins.
+        OverflowError: If binned spike counts overflow the underlying integer dtype.
 
     References:
         Wagenaar, D. A., Pine, J., and Potter, S. M. (2006). An extremely rich repertoire of

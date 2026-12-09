@@ -1326,7 +1326,9 @@ def wpli(
             window = 0.5 - 0.5 * cp.cos(2.0 * cp.pi * cp.arange(nperseg) / nperseg)
             x_seg = x_g[index]
             y_seg = y_g[index]
-            if detrend_arg == "constant":
+            if detrend_arg is None:
+                pass
+            elif detrend_arg == "constant":
                 x_seg = x_seg - cp.mean(x_seg, axis=-1, keepdims=True)
                 y_seg = y_seg - cp.mean(y_seg, axis=-1, keepdims=True)
             elif detrend_arg == "linear":
@@ -1336,6 +1338,8 @@ def wpli(
                 y_seg = y_seg - cp.mean(y_seg, axis=-1, keepdims=True)
                 x_seg = x_seg - (x_seg @ t_seg)[:, None] * t_seg[None, :]
                 y_seg = y_seg - (y_seg @ t_seg)[:, None] * t_seg[None, :]
+            else:
+                raise ValueError(f"Unsupported detrend={detrend!r}")
             X_fft = cp.fft.rfft(x_seg * window, axis=-1)  # (n_seg, n_freqs)
             Y_fft = cp.fft.rfft(y_seg * window, axis=-1)
             w_f, w_deb_sq_f = _wpli_from_cross_spectra((cp.conj(X_fft) * Y_fft).T, xp=cp)

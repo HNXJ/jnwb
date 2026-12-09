@@ -203,9 +203,9 @@ def test_a_routed_export_on_the_exclusion_list_is_held_without_a_citation(monkey
     assert status(g, "computed:routed_citations") == ("HELD", [])
 
 
-def test_the_exclusion_list_holds_81_names_beside_its_header_lines():
+def test_the_exclusion_list_holds_83_names_beside_its_header_lines():
     excluded = build_fact_graph.routed_citation_exclusions()
-    assert len(excluded) == 81, sorted(excluded)
+    assert len(excluded) == 83, sorted(excluded)
     assert all(name and not name.startswith("#") for name in excluded)
 
 

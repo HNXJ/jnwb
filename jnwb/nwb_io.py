@@ -432,6 +432,10 @@ def open_hdf5_array(
 
     Falls back automatically to ``h5py.Dataset`` when the dataset is compressed, chunked,
     virtual, object-typed, empty, or lacks a valid file byte offset.
+
+    Raises:
+        FileNotFoundError: If ``path`` does not exist.
+        ValueError: If ``path`` is non-finite or ``dataset_path`` is not a dataset.
     """
     import h5py
 

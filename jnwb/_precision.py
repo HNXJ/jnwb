@@ -94,6 +94,6 @@ PRECISION_POLICY = {
     "jnwb.permutation.build_permutation_plan": NO_FLOAT_OUTPUT,
     "jnwb.addressing.enrich_units_dataframe": NO_FLOAT_OUTPUT,
     "jnwb.connectivity._trials.bin_spikes": BY_REQUEST,
-    "jnwb._bins.SpikeTrainsCSR.window_counts": BY_REQUEST,
-    "jnwb._bins.SpikeTrainsCSR.bin_counts": BY_REQUEST,
+    "jnwb.spiking.SpikeTrainsCSR.window_counts": BY_REQUEST,
+    "jnwb.spiking.SpikeTrainsCSR.bin_counts": BY_REQUEST,
 }

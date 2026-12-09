@@ -295,6 +295,11 @@ class SpikeTrainsCSR:
     """
 
     def __init__(self, spike_times: np.ndarray, indptr: np.ndarray, unit_ids: np.ndarray) -> None:
+        """Initialize from contiguous spike times, CSR ``indptr``, and ``unit_ids``.
+
+        Raises:
+            ValueError: If ``spike_times`` is not 1-D/finite/sorted per unit, or ``indptr``/``unit_ids`` are invalid.
+        """
         st = np.ascontiguousarray(spike_times, dtype=np.float64)
         ptr = np.ascontiguousarray(indptr, dtype=np.int64)
         uids = np.ascontiguousarray(unit_ids)
@@ -326,7 +331,11 @@ class SpikeTrainsCSR:
         return int(self.spike_times.size)
 
     def unit_spikes(self, unit_index: int) -> np.ndarray:
-        """Read-only view of sorted spike times for unit ``unit_index``."""
+        """Read-only view of sorted spike times for unit ``unit_index``.
+
+        Raises:
+            IndexError: If ``unit_index`` is out of bounds.
+        """
         idx = int(unit_index)
         if idx < 0:
             idx += self.n_units
@@ -362,7 +371,14 @@ class SpikeTrainsCSR:
 
     @classmethod
     def from_nwb(cls, path_or_nwb, unit_ids=None) -> "SpikeTrainsCSR":
-        """Bulk-read ``units/spike_times`` from an NWB path or open ``NWBFile``."""
+        """Bulk-read ``units/spike_times`` from an NWB path or open ``NWBFile``.
+
+        Raises:
+            FileNotFoundError: If ``path_or_nwb`` does not exist.
+            MissingRequiredNWBFieldError: If required NWB fields are missing.
+            TypeError: If ``path_or_nwb`` is not a path or ``NWBFile``.
+            ValueError: If ``units`` timestamps or CSR indices are invalid.
+        """
         from .nwb_io import _with_nwb
 
         def _extract(nwbfile):
@@ -393,7 +409,13 @@ class SpikeTrainsCSR:
         right_closed: bool = False,
         dtype: Any = np.int32,
     ) -> np.ndarray:
-        """Count spikes per unit in ``[start_s, stop_s)`` (or ``]``) around each onset."""
+        """Count spikes per unit in ``[start_s, stop_s)`` (or ``]``) around each onset.
+
+        Raises:
+            IndexError: If unit indexing fails.
+            OverflowError: If counts overflow an integer ``dtype``.
+            ValueError: If ``onsets`` contains non-finite times.
+        """
         onsets_arr = np.asarray(onsets, dtype=np.float64).ravel()
         refuse_nonfinite_times(onsets_arr, "SpikeTrainsCSR.window_counts", "onsets")
         dt = np.float64 if dtype is None else np.dtype(dtype)
@@ -421,7 +443,13 @@ class SpikeTrainsCSR:
         label: str = "center",
         dtype: Any = np.int32,
     ) -> np.ndarray:
-        """Bin spikes for all units across ``onsets`` in ``(n_units, n_onsets, n_bins)``."""
+        """Bin spikes for all units across ``onsets`` in ``(n_units, n_onsets, n_bins)``.
+
+        Raises:
+            IndexError: If unit indexing fails.
+            OverflowError: If counts overflow an integer ``dtype``.
+            ValueError: If ``label``, ``window_s``, ``bin_ms``, or ``onsets`` is invalid.
+        """
         check_bin_label(label, "SpikeTrainsCSR.bin_counts")
         onsets_arr = np.asarray(onsets, dtype=np.float64).ravel()
         refuse_nonfinite_times(onsets_arr, "SpikeTrainsCSR.bin_counts", "onsets")

@@ -46,7 +46,6 @@ local/
 *.csv
 *.log
 *.sha256
-*.tmp
 *.bak
 *.orig
 .benchmarks/

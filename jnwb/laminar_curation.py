@@ -488,7 +488,9 @@ def evoked_csd_sink(
     if not win.any():
         raise ValueError(f"sink_window_ms={sink_window_ms!r} contains no samples in times_ms")
     eff_min_sink_z = float(min_sink_z)
-    if fwer_correction == "bonferroni":
+    if fwer_correction == "none":
+        pass
+    elif fwer_correction == "bonferroni":
         from scipy import stats as _sp_stats
 
         n_tests = int(np.sum(valid_sd)) * max(1, int(win.sum()))
@@ -497,6 +499,8 @@ def evoked_csd_sink(
         max_base_sink_z = float(np.nanmax(np.abs(z[valid_sd][:, t < 0])))
         if np.isfinite(max_base_sink_z):
             eff_min_sink_z = max(eff_min_sink_z, max_base_sink_z)
+    else:
+        raise ValueError(f"Unsupported fwer_correction={fwer_correction!r}")
     out["effective_min_sink_z"] = eff_min_sink_z
     c_phys = c / ((pitch * 1e-6) ** 2)
     z_min = np.where(valid_sd, np.nanmin(np.where(valid_sd[:, None], z[:, win], np.inf), axis=1), np.inf)

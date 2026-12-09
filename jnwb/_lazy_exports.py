@@ -283,7 +283,7 @@ EXPORT_MODULES: dict[str, str] = {
     "directed_connectivity": "connectivity",
     "directed_network": "connectivity",
     # spiking
-    "SpikeTrainsCSR": "_bins",
+    "SpikeTrainsCSR": "spiking",
     "compute_response_metrics": "spiking",
     "classify_response_significance": "spiking",
     "phase_locking_index": "spiking",

@@ -307,20 +307,18 @@ def _granger_fit_common(a: np.ndarray, b: np.ndarray, max_lag: int) -> Tuple[int
     for lag in range(1, max_lag + 1):
         sub = data[max_lag - lag:] if n_eff > 0 else data
         res_lag = _grangercausalitytests_compat(sub, maxlag=[lag] if n_eff > 0 else max_lag)
-        try:
-            unrestricted_model = res_lag[lag][1][1]
-            aic = float(unrestricted_model.aic)
+        lag_entry = res_lag.get(lag) if isinstance(res_lag, dict) else None
+        if lag_entry and len(lag_entry) > 1 and len(lag_entry[1]) > 1 and hasattr(lag_entry[1][1], "aic"):
+            aic = float(lag_entry[1][1].aic)
             if aic < min_aic:
                 min_aic = aic
                 best_lag = lag
                 best_res = res_lag
-        except (IndexError, KeyError, AttributeError, TypeError) as exc:
+        else:
             warnings.warn(
-                f"Granger AIC extraction failed at lag {lag}: {exc}; skipping lag",
+                f"Granger AIC extraction missing at lag {lag}; skipping lag",
                 stacklevel=3,
             )
-            if best_res is None:
-                best_res = res_lag
     if best_res is None:
         best_res = _grangercausalitytests_compat(data, maxlag=max_lag)
     f_stat = float(best_res[best_lag][0]["ssr_ftest"][0])

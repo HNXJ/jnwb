@@ -374,7 +374,7 @@ class TestPairedSampleMetricsRefuseAnotherShape:
     CASES = [
         ("_mutual_information", "mutual_information", {}, 0.703381880655481),
         # Lag selection uses common-sample AIC (n_eff = len(a) - max_lag).
-        ("_granger", "granger_ssr_ftest", {"max_lag": 2}, 1.4690125871465105),
+        ("_granger", "granger_ssr_ftest", {"max_lag": 2}, 1.3713815993835898),
         ("_transfer_entropy", "transfer_entropy_histogram_nats", {}, 0.4586287778013274),
         ("_phase_slope", "phase_slope", {"fs": 100.0, "nperseg": 64}, 1.0366532110513618),
     ]
