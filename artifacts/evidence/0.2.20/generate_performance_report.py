@@ -104,7 +104,7 @@ def _flatten_b01_b09(payload: Dict[str, Any]) -> Dict[str, Dict[str, Any]]:
     return rows
 
 
-def _run_wave9_benchmarks() -> List[Dict[str, Any]]:
+def _run_wave9_benchmarks(before_map: Dict[str, Dict[str, Any]]) -> List[Dict[str, Any]]:
     import numpy as np
     if str(REPO_ROOT) not in sys.path:
         sys.path.insert(0, str(REPO_ROOT))
@@ -122,15 +122,19 @@ def _run_wave9_benchmarks() -> List[Dict[str, Any]]:
     rng = np.random.default_rng(0)
     rows: List[Dict[str, Any]] = []
 
+    def _before(name: str) -> float | None:
+        entry = before_map.get(name)
+        return float(entry["warm_median_ms"]) if isinstance(entry, dict) and "warm_median_ms" in entry else None
+
     X_dec = rng.normal(size=(80, 32))
     y_dec = np.tile([0, 1], 40)
     c, w, _ = _time_fn(lambda: [nested_cv_linear_svm(X_dec, y_dec, n_splits=5, rng=42) for _ in range(50)], repeats=1)
-    rows.append({"name": "nested_cv_linear_svm", "dims": "50 bins x (80 x 32)", "precision": "float64", "before_ms": 38900.0, "cold_ms": c, "warm_ms": w, "parity": "Exact vs GridSearchCV (rtol=1e-12)"})
+    rows.append({"name": "nested_cv_linear_svm", "dims": "50 bins x (80 x 32)", "precision": "float64", "before_ms": _before("nested_cv_linear_svm"), "cold_ms": c, "warm_ms": w, "parity": "Exact vs GridSearchCV (rtol=1e-12)"})
 
     psd = rng.uniform(0.1, 2.0, size=(64, 150))
     freqs = np.arange(1, 151, dtype=float)
     c, w, _ = _time_fn(lambda: vflip2(psd, freqs, contact_spacing_um=100.0))
-    rows.append({"name": "vflip2 (random PSD)", "dims": "64 ch x 150 freqs", "precision": "float64", "before_ms": 1162.0, "cold_ms": c, "warm_ms": w, "parity": "Bit-exact oracle / rtol=1e-12"})
+    rows.append({"name": "vflip2 (random PSD)", "dims": "64 ch x 150 freqs", "precision": "float64", "before_ms": _before("vflip2 (random PSD)"), "cold_ms": c, "warm_ms": w, "parity": "Bit-exact oracle / rtol=1e-12"})
 
     x_ic = rng.normal(size=40000)
     y_ic = 0.5 * x_ic + 0.5 * rng.normal(size=40000)
@@ -141,18 +145,19 @@ def _run_wave9_benchmarks() -> List[Dict[str, Any]]:
     z_pc = rng.normal(size=20000)
     y_pc = 0.5 * x_pc + 0.3 * z_pc + 0.2 * rng.normal(size=20000)
     c, w, _ = _time_fn(lambda: partial_coherence(x_pc, y_pc, z_pc, fs=1000.0, freq_bands_hz={"low": (4.0, 20.0)}, n_surrogates=50, rng=1))
-    rows.append({"name": "partial_coherence (50 surr)", "dims": "20,000 samples, 50 surr", "precision": "float64/complex128", "before_ms": 318.0, "cold_ms": c, "warm_ms": w, "parity": "rtol=1e-12 vs linalg.inv"})
+    rows.append({"name": "partial_coherence (50 surr)", "dims": "20,000 samples, 50 surr", "precision": "float64/complex128", "before_ms": _before("partial_coherence (50 surr)"), "cold_ms": c, "warm_ms": w, "parity": "rtol=1e-12 vs linalg.inv"})
 
     x_psi = rng.normal(size=(16, 1000))
     y_psi = 0.5 * np.roll(x_psi, 2, axis=1) + 0.5 * rng.normal(size=(16, 1000))
     c, w, _ = _time_fn(lambda: phase_slope_index(x_psi, y_psi, fs=1000.0, n_surrogates=50, seed=1, signal_class="lfp"))
-    rows.append({"name": "phase_slope_index (50 surr)", "dims": "16 tr x 1000, 50 surr", "precision": "float64/complex128", "before_ms": 289.6, "cold_ms": c, "warm_ms": w, "parity": "rtol=1e-12, exact RNG"})
+    rows.append({"name": "phase_slope_index (50 surr)", "dims": "16 tr x 1000, 50 surr", "precision": "float64/complex128", "before_ms": _before("phase_slope_index (50 surr)"), "cold_ms": c, "warm_ms": w, "parity": "rtol=1e-12, exact RNG"})
 
     Xj = rng.normal(size=(60, 16))
     Yj = rng.normal(size=(60, 16))
-    for m, bef in (("cka", 194.0), ("rv", 189.0), ("hsic", 237.0)):
+    for m in ("cka", "rv", "hsic"):
+        wname = f"jrsa ({m}, 500 perm)"
         c, w, _ = _time_fn(lambda m=m: jrsa(Xj, Yj, metric=m, permutations=500, stats="permutation", null="iid", rng=1, adim=0))
-        rows.append({"name": f"jrsa ({m}, 500 perm)", "dims": "60 x 16, 500 perm", "precision": "float64", "before_ms": bef, "cold_ms": c, "warm_ms": w, "parity": "rtol=1e-12, exact RNG"})
+        rows.append({"name": wname, "dims": "60 x 16, 500 perm", "precision": "float64", "before_ms": _before(wname), "cold_ms": c, "warm_ms": w, "parity": "rtol=1e-12, exact RNG"})
 
     segs = rng.normal(size=(30, 16, 2000))
     segs[1, :, 100] += 50.0
@@ -228,6 +233,7 @@ def _run_wave9_benchmarks() -> List[Dict[str, Any]]:
 def build_report() -> Dict[str, Any]:
     b19 = json.loads((OUT_DIR / "baseline_0.2.19.json").read_text(encoding="utf-8"))
     b20 = json.loads((OUT_DIR / "baseline_0.2.20.json").read_text(encoding="utf-8"))
+    w9_19 = json.loads((OUT_DIR / "wave9_before_0.2.19.json").read_text(encoding="utf-8"))
     r19 = _flatten_b01_b09(b19)
     r20 = _flatten_b01_b09(b20)
     b_rows: List[Dict[str, Any]] = []
@@ -277,8 +283,9 @@ def build_report() -> Dict[str, Any]:
         "host_load_avg_1m_5m_15m": load_avg,
         "gpu": _gpu_info(),
         "blas_threads": thread_env,
+        "wave9_before_commit": w9_19["commit"],
         "b01_b09": b_rows,
-        "wave9_workloads": _run_wave9_benchmarks(),
+        "wave9_workloads": _run_wave9_benchmarks(w9_19["workloads"]),
         "suite_wall_clock": {
             "before_0_2_19_s": 442.44,
             "before_0_2_19_commit": b19["b09_parallel"]["recorded_0_2_19_suite_commit"],
@@ -325,9 +332,22 @@ def render_markdown(rep: Dict[str, Any]) -> str:
         sp = f"{r['speedup']:.2f}x" if r["speedup"] else "—"
         al = f"{r['before_alloc_mib']} -> {r['after_alloc_mib']}" if r["after_alloc_mib"] is not None else "—"
         lines.append(f"| {r['group']} | `{r['name']}` | {r['dims']} | {r['precision']} | {b_str} | {a_str} | {sp} | {al} | {r['parity']} |")
+    b_by_name = {r["name"]: r for r in rep["b01_b09"]}
+    imp = b_by_name["import jnwb (subproc)"]
+    u200 = b_by_name["get_all_units_metadata_200u"]
+    conf = b_by_name["confirmatory_compare_2k_boot"]
+    xf = b_by_name["xflip_32x4000_200surr"]
     lines += [
         "",
+        "## 1b. Regressions and Allocation Tradeoffs (B01–B09)",
+        "",
+        f"- `get_all_units_metadata_200u` (cold `{u200['before_cold_ms']:.2f} -> {u200['after_cold_ms']:.2f} ms`, alloc `{u200['before_alloc_mib']} -> {u200['after_alloc_mib']} MiB`): lazy-import deferral moved `pandas`/`pynwb` first-import cost out of `import jnwb` (`B01` `{imp['speedup']:.2f}x` faster) into the first NWB table call (`cold` only; `warm` is `{u200['speedup']:.2f}x` faster).",
+        f"- `confirmatory_compare_2k_boot` (alloc `{conf['before_alloc_mib']} -> {conf['after_alloc_mib']} MiB`): `_bootstrap_mean_diff_ci` vectorizes chunked bootstrap resamples (`_BOOTSTRAP_BLOCK_ELEMENTS`) rather than Python-looping scalar draws, trading a bounded ~`{conf['after_alloc_mib'] - conf['before_alloc_mib']:.2f}` MiB temporary buffer for `{conf['speedup']:.2f}x` warm speedup.",
+        f"- `xflip_32x4000_200surr` (alloc `{xf['before_alloc_mib']} -> {xf['after_alloc_mib']} MiB`): vectorized surrogate correlation batching trades a ~`{xf['after_alloc_mib'] - xf['before_alloc_mib']:.2f}` MiB temporary buffer for `{xf['speedup']:.2f}x` warm speedup under `OMP_NUM_THREADS=1`.",
+        "- Small sub-100 ms B02/B03/B06 deltas (`electrode_inventory_64ch`, `from_mne_32ch_120s_preload_false`, `mne_bounded_slice_10s`, `directed_network_psi`): reflect additional metadata/validation checks (`coord_units`, channel-order checks) and run-to-run jitter at sub-20 ms scales.",
+        "",
         "## 2. Wave 9 Targeted CPU, CuPy CUDA, and JAX JIT GPU Workloads",
+        f"- **Wave 9 `0.2.19` Reference Commit:** `{rep['wave9_before_commit'][:8]}` (measured under identical `OMP_NUM_THREADS=1` pinning)",
         "",
         "| Workload | Dimensions | Precision | Before Warm (ms) | Cold (ms) | Warm Median (ms) | Speedup | Parity Contract / Measured |",
         "|---|---|---|---:|---:|---:|---:|---|",

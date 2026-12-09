@@ -1,0 +1,44 @@
+{
+  "version": "0.2.19",
+  "commit": "40612106efa98a6b08e86e503667b5e99a5aff42",
+  "timestamp_utc": "2026-12-09T13:18:36Z",
+  "platform": "Linux-7.0.0-44-generic-x86_64-with-glibc2.43",
+  "python": "3.14.4",
+  "cpu_count": 24,
+  "blas_threads": {
+    "OPENBLAS_NUM_THREADS": "1",
+    "OMP_NUM_THREADS": "1",
+    "MKL_NUM_THREADS": "1",
+    "JNWB_NUM_THREADS": "unset"
+  },
+  "workloads": {
+    "nested_cv_linear_svm": {
+      "cold_ms": 12133.486,
+      "warm_median_ms": 11885.619
+    },
+    "vflip2 (random PSD)": {
+      "cold_ms": 2670.279,
+      "warm_median_ms": 2642.769
+    },
+    "partial_coherence (50 surr)": {
+      "cold_ms": 155.373,
+      "warm_median_ms": 153.899
+    },
+    "phase_slope_index (50 surr)": {
+      "cold_ms": 22.112,
+      "warm_median_ms": 22.174
+    },
+    "jrsa (cka, 500 perm)": {
+      "cold_ms": 69.303,
+      "warm_median_ms": 60.328
+    },
+    "jrsa (rv, 500 perm)": {
+      "cold_ms": 59.921,
+      "warm_median_ms": 59.311
+    },
+    "jrsa (hsic, 500 perm)": {
+      "cold_ms": 100.503,
+      "warm_median_ms": 86.745
+    }
+  }
+}
