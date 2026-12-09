@@ -50,21 +50,7 @@ Wave 9 complete (`20-23`, `20-24`; `_convolve_cpu` intentionally kept `float64`/
 
 ## Wave 10: documentation, skill condensation, GDSS & Neon audit
 
-Wave 10 skill condensation (`20-25`), public docs (`20-26`), and GDSS challenge (`20-27`) complete (`artifacts/evidence/0.2.20/skill_condensation_receipt.md`, `gdss_challenge_receipt.md`).
-
-### 20-28 Independent Gemini Neon R1/R2 deep audit and resolution
-
-Release: none.
-Role: critic. AUTONOMY: max. Skill: none. Blocked by: none.
-Writes: `artifacts/evidence/0.2.20/neon_audit_r1.md`, `artifacts/evidence/0.2.20/neon_audit_response.md`, `artifacts/evidence/0.2.20/neon_audit_r2.md`, `jnwb/**/*.py`, `docs/laminar.md`, `docs/mne.md`, `docs/execution.md`, `skills/**/*.md`, `tests/*.py`.
-- 20-28: run independent `gemini-4-neon-high` R1 referee audit, preserve verbatim report, respond/fix substantive defects, and run R2 reassessment for OCMA-1. Check: `neon_audit_r1.md`, `neon_audit_response.md`, and `neon_audit_r2.md` recorded with zero unresolved blockers/majors.
-
-### 20-29 Final 0.2.20 RC requalification and OCMA transfer
-
-Release: none.
-Role: jnwb-developer. AUTONOMY: max. Skill: none. Blocked by: 20-28.
-Writes: `artifacts/evidence/0.2.20/blocks.md`, `artifacts/process/blocker_fixpoint_receipt.md`, `artifacts/process/release_checklist.md`.
-- 20-29: requalify final `dev` SHA via `jnwb_suite.sh`, `release_gate.py`, and remote `workflow.yml` CI, and transfer docs/skill/GDSS/Neon R1-R2 receipts to `HNXJ/ocma@dev`. Check: local suite, `release_gate.py`, remote CI, and OCMA gates PASS (`main`/tag/PyPI held).
+Wave 10 skill condensation (`20-25`), public docs (`20-26`), GDSS challenge (`20-27`), Gemini Neon R1–R3 deep audit (`20-28`), and `dev` RC requalification (`20-29`) complete (`artifacts/evidence/0.2.20/skill_condensation_receipt.md`, `gdss_challenge_receipt.md`, `neon_audit_r1.md`..`r3.md`).
 
 ### 20-15 Release qualification, remote CI, and publication
 
