@@ -6,7 +6,7 @@ tracks them. Scope: the `0.2.20` row of `artifacts/process/release_plan.json`; i
 The `0.2.19` checklist is `artifacts/archive/0.2.19/release_checklist.md`. Update a row in the commit
 that changes it.
 
-Current (2026-12-09): `0.2.20` maturity & independent referee qualification complete on `dev` (`20-25..20-28`: skill condensation `-15.4%`, public docs upgraded, 9-dim GDSS challenge, Gemini Neon R1 `64/100` -> R2 `83/100` -> R3 `97/100` `ACCEPT`, `OMP_NUM_THREADS=1` `B01–B09` & `wave9_before_0.2.19.json` regenerated). `open_stack.md` holds `0` open rows; `20-15` (`main` push, tag `v0.2.20`, PyPI, GitHub Release) remains owner-reserved (`AUTONOMY: none`).
+Current (2026-12-09): `0.2.20` Wave 11 (`20-30..20-34`) resolved OXM `F1–F20`, `JNWB-033`, repo detox (`.claude/` untracked/gitignored), Gemini Neon R4 (`REVISE` `81/100` -> `R4-01..R4-15` fixed at `6808f58c` -> delta critic `ACCEPT`), and refreshed calibration/`vflip2` receipts. `open_stack.md` holds `0` open rows; `20-15` (`main` push, tag `v0.2.20`, PyPI, GitHub Release) remains owner-reserved (`AUTONOMY: none`).
 
 ## 1. RC target
 
@@ -27,4 +27,4 @@ Current (2026-12-09): `0.2.20` maturity & independent referee qualification comp
 | A3 | Docs & form | `harness_gate.py` 22/22; `docs_build.py` strict passes; `tests/test_examples.py` passes | PASS |
 | A4 | Code complexity | `ruff check --select C901 jnwb/` passes (`max-complexity = 25`) | PASS |
 | A5 | `scripts/release_gate.py` | Clean-clone `release_gate.py` passes pre-tag and `--published` | RUNNING AT FINAL RC SHA |
-| A6 | Independent closure pass | Non-writer closure critic / Gemini Neon R3 returns `ACCEPT` (`artifacts/process/blocker_fixpoint_receipt.md`) | ACCEPT (`97/100`, Neon R3) |
+| A6 | Independent closure pass | Non-writer closure critic / Gemini Neon R3 & Wave 11 delta critic return `ACCEPT` (`artifacts/process/blocker_fixpoint_receipt.md`) | ACCEPT (Neon R3 `97/100`; Wave 11 delta critic `ACCEPT`) |

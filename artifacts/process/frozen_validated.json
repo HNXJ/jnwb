@@ -167,10 +167,11 @@
       "file": "jnwb/connectivity/_granger.py",
       "qualname": "granger",
       "sha256": "d2b8ee109e0f0c65aaf2188f2b87033a65b3bf6c1a5f8b417a9ea2d04be5a7a7",
-      "verified_at": "a61b1d399d2477dd583dbb77ed6ba2e88edd4eb7",
+      "verified_at": "6808f58cf7942e9dacc76a85c9c3e0429f474b62",
       "killed_by": [
         "tests/test_composition_randomness.py::TestDirectedNetworkSurrogatesFollowTheCallerSeed::test_two_different_seeds_give_different_p_values[granger]",
-        "tests/test_connectivity.py::TestGranger::test_x_leads_y_gives_positive_net"
+        "tests/test_connectivity.py::TestGranger::test_x_leads_y_gives_positive_net",
+        "tests/test_connectivity.py::test_granger_qr_perm_direct_matches_perm_when_budget_exceeded"
       ]
     },
     {
@@ -217,10 +218,12 @@
       "file": "jnwb/statistics/_cluster.py",
       "qualname": "cluster_permutation_test",
       "sha256": "ca641d375b4c2098c7cb9e8a1d3caa7ecfc4e1139ee4c8f74008701c8a621b06",
-      "verified_at": "ab171c0de4f0a9056225e19817439deb9e4b9790",
+      "verified_at": "6808f58cf7942e9dacc76a85c9c3e0429f474b62",
       "killed_by": [
         "tests/test_frozen_core_mutants.py::TestClusterPValueIsTheFloorWhenNoPermutationReachesIt::test_an_unreached_cluster_has_the_exact_floor",
-        "tests/test_nonfinite_inputs.py::test_nan_and_inf_in_poisoned_leaf_are_refused_by_name[cluster_permutation_test]"
+        "tests/test_nonfinite_inputs.py::test_nan_and_inf_in_poisoned_leaf_are_refused_by_name[cluster_permutation_test]",
+        "tests/test_statistics.py::test_cluster_alpha_calibrates_threshold_to_df",
+        "tests/test_statistics.py::test_cluster_permutation_explicit_adjacency_separates_probes"
       ]
     },
     {
@@ -278,7 +281,7 @@
       "file": "jnwb/connectivity/_trials.py",
       "qualname": "bin_spikes",
       "sha256": "e5543c15bf98041f4be31b4c59808a86d85612424fb645d2d827317bf892b903",
-      "verified_at": "e100f49088d88caa683cd27ece16cda0cd97308a",
+      "verified_at": "6808f58cf7942e9dacc76a85c9c3e0429f474b62",
       "killed_by": [
         "tests/test_connectivity.py::TestBinSpikes::test_returns_trials_by_bins_shape",
         "tests/test_connectivity.py::TestBinSpikes::test_temporal_coordinates_and_bin_centers",
@@ -289,7 +292,8 @@
         "tests/test_connectivity.py::TestBinSpikes::test_a_steady_train_reads_its_rate_in_every_bin_of_a_whole_bin_window",
         "tests/test_connectivity.py::TestBinSpikes::test_a_window_that_is_not_whole_bins_is_refused[0.305]",
         "tests/test_connectivity.py::TestBinSpikes::test_a_window_that_is_not_whole_bins_is_refused[0.304]",
-        "tests/test_connectivity.py::TestBinSpikes::test_mutual_information_bins_a_boundary_spike_as_bin_spikes_does"
+        "tests/test_connectivity.py::TestBinSpikes::test_mutual_information_bins_a_boundary_spike_as_bin_spikes_does",
+        "tests/test_precision_switch.py::test_bin_spikes_rate_respects_float32_dtype"
       ]
     }
   ]

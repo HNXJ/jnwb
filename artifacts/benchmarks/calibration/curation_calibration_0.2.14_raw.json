@@ -2,7 +2,7 @@
  "release": "0.2.14",
  "declared_version": "0.2.20",
  "estimator": "curate_and_label",
- "estimator_sha256": "b55420ab453132fc9ffbe5880c12ea46bcfcc08c251ba4cefb1c2b0a1b7dc4ad",
+ "estimator_sha256": "af2bdb721a13be7068216cbe1c702dcd30cdf8e1aba9e669a8dd2d8d5841829a",
  "estimator_functions": [
   "CORRELATION_FS_HZ",
   "LaminarCurationResult",
@@ -67605,6 +67605,6 @@
   "numpy": "2.5.5",
   "scipy": "1.18.1",
   "python": "3.14.4",
-  "platform": "Linux-7.0.0-44-generic-x86_64-with-glibc2.43"
+  "platform": "Linux-7.0.0-48-generic-x86_64-with-glibc2.43"
  }
 }
