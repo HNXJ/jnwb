@@ -299,7 +299,7 @@ def _resolve_cluster_threshold(
     df: int,
 ) -> float:
     if cluster_alpha is not None:
-        if not isinstance(threshold, Default):
+        if threshold is not None and not isinstance(threshold, Default):
             raise ValueError(
                 "cluster_permutation_test: pass either threshold or cluster_alpha, not both."
             )
@@ -309,6 +309,10 @@ def _resolve_cluster_threshold(
             )
         p_tail = 0.5 * float(cluster_alpha) if tail == "both" else float(cluster_alpha)
         return float(stats.t.isf(p_tail, df=max(1, df)))
+    if threshold is None:
+        raise ValueError(
+            "cluster_permutation_test: threshold cannot be None unless cluster_alpha is provided."
+        )
     thresh = float(threshold.value if isinstance(threshold, Default) else threshold)
     if not np.isfinite(thresh) or thresh <= 0:
         raise ValueError(
@@ -378,8 +382,10 @@ def _prepare_cluster_inputs(
         n_blocks = 0
         if groups is not None:
             groups_arr = np.asarray(groups)
-            if groups_arr.shape[0] != n_obs:
-                raise ValueError(f"Paired groups length {groups_arr.shape[0]} != sample count {n_obs}.")
+            if groups_arr.ndim != 1 or groups_arr.shape[0] != n_obs:
+                raise ValueError(
+                    f"Paired groups must be 1-D with length {n_obs}; got shape {groups_arr.shape}."
+                )
             if scheme == "block":
                 uniq_g, block_codes = np.unique(groups_arr, return_inverse=True)
                 n_blocks = int(uniq_g.size)

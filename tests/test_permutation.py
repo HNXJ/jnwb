@@ -674,3 +674,22 @@ def test_permutation_plan_matches_permute_labels():
         digest = hashlib.sha256(np.ascontiguousarray(p).tobytes()).hexdigest()
         assert digest == row["label_digest"]
 
+
+def test_matched_empty_time_null_tight_fallback_stays_admissible():
+    """R4-01: tight multi-window fallback must never emit timestamps inside excluded windows."""
+    excl = [(0.7, 1.5), (1.51, 2.0)]
+    for seed in range(15):
+        out = jnwb.matched_empty_time_null(
+            np.array([0.1, 0.2, 0.3, 0.4]),
+            recording_span=(0.0, 2.7),
+            exclude_windows=excl,
+            n_events=4,
+            min_gap_s=0.6,
+            rng=seed,
+        )
+        assert out.shape == (4,)
+        assert np.all(np.diff(out) >= 0.6 - 1e-12)
+        for t in out:
+            assert not (0.7 < t < 1.5), f"seed={seed} emitted excluded timestamp {t}"
+            assert not (1.51 < t < 2.0), f"seed={seed} emitted excluded timestamp {t}"
+

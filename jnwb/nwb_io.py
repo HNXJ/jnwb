@@ -450,9 +450,11 @@ def open_hdf5_array(
         byte_off = None
         if (
             mmap
+            and ds.ndim > 0
             and ds.compression is None
             and ds.chunks is None
             and not getattr(ds, "is_virtual", False)
+            and not getattr(ds, "external", None)
             and dt.kind != "O"
             and ds.size > 0
         ):
@@ -469,7 +471,10 @@ def open_hdf5_array(
                     shape=shape,
                 )
             finally:
+                raw_mmap = getattr(mm, "_mmap", None)
                 del mm
+                if raw_mmap is not None:
+                    raw_mmap.close()
         else:
             yield HDF5ArrayView(
                 array=ds,

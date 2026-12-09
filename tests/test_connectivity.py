@@ -2388,3 +2388,18 @@ def test_granger_qr_perm_direct_matches_perm_when_budget_exceeded(monkeypatch):
     assert np.isclose(res_direct.x_to_y, res_perm.x_to_y, rtol=1e-12)
     assert np.isclose(res_direct.p_x_to_y, res_perm.p_x_to_y, rtol=1e-12)
     assert np.isclose(res_direct.p_y_to_x, res_perm.p_y_to_x, rtol=1e-12)
+
+
+def test_spike_trains_csr_validation_and_negative_index():
+    """R4-05: SpikeTrainsCSR rejects unsorted/non-finite spikes and supports negative indexing."""
+    with pytest.raises(ValueError, match="sorted"):
+        jnwb.SpikeTrainsCSR(np.array([0.5, 0.1]), np.array([0, 2]), np.array([0]))
+    with pytest.raises(ValueError, match="finite"):
+        jnwb.SpikeTrainsCSR(np.array([0.1, np.nan]), np.array([0, 2]), np.array([0]))
+
+    csr = jnwb.SpikeTrainsCSR.from_trains([np.array([0.1]), np.array([0.2, 0.4])], unit_ids=[10, 20])
+    np.testing.assert_allclose(csr.unit_spikes(-1), [0.2, 0.4])
+    with pytest.raises(IndexError):
+        csr.unit_spikes(5)
+    with pytest.raises(IndexError):
+        csr.unit_spikes(-3)

@@ -394,3 +394,18 @@ def test_the_default_accumulator_is_unchanged():
     assert accumulator.sum_z.dtype == np.dtype(np.complex128)
     assert accumulator.sum_unit_z.dtype == np.dtype(np.complex128)
     assert accumulator.n.dtype == np.dtype(np.int64)
+
+
+def test_bin_spikes_rate_respects_float32_dtype():
+    """R4-04: bin_spikes(..., output='rate', dtype=np.float32) returns float32."""
+    import jnwb
+
+    out = jnwb.bin_spikes(
+        [np.array([0.05, 0.15, 0.25])],
+        window_s=(0.0, 0.4),
+        bin_ms=100.0,
+        output="rate",
+        dtype=np.float32,
+    )
+    assert out.dtype == np.dtype(np.float32)
+    np.testing.assert_allclose(out[0], [10.0, 10.0, 10.0, 0.0], rtol=1e-6)

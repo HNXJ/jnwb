@@ -534,7 +534,7 @@ def jrsa(
         bk, resolved_device, t0, random_state, null_scheme, permutation_p, block_len,
         null_dist, x1, x2, perm_axis, lags, sliding, windows,
     )
-    if metric_key == "granger_ssr_ftest" and len(lags) <= 1 and not sliding:
+    if metric_key == "granger_ssr_ftest" and len(lags) <= 1 and not sliding and np.isfinite(np.asarray(value)).all():
         a_g, b_g = _apply_lag(x1, x2, axis_map, lag, axis=perm_axis)
         a_g_1d = np.asarray(a_g, dtype=float).ravel()
         b_g_1d = np.asarray(b_g if b_g is not None else a_g, dtype=float).ravel()
@@ -546,9 +546,12 @@ def jrsa(
             and np.isfinite(a_g_1d).all()
             and np.isfinite(b_g_1d).all()
         ):
-            b_lag, _, _, _ = _granger_fit_common(a_g_1d, b_g_1d, max_l)
-            exec_meta["best_lag"] = int(b_lag)
-            exec_meta["df_num"] = int(b_lag)
+            try:
+                b_lag, _, _, _ = _granger_fit_common(a_g_1d, b_g_1d, max_l)
+                exec_meta["best_lag"] = int(b_lag)
+                exec_meta["df_num"] = int(b_lag)
+            except ImportError:
+                pass
 
     result = _make_result(
         value=value,

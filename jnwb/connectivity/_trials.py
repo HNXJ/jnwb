@@ -180,6 +180,8 @@ def bin_spikes(
         label: Bin labelling rule: ``"center"`` (default, right-open bins ``[t_k, t_{k+1})``
             labelled at bin centers) or ``"right"`` (left-open bins ``(t_k, t_{k+1}]``
             labelled at right edges).
+        dtype: Optional NumPy dtype for the returned array (integer overflow checked for
+            ``output='count'``; floating dtype applied for ``output='rate'``).
 
     Returns:
         ``(n_trials, n_bins)`` float array, or ``(array, centers)`` if ``return_centers=True``.
@@ -247,11 +249,15 @@ def bin_spikes(
             counts = right_open_counts(trains, t0, t1, bin_sec, n_bins)
     if counts.size == 0:
         raise ValueError("bin_spikes produced no trials")
-    if dtype is not None:
-        dt = np.dtype(dtype)
-        if output == "rate" and np.issubdtype(dt, np.integer):
-            raise ValueError("bin_spikes: integer dtype cannot be used with output='rate'.")
-    out = counts / bin_sec if output == "rate" else _cast_spike_counts(counts, dtype, "bin_spikes")
+    dt = None if dtype is None else np.dtype(dtype)
+    if dt is not None and output == "rate" and np.issubdtype(dt, np.integer):
+        raise ValueError("bin_spikes: integer dtype cannot be used with output='rate'.")
+    if output == "rate":
+        out = counts / bin_sec
+        if dt is not None:
+            out = out.astype(dt, copy=False)
+    else:
+        out = _cast_spike_counts(counts, dt, "bin_spikes")
     if return_centers:
         coords = edges[1:] if label == "right" else edges[:-1] + bin_sec / 2.0
         return out, coords

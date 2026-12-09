@@ -1246,6 +1246,8 @@ def wpli(
         noverlap: Welch segment overlap; defaults to `nperseg // 2`.
         device: `'cpu'` or `'cuda'` (CuPy). A CUDA failure recomputes on CPU and emits a
             RuntimeWarning.
+        detrend: Per-segment detrending mode before computing cross-spectra: ``'constant'``
+            (default), ``'linear'``, or ``None``/``False`` for no detrending.
         freq_range: Deprecated alias for ``freq_range_hz`` (in Hz).
 
     Returns:

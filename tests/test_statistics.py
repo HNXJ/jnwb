@@ -1889,5 +1889,10 @@ def test_cluster_alpha_calibrates_threshold_to_df():
     r50 = cluster_permutation_test(X50, Y50, paired=False, cluster_alpha=0.05, n_permutations=29, rng=0)
     np.testing.assert_allclose(r50["threshold_used"], stats.t.ppf(0.975, df=98), rtol=1e-12)
 
+    r5_none = cluster_permutation_test(X5, Y5, paired=True, threshold=None, cluster_alpha=0.05, n_permutations=29, rng=0)
+    np.testing.assert_allclose(r5_none["threshold_used"], r5["threshold_used"], rtol=1e-12)
+
     with pytest.raises(ValueError, match="cluster_alpha"):
         cluster_permutation_test(X5, Y5, paired=True, threshold=2.5, cluster_alpha=0.05, n_permutations=19, rng=0)
+    with pytest.raises(ValueError, match="cluster_alpha"):
+        cluster_permutation_test(X5, Y5, paired=True, threshold=None, cluster_alpha=None, n_permutations=19, rng=0)

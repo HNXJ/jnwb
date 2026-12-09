@@ -420,10 +420,10 @@ def evoked_csd_sink(
         baseline_mode: ``"per_contact"`` (default) or ``"pooled"`` (legacy).
         baseline_shrinkage: Empirical-Bayes shrinkage weight in ``[0.0, 1.0]`` toward the
             pooled baseline variance when ``baseline_mode="per_contact"`` (default ``0.0``).
-        fwer_correction: Shaft-wide multiplicity control for ``min_sink_z``:
-            ``"none"`` (default, per-contact), ``"bonferroni"`` (one-sided across valid
-            contacts), or ``"baseline_max"`` (max of ``min_sink_z`` and shaft-wide
-            baseline sink maximum).
+        fwer_correction: Shaft-wide multiplicity control for ``min_sink_z`` (note: ``onset_z``
+            remains unadjusted): ``"none"`` (default, per-contact), ``"bonferroni"``
+            (one-sided across valid contacts x sink-window samples), or ``"baseline_max"``
+            (max of ``min_sink_z`` and shaft-wide two-sided baseline ``|z|`` maximum).
 
     Returns:
         Dict with standardized sink keys (``strongest_contact``, ``strongest_z``,

@@ -298,10 +298,18 @@ class SpikeTrainsCSR:
         st = np.ascontiguousarray(spike_times, dtype=np.float64)
         ptr = np.ascontiguousarray(indptr, dtype=np.int64)
         uids = np.ascontiguousarray(unit_ids)
+        if st.ndim != 1:
+            raise ValueError(f"SpikeTrainsCSR: spike_times must be 1-D; got {st.ndim}-D.")
+        if not np.isfinite(st).all():
+            raise ValueError("SpikeTrainsCSR: spike_times must be finite.")
         if ptr.ndim != 1 or ptr.size == 0 or ptr[0] != 0 or ptr[-1] != st.size or np.any(np.diff(ptr) < 0):
             raise ValueError("SpikeTrainsCSR: invalid CSR indptr array.")
         if uids.shape != (ptr.size - 1,):
             raise ValueError(f"SpikeTrainsCSR: unit_ids shape {uids.shape} != ({ptr.size - 1},).")
+        for u_i in range(ptr.size - 1):
+            s0, s1 = int(ptr[u_i]), int(ptr[u_i + 1])
+            if s1 - s0 > 1 and np.any(st[s0 : s1 - 1] > st[s0 + 1 : s1]):
+                raise ValueError(f"SpikeTrainsCSR: unit {u_i} spike_times must be sorted ascending.")
         st.setflags(write=False)
         ptr.setflags(write=False)
         uids.setflags(write=False)
@@ -319,7 +327,12 @@ class SpikeTrainsCSR:
 
     def unit_spikes(self, unit_index: int) -> np.ndarray:
         """Read-only view of sorted spike times for unit ``unit_index``."""
-        return self.spike_times[int(self.indptr[unit_index]) : int(self.indptr[unit_index + 1])]
+        idx = int(unit_index)
+        if idx < 0:
+            idx += self.n_units
+        if idx < 0 or idx >= self.n_units:
+            raise IndexError(f"SpikeTrainsCSR: unit_index {unit_index} out of range for {self.n_units} units.")
+        return self.spike_times[int(self.indptr[idx]) : int(self.indptr[idx + 1])]
 
     @classmethod
     def from_trains(cls, trains, unit_ids=None) -> "SpikeTrainsCSR":
@@ -383,12 +396,21 @@ class SpikeTrainsCSR:
         """Count spikes per unit in ``[start_s, stop_s)`` (or ``]``) around each onset."""
         onsets_arr = np.asarray(onsets, dtype=np.float64).ravel()
         refuse_nonfinite_times(onsets_arr, "SpikeTrainsCSR.window_counts", "onsets")
-        out = np.empty((self.n_units, onsets_arr.size), dtype=np.int64)
+        dt = np.float64 if dtype is None else np.dtype(dtype)
+        is_int = np.issubdtype(dt, np.integer)
+        max_allowed = int(np.iinfo(dt).max) if is_int else None
+        out = np.empty((self.n_units, onsets_arr.size), dtype=dt)
         for u_i in range(self.n_units):
             st = self.unit_spikes(u_i)
             lo, hi = onset_window(st, onsets_arr, start_s, stop_s, right_closed=right_closed)
-            out[u_i] = hi - lo
-        return _cast_spike_counts(out, dtype, "SpikeTrainsCSR.window_counts")
+            c = hi - lo
+            if is_int and c.size and int(c.max()) > max_allowed:
+                raise OverflowError(
+                    f"SpikeTrainsCSR.window_counts: max spike count {int(c.max())} overflows "
+                    f"dtype={dt.name} (max {max_allowed})."
+                )
+            out[u_i] = c
+        return out
 
     def bin_counts(
         self,
@@ -408,12 +430,19 @@ class SpikeTrainsCSR:
         n_bins = whole_bin_count((t0, t1), bin_sec, "SpikeTrainsCSR.bin_counts", "window_s", unit="s")
         edges = bin_edges(t0, bin_sec, n_bins)
         dt = np.float64 if dtype is None else np.dtype(dtype)
-        out = np.empty((self.n_units, onsets_arr.size, n_bins), dtype=np.int64)
+        is_int = np.issubdtype(dt, np.integer)
+        max_allowed = int(np.iinfo(dt).max) if is_int else None
+        out = np.empty((self.n_units, onsets_arr.size, n_bins), dtype=dt)
         for u_i in range(self.n_units):
             st = self.unit_spikes(u_i)
             if label == "right":
                 c = onset_locked_counts_right(st, onsets_arr, t0, t1, edges, 1.0, is_sorted=True)
             else:
                 c = onset_locked_counts(st, onsets_arr, t0, t1, edges, 1.0, right_closed=False, is_sorted=True)
-            out[u_i] = c.astype(np.int64)
-        return _cast_spike_counts(out, dt, "SpikeTrainsCSR.bin_counts")
+            if is_int and c.size and int(c.max()) > max_allowed:
+                raise OverflowError(
+                    f"SpikeTrainsCSR.bin_counts: max spike count {int(c.max())} overflows "
+                    f"dtype={dt.name} (max {max_allowed})."
+                )
+            out[u_i] = c
+        return out

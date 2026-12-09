@@ -857,7 +857,7 @@ class TFRAccumulator:
                     RuntimeWarning,
                     stacklevel=2,
                 )
-        dt_mean = np.float64 if (pos_mean.size and (pos_mean.min() < f32_info.tiny or pos_mean.max() > f32_info.max) and dt_m2 is np.float64) else dt_m2
+        dt_mean = dt_m2
 
         filt = dict(compression="gzip", compression_opts=1, shuffle=True)
         h5group.create_dataset("n", data=self.n.astype(np.int32), chunks=ch, **filt)
@@ -878,15 +878,15 @@ class TFRAccumulator:
     @classmethod
     def from_h5(cls, h5group) -> tuple["TFRAccumulator", Dict[str, Any]]:
         """Restore a :class:`TFRAccumulator` and metadata dict written by :meth:`write`."""
-        n_arr = np.asarray(h5group["n"][:], dtype=np.int64)
+        n_arr = np.asarray(h5group["n"][()], dtype=np.int64)
         acc = cls(shape=n_arr.shape)
-        acc.n[:] = n_arr
-        acc._mean[:] = np.asarray(h5group["mean"][:], dtype=np.float64)
-        acc.M2[:] = np.asarray(h5group["M2"][:], dtype=np.float64)
-        acc.sum_z[:] = np.asarray(h5group["sum_z"][:], dtype=np.complex128)
-        acc.sum_unit_z[:] = np.asarray(h5group["sum_unit_z"][:], dtype=np.complex128)
+        acc.n[...] = n_arr
+        acc._mean[...] = np.asarray(h5group["mean"][()], dtype=np.float64)
+        acc.M2[...] = np.asarray(h5group["M2"][()], dtype=np.float64)
+        acc.sum_z[...] = np.asarray(h5group["sum_z"][()], dtype=np.complex128)
+        acc.sum_unit_z[...] = np.asarray(h5group["sum_unit_z"][()], dtype=np.complex128)
         if "sum_ratio" in h5group:
-            acc.sum_ratio = np.asarray(h5group["sum_ratio"][:], dtype=np.float64)
+            acc.sum_ratio = np.asarray(h5group["sum_ratio"][()], dtype=np.float64)
         return acc, dict(h5group.attrs)
 
 

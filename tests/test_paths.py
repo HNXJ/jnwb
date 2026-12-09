@@ -285,7 +285,6 @@ class TestSha256Groups:
     @staticmethod
     def _nwb(path, spikes=(1.0, 2.0), labels=("a", "bb"), acquisition=(0, 1, 2)):
         import h5py
-        import numpy as np
         with h5py.File(path, "w") as f:
             f.create_dataset("units/spike_times", data=list(spikes))
             f.create_dataset("units/labels", data=list(labels), dtype=h5py.string_dtype())
@@ -344,7 +343,6 @@ class TestNwbFingerprint:
     def _make_rich_nwb(path, *, unit="volts", val_offset=0.0):
         import h5py
         import numpy as np
-        import numpy as np
 
         with h5py.File(path, "w") as f:
             f.attrs["session_description"] = "test"
@@ -372,7 +370,6 @@ class TestNwbFingerprint:
         import os
         import shutil
         import h5py
-        import numpy as np
         import numpy as np
 
         src = self._make_rich_nwb(tmp_path / "src.nwb")
@@ -436,7 +433,6 @@ class TestNwbFingerprint:
     def test_streaming_peak_memory_bounded_on_1gb_dataset(self, tmp_path):
         import tracemalloc
         import h5py
-        import numpy as np
 
         big = tmp_path / "big_sparse.nwb"
         with h5py.File(big, "w") as f:

@@ -21,7 +21,6 @@ from jnwb.nwb_events import _interval_tables, _processing_table, events as jnwb_
 from jnwb.nwb_inspect import (
     AMBIGUOUS_LAYOUT,
     AmbiguousLayoutError,
-    CHANNEL_BY_TIME,
     TIME_BY_CHANNEL,
     _electrical_series_from_acquisition,
     _pynwb_channel_count,
@@ -162,11 +161,15 @@ class _ThreadSafeH5Pool:
             delattr(self._local, "h5f")
 
 
+_H5POOL_INIT_LOCK = threading.Lock()
+
+
 def _get_extra_h5f(extra: dict[str, Any]) -> h5py.File:
-    pool = extra.get("_h5pool")
-    if pool is None:
-        pool = _ThreadSafeH5Pool(extra["filename"])
-        extra["_h5pool"] = pool
+    with _H5POOL_INIT_LOCK:
+        pool = extra.get("_h5pool")
+        if pool is None:
+            pool = _ThreadSafeH5Pool(extra["filename"])
+            extra["_h5pool"] = pool
     return pool.get()
 
 

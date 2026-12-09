@@ -658,7 +658,10 @@ def _sample_in_admissible_range(
     sub_len = np.maximum(sub_e - sub_s, 0.0)
     tot = float(sub_len.sum())
     if tot <= 0.0:
-        return float(np.clip(lo_b, starts[0], ends[-1]))
+        mid = 0.5 * (lo_b + hi_b)
+        cand = np.clip(mid, starts, ends)
+        j = int(np.argmin(np.abs(cand - mid)))
+        return float(cand[j])
     r = float(gen.uniform(0.0, tot))
     c = np.cumsum(sub_len)
     o = c - sub_len

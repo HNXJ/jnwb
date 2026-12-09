@@ -121,6 +121,7 @@ def _stream_raw_tfr(
     indices: list[int],
     fs_hz: float,
     scale: float,
+    unit: str,
     start_idx: int,
     stop_idx: int,
     times_s: np.ndarray,
@@ -149,53 +150,63 @@ def _stream_raw_tfr(
 
     if out_path is not None:
         import h5py
+        import os
 
         dest = Path(out_path)
         dest.parent.mkdir(parents=True, exist_ok=True)
+        tmp_dest = dest.with_name(f".{dest.name}.{os.getpid()}.tmp")
         first_res: Any = None
-        with h5py.File(dest, "w") as h5f:
-            ds_z = None
-            for c0 in range(start_idx, stop_idx, step):
-                c1 = min(stop_idx, c0 + step)
-                r0 = max(start_idx, c0 - pad)
-                r1 = min(stop_idx, c1 + pad)
-                blk = np.asarray(obj.get_data(picks=indices, start=r0, stop=r1), dtype=np.float64)
-                if scale != 1.0:
-                    blk = blk * scale
-                chunk_res = _core_tfr(blk, fs=fs_hz, freqs_hz=freq_arr, n_cycles=n_cycles, **kwargs)
-                if ds_z is None:
-                    first_res = chunk_res
-                    chunks = (1, freq_arr.size, min(step, n_times))
-                    ds_z = h5f.create_dataset(
-                        "z", shape=(n_ch, freq_arr.size, n_times), dtype=chunk_res.z.dtype, chunks=chunks
-                    )
-                s0 = c0 - r0
-                s1 = c1 - r0
-                ds_z[:, :, c0 - start_idx : c1 - start_idx] = chunk_res.z[:, :, s0:s1]
-            assert first_res is not None
-            kernels = [
-                morlet_wavelet(
-                    f0_hz=float(f), fs=fs_hz, n_cycles=float(nc),
-                    normalization=norm, cutoff_sigma=cutoff_sigma,
+        try:
+            with h5py.File(tmp_dest, "w") as h5f:
+                ds_z = None
+                for c0 in range(start_idx, stop_idx, step):
+                    c1 = min(stop_idx, c0 + step)
+                    r0 = max(start_idx, c0 - pad)
+                    r1 = min(stop_idx, c1 + pad)
+                    blk = np.asarray(obj.get_data(picks=indices, start=r0, stop=r1), dtype=np.float64)
+                    if scale != 1.0:
+                        blk = blk * scale
+                    chunk_res = _core_tfr(blk, fs=fs_hz, freqs_hz=freq_arr, n_cycles=n_cycles, **kwargs)
+                    if ds_z is None:
+                        first_res = chunk_res
+                        chunks = (1, freq_arr.size, min(step, n_times))
+                        ds_z = h5f.create_dataset(
+                            "z", shape=(n_ch, freq_arr.size, n_times), dtype=chunk_res.z.dtype, chunks=chunks
+                        )
+                    s0 = c0 - r0
+                    s1 = c1 - r0
+                    ds_z[:, :, c0 - start_idx : c1 - start_idx] = chunk_res.z[:, :, s0:s1]
+                assert first_res is not None
+                kernels = [
+                    morlet_wavelet(
+                        f0_hz=float(f), fs=fs_hz, n_cycles=float(nc),
+                        normalization=norm, cutoff_sigma=cutoff_sigma,
+                    )[0]
+                    for f, nc in zip(first_res.freqs, first_res.n_cycles)
+                ]
+                coi_2d = _build_coi_mask(
+                    first_res.freqs, first_res.n_cycles, kernels, n_times,
+                    kwargs.get("coi_sigma", None), fs_hz, (), (), (1, freq_arr.size, n_times),
                 )[0]
-                for f, nc in zip(first_res.freqs, first_res.n_cycles)
-            ]
-            coi_2d = _build_coi_mask(
-                first_res.freqs, first_res.n_cycles, kernels, n_times,
-                kwargs.get("coi_sigma", None), fs_hz, (), (), (1, freq_arr.size, n_times),
-            )[0]
-            ds_coi = h5f.create_dataset(
-                "coi_mask", shape=(n_ch, freq_arr.size, n_times), dtype=bool,
-                chunks=(1, freq_arr.size, min(step, n_times)),
-            )
-            for ch_i in range(n_ch):
-                ds_coi[ch_i, :, :] = coi_2d
-            h5f.create_dataset("freqs", data=first_res.freqs)
-            h5f.create_dataset("times", data=times_s)
-            h5f.attrs["fs"] = float(first_res.fs)
-            h5f.attrs["n_cycles"] = np.asarray(first_res.n_cycles, dtype=np.float64)
-            h5f.attrs["normalization"] = str(first_res.normalization)
-            h5f.attrs["device"] = str(first_res.device)
+                ds_coi = h5f.create_dataset(
+                    "coi_mask", shape=(n_ch, freq_arr.size, n_times), dtype=bool,
+                    chunks=(1, freq_arr.size, min(step, n_times)),
+                )
+                for ch_i in range(n_ch):
+                    ds_coi[ch_i, :, :] = coi_2d
+                h5f.create_dataset("freqs", data=first_res.freqs)
+                h5f.create_dataset("times", data=times_s)
+                h5f.attrs["fs"] = float(first_res.fs)
+                h5f.attrs["n_cycles"] = np.asarray(first_res.n_cycles, dtype=np.float64)
+                h5f.attrs["normalization"] = str(first_res.normalization)
+                h5f.attrs["device"] = str(first_res.device)
+                h5f.attrs["ch_names"] = [str(obj.ch_names[i]) for i in indices]
+                h5f.attrs["unit"] = str(unit)
+            os.replace(tmp_dest, dest)
+        except BaseException:
+            if tmp_dest.exists():
+                tmp_dest.unlink()
+            raise
         return dest
 
     z_out: np.ndarray | None = None
@@ -286,6 +297,7 @@ def compute_tfr(
                 indices,
                 fs_hz,
                 scale,
+                unit,
                 start_idx,
                 stop_idx,
                 times_s,
@@ -295,6 +307,8 @@ def compute_tfr(
                 out_path,
                 kwargs,
             )
+        if out_path is not None:
+            raise ValueError("compute_tfr: out_path is only supported for BaseRaw with streaming=True.")
     view = get_data(
         obj,
         picks=picks,

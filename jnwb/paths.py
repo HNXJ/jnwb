@@ -439,7 +439,12 @@ def _collect_nodes(
 ) -> tuple[dict, dict]:
     import h5py
 
-    excl = {f"/{g.strip('/')}" for g in (exclude or ())}
+    excl = set()
+    for g in (exclude or ()):
+        stripped = g.strip("/")
+        if not stripped:
+            raise ValueError(f"exclude_groups entries must name non-root groups; got {g!r}.")
+        excl.add(f"/{stripped}")
 
     def _is_excluded(node_name: str) -> bool:
         return any(node_name == ex or node_name.startswith(ex + "/") for ex in excl)
@@ -480,7 +485,7 @@ def _hash_hdf5_nodes(
     chunk_bytes: int,
     exclude: set[str] | None = None,
 ) -> None:
-    if include_attrs and include_root_attrs:
+    if include_root_attrs:
         _hash_attrs(h, f, "/", f)
     found_groups, found_datasets = _collect_nodes(f, group_names, path, exclude=exclude)
     if include_attrs:

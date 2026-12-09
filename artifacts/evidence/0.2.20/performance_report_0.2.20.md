@@ -82,3 +82,4 @@ See [`wave11_benchmarks.md`](wave11_benchmarks.md) (reproduced via `artifacts/ev
 - `open_hdf5_array` `np.memmap` slice vs `h5py.Dataset` slice (`16 x 49k`): `1.57x` faster (`2.85 -> 1.82 ms`).
 - `nwb_fingerprint(exclude_groups=('acquisition',))` vs full hash (`25.6 MB` LFP): `3.95x` faster (`101.57 -> 25.69 ms`).
 - `compute_tfr(raw, streaming=True, out_path=...)` traced peak RAM (`8 x 20 x 12k`): `70.4%` lower (`70.02 -> 20.73 MiB`).
+- `_stream_epochs_tfr` direct vs per-epoch `epochs[i].get_data()` (`20` epochs): `125.85 -> 129.77 ms` (`0.97x`, within FFT-dominated noise floor).
