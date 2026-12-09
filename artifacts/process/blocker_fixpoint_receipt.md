@@ -2,11 +2,11 @@
 
 | Field | Value |
 |---|---|
-| commit | `f405f80b55f1d6f7e75f0172ce49c9290930f147` |
+| commit | `955b7cf9e64b95e07990f6864de167b758f85f44` |
 | new release-blocking problems found | 0 |
-| finished after the pass | 20-28, 20-29 |
-| ruling | `AGENTS.md` section 11, condition 3: an independent blocker-focused pass finds no new release-blocking problem; G-04 (2026-10-19): each advertised scientific claim is checked against the deferred rows; `artifacts/rulings/2026-12-07.md` (R1–R10) and `artifacts/rulings/2026-12-08.md` (`18-14` Option A) |
-| scope | `0.2.20` qualified candidate on `dev` (`96beafda` RC1 -> `70ad4548` skill condensation -> `54250fb9` public docs -> `63f38fc1` GDSS 9-dim challenge -> `62d7e7d5` Neon R1 fixes -> `bc92c1ba` Neon R2 fixes -> `43b08705` `OMP_NUM_THREADS=1` benchmarks & R2 response -> `71022fc7` Neon R3 `ACCEPT` & `R3-01..R3-03` polish -> `d1a5b7cf` contract/currency -> `f405f80b` echo fix). `origin/main` remains untouched at `40612106`; `v0.2.20` remains untagged and unpublished. `20-15` (`release-step-0.2.20`) awaits Hamm's per-SHA `main` push / tag / PyPI authorization. |
+| finished after the pass | 20-30, 20-31, 20-32, 20-33, 20-34 |
+| ruling | `AGENTS.md` section 11, condition 3: an independent blocker-focused pass finds no new release-blocking problem; G-04 (2026-10-19): each advertised scientific claim is checked against the deferred rows; `artifacts/rulings/2026-12-07.md` (R1–R10), `artifacts/rulings/2026-12-08.md` (`18-14` Option A), and `artifacts/rulings/2026-12-09.md` (unfreeze + Wave 11 `F1–F20`/`JNWB-033`/detox) |
+| scope | `0.2.20` qualified candidate on `dev` (Waves 0–10 through `f405f80b`, plus Wave 11 `41fc2a9a` `F1–F20`/`JNWB-033`/detox -> `6808f58c` Neon R4 `R4-01..R4-15` fixes -> `fad80c5e` -> `59ec8329` -> `37c60182` -> `955b7cf9` contract/receipt sync). `origin/main` remains untouched at `40612106`; `v0.2.20` remains untagged and unpublished. `20-15` (`release-step-0.2.20`) awaits Hamm's per-SHA `main` push / tag / PyPI authorization. |
 
 ## Verification
 
@@ -14,12 +14,12 @@ Each row names the commit it ran against.
 
 | Scope | Verified at | Verdict | New blockers |
 |---|---|---|---|
-| Independent Gemini Neon Deep Audit (`gemini-4-neon-high`, read mode): R1 `64/100` (`63f38fc1`) -> R2 `83/100` (`62d7e7d5`) -> R3 `97/100` (`43b08705`) | `43b08705` | ACCEPT | 0 |
-| Full jnwb suite (`scripts/jnwb_suite.sh`, stamp written, retained log `/home/hamm/.cache/claude-tmp/jnwb_0220_final_suite.log`): `11846 passed, 33 skipped, 31 xfailed, 36 subtests passed, 0 failed` (`334.26 s`) | `f405f80b` | PASS, rc 0 | 0 |
-| `scripts/harness_gate.py`: `22 of 22` gates passed (`HELD 46, UNHELD 0`) | `f405f80b` | PASS, rc 0 | 0 |
-| `scripts/docs_build.py` (strict MkDocs, `1.12 s`) & `docs_form_gate.py` (`12 of 12`) | `f405f80b` | PASS, rc 0 | 0 |
-| `ruff check --select C901 jnwb/`: clean (`<= 25`) | `f405f80b` | PASS, rc 0 | 0 |
-| Calibration & receipt currency (`curation_calibration_0.2.14`, `vflip2_recovery`, `vflip2_nuisance`, `test_calibration_hash_walker.py`, `test_vflip2_receipt_currency.py`) | `f405f80b` | PASS | 0 |
+| Independent Gemini Neon Deep Audit (`gemini-4-neon-high`, read mode): R1 `64/100` (`63f38fc1`) -> R2 `83/100` (`62d7e7d5`) -> R3 `97/100` (`43b08705`); Wave 11 R4 `81/100` (`41fc2a9a`) -> `R4-01..R4-15` fixed (`6808f58c`) -> Delta Critic `ACCEPT` | `6808f58c` | ACCEPT | 0 |
+| Full jnwb suite (`scripts/jnwb_suite.sh`, stamp written, retained log `/home/hamm/.cache/claude-tmp/jnwb_suite_rc2_pass.log`): `11801 passed, 103 skipped, 31 xfailed, 36 subtests passed, 0 failed` (`263.32 s`) | `955b7cf9` | PASS, rc 0 | 0 |
+| `scripts/harness_gate.py`: `22 of 22` gates passed (`HELD 46, UNHELD 0`) | `955b7cf9` | PASS, rc 0 | 0 |
+| `scripts/docs_build.py` (strict MkDocs, `1.03 s`) & `docs_form_gate.py` (`12 of 12`) | `955b7cf9` | PASS, rc 0 | 0 |
+| `ruff check --select C901 jnwb/`: clean (`<= 25`) | `955b7cf9` | PASS, rc 0 | 0 |
+| Calibration & receipt currency (`curation_calibration_0.2.14`, `vflip2_recovery`, `vflip2_nuisance`, `test_calibration_hash_walker.py`, `test_vflip2_receipt_currency.py`) | `955b7cf9` | PASS | 0 |
 
 ## Receipts and records bound to the candidate
 
@@ -42,6 +42,9 @@ Each row names the commit it ran against.
 | `15-11` / `18-15` residual CSD-vs-MUAe `D_cm = 1640.0 um` divergence | `artifacts/evidence/0.2.20/csd_muae_attribution_receipt.md` | Preserved negative result |
 | Deferred `0.2.21` items (`19-35..37`, `21-01`, `21-02`) | `artifacts/roadmap.md`; `artifacts/process/release_plan.json` | `deferred-0.2.21`; no `0.2.20` claim rests on them |
 
+- `artifacts/evidence/0.2.20/neon_audit_r4.md` & `wave11_benchmarks.md`: Wave 11 `F1–F20`, `JNWB-033`, and `.claude/` detox (`SpikeTrainsCSR.bin_counts` `2.08x`/`4.0x`, `open_hdf5_array` `1.57x`, `nwb_fingerprint` `3.95x`, `compute_tfr(out_path=...)` `70.4%` lower peak RAM).
+- `artifacts/process/blocker_fixpoint_receipt.md`
+
 ## Commit
 
-The receipt is committed after `f405f80b` and changes only `RECEIPT_ONLY` paths (`artifacts/process/blocker_fixpoint_receipt.md` and `artifacts/todo_stack.md`).
+The receipt is committed after `955b7cf9` and changes only `RECEIPT_ONLY` paths (`artifacts/process/blocker_fixpoint_receipt.md` and `artifacts/todo_stack.md`).
