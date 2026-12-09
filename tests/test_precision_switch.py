@@ -231,12 +231,12 @@ def call_bin_spikes(dtype):
 
 
 def call_csr_window_counts(dtype):
-    csr = resolve("jnwb._bins.SpikeTrainsCSR").from_trains([np.array([0.1, 0.25])])
+    csr = resolve("jnwb.spiking.SpikeTrainsCSR").from_trains([np.array([0.1, 0.25])])
     return csr.window_counts(np.array([0.0]), 0.0, 0.4, dtype=dtype)
 
 
 def call_csr_bin_counts(dtype):
-    csr = resolve("jnwb._bins.SpikeTrainsCSR").from_trains([np.array([0.1, 0.25])])
+    csr = resolve("jnwb.spiking.SpikeTrainsCSR").from_trains([np.array([0.1, 0.25])])
     return csr.bin_counts(np.array([0.0]), (0.0, 0.4), bin_ms=100.0, dtype=dtype)
 
 
