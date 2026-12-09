@@ -1101,3 +1101,23 @@ class TestCsdVsMuaeAttribution1815:
         erp = rng.normal(0.0, 1.0, size=(32, t.size))
         csd = jnwb.evoked_csd_sink(erp, t, pitch_um=100.0)
         assert np.isnan(csd["earliest_position_um"])
+
+
+def test_evoked_csd_sink_gap_annihilates_linear_potential_and_guards_window_dt():
+    t_ms = np.arange(-50.0, 150.0, 1.0)
+    n_ch, pitch = 14, 100.0
+    rng = np.random.default_rng(123)
+    # Linear potential V(z) = a*z + b with an interior bad-contact gap at channels 6, 7
+    z = np.arange(n_ch, dtype=float)[:, None]
+    erp = (2e-4 * z - 5e-4) + rng.normal(scale=1e-9, size=(n_ch, len(t_ms)))
+    usable = np.ones(n_ch, dtype=bool)
+    usable[6:8] = False
+    res = jnwb.evoked_csd_sink(erp, t_ms, pitch_um=pitch, usable_mask=usable, smooth_um=0.0)
+    # Without contiguous-run masking, a 2e-4 V/step linear potential across a 2-ch gap produces ~20,000 A/m^3;
+    # with contiguous-run masking, only 1e-9 V noise / h^2 (~1 A/m^3) remains.
+    assert np.isnan(res["peak_csd_magnitude"]) or res["peak_csd_magnitude"] < 5.0
+
+    with pytest.raises(ValueError, match="sink_window_ms"):
+        jnwb.evoked_csd_sink(erp, t_ms, pitch_um=pitch, sink_window_ms=(200.0, 250.0))
+    with pytest.raises(ValueError, match="strictly increasing"):
+        jnwb.evoked_csd_sink(erp, t_ms[::-1], pitch_um=pitch)

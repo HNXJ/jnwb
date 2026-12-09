@@ -60,7 +60,6 @@ assert record.provenance.version_claim_matches_execution
 ## 6. Documentation
 - [`docs/02_paths_addressing_metadata.md`](../../docs/02_paths_addressing_metadata.md)
 - [`docs/06_spikes_psth_and_onset_dynamics.md`](../../docs/06_spikes_psth_and_onset_dynamics.md)
-- [`docs/09_decoding_and_visual_qc.md`](../../docs/09_decoding_and_visual_qc.md)
 - [`docs/09_decoding_and_visual_qc.md`](../../docs/09_decoding_and_visual_qc.md), including `examples/notebooks/unit_quality.ipynb`
 - Tutorials under `examples/tutorials/` (`00_your_own_file.py`, `01_end_to_end_analysis.py`, `02_laminar.py`, `03_mne_interop.py`, `09_open_data.py`, `10_wavemap.py`)
 - [`docs/architecture.md`](../../docs/architecture.md)

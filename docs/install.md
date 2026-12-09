@@ -31,7 +31,7 @@ Install an extra with `pip install "jnwb[<extra>]"`; combine them as `"jnwb[torc
 | `test` | pytest and pytest-xdist, plus the packaging and notebook tooling used to test a build and the tutorials |
 | `all` | every extra above |
 
-`import jnwb` succeeds without any optional extra. Accessing `jnwb.vis` without `vis` raises `ImportError` (including `from jnwb import *`, because `vis` is in `jnwb.__all__`); calling `jnwb.mne` or `jnwb.devour.from_mne` without `mne`/`devour` raises `MissingOptionalDependencyError`; `jnwb.wavemap` raises `ImportError` without `wavemap`; and `jnwb.validate_nwb` marks Inspector/DANDI layers skipped without `validate`. [Plotly Figures](vis.md) shows a canvas end to end.
+`import jnwb` succeeds without any optional extra. Accessing `jnwb.vis` without `vis` or `jnwb.mne` / `jnwb.devour.from_mne` without `mne`/`devour` raises `ImportError` (including `from jnwb import *`, because `vis` and `mne` are in `jnwb.__all__`); `jnwb.wavemap` raises `ImportError` without `wavemap`; and `jnwb.validate_nwb` marks Inspector/DANDI layers skipped without `validate`. [Plotly Figures](vis.md) shows a canvas end to end.
 
 kaleido 1.x exports SVG and PNG through a Chrome or Chromium it does not install. Without one,
 an export raises `RuntimeError` ("Kaleido requires Google Chrome to be installed"); run
@@ -97,9 +97,13 @@ import jnwb
 
 print(f"jnwb version: {jnwb.__version__}")
 print(f"Public surface: {len(jnwb.__all__)} symbols")
-# jnwb.vis resolves only where the vis extra is installed.
+# jnwb.vis and jnwb.mne resolve only where their extras are installed.
 from importlib.util import find_spec
-optional = set() if find_spec("plotly") else {"vis"}
+optional = set()
+if not find_spec("plotly"):
+    optional.add("vis")
+if not find_spec("mne"):
+    optional.add("mne")
 missing = [name for name in jnwb.__all__ if name not in optional and not hasattr(jnwb, name)]
 assert not missing, f"Unresolved public exports: {missing}"
 print("Verification passed successfully.")

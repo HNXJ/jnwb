@@ -657,3 +657,19 @@ class TestConvolveGpuTransferCounts:
         assert h2d_count <= 2, f"expected <= 2 H2D transfers, got {h2d_count}"
         assert d2h_count == 1, f"expected == 1 D2H transfer, got {d2h_count}"
         np.testing.assert_allclose(out_gpu, out_cpu, rtol=1e-11, atol=1e-12)
+
+
+def test_complex_tfr_falls_back_to_jax_cuda_when_cupy_absent(monkeypatch):
+    import jnwb._backend as _backend
+
+    if not _backend.jax_cuda_available():
+        pytest.skip("JAX CUDA device not available")
+    monkeypatch.setattr(_backend, "cupy_available", lambda: False)
+    rng = np.random.default_rng(19)
+    sig = rng.normal(size=(4, 512))
+    freqs = np.array([10.0, 20.0, 40.0])
+    cpu = jnwb.complex_tfr(sig, fs=1000.0, freqs_hz=freqs, device="cpu", dtype=np.complex64)
+    jax_gpu = jnwb.complex_tfr(sig, fs=1000.0, freqs_hz=freqs, device="cuda", dtype=np.complex64)
+    assert jax_gpu.device == "cuda"
+    rel_err = np.linalg.norm(jax_gpu.z - cpu.z) / np.linalg.norm(cpu.z)
+    assert rel_err < 1e-5

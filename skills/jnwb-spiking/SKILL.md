@@ -42,7 +42,7 @@ fit = jnwb.fit_exponential_onset(time_bins, smooth_hz, t0_bounds_ms=(0.0, 200.0)
 ```
 
 ## 5. Verification
-- Synthetic `onset_model` rises recover $t_0$ within the bound in `tests/test_onset_fitting.py`; on a noiseless 1 ms unit step the fitted $t_0$ holds a $\tau$-invariant positive bias.
+- Synthetic `onset_model` rises recover $t_0$ within the bound in `tests/test_onset_fitting.py`; on a noiseless 1 ms unit step the fitted $t_0$ holds a $\tau$-invariant negative bias (~$-1$ ms, tracking `-bin_ms`).
 - `causal_exp_smooth` impulse response is zero for $t < 0$.
 
 ## 6. Documentation

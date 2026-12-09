@@ -95,7 +95,7 @@ Also accessible as `jnwb.io.stream_npz_array`.
 
 ### Partial NWB reads
 
-`jnwb.acquisition_channel` and `jnwb.acquisition_slice` read requested channel/time ranges from HDF5 `ElectricalSeries` datasets without loading whole recordings, and `jnwb.mne.from_nwb(..., preload=False)` wraps them lazily for MNE workflows ([MNE-Python Interoperability](mne.md)). For trial-wise time-frequency spectra over large recordings, stream trial chunks through `jnwb.TFRAccumulator` ([Coherence & TFR](coherence_and_tfr.md)).
+`jnwb.acquisition_channel` reads a single requested channel from an HDF5 `ElectricalSeries` dataset without loading all channels, and `jnwb.mne.from_nwb(..., preload=False)` wraps NWB `ElectricalSeries` lazily for bounded-slice MNE reads ([MNE-Python Interoperability](mne.md)). For trial-wise time-frequency spectra over large recordings, stream trial chunks through `jnwb.TFRAccumulator` ([Coherence & TFR](coherence_and_tfr.md)).
 
 ### Content Fingerprinting (`nwb_fingerprint`)
 

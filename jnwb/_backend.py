@@ -167,6 +167,18 @@ def gpu_available(prefer: Optional[str] = None) -> bool:
     return cupy_available() or torch_cuda_available()
 
 
+def jax_cuda_device():
+    """Return the first JAX CUDA device, or raise if JAX/CUDA is unavailable."""
+    import jax
+
+    return jax.devices("gpu")[0]
+
+
+def jax_cuda_available() -> bool:
+    """True if JAX imports and exposes a CUDA/GPU device."""
+    return _probe("JAX", jax_cuda_device)
+
+
 def jax_metal_device():
     """The first JAX device on the ``METAL`` platform.
 
@@ -185,17 +197,7 @@ def jax_metal_available() -> bool:
 
     Unverified on Metal hardware; see the module docstring.
     """
-    cache_key = ("JAX_METAL", id(sys.modules.get("jax")), jax_metal_device)
-    cached = _PROBE_CACHE.get(cache_key)
-    if cached is not None:
-        return cached
-    try:
-        jax_metal_device()
-        _PROBE_CACHE[cache_key] = True
-        return True
-    except (ImportError, OSError, RuntimeError, AttributeError):
-        _PROBE_CACHE[cache_key] = False
-        return False
+    return _probe("JAX", jax_metal_device)
 
 
 def _is_64_bit(dtype) -> bool:

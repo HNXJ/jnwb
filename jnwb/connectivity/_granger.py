@@ -475,6 +475,9 @@ def _stack_lag_columns(src: np.ndarray, order: int) -> np.ndarray:
     return np.ascontiguousarray(win[:, :, -2::-1].reshape(n_trials * n_here, order), dtype=float)
 
 
+_MAX_MQS_BYTES = 64 * 1024 * 1024
+
+
 def _granger_qr_setup(
     d_r: np.ndarray,
     yy: np.ndarray,
@@ -495,6 +498,8 @@ def _granger_qr_setup(
     n_here = n_obs // n_trials
     S_2d = _stack_lag_columns(src, p)
     STS = S_2d.T @ S_2d
+    if n_trials * n_trials * k_r * p * 8 > _MAX_MQS_BYTES:
+        return ("perm_direct", Q_r, S_2d, STS, y_perp, n_trials, n_here)
     Q_3d = Q_r.reshape(n_trials, n_here, k_r)
     S_3d = S_2d.reshape(n_trials, n_here, p)
     y_2d = y_perp.reshape(n_trials, n_here)
@@ -543,6 +548,18 @@ def _granger_surrogate_fast(
         perm = _surrogate_derangement(src.shape[0], sur_rng)
         A = M_QS[trial_idx, perm].sum(axis=0)
         rhs = M_Sy[trial_idx, perm].sum(axis=0)
+        gc_val = _granger_gc_from_fwl(STS - A.T @ A, rhs, rss_r, sig2_r, n_obs)
+        if gc_val is not None:
+            return gc_val
+        return _granger_direction(
+            src[perm], src, z_list, p, ridge, solve_on, restricted=tgt_restr
+        )["gc"]
+    if qr_state is not None and qr_state[0] == "perm_direct":
+        _, Q_r, S_2d, STS, y_perp, n_tr, n_here = qr_state
+        perm = _surrogate_derangement(src.shape[0], sur_rng)
+        S_perm = S_2d.reshape(n_tr, n_here, p)[perm].reshape(n_obs, p)
+        A = Q_r.T @ S_perm
+        rhs = S_perm.T @ y_perp
         gc_val = _granger_gc_from_fwl(STS - A.T @ A, rhs, rss_r, sig2_r, n_obs)
         if gc_val is not None:
             return gc_val

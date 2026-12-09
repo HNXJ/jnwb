@@ -237,11 +237,27 @@ def compute_tfr(
     return replace(res, times=view.times_s.copy())
 
 
-def _collapse_region(arr: np.ndarray) -> np.ndarray:
+def _collapse_region(arr: np.ndarray, *, label: str = "picks") -> np.ndarray:
     if arr.ndim == 2:
-        return arr[0] if arr.shape[0] == 1 else arr.mean(axis=0)
+        if arr.shape[0] > 1:
+            warnings.warn(
+                f"connectivity: averaging {arr.shape[0]} channels in {label}; "
+                "opposite-polarity dipoles may cancel",
+                UserWarning,
+                stacklevel=3,
+            )
+            return arr.mean(axis=0)
+        return arr[0]
     if arr.ndim == 3:
-        return arr[:, 0, :] if arr.shape[1] == 1 else arr.mean(axis=1)
+        if arr.shape[1] > 1:
+            warnings.warn(
+                f"connectivity: averaging {arr.shape[1]} channels in {label}; "
+                "opposite-polarity dipoles may cancel",
+                UserWarning,
+                stacklevel=3,
+            )
+            return arr.mean(axis=1)
+        return arr[:, 0, :]
     return arr
 
 
@@ -315,8 +331,13 @@ def connectivity(
         exclude_bads=exclude_bads,
         allow_unapplied_projs=allow_unapplied_projs,
     )
-    sig_a = _collapse_region(view_a.data)
-    sig_b = _collapse_region(view_b.data)
+    sig_a = _collapse_region(view_a.data, label="picks_a")
+    sig_b = _collapse_region(view_b.data, label="picks_b")
+    if method in ("wpli", "imaginary_coherency", "cross_area_coherence") and sig_a.ndim != 1:
+        raise ValueError(
+            f"connectivity(method={method!r}) requires 1-D continuous signals (BaseRaw or Evoked); "
+            f"got {obj.__class__.__name__}"
+        )
     return _dispatch_connectivity(sig_a, sig_b, view_a.fs_hz, method, kwargs)
 
 
@@ -385,7 +406,7 @@ def _dispatch_laminar(
     kind: str,
     kwargs: dict[str, Any],
 ) -> Any:
-    if method in ("vflip", "xflip", "zflip", "curate") and data.ndim != 2:
+    if method in ("vflip", "xflip", "zflip") and data.ndim != 2:
         raise ValueError(
             f"laminar(method={method!r}) requires 2-D (n_channels, n_times) input; "
             f"got {data.ndim}-D {kind!r} data"
@@ -427,8 +448,14 @@ def _dispatch_laminar(
     if method == "curate":
         from jnwb.laminar_curation import curate_and_label as _curate
 
+        if data.ndim != 3:
+            raise ValueError(
+                f"laminar(method='curate') requires 3-D (n_epochs, n_channels, n_times) BaseEpochs; "
+                f"got {data.ndim}-D {kind!r} data"
+            )
         p_um = _require_pitch(geometry, pitch_um, method)
-        ordered = _apply_geometry_order(data, geometry, 0)
+        ordered = _apply_geometry_order(data, geometry, 1)
+        ordered = np.transpose(ordered, (1, 0, 2))
         return _curate(ordered, fs=fs_hz, pitch_um=p_um, **kwargs)
     raise ValueError(f"unknown laminar method {method!r}")
 
@@ -764,9 +791,19 @@ def compare(
     if method == "cluster":
         from jnwb.statistics._cluster import cluster_permutation_test
 
+        if view_a.data.ndim != 3 or view_b.data.ndim != 3:
+            raise ValueError(
+                "compare(method='cluster') requires 3-D BaseEpochs inputs so epochs serve as trials"
+            )
         return cluster_permutation_test(view_a.data, view_b.data, **kwargs)
     if method == "confirmatory":
         from jnwb.statistics._analysis import StatisticalAnalysis
 
-        return StatisticalAnalysis.confirmatory_compare(view_a.data.ravel(), view_b.data.ravel(), **kwargs)
+        if view_a.data.ndim != 3 or view_b.data.ndim != 3:
+            raise ValueError(
+                "compare(method='confirmatory') requires 3-D BaseEpochs inputs so each epoch is one observation"
+            )
+        ep_a = view_a.data.mean(axis=(1, 2))
+        ep_b = view_b.data.mean(axis=(1, 2))
+        return StatisticalAnalysis.confirmatory_compare(ep_a, ep_b, **kwargs)
     raise ValueError(f"unknown compare method {method!r}; expected 'cluster' or 'confirmatory'")

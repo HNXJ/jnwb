@@ -1784,3 +1784,24 @@ def test_statistics_input_dimension_and_n_mc_guards():
         shuffle_pvalue_paired(np.ones((2, 3)), np.ones((2, 3)), 10, 0)
     with pytest.raises(ValueError, match="1-D"):
         shuffle_pvalue_unpaired(np.ones((2, 3)), np.ones((2, 3)), 10, 0)
+
+
+def test_unpaired_perm_t_two_pass_cancellation_guard():
+    from jnwb.statistics._cluster import _unpaired_perm_t
+
+    rng = np.random.default_rng(17)
+    n1, n2, n_t = 12, 12, 5
+    # Large constant offset (1e8) + tiny variance (1.0): single-pass ss1 - s1*m1 loses precision
+    x = 1e8 + rng.normal(0.0, 1.0, size=(n1, n_t))
+    y = 1e8 + rng.normal(0.5, 1.0, size=(n2, n_t))
+    pooled = np.vstack([x, y])
+    mu = pooled.mean(axis=0)
+    pooled_c = pooled - mu
+    pooled_c_sq = pooled_c * pooled_c
+    labels = np.array([0] * n1 + [1] * n2)
+    t_vals = _unpaired_perm_t(
+        np.random.default_rng(99), labels, None, pooled, pooled_c, pooled_c_sq,
+        mu, pooled_c.sum(axis=0), pooled_c_sq.sum(axis=0),
+        np.zeros(n_t, dtype=bool), n1, n2,
+    )
+    assert np.all(np.isfinite(t_vals))

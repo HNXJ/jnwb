@@ -75,7 +75,6 @@ LOGGER_WARNINGS = ("warning", "error", "exception")
 #: A key that matches no flagged handler is reported as stale.
 S9_EXCUSED: Dict[Tuple[str, str], str] = {
     ("jnwb/_backend.py", "_probe"): "backend probe: False when the backend will not load",
-    ("jnwb/_backend.py", "jax_metal_available"): "backend probe: False when no Metal device",
     ("jnwb/_dictlike.py", "DictAccessMixin.get"): "dict.get contract: the caller's default",
     ("jnwb/compression.py", "_repaired_reference"): "warns at the next line",
     ("jnwb/connectivity/_granger.py", "_adf_pvalue"): "reported as 'stationarity_not_tested'",

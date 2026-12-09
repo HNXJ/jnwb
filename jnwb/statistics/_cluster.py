@@ -141,6 +141,18 @@ def _unpaired_perm_t(
     m1, m2 = s1 / n1, s2 / n2
     v1 = np.maximum(ss1 - s1 * m1, 0.0) / (n1 - 1)
     v2 = np.maximum(ss2 - s2 * m2, 0.0) / (n2 - 1)
+    c1 = (~all_const) & (ss1 > 0) & (v1 * (n1 - 1) <= 1e-8 * ss1)
+    if np.any(c1):
+        idx0_c = np.flatnonzero(p_labels == 0)
+        v1_f = v1.ravel().copy()
+        v1_f[c1.ravel()] = np.var(pooled[idx0_c][:, c1], axis=0, ddof=1)
+        v1 = v1_f.reshape(v1.shape)
+    c2 = (~all_const) & (ss2 > 0) & (v2 * (n2 - 1) <= 1e-8 * ss2)
+    if np.any(c2):
+        idx1_c = np.flatnonzero(p_labels == 1)
+        v2_f = v2.ravel().copy()
+        v2_f[c2.ravel()] = np.var(pooled[idx1_c][:, c2], axis=0, ddof=1)
+        v2 = v2_f.reshape(v2.shape)
     se = np.sqrt(v1 / n1 + v2 / n2)
     md = m1 - m2
     suspected = all_const | (se <= 1e-12 * (np.abs(md) + np.abs(mu) + 1e-30))

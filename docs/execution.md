@@ -4,7 +4,7 @@
 
 Operations accepting `device=` default to `'cpu'` (except `jrsa`, which defaults to `'auto'`) and accept `'cuda'` or `'metal'`. Device resolution runs once per public entry point. When a requested GPU backend is unavailable, fails at runtime, or has no GPU implementation for that operation or argument combination (`granger` with `ridge > 0`, `band_power`, `relative_power`, `rdm`, `vflip`, `vflip_from_lfp`, `jrsa`), `jnwb` computes on the CPU and emits a `RuntimeWarning` naming the function. Results record the device that produced them (`.device` on `ComplexTFR`, `device_used` on dictionary/dataclass outputs).
 
-- **CUDA (`'cuda'`):** Uses CuPy (`gpu` extra) for `complex_tfr`, `cross_area_coherence`, `spectral_tilt`, `harmonic_analysis`, `imaginary_coherency`, `wpli`, `granger`, `UnitAnalyzer.autocorrelogram`, and `PopulationAnalyzer.population_trajectory`, and PyTorch (`torch` extra) for `compute_population_trajectory`. `complex_tfr` falls back to `@jax.jit` when CuPy is absent and JAX is installed.
+- **CUDA (`'cuda'`):** Uses CuPy (`gpu` extra) for `complex_tfr`, `cross_area_coherence`, `spectral_tilt`, `harmonic_analysis`, `imaginary_coherency`, `wpli`, `granger`, `UnitAnalyzer.autocorrelogram`, and `PopulationAnalyzer.population_trajectory`, and PyTorch (`torch` extra) for `compute_population_trajectory`. When CuPy is absent and JAX CUDA is installed, `complex_tfr` falls back to `@jax.jit` for `complex64` (or `complex128` when `jax_enable_x64` is enabled).
 - **Metal (`'metal'`):** Implemented only in `complex_tfr(..., dtype=np.complex64)` via `@jax.jit` (untested on Apple Metal hardware); 64-bit requests warn and run on CPU so precision is never silently downgraded.
 - **Precision contract:** CPU paths default to `float64`/`complex128` (`rtol=1e-12` against reference implementations). JAX GPU convolutions enforce `jax.default_matmul_precision("highest")` to avoid TF32 drift, achieving `rel_err < 1e-5` against CPU `complex128` in `complex_tfr`.
 - **Parallel workers (`n_jobs`):** Independent tasks use `joblib` with per-item seeds spawned from `rng` before dispatch (`SeedSequence`), so `n_jobs` changes runtime and never numerical results. Raise `n_jobs > 1` only when serial work exceeds a few seconds.
@@ -19,12 +19,12 @@ Measured on 24 CPUs (`Linux x86_64`, `Python 3.14.4`, `OPENBLAS_NUM_THREADS=1 OM
 | `events` | 5,000 rows, 12 codes | int64/float64 | 9.61 / 2.49 | Exact value & dtype |
 | `acquisition_channel` | 16 ch x 60,000 samples | float64 | 106.16 / 92.11 | Exact value & dtype |
 | `complex_tfr` (CPU) | 32 ch x 8,000 x 40 freqs | complex128 | 78.72 / 62.98 | `rtol=1e-12` vs `fftconvolve` |
-| `complex_tfr` (CuPy CUDA) | 8 ch x 4,000 x 25 freqs | complex64 | 149.30 / 2.60 | `rel_err=3.42e-07` vs CPU |
-| `complex_tfr` (JAX JIT GPU) | 8 ch x 4,000 x 25 freqs | complex64 | 89.48 / 3.05 | `rel_err=3.73e-07` vs CPU |
+| `complex_tfr` (CuPy CUDA) | 8 ch x 4,000 x 25 freqs | complex64 | 150.33 / 2.54 | `rel_err=3.42e-07` vs CPU |
+| `complex_tfr` (JAX JIT GPU) | 8 ch x 4,000 x 25 freqs | complex64 | 94.30 / 4.99 | `rel_err=3.73e-07` vs CPU |
 | `TFRAccumulator` | 30 trials x 16 x 40 x 2,000 | complex128/float64 | 636.97 / 557.27 | `rtol=1e-12`, 68.5 MiB peak |
 | `compute_multitaper_psd` | 64 ch x 8,192 samples | float64 | 33.54 / 11.03 | `rtol=1e-12` |
-| `phase_slope_index` | 16 trials x 1,000, 50 surr | float64/complex128 | 10.11 / 9.73 | `rtol=1e-12`, exact RNG |
-| `nested_cv_linear_svm` | 50 bins x (80 x 32) | float64 | 5100.79 / 5087.74 | `rtol=1e-12` vs `GridSearchCV` |
+| `phase_slope_index` | 16 trials x 1,000, 50 surr | float64/complex128 | 9.83 / 9.70 | `rtol=1e-12`, exact RNG |
+| `nested_cv_linear_svm` | 50 bins x (80 x 32) | float64 | 5244.75 / 5102.71 | `rtol=1e-12` vs `GridSearchCV` |
 | `vflip2` | 64 ch x 150 freqs | float64 | 60.49 / 17.32 | Bit-exact oracle / `rtol=1e-12` |
 
 Cold GPU calls pay first-call CUDA kernel or XLA JIT compilation overhead; GPU acceleration is beneficial when repeated warm calls or large batches amortize transfer and compile cost.

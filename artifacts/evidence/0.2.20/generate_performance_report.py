@@ -1,10 +1,13 @@
 """Reproducible 0.2.20 before/after performance & parity report generator.
 
 Compares Wave 0 ``baseline_0.2.19.json`` against ``baseline_0.2.20.json`` across B01-B09,
-benchmarks Wave 9 targeted CPU/CuPy/JAX workloads with exact dimensions, precision, cold/warm
-execution times, and live numerical parity checks, and writes:
+benchmarks Wave 9 targeted CPU/CuPy/JAX workloads with exact dimensions, precision, and cold/warm
+execution times, and writes:
 - ``artifacts/evidence/0.2.20/performance_report_0.2.20.json``
 - ``artifacts/evidence/0.2.20/performance_report_0.2.20.md``
+
+Note: Section 1/2 parity columns state the declared parity contract for CPU workloads and live
+measured relative error for GPU (`complex_tfr` CuPy & JAX CUDA) workloads.
 """
 from __future__ import annotations
 
@@ -189,25 +192,25 @@ def _run_wave9_benchmarks() -> List[Dict[str, Any]]:
     jax_py = Path.home() / ".venvs" / "jax" / "bin" / "python"
     if jax_py.is_file():
         probe_src = (
-            "import json, sys, time, statistics, numpy as np, jax\n"
+            "import json, sys, time, statistics, numpy as np\n"
             f"sys.path.insert(0, {str(REPO_ROOT)!r})\n"
-            "from jnwb.tfr import complex_tfr, _convolve_jax, morlet_wavelet\n"
+            "import jnwb._backend as _backend\n"
+            "from jnwb.tfr import complex_tfr\n"
             "rng = np.random.default_rng(0)\n"
             "x = rng.normal(size=(8, 4000))\n"
             "freqs = np.linspace(4.0, 80.0, 25)\n"
             "cpu = complex_tfr(x, fs=1000.0, freqs_hz=freqs, device='cpu', dtype=np.complex64)\n"
-            "gpus = [d for d in jax.devices() if d.platform == 'gpu']\n"
-            "if gpus:\n"
-            "    ks = [morlet_wavelet(f, 1000.0, 5.0)[1] for f in freqs]\n"
+            "if _backend.jax_cuda_available():\n"
+            "    _backend.cupy_available = lambda: False\n"
             "    t0 = time.perf_counter()\n"
-            "    _ = _convolve_jax(x, ks, -1, (*x.shape[:-1], len(freqs), x.shape[-1]), np.complex64, gpus[0])\n"
+            "    res = complex_tfr(x, fs=1000.0, freqs_hz=freqs, device='cuda', dtype=np.complex64)\n"
             "    cold = (time.perf_counter() - t0) * 1000.0\n"
             "    ws = []\n"
             "    for _ in range(3):\n"
             "        t1 = time.perf_counter()\n"
-            "        z = _convolve_jax(x, ks, -1, (*x.shape[:-1], len(freqs), x.shape[-1]), np.complex64, gpus[0])\n"
+            "        res = complex_tfr(x, fs=1000.0, freqs_hz=freqs, device='cuda', dtype=np.complex64)\n"
             "        ws.append((time.perf_counter() - t1) * 1000.0)\n"
-            "    rel = float(np.max(np.abs(cpu.z - z)) / np.max(np.abs(cpu.z)))\n"
+            "    rel = float(np.max(np.abs(cpu.z - res.z)) / np.max(np.abs(cpu.z)))\n"
             "    print(json.dumps({'cold': round(cold, 3), 'warm': round(statistics.median(ws), 3), 'rel': rel}))\n"
         )
         with tempfile.TemporaryDirectory() as td:
@@ -252,17 +255,28 @@ def build_report() -> Dict[str, Any]:
         load_avg: List[float] | None = [round(x, 2) for x in os.getloadavg()]
     except OSError:
         load_avg = None
+    thread_env = {
+        k: os.environ.get(k, "unset")
+        for k in ("OPENBLAS_NUM_THREADS", "OMP_NUM_THREADS", "MKL_NUM_THREADS", "JNWB_NUM_THREADS")
+    }
+    try:
+        live_sha = subprocess.check_output(
+            ["git", "-C", str(REPO_ROOT), "rev-parse", "--short", "HEAD"], text=True
+        ).strip()
+    except Exception:
+        live_sha = "unknown"
     return {
         "generated_utc": datetime.datetime.now(datetime.timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),
         "baseline_0_2_20_timestamp_utc": b20.get("timestamp_utc"),
         "before_commit": b19["commit"],
         "after_commit": b20["commit"],
+        "live_wave9_commit": live_sha,
         "platform": platform.platform(),
         "python": platform.python_version(),
         "cpu_count": os.cpu_count(),
         "host_load_avg_1m_5m_15m": load_avg,
         "gpu": _gpu_info(),
-        "blas_threads": 1,
+        "blas_threads": thread_env,
         "b01_b09": b_rows,
         "wave9_workloads": _run_wave9_benchmarks(),
         "suite_wall_clock": {
@@ -286,8 +300,8 @@ def render_markdown(rep: Dict[str, Any]) -> str:
     lines = [
         "# jnwb 0.2.20 Consolidated Before/After Performance & Parity Report",
         "",
-        f"- **Baseline (`0.2.19`):** `{rep['before_commit'][:8]}` | **Candidate (`0.2.20`):** `{rep['after_commit'][:8]}`",
-        f"- **Hardware:** `{rep['cpu_count']}` CPUs (`{rep['platform']}`), GPU `{rep['gpu']}`, `Python {rep['python']}`, `OPENBLAS/OMP/MKL_NUM_THREADS={rep['blas_threads']}`",
+        f"- **Baseline (`0.2.19`):** `{rep['before_commit'][:8]}` | **B01–B09 Receipt (`0.2.20`):** `{rep['after_commit'][:8]}` | **Live Wave 9 SHA:** `{rep['live_wave9_commit']}`",
+        f"- **Hardware:** `{rep['cpu_count']}` CPUs (`{rep['platform']}`), GPU `{rep['gpu']}`, `Python {rep['python']}`, `Threads: {rep['blas_threads']}`",
         f"- **Generated (UTC):** `{rep['generated_utc']}` | **B01–B09 Receipt (UTC):** `{b20_ts}`",
         f"- **Host Load (1m / 5m / 15m):** `{load_str}`",
     ]

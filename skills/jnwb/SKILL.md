@@ -68,9 +68,11 @@ tfr = jnwb.complex_tfr(data, fs=fs, freqs=freqs)
 
 ```python
 # Input: deterministic array.
+from importlib.util import find_spec
 import jnwb
 
-missing = [n for n in jnwb.__all__ if not hasattr(jnwb, n)]
+optional = {name for name, pkg in (("vis", "plotly"), ("mne", "mne")) if not find_spec(pkg)}
+missing = [n for n in jnwb.__all__ if n not in optional and not hasattr(jnwb, n)]
 assert not missing, missing
 ```
 

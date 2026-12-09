@@ -1,5 +1,5 @@
 {
- "estimator_sha256": "aedf1f4f9d762716a651346dc024131f15ed6b0bd877cbcbe7ab96cfd371904f",
+ "estimator_sha256": "c356f87715aa7b6442da2fbf0224c7b09c71d23e6cc16dbffec9a53f931aff3f",
  "estimator_functions": [
   "VFlipResult",
   "_CONTRAST_FLOOR",
@@ -64,7 +64,7 @@
  "n_samples": 5000,
  "fs": 1000.0,
  "environment": {
-  "jnwb": "0.2.19",
+  "jnwb": "0.2.20",
   "numpy": "2.5.5",
   "scipy": "1.18.1",
   "python": "3.14.4"

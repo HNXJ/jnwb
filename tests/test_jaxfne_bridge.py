@@ -589,3 +589,45 @@ def test_xfer11_trials_batch_metadata_source_contract_and_container_refusal(tmp_
     with pytest.raises(ValueError, match="unsupported"):
         write_simulation_view_nwb(bad_trials, dst=bad_path)
     assert not bad_path.exists()
+
+
+def test_jaxfne_sparse_uid_metadata_clock_guard_and_identifier(tmp_path):
+    from dataclasses import dataclass
+
+    @dataclass
+    class _V:
+        fs_hz: float
+        dt_ms: float
+        t0_s: float
+        n_steps: int
+        spike_times_s: dict
+        lfp_proxy: np.ndarray
+        field_level: str
+        neuron_metadata: dict
+
+    t = np.zeros((20, 2), dtype=np.float64)
+    # Sparse out-of-order units: unit 2 spikes before unit 0; unit 1 is silent
+    v = _V(
+        fs_hz=1000.0,
+        dt_ms=1.0,
+        t0_s=0.0,
+        n_steps=20,
+        spike_times_s={2: [0.005], 0: [0.010]},
+        lfp_proxy=t,
+        field_level="mV",
+        neuron_metadata={"layer": ["L2/3", "L4", "L5"]},
+    )
+    dst = tmp_path / "sparse.nwb"
+    rep = jnwb.jaxfne.write_simulation_view_nwb(v, dst=dst, verify=True)
+    assert rep.ok
+    from pynwb import NWBHDF5IO
+    with NWBHDF5IO(dst, "r") as io:
+        nwb = io.read()
+        u_df = nwb.units.to_dataframe()
+        assert list(u_df.index) == [0, 2]
+        assert list(u_df["layer"]) == ["L2/3", "L5"]
+
+    # dt_ms != 1000 / fs_hz is refused
+    v_bad_dt = _V(1000.0, 2.0, 0.0, 20, {0: [0.005]}, t, "mV", {"layer": ["L2/3"]})
+    with pytest.raises(ValueError, match="dt_ms"):
+        jnwb.jaxfne.write_simulation_view_nwb(v_bad_dt, dst=tmp_path / "bad_dt.nwb")

@@ -1,5 +1,5 @@
 {
-  "estimator_sha256": "a5d45e5d6ac40f876eb09cd07d0c7817c8184330c9010b1db121e074783fa8ef",
+  "estimator_sha256": "830c2d9b78d727c8940e82db34a4fa54922a7c1fab5d36b359d7759de0dd81fd",
   "estimator_functions": [
     "XFlipResult",
     "_CHOLESKY_JITTERS",
@@ -441,11 +441,11 @@
     ]
   },
   "environment": {
-    "jnwb": "0.2.19",
+    "jnwb": "0.2.20",
     "python": "3.14.4",
     "numpy": "2.5.5",
     "scipy": "1.18.1",
     "platform": "Linux-7.0.0-44-generic-x86_64-with-glibc2.43"
   },
-  "elapsed_s": 156.3
+  "elapsed_s": 210.8
 }

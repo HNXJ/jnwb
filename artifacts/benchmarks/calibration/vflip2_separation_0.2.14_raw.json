@@ -18,7 +18,7 @@
   "vflip2_from_lfp"
  ],
  "estimator_sha256": {
-  "vflip_from_lfp": "aedf1f4f9d762716a651346dc024131f15ed6b0bd877cbcbe7ab96cfd371904f",
+  "vflip_from_lfp": "c356f87715aa7b6442da2fbf0224c7b09c71d23e6cc16dbffec9a53f931aff3f",
   "vflip2_from_lfp": "f04ea84eaf95c5b342b8ba1a188c1f03351f844d24ea090f205f8ed7fa226540"
  },
  "n_draws": 400,

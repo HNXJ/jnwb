@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import datetime
 import json
+import warnings
 from collections.abc import Mapping, Sequence
 from dataclasses import replace
 from pathlib import Path
@@ -229,6 +230,12 @@ def _resolve_coord_scale(df: pd.DataFrame, coord_units: str | None) -> float:
                 key = val.strip().lower()
                 if key in _COORD_UNIT_TO_METERS:
                     return _COORD_UNIT_TO_METERS[key]
+    warnings.warn(
+        "NWB electrodes table lacks 'coord_units'; assuming meters (scale=1.0). "
+        "Pass coord_units= explicitly if coordinates are in 'mm' or 'um'.",
+        UserWarning,
+        stacklevel=3,
+    )
     return 1.0
 
 
@@ -289,8 +296,15 @@ def _attach_montage(raw_obj: Any, mne: Any, locs_by_name: dict[str, np.ndarray],
     }
     if not ch_pos:
         return
-    montage_frame = coord_frame if coord_frame != "unknown" else "head"
-    montage = mne.channels.make_dig_montage(ch_pos=ch_pos, coord_frame=montage_frame)
+    if coord_frame == "unknown":
+        warnings.warn(
+            "NWB electrodes table lacks a known 'coord_frame'; skipping DigMontage attachment "
+            "instead of assuming 'head' frame (channel 'loc[:3]' coordinates remain populated).",
+            UserWarning,
+            stacklevel=3,
+        )
+        return
+    montage = mne.channels.make_dig_montage(ch_pos=ch_pos, coord_frame=coord_frame)
     raw_obj.set_montage(montage, on_missing="ignore", verbose=False)
 
 
@@ -675,8 +689,8 @@ def from_mne_tfr(
         z=z,
         freqs=freqs,
         times=times,
-        coi_mask=np.ones((freqs.size, times.size), dtype=bool),
+        coi_mask=np.zeros((freqs.size, times.size), dtype=bool),
         fs=fs_hz,
         n_cycles=np.full(freqs.size, np.nan, dtype=np.float64),
-        normalization="amplitude",
+        normalization="unknown",
     )

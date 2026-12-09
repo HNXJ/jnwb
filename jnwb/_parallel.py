@@ -26,6 +26,29 @@ import numpy as np
 __all__ = ["resolve_n_jobs", "spawn_seeds", "parallel_map"]
 
 
+def cpu_thread_cap(max_threads: int = 4) -> int:
+    """Return internal CPU thread count, honoring ``JNWB_NUM_THREADS`` and ``OMP_NUM_THREADS``."""
+    import multiprocessing
+
+    if multiprocessing.current_process().name != "MainProcess":
+        return 1
+    cap = min(max_threads, os.cpu_count() or 1)
+    for var in ("JNWB_NUM_THREADS", "OMP_NUM_THREADS"):
+        raw = os.environ.get(var)
+        if raw is not None and raw.strip():
+            try:
+                val = int(raw)
+                if val >= 1:
+                    cap = min(cap, val)
+            except ValueError:
+                warnings.warn(
+                    f"cpu_thread_cap: {var}={raw!r} is not a valid integer; ignoring.",
+                    RuntimeWarning,
+                    stacklevel=2,
+                )
+    return max(1, cap)
+
+
 def resolve_n_jobs(n_jobs: Optional[int]) -> int:
     """Turn an `n_jobs` request into a worker count.
 

@@ -349,10 +349,11 @@ def _convolve_cpu(
     n_freqs = len(kernels)
     z_2d = np.empty((n_rows, n_freqs, n_times), dtype=dtype)
 
-    is_main = multiprocessing.current_process().name == "MainProcess"
+    from jnwb._parallel import cpu_thread_cap
+
     n_threads = (
-        min(4, os.cpu_count() or 1)
-        if (is_main and n_rows >= 8 and n_rows * n_freqs >= 128)
+        cpu_thread_cap(4)
+        if (n_rows >= 8 and n_rows * n_freqs >= 128)
         else 1
     )
 
@@ -572,15 +573,29 @@ def complex_tfr(
         for fi in range(n_freqs)
     ]
 
-    device_used = resolve_device(
-        device, context="complex_tfr", prefer="cupy",
-        supports=(CPU, CUDA, METAL), working_dtype=dtype,
-    )
+    req_norm = str(device).strip().lower() if device is not None else CPU
+    use_jax_cuda = False
+    if req_norm in (CUDA, "gpu") and not _backend.cupy_available() and _backend.jax_cuda_available():
+        import jax
+
+        if np.dtype(dtype) == np.complex64 or bool(jax.config.jax_enable_x64):
+            use_jax_cuda = True
+
+    if use_jax_cuda:
+        device_used = CUDA
+    else:
+        device_used = resolve_device(
+            device, context="complex_tfr", prefer="cupy",
+            supports=(CPU, CUDA, METAL), working_dtype=dtype,
+        )
     z_out = None
     if device_used in (CUDA, METAL):
         try:
             if device_used == CUDA:
-                z_out = _convolve_gpu(arr, kernels, time_dim, out_shape, dtype)
+                if use_jax_cuda:
+                    z_out = _convolve_jax(arr, kernels, time_dim, out_shape, dtype, _backend.jax_cuda_device())
+                else:
+                    z_out = _convolve_gpu(arr, kernels, time_dim, out_shape, dtype)
             else:
                 z_out = _convolve_jax(arr, kernels, time_dim, out_shape, dtype, _backend.jax_metal_device())
         except Exception as exc:

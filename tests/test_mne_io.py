@@ -232,8 +232,8 @@ def test_3d_coords_montage_units_missing_nan_and_1d_series(tmp_path):
     loaded = jnwb.mne.from_nwb(nwb_path, preload=True)
     for i in range(3):
         np.testing.assert_allclose(loaded.info["chs"][i]["loc"][:3], raw.info["chs"][i]["loc"][:3], rtol=1e-12)
-    montage = loaded.get_montage()
-    assert montage is not None
+    # Unknown coord_frame does not fabricate a 'head' DigMontage, while chs loc[:3] are preserved
+    assert loaded.get_montage() is None
 
     # NWB with missing coords -> NaN (not 0.0), rel_x/rel_y/rel_z + um scaling, and 1D ElectricalSeries
     nwb_um = pynwb.NWBFile(

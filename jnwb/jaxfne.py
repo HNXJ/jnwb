@@ -228,16 +228,33 @@ def _deterministic_identifier(
     notes_payload: dict[str, Any],
     trial_views: list[Any],
     trials_obj: Any | None,
+    resolved_start: datetime,
 ) -> str:
+    data_sig = []
+    for v in trial_views:
+        arr_digests = {}
+        for fname in (*_PROXY_FIELDS, *_OPTIONAL_SERIES_FIELDS):
+            arr = getattr(v, fname, None)
+            if arr is not None:
+                a = np.ascontiguousarray(np.asarray(arr, dtype=np.float64))
+                arr_digests[fname] = (a.shape, hashlib.sha256(a.tobytes()).hexdigest()[:12])
+        data_sig.append(
+            {
+                "t0_s": _to_jsonable(getattr(v, "t0_s", None)),
+                "n_steps": _to_jsonable(getattr(v, "n_steps", None)),
+                "arrays": arr_digests,
+            }
+        )
     summary = {
         "session_description": session_description,
+        "session_start_time": resolved_start.isoformat(),
         "notes": notes_payload,
         "n_trials": len(trial_views),
         "trial_ids": _to_jsonable(getattr(trials_obj, "trial_ids", None)) if trials_obj else None,
         "condition_labels": (
             _to_jsonable(getattr(trials_obj, "condition_labels", None)) if trials_obj else None
         ),
-        "n_steps": [_to_jsonable(getattr(v, "n_steps", None)) for v in trial_views],
+        "trials": data_sig,
     }
     encoded = json.dumps(summary, sort_keys=True, separators=(",", ":")).encode("utf-8")
     digest = hashlib.sha256(encoded).hexdigest()[:24]
@@ -268,6 +285,11 @@ def _validate_trial_views(
         t_fs = getattr(trial, "fs_hz", None)
         if t_fs is not None and not np.isclose(float(t_fs), fs_hz, rtol=1e-12, atol=0.0):
             raise ValueError(f"Trial {idx} fs_hz ({t_fs}) does not match reference fs_hz ({fs_hz})")
+        t_dt = getattr(trial, "dt_ms", None)
+        if t_dt is not None and not np.isclose(float(t_dt), 1000.0 / fs_hz, rtol=1e-6, atol=0.0):
+            raise ValueError(
+                f"Trial {idx} dt_ms ({t_dt}) does not match 1000.0 / fs_hz ({1000.0 / fs_hz})"
+            )
         has_proxy = any(getattr(trial, field, None) is not None for field in _PROXY_FIELDS)
         t_level_raw = getattr(trial, "field_level", None)
         t_level = t_level_raw.strip() if isinstance(t_level_raw, str) and t_level_raw.strip() else None
@@ -316,7 +338,14 @@ def _resolve_series_unit(
         assert field_level is not None
         return field_level
     if field_name == "V_m":
-        return str(field_level or "RELATIVE_PROXY")
+        import warnings
+
+        warnings.warn(
+            "V_m lacks metadata['V_m_unit']; writing with unit='RELATIVE_PROXY'.",
+            UserWarning,
+            stacklevel=3,
+        )
+        return "RELATIVE_PROXY"
     return "RELATIVE_PROXY"
 
 
@@ -390,11 +419,15 @@ def _iter_unit_spikes(spike_times_s: Any) -> list[tuple[int, np.ndarray]]:
     ]
 
 
-def _trial_duration_s(trial: Any, fallback_dt_ms: float, fallback_n_steps: int) -> float:
+def _trial_duration_s(
+    trial: Any, fallback_dt_ms: float, fallback_n_steps: int, *, expected_fs_hz: float | None = None
+) -> float:
     dt_ms = float(getattr(trial, "dt_ms", fallback_dt_ms))
     n_steps = int(getattr(trial, "n_steps", fallback_n_steps))
     if not np.isfinite(dt_ms) or dt_ms <= 0.0:
         raise ValueError(f"dt_ms must be finite and > 0, got {dt_ms!r}")
+    if expected_fs_hz is not None and not np.isclose(dt_ms, 1000.0 / expected_fs_hz, rtol=1e-6, atol=0.0):
+        raise ValueError(f"dt_ms ({dt_ms}) does not match 1000.0 / fs_hz ({1000.0 / expected_fs_hz})")
     if n_steps <= 0:
         raise ValueError(f"n_steps must be > 0, got {n_steps!r}")
     return n_steps * (dt_ms / 1000.0)
@@ -416,7 +449,9 @@ def _collect_shifted_spikes(
                 raise ValueError(f"Unit {uid} spike_times_s contains non-finite values.")
             by_unit.setdefault(uid, []).append(times + shift_s)
         if has_trials:
-            offset_s += _trial_duration_s(trial, fallback_dt_ms, fallback_n_steps)
+            offset_s += _trial_duration_s(
+                trial, fallback_dt_ms, fallback_n_steps, expected_fs_hz=1000.0 / fallback_dt_ms
+            )
     return by_unit
 
 
@@ -424,26 +459,34 @@ _RESERVED_UNIT_COLS = frozenset({"id", "spike_times", "obs_intervals", "electrod
 
 
 def _extract_unit_metadata_columns(
-    neuron_metadata: Any, n_units: int
-) -> dict[str, list[Any]]:
-    if neuron_metadata is None or n_units <= 0:
-        return {}
+    neuron_metadata: Any,
+) -> tuple[dict[str, list[Any]], int | None]:
+    if neuron_metadata is None:
+        return {}, None
     cols: dict[str, list[Any]] = {}
+    inferred_len: int | None = None
     if isinstance(neuron_metadata, Mapping):
         for key, vals in neuron_metadata.items():
             name = str(key)
             if name in _RESERVED_UNIT_COLS:
                 continue
-            if isinstance(vals, Sequence) and not isinstance(vals, (str, bytes)) and len(vals) == n_units:
-                cols[name] = [_to_jsonable(v) for v in vals]
-            elif isinstance(vals, np.ndarray) and vals.ndim >= 1 and vals.shape[0] == n_units:
-                cols[name] = [_to_jsonable(v) for v in vals]
+            if isinstance(vals, Sequence) and not isinstance(vals, (str, bytes)):
+                if inferred_len is None:
+                    inferred_len = len(vals)
+                if len(vals) == inferred_len:
+                    cols[name] = [_to_jsonable(v) for v in vals]
+            elif isinstance(vals, np.ndarray) and vals.ndim >= 1:
+                if inferred_len is None:
+                    inferred_len = int(vals.shape[0])
+                if vals.shape[0] == inferred_len:
+                    cols[name] = [_to_jsonable(v) for v in vals]
     elif (
         isinstance(neuron_metadata, Sequence)
         and not isinstance(neuron_metadata, (str, bytes))
-        and len(neuron_metadata) == n_units
+        and len(neuron_metadata) > 0
         and all(isinstance(row, Mapping) for row in neuron_metadata)
     ):
+        inferred_len = len(neuron_metadata)
         all_keys: list[str] = []
         for row in neuron_metadata:
             for key in row:
@@ -457,7 +500,7 @@ def _extract_unit_metadata_columns(
             v if isinstance(v, (bool, int, float, str)) else json.dumps(v, sort_keys=True)
             for v in vals
         ]
-    return cols
+    return cols, inferred_len
 
 
 def _add_units(
@@ -473,17 +516,23 @@ def _add_units(
     )
     if not by_unit:
         return
-    unit_items = list(by_unit.items())
-    extra_cols = _extract_unit_metadata_columns(
-        getattr(ref_view, "neuron_metadata", None), len(unit_items)
+    unit_items = sorted(by_unit.items(), key=lambda kv: int(kv[0]))
+    extra_cols, meta_len = _extract_unit_metadata_columns(
+        getattr(ref_view, "neuron_metadata", None)
     )
+    if meta_len is not None:
+        for uid, _ in unit_items:
+            if int(uid) < 0 or int(uid) >= meta_len:
+                raise ValueError(
+                    f"Unit id {uid} is out of bounds for neuron_metadata of length {meta_len}"
+                )
     for col_name in extra_cols:
         nwb.add_unit_column(name=col_name, description=f"Neuron metadata: {col_name}")
-    for pos, (uid, chunks) in enumerate(unit_items):
+    for uid, chunks in unit_items:
         merged = np.sort(np.concatenate(chunks) if len(chunks) > 1 else chunks[0]).astype(
             np.float64
         )
-        kwargs = {col_name: vals[pos] for col_name, vals in extra_cols.items()}
+        kwargs = {col_name: vals[int(uid)] for col_name, vals in extra_cols.items()}
         nwb.add_unit(id=int(uid), spike_times=merged, **kwargs)
 
 
@@ -551,9 +600,10 @@ def write_simulation_view_nwb(
     """Convert a simulation view or trial collection to NWB and persist via :func:`jnwb.write_nwb`.
 
     Continuous proxies (``lfp_proxy``, ``csd_proxy``, ``phi_e_proxy``), membrane
-    potential (``V_m``), and ``sources`` are written strictly as
-    ``pynwb.TimeSeries`` (never ``ElectricalSeries``), without creating
-    ``nwb.electrodes``.
+    potential (``V_m``), ``sources``, and declared-unit multi-compartment fields
+    (``V_d``, ``I_ax_solved``, ``I_ax_raw``, ``I_ax_active``, ``I_reset``, ``q``) are
+    written strictly as ``pynwb.TimeSeries`` (never ``ElectricalSeries``), without
+    creating ``nwb.electrodes``.
 
     Parameters
     ----------
@@ -567,6 +617,8 @@ def write_simulation_view_nwb(
         NWB session identifier; derived deterministically via SHA-256 when ``None``.
     trials : SimulationTrialsLike or Sequence[SimulationViewLike], optional
         Optional trial collection when ``view`` is a single view.
+    session_start_time : datetime or None, optional
+        Explicit timezone-aware NWB ``session_start_time``.
     overwrite : bool, default False
         Allow overwriting an existing file at ``dst``.
     verify : bool, default True
@@ -608,7 +660,9 @@ def write_simulation_view_nwb(
     )
 
     if identifier is None:
-        resolved_id = _deterministic_identifier(norm_desc, notes_payload, trial_views, trials_obj)
+        resolved_id = _deterministic_identifier(
+            norm_desc, notes_payload, trial_views, trials_obj, resolved_start
+        )
     elif isinstance(identifier, str) and identifier.strip():
         resolved_id = identifier
     else:

@@ -1293,16 +1293,14 @@ def _run_parseval_surrogates(
     n_channels: int,
 ) -> None:
     """Run Parseval surrogate correlations in batches using a thread pool when large."""
-    import multiprocessing
-    import os
+    from jnwb._parallel import cpu_thread_cap
     from concurrent.futures import ThreadPoolExecutor
 
     n_samples = raw_data.shape[1]
     n_freqs = magnitudes.shape[1]
-    n_workers = min(4, os.cpu_count() or 1)
+    n_workers = cpu_thread_cap(4)
     use_threads = (
         n_workers > 1
-        and multiprocessing.current_process().name == "MainProcess"
         and n_surrogates >= 32
         and n_channels * n_samples >= 32768
     )

@@ -172,8 +172,14 @@ class StatisticalAnalysis:
         rng, seed_entropy = surrogate_rng(rng, "_bootstrap_mean_diff_ci")
         if paired and len(a) == len(b) and len(a) > 1:
             diffs = a - b
-            idx = rng.integers(0, len(diffs), size=(n_bootstrap, len(diffs)))
-            stats_boot = diffs[idx].mean(axis=1)
+            n = len(diffs)
+            rows_per_block = max(1, _BOOTSTRAP_BLOCK_ELEMENTS // max(n, 1))
+            blocks = []
+            for start in range(0, n_bootstrap, rows_per_block):
+                rows = min(rows_per_block, n_bootstrap - start)
+                idx = rng.integers(0, n, size=(rows, n))
+                blocks.append(diffs[idx].mean(axis=1))
+            stats_boot = np.concatenate(blocks) if blocks else np.array([])
             observed = float(np.mean(diffs))
         else:
             if len(a) < 1 or len(b) < 1:
@@ -185,15 +191,19 @@ class StatisticalAnalysis:
                 }
             na, nb = len(a), len(b)
             if na == nb:
-                idx = rng.integers(0, na, size=(n_bootstrap, 2, na))
-                stats_boot = a[idx[:, 0]].mean(axis=1) - b[idx[:, 1]].mean(axis=1)
+                rows_per_block = max(1, _BOOTSTRAP_BLOCK_ELEMENTS // max(2 * na, 1))
+                blocks = []
+                for start in range(0, n_bootstrap, rows_per_block):
+                    rows = min(rows_per_block, n_bootstrap - start)
+                    idx = rng.integers(0, na, size=(rows, 2, na))
+                    blocks.append(a[idx[:, 0]].mean(axis=1) - b[idx[:, 1]].mean(axis=1))
+                stats_boot = np.concatenate(blocks) if blocks else np.array([])
             else:
-                idx_a = np.empty((n_bootstrap, na), dtype=np.intp)
-                idx_b = np.empty((n_bootstrap, nb), dtype=np.intp)
+                stats_boot = np.empty(n_bootstrap, dtype=float)
                 for i in range(n_bootstrap):
-                    idx_a[i] = rng.integers(0, na, size=na)
-                    idx_b[i] = rng.integers(0, nb, size=nb)
-                stats_boot = a[idx_a].mean(axis=1) - b[idx_b].mean(axis=1)
+                    idx_a = rng.integers(0, na, size=na)
+                    idx_b = rng.integers(0, nb, size=nb)
+                    stats_boot[i] = float(np.mean(a[idx_a]) - np.mean(b[idx_b]))
             observed = float(np.mean(a) - np.mean(b))
 
         lo, hi = percentile_interval(stats_boot, ci)

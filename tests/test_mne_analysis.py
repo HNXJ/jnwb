@@ -110,10 +110,19 @@ def test_laminar_unit_guard_3d_epochs_bads_linear_order_and_geometry_from_mne():
     assert vf2_ep.accepted == vf2_core.accepted
     assert vf2_ep.omega == vf2_core.omega
 
-    for m2d in ("vflip", "xflip", "zflip", "curate"):
+    for m2d in ("vflip", "xflip", "zflip"):
         with pytest.raises(ValueError, match="2-D"):
-            extra = {"orientation": "upright"} if m2d == "zflip" else {}
+            extra = {"orientation": "superficial_to_deep"} if m2d == "zflip" else {}
             jnwb.mne.laminar(epochs, method=m2d, pitch_um=100.0, **extra)
+
+    with pytest.raises(ValueError, match="3-D"):
+        jnwb.mne.laminar(raw, method="curate", pitch_um=100.0)
+
+    cur_ep = jnwb.mne.laminar(epochs, method="curate", geometry=geom, n_windows=2)
+    ep_ordered = np.transpose(epochs.get_data()[:, np.asarray(geom.linear_order), :], (1, 0, 2))
+    cur_core = jnwb.curate_and_label(ep_ordered, fs=fs_hz, pitch_um=100.0, n_windows=2)
+    assert cur_ep.anchor_um == cur_core.anchor_um
+    np.testing.assert_array_equal(cur_ep.labels, cur_core.labels)
 
     # 3. Default exclude_bads=False preserves interior bad contact; exclude_bads=True refuses gap
     raw_bad = raw.copy()
@@ -194,6 +203,14 @@ def test_filter_rereference_decode_jrsa_and_compare_wrappers():
     jrsa_res = jnwb.mne.jrsa(epochs, picks_a=["ch0", "ch1"], picks_b=["ch2", "ch3"], stats=False)
     assert hasattr(jrsa_res, "value")
 
+    with pytest.raises(ValueError, match="1-D continuous"):
+        jnwb.mne.connectivity(epochs, method="wpli", picks_a=["ch0"], picks_b=["ch1"])
+
+    with pytest.raises(ValueError, match="BaseEpochs"):
+        jnwb.mne.compare(raw, raw, method="cluster")
+    with pytest.raises(ValueError, match="BaseEpochs"):
+        jnwb.mne.compare(raw, raw, method="confirmatory", hypothesis="raw vs raw")
+
     cmp_res = jnwb.mne.compare(epochs["1"], epochs["2"], method="cluster", n_permutations=20, rng=7)
     assert "stat_map" in cmp_res and "clusters" in cmp_res
     conf_res = jnwb.mne.compare(
@@ -204,4 +221,5 @@ def test_filter_rereference_decode_jrsa_and_compare_wrappers():
         n_bootstrap=50,
         rng=7,
     )
-    assert "n1" in conf_res and "n2" in conf_res and "mean1" in conf_res
+    assert conf_res["n1"] == len(epochs["1"]) and conf_res["n2"] == len(epochs["2"])
+    assert "mean1" in conf_res

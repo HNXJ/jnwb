@@ -2291,3 +2291,18 @@ def test_granger_nonparametric_signal_class_and_empty_bands():
         granger_nonparametric(x, y, fs=1000.0, bands_hz={})
     with pytest.raises(ValueError, match="spikes"):
         granger_nonparametric(x, y, fs=1000.0, bands_hz={"beta": (15.0, 30.0)}, signal_class=("lfp", "spikes"))
+
+
+def test_granger_qr_perm_direct_matches_perm_when_budget_exceeded(monkeypatch):
+    from jnwb.connectivity import _granger as _g
+
+    rng = np.random.default_rng(11)
+    x = rng.normal(size=(12, 200))
+    y = 0.5 * np.roll(x, 1, axis=1) + 0.5 * rng.normal(size=(12, 200))
+    res_perm = _g.granger(x, y, order=2, n_surrogates=20, rng=7, signal_class="lfp")
+
+    monkeypatch.setattr(_g, "_MAX_MQS_BYTES", 0)
+    res_direct = _g.granger(x, y, order=2, n_surrogates=20, rng=7, signal_class="lfp")
+    assert np.isclose(res_direct.x_to_y, res_perm.x_to_y, rtol=1e-12)
+    assert np.isclose(res_direct.p_x_to_y, res_perm.p_x_to_y, rtol=1e-12)
+    assert np.isclose(res_direct.p_y_to_x, res_perm.p_y_to_x, rtol=1e-12)

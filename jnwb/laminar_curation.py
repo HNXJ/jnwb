@@ -326,15 +326,21 @@ def _csd(
     base = times_ms < 0
     v = erp - erp[:, base].mean(axis=1, keepdims=True)
     idx = np.flatnonzero(usable)
-    vu = gaussian_filter1d(v[idx], sigma, axis=0)
     scale = (pitch * 1e-6) ** 2
     if edge_policy == "repeat":
+        vu = gaussian_filter1d(v[idx], sigma, axis=0) if sigma > 0 else v[idx]
         vp = np.vstack([vu[:1], vu, vu[-1:]])
         c = -voltage_curvature_1d(vp, pitch, axis=0) * scale
     else:
-        c = np.full_like(vu, np.nan)
+        c = np.full((len(idx), v.shape[1]), np.nan, dtype=float)
         if len(idx) >= 3:
-            c[1:-1] = -voltage_curvature_1d(vu, pitch, axis=0) * scale
+            breaks = np.flatnonzero(np.diff(idx) > 1) + 1
+            starts = np.concatenate(([0], breaks))
+            stops = np.concatenate((breaks, [len(idx)]))
+            for s, e_pos in zip(starts, stops):
+                if e_pos - s >= 3:
+                    run_v = gaussian_filter1d(v[idx[s:e_pos]], sigma, axis=0) if sigma > 0 else v[idx[s:e_pos]]
+                    c[s + 1 : e_pos - 1] = -voltage_curvature_1d(run_v, pitch, axis=0) * scale
     valid = np.isfinite(c[:, 0])
     if baseline_mode == "pooled":
         return c, idx, float(c[valid][:, base].std()) if valid.any() else 0.0
@@ -442,6 +448,8 @@ def evoked_csd_sink(
     z[valid_sd] = c[valid_sd] / sd_vec[valid_sd, None]
     c_phys = c / ((pitch * 1e-6) ** 2)
     win = (t >= sink_window_ms[0]) & (t < sink_window_ms[1])
+    if not win.any():
+        raise ValueError(f"sink_window_ms={sink_window_ms!r} contains no samples in times_ms")
     z_min = np.where(valid_sd, np.nanmin(np.where(valid_sd[:, None], z[:, win], np.inf), axis=1), np.inf)
     k = int(np.argmin(z_min))
     out["strongest_z"] = float(-z_min[k])
@@ -456,9 +464,12 @@ def evoked_csd_sink(
         out["peak_csd_magnitude"] = float(-c_win_min[p])
         out["peak_csd_position_um"] = float(idx[p]) * pitch
     dt = float(np.median(np.diff(t)))
+    if not np.isfinite(dt) or dt <= 0.0:
+        raise ValueError("times_ms must be strictly increasing with positive step")
+    post_earliest = t >= onset_earliest_ms
     need = max(1, int(round(onset_min_duration_ms / dt)))
     below = np.zeros_like(z, dtype=bool)
-    below[valid_sd] = (z[valid_sd] < -onset_z) & (t >= onset_earliest_ms)[None, :]
+    below[valid_sd] = (z[valid_sd] < -onset_z) & post_earliest[None, :]
     onset = np.full(len(idx), np.inf)
     for i in np.flatnonzero(valid_sd):
         hit = np.flatnonzero(np.convolve(below[i].astype(int), np.ones(need, dtype=int), "valid") == need)
@@ -466,7 +477,7 @@ def evoked_csd_sink(
             onset[i] = t[hit[0]]
     if np.isfinite(onset).any():
         first = np.flatnonzero(onset == onset.min())
-        j = first[np.argmin(z[first].min(axis=1))]
+        j = first[np.argmin(z[first][:, post_earliest].min(axis=1))]
         out["earliest_contact"] = float(idx[j])
         out["earliest_onset_ms"] = float(onset[j])
         out["earliest_position_um"] = float(idx[j]) * pitch

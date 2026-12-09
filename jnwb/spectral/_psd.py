@@ -945,10 +945,11 @@ def compute_multitaper_psd(
             acc += (fft_k.real * fft_k.real + fft_k.imag * fft_k.imag) * float(inv_norms[k])
         psd_accum[r0:r1] = acc
 
-    n_workers = min(4, os.cpu_count() or 1)
+    from jnwb._parallel import cpu_thread_cap
+
+    n_workers = cpu_thread_cap(4)
     if (
         n_workers > 1
-        and multiprocessing.current_process().name == "MainProcess"
         and n_rows >= 16
         and n_rows * n_samples * k_tapers >= 262144
     ):

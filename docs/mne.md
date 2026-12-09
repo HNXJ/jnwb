@@ -6,7 +6,7 @@ The `jnwb.mne` namespace connects MNE-Python (`BaseRaw`, `BaseEpochs`, `Evoked`)
 pip install "jnwb[mne]"
 ```
 
-If `mne` is absent, `import jnwb` succeeds and `jnwb.mne` raises `MissingOptionalDependencyError` only when called. See the [MNE Interoperability tutorial](tutorials/03_mne_interop.md) for a runnable script.
+If `mne` is absent, `import jnwb` succeeds and accessing `jnwb.mne` raises `ImportError`. See the [MNE Interoperability tutorial](tutorials/03_mne_interop.md) for a runnable script.
 
 ## 1. Inspection, Events & Extraction (`jnwb.mne`)
 
@@ -14,7 +14,7 @@ The entry points below read metadata, events, and bounded voltage arrays from MN
 
 | Operation | Signature | Role |
 |---|---|---|
-| `inspect` | `(obj)` | Return metadata (`kind`, `sfreq_hz`, `first_samp`, `ch_names`, `bad_channels`, `active_projs`, `n_samples`) without preloading |
+| `inspect` | `(obj)` | Return metadata (`kind`, `sfreq_hz`, `first_samp`, `ch_names`, `bads`, `has_unapplied_projs`, `n_times`) without preloading |
 | `events` | `(raw, stim_channel=None, regexp=None, event_id=None)` | Extract annotations or stim-channel events from `BaseRaw` |
 | `epoch` | `(raw, events_or_onsets, tmin_s=..., tmax_s=..., picks=None, baseline_s=None, event_id=None, reject=None, metadata=None, preload=True, allow_unapplied_projs=False)` | Slice `BaseRaw` into `mne.Epochs` |
 | `get_data` | `(obj, picks=None, start_s=None, stop_s=None, unit='V', exclude_bads=True, allow_unapplied_projs=False)` | Return bounded, unit-scaled arrays (`'V'`, `'mV'`, or `'uV'`) |
@@ -87,6 +87,6 @@ Each wrapper extracts bounded voltage data via `get_data` and delegates to the c
 |---|---|
 | Lazy NWB reads | `from_nwb(..., preload=False)` opens a single cached HDF5 handle on demand without loading the full array into RAM |
 | Streaming TFR & writes | `compute_tfr(..., streaming=True, chunk_samples=16384)` uses overlap-save accumulation; `to_nwb(..., chunk_samples=16384)` streams through `DataChunkIterator` |
-| TFR interchange | `to_mne_tfr` exports `AverageTFRArray`/`EpochsTFRArray`; `from_mne_tfr` imports `BaseTFR` (`allow_real_power=False` refuses real-only power by default) |
+| TFR interchange | `to_mne_tfr` exports `AverageTFRArray`/`EpochsTFRArray`; `from_mne_tfr` imports `BaseTFR` (`allow_real_power=False` refuses real-only power by default, sets `coi_mask` all-False and `normalization='unknown'`) |
 | Units & channels | `get_data(..., unit='V'|'mV'|'uV')` scales from MNE SI Volts; channel names, ordering, types, bads, and coordinates (`coord_units`) are preserved |
 | Time & provenance | `first_samp` maps to/from NWB `starting_time`; annotations and `epochs.metadata` round-trip; `jnwb.devour.from_mne` delegates to `to_nwb` |

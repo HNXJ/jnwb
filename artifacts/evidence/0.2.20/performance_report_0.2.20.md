@@ -1,9 +1,9 @@
 # jnwb 0.2.20 Consolidated Before/After Performance & Parity Report
 
-- **Baseline (`0.2.19`):** `dedc1c6d` | **Candidate (`0.2.20`):** `b8c1f026`
-- **Hardware:** `24` CPUs (`Linux-7.0.0-44-generic-x86_64-with-glibc2.43`), GPU `NVIDIA RTX A4000, 16376 MiB, 595.112.07`, `Python 3.14.4`, `OPENBLAS/OMP/MKL_NUM_THREADS=1`
-- **Generated (UTC):** `2026-12-09T01:34:50Z` | **B01–B09 Receipt (UTC):** `2026-12-08T20:09:52Z`
-- **Host Load (1m / 5m / 15m):** `1.93 / 3.12 / 3.00`
+- **Baseline (`0.2.19`):** `dedc1c6d` | **B01–B09 Receipt (`0.2.20`):** `b8c1f026` | **Live Wave 9 SHA:** `63f38fc1`
+- **Hardware:** `24` CPUs (`Linux-7.0.0-44-generic-x86_64-with-glibc2.43`), GPU `NVIDIA RTX A4000, 16376 MiB, 595.112.07`, `Python 3.14.4`, `Threads: {'OPENBLAS_NUM_THREADS': '1', 'OMP_NUM_THREADS': '1', 'MKL_NUM_THREADS': '1', 'JNWB_NUM_THREADS': 'unset'}`
+- **Generated (UTC):** `2026-12-09T04:40:50Z` | **B01–B09 Receipt (UTC):** `2026-12-08T20:09:52Z`
+- **Host Load (1m / 5m / 15m):** `4.37 / 3.44 / 2.50`
 - **Reproduce:** `OPENBLAS_NUM_THREADS=1 OMP_NUM_THREADS=1 MKL_NUM_THREADS=1 python artifacts/evidence/0.2.20/generate_performance_report.py --write`
 
 ## 1. Macro Suite B01–B09 (`0.2.19` vs `0.2.20`)
@@ -43,21 +43,21 @@
 
 | Workload | Dimensions | Precision | Before Warm (ms) | Cold (ms) | Warm Median (ms) | Speedup | Parity Contract / Measured |
 |---|---|---|---:|---:|---:|---:|---|
-| `nested_cv_linear_svm` | 50 bins x (80 x 32) | float64 | 38900.00 | 5100.79 | 5087.74 | 7.65x | Exact vs GridSearchCV (rtol=1e-12) |
-| `vflip2 (random PSD)` | 64 ch x 150 freqs | float64 | 1162.00 | 169.01 | 167.72 | 6.93x | Bit-exact oracle / rtol=1e-12 |
-| `imaginary_coherency (40k)` | 40,000 samples | float64/complex128 | — | 2.90 | 1.60 | — | rtol=1e-12 vs SciPy (2-FFT) |
-| `partial_coherence (50 surr)` | 20,000 samples, 50 surr | float64/complex128 | 318.00 | 115.07 | 115.73 | 2.75x | rtol=1e-12 vs linalg.inv |
-| `phase_slope_index (50 surr)` | 16 tr x 1000, 50 surr | float64/complex128 | 289.60 | 10.11 | 9.73 | 29.77x | rtol=1e-12, exact RNG |
-| `jrsa (cka, 500 perm)` | 60 x 16, 500 perm | float64 | 194.00 | 22.68 | 16.78 | 11.56x | rtol=1e-12, exact RNG |
-| `jrsa (rv, 500 perm)` | 60 x 16, 500 perm | float64 | 189.00 | 16.99 | 17.20 | 10.99x | rtol=1e-12, exact RNG |
-| `jrsa (hsic, 500 perm)` | 60 x 16, 500 perm | float64 | 237.00 | 15.80 | 15.49 | 15.30x | rtol=1e-12, exact RNG |
-| `repair_lfp_trials` | 30 tr x 16 ch x 2000 | float64 | — | 49.69 | 48.38 | — | rtol=1e-12 |
-| `_onset_counts` | 200 onsets x 100 bins | float64 | — | 1.92 | 1.76 | — | Bit-exact vs np.histogram |
-| `phase_locking_index` | 600k LFP, 5k spikes | float64 | — | 2.79 | 2.27 | — | rtol=1e-12 vs np.interp |
-| `_discrete_mi_from_labels` | 10,000 binary labels | int64->float64 | — | 0.07 | 0.05 | — | rtol=1e-12 vs np.add.at |
-| `complex_tfr (CPU c64)` | 8 ch x 4000 x 25 freqs | complex64 (f64 FFT) | — | 10.35 | 7.73 | — | rel_err < 1e-5 vs c128 |
-| `complex_tfr (CuPy CUDA)` | 8 ch x 4000 x 25 freqs | complex64 | — | 149.30 | 2.60 | — | rel_err=3.42e-07 vs CPU |
-| `complex_tfr (JAX JIT GPU)` | 8 ch x 4000 x 25 freqs | complex64 (f32 highest) | — | 89.48 | 3.05 | — | rel_err=3.73e-07 vs CPU |
+| `nested_cv_linear_svm` | 50 bins x (80 x 32) | float64 | 38900.00 | 5244.75 | 5102.71 | 7.62x | Exact vs GridSearchCV (rtol=1e-12) |
+| `vflip2 (random PSD)` | 64 ch x 150 freqs | float64 | 1162.00 | 173.63 | 171.41 | 6.78x | Bit-exact oracle / rtol=1e-12 |
+| `imaginary_coherency (40k)` | 40,000 samples | float64/complex128 | — | 2.88 | 1.57 | — | rtol=1e-12 vs SciPy (2-FFT) |
+| `partial_coherence (50 surr)` | 20,000 samples, 50 surr | float64/complex128 | 318.00 | 115.76 | 114.59 | 2.77x | rtol=1e-12 vs linalg.inv |
+| `phase_slope_index (50 surr)` | 16 tr x 1000, 50 surr | float64/complex128 | 289.60 | 9.83 | 9.70 | 29.85x | rtol=1e-12, exact RNG |
+| `jrsa (cka, 500 perm)` | 60 x 16, 500 perm | float64 | 194.00 | 22.57 | 16.71 | 11.61x | rtol=1e-12, exact RNG |
+| `jrsa (rv, 500 perm)` | 60 x 16, 500 perm | float64 | 189.00 | 16.65 | 16.73 | 11.29x | rtol=1e-12, exact RNG |
+| `jrsa (hsic, 500 perm)` | 60 x 16, 500 perm | float64 | 237.00 | 15.66 | 15.34 | 15.45x | rtol=1e-12, exact RNG |
+| `repair_lfp_trials` | 30 tr x 16 ch x 2000 | float64 | — | 47.84 | 47.41 | — | rtol=1e-12 |
+| `_onset_counts` | 200 onsets x 100 bins | float64 | — | 1.96 | 1.75 | — | Bit-exact vs np.histogram |
+| `phase_locking_index` | 600k LFP, 5k spikes | float64 | — | 2.79 | 2.17 | — | rtol=1e-12 vs np.interp |
+| `_discrete_mi_from_labels` | 10,000 binary labels | int64->float64 | — | 0.07 | 0.04 | — | rtol=1e-12 vs np.add.at |
+| `complex_tfr (CPU c64)` | 8 ch x 4000 x 25 freqs | complex64 (f64 FFT) | — | 15.37 | 13.84 | — | rel_err < 1e-5 vs c128 |
+| `complex_tfr (CuPy CUDA)` | 8 ch x 4000 x 25 freqs | complex64 | — | 150.33 | 2.54 | — | rel_err=3.42e-07 vs CPU |
+| `complex_tfr (JAX JIT GPU)` | 8 ch x 4000 x 25 freqs | complex64 (f32 highest) | — | 94.30 | 4.99 | — | rel_err=3.73e-07 vs CPU |
 
 ## 3. Full Test Suite (`-n 11`) Wall Clock
 

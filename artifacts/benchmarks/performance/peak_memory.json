@@ -1,44 +1,44 @@
 {
   "jnwb_version": "0.2.20",
-  "commit": "89ee564477d70aa09a47360332fa8a058e45650a",
-  "working_tree_clean": true,
+  "commit": "63f38fc123d95c9375d59cec11dd0787a47d82e7",
+  "working_tree_clean": false,
   "python": "3.14.4",
   "platform": "Linux x86_64",
   "unit": "MiB",
   "operations": {
     "control_256mib": {
-      "peak_mib": 293.3,
-      "added_mib": 255.9,
+      "peak_mib": 292.8,
+      "added_mib": 255.1,
       "added_is": "exact"
     },
     "complex_tfr_16x4000_40freqs": {
-      "peak_mib": 110.5,
-      "added_mib": 72.4,
+      "peak_mib": 111.4,
+      "added_mib": 73.1,
       "added_is": "exact"
     },
     "compute_multitaper_psd_64x8192": {
-      "peak_mib": 164.2,
-      "added_mib": 122.6,
+      "peak_mib": 164.5,
+      "added_mib": 122.5,
       "added_is": "exact"
     },
     "bandpass_filter_64x60000": {
-      "peak_mib": 221.6,
-      "added_mib": 154.7,
+      "peak_mib": 221.0,
+      "added_mib": 153.9,
       "added_is": "exact"
     },
     "wpli_600000": {
-      "peak_mib": 184.5,
-      "added_mib": 137.6,
+      "peak_mib": 184.4,
+      "added_mib": 137.4,
       "added_is": "exact"
     },
     "cluster_permutation_test_20x500_200perm": {
-      "peak_mib": 133.8,
-      "added_mib": 96.0,
+      "peak_mib": 134.4,
+      "added_mib": 96.4,
       "added_is": "exact"
     },
     "jrsa_200x40_200perm": {
-      "peak_mib": 134.4,
-      "added_mib": 96.6,
+      "peak_mib": 134.8,
+      "added_mib": 96.7,
       "added_is": "exact"
     }
   }
