@@ -673,3 +673,19 @@ def test_complex_tfr_falls_back_to_jax_cuda_when_cupy_absent(monkeypatch):
     assert jax_gpu.device == "cuda"
     rel_err = np.linalg.norm(jax_gpu.z - cpu.z) / np.linalg.norm(cpu.z)
     assert rel_err < 1e-5
+
+
+def test_cpu_thread_cap_honors_env_and_warns_on_non_integer(monkeypatch):
+    from jnwb._parallel import cpu_thread_cap
+
+    monkeypatch.delenv("JNWB_NUM_THREADS", raising=False)
+    monkeypatch.delenv("OMP_NUM_THREADS", raising=False)
+    assert 1 <= cpu_thread_cap(max_threads=4) <= 4
+    monkeypatch.setenv("OMP_NUM_THREADS", "1")
+    assert cpu_thread_cap(max_threads=4) == 1
+    monkeypatch.setenv("JNWB_NUM_THREADS", "2")
+    monkeypatch.setenv("OMP_NUM_THREADS", "4")
+    assert cpu_thread_cap(max_threads=4) == 2
+    monkeypatch.setenv("JNWB_NUM_THREADS", "bogus")
+    with pytest.warns(RuntimeWarning, match="JNWB_NUM_THREADS"):
+        assert cpu_thread_cap(max_threads=4) == 4

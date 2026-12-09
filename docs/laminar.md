@@ -112,15 +112,15 @@ spectrum = np.fft.rfft(gen.normal(size=5000)) * ((f >= 15.0) & (f <= 35.0))
 wave = np.array([np.fft.irfft(spectrum * np.exp(-2j * np.pi * f * 0.005 * k), n=5000)
                  for k in range(24)])
 lfp = motif + 3.0 * np.repeat(shared, 12, axis=0) + 12.0 * wave
-fit2 = jnwb.vflip2_from_lfp(lfp, fs, contact_spacing=100.0)
+fit2 = jnwb.vflip2_from_lfp(lfp, fs, contact_spacing_um=100.0)
 assert fit2.accepted
 # fit2.crossover_channel is where the relative band powers cross, which need not be the
 # generator's amplitude-weight crossover.
 
 # The accepted window restricts xflip and zflip to its rows; its orientation names
 # zflip's depth direction.
-blocks2 = jnwb.xflip(lfp, window=fit2, contact_spacing=100.0, rng=0)
-delay2 = jnwb.zflip(lfp, fs, orientation=fit2, window=fit2, rng=0)
+blocks2 = jnwb.xflip(lfp, rows=fit2, contact_spacing_um=100.0, rng=0)
+delay2 = jnwb.zflip(lfp, fs, orientation=fit2, rows=fit2, rng=0)
 assert blocks2.accepted and blocks2.boundaries == (12,)
 assert fit2.orientation == "upright" and delay2.accepted
 assert delay2.directionality == "superficial_to_deep"
@@ -178,7 +178,7 @@ z_res = jnwb.zflip(
     lfp_matrix,
     fs=1000.0,
     orientation="superficial_to_deep",   # row 0 is the most superficial contact
-    freq_range=(15.0, 35.0),
+    freq_range_hz=(15.0, 35.0),
     pitch_um=geom.nominal_pitch,
     n_surrogates=50,
 )

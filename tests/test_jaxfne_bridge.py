@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import ast
+import datetime
 import json
 import os
 import subprocess
@@ -631,3 +632,22 @@ def test_jaxfne_sparse_uid_metadata_clock_guard_and_identifier(tmp_path):
     v_bad_dt = _V(1000.0, 2.0, 0.0, 20, {0: [0.005]}, t, "mV", {"layer": ["L2/3"]})
     with pytest.raises(ValueError, match="dt_ms"):
         jnwb.jaxfne.write_simulation_view_nwb(v_bad_dt, dst=tmp_path / "bad_dt.nwb")
+
+    # Deterministic identifier distinguishes spike-only, array, and start-time changes
+    v_sp1 = _V(1000.0, 1.0, 0.0, 20, {0: [0.005]}, None, "mV", {"layer": ["L2/3"]})
+    v_sp2 = _V(1000.0, 1.0, 0.0, 20, {0: [0.009]}, None, "mV", {"layer": ["L2/3"]})
+    p_sp1 = tmp_path / "sp1.nwb"
+    p_sp2 = tmp_path / "sp2.nwb"
+    p_t1 = tmp_path / "t1.nwb"
+    jnwb.jaxfne.write_simulation_view_nwb(v_sp1, dst=p_sp1)
+    jnwb.jaxfne.write_simulation_view_nwb(v_sp2, dst=p_sp2)
+    jnwb.jaxfne.write_simulation_view_nwb(
+        v_sp1,
+        dst=p_t1,
+        session_start_time=datetime.datetime(2026, 7, 1, tzinfo=datetime.timezone.utc),
+    )
+    ids = []
+    for p in (dst, p_sp1, p_sp2, p_t1):
+        with NWBHDF5IO(p, "r") as io:
+            ids.append(io.read().identifier)
+    assert len(set(ids)) == 4

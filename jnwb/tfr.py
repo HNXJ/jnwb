@@ -518,12 +518,13 @@ def complex_tfr(
             that `mode="same"` zero-padding reached. A float sets the region explicitly and
             warns if it is narrower than the kernel half-width, because the mask then marks
             contaminated samples as valid.
-        device: 'cpu' (default), 'cuda' or 'metal'. 'cuda' convolves with CuPy and
-            returns NumPy arrays. 'metal' convolves through JAX on Apple's GPU, and only
-            for ``dtype=np.complex64``, since Metal has no 64-bit floating point; it is
-            implemented and has not been run on Metal hardware. Without a usable device,
-            with 'metal' and a 64-bit dtype, or if the device run fails, the whole
-            transform runs on CPU with a RuntimeWarning; `result.device` records which ran.
+        device: 'cpu' (default), 'cuda' or 'metal'. 'cuda' convolves with CuPy (or falls
+            back to ``@jax.jit`` on CUDA when CuPy is absent and ``dtype=np.complex64`` or
+            ``jax_enable_x64`` is enabled) and returns NumPy arrays. 'metal' convolves through
+            JAX on Apple's GPU, and only for ``dtype=np.complex64``, since Metal has no 64-bit
+            floating point; it is implemented and has not been run on Metal hardware. Without a
+            usable device, with 'metal' and a 64-bit dtype, or if the device run fails, the
+            whole transform runs on CPU with a RuntimeWarning; `result.device` records which ran.
         freqs: Deprecated alias for ``freqs_hz`` (in Hz).
 
     Returns:

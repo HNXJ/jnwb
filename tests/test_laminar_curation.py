@@ -1121,3 +1121,7 @@ def test_evoked_csd_sink_gap_annihilates_linear_potential_and_guards_window_dt()
         jnwb.evoked_csd_sink(erp, t_ms, pitch_um=pitch, sink_window_ms=(200.0, 250.0))
     with pytest.raises(ValueError, match="strictly increasing"):
         jnwb.evoked_csd_sink(erp, t_ms[::-1], pitch_um=pitch)
+    t_dup = t_ms.copy()
+    t_dup[60] = t_dup[59]
+    with pytest.raises(ValueError, match="strictly increasing"):
+        jnwb.evoked_csd_sink(erp, t_dup, pitch_um=pitch)

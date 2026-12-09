@@ -229,7 +229,8 @@ def test_3d_coords_montage_units_missing_nan_and_1d_series(tmp_path):
         raw, dst=nwb_path, session_description="coords", identifier="co-01", channels=ch_meta
     ).ok is True
 
-    loaded = jnwb.mne.from_nwb(nwb_path, preload=True)
+    with pytest.warns(UserWarning, match="coord_frame"):
+        loaded = jnwb.mne.from_nwb(nwb_path, preload=True)
     for i in range(3):
         np.testing.assert_allclose(loaded.info["chs"][i]["loc"][:3], raw.info["chs"][i]["loc"][:3], rtol=1e-12)
     # Unknown coord_frame does not fabricate a 'head' DigMontage, while chs loc[:3] are preserved
@@ -255,6 +256,8 @@ def test_3d_coords_montage_units_missing_nan_and_1d_series(tmp_path):
     with pynwb.NWBHDF5IO(str(um_path), "w") as io:
         io.write(nwb_um)
 
+    with pytest.warns(UserWarning, match="coord_units"):
+        jnwb.mne.from_nwb(um_path, preload=True)
     raw_um = jnwb.mne.from_nwb(um_path, coord_units="um", preload=True)
     assert raw_um.ch_names == ["E0", "E1"]
     np.testing.assert_allclose(raw_um.info["chs"][0]["loc"][:3], [0.0, 0.0, 1e-4], rtol=1e-12)
@@ -402,6 +405,8 @@ def test_to_mne_tfr_and_from_mne_tfr_roundtrip():
     assert isinstance(mne_cpx, mne.time_frequency.AverageTFRArray)
     back = jnwb.mne.from_mne_tfr(mne_cpx)
     np.testing.assert_allclose(back.z, tfr.z, rtol=1e-12)
+    assert not back.coi_mask.any()
+    assert back.normalization == "unknown"
 
     mne_pwr = jnwb.mne.to_mne_tfr(tfr, info, kind="power")
     with pytest.raises(ValueError, match="allow_real_power=True"):

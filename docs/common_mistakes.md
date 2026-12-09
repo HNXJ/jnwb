@@ -61,7 +61,7 @@ rate_w1 = jnwb.rate_in_window(spikes, onset_s=0.0, window_ms=(0.0, 100.0))
 rate_w2 = jnwb.rate_in_window(spikes, onset_s=0.0, window_ms=(100.0, 200.0))
 
 # Or vectorized across multiple trials:
-rates, centers = jnwb.bin_spikes(spikes_list, window=(0.0, 0.5), bin_size_ms=10.0, output="rate", return_centers=True)
+rates, centers = jnwb.bin_spikes(spikes_list, window_s=(0.0, 0.5), bin_ms=10.0, output="rate", return_centers=True)
 ```
 
 ---
@@ -208,12 +208,12 @@ t = np.arange(2000) / fs
 x = np.sin(2 * np.pi * 20 * t)
 y = np.roll(x, int(0.01 * fs))  # 10 ms delay
 
-psi_narrow = jnwb.phase_slope_index(x, y, fs=fs, bands=(18.0, 24.0), n_surrogates=50, rng=0)
+psi_narrow = jnwb.phase_slope_index(x, y, fs=fs, bands_hz=(18.0, 24.0), n_surrogates=50, rng=0)
 
 noise_x = rng.normal(size=2000)
 noise_y = np.roll(noise_x, int(0.01 * fs)) + 0.3 * rng.normal(size=2000)
 psi_broad = jnwb.phase_slope_index(
-    noise_x, noise_y, fs=fs, bands=(15.0, 30.0), n_surrogates=50, rng=0,
+    noise_x, noise_y, fs=fs, bands_hz=(15.0, 30.0), n_surrogates=50, rng=0,
 )
 
 print("Narrow band net:", psi_narrow.net)          # nan: 18-24 Hz holds one bin, no slope

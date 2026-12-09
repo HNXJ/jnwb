@@ -66,7 +66,7 @@ Each wrapper extracts bounded voltage data via `get_data` and delegates to the c
 | `rereference` | `(obj, method='car', picks=None, start_s=None, stop_s=None, unit='V', exclude_bads=False, allow_unapplied_projs=False)` | CAR, `jnwb.bipolar_reference`, or `jnwb.laplacian_reference` |
 | `decode` | `(obj, labels=None, n_splits=5, mode='time_resolved', picks=None, start_s=None, stop_s=None, unit='V', exclude_bads=True, allow_unapplied_projs=False, rng=42)` | `jnwb.nested_cv_linear_svm` |
 | `jrsa` | `(obj_a, obj_b=None, picks_a=None, picks_b=None, start_s=None, stop_s=None, unit='V', exclude_bads=True, allow_unapplied_projs=False)` | `jnwb.jrsa` |
-| `compare` | `(obj_a, obj_b, method='cluster', picks=None, start_s=None, stop_s=None, unit='V', exclude_bads=True, allow_unapplied_projs=False)` | `jnwb.cluster_permutation_test` or `confirmatory_compare` |
+| `compare` | `(obj_a, obj_b, method='cluster', geometry=None, picks=None, start_s=None, stop_s=None, unit='V', exclude_bads=True, allow_unapplied_projs=False)` | `jnwb.cluster_permutation_test` or `confirmatory_compare` |
 | `to_mne_tfr` | `(tfr, info, kind='power', times=None, freqs=None, events=None, event_id=None, comment=None, method='morlet')` | `mne.time_frequency.AverageTFRArray` or `EpochsTFRArray` |
 | `from_mne_tfr` | `(mne_tfr, picks=None, exclude_bads=True, allow_real_power=False)` | `jnwb.ComplexTFR` |
 
@@ -79,7 +79,7 @@ Each wrapper extracts bounded voltage data via `get_data` and delegates to the c
 | Inactive SSP projectors | Refuses with `ValueError` in `get_data`, `epoch`, `to_nwb`, and analysis wrappers | Pass `allow_unapplied_projs=True` or call `obj.apply_proj()` |
 | Non-volt channels (`stim`, `mag`, `grad`) | Refuses with `UndeclaredUnitError` | Narrow `picks` to voltage channels (`eeg`, `seeg`, `ecog`, `dbs`) |
 | Spiking `units` table | Ignored by `from_nwb`; spikes and LFP are never pooled | Read spikes separately via `jnwb.unit_spike_times` |
-| Missing laminar geometry | `laminar` for `zflip`, `csd`, or `curate` refuses missing `geometry` or `pitch_um` | Pass explicit probe geometry or `pitch_um` |
+| Missing laminar geometry | `laminar` for `zflip`, `csd`, or `curate` refuses missing `geometry` or `pitch_um`; multi-channel `compare(method='cluster')` refuses missing `geometry` | Pass explicit probe geometry (or `picks=` a single channel for `compare`) |
 
 ## 5. Metadata, Units & Streaming
 

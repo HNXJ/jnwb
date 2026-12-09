@@ -53,10 +53,14 @@ def test_mne_analysis_wrappers_match_core_engines_rtol_1e_12():
     assert isinstance(acc, jnwb.TFRAccumulator)
     assert acc.power().shape == (n_ch, freqs.size, len(epochs.times))
 
-    # 3. Connectivity
+    # 3. Connectivity (single-channel & multi-channel with UserWarning)
     w_mne = jnwb.mne.connectivity(raw, method="wpli", picks_a="ch0", picks_b="ch1")
     w_core = jnwb.wpli(data[0], data[1], fs=fs_hz)
     assert w_mne["wpli"] == pytest.approx(w_core["wpli"], rel=1e-12)
+    with pytest.warns(UserWarning, match="averaging 2 channels"):
+        w_multi = jnwb.mne.connectivity(raw, method="wpli", picks_a=["ch0", "ch1"], picks_b=["ch2", "ch3"])
+    w_multi_core = jnwb.wpli(data[:2].mean(axis=0), data[2:4].mean(axis=0), fs=fs_hz)
+    assert w_multi["wpli"] == pytest.approx(w_multi_core["wpli"], rel=1e-12)
 
     # 4. Laminar (explicit geometry / pitch_um required where needed)
     with pytest.raises(ValueError, match="geometry or pitch_um"):
@@ -211,8 +215,33 @@ def test_filter_rereference_decode_jrsa_and_compare_wrappers():
     with pytest.raises(ValueError, match="BaseEpochs"):
         jnwb.mne.compare(raw, raw, method="confirmatory", hypothesis="raw vs raw")
 
-    cmp_res = jnwb.mne.compare(epochs["1"], epochs["2"], method="cluster", n_permutations=20, rng=7)
-    assert "stat_map" in cmp_res and "clusters" in cmp_res
+    with pytest.raises(ValueError, match="geometry"):
+        jnwb.mne.compare(epochs["1"], epochs["2"], method="cluster", n_permutations=20, rng=7)
+    cmp_1ch = jnwb.mne.compare(
+        epochs["1"], epochs["2"], method="cluster", picks="ch0", n_permutations=20, rng=7
+    )
+    assert cmp_1ch["stat_map"].shape == (len(epochs.times),)
+    geom_4 = jnwb.probe_geometry(
+        pd.DataFrame({"x": 0.0, "y": 0.0, "z": np.arange(n_ch)[::-1] * 100.0}),
+        units="um",
+        nominal_pitch=100.0,
+    )
+    cmp_geom = jnwb.mne.compare(
+        epochs["1"], epochs["2"], method="cluster", geometry=geom_4, n_permutations=20, rng=7
+    )
+    order = np.asarray(geom_4.linear_order, dtype=int)
+    cmp_core = jnwb.cluster_permutation_test(
+        epochs["1"].get_data()[:, order, :],
+        epochs["2"].get_data()[:, order, :],
+        n_permutations=20,
+        rng=7,
+    )
+    np.testing.assert_allclose(cmp_geom["stat_map"], cmp_core["stat_map"], rtol=1e-12)
+    assert len(cmp_geom["clusters"]) == len(cmp_core["clusters"])
+    for c_g, c_c in zip(cmp_geom["clusters"], cmp_core["clusters"]):
+        assert c_g["statistic"] == pytest.approx(c_c["statistic"], rel=1e-12)
+        assert c_g["p_value"] == pytest.approx(c_c["p_value"], rel=1e-12)
+        np.testing.assert_array_equal(c_g["mask"], c_c["mask"])
     conf_res = jnwb.mne.compare(
         epochs["1"],
         epochs["2"],

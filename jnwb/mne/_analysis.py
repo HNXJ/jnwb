@@ -5,6 +5,7 @@ from __future__ import annotations
 from dataclasses import replace
 import math
 from typing import Any
+import warnings
 
 import numpy as np
 
@@ -331,13 +332,13 @@ def connectivity(
         exclude_bads=exclude_bads,
         allow_unapplied_projs=allow_unapplied_projs,
     )
-    sig_a = _collapse_region(view_a.data, label="picks_a")
-    sig_b = _collapse_region(view_b.data, label="picks_b")
-    if method in ("wpli", "imaginary_coherency", "cross_area_coherence") and sig_a.ndim != 1:
+    if method in ("wpli", "imaginary_coherency", "cross_area_coherence") and view_a.data.ndim != 2:
         raise ValueError(
             f"connectivity(method={method!r}) requires 1-D continuous signals (BaseRaw or Evoked); "
             f"got {obj.__class__.__name__}"
         )
+    sig_a = _collapse_region(view_a.data, label="picks_a")
+    sig_b = _collapse_region(view_b.data, label="picks_b")
     return _dispatch_connectivity(sig_a, sig_b, view_a.fs_hz, method, kwargs)
 
 
@@ -761,6 +762,7 @@ def compare(
     obj_b: Any,
     *,
     method: str = "cluster",
+    geometry: Any = None,
     picks: Any = None,
     start_s: float | None = None,
     stop_s: float | None = None,
@@ -795,7 +797,23 @@ def compare(
             raise ValueError(
                 "compare(method='cluster') requires 3-D BaseEpochs inputs so epochs serve as trials"
             )
-        return cluster_permutation_test(view_a.data, view_b.data, **kwargs)
+        if view_a.data.shape[1] != view_b.data.shape[1]:
+            raise ValueError(
+                f"compare(method='cluster') channel counts differ ({view_a.data.shape[1]} vs {view_b.data.shape[1]})"
+            )
+        if view_a.data.shape[1] == 1:
+            return cluster_permutation_test(view_a.data[:, 0, :], view_b.data[:, 0, :], **kwargs)
+        if geometry is None:
+            raise ValueError(
+                "compare(method='cluster') on multi-channel BaseEpochs requires a linear ProbeGeometry "
+                "(`geometry=`) to define channel adjacency, or select a single channel via `picks=`"
+            )
+        order = np.asarray(geometry.linear_order, dtype=int)
+        if order.size != view_a.data.shape[1]:
+            raise ValueError(
+                f"geometry.linear_order length ({order.size}) does not match selected channels ({view_a.data.shape[1]})"
+            )
+        return cluster_permutation_test(view_a.data[:, order, :], view_b.data[:, order, :], **kwargs)
     if method == "confirmatory":
         from jnwb.statistics._analysis import StatisticalAnalysis
 

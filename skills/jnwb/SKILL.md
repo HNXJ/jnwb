@@ -60,7 +60,7 @@ fs = 1000.0
 t_s = np.arange(500) / fs
 data = np.sin(2 * np.pi * 10.0 * t_s)  # a 10 Hz sine, 0.5 s at 1 kHz
 freqs = np.array([10.0, 20.0, 40.0])
-tfr = jnwb.complex_tfr(data, fs=fs, freqs=freqs)
+tfr = jnwb.complex_tfr(data, fs=fs, freqs_hz=freqs)
 ```
 
 ## 6. Verification

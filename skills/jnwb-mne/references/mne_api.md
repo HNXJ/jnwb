@@ -18,4 +18,4 @@
 - `jnwb.mne.rereference(obj, method='car', picks=None, start_s=None, stop_s=None, unit='V', exclude_bads=False, allow_unapplied_projs=False)`: Re-reference MNE signals via CAR, bipolar, or Laplacian.
 - `jnwb.mne.decode(obj, labels=None, n_splits=5, mode='time_resolved', picks=None, start_s=None, stop_s=None, unit='V', exclude_bads=True, allow_unapplied_projs=False, rng=42)`: Decode trial labels from MNE `BaseEpochs` via linear SVM.
 - `jnwb.mne.jrsa(obj_a, obj_b=None, picks_a=None, picks_b=None, start_s=None, stop_s=None, unit='V', exclude_bads=True, allow_unapplied_projs=False)`: Run `jnwb.jrsa` on one or two MNE objects.
-- `jnwb.mne.compare(obj_a, obj_b, method='cluster', picks=None, start_s=None, stop_s=None, unit='V', exclude_bads=True, allow_unapplied_projs=False)`: Compare two MNE objects via cluster permutation or confirmatory tests.
+- `jnwb.mne.compare(obj_a, obj_b, method='cluster', geometry=None, picks=None, start_s=None, stop_s=None, unit='V', exclude_bads=True, allow_unapplied_projs=False)`: Compare two MNE objects via cluster permutation or confirmatory tests.

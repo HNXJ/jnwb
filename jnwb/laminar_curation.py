@@ -370,8 +370,10 @@ def evoked_csd_sink(
 
     The baseline (``times_ms < 0``) is subtracted from every contact, the potential is
     smoothed along the shaft with a Gaussian of SD ``smooth_um``, and the CSD is the
-    negative second difference (Mitzdorf 1985). Only usable contacts enter, so the
-    difference spans a gap where a contact was removed.
+    negative second difference (Mitzdorf 1985). Under ``edge_policy="interior"``, only
+    contiguous usable contact runs enter differentiation so no difference spans a removed
+    contact (run ends are left ``NaN``); under ``edge_policy="repeat"`` (legacy), the
+    second difference spans gaps and repeats outer edges.
 
     By default (``edge_policy="interior"``, ``baseline_mode="per_contact"``,
     ``onset_earliest_ms=10.0``), edge contacts are excluded from second differentiation, each
@@ -463,9 +465,10 @@ def evoked_csd_sink(
         out["peak_csd_contact"] = float(idx[p])
         out["peak_csd_magnitude"] = float(-c_win_min[p])
         out["peak_csd_position_um"] = float(idx[p]) * pitch
-    dt = float(np.median(np.diff(t)))
-    if not np.isfinite(dt) or dt <= 0.0:
+    diffs = np.diff(t)
+    if diffs.size == 0 or not np.all(np.isfinite(diffs)) or np.any(diffs <= 0.0):
         raise ValueError("times_ms must be strictly increasing with positive step")
+    dt = float(np.median(diffs))
     post_earliest = t >= onset_earliest_ms
     need = max(1, int(round(onset_min_duration_ms / dt)))
     below = np.zeros_like(z, dtype=bool)

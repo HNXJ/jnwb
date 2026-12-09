@@ -1787,21 +1787,34 @@ def test_statistics_input_dimension_and_n_mc_guards():
 
 
 def test_unpaired_perm_t_two_pass_cancellation_guard():
-    from jnwb.statistics._cluster import _unpaired_perm_t
+    from jnwb.statistics._cluster import _calc_t_unpaired, _unpaired_perm_t
 
     rng = np.random.default_rng(17)
     n1, n2, n_t = 12, 12, 5
-    # Large constant offset (1e8) + tiny variance (1.0): single-pass ss1 - s1*m1 loses precision
-    x = 1e8 + rng.normal(0.0, 1.0, size=(n1, n_t))
-    y = 1e8 + rng.normal(0.5, 1.0, size=(n2, n_t))
+    # Separated group means (0 vs 1e8) with SD=1.0: under identity permutation, mu ~ 0.5e8,
+    # so ss1 - s1*m1 cancels ~16 digits (<= 1e-8 * ss1) and triggers the two-pass guard.
+    x = rng.normal(0.0, 1.0, size=(n1, n_t))
+    y = 1e8 + rng.normal(0.0, 1.0, size=(n2, n_t))
     pooled = np.vstack([x, y])
     mu = pooled.mean(axis=0)
     pooled_c = pooled - mu
     pooled_c_sq = pooled_c * pooled_c
     labels = np.array([0] * n1 + [1] * n2)
+
+    class _IdentityRng:
+        def permutation(self, a):
+            return a.copy()
+
+    # Prove non-vacuity: naive single-pass variance triggers cancellation (c1/c2)
+    s1 = pooled_c[:n1].sum(axis=0)
+    ss1 = pooled_c_sq[:n1].sum(axis=0)
+    v1_naive = np.maximum(ss1 - s1 * (s1 / n1), 0.0) / (n1 - 1)
+    assert np.all(v1_naive * (n1 - 1) <= 1e-8 * ss1)
+
     t_vals = _unpaired_perm_t(
-        np.random.default_rng(99), labels, None, pooled, pooled_c, pooled_c_sq,
+        _IdentityRng(), labels, None, pooled, pooled_c, pooled_c_sq,
         mu, pooled_c.sum(axis=0), pooled_c_sq.sum(axis=0),
         np.zeros(n_t, dtype=bool), n1, n2,
     )
-    assert np.all(np.isfinite(t_vals))
+    ref = _calc_t_unpaired(x, y)
+    np.testing.assert_allclose(t_vals, ref, rtol=1e-11)

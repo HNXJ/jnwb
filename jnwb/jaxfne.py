@@ -238,11 +238,21 @@ def _deterministic_identifier(
             if arr is not None:
                 a = np.ascontiguousarray(np.asarray(arr, dtype=np.float64))
                 arr_digests[fname] = (a.shape, hashlib.sha256(a.tobytes()).hexdigest()[:12])
+        spikes_dict = getattr(v, "spike_times_s", None)
+        spike_digests = {}
+        if isinstance(spikes_dict, dict):
+            for uid, vals in sorted(spikes_dict.items(), key=lambda kv: int(kv[0])):
+                s_arr = np.ascontiguousarray(np.asarray(vals, dtype=np.float64))
+                spike_digests[str(int(uid))] = (
+                    s_arr.shape,
+                    hashlib.sha256(s_arr.tobytes()).hexdigest()[:12],
+                )
         data_sig.append(
             {
                 "t0_s": _to_jsonable(getattr(v, "t0_s", None)),
                 "n_steps": _to_jsonable(getattr(v, "n_steps", None)),
                 "arrays": arr_digests,
+                "spikes": spike_digests,
             }
         )
     summary = {
