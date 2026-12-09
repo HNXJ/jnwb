@@ -434,23 +434,26 @@ def _run(text, bases, env, quoted):
     segment is read for a `$` command, an `eval`, a push, and the cds that move ``bases``. ``quoted`` picks
     the segmenting (see _segments) and reads each quoted command inside the text as a command of its own."""
     env = dict(env)
+    home = os.path.expanduser("~")
     stack = []  # (kind, directories to return to) for each open `(`, `$(` or backtick, across segments
     for seg in _segments(text, quoted):
-        env.update(ENV_ASSIGN.findall(seg))
-        dynamic = DYNAMIC_START.match(seg)
-        if dynamic and _dynamic_push(seg, dynamic.start("w")):
-            return DENY_DYNAMIC
-        if EVAL_START.match(seg):
+        if "GIT_" in seg:
+            env.update(ENV_ASSIGN.findall(seg))
+        if "$" in seg:
+            dynamic = DYNAMIC_START.match(seg)
+            if dynamic and _dynamic_push(seg, dynamic.start("w")):
+                return DENY_DYNAMIC
+        if "eval" in seg and EVAL_START.match(seg):
             return DENY_EVAL
         actions = _segment_actions(seg)
         index = 0
         last_inner = None
         # A word names git only when its quotes and backslashes, removed, spell git: without that text
         # no candidate needs reading, and the segment's directory changes still settle below.
-        if "git" in seg.replace('"', "").replace("'", "").replace("\\", "").lower():
+        if ("g" in seg or "G" in seg) and "git" in seg.replace('"', "").replace("'", "").replace("\\", "").lower():
             for s, a, b, memo in _candidates(seg):
                 if s is seg:
-                    index, bases = _settle(actions, index, a, bases, stack)
+                    index, bases = _settle(actions, index, a, bases, stack, home)
                 elif quoted and s is not last_inner:
                     last_inner = s  # a quoted run is a command: its cds and pushes are read as its own
                     if "push" in s.lower() and CD_WORD.search(s):
@@ -465,7 +468,7 @@ def _run(text, bases, env, quoted):
                 if any(where is None or is_jnwb(where)
                        for base in bases for where in push_dirs(base, _steps(s, b), env)):
                     return DENY
-        _, bases = _settle(actions, index, len(seg) + 1, bases, stack)
+        _, bases = _settle(actions, index, len(seg) + 1, bases, stack, home)
     return None
 
 
@@ -541,7 +544,7 @@ def _limit(bases):
     return unique if len(unique) <= MAX_BASES else (None,)
 
 
-def _settle(actions, index, pos, bases, stack):
+def _settle(actions, index, pos, bases, stack, home=None):
     """Apply the actions of a segment before position ``pos`` to ``bases``, the directories the command may
     run in. A `(` pushes the set it was entered with; its `)` returns to it, and a backtick returns at its
     closing backtick; a `)` with nothing open does nothing. A cd moves every directory in the set. A cd
@@ -561,9 +564,14 @@ def _settle(actions, index, pos, bases, stack):
                 bases = stack.pop()[1]
         else:
             old_raw, new_raw, prefixed = payload
-            home = os.path.expanduser("~")
-            moved = tuple(d for base in bases for d in _cd_dirs(base, old_raw, new_raw, home))
-            bases = _limit(bases + moved if prefixed else moved)
+            if home is None:
+                home = os.path.expanduser("~")
+            if len(bases) == 1 and not prefixed:
+                moved = _cd_dirs(bases[0], old_raw, new_raw, home)
+                bases = moved if len(moved) == 1 else _limit(moved)
+            else:
+                moved = tuple(d for base in bases for d in _cd_dirs(base, old_raw, new_raw, home))
+                bases = _limit(bases + moved if prefixed else moved)
         index += 1
     return index, bases
 

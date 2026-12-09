@@ -142,7 +142,8 @@ def _sink_erp(n=32, pitch=PITCH, at=20, sigma_um=75.0, t_peak=60.0):
     c = np.arange(n)
     spatial = -np.exp(-0.5 * ((c - at) * pitch / sigma_um) ** 2)
     temporal = np.exp(-0.5 * ((t - t_peak) / 15.0) ** 2)
-    return spatial[:, None] * temporal[None, :], t
+    rng = np.random.default_rng(0)
+    return spatial[:, None] * temporal[None, :] + 1e-4 * rng.normal(size=(n, t.size)), t
 
 
 class TestUndefinedScales:
@@ -190,7 +191,7 @@ class TestEvokedCsdSink:
         out = jnwb.evoked_csd_sink(erp, t, pitch_um=PITCH)
         assert abs(out["strongest_contact"] - 20) <= 1
         assert abs(out["earliest_contact"] - 20) <= 2
-        assert 25.0 <= out["earliest_onset_ms"] < 60.0
+        assert 10.0 <= out["earliest_onset_ms"] < 60.0
         assert out["strongest_position_um"] == out["strongest_contact"] * PITCH
 
     def test_a_source_is_not_a_sink(self):
@@ -894,7 +895,7 @@ class TestVFlip2Report:
 
 
 class TestEvokedCsdSinkPinnedBehaviors1806:
-    """18-06: pin repeated end contacts, pooled baseline SD, and onset_earliest_ms floor."""
+    """18-06: pin legacy repeated end contacts, pooled baseline SD, and onset_earliest_ms floor."""
 
     def test_linear_ramp_at_zero_smoothing_gives_nonzero_end_csd_and_zero_interior(self):
         from jnwb.laminar_curation import _csd
@@ -908,7 +909,7 @@ class TestEvokedCsdSinkPinnedBehaviors1806:
         usable = np.ones(n_ch, dtype=bool)
         # 1e-6 gives radius=int(4*1e-6+0.5)=0 (exact identity kernel [1.0]) without
         # triggering SciPy 1.18.1's ZeroDivisionError at sigma=0.0.
-        c, _, _ = _csd(erp, times_ms, usable, sigma=1e-6, pitch=100.0)
+        c, _, _ = _csd(erp, times_ms, usable, sigma=1e-6, pitch=100.0, edge_policy="repeat", baseline_mode="pooled")
         post = times_ms >= 0
         np.testing.assert_allclose(c[1:-1, post], 0.0, atol=1e-12)
         np.testing.assert_allclose(c[0, post], -1.0, rtol=1e-12)
@@ -928,10 +929,12 @@ class TestEvokedCsdSinkPinnedBehaviors1806:
         erp[4, (times_ms >= 50.0) & (times_ms < 90.0)] = 20.0
         usable = np.ones(n_ch, dtype=bool)
         # 1e-6 / 1e-4 gives radius=0 (exact unsmoothed identity kernel) across SciPy versions.
-        c, _, pooled_sd = _csd(erp, times_ms, usable, sigma=1e-6, pitch=100.0)
+        c, _, pooled_sd = _csd(erp, times_ms, usable, sigma=1e-6, pitch=100.0,
+                               edge_policy="repeat", baseline_mode="pooled")
         win = (times_ms >= 40.0) & (times_ms < 150.0)
         expected_z = float(-c[:, win].min(axis=1).min() / pooled_sd)
-        res = evoked_csd_sink(erp, times_ms, pitch_um=100.0, smooth_um=1e-4)
+        res = evoked_csd_sink(erp, times_ms, pitch_um=100.0, smooth_um=1e-4,
+                              edge_policy="repeat", baseline_mode="pooled", onset_earliest_ms=25.0)
         assert res["strongest_z"] == pytest.approx(expected_z, rel=1e-12)
 
     def test_sink_starting_before_onset_earliest_ms_is_clamped_to_floor(self):
@@ -945,6 +948,50 @@ class TestEvokedCsdSinkPinnedBehaviors1806:
         erp[4, (times_ms >= 5.0) & (times_ms < 120.0)] = 5.0
         res = evoked_csd_sink(erp, times_ms, pitch_um=100.0, smooth_um=1e-4, onset_earliest_ms=25.0)
         assert res["earliest_onset_ms"] == 25.0
+
+
+class TestEvokedCsdSinkOptionA1814:
+    """18-14 Option A: C1+C2+C3 defaults, physical CSD magnitude separation, and validation."""
+
+    def test_default_masks_edge_ramp_and_recovers_early_onset(self):
+        times_ms = np.arange(-100.0, 150.0, 1.0)
+        n_ch = 16
+        rng = np.random.default_rng(1814)
+        erp = rng.normal(0.0, 1e-3, size=(n_ch, times_ms.size))
+        # Linear ramp across shaft + early sink (negative potential) at contact 8 starting at 15 ms.
+        post = times_ms >= 15.0
+        erp[:, post] += np.arange(n_ch, dtype=float)[:, None] * 0.5
+        erp[8, post] -= 2.0
+        res = jnwb.evoked_csd_sink(erp, times_ms, pitch_um=100.0, smooth_um=1e-4)
+        assert res["strongest_contact"] == 8.0
+        assert res["earliest_contact"] == 8.0
+        assert res["earliest_onset_ms"] == 15.0
+
+    def test_distinguishes_standardized_sink_strength_from_physical_csd_magnitude(self):
+        times_ms = np.arange(-100.0, 150.0, 1.0)
+        n_ch = 20
+        rng = np.random.default_rng(18149)
+        erp = rng.normal(0.0, 0.01, size=(n_ch, times_ms.size))
+        # Make contact 14 noisy (high baseline SD) with a larger physical sink; contact 6 quiet with smaller sink.
+        erp[14, :] += rng.normal(0.0, 1.0, size=times_ms.size)
+        win_on = (times_ms >= 50.0) & (times_ms < 90.0)
+        erp[6, win_on] -= 1.0
+        erp[14, win_on] -= 3.0
+        res = jnwb.evoked_csd_sink(erp, times_ms, pitch_um=100.0, smooth_um=1e-4)
+        assert res["strongest_contact"] == 6.0
+        assert res["peak_csd_contact"] == 14.0
+        assert res["peak_csd_magnitude"] > res["strongest_csd_magnitude"]
+        scaled = jnwb.evoked_csd_sink(5.0 * erp, times_ms, pitch_um=100.0, smooth_um=1e-4)
+        assert scaled["strongest_z"] == pytest.approx(res["strongest_z"], rel=1e-12)
+        assert scaled["strongest_csd_magnitude"] == pytest.approx(5.0 * res["strongest_csd_magnitude"], rel=1e-12)
+        assert scaled["peak_csd_magnitude"] == pytest.approx(5.0 * res["peak_csd_magnitude"], rel=1e-12)
+
+    def test_refuses_unknown_edge_policy_or_baseline_mode(self):
+        erp, t = _sink_erp()
+        with pytest.raises(ValueError, match="edge_policy"):
+            jnwb.evoked_csd_sink(erp, t, pitch_um=PITCH, edge_policy="bad")
+        with pytest.raises(ValueError, match="baseline_mode"):
+            jnwb.evoked_csd_sink(erp, t, pitch_um=PITCH, baseline_mode="bad")
 
 
 def test_curate_and_label_intermediate_reuse_parity():
@@ -974,3 +1021,83 @@ def test_robust_z_std_fallback_ignores_float_roundoff_on_near_constant():
     vals[0] += 1e-16
     z = _robust_z_std_fallback(vals)
     np.testing.assert_array_equal(z, np.zeros(10))
+
+
+class TestCsdVsMuaeAttribution1815:
+    """18-15: synthetic controls for CSD vs MUAe layer-4 marker alignment and offset attribution."""
+
+    @staticmethod
+    def _synth_erp_and_muae(
+        *,
+        n_ch: int = 32,
+        pitch_um: float = 100.0,
+        csd_ch: int = 14,
+        muae_ch: int = 14,
+        t0_ms: float = 40.0,
+        edge_noise_scale: float = 1.0,
+        ramp_slope: float = 0.0,
+        seed: int = 1815,
+    ):
+        from scipy.ndimage import gaussian_filter1d
+
+        t = np.arange(-100.0, 200.0, 1.0)
+        rng = np.random.default_rng(seed)
+        ch = np.arange(n_ch, dtype=float)[:, None]
+        dt = np.maximum(0.0, t - t0_ms)[None, :]
+        temp = np.where(t >= t0_ms, (1.0 - np.exp(-dt / 8.0)) * np.exp(-dt / 40.0), 0.0)
+        temp /= np.max(temp)
+
+        noise_scale = np.ones((n_ch, 1))
+        noise_scale[:3] = edge_noise_scale
+        noise_scale[-3:] = edge_noise_scale
+
+        # Negative potential bump creates positive CSD sink at csd_ch
+        erp = -4.0 * np.exp(-0.5 * ((ch - csd_ch) / 2.0) ** 2) * temp + ramp_slope * ch * temp
+        erp += noise_scale * rng.normal(0.0, 0.1, size=(n_ch, t.size))
+
+        muae = 4.0 * np.exp(-0.5 * ((ch - muae_ch) / 1.5) ** 2) * temp
+        muae += rng.normal(0.0, 0.1, size=(n_ch, t.size))
+
+        # Match MUAe onset rule from scripts/vflip2_physiology_receipt.py
+        base = t < 0
+        xs = gaussian_filter1d(muae - muae[:, base].mean(axis=1, keepdims=True), 50.0 / pitch_um, axis=0)
+        sd = xs[:, base].std(axis=1)
+        win = (t >= 10.0) & (t <= 150.0)
+        onset = np.full(n_ch, np.inf)
+        peak = np.full(n_ch, -np.inf)
+        for i in np.flatnonzero(sd > 0):
+            z = xs[i] / sd[i]
+            peak[i] = z[win].max()
+            hit = np.flatnonzero(np.convolve(((z >= 3.0) & win).astype(int), np.ones(5, dtype=int), "valid") == 5)
+            if len(hit):
+                onset[i] = t[hit[0]]
+        x_m = float(np.flatnonzero(onset == onset.min())[np.argmax(peak[onset == onset.min()])]) * pitch_um if np.isfinite(onset).any() else float("nan")
+        return erp, t, x_m
+
+    def test_aligned_csd_and_muae_agree_within_one_contact(self):
+        erp, t, x_m = self._synth_erp_and_muae(csd_ch=14, muae_ch=14, t0_ms=40.0)
+        csd = jnwb.evoked_csd_sink(erp, t, pitch_um=100.0)
+        assert abs(csd["earliest_position_um"] - x_m) <= 100.0
+
+    def test_planted_physiological_offset_is_recovered_with_sign(self):
+        erp, t, x_m = self._synth_erp_and_muae(csd_ch=12, muae_ch=16, t0_ms=40.0)
+        csd = jnwb.evoked_csd_sink(erp, t, pitch_um=100.0)
+        assert abs((x_m - csd["earliest_position_um"]) - 400.0) <= 100.0
+
+    def test_edge_noise_and_early_onset_disagreement_resolved_by_option_a(self):
+        erp, t, x_m = self._synth_erp_and_muae(
+            csd_ch=14, muae_ch=14, t0_ms=15.0, edge_noise_scale=5.0, ramp_slope=0.35, seed=18152
+        )
+        legacy = jnwb.evoked_csd_sink(erp, t, pitch_um=100.0, edge_policy="repeat", baseline_mode="pooled", onset_earliest_ms=25.0)
+        opt_a = jnwb.evoked_csd_sink(erp, t, pitch_um=100.0)
+        assert abs(legacy["strongest_position_um"] - x_m) > 500.0
+        assert abs(opt_a["strongest_position_um"] - x_m) <= 100.0
+        assert abs(opt_a["earliest_position_um"] - x_m) <= 100.0
+        assert opt_a["earliest_onset_ms"] < 25.0
+
+    def test_snr_zero_null_leaves_no_false_alignment(self):
+        t = np.arange(-100.0, 200.0, 1.0)
+        rng = np.random.default_rng(18159)
+        erp = rng.normal(0.0, 1.0, size=(32, t.size))
+        csd = jnwb.evoked_csd_sink(erp, t, pitch_um=100.0)
+        assert np.isnan(csd["earliest_position_um"])

@@ -447,17 +447,19 @@ groups edge by edge ([Pitfalls](references.md#pitfalls)). Build an N x N matrix 
 
 ---
 
-## 14. Reading `evoked_csd_sink` Near Shaft Ends or Early Onsets
+## 14. Reading `evoked_csd_sink` Near Shaft Ends, Early Onsets, or Null Probes
 
-`evoked_csd_sink` locates the strongest and earliest evoked CSD sinks under three explicit
-assumptions:
+`evoked_csd_sink` defaults to `edge_policy="interior"`, `baseline_mode="per_contact"`, and
+`onset_earliest_ms=10.0` (pass `edge_policy="repeat"`, `baseline_mode="pooled"`, and
+`onset_earliest_ms=25.0` for legacy 0.2.19 behavior):
 
-1. **Repeated end contacts**: `_csd` pads the shaft by repeating the first and last usable
-   contacts, so an end contact's CSD is a first difference rather than a second difference.
-2. **Pooled baseline SD**: z-scoring divides by a single SD pooled over all usable contacts and
-   baseline times (`times_ms < 0`), assuming uniform baseline CSD variance across the shaft.
-3. **Onset floor**: the earliest-sink search starts at `onset_earliest_ms` (default 25 ms), so
-   a sink starting before that floor is reported at `onset_earliest_ms`.
+1. **Interior second differences**: `edge_policy="interior"` masks shaft ends so a linear voltage
+   gradient does not fabricate boundary sinks.
+2. **Standardized z vs physical magnitude**: `strongest_z` scales by per-contact baseline SD,
+   whereas `peak_csd_contact` and `peak_csd_magnitude` report the largest negative physical CSD.
+3. **Global null false acceptance**: `min_sink_z=3.0` is an unadjusted per-contact threshold, so
+   noise-only probes frequently exceed 3.0 somewhere on the shaft; check `strongest_csd_magnitude`
+   and `onset_min_duration_ms`.
 
 ---
 

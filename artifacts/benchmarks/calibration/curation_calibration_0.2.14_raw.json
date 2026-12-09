@@ -2,7 +2,7 @@
  "release": "0.2.14",
  "declared_version": "0.2.19",
  "estimator": "curate_and_label",
- "estimator_sha256": "8a44ad4bef1037eb84b1e39fe8b4ea8e312459759fe7334d1bce00a6cd3238f3",
+ "estimator_sha256": "ba3add39c44d64f0ea8997e7d74c758a35ad0019ffb2296494d629d4715aca6d",
  "estimator_functions": [
   "CORRELATION_FS_HZ",
   "LaminarCurationResult",

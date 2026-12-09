@@ -1,0 +1,1 @@
+- `evoked_csd_sink` (`jnwb/laminar_curation.py`) defaults to C1+C2+C3 with legacy flags [results change: deterministic].

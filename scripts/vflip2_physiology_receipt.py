@@ -151,7 +151,10 @@ def probe_positions(lfp_epochs: np.ndarray, muae_epochs: np.ndarray, times_ms: n
                                contact_spacing=pitch_um)
     t = np.asarray(times_ms, dtype=float)
     cut = t <= CSD_CUT_MS
-    csd = jnwb.evoked_csd_sink(lfp_epochs.mean(axis=2)[:, cut], t[cut], pitch_um=pitch_um)
+    csd = jnwb.evoked_csd_sink(
+        lfp_epochs.mean(axis=2)[:, cut], t[cut], pitch_um=pitch_um,
+        edge_policy="repeat", baseline_mode="pooled", onset_earliest_ms=25.0,
+    )
     mua = muae_onset(muae_epochs.mean(axis=2), t, pitch_um)
 
     def x_of(fit):

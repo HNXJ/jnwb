@@ -300,23 +300,48 @@ def interpolate_channel_runs(
     return {"data": arr, "interpolated_mask": done, "unresolved_mask": unresolved}
 
 
-def _csd(erp: np.ndarray, times_ms: np.ndarray, usable: np.ndarray, sigma: float, pitch: float
-         ) -> Tuple[np.ndarray, np.ndarray, float]:
+def _csd(
+    erp: np.ndarray,
+    times_ms: np.ndarray,
+    usable: np.ndarray,
+    sigma: float,
+    pitch: float,
+    *,
+    edge_policy: str = "interior",
+    baseline_mode: str = "per_contact",
+) -> Tuple[np.ndarray, np.ndarray, Any]:
     """Smoothed, baseline-subtracted CSD of the usable contacts, its indices and baseline SD.
 
-    End contacts are repeated once (``np.vstack([vu[:1], vu, vu[-1:]])``) so every usable
-    contact receives a value; consequently, an end contact's CSD is a first difference rather
-    than a second difference. The returned baseline SD ``c[:, base].std()`` is pooled across
-    all usable contacts and baseline times (assuming spatially uniform baseline CSD variance).
+    With ``edge_policy="interior"`` (default), end contacts of the usable subset are masked to
+    ``NaN`` so repeated-end first differences cannot fabricate boundary sinks; ``"repeat"``
+    restores the legacy end-contact padding. With ``baseline_mode="per_contact"`` (default),
+    each contact's baseline SD (``ddof=1``) is returned as a 1D array; ``"pooled"`` returns
+    the legacy scalar SD pooled across all valid contacts and baseline samples.
     The CSD is in the potential per contact spacing squared, the unit the z-scores are taken in.
     """
+    if edge_policy not in ("interior", "repeat"):
+        raise ValueError(f"edge_policy must be 'interior' or 'repeat', got {edge_policy!r}")
+    if baseline_mode not in ("per_contact", "pooled"):
+        raise ValueError(f"baseline_mode must be 'per_contact' or 'pooled', got {baseline_mode!r}")
     base = times_ms < 0
     v = erp - erp[:, base].mean(axis=1, keepdims=True)
     idx = np.flatnonzero(usable)
     vu = gaussian_filter1d(v[idx], sigma, axis=0)
-    vp = np.vstack([vu[:1], vu, vu[-1:]])
-    c = -voltage_curvature_1d(vp, pitch, axis=0) * (pitch * 1e-6) ** 2
-    return c, idx, float(c[:, base].std())
+    scale = (pitch * 1e-6) ** 2
+    if edge_policy == "repeat":
+        vp = np.vstack([vu[:1], vu, vu[-1:]])
+        c = -voltage_curvature_1d(vp, pitch, axis=0) * scale
+    else:
+        c = np.full_like(vu, np.nan)
+        if len(idx) >= 3:
+            c[1:-1] = -voltage_curvature_1d(vu, pitch, axis=0) * scale
+    valid = np.isfinite(c[:, 0])
+    if baseline_mode == "pooled":
+        return c, idx, float(c[valid][:, base].std()) if valid.any() else 0.0
+    sd = np.full(len(idx), np.nan)
+    if valid.any() and int(base.sum()) >= 2:
+        sd[valid] = c[valid][:, base].std(axis=1, ddof=1)
+    return c, idx, sd
 
 
 def evoked_csd_sink(
@@ -330,35 +355,29 @@ def evoked_csd_sink(
     min_sink_z: float = 3.0,
     onset_z: float = 3.0,
     onset_min_duration_ms: float = 5.0,
-    onset_earliest_ms: float = 25.0,
+    onset_earliest_ms: float = 10.0,
     min_contacts: int = 8,
+    edge_policy: str = "interior",
+    baseline_mode: str = "per_contact",
 ) -> Dict[str, Any]:
     """Locate the evoked current-source-density sink along the shaft.
 
     The baseline (``times_ms < 0``) is subtracted from every contact, the potential is
     smoothed along the shaft with a Gaussian of SD ``smooth_um``, and the CSD is the
-    negative second difference (Mitzdorf 1985), in units of the potential per contact
-    spacing squared. Only usable contacts enter, so the difference spans a gap where a
-    contact was removed. Two estimates are returned, both z-scored against the SD of the
-    baseline CSD:
+    negative second difference (Mitzdorf 1985). Only usable contacts enter, so the
+    difference spans a gap where a contact was removed.
 
-    - the *strongest* sink: the contact with the deepest CSD minimum in ``sink_window_ms``,
-      reported when its z is at least ``min_sink_z``;
-    - the *earliest* sink: per contact, the first time at or after ``onset_earliest_ms`` at
-      which the CSD stays below ``-onset_z`` for ``onset_min_duration_ms``; the contact with
-      the earliest onset, ties to the deeper minimum.
+    By default (``edge_policy="interior"``, ``baseline_mode="per_contact"``,
+    ``onset_earliest_ms=10.0``), edge contacts are excluded from second differentiation, each
+    contact is standardized by its own baseline SD (``ddof=1``), and early onsets down to
+    10 ms are admissible. For legacy 0.2.19 behavior pass ``edge_policy="repeat"``,
+    ``baseline_mode="pooled"``, and ``onset_earliest_ms=25.0``.
 
-    Three boundary and scaling assumptions apply to the returned values:
-
-    1. **Repeated end contacts**: ``_csd`` pads the shaft by repeating the first and last usable
-       contacts, so an end contact's CSD is a first difference rather than a second difference.
-    2. **Pooled baseline SD**: z-scores divide by a single SD pooled across all usable contacts and
-       all baseline samples (``times_ms < 0``), assuming spatially uniform baseline CSD variance.
-    3. **Onset floor**: the earliest-sink search excludes times earlier than ``onset_earliest_ms``
-       (default 25.0 ms), so a sink that begins earlier is clamped to ``onset_earliest_ms``.
-
-    ``erp`` must be aligned to the stimulus onset itself. A reference event that precedes the
-    stimulus by a variable delay smears the sink and moves it later.
+    Standardized sink strength (``strongest_z``, baseline-SD units) is reported separately
+    from physical CSD magnitude (``strongest_csd_magnitude`` and ``peak_csd_*``, in ERP units
+    per m^2). Because ``min_sink_z`` is an unadjusted per-contact threshold, null (SNR=0)
+    probes with noisy contacts frequently exceed ``min_sink_z=3.0`` globally across the shaft.
+    ``erp`` must be aligned to the stimulus onset itself.
 
     Args:
         erp: ``(n_channels, n_times)`` trial-averaged potential, channels in shaft order.
@@ -367,20 +386,24 @@ def evoked_csd_sink(
         usable_mask: Optional ``(n_channels,)`` bool of contacts to use; default all.
         smooth_um: SD of the Gaussian smoothing along the shaft, um.
         sink_window_ms: ``(start, stop)`` window of the strongest-sink search, ms.
-        min_sink_z: Smallest z accepted as a strongest sink.
+        min_sink_z: Smallest standardized z accepted as a strongest sink.
         onset_z: CSD threshold of the earliest-sink onset, in baseline SDs.
         onset_min_duration_ms: How long the CSD must stay below threshold, ms.
-        onset_earliest_ms: Earliest admissible onset, ms.
+        onset_earliest_ms: Earliest admissible onset, ms (default 10.0).
         min_contacts: Fewest usable contacts the estimate needs.
+        edge_policy: ``"interior"`` (default, masks shaft ends) or ``"repeat"`` (legacy).
+        baseline_mode: ``"per_contact"`` (default) or ``"pooled"`` (legacy).
 
     Returns:
-        Dict with ``strongest_contact`` (index into the full shaft, NaN when below
-        ``min_sink_z`` or too few contacts), ``strongest_z``, ``strongest_position_um``,
-        ``earliest_contact``, ``earliest_onset_ms`` and ``earliest_position_um``; NaN where
-        undefined, and all NaN when the baseline CSD is flat.
+        Dict with standardized sink keys (``strongest_contact``, ``strongest_z``,
+        ``strongest_position_um``, ``earliest_contact``, ``earliest_onset_ms``,
+        ``earliest_position_um``) and physical CSD magnitude keys
+        (``strongest_csd_magnitude``, ``peak_csd_contact``, ``peak_csd_magnitude``,
+        ``peak_csd_position_um``); NaN where undefined or when the baseline CSD is flat.
 
     Raises:
-        ValueError: If the shapes disagree, no sample precedes 0 ms, or ``pitch_um`` is invalid.
+        ValueError: If shapes disagree, no sample precedes 0 ms, ``pitch_um`` is invalid,
+            or ``edge_policy`` / ``baseline_mode`` is unrecognized.
 
     References:
         Mitzdorf, U. (1985). Current source-density method and application in cat cerebral
@@ -398,31 +421,52 @@ def evoked_csd_sink(
     if usable.shape != (e.shape[0],):
         raise ValueError(f"usable_mask must have shape ({e.shape[0]},), got {usable.shape}")
     nan = float("nan")
-    out = {"strongest_contact": nan, "strongest_z": nan, "strongest_position_um": nan,
-           "earliest_contact": nan, "earliest_onset_ms": nan, "earliest_position_um": nan}
+    out = {
+        "strongest_contact": nan, "strongest_z": nan, "strongest_position_um": nan,
+        "earliest_contact": nan, "earliest_onset_ms": nan, "earliest_position_um": nan,
+        "strongest_csd_magnitude": nan, "peak_csd_contact": nan,
+        "peak_csd_magnitude": nan, "peak_csd_position_um": nan,
+    }
     if usable.sum() < int(min_contacts):
         return out
-    c, idx, base = _csd(e, t, usable, float(smooth_um) / pitch, pitch)
-    if not base > 0:
+    c, idx, base = _csd(
+        e, t, usable, float(smooth_um) / pitch, pitch,
+        edge_policy=edge_policy, baseline_mode=baseline_mode,
+    )
+    sd_vec = np.full(len(idx), float(base)) if np.ndim(base) == 0 else np.asarray(base, dtype=float)
+    valid_c = np.isfinite(c[:, 0])
+    valid_sd = valid_c & np.isfinite(sd_vec) & (sd_vec > 0)
+    if not np.any(valid_sd):
         return out  # a flat baseline CSD leaves every z-score undefined
+    z = np.full_like(c, np.nan)
+    z[valid_sd] = c[valid_sd] / sd_vec[valid_sd, None]
+    c_phys = c / ((pitch * 1e-6) ** 2)
     win = (t >= sink_window_ms[0]) & (t < sink_window_ms[1])
-    zc = c[:, win].min(axis=1) / base
-    k = int(np.argmin(zc))
-    out["strongest_z"] = float(-zc[k])
+    z_min = np.where(valid_sd, np.nanmin(np.where(valid_sd[:, None], z[:, win], np.inf), axis=1), np.inf)
+    k = int(np.argmin(z_min))
+    out["strongest_z"] = float(-z_min[k])
     if out["strongest_z"] >= min_sink_z:
         out["strongest_contact"] = float(idx[k])
         out["strongest_position_um"] = float(idx[k]) * pitch
+        out["strongest_csd_magnitude"] = float(-c_phys[k, win].min())
+    c_win_min = np.where(valid_c, np.nanmin(np.where(valid_c[:, None], c_phys[:, win], np.inf), axis=1), np.inf)
+    p = int(np.argmin(c_win_min))
+    if np.isfinite(c_win_min[p]) and c_win_min[p] < 0.0:
+        out["peak_csd_contact"] = float(idx[p])
+        out["peak_csd_magnitude"] = float(-c_win_min[p])
+        out["peak_csd_position_um"] = float(idx[p]) * pitch
     dt = float(np.median(np.diff(t)))
     need = max(1, int(round(onset_min_duration_ms / dt)))
-    below = (c / base < -onset_z) & (t >= onset_earliest_ms)[None, :]
+    below = np.zeros_like(z, dtype=bool)
+    below[valid_sd] = (z[valid_sd] < -onset_z) & (t >= onset_earliest_ms)[None, :]
     onset = np.full(len(idx), np.inf)
-    for i in range(len(idx)):
+    for i in np.flatnonzero(valid_sd):
         hit = np.flatnonzero(np.convolve(below[i].astype(int), np.ones(need, dtype=int), "valid") == need)
         if len(hit):
             onset[i] = t[hit[0]]
     if np.isfinite(onset).any():
         first = np.flatnonzero(onset == onset.min())
-        j = first[np.argmin(c[first].min(axis=1))]
+        j = first[np.argmin(z[first].min(axis=1))]
         out["earliest_contact"] = float(idx[j])
         out["earliest_onset_ms"] = float(onset[j])
         out["earliest_position_um"] = float(idx[j]) * pitch
