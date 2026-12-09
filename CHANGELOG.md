@@ -28,7 +28,7 @@ Releases 0.2.13, 0.2.12, 0.2.11, 0.2.10, 0.2.9, 0.2.8, 0.2.7, 0.2.6.1, 0.2.6, 0.
 
 - `jnwb/tfr.py`, `jnwb/spectral/`, `jnwb/connectivity/`: vectorize CPU, CuPy CUDA, and JAX JIT TFR and coupling paths.
 - `jnwb/decoding.py`, `jnwb/laminar/`, `jnwb/jrsa/`, `jnwb/nwb_inspect.py`: optimize CV, vFLIP2, JRSA nulls, and I/O.
-- `evoked_csd_sink` (`jnwb/laminar_curation.py`) defaults to C1+C2+C3 with legacy flags [results change: deterministic].
+- [results change: deterministic] `jnwb/laminar_curation.py`: `evoked_csd_sink` defaults to C1+C2+C3 with legacy flags.
 
 ### Fixed
 
