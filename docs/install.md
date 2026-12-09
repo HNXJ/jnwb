@@ -18,7 +18,10 @@ Install an extra with `pip install "jnwb[<extra>]"`; combine them as `"jnwb[torc
 
 | Extra | Adds |
 |---|---|
+| `mne` | MNE-Python (`mne>=1.8`) for `jnwb.mne` |
+| `devour` | MNE-Python (`mne>=1.8`) for `jnwb.devour.from_mne` |
 | `torch` | PyTorch |
+| `jax` | JAX |
 | `gpu` | CuPy for CUDA 12.x acceleration, and JAX |
 | `mcp` | Model Context Protocol server tooling |
 | `vis` | the Plotly figure engine `jnwb.vis`, with kaleido for SVG/PNG export |
@@ -28,10 +31,7 @@ Install an extra with `pip install "jnwb[<extra>]"`; combine them as `"jnwb[torc
 | `test` | pytest and pytest-xdist, plus the packaging and notebook tooling used to test a build and the tutorials |
 | `all` | every extra above |
 
-`jnwb.vis` is the one export that needs an extra. Without `vis` installed, `import jnwb` and
-every other export work, and accessing `jnwb.vis` raises `ImportError` naming
-`pip install jnwb[vis]`. So does `from jnwb import *`, because `vis` is in `jnwb.__all__`.
-[Plotly Figures](vis.md) shows a canvas end to end.
+`import jnwb` succeeds without any optional extra. Accessing `jnwb.vis` without `vis` raises `ImportError` (including `from jnwb import *`, because `vis` is in `jnwb.__all__`); calling `jnwb.mne` or `jnwb.devour.from_mne` without `mne`/`devour` raises `MissingOptionalDependencyError`; `jnwb.wavemap` raises `ImportError` without `wavemap`; and `jnwb.validate_nwb` marks Inspector/DANDI layers skipped without `validate`. [Plotly Figures](vis.md) shows a canvas end to end.
 
 kaleido 1.x exports SVG and PNG through a Chrome or Chromium it does not install. Without one,
 an export raises `RuntimeError` ("Kaleido requires Google Chrome to be installed"); run
@@ -43,24 +43,7 @@ hdmf 4.3.1 caps pandas below 3. For pandas 3, install it after jnwb: `pip instal
 
 ### GPU and parallel execution
 
-Functions with a `device=` argument (see [Public API](api.md)) accept `'cpu'` (the default, except `jrsa`, whose
-default is `'auto'`), `'cuda'` and `'metal'`. `'cuda'` runs on an NVIDIA GPU in `complex_tfr`,
-`cross_area_coherence`, `PopulationAnalyzer.population_trajectory`, `spectral_tilt`,
-`harmonic_analysis`, `imaginary_coherency`, `wpli`, `granger`,
-`UnitAnalyzer.autocorrelogram` and `compute_population_trajectory`, mostly through
-[CuPy](https://docs.cupy.dev/en/stable/), installed by the `gpu` extra (CUDA 12.x);
-`compute_population_trajectory` uses PyTorch, installed by the `torch` extra. `band_power`,
-`relative_power`, `rdm`, `vflip`, `vflip_from_lfp` and `jrsa` have no GPU path: `'cuda'` warns
-and they compute on the CPU. If the backend or a GPU is missing, or the GPU run raises, the call runs on
-the CPU and a `RuntimeWarning` names the function. Results record which device produced them:
-`.device` on the `ComplexTFR` from `complex_tfr`, `device_used` on the others. `'metal'` runs
-only in `complex_tfr` with `dtype=np.complex64`, through JAX; it is implemented and has not been
-run on Metal hardware. Every other function warns and computes on the CPU.
-
-Functions with an `n_jobs=` argument run independent work items in worker processes through
-[joblib](https://joblib.readthedocs.io/en/stable/). The default is 1 (serial) and -1 uses every
-core. Work items are seeded before they are dispatched, so `n_jobs` changes speed and never a
-result. Starting workers has a cost, so raise it for calls that take seconds.
+Device routing (`'cpu'`, `'cuda'`, `'metal'`), JAX/CuPy/PyTorch numerical precision contracts, `n_jobs` worker seeding, `ExecutionRecord`, and reproducible benchmark timings live on [Execution & Performance](execution.md).
 
 ## Source Checkout
 

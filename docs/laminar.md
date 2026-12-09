@@ -214,7 +214,22 @@ Pass `"deep_to_superficial"` when row 0 is the deepest contact. Reporting any of
 three as a conduction speed or as evidence that one layer drives another is the
 association-to-causality step that [Architecture](architecture.md#causal-and-directional-verbs) rules out.
 
+## 7. Evoked Current Source Density
+
+### 1-D CSD stencil (`current_source_density_1d`)
+
+`jnwb.current_source_density_1d(lfp_matrix, pitch_um, conductivity_s_per_m, axis=0)` computes the second spatial derivative $-\sigma\,\partial^2 V / \partial z^2$ via a three-point central difference (`-sigma * (V[k-1] - 2*V[k] + V[k+1]) / h^2`, with `h = pitch_um * 1e-6` meters). When potential is in Volts and conductivity is in S/m, output units are $\text{A}/\text{m}^3$; negative values denote inward current sinks and positive values denote return sources. The three-point stencil assumes uniform conductivity and constant contact spacing along a linear shaft, and drops the two outer contacts (`output[k]` corresponds to `depths[1:-1]`).
+
+### Stimulus-evoked sink localization (`evoked_csd_sink`)
+
+`jnwb.evoked_csd_sink(erp, times_ms, *, pitch_um, usable_mask=None, smooth_um=50.0, sink_window_ms=(40.0, 150.0), min_sink_z=3.0, onset_z=3.0, onset_min_duration_ms=5.0, onset_earliest_ms=10.0, min_contacts=8, edge_policy="interior", baseline_mode="per_contact")` subtracts the pre-stimulus baseline (`times_ms < 0`), smooths along the shaft with Gaussian SD `smooth_um` micrometers, computes the negative second difference across usable contacts, and locates both the strongest sink and the earliest sustained sink onset (Mitzdorf, 1985).
+
+- **Default vs legacy behavior:** Default parameters (`edge_policy="interior"`, `baseline_mode="per_contact"`, `onset_earliest_ms=10.0`) mask shaft-edge contacts from second differentiation, standardize each contact by its own baseline SD (`ddof=1`), and permit early cortical onsets down to 10 ms. Pass `edge_policy="repeat"`, `baseline_mode="pooled"`, and `onset_earliest_ms=25.0` to reproduce legacy behavior.
+- **Standardized strength vs physical magnitude:** Standardized sink strength (`strongest_z`, in baseline-SD units) is reported separately from physical CSD magnitude (`strongest_csd_magnitude`, `peak_csd_contact`, `peak_csd_magnitude`, `peak_csd_position_um`, in ERP units per $\text{m}^2$).
+- **Preserved negative results & limits:** `min_sink_z=3.0` is an unadjusted per-contact threshold, so under pure `SNR=0` noise nulls, edge false acceptance drops to 0.00 under `edge_policy="interior"`, whereas global shaft-wide false acceptance remains non-zero (0.13 on synthetic 32-contact null probes). Residual onset latency bias should be reported separately from floor censoring at `onset_earliest_ms`. Empirically, evoked CSD sink depth and multi-unit onset depth do not always coincide across probes.
+
 ## References
 
 - Mendoza-Halliday et al. (2024)
 - Major et al. (2025)
+- Mitzdorf (1985)

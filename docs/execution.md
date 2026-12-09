@@ -1,32 +1,46 @@
-# Run Records and the Result Cache
+# Execution, Acceleration, Benchmarks & Caching
 
-`jnwb.ExecutionRecord` names what ran where: the device string the backend resolved and the worker count the parallel loop ran with. A caller builds one beside a result and reads it back later. The record carries no behavior and selects nothing; two runs that differ only in these fields compute the same numbers.
+## Device routing and numerical precision
 
-Its signature is `ExecutionRecord(device, n_jobs)`; both fields are required. The device field takes any string the backend resolves. A count below 1 raises `ValueError`, and a non-string device raises `TypeError`.
+Operations accepting `device=` default to `'cpu'` (except `jrsa`, which defaults to `'auto'`) and accept `'cuda'` or `'metal'`. Device resolution runs once per public entry point. When a requested GPU backend is unavailable, fails at runtime, or has no GPU implementation for that operation or argument combination (`granger` with `ridge > 0`, `band_power`, `relative_power`, `rdm`, `vflip`, `vflip_from_lfp`, `jrsa`), `jnwb` computes on the CPU and emits a `RuntimeWarning` naming the function. Results record the device that produced them (`.device` on `ComplexTFR`, `device_used` on dictionary/dataclass outputs).
 
-## Keys
+- **CUDA (`'cuda'`):** Uses CuPy (`gpu` extra) for `complex_tfr`, `cross_area_coherence`, `spectral_tilt`, `harmonic_analysis`, `imaginary_coherency`, `wpli`, `granger`, `UnitAnalyzer.autocorrelogram`, and `PopulationAnalyzer.population_trajectory`, and PyTorch (`torch` extra) for `compute_population_trajectory`. `complex_tfr` falls back to `@jax.jit` when CuPy is absent and JAX is installed.
+- **Metal (`'metal'`):** Implemented only in `complex_tfr(..., dtype=np.complex64)` via `@jax.jit` (untested on Apple Metal hardware); 64-bit requests warn and run on CPU so precision is never silently downgraded.
+- **Precision contract:** CPU paths default to `float64`/`complex128` (`rtol=1e-12` against reference implementations). JAX GPU convolutions enforce `jax.default_matmul_precision("highest")` to avoid TF32 drift, achieving `rel_err < 1e-5` against CPU `complex128` in `complex_tfr`.
+- **Parallel workers (`n_jobs`):** Independent tasks use `joblib` with per-item seeds spawned from `rng` before dispatch (`SeedSequence`), so `n_jobs` changes runtime and never numerical results. Raise `n_jobs > 1` only when serial work exceeds a few seconds.
 
-`jnwb.cache_key` builds one hex key for one operation from its name, its inputs and its parameters, mixed with the jnwb version. Arrays enter the hash as dtype, shape and raw bytes, and mappings enter as canonical JSON with sorted keys, so mapping order never moves the key. Types enter the key too: a tuple and a list, an int and a str mapping key, and a NumPy scalar and a Python number each give different keys. A version change moves every key, so a key from one version never reads another version's value.
+## Reproducible performance benchmarks
 
-Its signature is `cache_key(name, inputs, params)`. Inputs and parameters accept arrays, scalars, dicts, lists and tuples; a value with no canonical form raises `TypeError` naming its type.
+Measured on 24 CPUs (`Linux x86_64`, `Python 3.14.4`, `OPENBLAS_NUM_THREADS=1 OMP_NUM_THREADS=1 MKL_NUM_THREADS=1`) and `NVIDIA RTX A4000` (16 GiB):
 
-## The store
+| Workload | Dimensions | Precision | Cold / Warm (ms) | Parity contract |
+|---|---|---|---:|---|
+| `import jnwb` (subproc) | 1 process | N/A | 8.75 / 8.46 | Exact `__all__` & signatures |
+| `events` | 5,000 rows, 12 codes | int64/float64 | 9.61 / 2.49 | Exact value & dtype |
+| `acquisition_channel` | 16 ch x 60,000 samples | float64 | 106.16 / 92.11 | Exact value & dtype |
+| `complex_tfr` (CPU) | 32 ch x 8,000 x 40 freqs | complex128 | 78.72 / 62.98 | `rtol=1e-12` vs `fftconvolve` |
+| `complex_tfr` (CuPy CUDA) | 8 ch x 4,000 x 25 freqs | complex64 | 149.30 / 2.60 | `rel_err=3.42e-07` vs CPU |
+| `complex_tfr` (JAX JIT GPU) | 8 ch x 4,000 x 25 freqs | complex64 | 89.48 / 3.05 | `rel_err=3.73e-07` vs CPU |
+| `TFRAccumulator` | 30 trials x 16 x 40 x 2,000 | complex128/float64 | 636.97 / 557.27 | `rtol=1e-12`, 68.5 MiB peak |
+| `compute_multitaper_psd` | 64 ch x 8,192 samples | float64 | 33.54 / 11.03 | `rtol=1e-12` |
+| `phase_slope_index` | 16 trials x 1,000, 50 surr | float64/complex128 | 10.11 / 9.73 | `rtol=1e-12`, exact RNG |
+| `nested_cv_linear_svm` | 50 bins x (80 x 32) | float64 | 5100.79 / 5087.74 | `rtol=1e-12` vs `GridSearchCV` |
+| `vflip2` | 64 ch x 150 freqs | float64 | 60.49 / 17.32 | Bit-exact oracle / `rtol=1e-12` |
 
-`jnwb.cache_store` saves one value under one key in a caller-chosen directory and returns the file path. Entries are `.npz` archives with no object arrays, read with `allow_pickle=False`; an object array raises `TypeError`. Each one carries the key and the jnwb version it was written with. The write lands atomically: bytes go to a temporary sibling file that is flushed and synced, then renamed over the target, so a reader never sees a half-written entry.
+Cold GPU calls pay first-call CUDA kernel or XLA JIT compilation overhead; GPU acceleration is beneficial when repeated warm calls or large batches amortize transfer and compile cost.
 
-Its signature is `cache_store(cache_dir, key, value)`. Values accept arrays, scalars, dicts, lists and tuples; anything else raises `TypeError`. A value that would not load back equal in type and value is refused before anything is written: a NumPy scalar (store a 0-d array) or a dict key that is not a str raises `TypeError`; an int beyond int64, bytes holding a NUL byte or a str ending in a NUL character raises `ValueError`. A key that could escape the directory raises `ValueError`.
+## Run records and the result cache
 
-## Loading and clearing
+`jnwb.ExecutionRecord(device, n_jobs)` names what ran where: the device string the backend resolved and the worker count the parallel loop ran with. Both fields are required; `n_jobs < 1` raises `ValueError` and a non-string device raises `TypeError`.
 
-`jnwb.cache_load` reads the value stored under one key in one directory, or None on a miss. Its signature is `cache_load(cache_dir, key)`.
+### Keys
 
-| Miss | What loads |
-|---|---|
-| no entry under the key | None |
-| the stored key differs from the requested one | None |
-| the stored version differs from the running jnwb version | None |
-| the entry matches this version and reads cleanly | the stored value |
+`jnwb.cache_key(name, inputs, params)` builds one hex key for one operation from its name, inputs, and parameters, mixed with the `jnwb` version. Arrays enter the hash as dtype, shape, and raw bytes, and mappings enter as canonical JSON with sorted keys. Types enter the key (tuple vs list, int vs str key, NumPy scalar vs Python number), and a version change invalidates every key.
 
-A present entry from this version that cannot be read raises, so a corrupt file never reads as a value.
+### The store
 
-`jnwb.cache_clear` removes the entries `cache_store` wrote directly under one directory and counts the removals. Its signature is `cache_clear(cache_dir)`. Other files stay, other `.npz` archives included.
+`jnwb.cache_store(cache_dir, key, value)` saves one array, scalar, dict, list, or tuple under `key` in `cache_dir` as an `.npz` archive (`allow_pickle=False`) via atomic temp-file flush, sync, and rename. Values that would not round-trip identically (NumPy scalars, non-str dict keys, ints beyond int64, NUL-containing bytes/trailing-NUL strs, or path-escaping keys) raise `TypeError` or `ValueError` before writing.
+
+### Loading and clearing
+
+`jnwb.cache_load(cache_dir, key)` returns the stored value when the key and running `jnwb` version match, `None` on a miss or version mismatch, and raises on corrupt entries. `jnwb.cache_clear(cache_dir)` removes entries written by `cache_store` directly under `cache_dir` and returns the removal count.

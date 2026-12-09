@@ -80,3 +80,13 @@ Each wrapper extracts bounded voltage data via `get_data` and delegates to the c
 | Non-volt channels (`stim`, `mag`, `grad`) | Refuses with `UndeclaredUnitError` | Narrow `picks` to voltage channels (`eeg`, `seeg`, `ecog`, `dbs`) |
 | Spiking `units` table | Ignored by `from_nwb`; spikes and LFP are never pooled | Read spikes separately via `jnwb.unit_spike_times` |
 | Missing laminar geometry | `laminar` for `zflip`, `csd`, or `curate` refuses missing `geometry` or `pitch_um` | Pass explicit probe geometry or `pitch_um` |
+
+## 5. Metadata, Units & Streaming
+
+| Dimension | Contract in `jnwb.mne` |
+|---|---|
+| Lazy NWB reads | `from_nwb(..., preload=False)` opens a single cached HDF5 handle on demand without loading the full array into RAM |
+| Streaming TFR & writes | `compute_tfr(..., streaming=True, chunk_samples=16384)` uses overlap-save accumulation; `to_nwb(..., chunk_samples=16384)` streams through `DataChunkIterator` |
+| TFR interchange | `to_mne_tfr` exports `AverageTFRArray`/`EpochsTFRArray`; `from_mne_tfr` imports `BaseTFR` (`allow_real_power=False` refuses real-only power by default) |
+| Units & channels | `get_data(..., unit='V'|'mV'|'uV')` scales from MNE SI Volts; channel names, ordering, types, bads, and coordinates (`coord_units`) are preserved |
+| Time & provenance | `first_samp` maps to/from NWB `starting_time`; annotations and `epochs.metadata` round-trip; `jnwb.devour.from_mne` delegates to `to_nwb` |
