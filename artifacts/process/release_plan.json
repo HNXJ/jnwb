@@ -1,5 +1,5 @@
 {
-  "note": "Release plan from 0.2.21 to 0.3.0. 0.2.20 RC prepared 2026-12-08 on dev.",
+  "note": "Release plan from 0.2.21 to 0.3.0. 0.2.20 released 2026-12-09 at 4f3c0ec3c009e0c34b0468261c249a70553f227b (tag v0.2.20; tag run 48412491495; release_gate --published rc 0). Transitioned to demand-driven maintenance; 0.2.21 not initiated.",
   "releases": [
     {
       "version": "0.2.21",
