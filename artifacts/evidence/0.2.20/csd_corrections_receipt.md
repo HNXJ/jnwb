@@ -1,7 +1,7 @@
 # 18-14 CSD Sink Corrections Diagnostic & Closure Receipt
 
-- **Commit:** `0de11ce1e8cd4f445ce033e80fa133c17f92fccd` (`jnwb 0.2.19`)
-- **Timestamp (UTC):** `2026-12-09T01:21:31Z`
+- **Commit:** `f8a988250ab96c8816faeab3f23fee3cb78d3824` (`jnwb 0.2.20`)
+- **Timestamp (UTC):** `2026-12-09T02:23:10Z`
 - **Environment:** `Python 3.14.4`, `NumPy 2.5.5`
 - **Parameters:** `N_CONTACTS=32`, `PITCH_UM=100.0`, `FS_HZ=1000.0`, `N_PROBES=50` per cell
 

@@ -21588,7 +21588,7 @@
   }
  ],
  "provenance": {
-  "head": "e1bd91a91adae17b277cde8400261a36c7fc9c9d",
+  "head": "f8a988250ab96c8816faeab3f23fee3cb78d3824",
   "producer_sha256": "bd7de2d33e816fbb398f82e90849956f9c44022bce6844defdc18ef5df7414d6",
   "estimator_sha256": {
    "vflip2_from_lfp": "f04ea84eaf95c5b342b8ba1a188c1f03351f844d24ea090f205f8ed7fa226540",
@@ -21597,9 +21597,9 @@
    "event_onsets": "ed5eef039a04d4d65d1cee899be1e43e2c2700b3f4291dc68e1d5ae371da3ecb"
   },
   "jnwb": {
-   "version": "0.2.19",
+   "version": "0.2.20",
    "files": 114,
-   "sha256": "b2ac66087e94b5ae0300f7e8a021db8883f647ae92c73eda3fb85dbaa6294310"
+   "sha256": "97175fae10a24d10ba414f1fc0edda009adf47f6fedff64dd778c204ee61afac"
   },
   "environment": {
    "python": "3.14.4",
@@ -21608,6 +21608,6 @@
    "h5py": "3.16.0",
    "pynwb": "4.2.0"
   },
-  "seconds": 171.9
+  "seconds": 165.0
  }
 }

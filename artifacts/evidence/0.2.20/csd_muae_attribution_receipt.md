@@ -1,7 +1,7 @@
 # 18-15 CSD vs MUAe Layer-4 Marker Attribution Receipt
 
-- **Commit:** `0de11ce1e8cd4f445ce033e80fa133c17f92fccd` (`jnwb 0.2.19`)
-- **Timestamp (UTC):** `2026-12-09T01:22:56Z`
+- **Commit:** `f8a988250ab96c8816faeab3f23fee3cb78d3824` (`jnwb 0.2.20`)
+- **Timestamp (UTC):** `2026-12-09T02:23:13Z`
 - **Preregistered spec:** `artifacts/evidence/0.2.20/csd_muae_attribution_spec.md`
 - **Data source:** `/mnt/f/nwb-omission` (`69` valid probes across `21` sessions, `3` subjects)
 - **Environment:** `Python 3.14.4`, `NumPy 2.5.5`, `SeedSequence(20261208)`, `n_boot=10000`
@@ -41,7 +41,6 @@
 | `C1_C2_C3_vs_muae25` | 25 (17 / 2) | 800.0 | [275.0, 1552.5] | -150.0 | [225.0, 1875.0] | 0/25 | 3/25 |
 | `C1_C2_C3_vs_muae10` | 25 (17 / 2) | 800.0 | [275.0, 1552.5] | -150.0 | [225.0, 1875.0] | 0/25 | 3/25 |
 | `peak_csd_vs_muae_peak` | 27 (17 / 2) | 640.0 | [300.0, 942.5] | +25.0 | [250.0, 1080.0] | — | — |
-
 
 ## Attribution Summary, Preserved Negative Result & Provenance
 
