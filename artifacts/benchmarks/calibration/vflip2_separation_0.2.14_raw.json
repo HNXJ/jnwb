@@ -1,6 +1,6 @@
 {
  "release": "0.2.14",
- "declared_version": "0.2.19",
+ "declared_version": "0.2.20",
  "generator": "jnwb.testing.synth_laminar_motif",
  "fixed": {
   "n_contacts": 32,
@@ -2832,7 +2832,7 @@
  "gap_max_contacts": 27.276744635577565,
  "threshold_contacts": 22.80021486236819,
  "environment": {
-  "jnwb": "0.2.19",
+  "jnwb": "0.2.20",
   "numpy": "2.5.5",
   "scipy": "1.18.1",
   "python": "3.14.4",
