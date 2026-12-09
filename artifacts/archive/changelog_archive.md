@@ -1,4 +1,39 @@
-# Changelog archive: releases 0.2.14, 0.2.13, 0.2.12, 0.2.11, 0.2.10, 0.2.9, 0.2.8, 0.2.7, 0.2.6.1, 0.2.6, 0.2.5, 0.2.4, 0.1.8 and 0.1.7 to 0.1.0
+# Changelog archive: releases 0.2.15, 0.2.14, 0.2.13, 0.2.12, 0.2.11, 0.2.10, 0.2.9, 0.2.8, 0.2.7, 0.2.6.1, 0.2.6, 0.2.5, 0.2.4, 0.1.8 and 0.1.7 to 0.1.0
+
+## [0.2.15] - 2026-10-31
+
+### Breaking
+
+- `jnwb/analyzers.py`, `jnwb/trajectory.py`: `psth`, `raster` and the trajectory builders require their window.
+- `resolve_nwb_path` raises `FileNotFoundError` naming each probe; `suffixes=` sets the order (`jnwb/paths.py`).
+
+### Added
+
+- `jnwb/analyzers.py`, `jnwb/trajectory.py`: `label="right"` labels a bin (t - w, t] at t.
+- `docs/common_mistakes.md` 13: distance-binned coherence normalization is the caller's; no function computes it.
+- `jnwb.edges_near_events` (`jnwb/nwb_events.py`): nearest rising and falling edge to each event, with lags.
+- `effective_rate`: exact-repeat fraction, repeat runs and power above rate/4 of a stream (`jnwb/continuous.py`).
+- `gaze_departure_onsets`: per-trial gaze departure from a percentile envelope (`jnwb/continuous.py`).
+- `sha256_groups`: a SHA-256 over the datasets under named HDF5 groups (`jnwb/paths.py`).
+- `signal_class=` on `granger_causality`, `directed_network`, `imaginary_coherency`; omitted, warns (`jnwb/_units.py`).
+- `units_table`: one row per unit with probe, area, depth class and waveform columns (`jnwb/metadata.py`).
+
+### Changed
+
+- `correlate_areas` reads band-power correlation, not synchrony (`tests/test_claim_vocabulary_prose.py`).
+- DataFrame, metadata and gap-handling functions read NaN as missing and refuse inf (`tests/test_nonfinite_inputs.py`).
+- NaN or inf in an array-math input raises `ValueError` naming the argument (`tests/test_nonfinite_inputs.py`).
+- `nwb_read_io` refuses a mode other than `"r"` or a non-finite path at call, before `with` (`jnwb/nwb_io.py`).
+- Each showcase replication card shows paper, library and methods verdicts (`scripts/build_dashboard.py`).
+
+### Deprecated
+
+- `jnwb/spiking.py`, `jnwb/statistics/_firing.py`: a positional window warns; pass it by keyword.
+
+### Fixed
+
+- `enrich_units_dataframe` warns a probe collision through its unread reasons (`jnwb/addressing.py`).
+- `jnwb/addressing.py` resolves a peak channel through `units.electrodes` and `hardware_channel`, not `id`.
 
 ## [0.2.14] - 2026-10-27
 ### Added

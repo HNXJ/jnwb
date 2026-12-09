@@ -8,6 +8,35 @@ Releases 0.2.13, 0.2.12, 0.2.11, 0.2.10, 0.2.9, 0.2.8, 0.2.7, 0.2.6.1, 0.2.6, 0.
 
 ## [Unreleased]
 
+## [0.2.20] - 2026-12-08
+
+### Added
+
+- `jnwb/__init__.py`: defer submodule imports via lazy `__getattr__` while preserving all public exports.
+- `jnwb/nwb/`, `jnwb/signal/`, `jnwb/spikes/`, `jnwb/decoding.py`: add backward-compatible logical namespace facades.
+- `artifacts/benchmarks/performance/peak_memory.json`: lazy import moves RSS to `complex_tfr_16x4000_40freqs`.
+- `artifacts/benchmarks/performance/peak_memory.json`: lazy import moves RSS to `compute_multitaper_psd_64x8192`.
+- `artifacts/benchmarks/performance/peak_memory.json`: lazy import moves RSS to `bandpass_filter_64x60000`.
+- `artifacts/benchmarks/performance/peak_memory.json`: lazy import moves RSS to `wpli_600000`.
+- `artifacts/benchmarks/performance/peak_memory.json`: lazy import: `cluster_permutation_test_20x500_200perm`.
+- `artifacts/benchmarks/performance/peak_memory.json`: lazy import moves RSS to `jrsa_200x40_200perm`.
+- `jnwb/mne/__init__.py`: add 19-function MNE-Python interoperability API, bidirectional NWB-MNE I/O, and `[mne]` extra.
+- `skills/jnwb-mne/SKILL.md`, `docs/mne.md`: add MNE interoperability guide, tutorial, and skill routing.
+- `jnwb/jaxfne.py`: harden multi-trial, unit-aware AdEx2Comp/q, and trials metadata persistence in the NWB bridge.
+
+### Changed
+
+- `jnwb/tfr.py`, `jnwb/spectral/`, `jnwb/connectivity/`: vectorize CPU, CuPy CUDA, and JAX JIT TFR and coupling paths.
+- `jnwb/decoding.py`, `jnwb/laminar/`, `jnwb/jrsa/`, `jnwb/nwb_inspect.py`: optimize CV, vFLIP2, JRSA nulls, and I/O.
+- `evoked_csd_sink` (`jnwb/laminar_curation.py`) defaults to C1+C2+C3 with legacy flags [results change: deterministic].
+
+### Fixed
+
+- [results change: deterministic] `jnwb/spectral/_coupling.py`: detrend segments before `wpli` cross-spectra on CPU/GPU.
+- [results change: deterministic] `jnwb/jrsa/_metrics.py`: select `_granger` VAR order via common-sample AIC; NaN TE.
+- [results change: deterministic] `jnwb/artifact_repair.py`: replace fixed `_MAD_FLOOR` with scale-relative floor.
+- `jnwb/connectivity/_network.py`, `jnwb/statistics/_cluster.py`: fix Granger, paired cluster variance, and TFR ITC.
+
 ## [0.2.19] - 2026-12-06
 
 ### Breaking
@@ -193,38 +222,3 @@ unconditional recovery is 29 of 100 against a target of at least 90, and the mat
 - [results change: deterministic] `jnwb/analyzers.py`: `UnitAnalyzer.psth` bin-edge spike counts in starting bin.
 - [results change: deterministic] `jnwb/analyzers.py`: `quality_metrics` keeps last window just under whole seconds.
 - `jnwb/statistics/_trials.py`: `assign_subblock_quartiles` raises `ValueError` for `n_quantiles` < 1 and non-integers.
-
-## [0.2.15] - 2026-10-31
-
-### Breaking
-
-- `jnwb/analyzers.py`, `jnwb/trajectory.py`: `psth`, `raster` and the trajectory builders require their window.
-- `resolve_nwb_path` raises `FileNotFoundError` naming each probe; `suffixes=` sets the order (`jnwb/paths.py`).
-
-### Added
-
-- `jnwb/analyzers.py`, `jnwb/trajectory.py`: `label="right"` labels a bin (t - w, t] at t.
-- `docs/common_mistakes.md` 13: distance-binned coherence normalization is the caller's; no function computes it.
-- `jnwb.edges_near_events` (`jnwb/nwb_events.py`): nearest rising and falling edge to each event, with lags.
-- `effective_rate`: exact-repeat fraction, repeat runs and power above rate/4 of a stream (`jnwb/continuous.py`).
-- `gaze_departure_onsets`: per-trial gaze departure from a percentile envelope (`jnwb/continuous.py`).
-- `sha256_groups`: a SHA-256 over the datasets under named HDF5 groups (`jnwb/paths.py`).
-- `signal_class=` on `granger_causality`, `directed_network`, `imaginary_coherency`; omitted, warns (`jnwb/_units.py`).
-- `units_table`: one row per unit with probe, area, depth class and waveform columns (`jnwb/metadata.py`).
-
-### Changed
-
-- `correlate_areas` reads band-power correlation, not synchrony (`tests/test_claim_vocabulary_prose.py`).
-- DataFrame, metadata and gap-handling functions read NaN as missing and refuse inf (`tests/test_nonfinite_inputs.py`).
-- NaN or inf in an array-math input raises `ValueError` naming the argument (`tests/test_nonfinite_inputs.py`).
-- `nwb_read_io` refuses a mode other than `"r"` or a non-finite path at call, before `with` (`jnwb/nwb_io.py`).
-- Each showcase replication card shows paper, library and methods verdicts (`scripts/build_dashboard.py`).
-
-### Deprecated
-
-- `jnwb/spiking.py`, `jnwb/statistics/_firing.py`: a positional window warns; pass it by keyword.
-
-### Fixed
-
-- `enrich_units_dataframe` warns a probe collision through its unread reasons (`jnwb/addressing.py`).
-- `jnwb/addressing.py` resolves a peak channel through `units.electrodes` and `hardware_channel`, not `id`.

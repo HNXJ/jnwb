@@ -11,8 +11,8 @@ condition codes and hypotheses belong in downstream project code, not here.
     >>> jnwb.paths.describe()
 """
 
-__version__ = '0.2.19'
-__release_date__ = '2026-12-06'
+__version__ = '0.2.20'
+__release_date__ = '2026-12-08'
 __author__ = 'Hamed Nejat'
 __status__ = 'Beta'
 

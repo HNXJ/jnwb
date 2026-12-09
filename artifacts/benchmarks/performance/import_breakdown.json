@@ -1,37 +1,37 @@
 {
   "python": "3.14.4",
   "platform": "Linux-7.0.0-44-generic-x86_64-with-glibc2.43",
-  "version": "0.2.19",
+  "version": "0.2.20",
   "symbols": 247,
   "torch_loaded": false,
   "cold": {
-    "ms": 183.725822949782,
+    "ms": 19.70837393309921,
     "modules": 16,
-    "version": "0.2.19",
+    "version": "0.2.20",
     "symbols": 247,
     "torch_loaded": false,
-    "peak_mb": 2.6441049575805664
+    "peak_mb": 2.644153594970703
   },
-  "warm_median_ms": 10.73596253991127,
-  "warm_mean_ms": 12.77150500100106,
-  "warm_stdev_ms": 6.157009888626114,
-  "warm_min_ms": 7.5626319739967585,
-  "warm_max_ms": 29.853485990315676,
-  "warm_peak_mb": 0.5973300933837891,
+  "warm_median_ms": 3.2971129985526204,
+  "warm_mean_ms": 3.298129385802895,
+  "warm_stdev_ms": 0.03484455223164612,
+  "warm_min_ms": 3.2224480528384447,
+  "warm_max_ms": 3.35884396918118,
+  "warm_peak_mb": 0.5973443984985352,
   "modules": 16,
   "runs": 10,
   "breakdown": {
-    "jnwb_total_ms": 11.334,
+    "jnwb_total_ms": 8.073,
     "top_jnwb_modules": [
       {
         "name": "jnwb",
-        "self_ms": 0.263,
-        "cum_ms": 11.334
+        "self_ms": 0.182,
+        "cum_ms": 8.073
       },
       {
         "name": "jnwb._lazy_exports",
-        "self_ms": 0.375,
-        "cum_ms": 0.535
+        "self_ms": 0.251,
+        "cum_ms": 0.369
       }
     ],
     "top_third_party": [],

@@ -1,5 +1,5 @@
 {
-  "generated_utc": "2026-12-08T21:51:25Z",
+  "generated_utc": "2026-12-09T01:34:50Z",
   "baseline_0_2_20_timestamp_utc": "2026-12-08T20:09:52Z",
   "before_commit": "dedc1c6d5a10214e8a5d2ecdbcec1e1e8853662f",
   "after_commit": "b8c1f02696ebc2cbc7367961921b32136acb8a5e",
@@ -7,9 +7,9 @@
   "python": "3.14.4",
   "cpu_count": 24,
   "host_load_avg_1m_5m_15m": [
-    87.23,
-    85.92,
-    73.08
+    1.93,
+    3.12,
+    3.0
   ],
   "gpu": "NVIDIA RTX A4000, 16376 MiB, 595.112.07",
   "blas_threads": 1,
@@ -413,8 +413,8 @@
       "dims": "50 bins x (80 x 32)",
       "precision": "float64",
       "before_ms": 38900.0,
-      "cold_ms": 41466.855,
-      "warm_ms": 40444.32,
+      "cold_ms": 5100.791,
+      "warm_ms": 5087.744,
       "parity": "Exact vs GridSearchCV (rtol=1e-12)"
     },
     {
@@ -422,8 +422,8 @@
       "dims": "64 ch x 150 freqs",
       "precision": "float64",
       "before_ms": 1162.0,
-      "cold_ms": 1423.697,
-      "warm_ms": 1546.783,
+      "cold_ms": 169.008,
+      "warm_ms": 167.718,
       "parity": "Bit-exact oracle / rtol=1e-12"
     },
     {
@@ -431,8 +431,8 @@
       "dims": "40,000 samples",
       "precision": "float64/complex128",
       "before_ms": null,
-      "cold_ms": 19.044,
-      "warm_ms": 17.337,
+      "cold_ms": 2.905,
+      "warm_ms": 1.601,
       "parity": "rtol=1e-12 vs SciPy (2-FFT)"
     },
     {
@@ -440,8 +440,8 @@
       "dims": "20,000 samples, 50 surr",
       "precision": "float64/complex128",
       "before_ms": 318.0,
-      "cold_ms": 1018.347,
-      "warm_ms": 802.228,
+      "cold_ms": 115.066,
+      "warm_ms": 115.731,
       "parity": "rtol=1e-12 vs linalg.inv"
     },
     {
@@ -449,8 +449,8 @@
       "dims": "16 tr x 1000, 50 surr",
       "precision": "float64/complex128",
       "before_ms": 289.6,
-      "cold_ms": 35.22,
-      "warm_ms": 40.894,
+      "cold_ms": 10.105,
+      "warm_ms": 9.727,
       "parity": "rtol=1e-12, exact RNG"
     },
     {
@@ -458,8 +458,8 @@
       "dims": "60 x 16, 500 perm",
       "precision": "float64",
       "before_ms": 194.0,
-      "cold_ms": 123.645,
-      "warm_ms": 111.698,
+      "cold_ms": 22.683,
+      "warm_ms": 16.778,
       "parity": "rtol=1e-12, exact RNG"
     },
     {
@@ -467,8 +467,8 @@
       "dims": "60 x 16, 500 perm",
       "precision": "float64",
       "before_ms": 189.0,
-      "cold_ms": 158.367,
-      "warm_ms": 123.533,
+      "cold_ms": 16.994,
+      "warm_ms": 17.202,
       "parity": "rtol=1e-12, exact RNG"
     },
     {
@@ -476,8 +476,8 @@
       "dims": "60 x 16, 500 perm",
       "precision": "float64",
       "before_ms": 237.0,
-      "cold_ms": 119.709,
-      "warm_ms": 142.631,
+      "cold_ms": 15.801,
+      "warm_ms": 15.491,
       "parity": "rtol=1e-12, exact RNG"
     },
     {
@@ -485,8 +485,8 @@
       "dims": "30 tr x 16 ch x 2000",
       "precision": "float64",
       "before_ms": null,
-      "cold_ms": 403.63,
-      "warm_ms": 309.393,
+      "cold_ms": 49.693,
+      "warm_ms": 48.378,
       "parity": "rtol=1e-12"
     },
     {
@@ -494,8 +494,8 @@
       "dims": "200 onsets x 100 bins",
       "precision": "float64",
       "before_ms": null,
-      "cold_ms": 7.876,
-      "warm_ms": 13.636,
+      "cold_ms": 1.919,
+      "warm_ms": 1.762,
       "parity": "Bit-exact vs np.histogram"
     },
     {
@@ -503,8 +503,8 @@
       "dims": "600k LFP, 5k spikes",
       "precision": "float64",
       "before_ms": null,
-      "cold_ms": 16.031,
-      "warm_ms": 12.559,
+      "cold_ms": 2.789,
+      "warm_ms": 2.274,
       "parity": "rtol=1e-12 vs np.interp"
     },
     {
@@ -512,8 +512,8 @@
       "dims": "10,000 binary labels",
       "precision": "int64->float64",
       "before_ms": null,
-      "cold_ms": 0.102,
-      "warm_ms": 0.076,
+      "cold_ms": 0.073,
+      "warm_ms": 0.046,
       "parity": "rtol=1e-12 vs np.add.at"
     },
     {
@@ -521,8 +521,8 @@
       "dims": "8 ch x 4000 x 25 freqs",
       "precision": "complex64 (f64 FFT)",
       "before_ms": null,
-      "cold_ms": 86.521,
-      "warm_ms": 54.861,
+      "cold_ms": 10.35,
+      "warm_ms": 7.73,
       "parity": "rel_err < 1e-5 vs c128"
     },
     {
@@ -530,8 +530,8 @@
       "dims": "8 ch x 4000 x 25 freqs",
       "precision": "complex64",
       "before_ms": null,
-      "cold_ms": 257.676,
-      "warm_ms": 8.596,
+      "cold_ms": 149.296,
+      "warm_ms": 2.602,
       "parity": "rel_err=3.42e-07 vs CPU"
     },
     {
@@ -539,8 +539,8 @@
       "dims": "8 ch x 4000 x 25 freqs",
       "precision": "complex64 (f32 highest)",
       "before_ms": null,
-      "cold_ms": 516.353,
-      "warm_ms": 6.002,
+      "cold_ms": 89.476,
+      "warm_ms": 3.05,
       "parity": "rel_err=3.73e-07 vs CPU"
     }
   ],
