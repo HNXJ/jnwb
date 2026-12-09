@@ -9,7 +9,7 @@
 - `jnwb.mne.to_mne_tfr(tfr, info, kind='power', times=None, freqs=None, events=None, event_id=None, comment=None, method='morlet')`: Convert `ComplexTFR` or `TFRAccumulator` to MNE `AverageTFRArray` or `EpochsTFRArray`.
 - `jnwb.mne.from_mne_tfr(mne_tfr, picks=None, exclude_bads=True, allow_real_power=False)`: Convert MNE `BaseTFR` to `jnwb.ComplexTFR`.
 - `jnwb.mne.compute_psd(obj, estimator='welch', picks=None, start_s=None, stop_s=None, unit='V', exclude_bads=True, allow_unapplied_projs=False)`: Compute Welch or multitaper PSD on MNE data.
-- `jnwb.mne.compute_tfr(obj, freqs=..., picks=None, start_s=None, stop_s=None, unit='V', n_cycles=7.0, streaming=False, chunk_samples=16384, exclude_bads=True, allow_unapplied_projs=False)`: Compute Morlet TFR or streaming epoch accumulation on MNE data.
+- `jnwb.mne.compute_tfr(obj, freqs=..., picks=None, start_s=None, stop_s=None, unit='V', n_cycles=7.0, streaming=False, chunk_samples=16384, out_path=None, exclude_bads=True, allow_unapplied_projs=False)`: Compute Morlet TFR, streaming epoch accumulation, or bounded-RAM HDF5 streaming (`out_path`) on MNE data.
 - `jnwb.mne.connectivity(obj, method=..., picks_a=..., picks_b=..., start_s=None, stop_s=None, unit='V', exclude_bads=True, allow_unapplied_projs=False)`: Compute coupling or directed connectivity between MNE channel picks.
 - `jnwb.mne.laminar(obj, method=..., geometry=None, pitch_um=None, picks=None, start_s=None, stop_s=None, unit='V', exclude_bads=False, allow_unapplied_projs=False)`: Compute laminar crossover, CSD, or curation on MNE data.
 - `jnwb.mne.geometry_from_mne(obj, picks=None, units='m', exclude_bads=False, strict_linear=True)`: Build a `ProbeGeometry` in micrometers from MNE 3D coordinates.

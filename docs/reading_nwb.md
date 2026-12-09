@@ -93,13 +93,13 @@ print(sliced_data.shape, sliced_data.dtype)
 
 Also accessible as `jnwb.io.stream_npz_array`.
 
-### Partial NWB reads
+### Partial NWB reads & zero-copy HDF5 mapping (`open_hdf5_array`)
 
-`jnwb.acquisition_channel` reads a single requested channel from an HDF5 `ElectricalSeries` dataset without loading all channels, and `jnwb.mne.from_nwb(..., preload=False)` wraps NWB `ElectricalSeries` lazily for bounded-slice MNE reads ([MNE-Python Interoperability](mne.md)). For trial-wise time-frequency spectra over large recordings, stream trial chunks through `jnwb.TFRAccumulator` ([Coherence & TFR](coherence_and_tfr.md)).
+`jnwb.acquisition_channel` reads a single requested channel from an HDF5 `ElectricalSeries` dataset without loading all channels, and `jnwb.mne.from_nwb(..., preload=False)` wraps NWB `ElectricalSeries` lazily for bounded-slice MNE reads ([MNE-Python Interoperability](mne.md)). For uncompressed, unchunked HDF5 datasets, `jnwb.open_hdf5_array(path, dataset_path, *, mmap=True)` returns a read-only `np.memmap` view (`is_memmap=True`, carrying `conversion` and `offset`) and falls back automatically to `h5py.Dataset` when the dataset is compressed, chunked, or virtual. For trial-wise time-frequency spectra over large recordings, stream trial chunks through `jnwb.TFRAccumulator` ([Coherence & TFR](coherence_and_tfr.md)).
 
 ### Content Fingerprinting (`nwb_fingerprint`)
 
-`jnwb.nwb_fingerprint(path, *, groups=None, include_attrs=True)` computes a streaming SHA-256 digest over HDF5 datasets and attributes, so copying a file preserves its fingerprint while editing data or attributes changes it.
+`jnwb.nwb_fingerprint(path, *, groups=None, exclude_groups=None, include_attrs=True, include_root_attrs=None)` computes a streaming SHA-256 digest over HDF5 datasets (including `RegionReference` selections) and attributes, accepting either a file path or an open `h5py.File`. Pass `exclude_groups=("acquisition",)` to skip bulk raw waveforms while hashing metadata, units, and intervals.
 
 ## References
 

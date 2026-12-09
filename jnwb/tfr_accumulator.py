@@ -23,8 +23,9 @@ the binding cost. Nothing here promised otherwise, but nothing said it either.
 
 from __future__ import annotations
 
+import warnings
 import weakref
-from typing import Dict, Optional
+from typing import Any, Dict, Optional
 
 import numpy as np
 
@@ -813,7 +814,15 @@ class TFRAccumulator:
             )
         )
 
-    def write(self, h5group, meta: Dict) -> None:
+    def write(self, h5group, meta: Dict, *, m2_dtype: Any = "auto") -> None:
+        """Persist accumulator arrays and metadata to an HDF5 group.
+
+        ``m2_dtype`` controls ``M2`` storage precision: ``"auto"`` (default) stores
+        ``float32`` unless positive finite entries fall outside ``float32`` normal range
+        (e.g. Volt-scale signals where ``M2`` scales as ``V^4``), in which case ``float64``
+        is selected automatically; ``"float32"`` casts with an underflow/overflow warning;
+        ``"float64"`` always stores ``float64``.
+        """
         shape = self.n.shape
         if not shape:
             ch = None
@@ -825,10 +834,35 @@ class TFRAccumulator:
                 else (min(4, d) if i == 0 and len(shape) >= 3 else d)
                 for i, d in enumerate(shape)
             )
+        f32_info = np.finfo(np.float32)
+        pos_m2 = self.M2[np.isfinite(self.M2) & (self.M2 > 0.0)]
+        pos_mean = self._mean[np.isfinite(self._mean) & (self._mean > 0.0)]
+        out_of_f32 = bool(
+            (pos_m2.size and (pos_m2.min() < f32_info.tiny or pos_m2.max() > f32_info.max))
+            or (pos_mean.size and (pos_mean.min() < f32_info.tiny or pos_mean.max() > f32_info.max))
+        )
+        if m2_dtype == "auto":
+            dt_m2 = np.float64 if out_of_f32 else np.float32
+        else:
+            try:
+                dt_m2 = np.dtype(m2_dtype).type
+            except TypeError as exc:
+                raise ValueError(f"TFRAccumulator.write: invalid m2_dtype={m2_dtype!r}") from exc
+            if dt_m2 not in (np.float32, np.float64):
+                raise ValueError(f"TFRAccumulator.write: m2_dtype must be 'auto', float32, or float64; got {m2_dtype!r}")
+            if dt_m2 is np.float32 and out_of_f32:
+                warnings.warn(
+                    "TFRAccumulator.write: M2/mean values fall outside float32 normal range and "
+                    "will underflow to 0 or overflow to inf; pass m2_dtype='auto' or 'float64'.",
+                    RuntimeWarning,
+                    stacklevel=2,
+                )
+        dt_mean = np.float64 if (pos_mean.size and (pos_mean.min() < f32_info.tiny or pos_mean.max() > f32_info.max) and dt_m2 is np.float64) else dt_m2
+
         filt = dict(compression="gzip", compression_opts=1, shuffle=True)
         h5group.create_dataset("n", data=self.n.astype(np.int32), chunks=ch, **filt)
-        h5group.create_dataset("mean", data=self._mean.astype(np.float32), chunks=ch, **filt)
-        h5group.create_dataset("M2", data=self.M2.astype(np.float32), chunks=ch, **filt)
+        h5group.create_dataset("mean", data=self._mean.astype(dt_mean), chunks=ch, **filt)
+        h5group.create_dataset("M2", data=self.M2.astype(dt_m2), chunks=ch, **filt)
         h5group.create_dataset("sum_z", data=self.sum_z.astype(np.complex64), chunks=ch, **filt)
         h5group.create_dataset(
             "sum_unit_z", data=self.sum_unit_z.astype(np.complex64), chunks=ch, **filt
@@ -839,6 +873,21 @@ class TFRAccumulator:
             )
         for k, v in meta.items():
             h5group.attrs[k] = v
+        h5group.attrs["m2_dtype"] = np.dtype(dt_m2).name
+
+    @classmethod
+    def from_h5(cls, h5group) -> tuple["TFRAccumulator", Dict[str, Any]]:
+        """Restore a :class:`TFRAccumulator` and metadata dict written by :meth:`write`."""
+        n_arr = np.asarray(h5group["n"][:], dtype=np.int64)
+        acc = cls(shape=n_arr.shape)
+        acc.n[:] = n_arr
+        acc._mean[:] = np.asarray(h5group["mean"][:], dtype=np.float64)
+        acc.M2[:] = np.asarray(h5group["M2"][:], dtype=np.float64)
+        acc.sum_z[:] = np.asarray(h5group["sum_z"][:], dtype=np.complex128)
+        acc.sum_unit_z[:] = np.asarray(h5group["sum_unit_z"][:], dtype=np.complex128)
+        if "sum_ratio" in h5group:
+            acc.sum_ratio = np.asarray(h5group["sum_ratio"][:], dtype=np.float64)
+        return acc, dict(h5group.attrs)
 
 
 #: Provenance attributes that must match before two summary groups may be merged. Refusing to

@@ -298,6 +298,23 @@ def repair_lfp_trials(segments, times_ms=None, z_thresh=Z_THRESH,
     # ---- per-trial, per-channel robust z over time -------------------------------------------
     med_t = np.median(segments, axis=2, keepdims=True)                       # (trials, ch, 1)
     z = _floored_robust_z(segments, med_t)                                  # (trials, ch, times)
+    diff_seg = segments - med_t
+    mad_seg = np.median(np.abs(diff_seg), axis=2, keepdims=True) * 1.4826
+    zero_mad_mask = mad_seg == 0.0
+    zero_mad_frac = zero_mad_mask.mean(axis=1)  # (trials, 1)
+    majority_zero_trials = zero_mad_frac[:, 0] >= 0.5
+    if np.any(majority_zero_trials):
+        max_abs_ch = np.max(np.abs(diff_seg), axis=2, keepdims=True)
+        affected = majority_zero_trials[:, None, None] & zero_mad_mask & (max_abs_ch > 0.0)
+        if np.any(affected):
+            msg = (
+                "repair_lfp_trials: >=50% of channels in a trial have zero MAD "
+                "(quantized/clipped trace); capping zero-MAD channel scale at max(|diff|) "
+                "to prevent 1-LSB z-score inflation."
+            )
+            diagnostics["warnings"].append(msg)
+            warnings.warn(msg, RuntimeWarning, stacklevel=2)
+            z = np.where(affected, diff_seg / np.where(affected, max_abs_ch, 1.0), z)
 
     # ---- cross-channel synchrony statistic per (trial, time) ---------------------------------
     synchrony = np.median(np.abs(z), axis=1)                                # (trials, times)

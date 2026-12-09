@@ -606,6 +606,23 @@ class TestMatchedEmptyTimeNull:
                 np.array([1.0, 2.0, 3.0]), (0.0, 1.0), min_gap_s=0.6, rng=0
             )
 
+    def test_physical_time_min_gap_across_long_exclusion_and_bounds(self):
+        """F15: two 0.4 s windows separated by a 5 s excluded block fit 2 events with min_gap_s=1.0."""
+        from jnwb.permutation import matched_empty_time_null
+
+        excludes = [(0.4, 5.4)]
+        for seed in range(25):
+            out = matched_empty_time_null(
+                np.array([0.1, 5.6]),
+                (0.0, 5.8),
+                exclude_windows=excludes,
+                min_gap_s=1.0,
+                rng=seed,
+            )
+            assert out.shape == (2,)
+            assert np.all(np.diff(out) >= 1.0)
+            assert np.all(((out >= 0.0) & (out <= 0.4)) | ((out >= 5.4) & (out <= 5.8)))
+
 
 class TestPrivateCallersBitIdentical:
     def test_surrogate_source_circular_shift_bit_identical(self):

@@ -420,3 +420,41 @@ def test_to_mne_tfr_and_from_mne_tfr_roundtrip():
     mne_acc = jnwb.mne.to_mne_tfr(acc, info, kind="power", freqs=freqs, times=epochs.times)
     assert isinstance(mne_acc, mne.time_frequency.AverageTFRArray)
     np.testing.assert_allclose(mne_acc.data, acc.power(), rtol=1e-12)
+
+
+def test_nwb_backed_raw_thread_safe_and_deepcopy_while_open(tmp_path):
+    """F8: _NWBBackedRaw supports concurrent threaded reads and copy.deepcopy while open."""
+    import copy
+    import datetime
+    from concurrent.futures import ThreadPoolExecutor
+
+    mne = require_optional("mne", "JNWB_REQUIRE_MNE")
+    rng = np.random.default_rng(88)
+    info = mne.create_info([f"ch{i}" for i in range(4)], sfreq=500.0, ch_types="seeg")
+    raw = mne.io.RawArray(rng.normal(scale=1e-4, size=(4, 1000)), info, verbose=False)
+    nwb_path = tmp_path / "concurrent.nwb"
+    assert (
+        jnwb.mne.to_nwb(
+            raw,
+            dst=nwb_path,
+            session_description="f8",
+            identifier="f8-1",
+            session_start_time=datetime.datetime(2026, 5, 4, tzinfo=datetime.timezone.utc),
+            channels=[{"name": f"ch{i}", "location": "V1"} for i in range(4)],
+        ).ok
+        is True
+    )
+
+    backed = jnwb.mne.from_nwb(nwb_path, preload=False)
+    try:
+        ref = backed.get_data()
+        with ThreadPoolExecutor(max_workers=4) as ex:
+            slices = list(ex.map(lambda s: backed.get_data(start=s, stop=s + 200), [0, 200, 400, 600]))
+        np.testing.assert_allclose(np.concatenate(slices, axis=1), ref[:, :800], rtol=1e-12)
+        cloned = copy.deepcopy(backed)
+        try:
+            np.testing.assert_allclose(cloned.get_data(), ref, rtol=1e-12)
+        finally:
+            cloned.close()
+    finally:
+        backed.close()

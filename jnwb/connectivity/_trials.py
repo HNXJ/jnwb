@@ -9,6 +9,7 @@ import numpy as np
 from .._spread import zero_detrend_residue, zscore
 from .._units import Default, resolve_unit_alias
 from .._bins import (
+    _cast_spike_counts,
     bin_edges,
     check_bin_label,
     left_open_counts,
@@ -146,6 +147,7 @@ def bin_spikes(
     window: Optional[Tuple[float, float]] = None,
     bin_size_ms: Any = Default(10.0),
     label: Literal["center", "right"] = "center",
+    dtype: Any = None,
 ):
     r"""Bridge spike data into the ``(n_trials, n_bins)`` contract used by every estimator.
 
@@ -245,7 +247,11 @@ def bin_spikes(
             counts = right_open_counts(trains, t0, t1, bin_sec, n_bins)
     if counts.size == 0:
         raise ValueError("bin_spikes produced no trials")
-    out = counts / bin_sec if output == "rate" else counts
+    if dtype is not None:
+        dt = np.dtype(dtype)
+        if output == "rate" and np.issubdtype(dt, np.integer):
+            raise ValueError("bin_spikes: integer dtype cannot be used with output='rate'.")
+    out = counts / bin_sec if output == "rate" else _cast_spike_counts(counts, dtype, "bin_spikes")
     if return_centers:
         coords = edges[1:] if label == "right" else edges[:-1] + bin_sec / 2.0
         return out, coords

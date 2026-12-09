@@ -73,3 +73,12 @@
 - `0.2.20` Wave 3d idle (`0084957e`): `266.97 s` (`1.66x` faster)
 - `0.2.20` Wave 9 idle (`8225d742`): `290.75 s` (`11,764 passed`)
 - `0.2.20` Wave 9 rebased (`7bb25189`): `474.04 s` (`11,766 passed`, under host load)
+
+## 4. Wave 11 Targeted Optimizations
+
+See [`wave11_benchmarks.md`](wave11_benchmarks.md) (reproduced via `artifacts/evidence/0.2.20/benchmark_wave11.py` under single-threaded BLAS):
+
+- `SpikeTrainsCSR.bin_counts` (`uint16`, 50u x 40t x 50b) vs `bin_spikes` (`float64`): `2.08x` faster (`15.63 -> 7.51 ms`), `4.0x` smaller (`781.2 -> 195.3 KiB`).
+- `open_hdf5_array` `np.memmap` slice vs `h5py.Dataset` slice (`16 x 49k`): `1.57x` faster (`2.85 -> 1.82 ms`).
+- `nwb_fingerprint(exclude_groups=('acquisition',))` vs full hash (`25.6 MB` LFP): `3.95x` faster (`101.57 -> 25.69 ms`).
+- `compute_tfr(raw, streaming=True, out_path=...)` traced peak RAM (`8 x 20 x 12k`): `70.4%` lower (`70.02 -> 20.73 MiB`).

@@ -337,6 +337,7 @@ __all__ = [
     'DirectedResult',
     'as_trials',
     'bin_spikes',
+    'SpikeTrainsCSR',
     'granger',
     'granger_spectral',
     'granger_nonparametric',
@@ -355,6 +356,7 @@ __all__ = [
     'build_representation_ladder',
 
     # Spiking response metrics
+    'open_hdf5_array',
     'compute_response_metrics',
     'classify_response_significance',
     'phase_locking_index',

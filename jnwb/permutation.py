@@ -617,6 +617,92 @@ def _admissible_intervals(
     return admissible
 
 
+def _physical_gap_bounds(
+    starts: np.ndarray, ends: np.ndarray, k: int, min_gap: float
+) -> Tuple[np.ndarray, np.ndarray]:
+    """Compute greedy earliest and latest feasible physical-time positions for ``k`` events."""
+    n_iv = starts.size
+    earliest = np.empty(k, dtype=float)
+    j_cur = 0
+    for i in range(k):
+        t_cur = starts[0] if i == 0 else earliest[i - 1] + min_gap
+        while j_cur < n_iv and ends[j_cur] < t_cur:
+            j_cur += 1
+        if j_cur >= n_iv:
+            raise ValueError(
+                f"matched_empty_time_null: admissible intervals cannot fit {k} events "
+                f"with physical min_gap_s={min_gap:.6g}."
+            )
+        earliest[i] = max(t_cur, starts[j_cur])
+
+    latest = np.empty(k, dtype=float)
+    j_cur = n_iv - 1
+    for i in range(k - 1, -1, -1):
+        t_cur = ends[-1] if i == k - 1 else latest[i + 1] - min_gap
+        while j_cur >= 0 and starts[j_cur] > t_cur:
+            j_cur -= 1
+        if j_cur < 0:
+            raise ValueError(
+                f"matched_empty_time_null: admissible intervals cannot fit {k} events "
+                f"with physical min_gap_s={min_gap:.6g}."
+            )
+        latest[i] = min(t_cur, ends[j_cur])
+    return earliest, latest
+
+
+def _sample_in_admissible_range(
+    gen: np.random.Generator, starts: np.ndarray, ends: np.ndarray, lo_b: float, hi_b: float
+) -> float:
+    sub_s = np.maximum(starts, lo_b)
+    sub_e = np.minimum(ends, hi_b)
+    sub_len = np.maximum(sub_e - sub_s, 0.0)
+    tot = float(sub_len.sum())
+    if tot <= 0.0:
+        return float(np.clip(lo_b, starts[0], ends[-1]))
+    r = float(gen.uniform(0.0, tot))
+    c = np.cumsum(sub_len)
+    o = c - sub_len
+    ix = min(int(np.searchsorted(c, r, side="right")), starts.size - 1)
+    while sub_len[ix] <= 0.0 and ix > 0:
+        ix -= 1
+    return float(np.clip(sub_s[ix] + (r - o[ix]), sub_s[ix], sub_e[ix]))
+
+
+def _sample_with_physical_gap(
+    gen: np.random.Generator,
+    starts: np.ndarray,
+    ends: np.ndarray,
+    lengths: np.ndarray,
+    k: int,
+    min_gap: float,
+) -> np.ndarray:
+    earliest, latest = _physical_gap_bounds(starts, ends, k, min_gap)
+    total_len = float(lengths.sum())
+    if starts.size == 1:
+        slack = total_len - (k - 1) * min_gap
+        u = np.sort(gen.uniform(0.0, slack, size=k)) + np.arange(k, dtype=float) * min_gap
+        return starts[0] + u
+    cum = np.cumsum(lengths)
+    offsets = cum - lengths
+    for _ in range(128):
+        u = np.sort(gen.uniform(0.0, total_len, size=k))
+        idx = np.minimum(np.searchsorted(cum, u, side="right"), starts.size - 1)
+        cand = np.sort(starts[idx] + (u - offsets[idx]))
+        if np.all(np.diff(cand) >= min_gap):
+            return cand
+    out = np.empty(k, dtype=float)
+    for i in range(k):
+        lo_i = earliest[i] if i == 0 else max(earliest[i], out[i - 1] + min_gap)
+        out[i] = _sample_in_admissible_range(gen, starts, ends, lo_i, latest[i])
+    for sweep in range(8):
+        order = range(k) if sweep % 2 == 0 else range(k - 1, -1, -1)
+        for i in order:
+            lo_i = starts[0] if i == 0 else out[i - 1] + min_gap
+            hi_i = ends[-1] if i == k - 1 else out[i + 1] - min_gap
+            out[i] = _sample_in_admissible_range(gen, starts, ends, lo_i, hi_i)
+    return out
+
+
 def matched_empty_time_null(
     event_times: np.ndarray,
     recording_span: Tuple[float, float],
@@ -696,25 +782,13 @@ def matched_empty_time_null(
     if k == 0:
         return np.empty(0, dtype=float)
     starts = np.array([a for a, _ in admissible], dtype=float)
-    lengths = np.array([b - a for a, b in admissible], dtype=float)
+    ends = np.array([b for _, b in admissible], dtype=float)
+    lengths = ends - starts
     total_len = float(lengths.sum())
-    slack = total_len - (k - 1) * min_gap if k > 1 and min_gap > 0.0 else total_len
-    if slack < 0.0:
-        raise ValueError(
-            f"matched_empty_time_null: admissible span {total_len:.6g} cannot fit {k} events "
-            f"with min_gap_s={min_gap:.6g}."
-        )
-    u = np.sort(gen.uniform(0.0, slack, size=k))
-    if k > 1 and min_gap > 0.0:
-        u = u + np.arange(k, dtype=float) * min_gap
-    cum = np.cumsum(lengths)
-    offsets = cum - lengths
-    idx = np.minimum(np.searchsorted(cum, u, side="right"), len(admissible) - 1)
-    out = np.sort(starts[idx] + (u - offsets[idx]))
-    if k > 1 and min_gap > 0.0:
-        for i in range(1, k):
-            if out[i] - out[i - 1] < min_gap:
-                out[i] = out[i - 1] + min_gap
-                if out[i] - out[i - 1] < min_gap:
-                    out[i] = np.nextafter(out[i], np.inf)
-    return out
+    if k == 1 or min_gap == 0.0:
+        u = np.sort(gen.uniform(0.0, total_len, size=k))
+        cum = np.cumsum(lengths)
+        offsets = cum - lengths
+        idx = np.minimum(np.searchsorted(cum, u, side="right"), len(admissible) - 1)
+        return np.sort(starts[idx] + (u - offsets[idx]))
+    return _sample_with_physical_gap(gen, starts, ends, lengths, k, min_gap)

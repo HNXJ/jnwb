@@ -1,6 +1,6 @@
 # Complete API Reference
 
-All 247 core functions, classes, and constants exported in the top-level jnwb namespace.
+All 249 core functions, classes, and constants exported in the top-level jnwb namespace.
 
 > Generated from `jnwb.__all__`, `inspect.signature`, and runtime docstrings. Do not edit by hand — run `python scripts/generate_api_md.py --write`.
 
@@ -24,6 +24,12 @@ All 247 core functions, classes, and constants exported in the top-level jnwb na
 | jnwb.spikes | module | *Logical spiking namespace facade (`jnwb.spikes`).* |
 | jnwb.vis | module | *jnwb.vis -- Publication-grade electrophysiology visualization engine in pure Plotly.* |
 | jnwb.visual_qc | module | *Visual quality control and multi-session inspection.* |
+
+## Module: jnwb._bins
+
+| Symbol | Type | Signature / Description |
+|---|---|---|
+| jnwb.SpikeTrainsCSR | class | *Read-only Compressed Sparse Row (CSR) multi-unit spike-train container.* |
 
 ## Module: jnwb.addressing
 
@@ -73,7 +79,7 @@ All 247 core functions, classes, and constants exported in the top-level jnwb na
 |---|---|---|
 | jnwb.DirectedResult | class | *Uniform return type for every directed connectivity estimator.* |
 | jnwb.as_trials | function | `(X, time_axis: int = -1, name: str = 'X', allow_ragged: bool = True) -> np.ndarray`<br>*Normalize any supported signal container to a ``(n_trials, n_times)`` float array.* |
-| jnwb.bin_spikes | function | `(spike_times, window_s: Optional[Tuple[float, float]] = None, bin_ms: float = 10.0, trial_starts: Optional[Sequence[float]] = None, output: str = 'count', return_centers: bool = False, *, window: Optional[Tuple[float, float]] = None, bin_size_ms: Any = 10.0, label: Literal['center', 'right'] = 'center')`<br>*Bridge spike data into the ``(n_trials, n_bins)`` contract used by every estimator.* |
+| jnwb.bin_spikes | function | `(spike_times, window_s: Optional[Tuple[float, float]] = None, bin_ms: float = 10.0, trial_starts: Optional[Sequence[float]] = None, output: str = 'count', return_centers: bool = False, *, window: Optional[Tuple[float, float]] = None, bin_size_ms: Any = 10.0, label: Literal['center', 'right'] = 'center', dtype: Any = None)`<br>*Bridge spike data into the ``(n_trials, n_bins)`` contract used by every estimator.* |
 | jnwb.directed_connectivity | function | `(X, Y, method: str = 'granger', **kwargs) -> DirectedResult`<br>*One entry point for every estimator in ``DIRECTED_METHODS``.* |
 | jnwb.directed_network | function | `(signals, method: str = 'granger', labels: Optional[Sequence[str]] = None, fdr: bool = True, fdr_method: str = 'bh', n_jobs: int = 1, *, conditional: bool = False, signal_class: str = _OMITTED, **kwargs) -> Dict[str, Any]`<br>*All-pairs directed connectivity over N nodes.* |
 | jnwb.granger | function | `(X, Y, order: Union[int, str] = 'auto', max_lag: int = 20, criterion: str = 'bic', Z = None, ridge: float = 0.0, detrend: Optional[str] = 'zscore', n_surrogates: int = 0, rng: RNGLike = 0, time_axis: int = -1, *, signal_class: Union[str, Tuple[str, str]] = _OMITTED, seed: Any = 0, device: str = 'cpu') -> DirectedResult`<br>*Bivariate or conditional Granger causality between two arbitrary signals.* |
@@ -164,7 +170,7 @@ All 247 core functions, classes, and constants exported in the top-level jnwb na
 | jnwb.LaminarCurationResult | class | *Result of :func:`curate_and_label`.* |
 | jnwb.curate_and_label | function | `(lfp: np.ndarray, fs: float, *, pitch_um: float, erp: Optional[np.ndarray] = None, erp_times_ms: Optional[np.ndarray] = None, n_windows: int = 4, band_low_hz: Tuple[float, float] = (10.0, 19.0), band_high_hz: Tuple[float, float] = (75.0, 150.0), granular_thickness_um: float = 400.0, max_superficial_um: float = 1200.0, max_deep_um: float = 1600.0, silent_threshold: float = 0.12, smooth_um: float = 50.0, min_lobe_um: float = 150.0, min_lobe_amplitude: float = 0.2, bad_zone_contacts: int = 6, bad_zone_fraction: float = 0.6, edge_fraction: float = 0.1, edge_jump_z: float = 6.0, stable_sd_um: float = 75.0, min_ok_windows: int = 3, consistency_a: float = 0.75, consistency_b: float = 0.6, compute_xflip: bool = True, xflip_n_surrogates: int = 50, xflip_n_blocks: Optional[int] = None, rng: RNGLike = 42, max_interpolate_run: int = 3, min_contacts: int = 8, min_edge_contacts: int = 11, nperseg: int = 512, **bad_channel_kwargs: Any) -> LaminarCurationResult`<br>*Curate a laminar LFP recording and label every contact by cortical compartment.* |
 | jnwb.detect_bad_channels | function | `(data: np.ndarray, fs: float, *, neighbor_contacts: int = 2, min_neighbor_corr_z: float = -4.0, max_power_z: float = 5.0, power_band_hz: Tuple[float, float] = (1.0, 150.0), correlation_fs_hz: float = 100.0, max_iterations: int = 4, nperseg: int = 512) -> Dict[str, Any]`<br>*Flag contacts that decorrelate from their neighbors or have outlying power.* |
-| jnwb.evoked_csd_sink | function | `(erp: np.ndarray, times_ms: np.ndarray, *, pitch_um: float, usable_mask: Optional[np.ndarray] = None, smooth_um: float = 50.0, sink_window_ms: Tuple[float, float] = (40.0, 150.0), min_sink_z: float = 3.0, onset_z: float = 3.0, onset_min_duration_ms: float = 5.0, onset_earliest_ms: float = 10.0, min_contacts: int = 8, edge_policy: str = 'interior', baseline_mode: str = 'per_contact') -> Dict[str, Any]`<br>*Locate the evoked current-source-density sink along the shaft.* |
+| jnwb.evoked_csd_sink | function | `(erp: np.ndarray, times_ms: np.ndarray, *, pitch_um: float, usable_mask: Optional[np.ndarray] = None, smooth_um: float = 50.0, sink_window_ms: Tuple[float, float] = (40.0, 150.0), min_sink_z: float = 3.0, onset_z: float = 3.0, onset_min_duration_ms: float = 5.0, onset_earliest_ms: float = 10.0, min_contacts: int = 8, edge_policy: str = 'interior', baseline_mode: str = 'per_contact', baseline_shrinkage: float = 0.0, fwer_correction: str = 'none') -> Dict[str, Any]`<br>*Locate the evoked current-source-density sink along the shaft.* |
 | jnwb.fuse_laminar_anchors | function | `(*, vflip_um: Optional[float] = None, vflip2_um: Optional[float] = None, motif_um: Optional[float] = None, xflip_um: Optional[float] = None, csd_um: Optional[float] = None, window_um: Optional[np.ndarray] = None, consistency_deep: float = nan, consistency_superficial: float = nan, stable_sd_um: float = 75.0, min_ok_windows: int = 3, consistency_a: float = 0.75, consistency_b: float = 0.6, contact_spacing_um: Optional[float] = None) -> Dict[str, Any]`<br>*Choose the laminar anchor and grade it; report how the other estimates sit against it.* |
 | jnwb.interpolate_channel_runs | function | `(data: np.ndarray, bad_mask: np.ndarray, *, max_run: int = 3, blocked_mask: Optional[np.ndarray] = None) -> Dict[str, Any]`<br>*Linearly interpolate runs of at most ``max_run`` adjacent bad contacts.* |
 | jnwb.map_peak_channel_to_layer | function | `(units_df: pd.DataFrame, curation: LaminarCurationResult, channel_ids: Sequence) -> np.ndarray`<br>*One curated layer label per unit: the label of the unit's peak channel.* |
@@ -236,6 +242,7 @@ All 247 core functions, classes, and constants exported in the top-level jnwb na
 | jnwb.MissingRequiredNWBFieldError | class | *A required NWB field is absent from the on-disk builder tree.* |
 | jnwb.SqueezedAttributeWarning | class | *A length-1 array attribute was collapsed to a scalar while reading a malformed file.* |
 | jnwb.nwb_read_io | function | `(path: Any, allow_missing: Union[Sequence[str], str, None] = None, **kwargs: Any) -> ContextManager[NWBHDF5IO]`<br>*Open an NWB file for reading, with jnwb's builder repairs applied.* |
+| jnwb.open_hdf5_array | function | `(path: PathLike, dataset_path: str, *, mmap: bool = True) -> Iterator[HDF5ArrayView]`<br>*Open an HDF5 dataset read-only, using ``np.memmap`` when contiguous and uncompressed.* |
 | jnwb.read_nwb | function | `(path: Any, allow_missing: Union[Sequence[str], str, None] = None, **kwargs: Any) -> Any`<br>*Read an NWB file through jnwb's scoped HDMF builder repairs.* |
 
 ## Module: jnwb.nwb_validate
@@ -292,7 +299,7 @@ All 247 core functions, classes, and constants exported in the top-level jnwb na
 
 | Symbol | Type | Signature / Description |
 |---|---|---|
-| jnwb.nwb_fingerprint | function | `(path: str | os.PathLike, *, groups: Iterable[str] | None = None, include_attrs: bool = True, chunk_bytes: int = 8388608) -> str`<br>*Content-addressed SHA-256 fingerprint of an NWB/HDF5 file.* |
+| jnwb.nwb_fingerprint | function | `(path: str | os.PathLike, *, groups: Iterable[str] | None = None, exclude_groups: Iterable[str] | None = None, include_attrs: bool = True, include_root_attrs: bool | None = None, chunk_bytes: int = 8388608) -> str`<br>*Content-addressed SHA-256 fingerprint of an NWB/HDF5 file.* |
 
 ## Module: jnwb.permutation
 
@@ -333,7 +340,7 @@ All 247 core functions, classes, and constants exported in the top-level jnwb na
 | jnwb.spectral_tilt | function | `(lfp_trace: numpy.ndarray, fs: float | None = None, sampling_rate: float | None = None, freq_range_hz: Tuple[float, float] = (1.0, 100.0), device: str = 'cpu', *, freq_range: Tuple[float, float] = (1.0, 100.0)) -> Dict`<br>*Fit 1/f spectral tilt via linear regression of log10 power versus log10 frequency.* |
 | jnwb.to_db | function | `(ratio)`<br>*``10*log10(ratio)`` with divide and invalid warnings silenced — average power, divide by baseline, then take the logarithm exactly once.* |
 | jnwb.voltage_curvature_1d | function | `(lfp_matrix: numpy.ndarray, pitch_um: float, axis: int = 0) -> numpy.ndarray`<br>*Compute the discrete second spatial derivative of extracellular potential along a laminar probe.* |
-| jnwb.wpli | function | `(x: numpy.ndarray, y: numpy.ndarray, fs: float | None = None, sampling_rate: float | None = None, freq_range_hz: Tuple[float, float] = (1.0, 90.0), nperseg: int | None = None, noverlap: int | None = None, device: str = 'cpu', *, freq_range: Tuple[float, float] = (1.0, 90.0)) -> Dict[str, typing.Any]`<br>*Weighted Phase Lag Index (wPLI) between two continuous signals.* |
+| jnwb.wpli | function | `(x: numpy.ndarray, y: numpy.ndarray, fs: float | None = None, sampling_rate: float | None = None, freq_range_hz: Tuple[float, float] = (1.0, 90.0), nperseg: int | None = None, noverlap: int | None = None, device: str = 'cpu', *, freq_range: Tuple[float, float] = (1.0, 90.0), detrend: str | bool | None = 'constant') -> Dict[str, typing.Any]`<br>*Weighted Phase Lag Index (wPLI) between two continuous signals.* |
 
 ## Module: jnwb.spiking
 
@@ -357,7 +364,7 @@ All 247 core functions, classes, and constants exported in the top-level jnwb na
 | jnwb.StatisticalAnalysis | class | *Dual statistical testing with honest multiple-comparison handling.* |
 | jnwb.assign_subblock_quartiles | function | `(epochs_df: pd.DataFrame, n_quantiles: int = 4) -> np.ndarray`<br>*Assign each row a temporal quantile bucket 0..n_quantiles-1 by its own start_time order.* |
 | jnwb.clopper_pearson | function | `(k: int, n: int, alpha: float = 0.05) -> Tuple[float, float]`<br>*Exact (Clopper-Pearson) binomial confidence interval via the Beta-quantile form.* |
-| jnwb.cluster_permutation_test | function | `(X: np.ndarray, Y: np.ndarray, *, paired: bool = False, groups: Optional[Union[np.ndarray, Tuple[np.ndarray, np.ndarray]]] = None, scheme: Optional[str] = None, threshold: float = 2.0, n_permutations: int = 1000, tail: str = 'both', rng: RNGLike = 0, n_jobs: int = 1) -> Dict[str, Union[np.ndarray, List[Dict[str, Union[float, np.ndarray]]]]]`<br>*Non-parametric cluster-based permutation test for multidimensional signals (Maris & Oostenveld, 2007).* |
+| jnwb.cluster_permutation_test | function | `(X: np.ndarray, Y: np.ndarray, *, paired: bool = False, groups: Optional[Union[np.ndarray, Tuple[np.ndarray, np.ndarray]]] = None, scheme: Optional[str] = None, threshold: float = 2.0, cluster_alpha: Optional[float] = None, adjacency: Optional[Any] = None, n_permutations: int = 1000, tail: str = 'both', rng: RNGLike = 0, n_jobs: int = 1) -> Dict[str, Any]`<br>*Non-parametric cluster-based permutation test for multidimensional signals (Maris & Oostenveld, 2007).* |
 | jnwb.cross_modal_comparison | function | `(tfr_data: np.ndarray, spike_data: np.ndarray, lag_range_ms: Tuple[int, int] = (-500, 500), bin_ms: Optional[float] = None, n_permutations: int = 1000, rng: RNGLike = None, *, seed: Any = None) -> Dict`<br>*Trial-averaged correlation between a TFR-derived signal and a spike-count signal.* |
 | jnwb.detect_trial_cycles | function | `(epochs_df: pd.DataFrame, gap_factor: float = 10.0) -> np.ndarray`<br>*Detect temporal cluster ("cycle") boundaries in a trial table via a gap threshold.* |
 | jnwb.effective_sample_size | function | `(x: np.ndarray) -> float`<br>*Effective number of independent samples in autocorrelated data.* |

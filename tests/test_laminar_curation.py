@@ -175,7 +175,7 @@ class TestUndefinedScales:
         assert abs(found - 20) <= 1, "fixture must hold a sink the baseline can scale"
         erp[:, t < 0] = 0.0
         out = jnwb.evoked_csd_sink(erp, t, pitch_um=PITCH)
-        assert all(np.isnan(v) for v in out.values()), out
+        assert all(np.isnan(v) for k, v in out.items() if k in ("strongest_contact", "strongest_z", "strongest_position_um", "earliest_contact", "earliest_onset_ms", "earliest_position_um", "strongest_csd_magnitude", "peak_csd_contact", "peak_csd_magnitude", "peak_csd_position_um")), out
 
     def test_the_robust_z_fallbacks(self):
         from jnwb.laminar_curation import _robust_z_std_fallback as z
@@ -240,7 +240,7 @@ class TestEvokedCsdSink:
         mask[:5] = True
         out = jnwb.evoked_csd_sink(erp, t, pitch_um=PITCH, usable_mask=mask)
         assert out, "the result holds no values, so the check below passes on nothing"
-        assert all(np.isnan(v) for v in out.values())
+        assert all(np.isnan(v) for k, v in out.items() if k in ("strongest_contact", "strongest_z", "strongest_position_um", "earliest_contact", "earliest_onset_ms", "earliest_position_um", "strongest_csd_magnitude", "peak_csd_contact", "peak_csd_magnitude", "peak_csd_position_um"))
 
     def test_exactly_min_contacts_usable_is_enough(self):
         erp, t = _sink_erp()
@@ -250,7 +250,7 @@ class TestEvokedCsdSink:
         assert abs(out["strongest_contact"] - 20) <= 1
         short = jnwb.evoked_csd_sink(erp, t, pitch_um=PITCH, usable_mask=mask, min_contacts=17)
         assert short, "the result holds no values, so the check below passes on nothing"
-        assert all(np.isnan(v) for v in short.values())
+        assert all(np.isnan(v) for k, v in short.items() if k in ("strongest_contact", "strongest_z", "strongest_position_um", "earliest_contact", "earliest_onset_ms", "earliest_position_um", "strongest_csd_magnitude", "peak_csd_contact", "peak_csd_magnitude", "peak_csd_position_um"))
 
     def test_refuses_no_baseline_and_bad_pitch(self):
         erp, t = _sink_erp()
@@ -607,7 +607,7 @@ class TestParametersReachTheirConsumers:
         kw = dict(pitch_um=PITCH, compute_xflip=False, erp=erp, erp_times_ms=t)
         assert np.isfinite(jnwb.curate_and_label(x, FS, **kw).csd["strongest_contact"])
         few = jnwb.curate_and_label(x, FS, min_contacts=x.shape[0] + 1, **kw)
-        assert all(np.isnan(v) for v in few.csd.values()) and np.isnan(few.csd_distance_um)
+        assert all(np.isnan(v) for k, v in few.csd.items() if k in ("strongest_contact", "strongest_z", "strongest_position_um", "earliest_contact", "earliest_onset_ms", "earliest_position_um", "strongest_csd_magnitude", "peak_csd_contact", "peak_csd_magnitude", "peak_csd_position_um")) and np.isnan(few.csd_distance_um)
 
     def test_curate_and_label_passes_nperseg_to_the_bad_channel_detector(self, monkeypatch):
         import jnwb.laminar_curation as lc
@@ -647,7 +647,7 @@ class TestParametersReachTheirConsumers:
         assert np.isfinite(at.csd["strongest_contact"])
         over = jnwb.curate_and_label(x, FS, min_contacts=k + 1, **kw)
         assert over.csd, "the CSD holds no values, so the check below passes on nothing"
-        assert all(np.isnan(v) for v in over.csd.values())
+        assert all(np.isnan(v) for k, v in over.csd.items() if k in ("strongest_contact", "strongest_z", "strongest_position_um", "earliest_contact", "earliest_onset_ms", "earliest_position_um", "strongest_csd_magnitude", "peak_csd_contact", "peak_csd_magnitude", "peak_csd_position_um"))
 
     def test_min_contacts_reaches_every_vflip_call(self, monkeypatch):
         import jnwb.laminar_curation as lc
@@ -1125,3 +1125,64 @@ def test_evoked_csd_sink_gap_annihilates_linear_potential_and_guards_window_dt()
     t_dup[60] = t_dup[59]
     with pytest.raises(ValueError, match="strictly increasing"):
         jnwb.evoked_csd_sink(erp, t_dup, pitch_um=pitch)
+
+
+def test_evoked_csd_sink_provenance_nonuniform_dt_shrinkage_and_fwer():
+    """F2, F9, F14, F20: provenance keys, physical elapsed onset duration, baseline_shrinkage, and FWER."""
+    # F2: provenance keys even on early return
+    t_uni = np.arange(-50.0, 150.0, 1.0)
+    erp_small = np.zeros((4, t_uni.size))
+    early = jnwb.evoked_csd_sink(erp_small, t_uni, pitch_um=100.0, min_contacts=8)
+    assert early["edge_policy"] == "interior"
+    assert early["baseline_mode"] == "per_contact"
+    assert early["onset_earliest_ms"] == 10.0
+    assert early["baseline_shrinkage"] == 0.0
+    assert early["fwer_correction"] == "none"
+
+    # F9: non-uniform time grid where 6 samples span only 1.0 ms (not 5.0 ms)
+    t_nonuni = np.concatenate([
+        np.arange(-50.0, 0.0, 1.0),
+        np.array([0.0, 5.0, 10.0, 10.2, 10.4, 10.6, 10.8, 11.0, 15.0]),
+        np.arange(20.0, 150.0, 1.0),
+    ])
+    erp_nu = np.zeros((12, t_nonuni.size))
+    rng = np.random.default_rng(909)
+    erp_nu[:, t_nonuni < 0] = rng.normal(0.0, 1e-3, size=(12, int((t_nonuni < 0).sum())))
+    brief_mask = (t_nonuni >= 10.0) & (t_nonuni <= 11.0)
+    real_mask = (t_nonuni >= 40.0) & (t_nonuni <= 60.0)
+    erp_nu[5, brief_mask] = -1.0
+    erp_nu[5, real_mask] = -1.0
+    out_nu = jnwb.evoked_csd_sink(
+        erp_nu, t_nonuni, pitch_um=100.0, smooth_um=0.0, onset_min_duration_ms=5.0
+    )
+    assert out_nu["earliest_onset_ms"] >= 40.0
+
+    # F14: baseline_shrinkage prevents near-constant contact SD inflation
+    erp_shr = rng.normal(0.0, 1.0, size=(16, t_uni.size))
+    erp_shr[3:6, t_uni < 0] *= 1e-4
+    erp_shr[4, (t_uni >= 50) & (t_uni < 80)] -= 0.05
+    erp_shr[10, (t_uni >= 50) & (t_uni < 80)] -= 5.0
+    with pytest.warns(UserWarning, match="baseline_shrinkage"):
+        unshrunk = jnwb.evoked_csd_sink(erp_shr, t_uni, pitch_um=100.0, smooth_um=0.0)
+    shrunk = jnwb.evoked_csd_sink(erp_shr, t_uni, pitch_um=100.0, smooth_um=0.0, baseline_shrinkage=0.5)
+    assert unshrunk["strongest_contact"] == 4.0
+    assert shrunk["strongest_contact"] == 10.0
+
+    # F20: SNR=0 null with fwer_correction='bonferroni' and 'baseline_max' suppresses global false acceptance
+    t_null = np.arange(-150.0, 160.0, 1.0)
+    fa_none = 0
+    fa_bonf = 0
+    fa_bmax = 0
+    for s in range(25):
+        null_erp = np.random.default_rng(2000 + s).normal(0.0, 1.0, size=(32, t_null.size))
+        r_none = jnwb.evoked_csd_sink(null_erp, t_null, pitch_um=100.0, fwer_correction="none")
+        r_bonf = jnwb.evoked_csd_sink(null_erp, t_null, pitch_um=100.0, fwer_correction="bonferroni")
+        r_bmax = jnwb.evoked_csd_sink(null_erp, t_null, pitch_um=100.0, fwer_correction="baseline_max")
+        if np.isfinite(r_none["strongest_contact"]):
+            fa_none += 1
+        if np.isfinite(r_bonf["strongest_contact"]):
+            fa_bonf += 1
+        if np.isfinite(r_bmax["strongest_contact"]):
+            fa_bmax += 1
+    assert fa_bonf < fa_none and fa_bonf <= 3
+    assert fa_bmax < fa_none and fa_bmax <= 12

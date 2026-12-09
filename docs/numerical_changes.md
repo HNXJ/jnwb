@@ -8,6 +8,7 @@ Release-by-release index of changes that alter numerical outputs, generated from
 | `0.2.20` | `wpli` (`jnwb/spectral/_coupling.py`) | detrend segments before `wpli` cross-spectra on CPU/GPU | `deterministic` |
 | `0.2.20` | `_granger` (`jnwb/jrsa/_metrics.py`) | select `_granger` VAR order via common-sample AIC; NaN TE | `deterministic` |
 | `0.2.20` | `_MAD_FLOOR` (`jnwb/artifact_repair.py`) | replace fixed `_MAD_FLOOR` with scale-relative floor | `deterministic` |
+| `0.2.20` | `paired=True` (`jnwb/statistics/_cluster.py`) | `paired=True` + `groups` uses `scheme="block"` | `deterministic` |
 | `0.2.19` | `jnwb/connectivity/_network.py` | PSI FDR uses N(N-1)/2 pairs, not N(N-1) | `deterministic` |
 | `0.2.18` | `response_zscore` (`jnwb/spiking.py`) | `response_zscore` uses baseline SD ddof=1 (`jnwb/spiking.py`) | `deterministic` |
 | `0.2.18` | `detect_trial_cycles` (`jnwb/statistics/_trials.py`) | `detect_trial_cycles` uses positive gaps only (`jnwb/statistics/_trials.py`) | `deterministic` |

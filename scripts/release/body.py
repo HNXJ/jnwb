@@ -41,7 +41,6 @@ def release_metadata(root: Optional[pathlib.Path] = None) -> ReleaseMetadata:
     of that invariant rather than a competing statement of it.
     """
     root = root or REPO_ROOT
-    import tomllib
 
     with open(root / "pyproject.toml", "rb") as handle:
         project = tomllib.load(handle)["project"]

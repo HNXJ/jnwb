@@ -29,6 +29,12 @@ Measured on 24 CPUs (`Linux x86_64`, `Python 3.14.4`, `OPENBLAS_NUM_THREADS=1 OM
 
 Cold GPU calls pay first-call CUDA kernel or XLA JIT compilation overhead; GPU acceleration is beneficial when repeated warm calls or large batches amortize transfer and compile cost.
 
+### Compact multi-unit & I/O fast paths
+
+- `jnwb.SpikeTrainsCSR` stores sorted per-unit spike times in read-only contiguous CSR arrays (`from_trains`, `from_nwb`) for vectorized `window_counts` and `bin_counts` (`uint16`/`int32` overflow-checked, 2.08x faster and 4.0x smaller than per-unit `bin_spikes` loops on 50 units × 40 trials × 50 bins). `bin_spikes(..., output="count", dtype=...)` also accepts compact integer dtypes with overflow checks.
+- `jnwb.open_hdf5_array(path, dataset_path, *, mmap=True)` maps contiguous uncompressed HDF5 datasets via read-only `np.memmap` (1.57x faster on `16 x 49k` slice reads) with automatic `h5py` fallback.
+- `jnwb.TFRAccumulator.write(..., m2_dtype="auto")` auto-selects `float64` when Volt-scale `M2` would underflow `float32`, and `TFRAccumulator.from_h5` restores saved accumulators.
+
 ## Run records and the result cache
 
 `jnwb.ExecutionRecord(device, n_jobs)` names what ran where: the device string the backend resolved and the worker count the parallel loop ran with. Both fields are required; `n_jobs < 1` raises `ValueError` and a non-string device raises `TypeError`.

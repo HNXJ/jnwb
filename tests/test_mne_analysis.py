@@ -252,3 +252,46 @@ def test_filter_rereference_decode_jrsa_and_compare_wrappers():
     )
     assert conf_res["n1"] == len(epochs["1"]) and conf_res["n2"] == len(epochs["2"])
     assert "mean1" in conf_res
+
+
+def test_compute_tfr_streaming_out_path_and_epochs_batch_parity(tmp_path):
+    """F1 & F12: BaseRaw streaming=True with out_path writes bounded-RAM HDF5, and Epochs streaming avoids per-epoch copy."""
+    import tracemalloc
+    import h5py
+
+    mne = require_optional("mne", "JNWB_REQUIRE_MNE")
+    rng = np.random.default_rng(71)
+    n_ch, n_times = 4, 2400
+    info = mne.create_info([f"ch{i}" for i in range(n_ch)], sfreq=500.0, ch_types="seeg")
+    raw = mne.io.RawArray(rng.normal(scale=1e-4, size=(n_ch, n_times)), info, verbose=False)
+    freqs = np.array([10.0, 20.0, 35.0])
+
+    ref = jnwb.mne.compute_tfr(raw, freqs, n_cycles=5.0)
+    h5_out = tmp_path / "raw_tfr.h5"
+    tracemalloc.start()
+    try:
+        ret_path = jnwb.mne.compute_tfr(
+            raw, freqs, n_cycles=5.0, streaming=True, chunk_samples=600, out_path=h5_out
+        )
+        _, peak = tracemalloc.get_traced_memory()
+    finally:
+        tracemalloc.stop()
+    assert ret_path == h5_out
+    assert h5_out.is_file()
+    with h5py.File(h5_out, "r") as f:
+        np.testing.assert_allclose(f["z"][:], ref.z, rtol=1e-11, atol=1e-12)
+        np.testing.assert_allclose(f["freqs"][:], ref.freqs, rtol=1e-12)
+        np.testing.assert_allclose(f["times"][:], ref.times, rtol=1e-12)
+        np.testing.assert_array_equal(f["coi_mask"][:], ref.coi_mask)
+    assert peak < 20 * 1024 * 1024
+
+    with pytest.raises(ValueError, match="out_path"):
+        jnwb.mne.compute_tfr(raw, freqs, streaming=False, out_path=h5_out)
+
+    # F12: preload=False and preload=True Epochs streaming parity
+    ev = np.array([[200, 0, 1], [600, 0, 1], [1000, 0, 1], [1400, 0, 1]], dtype=np.int64)
+    ep_pre = jnwb.mne.epoch(raw, ev, tmin_s=0.0, tmax_s=0.2, preload=True)
+    ep_lazy = jnwb.mne.epoch(raw, ev, tmin_s=0.0, tmax_s=0.2, preload=False)
+    acc_pre = jnwb.mne.compute_tfr(ep_pre, freqs, n_cycles=5.0, streaming=True)
+    acc_lazy = jnwb.mne.compute_tfr(ep_lazy, freqs, n_cycles=5.0, streaming=True)
+    np.testing.assert_allclose(acc_pre.power(), acc_lazy.power(), rtol=1e-12)

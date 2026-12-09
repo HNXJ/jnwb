@@ -28,6 +28,7 @@ Detailed parameter contracts live in [`references/io_and_validation.md`](referen
 - Run six-layer NWB/DANDI validation: `jnwb.validate_nwb`
 - Cast `select=` float datasets to fp32 and recompress `paths=`: `jnwb.compress_fp32`
 - Streaming SHA-256 content fingerprint over HDF5 groups/attrs: `jnwb.nwb_fingerprint`
+- Contiguous read-only HDF5 dataset view with `np.memmap` fast path: `jnwb.open_hdf5_array`
 
 ## 3. Invariants & Safeguards
 1. **No silent overwrite:** `write_nwb`, `transform_nwb`, `repair_nwb`, `normalize_series_unit`, and `compress_fp32` refuse an existing `dst` unless `overwrite=True`.

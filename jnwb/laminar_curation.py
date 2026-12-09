@@ -30,6 +30,7 @@ References:
 """
 from __future__ import annotations
 
+import warnings
 from dataclasses import dataclass
 from typing import Any, Dict, List, Optional, Sequence, Tuple
 
@@ -309,6 +310,7 @@ def _csd(
     *,
     edge_policy: str = "interior",
     baseline_mode: str = "per_contact",
+    baseline_shrinkage: float = 0.0,
 ) -> Tuple[np.ndarray, np.ndarray, Any]:
     """Smoothed, baseline-subtracted CSD of the usable contacts, its indices and baseline SD.
 
@@ -347,6 +349,19 @@ def _csd(
     sd = np.full(len(idx), np.nan)
     if valid.any() and int(base.sum()) >= 2:
         sd[valid] = c[valid][:, base].std(axis=1, ddof=1)
+        if baseline_shrinkage > 0.0:
+            pooled_var = float(c[valid][:, base].var(ddof=1))
+            sd[valid] = np.sqrt((1.0 - baseline_shrinkage) * (sd[valid] ** 2) + baseline_shrinkage * pooled_var)
+        else:
+            pooled_sd = float(c[valid][:, base].std(ddof=1))
+            if pooled_sd > 0.0 and np.any((sd[valid] > 0.0) & (sd[valid] < 1e-3 * pooled_sd)):
+                warnings.warn(
+                    "evoked_csd_sink: one or more contacts have near-constant baseline CSD "
+                    "(SD < 1e-3 * pooled_sd) under baseline_mode='per_contact'; consider "
+                    "passing baseline_shrinkage in (0, 1] to prevent low-df z-score inflation.",
+                    UserWarning,
+                    stacklevel=3,
+                )
     return c, idx, sd
 
 
@@ -365,6 +380,8 @@ def evoked_csd_sink(
     min_contacts: int = 8,
     edge_policy: str = "interior",
     baseline_mode: str = "per_contact",
+    baseline_shrinkage: float = 0.0,
+    fwer_correction: str = "none",
 ) -> Dict[str, Any]:
     """Locate the evoked current-source-density sink along the shaft.
 
@@ -401,23 +418,36 @@ def evoked_csd_sink(
         min_contacts: Fewest usable contacts the estimate needs.
         edge_policy: ``"interior"`` (default, masks shaft ends) or ``"repeat"`` (legacy).
         baseline_mode: ``"per_contact"`` (default) or ``"pooled"`` (legacy).
+        baseline_shrinkage: Empirical-Bayes shrinkage weight in ``[0.0, 1.0]`` toward the
+            pooled baseline variance when ``baseline_mode="per_contact"`` (default ``0.0``).
+        fwer_correction: Shaft-wide multiplicity control for ``min_sink_z``:
+            ``"none"`` (default, per-contact), ``"bonferroni"`` (one-sided across valid
+            contacts), or ``"baseline_max"`` (max of ``min_sink_z`` and shaft-wide
+            baseline sink maximum).
 
     Returns:
         Dict with standardized sink keys (``strongest_contact``, ``strongest_z``,
         ``strongest_position_um``, ``earliest_contact``, ``earliest_onset_ms``,
-        ``earliest_position_um``) and physical CSD magnitude keys
+        ``earliest_position_um``), physical CSD magnitude keys
         (``strongest_csd_magnitude``, ``peak_csd_contact``, ``peak_csd_magnitude``,
-        ``peak_csd_position_um``); NaN where undefined or when the baseline CSD is flat.
+        ``peak_csd_position_um``), and provenance keys (``edge_policy``, ``baseline_mode``,
+        ``onset_earliest_ms``, ``baseline_shrinkage``, ``fwer_correction``,
+        ``effective_min_sink_z``); NaN where undefined or when the baseline CSD is flat.
 
     Raises:
         ValueError: If shapes disagree, no sample precedes 0 ms, ``pitch_um`` is invalid,
-            or ``edge_policy`` / ``baseline_mode`` is unrecognized.
+            or ``edge_policy``, ``baseline_mode``, ``baseline_shrinkage``, or
+            ``fwer_correction`` is unrecognized/out of bounds.
 
     References:
         Mitzdorf, U. (1985). Current source-density method and application in cat cerebral
         cortex: investigation of evoked potentials and EEG phenomena. Physiological Reviews
         65(1), 37-100. doi:10.1152/physrev.1985.65.1.37
     """
+    if isinstance(baseline_shrinkage, (bool, np.bool_)) or not np.isfinite(baseline_shrinkage) or not (0.0 <= float(baseline_shrinkage) <= 1.0):
+        raise ValueError(f"baseline_shrinkage must be finite in [0.0, 1.0], got {baseline_shrinkage!r}")
+    if fwer_correction not in ("none", "bonferroni", "baseline_max"):
+        raise ValueError(f"fwer_correction must be 'none', 'bonferroni', or 'baseline_max', got {fwer_correction!r}")
     pitch = _check_pitch(pitch_um)
     e = _check_channels_first(erp, "erp", (2,))
     t = np.asarray(times_ms, dtype=float)
@@ -434,12 +464,18 @@ def evoked_csd_sink(
         "earliest_contact": nan, "earliest_onset_ms": nan, "earliest_position_um": nan,
         "strongest_csd_magnitude": nan, "peak_csd_contact": nan,
         "peak_csd_magnitude": nan, "peak_csd_position_um": nan,
+        "edge_policy": edge_policy, "baseline_mode": baseline_mode,
+        "onset_earliest_ms": float(onset_earliest_ms),
+        "baseline_shrinkage": float(baseline_shrinkage),
+        "fwer_correction": fwer_correction,
+        "effective_min_sink_z": float(min_sink_z),
     }
     if usable.sum() < int(min_contacts):
         return out
     c, idx, base = _csd(
         e, t, usable, float(smooth_um) / pitch, pitch,
         edge_policy=edge_policy, baseline_mode=baseline_mode,
+        baseline_shrinkage=float(baseline_shrinkage),
     )
     sd_vec = np.full(len(idx), float(base)) if np.ndim(base) == 0 else np.asarray(base, dtype=float)
     valid_c = np.isfinite(c[:, 0])
@@ -448,14 +484,25 @@ def evoked_csd_sink(
         return out  # a flat baseline CSD leaves every z-score undefined
     z = np.full_like(c, np.nan)
     z[valid_sd] = c[valid_sd] / sd_vec[valid_sd, None]
-    c_phys = c / ((pitch * 1e-6) ** 2)
     win = (t >= sink_window_ms[0]) & (t < sink_window_ms[1])
     if not win.any():
         raise ValueError(f"sink_window_ms={sink_window_ms!r} contains no samples in times_ms")
+    eff_min_sink_z = float(min_sink_z)
+    if fwer_correction == "bonferroni":
+        from scipy import stats as _sp_stats
+
+        n_tests = int(np.sum(valid_sd)) * max(1, int(win.sum()))
+        eff_min_sink_z = float(_sp_stats.norm.isf(_sp_stats.norm.sf(float(min_sink_z)) / max(1, n_tests)))
+    elif fwer_correction == "baseline_max":
+        max_base_sink_z = float(np.nanmax(np.abs(z[valid_sd][:, t < 0])))
+        if np.isfinite(max_base_sink_z):
+            eff_min_sink_z = max(eff_min_sink_z, max_base_sink_z)
+    out["effective_min_sink_z"] = eff_min_sink_z
+    c_phys = c / ((pitch * 1e-6) ** 2)
     z_min = np.where(valid_sd, np.nanmin(np.where(valid_sd[:, None], z[:, win], np.inf), axis=1), np.inf)
     k = int(np.argmin(z_min))
     out["strongest_z"] = float(-z_min[k])
-    if out["strongest_z"] >= min_sink_z:
+    if out["strongest_z"] >= eff_min_sink_z:
         out["strongest_contact"] = float(idx[k])
         out["strongest_position_um"] = float(idx[k]) * pitch
         out["strongest_csd_magnitude"] = float(-c_phys[k, win].min())
@@ -468,16 +515,31 @@ def evoked_csd_sink(
     diffs = np.diff(t)
     if diffs.size == 0 or not np.all(np.isfinite(diffs)) or np.any(diffs <= 0.0):
         raise ValueError("times_ms must be strictly increasing with positive step")
-    dt = float(np.median(diffs))
+    uniform_grid = bool(np.allclose(diffs, diffs[0], rtol=1e-6, atol=1e-12))
     post_earliest = t >= onset_earliest_ms
-    need = max(1, int(round(onset_min_duration_ms / dt)))
     below = np.zeros_like(z, dtype=bool)
     below[valid_sd] = (z[valid_sd] < -onset_z) & post_earliest[None, :]
     onset = np.full(len(idx), np.inf)
-    for i in np.flatnonzero(valid_sd):
-        hit = np.flatnonzero(np.convolve(below[i].astype(int), np.ones(need, dtype=int), "valid") == need)
-        if len(hit):
-            onset[i] = t[hit[0]]
+    if uniform_grid:
+        dt = float(np.median(diffs))
+        need = max(1, int(round(onset_min_duration_ms / dt)))
+        for i in np.flatnonzero(valid_sd):
+            hit = np.flatnonzero(np.convolve(below[i].astype(int), np.ones(need, dtype=int), "valid") == need)
+            if len(hit):
+                onset[i] = t[hit[0]]
+    else:
+        min_dur = float(onset_min_duration_ms)
+        for i in np.flatnonzero(valid_sd):
+            row = below[i]
+            if not row.any():
+                continue
+            padded = np.concatenate(([False], row, [False]))
+            starts_i = np.flatnonzero(~padded[:-1] & padded[1:])
+            ends_i = np.flatnonzero(padded[:-1] & ~padded[1:]) - 1
+            for rs, re_idx in zip(starts_i, ends_i):
+                if min_dur <= 0.0 or (t[re_idx] - t[rs] >= min_dur - 1e-12):
+                    onset[i] = t[rs]
+                    break
     if np.isfinite(onset).any():
         first = np.flatnonzero(onset == onset.min())
         j = first[np.argmin(z[first][:, post_earliest].min(axis=1))]

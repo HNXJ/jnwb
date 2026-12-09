@@ -4,6 +4,8 @@ from __future__ import annotations
 
 from dataclasses import replace
 import math
+import os
+from pathlib import Path
 from typing import Any
 import warnings
 
@@ -96,8 +98,17 @@ def _stream_epochs_tfr(
 
     n_times = stop_idx - start_idx
     acc = TFRAccumulator((len(indices), freq_arr.size, n_times))
-    for ep_i in range(len(obj)):
-        ep_arr = np.asarray(obj[ep_i].get_data(picks=indices), dtype=np.float64)[0, :, start_idx:stop_idx]
+    if getattr(obj, "preload", False) and getattr(obj, "_data", None) is not None:
+        raw_data = obj._data
+        for ep_i in range(raw_data.shape[0]):
+            ep_arr = np.asarray(raw_data[ep_i, indices, start_idx:stop_idx], dtype=np.float64)
+            if scale != 1.0:
+                ep_arr = ep_arr * scale
+            ep_res = _core_tfr(ep_arr, fs=fs_hz, freqs_hz=freq_arr, n_cycles=n_cycles, **kwargs)
+            acc.add_trial(ep_res.z, valid=ep_res.coi_mask)
+        return acc
+    for ep_full in obj:
+        ep_arr = np.asarray(ep_full[indices, start_idx:stop_idx], dtype=np.float64)
         if scale != 1.0:
             ep_arr = ep_arr * scale
         ep_res = _core_tfr(ep_arr, fs=fs_hz, freqs_hz=freq_arr, n_cycles=n_cycles, **kwargs)
@@ -116,6 +127,7 @@ def _stream_raw_tfr(
     freq_arr: np.ndarray,
     n_cycles: Any,
     chunk_samples: int,
+    out_path: str | os.PathLike | None,
     kwargs: dict[str, Any],
 ) -> Any:
     from jnwb.tfr import ComplexTFR, _build_coi_mask, complex_tfr as _core_tfr, morlet_wavelet
@@ -123,7 +135,7 @@ def _stream_raw_tfr(
     n_ch = len(indices)
     n_times = stop_idx - start_idx
     step = max(1, int(chunk_samples))
-    if step >= n_times:
+    if step >= n_times and out_path is None:
         arr = np.asarray(obj.get_data(picks=indices, start=start_idx, stop=stop_idx), dtype=np.float64)
         if scale != 1.0:
             arr = arr * scale
@@ -133,8 +145,61 @@ def _stream_raw_tfr(
     nc_arr = np.broadcast_to(np.asarray(n_cycles, dtype=np.float64), freq_arr.shape)
     cutoff_sigma = float(kwargs.get("cutoff_sigma", 4.0))
     pad = int(math.ceil(cutoff_sigma * float(np.max(nc_arr / (2.0 * np.pi * freq_arr))) * fs_hz)) + 4
+    norm = str(kwargs.get("normalization", "amplitude"))
+
+    if out_path is not None:
+        import h5py
+
+        dest = Path(out_path)
+        dest.parent.mkdir(parents=True, exist_ok=True)
+        first_res: Any = None
+        with h5py.File(dest, "w") as h5f:
+            ds_z = None
+            for c0 in range(start_idx, stop_idx, step):
+                c1 = min(stop_idx, c0 + step)
+                r0 = max(start_idx, c0 - pad)
+                r1 = min(stop_idx, c1 + pad)
+                blk = np.asarray(obj.get_data(picks=indices, start=r0, stop=r1), dtype=np.float64)
+                if scale != 1.0:
+                    blk = blk * scale
+                chunk_res = _core_tfr(blk, fs=fs_hz, freqs_hz=freq_arr, n_cycles=n_cycles, **kwargs)
+                if ds_z is None:
+                    first_res = chunk_res
+                    chunks = (1, freq_arr.size, min(step, n_times))
+                    ds_z = h5f.create_dataset(
+                        "z", shape=(n_ch, freq_arr.size, n_times), dtype=chunk_res.z.dtype, chunks=chunks
+                    )
+                s0 = c0 - r0
+                s1 = c1 - r0
+                ds_z[:, :, c0 - start_idx : c1 - start_idx] = chunk_res.z[:, :, s0:s1]
+            assert first_res is not None
+            kernels = [
+                morlet_wavelet(
+                    f0_hz=float(f), fs=fs_hz, n_cycles=float(nc),
+                    normalization=norm, cutoff_sigma=cutoff_sigma,
+                )[0]
+                for f, nc in zip(first_res.freqs, first_res.n_cycles)
+            ]
+            coi_2d = _build_coi_mask(
+                first_res.freqs, first_res.n_cycles, kernels, n_times,
+                kwargs.get("coi_sigma", None), fs_hz, (), (), (1, freq_arr.size, n_times),
+            )[0]
+            ds_coi = h5f.create_dataset(
+                "coi_mask", shape=(n_ch, freq_arr.size, n_times), dtype=bool,
+                chunks=(1, freq_arr.size, min(step, n_times)),
+            )
+            for ch_i in range(n_ch):
+                ds_coi[ch_i, :, :] = coi_2d
+            h5f.create_dataset("freqs", data=first_res.freqs)
+            h5f.create_dataset("times", data=times_s)
+            h5f.attrs["fs"] = float(first_res.fs)
+            h5f.attrs["n_cycles"] = np.asarray(first_res.n_cycles, dtype=np.float64)
+            h5f.attrs["normalization"] = str(first_res.normalization)
+            h5f.attrs["device"] = str(first_res.device)
+        return dest
+
     z_out: np.ndarray | None = None
-    first_res: Any = None
+    first_res = None
     for c0 in range(start_idx, stop_idx, step):
         c1 = min(stop_idx, c0 + step)
         r0 = max(start_idx, c0 - pad)
@@ -150,7 +215,6 @@ def _stream_raw_tfr(
         s1 = c1 - r0
         z_out[:, :, c0 - start_idx : c1 - start_idx] = chunk_res.z[:, :, s0:s1]
     assert z_out is not None and first_res is not None
-    norm = str(kwargs.get("normalization", "amplitude"))
     kernels = [
         morlet_wavelet(
             f0_hz=float(f),
@@ -195,19 +259,24 @@ def compute_tfr(
     n_cycles: float = 7.0,
     streaming: bool = False,
     chunk_samples: int = 16384,
+    out_path: str | os.PathLike | None = None,
     exclude_bads: bool = True,
     allow_unapplied_projs: bool = False,
     **kwargs: Any,
 ) -> Any:
-    """Compute Morlet TFR (or streaming ``TFRAccumulator`` / chunked ``ComplexTFR``) via ``jnwb.tfr``."""
+    """Compute Morlet TFR (or streaming ``TFRAccumulator`` / chunked ``ComplexTFR`` / HDF5 sink) via ``jnwb.tfr``."""
     from jnwb.tfr import complex_tfr as _core_tfr
 
+    if out_path is not None and not streaming:
+        raise ValueError("compute_tfr: out_path requires streaming=True.")
     freq_arr = np.asarray(freqs, dtype=np.float64)
     if streaming:
         kind, indices, fs_hz, scale, start_idx, stop_idx, times_s = _prepare_streaming_tfr_meta(
             obj, picks, start_s, stop_s, unit, exclude_bads, allow_unapplied_projs
         )
         if kind == "epochs":
+            if out_path is not None:
+                raise ValueError("compute_tfr: out_path is only supported for streaming Raw inputs.")
             return _stream_epochs_tfr(
                 obj, indices, fs_hz, scale, start_idx, stop_idx, freq_arr, n_cycles, kwargs
             )
@@ -223,6 +292,7 @@ def compute_tfr(
                 freq_arr,
                 n_cycles,
                 chunk_samples,
+                out_path,
                 kwargs,
             )
     view = get_data(

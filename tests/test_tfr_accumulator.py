@@ -733,3 +733,32 @@ class TestTFRAccumulatorShapeAndWrite:
             assert grp["n"].shape == shape
             assert grp["mean"].shape == shape
             assert grp.attrs["unit"] == "uV"
+
+    def test_write_volt_scale_m2_auto_preserves_variance_and_from_h5_roundtrips(self):
+        """F7: small Volt-scale M2 (~1e-40) auto-selects float64 instead of underflowing to 0 in float32."""
+        import io
+        import h5py
+
+        rng = np.random.default_rng(77)
+        acc = TFRAccumulator(shape=(2, 3, 4))
+        for _ in range(5):
+            z = (rng.standard_normal((2, 3, 4)) + 1j * rng.standard_normal((2, 3, 4))) * 1e-10
+            acc.add_trial(z)
+        assert np.all(acc.var() > 0.0)
+
+        buf = io.BytesIO()
+        with h5py.File(buf, "w") as f:
+            grp = f.create_group("tfr_v")
+            acc.write(grp, {"unit": "V"})
+            assert grp["M2"].dtype == np.float64
+            assert grp.attrs["m2_dtype"] == "float64"
+            loaded, meta = TFRAccumulator.from_h5(grp)
+        assert meta["unit"] == "V"
+        np.testing.assert_allclose(loaded.var(), acc.var(), rtol=1e-12)
+        np.testing.assert_allclose(loaded.sem(), acc.sem(), rtol=1e-12)
+
+        buf2 = io.BytesIO()
+        with h5py.File(buf2, "w") as f:
+            grp2 = f.create_group("tfr_f32")
+            with pytest.warns(RuntimeWarning, match="underflow"):
+                acc.write(grp2, {"unit": "V"}, m2_dtype="float32")

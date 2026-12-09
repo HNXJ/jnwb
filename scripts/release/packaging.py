@@ -311,7 +311,6 @@ def declared_dependency_floors() -> List[Tuple[str, str, str]]:
 
     ``extra`` is ``""`` for a core dependency, so a failure says where the pin lives.
     """
-    import tomllib
 
     with open(REPO_ROOT / "pyproject.toml", "rb") as fh:
         project = tomllib.load(fh)["project"]
@@ -336,7 +335,6 @@ def interpreter_floor_tag(requires_python: Optional[str] = None) -> str:
     ``cp312`` keeps passing after the support window moves, which is the drift that produced
     the defect it exists to catch.
     """
-    import tomllib
 
     if requires_python is None:
         with open(REPO_ROOT / "pyproject.toml", "rb") as fh:
@@ -469,7 +467,6 @@ def _python_excluded(requires_python: str, tag: str) -> bool:
 def declared_extra_requirements(extras=REQUIRED_EXTRAS) -> List[str]:
     """Distribution names pyproject.toml declares for the given extras."""
     import re
-    import tomllib
 
     with open(REPO_ROOT / "pyproject.toml", "rb") as fh:
         pyproject = tomllib.load(fh)

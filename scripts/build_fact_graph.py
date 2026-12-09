@@ -422,7 +422,6 @@ def dumps(graph: Dict[str, Any]) -> str:
 def _checkout_jnwb():
     """This tree's jnwb, or the copy under ``JNWB_EXPECTED_PACKAGE_ROOT`` when a run names an
     installed copy deliberately; any other copy would be described silently."""
-    import os
 
     import jnwb
 

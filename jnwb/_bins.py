@@ -117,7 +117,7 @@ def onset_window(st, onsets, start_s: float, stop_s: float, *, right_closed: boo
 
 
 def _onset_counts(spike_times, onsets, start_s, stop_s, edges, scale: float,
-                  *, right: bool, right_closed: bool) -> np.ndarray:
+                  *, right: bool, right_closed: bool, is_sorted: bool = False) -> np.ndarray:
     """Shared body of :func:`onset_locked_counts` and :func:`onset_locked_counts_right`.
 
     ``right`` selects the right-labelled rule: window ``(start_s, stop_s]``, bins
@@ -125,7 +125,7 @@ def _onset_counts(spike_times, onsets, start_s, stop_s, edges, scale: float,
     window is ``[start_s, stop_s)`` (``right_closed`` closes its right end), bins are
     :func:`numpy.histogram`'s, and the clip is onto ``edges[0]``.
     """
-    st = np.sort(np.asarray(spike_times, dtype=float), axis=None)
+    st = np.asarray(spike_times, dtype=float).ravel() if is_sorted else np.sort(np.asarray(spike_times, dtype=float), axis=None)
     onsets = np.asarray(onsets, dtype=float).ravel()
     lo = _first_not_below(st, onsets, float(start_s), inclusive=right)
     hi = np.maximum(_first_not_below(st, onsets, float(stop_s), inclusive=right or right_closed), lo)
@@ -151,7 +151,7 @@ def _onset_counts(spike_times, onsets, start_s, stop_s, edges, scale: float,
 
 
 def onset_locked_counts(spike_times, onsets, start_s, stop_s, edges, scale: float,
-                        *, right_closed: bool) -> np.ndarray:
+                        *, right_closed: bool, is_sorted: bool = False) -> np.ndarray:
     """Spike counts of each onset's window in ``edges``, counting every selected spike.
 
     A spike is selected for an onset by :func:`onset_window`: its time minus the onset lies in
@@ -167,11 +167,11 @@ def onset_locked_counts(spike_times, onsets, start_s, stop_s, edges, scale: floa
     last and is never selected. Returns a float array ``(n_onsets, len(edges) - 1)``.
     """
     return _onset_counts(spike_times, onsets, start_s, stop_s, edges, scale,
-                         right=False, right_closed=right_closed)
+                         right=False, right_closed=right_closed, is_sorted=is_sorted)
 
 
 def onset_locked_counts_right(spike_times, onsets, start_s, stop_s, edges,
-                              scale: float) -> np.ndarray:
+                              scale: float, *, is_sorted: bool = False) -> np.ndarray:
     """Spike counts of each onset's window in ``edges``, each bin labelled at its right edge.
 
     The ``label="right"`` counterpart of :func:`onset_locked_counts`. A spike is selected when its
@@ -182,7 +182,7 @@ def onset_locked_counts_right(spike_times, onsets, start_s, stop_s, edges,
     ``(n_onsets, len(edges) - 1)``.
     """
     return _onset_counts(spike_times, onsets, start_s, stop_s, edges, scale,
-                         right=True, right_closed=True)
+                         right=True, right_closed=True, is_sorted=is_sorted)
 
 
 def check_bin_label(label, func_name: str) -> None:
@@ -269,3 +269,151 @@ def refuse_nonfinite_times(values, func_name: str, name: str) -> None:
         raise ValueError(
             f"{func_name}: {name}[{i}] is {arr[i]}; drop or impute the non-finite {name} first."
         )
+
+
+def _cast_spike_counts(counts: np.ndarray, dtype: Any, func_name: str) -> np.ndarray:
+    """Cast non-negative spike counts to ``dtype`` with overflow check for integer dtypes."""
+    if dtype is None:
+        return counts
+    dt = np.dtype(dtype)
+    if np.issubdtype(dt, np.integer):
+        max_c = int(counts.max()) if counts.size else 0
+        if max_c > int(np.iinfo(dt).max):
+            raise OverflowError(
+                f"{func_name}: max spike count {max_c} overflows dtype={dt.name} "
+                f"(max {np.iinfo(dt).max})."
+            )
+    return counts.astype(dt, copy=False)
+
+
+class SpikeTrainsCSR:
+    """Read-only Compressed Sparse Row (CSR) multi-unit spike-train container.
+
+    Stores sorted per-unit spike times in one contiguous ``float64`` array indexed by
+    ``indptr`` (length ``n_units + 1``), eliminating per-unit sorting and per-trial
+    Python/HDF5 overhead across multi-unit windowing and binning.
+    """
+
+    def __init__(self, spike_times: np.ndarray, indptr: np.ndarray, unit_ids: np.ndarray) -> None:
+        st = np.ascontiguousarray(spike_times, dtype=np.float64)
+        ptr = np.ascontiguousarray(indptr, dtype=np.int64)
+        uids = np.ascontiguousarray(unit_ids)
+        if ptr.ndim != 1 or ptr.size == 0 or ptr[0] != 0 or ptr[-1] != st.size or np.any(np.diff(ptr) < 0):
+            raise ValueError("SpikeTrainsCSR: invalid CSR indptr array.")
+        if uids.shape != (ptr.size - 1,):
+            raise ValueError(f"SpikeTrainsCSR: unit_ids shape {uids.shape} != ({ptr.size - 1},).")
+        st.setflags(write=False)
+        ptr.setflags(write=False)
+        uids.setflags(write=False)
+        self.spike_times = st
+        self.indptr = ptr
+        self.unit_ids = uids
+
+    @property
+    def n_units(self) -> int:
+        return int(self.indptr.size - 1)
+
+    @property
+    def n_spikes(self) -> int:
+        return int(self.spike_times.size)
+
+    def unit_spikes(self, unit_index: int) -> np.ndarray:
+        """Read-only view of sorted spike times for unit ``unit_index``."""
+        return self.spike_times[int(self.indptr[unit_index]) : int(self.indptr[unit_index + 1])]
+
+    @classmethod
+    def from_trains(cls, trains, unit_ids=None) -> "SpikeTrainsCSR":
+        """Build a :class:`SpikeTrainsCSR` from a sequence of per-unit 1-D spike-time arrays."""
+        import warnings
+
+        sorted_parts: list[np.ndarray] = []
+        indptr = [0]
+        n_dropped = 0
+        for tr in trains:
+            arr = np.asarray(tr, dtype=np.float64).ravel()
+            finite = np.isfinite(arr)
+            if not np.all(finite):
+                n_dropped += int(np.sum(~finite))
+                arr = arr[finite]
+            sorted_parts.append(np.sort(arr))
+            indptr.append(indptr[-1] + arr.size)
+        if n_dropped:
+            warnings.warn(
+                f"SpikeTrainsCSR.from_trains: dropped {n_dropped} non-finite spike time(s).",
+                RuntimeWarning,
+                stacklevel=2,
+            )
+        st = np.concatenate(sorted_parts) if sorted_parts else np.empty(0, dtype=np.float64)
+        uids = np.arange(len(sorted_parts), dtype=np.int64) if unit_ids is None else np.asarray(unit_ids)
+        return cls(st, np.asarray(indptr, dtype=np.int64), uids)
+
+    @classmethod
+    def from_nwb(cls, path_or_nwb, unit_ids=None) -> "SpikeTrainsCSR":
+        """Bulk-read ``units/spike_times`` from an NWB path or open ``NWBFile``."""
+        from .nwb_io import _with_nwb
+
+        def _extract(nwbfile):
+            units = nwbfile.units
+            if units is None:
+                return cls(np.empty(0, dtype=np.float64), np.zeros(1, dtype=np.int64), np.empty(0, dtype=np.int64))
+            all_ids = np.asarray(units.id[:])
+            if unit_ids is not None:
+                id_to_row = {int(uid): i for i, uid in enumerate(all_ids)}
+                rows = [id_to_row[int(uid)] for uid in unit_ids]
+                trains = [units["spike_times"][r] for r in rows]
+                return cls.from_trains(trains, unit_ids=np.asarray(unit_ids))
+            vec = units["spike_times"]
+            raw_data = np.asarray(vec.target.data[:], dtype=np.float64)
+            raw_idx = np.asarray(vec.data[:], dtype=np.int64)
+            starts = np.concatenate(([0], raw_idx[:-1])) if raw_idx.size else np.empty(0, dtype=np.int64)
+            trains = [raw_data[s:e] for s, e in zip(starts, raw_idx)]
+            return cls.from_trains(trains, unit_ids=all_ids)
+
+        return _with_nwb(path_or_nwb, _extract)
+
+    def window_counts(
+        self,
+        onsets,
+        start_s: float,
+        stop_s: float,
+        *,
+        right_closed: bool = False,
+        dtype: Any = np.int32,
+    ) -> np.ndarray:
+        """Count spikes per unit in ``[start_s, stop_s)`` (or ``]``) around each onset."""
+        onsets_arr = np.asarray(onsets, dtype=np.float64).ravel()
+        refuse_nonfinite_times(onsets_arr, "SpikeTrainsCSR.window_counts", "onsets")
+        out = np.empty((self.n_units, onsets_arr.size), dtype=np.int64)
+        for u_i in range(self.n_units):
+            st = self.unit_spikes(u_i)
+            lo, hi = onset_window(st, onsets_arr, start_s, stop_s, right_closed=right_closed)
+            out[u_i] = hi - lo
+        return _cast_spike_counts(out, dtype, "SpikeTrainsCSR.window_counts")
+
+    def bin_counts(
+        self,
+        onsets,
+        window_s: tuple[float, float],
+        bin_ms: float,
+        *,
+        label: str = "center",
+        dtype: Any = np.int32,
+    ) -> np.ndarray:
+        """Bin spikes for all units across ``onsets`` in ``(n_units, n_onsets, n_bins)``."""
+        check_bin_label(label, "SpikeTrainsCSR.bin_counts")
+        onsets_arr = np.asarray(onsets, dtype=np.float64).ravel()
+        refuse_nonfinite_times(onsets_arr, "SpikeTrainsCSR.bin_counts", "onsets")
+        t0, t1 = float(window_s[0]), float(window_s[1])
+        bin_sec = float(bin_ms) / 1000.0
+        n_bins = whole_bin_count((t0, t1), bin_sec, "SpikeTrainsCSR.bin_counts", "window_s", unit="s")
+        edges = bin_edges(t0, bin_sec, n_bins)
+        dt = np.float64 if dtype is None else np.dtype(dtype)
+        out = np.empty((self.n_units, onsets_arr.size, n_bins), dtype=np.int64)
+        for u_i in range(self.n_units):
+            st = self.unit_spikes(u_i)
+            if label == "right":
+                c = onset_locked_counts_right(st, onsets_arr, t0, t1, edges, 1.0, is_sorted=True)
+            else:
+                c = onset_locked_counts(st, onsets_arr, t0, t1, edges, 1.0, right_closed=False, is_sorted=True)
+            out[u_i] = c.astype(np.int64)
+        return _cast_spike_counts(out, dt, "SpikeTrainsCSR.bin_counts")

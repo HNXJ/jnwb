@@ -146,7 +146,7 @@ Fourteen pages sit over their ceiling, and each owes the one sentence the rule a
 
 | Page | Words | Why the excess stands |
 |---|---|---|
-| `common_mistakes` | 3516 | fourteen failure modes, each with a wrong form, a correct form and the reason, and the nine-row table of coupling and direction pitfalls; cutting one removes a failure mode rather than words; the causal-step and narrowband-PSI figures and their captions add 154 words |
+| `common_mistakes` | 3666 | fourteen failure modes, each with a wrong form, a correct form and the reason, and the nine-row table of coupling and direction pitfalls; cutting one removes a failure mode rather than words; the causal-step and narrowband-PSI figures and their captions add 154 words |
 | `02_paths_addressing_metadata` | 1380 | three subsystems — addressing, unit metadata, the query ontology — and the unit-to-layer composition adds a worked example of three calls |
 | `03_representational_similarity_jrsa` | 1490 | the metric list, the direction table, the permutation nulls with their measured rejection rates and the window recipe each state a way to read a number wrongly, the standalone RDM section says its p is not a relatedness test, and the save paragraph says what each file format holds; the RDM and jRSA-trace figure and its caption add 75 words |
 | `04_spectral_analysis_and_tfr` | 1317 | the decibel section states two estimands, the rejected third and the negative-input guard; each is a separate way to get a wrong number; the spectra figure and its caption add words |
@@ -155,7 +155,7 @@ Fourteen pages sit over their ceiling, and each owes the one sentence the rule a
 | `07_statistical_inference_and_nulls` | 1703 | the cluster-permutation figure and its caption add 114 words; the section's limit on what a significant cluster licenses applies to the cluster the figure outlines; §6 on `effective_sample_size` (lag-by-lag truncation and AR(2) overestimate) adds 95 words; §7 on the pooled laminar contrast (its nulls, exchangeability and limits, which `laminar` points to) adds 244 words |
 | `08_directed_connectivity_and_information` | 1443 | the spectral Granger figure and its caption add 72 words, showing one directional estimate on a synthetic pair |
 | `09_decoding_and_visual_qc` | 1487 | combines population decoding, unit-quality plots, vector graphics standards, and the merged unit-quality notebook example with its waveform figure |
-| `laminar` | 2174 | holds vFLIP, vFLIP2, xFLIP, `curate_and_label`, `zflip` (whose identifiability criteria and limits cannot be trimmed without losing what the numbers license), and §7 evoked CSD (stencil, C1+C2+C3 vs legacy flags, physical vs standardized strength, SNR=0 null and onset-bias limits) |
+| `laminar` | 2221 | holds vFLIP, vFLIP2, xFLIP, `curate_and_label`, `zflip` (whose identifiability criteria and limits cannot be trimmed without losing what the numbers license), and §7 evoked CSD (stencil, C1+C2+C3 vs legacy flags, physical vs standardized strength, SNR=0 null and onset-bias limits) |
 | `repairing_nwb` | 1260 | documents ragged-index repair, waveform-block checks, `unit_waveforms`, `validate_nwb`, and their refusal/error tables |
 | `architecture` | 1859 | two pages merged: the module map is a reference table linking to the API, and the prose states the boundary, the invariants and the claim table once each |
 | `index` | 447 | markup, not prose: each gallery thumbnail links to the page that shows its figure at full width, which is what makes the figure readable, and `wc -w` counts every tag attribute as a word |

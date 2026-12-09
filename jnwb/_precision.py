@@ -85,6 +85,7 @@ PRECISION_POLICY = {
     "jnwb.spectral.to_db": PRESERVES_INPUT,
     "jnwb.tfr.complex_tfr": BY_REQUEST,
     "jnwb.tfr_accumulator.TFRAccumulator": DOUBLE_ONLY,
+    "jnwb.tfr_accumulator.TFRAccumulator.write": BY_REQUEST,
     "jnwb.spectral.aggregate_to_db": ALWAYS_DOUBLE,
     "jnwb.laminar.vflip": ALWAYS_DOUBLE,
     "jnwb.statistics.cluster_permutation_test": ALWAYS_DOUBLE,
@@ -92,4 +93,7 @@ PRECISION_POLICY = {
     "jnwb.laminar.label_layers": NO_FLOAT_OUTPUT,
     "jnwb.permutation.build_permutation_plan": NO_FLOAT_OUTPUT,
     "jnwb.addressing.enrich_units_dataframe": NO_FLOAT_OUTPUT,
+    "jnwb.connectivity._trials.bin_spikes": BY_REQUEST,
+    "jnwb._bins.SpikeTrainsCSR.window_counts": BY_REQUEST,
+    "jnwb._bins.SpikeTrainsCSR.bin_counts": BY_REQUEST,
 }

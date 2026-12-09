@@ -6,6 +6,7 @@ ExecutionRecord
 Lineage
 Provenance
 Result
+SpikeTrainsCSR
 StatisticalAnalysis
 TFRAccumulator
 WaveMAPResult
@@ -58,6 +59,7 @@ map_peak_channel_to_layer
 network_topology
 nwb_read_io
 onset_model
+open_hdf5_array
 permute_labels
 preflight
 probe_geometry

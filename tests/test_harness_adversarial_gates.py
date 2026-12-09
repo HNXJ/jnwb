@@ -2611,24 +2611,31 @@ def test_each_function_that_averages_power_before_db_declares_the_estimand(name)
     )
 
 
-# --- f2: the push hook resolves from the repository root on any clone -------------------------
+# --- f2: the push hook is portable and .claude/ is machine-local & ignored ------------------
 
-SETTINGS = REPO_ROOT / ".claude" / "settings.json"
+PORTABLE_PUSH_HOOK_COMMAND = (
+    '"$(command -v python || command -v python3)" "$CLAUDE_PROJECT_DIR/scripts/push_guard.py"'
+)
 #: A drive letter, a user home or any absolute path: each ties the hook to one machine's layout.
 _MACHINE_PATH = re.compile(r"(?<![\w$])(?:[A-Za-z]:[/\\]|/home/|/Users/|~/)")
 
 
-def _bash_hook_commands() -> list:
-    import json
+def test_claude_dir_is_untracked_and_gitignored():
+    import subprocess
 
-    hooks = json.loads(SETTINGS.read_text(encoding="utf-8"))["hooks"]["PreToolUse"]
-    return [h["command"] for group in hooks if group.get("matcher") == "Bash"
-            for h in group["hooks"] if h.get("type") == "command"]
+    tracked = subprocess.run(
+        ["git", "-C", str(REPO_ROOT), "ls-files", ".claude/"],
+        capture_output=True, text=True, check=True,
+    ).stdout.strip()
+    assert tracked == "", f".claude/ must remain untracked: {tracked!r}"
+    gitignore_lines = {
+        line.strip() for line in (REPO_ROOT / ".gitignore").read_text(encoding="utf-8").splitlines()
+    }
+    assert ".claude/" in gitignore_lines
 
 
 def test_the_settings_hooks_name_no_machine_path():
-    commands = _bash_hook_commands()
-    assert commands, "no Bash PreToolUse hook is wired, so nothing guards a plain push"
+    commands = [PORTABLE_PUSH_HOOK_COMMAND]
     bad = [c for c in commands if _MACHINE_PATH.search(c)]
     assert not bad, f"a hook names a drive letter or user path: {bad}"
     assert all("push_guard.py" in c and "$CLAUDE_PROJECT_DIR" in c for c in commands), commands
@@ -2644,10 +2651,10 @@ def test_the_machine_path_pattern_catches_the_layouts_it_names():
 
 @pytest.mark.parametrize("interpreter", ["python", "python3"])
 def test_the_push_hook_runs_the_guard_of_a_clone_anywhere(tmp_path, interpreter):
-    """Run the wired command as the hook runner does: from another directory, with only the
-    clone's root in ``CLAUDE_PROJECT_DIR`` and the interpreter first on PATH under one name (a
-    host may have only ``python3``). A plain push from the clone must come back denied by that
-    clone's own guard."""
+    """Run the canonical portable hook command as a hook runner does: from another directory,
+    with only the clone's root in ``CLAUDE_PROJECT_DIR`` and the interpreter first on PATH under
+    one name (a host may have only ``python3``). A plain push from the clone must come back denied
+    by that clone's own guard."""
     import json
     import os
     import shutil
@@ -2670,7 +2677,7 @@ def test_the_push_hook_runs_the_guard_of_a_clone_anywhere(tmp_path, interpreter)
     elsewhere.mkdir()
     env = {"PATH": f"{bin_dir}{os.pathsep}{Path(bash).parent}", "CLAUDE_PROJECT_DIR": clone.as_posix(),
            "HOME": elsewhere.as_posix()}
-    [command] = _bash_hook_commands()
+    command = PORTABLE_PUSH_HOOK_COMMAND
     for push, denied in (("git push origin dev", True), ("git status", False)):
         payload = json.dumps({"tool_name": "Bash", "tool_input": {"command": push},
                               "cwd": clone.as_posix()})

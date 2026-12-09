@@ -968,6 +968,8 @@ algorithm column still describes the replaced code for both rows.
 | `wavemap_resolution_sweep` | `n_runs` UMAP graphs on `floor(fraction*U)` units, each partitioned at every resolution, so the cost of `wavemap` without the embedding times `n_runs`, plus `n_runs * len(resolutions)` Louvain partitions. Not measured, for the reason given for `wavemap`. |
 | `pooled_laminar_contrast` | Cost is one pass over the probes and bins per arrangement, times the arrangements: `min(2**U, n_shuffles)` under `null="units"` and `min(M, n_shuffles)` under `null="trials"`, where U is the unit count and M the product of C(n_a + n_b, n_a) over units. Not measured: the order is derived from the code; a measurement needs per-unit trial data generated at controlled unit, trial and bin counts, which the package does not provide. |
 | `resample_to_crossover_grid` | Cost is linear in the number of probes, the contacts of each profile and the grid length, by one `numpy.interp` per probe. Not measured: the order is derived from the code, and no generator of profiles at controlled sizes exists in the package. |
+| `SpikeTrainsCSR` | Construction sorts each unit once (`O(S log S)` in total spikes `S`); `window_counts` and `bin_counts` binary-search per onset (`O(U * K * log S_u + B_out)`). Not measured: the order is derived from the code. |
+| `open_hdf5_array` | Context manager resolves one HDF5 dataset header (`O(1)`) and returns a zero-copy `np.memmap` view when contiguous/uncompressed or an `h5py.Dataset` otherwise. Not measured: the order is derived from the code. |
 
 ## 9. Blockers
 

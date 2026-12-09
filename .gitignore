@@ -46,6 +46,10 @@ local/
 *.csv
 *.log
 *.sha256
+*.tmp
+*.bak
+*.orig
+.benchmarks/
 
 # figures: ignore rendered outputs
 figures/*
@@ -153,11 +157,8 @@ run_schema_test.py
 .env.*
 .DS_Store
 
-# Agent workspace / IDE
-# `.claude/` is local tool state, except `settings.json`, which wires `scripts/push_guard.py` in every
-# clone; portable roles live in `artifacts/agents/`.
-.claude/*
-!.claude/settings.json
+# Agent workspace / IDE (machine-local, never tracked; operators may wire scripts/push_guard.py locally)
+.claude/
 .cursor/
 .vscode/
 .idea/

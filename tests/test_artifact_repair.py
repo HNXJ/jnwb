@@ -388,3 +388,17 @@ def test_repair_validation_guards():
         repair_band_artifacts(power_int, freqs[:4])
     rep, _ = repair_band_artifacts(power_int, freqs, band_ranges_hz={"b": (5.0, 15.0)})
     assert np.issubdtype(rep.dtype, np.floating)
+
+
+def test_quantized_majority_zero_mad_does_not_explode_1lsb():
+    """F11: >=50% zero-MAD quantized channels with a 1-LSB step must not inflate z to ~1e15 or false-flag."""
+    seg = np.zeros((10, 8, 200), dtype=np.float64)
+    # 6 of 8 channels quantized to 0 with a single 1e-6 step; 2 channels normal continuous noise
+    rng = np.random.default_rng(606)
+    seg[:, :2, :] = rng.normal(0.0, 1.0, size=(10, 2, 200))
+    seg[3, 2:8, 50] = 1e-6
+    with pytest.warns(RuntimeWarning, match="zero MAD"):
+        rep, frac, diag = repair_lfp_trials(seg)
+    assert diag["synchrony_z_max"] < 100.0
+    assert frac == 0.0
+    np.testing.assert_array_equal(rep, seg)

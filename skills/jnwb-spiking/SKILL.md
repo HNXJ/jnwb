@@ -13,7 +13,7 @@ Spike rasters, PSTHs, causal firing-rate smoothing, onset latencies, or unit res
 
 Detailed parameter and error contracts live in [`references/spiking_and_onsets.md`](references/spiking_and_onsets.md).
 
-- PSTH & half-open binning: `jnwb.raster_psth`, `jnwb.bin_spikes`, `jnwb.fires_in_window`, `jnwb.rate_in_window`, `jnwb.fire_indicator`
+- PSTH & half-open binning: `jnwb.raster_psth`, `jnwb.bin_spikes`, `jnwb.SpikeTrainsCSR`, `jnwb.fires_in_window`, `jnwb.rate_in_window`, `jnwb.fire_indicator`
 - Smoothing & onset fitting: `jnwb.causal_exp_smooth`, `jnwb.causal_gaussian_smooth`, `jnwb.gaussian_smooth_rate`, `jnwb.fit_exponential_onset`, `jnwb.onset_model`
 - Response metrics & significance: `jnwb.compute_response_metrics`, `jnwb.classify_response_significance`
 - Phase locking, correlation, Fano, bursts, wrapper: `jnwb.phase_locking_index`, `jnwb.fleiss_kappa`, `jnwb.spike_count_correlation`, `jnwb.noise_correlation`, `jnwb.fano_factor`, `jnwb.network_burst_index`, `jnwb.UnitAnalyzer()`

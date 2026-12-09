@@ -297,50 +297,47 @@ def _grangercausalitytests_compat(data, maxlag):
     return grangercausalitytests(data, **kwargs)
 
 
+def _granger_fit_common(a: np.ndarray, b: np.ndarray, max_lag: int) -> Tuple[int, float, float, float]:
+    """Fit lags 1..max_lag on the exact common n_eff = len(a) - max_lag target window and pick min-AIC lag."""
+    data = np.column_stack([a, b])
+    n_eff = len(a) - max_lag
+    best_lag = 1
+    min_aic = float("inf")
+    best_res = None
+    for lag in range(1, max_lag + 1):
+        sub = data[max_lag - lag:] if n_eff > 0 else data
+        res_lag = _grangercausalitytests_compat(sub, maxlag=[lag] if n_eff > 0 else max_lag)
+        try:
+            unrestricted_model = res_lag[lag][1][1]
+            aic = float(unrestricted_model.aic)
+            if aic < min_aic:
+                min_aic = aic
+                best_lag = lag
+                best_res = res_lag
+        except (IndexError, KeyError, AttributeError, TypeError) as exc:
+            warnings.warn(
+                f"Granger AIC extraction failed at lag {lag}: {exc}; skipping lag",
+                stacklevel=3,
+            )
+            if best_res is None:
+                best_res = res_lag
+    if best_res is None:
+        best_res = _grangercausalitytests_compat(data, maxlag=max_lag)
+    f_stat = float(best_res[best_lag][0]["ssr_ftest"][0])
+    p_val = float(best_res[best_lag][0]["ssr_ftest"][1])
+    df_den = float(best_res[best_lag][0]["ssr_ftest"][2])
+    return best_lag, f_stat, p_val, df_den
+
+
 def _granger(x1, x2, axis=-1, max_lag=5, **kwargs):
-    """Granger causality F-statistic (x2 → x1) with best lag selection by AIC."""
+    """Granger causality F-statistic (x2 -> x1) with common-sample AIC lag selection."""
     x1, x2 = _ensure_np(x1, x2 if x2 is not None else x1)
     _require_one_series(x1, "granger_ssr_ftest", "jnwb.granger")
     _require_paired_shape(x1, x2, "granger_ssr_ftest")
     try:
         a = x1.ravel()
         b = x2.ravel()
-        data = np.column_stack([a, b])
-        with warnings.catch_warnings():
-            warnings.simplefilter("ignore")
-            res = _grangercausalitytests_compat(data, maxlag=max_lag)
-        
-        # Select best lag from 1 to max_lag based on minimum AIC
-        # statsmodels grangercausalitytests returns a dict.
-        # For each lag, res[lag][1] contains the results of the OLS regressions.
-        # Under res[lag][1], there are multiple regression results (e.g. 'lrtest', 'params_ftest', 'ssr_chi2test', 'ssr_ftest').
-        # The unrestricted OLS model results are in res[lag][1][1] (unrestricted model object).
-        # We can fetch the AIC from res[lag][1][1].aic
-        best_lag = 1
-        min_aic = float('inf')
-        n_eff = len(a) - max_lag
-        for lag in range(1, max_lag + 1):
-            try:
-                unrestricted_model = res[lag][1][1]
-                if n_eff > 0:
-                    resid = np.asarray(unrestricted_model.resid)[-n_eff:]
-                    rss = float(np.sum(resid ** 2))
-                    k_params = 2 * lag + 1
-                    aic = n_eff * np.log(rss / n_eff) + 2.0 * k_params if rss > 0 else float('-inf')
-                else:
-                    aic = unrestricted_model.aic
-                if aic < min_aic:
-                    min_aic = aic
-                    best_lag = lag
-            except (IndexError, KeyError, AttributeError, TypeError) as exc:
-                warnings.warn(
-                    f"Granger AIC extraction failed at lag {lag}: {exc}; skipping lag",
-                    stacklevel=2,
-                )
-        
-        f_stat = float(res[best_lag][0]["ssr_ftest"][0])
-        p_val = float(res[best_lag][0]["ssr_ftest"][1])
-        df = float(res[best_lag][0]["ssr_ftest"][2])
+        _, f_stat, p_val, df = _granger_fit_common(a, b, max_lag)
         return np.float64(f_stat), np.float64(f_stat), np.float64(f_stat), np.float64(p_val), np.float64(df)
     except ImportError:
         warnings.warn("statsmodels required for Granger causality; returning NaN.")
@@ -411,6 +408,14 @@ def _transfer_entropy(x1, x2, axis=-1, bins=10, **kwargs):
 
     # Digitise and joint histogram of 3 variables
     sample = np.column_stack([xt, xt1, yt1])
+    if len(xt) < int(bins) ** 3:
+        warnings.warn(
+            f"transfer_entropy_histogram_nats: sample size N={len(xt)} < bins^3 ({int(bins) ** 3}); "
+            "plug-in 3D histogram TE has positive finite-sample bias. Consider fewer bins or "
+            "jnwb.transfer_entropy.",
+            UserWarning,
+            stacklevel=2,
+        )
     hist_3d, _ = np.histogramdd(sample, bins=bins)
     total = hist_3d.sum()
     if total <= 0:

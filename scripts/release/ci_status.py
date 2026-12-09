@@ -58,7 +58,6 @@ def required_ci_jobs(workflow: Optional[str] = None,
     """
     import itertools
 
-    import yaml
 
     if workflow is None:
         workflow = ((root or REPO_ROOT) / CI_WORKFLOW_PATH).read_text(encoding="utf-8")
@@ -328,7 +327,6 @@ def publication_continue_on_error(workflow: str) -> List[str]:
     one would read as a passing release. ``continue-on-error`` on any other job is not refused: the
     pandas 3 job reports and does not gate, and :func:`required_ci_jobs` skips it for that reason.
     """
-    import yaml
 
     document = yaml.safe_load(workflow) or {}
     found = []

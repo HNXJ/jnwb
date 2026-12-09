@@ -285,6 +285,7 @@ class TestSha256Groups:
     @staticmethod
     def _nwb(path, spikes=(1.0, 2.0), labels=("a", "bb"), acquisition=(0, 1, 2)):
         import h5py
+        import numpy as np
         with h5py.File(path, "w") as f:
             f.create_dataset("units/spike_times", data=list(spikes))
             f.create_dataset("units/labels", data=list(labels), dtype=h5py.string_dtype())
@@ -343,6 +344,7 @@ class TestNwbFingerprint:
     def _make_rich_nwb(path, *, unit="volts", val_offset=0.0):
         import h5py
         import numpy as np
+        import numpy as np
 
         with h5py.File(path, "w") as f:
             f.attrs["session_description"] = "test"
@@ -370,6 +372,7 @@ class TestNwbFingerprint:
         import os
         import shutil
         import h5py
+        import numpy as np
         import numpy as np
 
         src = self._make_rich_nwb(tmp_path / "src.nwb")
@@ -433,6 +436,7 @@ class TestNwbFingerprint:
     def test_streaming_peak_memory_bounded_on_1gb_dataset(self, tmp_path):
         import tracemalloc
         import h5py
+        import numpy as np
 
         big = tmp_path / "big_sparse.nwb"
         with h5py.File(big, "w") as f:
@@ -454,4 +458,67 @@ class TestNwbFingerprint:
 
         assert len(fp) == 64
         assert peak < 4 * chunk_bytes, f"Peak memory {peak} exceeded {4 * chunk_bytes}"
+
+    def test_exclude_groups_open_handle_root_attrs_and_region_ref(self, tmp_path):
+        """F4: exclude_groups, open h5py.File handle, root attrs with groups, and RegionReference slices."""
+        import h5py
+        import numpy as np
+
+        p1 = self._make_rich_nwb(tmp_path / "r1.nwb")
+        p2 = self._make_rich_nwb(tmp_path / "r2.nwb")
+        with h5py.File(p2, "r+") as f:
+            f["acquisition/lfp/data"][0] = 999.0  # change raw acquisition only
+
+        fp1 = paths.nwb_fingerprint(p1, exclude_groups=("acquisition",))
+        fp2 = paths.nwb_fingerprint(p2, exclude_groups=("acquisition",))
+        assert fp1 == fp2
+
+        # Open handle stays open and matches path
+        with h5py.File(p1, "r") as f:
+            fp_open = paths.nwb_fingerprint(f, exclude_groups=("acquisition",))
+            assert fp_open == fp1
+            assert f.id.valid
+
+        # groups=... preserves root attrs when include_attrs=True
+        with h5py.File(p2, "r+") as f:
+            f.attrs["session_note"] = "edited"
+        assert paths.nwb_fingerprint(p1, groups=("units",)) != paths.nwb_fingerprint(p2, groups=("units",))
+
+        # Distinct RegionReference slices produce distinct fingerprints
+        reg_a = tmp_path / "reg_a.h5"
+        reg_b = tmp_path / "reg_b.h5"
+        for rp, sl in ((reg_a, slice(0, 2)), (reg_b, slice(2, 4))):
+            with h5py.File(rp, "w") as f:
+                ds = f.create_dataset("data", data=np.arange(10.0))
+                ref = ds.regionref[sl]
+                f.create_dataset("refs", data=np.array([ref], dtype=h5py.regionref_dtype))
+        assert paths.nwb_fingerprint(reg_a) != paths.nwb_fingerprint(reg_b)
+
+
+def test_open_hdf5_array_memmap_and_compressed_fallback(tmp_path):
+    """F18: contiguous uncompressed HDF5 uses read-only np.memmap; chunked/compressed falls back to h5py."""
+    import h5py
+    import numpy as np
+    from jnwb.nwb_io import open_hdf5_array
+
+    p = tmp_path / "arrays.h5"
+    arr_contig = np.arange(200, dtype=">f8").reshape(10, 20)
+    arr_chunked = np.arange(200, dtype="float64").reshape(10, 20) * 2.0
+    with h5py.File(p, "w") as f:
+        ds_c = f.create_dataset("contig", data=arr_contig)
+        ds_c.attrs["conversion"] = 1e-6
+        ds_c.attrs["offset"] = 0.5
+        f.create_dataset("chunked", data=arr_chunked, chunks=(5, 10), compression="gzip")
+
+    with open_hdf5_array(p, "contig") as view:
+        assert view.is_memmap is True
+        assert isinstance(view.array, np.memmap)
+        assert not view.array.flags.writeable
+        np.testing.assert_array_equal(np.asarray(view.array), arr_contig)
+        assert view.conversion == pytest.approx(1e-6)
+        assert view.offset == pytest.approx(0.5)
+
+    with open_hdf5_array(p, "chunked") as view_ch:
+        assert view_ch.is_memmap is False
+        np.testing.assert_array_equal(view_ch.array[:], arr_chunked)
 

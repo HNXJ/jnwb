@@ -14,6 +14,7 @@ _EXPORT_MODULES: dict[str, str] = {
     "MissingRequiredNWBFieldError": "nwb_io",
     "SqueezedAttributeWarning": "nwb_io",
     "nwb_read_io": "nwb_io",
+    "open_hdf5_array": "nwb_io",
     "read_nwb": "nwb_io",
     # nwb_inspect
     "AcquisitionNotFoundError": "nwb_inspect",

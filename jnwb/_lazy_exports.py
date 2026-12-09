@@ -31,6 +31,7 @@ EXPORT_MODULES: dict[str, str] = {
     "MissingRequiredNWBFieldError": "nwb_io",
     "SqueezedAttributeWarning": "nwb_io",
     "nwb_read_io": "nwb_io",
+    "open_hdf5_array": "nwb_io",
     "read_nwb": "nwb_io",
     "AcquisitionNotFoundError": "nwb_inspect",
     "AmbiguousAcquisitionError": "nwb_inspect",
@@ -282,6 +283,7 @@ EXPORT_MODULES: dict[str, str] = {
     "directed_connectivity": "connectivity",
     "directed_network": "connectivity",
     # spiking
+    "SpikeTrainsCSR": "_bins",
     "compute_response_metrics": "spiking",
     "classify_response_significance": "spiking",
     "phase_locking_index": "spiking",

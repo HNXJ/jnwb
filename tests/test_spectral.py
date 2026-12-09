@@ -1936,6 +1936,23 @@ class TestPairedTraceContract:
         assert forward >= 0.0 and reverse >= 0.0
         assert forward == pytest.approx(reverse, abs=1e-12)
 
+    def test_wpli_detrend_parameter_controls_dc_leakage_and_legacy_parity(self):
+        """F3: wpli(detrend=...) supports 'constant' (default), 'linear', and None/False."""
+        fs, n_samples = self.FS, 4096
+        rng = np.random.default_rng(19)
+        t = np.arange(n_samples) / fs
+        x = np.sin(2 * np.pi * 20 * t) + 0.3 * rng.normal(size=n_samples) + 100.0
+        y = np.sin(2 * np.pi * 20 * t + np.pi / 4) + 0.3 * rng.normal(size=n_samples) + 100.0
+        r_const = jnwb.wpli(x, y, fs=fs, freq_range=(1.0, 40.0), detrend="constant")
+        r_none = jnwb.wpli(x, y, fs=fs, freq_range=(1.0, 40.0), detrend=None)
+        r_false = jnwb.wpli(x, y, fs=fs, freq_range=(1.0, 40.0), detrend=False)
+        r_lin = jnwb.wpli(x, y, fs=fs, freq_range=(1.0, 40.0), detrend="linear")
+        assert r_none["wpli"] == pytest.approx(r_false["wpli"], rel=1e-12)
+        assert abs(r_const["wpli"] - r_none["wpli"]) > 1e-3
+        assert np.isfinite(r_lin["wpli"])
+        with pytest.raises(ValueError, match="detrend"):
+            jnwb.wpli(x, y, fs=fs, detrend="quadratic")
+
 
 class TestMultitaperOneSidedScalingAtOddLengths:
     """One-sided scaling doubles every bin except DC and Nyquist. An rfft grid only HAS a

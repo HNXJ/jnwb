@@ -263,7 +263,6 @@ def fit_exponential_onset(
         n0 = max(1, t_ms.size // 10)
         baseline0 = float(np.mean(rate[:n0]))
 
-    amp0 = float(max(rate.max() - baseline0, _MIN_AMPLITUDE))
     t0_lo = t0_bounds_ms[0] if t0_bounds_ms[0] is not None else float(t_ms.min())
     t0_hi = t0_bounds_ms[1] if t0_bounds_ms[1] is not None else float(t_ms.max())
     if t0_hi <= t0_lo:

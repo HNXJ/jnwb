@@ -44,6 +44,7 @@ EXEMPT = {
     "map_peak_channel_to_layer": "takes a LaminarCurationResult object, not a numeric array",
     "normalize_series_unit": "takes paths, not a numeric array",
     "nwb_fingerprint": "takes a path, not a numeric array",
+    "open_hdf5_array": "takes a file path and HDF5 dataset path, not a numeric array",
     "nwb_read_io": "takes a path only; the NaN-path row below tracks its refusal",
     "preflight": "takes a Question object, not a numeric array",
     "read_nwb": "takes a path, not a numeric array",
@@ -658,7 +659,7 @@ def _plain_functions():
 
 def test_examined_set_covers_every_plain_function():
     names = _plain_functions()
-    assert len(names) == 172, f"expected 172 plain functions, saw {len(names)}"
+    assert len(names) == 173, f"expected 173 plain functions, saw {len(names)}"
     assert set(EXEMPT) | set(LEAF) | set(NAN_PROPAGATES) == set(names)
     assert set(LEAF) & set(EXEMPT) == set()
     assert set(LEAF) & set(NAN_PROPAGATES) == set()

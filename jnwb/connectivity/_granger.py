@@ -532,6 +532,7 @@ def _granger_gc_from_fwl(
 
 def _granger_surrogate_fast(
     src: np.ndarray,
+    tgt: np.ndarray,
     tgt_restr: Tuple[np.ndarray, np.ndarray, float, float],
     z_list: List[np.ndarray],
     p: int,
@@ -552,7 +553,7 @@ def _granger_surrogate_fast(
         if gc_val is not None:
             return gc_val
         return _granger_direction(
-            src[perm], src, z_list, p, ridge, solve_on, restricted=tgt_restr
+            src[perm], tgt, z_list, p, ridge, solve_on, restricted=tgt_restr
         )["gc"]
     if qr_state is not None and qr_state[0] == "perm_direct":
         _, Q_r, S_2d, STS, y_perp, n_tr, n_here = qr_state
@@ -564,7 +565,7 @@ def _granger_surrogate_fast(
         if gc_val is not None:
             return gc_val
         return _granger_direction(
-            src[perm], src, z_list, p, ridge, solve_on, restricted=tgt_restr
+            src[perm], tgt, z_list, p, ridge, solve_on, restricted=tgt_restr
         )["gc"]
 
     src_surr = _surrogate_source(src, sur_rng)
@@ -577,7 +578,7 @@ def _granger_surrogate_fast(
         if gc_val is not None:
             return gc_val
     return _granger_direction(
-        src_surr, src, z_list, p, ridge, solve_on, restricted=tgt_restr
+        src_surr, tgt, z_list, p, ridge, solve_on, restricted=tgt_restr
     )["gc"]
 
 
@@ -871,10 +872,10 @@ def granger(
             qr_yx = _granger_qr_setup(restr_yx[0], restr_yx[1], y, o_yx, n_trials) if use_fwl else None
             for i in range(n_xy.size):
                 n_xy[i] = _granger_surrogate_fast(
-                    x, restr_xy, z_list, o_xy, ridge, solve_on, qr_xy, sur_rng
+                    x, y, restr_xy, z_list, o_xy, ridge, solve_on, qr_xy, sur_rng
                 )
                 n_yx[i] = _granger_surrogate_fast(
-                    y, restr_yx, z_list, o_yx, ridge, solve_on, qr_yx, sur_rng
+                    y, x, restr_yx, z_list, o_yx, ridge, solve_on, qr_yx, sur_rng
                 )
         return o_xy, o_yx, f_xy, f_yx, n_xy, n_yx
 

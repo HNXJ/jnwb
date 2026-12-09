@@ -19,6 +19,7 @@ import threading
 import warnings
 from contextlib import contextmanager
 from contextvars import ContextVar
+from dataclasses import dataclass
 from pathlib import Path
 from typing import Any, ContextManager, Iterator, Sequence, Tuple, Union
 
@@ -406,6 +407,78 @@ def read_nwb(
     """
     with nwb_read_io(path, allow_missing=allow_missing, **kwargs) as io:
         return io.read()
+
+
+@dataclass(frozen=True)
+class HDF5ArrayView:
+    """Read-only view over an HDF5 dataset (``np.memmap`` when contiguous, else ``h5py.Dataset``)."""
+
+    array: Any
+    is_memmap: bool
+    conversion: float
+    offset: float
+    dtype: np.dtype
+    shape: tuple[int, ...]
+
+
+@contextmanager
+def open_hdf5_array(
+    path: PathLike,
+    dataset_path: str,
+    *,
+    mmap: bool = True,
+) -> Iterator[HDF5ArrayView]:
+    """Open an HDF5 dataset read-only, using ``np.memmap`` when contiguous and uncompressed.
+
+    Falls back automatically to ``h5py.Dataset`` when the dataset is compressed, chunked,
+    virtual, object-typed, empty, or lacks a valid file byte offset.
+    """
+    import h5py
+
+    _refuse_nonfinite_path(path, "open_hdf5_array")
+    p = Path(path)
+    if not p.is_file():
+        raise FileNotFoundError(f"HDF5 file not found: {p}")
+    with h5py.File(str(p), "r") as f:
+        ds = f[dataset_path]
+        if not isinstance(ds, h5py.Dataset):
+            raise ValueError(f"open_hdf5_array: {dataset_path!r} is not a dataset")
+        conv = float(ds.attrs.get("conversion", 1.0))
+        offs = float(ds.attrs.get("offset", 0.0))
+        shape = tuple(int(d) for d in ds.shape)
+        dt = np.dtype(ds.dtype)
+        byte_off = None
+        if (
+            mmap
+            and ds.compression is None
+            and ds.chunks is None
+            and not getattr(ds, "is_virtual", False)
+            and dt.kind != "O"
+            and ds.size > 0
+        ):
+            byte_off = ds.id.get_offset()
+        if byte_off is not None and byte_off >= 0:
+            mm = np.memmap(str(p), dtype=dt, mode="r", offset=int(byte_off), shape=shape)
+            try:
+                yield HDF5ArrayView(
+                    array=mm,
+                    is_memmap=True,
+                    conversion=conv,
+                    offset=offs,
+                    dtype=dt,
+                    shape=shape,
+                )
+            finally:
+                del mm
+        else:
+            yield HDF5ArrayView(
+                array=ds,
+                is_memmap=False,
+                conversion=conv,
+                offset=offs,
+                dtype=dt,
+                shape=shape,
+            )
 
 
 def _with_nwb(

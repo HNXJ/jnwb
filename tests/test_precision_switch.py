@@ -36,9 +36,17 @@ SEED = 20260920
 
 
 def resolve(dotted: str):
-    """Import the object a registry key names."""
-    module_name, _, attr = dotted.rpartition(".")
-    return getattr(importlib.import_module(module_name), attr)
+    """Import the object (module attribute or class method) a registry key names."""
+    parts = dotted.split(".")
+    for i in range(len(parts) - 1, 0, -1):
+        try:
+            obj = importlib.import_module(".".join(parts[:i]))
+            for attr in parts[i:]:
+                obj = getattr(obj, attr)
+            return obj
+        except ModuleNotFoundError:
+            continue
+    raise ModuleNotFoundError(dotted)
 
 
 def float_dtypes(obj, depth: int = 0) -> set:
@@ -203,6 +211,35 @@ def call_tfr_accumulator(dtype):
     }
 
 
+def call_tfr_write(dtype):
+    import io
+    import h5py
+
+    acc = resolve("jnwb.tfr_accumulator.TFRAccumulator")((2, 3))
+    acc.add_trial(np.ones((2, 3), dtype=np.complex128))
+    buf = io.BytesIO()
+    with h5py.File(buf, "w") as f:
+        grp = f.create_group("tfr")
+        acc.write(grp, {"unit": "uV"}, m2_dtype=dtype)
+        return np.asarray(grp["M2"][:])
+
+
+def call_bin_spikes(dtype):
+    return resolve("jnwb.connectivity.bin_spikes")(
+        np.array([0.1, 0.25]), (0.0, 0.4), bin_ms=100.0, dtype=dtype
+    )
+
+
+def call_csr_window_counts(dtype):
+    csr = resolve("jnwb._bins.SpikeTrainsCSR").from_trains([np.array([0.1, 0.25])])
+    return csr.window_counts(np.array([0.0]), 0.0, 0.4, dtype=dtype)
+
+
+def call_csr_bin_counts(dtype):
+    csr = resolve("jnwb._bins.SpikeTrainsCSR").from_trains([np.array([0.1, 0.25])])
+    return csr.bin_counts(np.array([0.0]), (0.0, 0.4), bin_ms=100.0, dtype=dtype)
+
+
 #: dotted name -> how to invoke it at a given input dtype. Keys must match the registry
 #: exactly; ``test_every_registry_entry_has_a_live_caller`` enforces that.
 CALLERS = {
@@ -210,9 +247,13 @@ CALLERS = {
     "jnwb.spectral.aggregate_to_db": call_aggregate_to_db,
     "jnwb.tfr.complex_tfr": call_complex_tfr,
     "jnwb.tfr_accumulator.TFRAccumulator": call_tfr_accumulator,
+    "jnwb.tfr_accumulator.TFRAccumulator.write": call_tfr_write,
     "jnwb.laminar.vflip": call_vflip,
     "jnwb.statistics.cluster_permutation_test": call_cluster_permutation_test,
     "jnwb.connectivity.directed_network": call_directed_network,
+    "jnwb.connectivity._trials.bin_spikes": call_bin_spikes,
+    "jnwb._bins.SpikeTrainsCSR.window_counts": call_csr_window_counts,
+    "jnwb._bins.SpikeTrainsCSR.bin_counts": call_csr_bin_counts,
     "jnwb.laminar.label_layers": call_label_layers,
     "jnwb.permutation.build_permutation_plan": call_build_permutation_plan,
     "jnwb.addressing.enrich_units_dataframe": call_enrich_units_dataframe,
@@ -293,28 +334,25 @@ def test_declared_policy_matches_live_behaviour(dotted):
             f"the input: {sorted(map(str, out32))} vs {sorted(map(str, out64))}"
         )
     elif policy == BY_REQUEST:
-        # The request governs the transform's own coefficients. Coordinate and parameter
-        # arrays travelling alongside them -- `freqs`, `times`, `n_cycles` on a ComplexTFR
-        # -- stay float64 and are right to: they describe where the coefficients sit, not
-        # what they are, and downcasting a frequency axis buys nothing and loses ticks.
-        # So this checks the complex kind, and asserts separately that the real-valued
-        # companions did NOT move, which is what makes the scoping a claim rather than an
-        # excuse for whatever the function happened to do.
         complex32 = {d for d in out32 if d.kind == "c"}
         complex64_out = {d for d in out64 if d.kind == "c"}
-        assert complex32 == {csingle}, (
-            f"{dotted} is registered {BY_REQUEST} but a complex64 request produced "
-            f"complex fields {sorted(map(str, complex32))}"
-        )
-        assert complex64_out == {cdouble}, (
-            f"{dotted} is registered {BY_REQUEST} but a complex128 request produced "
-            f"complex fields {sorted(map(str, complex64_out))}"
-        )
-        real32 = {d for d in out32 if d.kind == "f"}
-        assert real32 <= {double}, (
-            f"{dotted}: the request moved a real-valued coordinate array to "
-            f"{sorted(map(str, real32))}; coordinates are float64 regardless of the request"
-        )
+        if complex32 or complex64_out:
+            assert complex32 == {csingle}, (
+                f"{dotted} is registered {BY_REQUEST} but a complex64 request produced "
+                f"complex fields {sorted(map(str, complex32))}"
+            )
+            assert complex64_out == {cdouble}, (
+                f"{dotted} is registered {BY_REQUEST} but a complex128 request produced "
+                f"complex fields {sorted(map(str, complex64_out))}"
+            )
+            real32 = {d for d in out32 if d.kind == "f"}
+            assert real32 <= {double}, (
+                f"{dotted}: the request moved a real-valued coordinate array to "
+                f"{sorted(map(str, real32))}; coordinates are float64 regardless of the request"
+            )
+        else:
+            assert out32 == {single}, f"{dotted}: expected float32, got {out32}"
+            assert out64 == {double}, f"{dotted}: expected float64, got {out64}"
 
 
 # ------------------------------------------------- the refusal, and its non-vacuity

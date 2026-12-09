@@ -9,6 +9,7 @@ from .._lazy_exports import make_lazy_getattr
 
 _EXPORT_MODULES: dict[str, str] = {
     # spiking
+    "SpikeTrainsCSR": "_bins",
     "compute_response_metrics": "spiking",
     "classify_response_significance": "spiking",
     "phase_locking_index": "spiking",

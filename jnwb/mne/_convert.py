@@ -2,8 +2,10 @@
 
 from __future__ import annotations
 
+import copy
 import datetime
 import json
+import threading
 import warnings
 from collections.abc import Mapping, Sequence
 from dataclasses import replace
@@ -131,17 +133,49 @@ def _scale_block_physical(
     return out
 
 
+class _ThreadSafeH5Pool:
+    """Thread-local read-only ``h5py.File`` cache with deterministic bulk close."""
+
+    def __init__(self, filename: str) -> None:
+        self.filename = filename
+        self._local = threading.local()
+        self._lock = threading.Lock()
+        self._handles: list[h5py.File] = []
+
+    def get(self) -> h5py.File:
+        h5f = getattr(self._local, "h5f", None)
+        if h5f is None or not getattr(getattr(h5f, "id", None), "valid", False):
+            h5f = h5py.File(self.filename, "r")
+            self._local.h5f = h5f
+            with self._lock:
+                self._handles.append(h5f)
+        return h5f
+
+    def close_all(self) -> None:
+        with self._lock:
+            handles = list(self._handles)
+            self._handles.clear()
+        for h5f in handles:
+            if getattr(getattr(h5f, "id", None), "valid", False):
+                h5f.close()
+        if hasattr(self._local, "h5f"):
+            delattr(self._local, "h5f")
+
+
 def _get_extra_h5f(extra: dict[str, Any]) -> h5py.File:
-    h5f = extra.get("_h5f")
-    if h5f is None or not getattr(getattr(h5f, "id", None), "valid", False):
-        h5f = h5py.File(extra["filename"], "r")
-        extra["_h5f"] = h5f
-    return h5f
+    pool = extra.get("_h5pool")
+    if pool is None:
+        pool = _ThreadSafeH5Pool(extra["filename"])
+        extra["_h5pool"] = pool
+    return pool.get()
 
 
 def _close_extra_h5fs(raw_extras: Any) -> None:
     for extra in raw_extras or ():
         if isinstance(extra, dict):
+            pool = extra.pop("_h5pool", None)
+            if pool is not None:
+                pool.close_all()
             h5f = extra.pop("_h5f", None)
             if h5f is not None and getattr(getattr(h5f, "id", None), "valid", False):
                 h5f.close()
@@ -159,6 +193,21 @@ def _make_nwb_backed_raw_cls(mne: Any) -> type:
                 raw_extras=[extra],
                 verbose=False,
             )
+
+        def __deepcopy__(self, memo: dict[int, Any]) -> Any:
+            cls = self.__class__
+            dup = cls.__new__(cls)
+            memo[id(self)] = dup
+            for k, v in self.__dict__.items():
+                if k == "_raw_extras":
+                    new_extras = []
+                    for ex in v:
+                        ex_clean = {ek: ev for ek, ev in ex.items() if ek not in ("_h5pool", "_h5f")}
+                        new_extras.append(copy.deepcopy(ex_clean, memo))
+                    setattr(dup, k, new_extras)
+                else:
+                    setattr(dup, k, copy.deepcopy(v, memo))
+            return dup
 
         def close(self) -> None:
             _close_extra_h5fs(getattr(self, "_raw_extras", ()))

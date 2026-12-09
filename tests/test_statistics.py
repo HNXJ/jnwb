@@ -1239,9 +1239,8 @@ def test_a_null_draw_with_no_cluster_contributes_zero(tail):
     assert np.array_equal(res["max_null_stats"], np.zeros(25))
 
 
-def test_the_paired_null_reports_global_with_and_without_groups():
-    """A paired test draws sign flips across pairs whether or not `groups` is given, so it
-    reports 'global' either way. `groups` does not change the null: the draws are identical."""
+def test_the_paired_null_reports_block_with_groups_and_global_when_explicit():
+    """F5: paired=True with groups defaults to 'block'; explicit scheme='global' warns and ignores groups."""
 
     rng = np.random.default_rng(14)
     X, Y = rng.normal(size=(8, 30)), rng.normal(size=(8, 30))
@@ -1249,10 +1248,13 @@ def test_the_paired_null_reports_global_with_and_without_groups():
     kw = dict(paired=True, threshold=1.0, n_permutations=30, rng=2)
     plain = cluster_permutation_test(X, Y, **kw)
     grouped = cluster_permutation_test(X, Y, groups=groups, **kw)
+    with pytest.warns(UserWarning, match="groups"):
+        explicit_global = cluster_permutation_test(X, Y, groups=groups, scheme="global", **kw)
     assert np.any(plain["max_null_stats"] != 0), "the fixture must draw a non-empty null"
     assert plain["scheme"] == "global"
-    assert grouped["scheme"] == "global"
-    np.testing.assert_array_equal(grouped["max_null_stats"], plain["max_null_stats"])
+    assert grouped["scheme"] == "block"
+    assert explicit_global["scheme"] == "global"
+    np.testing.assert_array_equal(explicit_global["max_null_stats"], plain["max_null_stats"])
 
 
 def test_the_unpaired_scheme_still_follows_groups():
@@ -1818,3 +1820,74 @@ def test_unpaired_perm_t_two_pass_cancellation_guard():
     )
     ref = _calc_t_unpaired(x, y)
     np.testing.assert_allclose(t_vals, ref, rtol=1e-11)
+
+
+def test_paired_cluster_groups_defaults_to_block_exchangeability_and_preserves_fwer():
+    """F5: paired=True with groups uses block sign-flips (not silent global), preserving FWER under session correlation."""
+    from jnwb.statistics._cluster import cluster_permutation_test
+
+    rng = np.random.default_rng(101)
+    n_sessions = 10
+    n_per_session = 6
+    n_obs = n_sessions * n_per_session
+    groups = np.repeat(np.arange(n_sessions), n_per_session)
+
+    # Hierarchical null: strong session-level shared noise, weak unit noise
+    fp_block = 0
+    fp_global = 0
+    n_sims = 30
+    for s in range(n_sims):
+        sess_eff = rng.normal(0.0, 2.0, size=(n_sessions, 8))[groups]
+        X = sess_eff + rng.normal(0.0, 0.2, size=(n_obs, 8))
+        Y = np.zeros_like(X)
+        res_block = cluster_permutation_test(X, Y, paired=True, groups=groups, n_permutations=199, rng=s)
+        assert res_block["scheme"] == "block"
+        if any(c["p_value"] < 0.05 for c in res_block["clusters"]):
+            fp_block += 1
+        with pytest.warns(UserWarning, match="groups"):
+            res_glob = cluster_permutation_test(
+                X, Y, paired=True, groups=groups, scheme="global", n_permutations=199, rng=s
+            )
+        assert res_glob["scheme"] == "global"
+        if any(c["p_value"] < 0.05 for c in res_glob["clusters"]):
+            fp_global += 1
+    assert fp_block <= 4, f"block sign-flip FWER inflated: {fp_block}/{n_sims}"
+    assert fp_global > fp_block + 5, f"expected global FWER inflation over block: {fp_global} vs {fp_block}"
+
+
+def test_cluster_permutation_explicit_adjacency_separates_probes():
+    """F13: explicit 2-D adjacency matrix prevents merging disconnected probes across trailing axis."""
+    from jnwb.statistics._cluster import cluster_permutation_test
+
+    rng = np.random.default_rng(202)
+    X = rng.normal(0.0, 0.2, size=(16, 4))
+    Y = np.zeros_like(X)
+    # Signal on probe 0 (ch 0, 1) and probe 1 (ch 2, 3) adjacent in array index 1<->2
+    X[:, :] += 1.5
+    adj = np.zeros((4, 4), dtype=bool)
+    adj[0, 1] = adj[1, 0] = True
+    adj[2, 3] = adj[3, 2] = True
+    res_default = cluster_permutation_test(X, Y, paired=True, n_permutations=49, rng=0)
+    res_split = cluster_permutation_test(X, Y, paired=True, adjacency=adj, n_permutations=49, rng=0)
+    assert len(res_default["clusters"]) == 1
+    assert len(res_split["clusters"]) == 2
+
+
+def test_cluster_alpha_calibrates_threshold_to_df():
+    """F19: cluster_alpha computes exact t.ppf threshold from df and refuses conflicting threshold."""
+    from scipy import stats
+    from jnwb.statistics._cluster import cluster_permutation_test
+
+    rng = np.random.default_rng(303)
+    X5 = rng.normal(size=(5, 6))
+    Y5 = np.zeros_like(X5)
+    r5 = cluster_permutation_test(X5, Y5, paired=True, cluster_alpha=0.05, n_permutations=29, rng=0)
+    np.testing.assert_allclose(r5["threshold_used"], stats.t.ppf(0.975, df=4), rtol=1e-12)
+
+    X50 = rng.normal(size=(50, 6))
+    Y50 = rng.normal(size=(50, 6))
+    r50 = cluster_permutation_test(X50, Y50, paired=False, cluster_alpha=0.05, n_permutations=29, rng=0)
+    np.testing.assert_allclose(r50["threshold_used"], stats.t.ppf(0.975, df=98), rtol=1e-12)
+
+    with pytest.raises(ValueError, match="cluster_alpha"):
+        cluster_permutation_test(X5, Y5, paired=True, threshold=2.5, cluster_alpha=0.05, n_permutations=19, rng=0)

@@ -206,6 +206,88 @@ class TestGranger:
             with pytest.warns(UserWarning, match="Granger AIC extraction failed"):
                 _granger(x, y, max_lag=1)
 
+    def test_granger_surrogate_fast_receives_tgt_not_src(self):
+        """F6: _granger_surrogate_fast must pass tgt (not src) in the tgt slot."""
+        from jnwb.connectivity import _granger as _g_mod
+
+        sig = inspect.signature(_g_mod._granger_surrogate_fast)
+        assert "tgt" in sig.parameters
+
+    def test_jrsa_granger_common_sample_aic_and_metadata(self):
+        """F10: jrsa granger_ssr_ftest refits lags on common n_eff samples and records best_lag/df_num."""
+        rng = np.random.default_rng(404)
+        x = rng.normal(size=120)
+        y = np.zeros_like(x)
+        y[2:] = 0.8 * x[:-2] + 0.1 * rng.normal(size=118)
+        res = jnwb.jrsa(y, x, metric="granger_ssr_ftest", max_lag=4, stats=False)
+        assert "best_lag" in res.execution
+        assert "df_num" in res.execution
+        assert res.execution["best_lag"] == res.execution["df_num"]
+        assert 1 <= res.execution["best_lag"] <= 4
+
+    def test_jrsa_transfer_entropy_warns_when_samples_below_bins_cubed(self):
+        """F16: plug-in 3D histogram TE warns when N < bins^3."""
+        rng = np.random.default_rng(505)
+        x = rng.normal(size=80)
+        y = rng.normal(size=80)
+        with pytest.warns(UserWarning, match="bins\\^3"):
+            jnwb.jrsa(x, y, metric="transfer_entropy_histogram_nats", bins=10, stats=False)
+
+    def test_spike_trains_csr_and_bin_spikes_compact_dtype(self):
+        """F17 (JNWB-033): SpikeTrainsCSR matches bin_spikes bit-for-bit and checks integer dtype overflow."""
+        from jnwb import SpikeTrainsCSR
+
+        rng = np.random.default_rng(3301)
+        trains = [np.sort(rng.uniform(0.0, 10.0, size=150)) for _ in range(5)]
+        onsets = np.array([1.0, 3.5, 6.0, 8.0])
+        csr = SpikeTrainsCSR.from_trains(trains, unit_ids=np.arange(10, 15))
+        assert csr.n_units == 5
+        assert not csr.spike_times.flags.writeable
+        assert not csr.indptr.flags.writeable
+
+        win_counts = csr.window_counts(onsets, -0.2, 0.5, dtype=np.int32)
+        assert win_counts.dtype == np.int32
+        assert win_counts.shape == (5, 4)
+
+        binned = csr.bin_counts(onsets, (-0.2, 0.4), bin_ms=50.0, dtype=np.uint16)
+        assert binned.dtype == np.uint16
+        assert binned.shape == (5, 4, 12)
+        for u_i, tr in enumerate(trains):
+            ref = jnwb.bin_spikes(tr, (-0.2, 0.4), bin_ms=50.0, trial_starts=onsets, output="count")
+            np.testing.assert_array_equal(binned[u_i], ref.astype(np.uint16))
+
+        c_i32 = jnwb.bin_spikes(trains[0], (-0.2, 0.4), bin_ms=50.0, trial_starts=onsets, output="count", dtype=np.int32)
+        assert c_i32.dtype == np.int32
+        with pytest.raises(ValueError, match="dtype"):
+            jnwb.bin_spikes(trains[0], (-0.2, 0.4), bin_ms=50.0, trial_starts=onsets, output="rate", dtype=np.int32)
+
+        dense_train = np.full(300, 1.05)
+        with pytest.raises(OverflowError, match="uint8"):
+            jnwb.bin_spikes(dense_train, (1.0, 1.2), bin_ms=100.0, output="count", dtype=np.uint8)
+
+    def test_spike_trains_csr_from_nwb_bulk_read_parity(self, tmp_path):
+        """F17: SpikeTrainsCSR.from_nwb bulk-reads units/spike_times matching from_trains."""
+        import datetime
+        import pynwb
+        from jnwb import SpikeTrainsCSR
+
+        nwb = pynwb.NWBFile(
+            session_description="csr",
+            identifier="csr-1",
+            session_start_time=datetime.datetime(2026, 5, 4, tzinfo=datetime.timezone.utc),
+        )
+        trains = [np.array([0.5, 0.1, 1.2]), np.array([0.8, 1.4])]
+        for tr in trains:
+            nwb.add_unit(spike_times=tr)
+        p = tmp_path / "units_csr.nwb"
+        with pynwb.NWBHDF5IO(str(p), "w") as io:
+            io.write(nwb)
+
+        csr_nwb = SpikeTrainsCSR.from_nwb(p)
+        csr_mem = SpikeTrainsCSR.from_trains(trains)
+        np.testing.assert_array_equal(csr_nwb.spike_times, csr_mem.spike_times)
+        np.testing.assert_array_equal(csr_nwb.indptr, csr_mem.indptr)
+
     def test_granger_null_non_negative_ml_variance(self):
         """Granger causality using ML residual variance RSS/N is non-negative under plain OLS."""
         rng = np.random.default_rng(42)

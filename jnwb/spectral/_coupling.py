@@ -1215,6 +1215,7 @@ def wpli(
     device: str = "cpu",
     *,
     freq_range: Tuple[float, float] = Default((1.0, 90.0)),
+    detrend: Optional[Union[str, bool]] = "constant",
 ) -> Dict[str, Any]:
     r"""Weighted Phase Lag Index (wPLI) between two continuous signals.
 
@@ -1293,6 +1294,11 @@ def wpli(
         for b in freq_range
     ):
         raise ValueError(f"wpli: freq_range bounds must be finite; got {freq_range!r}.")
+    if detrend not in ("constant", "linear", None, False):
+        raise ValueError(
+            f"wpli: detrend must be 'constant', 'linear', None, or False; got {detrend!r}."
+        )
+    detrend_arg = False if detrend in (None, False) else detrend
     _require_1d_pair(x, y, "wpli")
     x = np.asarray(x, dtype=float).ravel()
     y = np.asarray(y, dtype=float).ravel()
@@ -1318,8 +1324,16 @@ def wpli(
             window = 0.5 - 0.5 * cp.cos(2.0 * cp.pi * cp.arange(nperseg) / nperseg)
             x_seg = x_g[index]
             y_seg = y_g[index]
-            x_seg = x_seg - cp.mean(x_seg, axis=-1, keepdims=True)
-            y_seg = y_seg - cp.mean(y_seg, axis=-1, keepdims=True)
+            if detrend_arg == "constant":
+                x_seg = x_seg - cp.mean(x_seg, axis=-1, keepdims=True)
+                y_seg = y_seg - cp.mean(y_seg, axis=-1, keepdims=True)
+            elif detrend_arg == "linear":
+                t_seg = cp.linspace(-1.0, 1.0, nperseg, dtype=cp.float64)
+                t_seg = t_seg / cp.sqrt(cp.sum(t_seg ** 2))
+                x_seg = x_seg - cp.mean(x_seg, axis=-1, keepdims=True)
+                y_seg = y_seg - cp.mean(y_seg, axis=-1, keepdims=True)
+                x_seg = x_seg - (x_seg @ t_seg)[:, None] * t_seg[None, :]
+                y_seg = y_seg - (y_seg @ t_seg)[:, None] * t_seg[None, :]
             X_fft = cp.fft.rfft(x_seg * window, axis=-1)  # (n_seg, n_freqs)
             Y_fft = cp.fft.rfft(y_seg * window, axis=-1)
             w_f, w_deb_sq_f = _wpli_from_cross_spectra((cp.conj(X_fft) * Y_fft).T, xp=cp)
@@ -1332,13 +1346,13 @@ def wpli(
             device = "cpu"
 
     if device != "cuda":
-        # CPU STFT with per-segment constant detrending to prevent DC leakage.
+        # CPU STFT with configurable per-segment detrending (default 'constant').
         freqs, _, Zx = signal.stft(
-            x, fs=fs, nperseg=nperseg, noverlap=noverlap, detrend="constant",
+            x, fs=fs, nperseg=nperseg, noverlap=noverlap, detrend=detrend_arg,
             boundary=None, padded=False,
         )
         _, _, Zy = signal.stft(
-            y, fs=fs, nperseg=nperseg, noverlap=noverlap, detrend="constant",
+            y, fs=fs, nperseg=nperseg, noverlap=noverlap, detrend=detrend_arg,
             boundary=None, padded=False,
         )
         w_f, w_deb_sq_f = _wpli_from_cross_spectra(np.conj(Zx) * Zy)  # (n_freqs, n_segments)

@@ -39,9 +39,9 @@ def missing_matrix_legs(matrix: dict, required: Iterable[str]) -> set:
     ``required`` on every system the matrix lists. An ``exclude`` entry removes a leg; an
     ``include`` entry adds one, as GitHub runs it."""
     excluded = {(entry["os"], entry["python-version"]) for entry in matrix.get("exclude", [])}
-    run = {(os, version) for os in matrix["os"] for version in matrix["python-version"]}
+    run = {(os_name, version) for os_name in matrix["os"] for version in matrix["python-version"]}
     run |= {(entry["os"], entry["python-version"]) for entry in matrix.get("include", [])}
-    expected = {(os, version) for os in matrix["os"] for version in required}
+    expected = {(os_name, version) for os_name in matrix["os"] for version in required}
     return expected - (run - excluded)
 
 

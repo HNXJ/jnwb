@@ -57,7 +57,7 @@ Each wrapper extracts bounded voltage data via `get_data` and delegates to the c
 | Wrapper | Signature | Delegates to |
 |---|---|---|
 | `compute_psd` | `(obj, estimator='welch', picks=None, start_s=None, stop_s=None, unit='V', exclude_bads=True, allow_unapplied_projs=False)` | `jnwb.compute_psd` or `jnwb.compute_multitaper_psd` |
-| `compute_tfr` | `(obj, freqs=..., picks=None, start_s=None, stop_s=None, unit='V', n_cycles=7.0, streaming=False, chunk_samples=16384, exclude_bads=True, allow_unapplied_projs=False)` | `jnwb.complex_tfr` or `jnwb.TFRAccumulator` |
+| `compute_tfr` | `(obj, freqs=..., picks=None, start_s=None, stop_s=None, unit='V', n_cycles=7.0, streaming=False, chunk_samples=16384, out_path=None, exclude_bads=True, allow_unapplied_projs=False)` | `jnwb.complex_tfr`, `jnwb.TFRAccumulator`, or HDF5 sink |
 | `connectivity` | `(obj, method=..., picks_a=..., picks_b=..., start_s=None, stop_s=None, unit='V', exclude_bads=True, allow_unapplied_projs=False)` | `jnwb.cross_area_coherence`, `wpli`, `granger`, `phase_slope_index`, or `transfer_entropy` |
 | `laminar` | `(obj, method=..., geometry=None, pitch_um=None, picks=None, start_s=None, stop_s=None, unit='V', exclude_bads=False, allow_unapplied_projs=False)` | `jnwb.vflip2_from_lfp`, `zflip`, `current_source_density_1d`, or `curate_and_label` |
 | `geometry_from_mne` | `(obj, picks=None, units='m', exclude_bads=False, strict_linear=True)` | `jnwb.probe_geometry` |
@@ -85,8 +85,8 @@ Each wrapper extracts bounded voltage data via `get_data` and delegates to the c
 
 | Dimension | Contract in `jnwb.mne` |
 |---|---|
-| Lazy NWB reads | `from_nwb(..., preload=False)` opens a single cached HDF5 handle on demand without loading the full array into RAM |
-| Streaming TFR & writes | `compute_tfr(..., streaming=True, chunk_samples=16384)` uses overlap-save accumulation; `to_nwb(..., chunk_samples=16384)` streams through `DataChunkIterator` |
+| Lazy NWB reads | `from_nwb(..., preload=False)` uses thread-local HDF5 handles on demand without preloading, and supports `copy.deepcopy` while open |
+| Streaming TFR & writes | `compute_tfr(..., streaming=True, chunk_samples=16384, out_path=...)` bounds output RAM on `BaseRaw` by streaming directly to HDF5 (`out_path=None` bounds FFT work memory only); `to_nwb(..., chunk_samples=16384)` streams through `DataChunkIterator` |
 | TFR interchange | `to_mne_tfr` exports `AverageTFRArray`/`EpochsTFRArray`; `from_mne_tfr` imports `BaseTFR` (`allow_real_power=False` refuses real-only power by default, sets `coi_mask` all-False and `normalization='unknown'`) |
 | Units & channels | `get_data(..., unit='V'|'mV'|'uV')` scales from MNE SI Volts; channel names, ordering, types, bads, and coordinates (`coord_units`) are preserved |
 | Time & provenance | `first_samp` maps to/from NWB `starting_time`; annotations and `epochs.metadata` round-trip; `jnwb.devour.from_mne` delegates to `to_nwb` |
