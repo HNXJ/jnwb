@@ -489,7 +489,11 @@
   function renderValidations(data) {
     const cards = lookup(data, 'validations');
     const cols = [
-      { label: 'Section', sort: field('section'), cell: (c) => el('span', 'tag', c.section) },
+      {
+        label: 'Section',
+        sort: field('section'),
+        cell: (c) => el('div', null, el('span', 'tag', c.section), el('br'), el('span', 'muted', c.evidence_class || ''))
+      },
       {
         label: 'Receipt',
         sort: field('title'),
@@ -531,7 +535,7 @@
       document.getElementById('validation-search'),
       cols,
       Array.isArray(cards) ? cards : null,
-      (c, q) => `${c.section} ${c.title} ${c.path} ${c.commit} ${JSON.stringify(c.fields || {})}`.toLowerCase().includes(q)
+      (c, q) => `${c.section} ${c.evidence_class || ''} ${c.title} ${c.path} ${c.commit} ${JSON.stringify(c.fields || {})}`.toLowerCase().includes(q)
     );
   }
 
