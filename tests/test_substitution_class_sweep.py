@@ -713,9 +713,6 @@ ACCEPTED_HANDLER_RECOVERY = {
         "the denial warning names it. A declared absence.",
     ("_backend.py", "_probe", "(ImportError, RuntimeError, AttributeError)", (), True, 1):
         "Returns False when CuPy or torch will not import or report CUDA. A declared absence.",
-    ("_backend.py", "jax_metal_available",
-     "(ImportError, OSError, RuntimeError, AttributeError)", (), True, 1):
-        "Returns False when JAX exposes no Metal device. A declared absence.",
     ("_dictlike.py", "DictAccessMixin.get", "KeyError", (), True, 1):
         "Attribute-backed .get returns the caller's own default when the key names no "
         "attribute. The caller named the fallback.",

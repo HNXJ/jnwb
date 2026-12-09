@@ -76,6 +76,12 @@ CLAIMS = [
      jnwb.network_burst_index, "threshold_hz", NO_DEFAULT),
     ("jnwb-spiking", "All three set what a burst is and have no default",
      jnwb.network_burst_index, "min_duration_ms", NO_DEFAULT),
+    ("jnwb-laminar", 'Defaults (`edge_policy="interior"`, `baseline_mode="per_contact"`, `onset_earliest_ms=10.0`)',
+     jnwb.evoked_csd_sink, "edge_policy", "interior"),
+    ("jnwb-laminar", 'Defaults (`edge_policy="interior"`, `baseline_mode="per_contact"`, `onset_earliest_ms=10.0`)',
+     jnwb.evoked_csd_sink, "baseline_mode", "per_contact"),
+    ("jnwb-laminar", 'Defaults (`edge_policy="interior"`, `baseline_mode="per_contact"`, `onset_earliest_ms=10.0`)',
+     jnwb.evoked_csd_sink, "onset_earliest_ms", 10.0),
 ]
 
 _MENTION = re.compile(r"\bdefaults?\b|\bby default\b", re.IGNORECASE)

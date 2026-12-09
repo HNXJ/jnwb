@@ -10,19 +10,19 @@
 |---|---:|---:|---:|
 | Skill count (`shipped` / `repo-only`) | 17 (`14` / `3`) | 17 (`14` / `3`) | 0 |
 | Total files | 60 | 59 | -1 |
-| Always-loaded `SKILL.md` bytes | 67,410 | 57,024 | -10,386 (-15.4%) |
-| Always-loaded `SKILL.md` words | 7,805 | 6,447 | -1,358 (-17.4%) |
-| Always-loaded `SKILL.md` lines | 1,068 | 983 | -85 (-8.0%) |
-| On-demand `references/*.md` bytes | 73,091 | 80,721 | +7,630 (+10.4%) |
-| On-demand `references/*.md` words | 8,794 | 9,528 | +734 (+8.3%) |
+| Always-loaded `SKILL.md` bytes | 67,410 | 58,194 | -9,216 (-13.7%) |
+| Always-loaded `SKILL.md` words | 7,805 | 6,625 | -1,180 (-15.1%) |
+| Always-loaded `SKILL.md` lines | 1,068 | 1,015 | -53 (-5.0%) |
+| On-demand `references/*.md` bytes | 73,091 | 80,912 | +7,821 (+10.7%) |
+| On-demand `references/*.md` words | 8,794 | 9,557 | +763 (+8.7%) |
 | `agents/openai.yaml` bytes | 4,093 | 4,093 | 0 |
-| Total bytes | 144,594 | 141,838 | -2,756 (-1.9%) |
-| Total words | 17,032 | 16,408 | -624 (-3.7%) |
+| Total bytes | 144,594 | 143,199 | -1,395 (-1.0%) |
+| Total words | 17,032 | 16,615 | -417 (-2.4%) |
 | `test_skills_validation.py` tests | 96 | 96 | 0 lost |
 
 ## 2. Changes & Defects Fixed
 
-1. **`artifacts/skills/jnwb-fact-action/SKILL.md` (`3,888 B -> 2,487 B`):** Fixed incorrect `PREE+GDSS` expansion (`Plan, Reproduce, Execute, Evidence; Gate, Diff, Suite, Seal` -> canonical `PREE (Plan -> Review -> Execute -> Evaluate) + GDSS (Ground -> Diagnose -> Simplify -> Strengthen)` per `AGENTS.md` §3 and Jarness `rules/commands.md`); stripped duplicated Jarness authority/delegation boilerplate while preserving `TestEvidenceConflictProbes` invariants.
+1. **`artifacts/skills/jnwb-fact-action/SKILL.md` (`3,888 B -> 3,935 B`):** Fixed incorrect `PREE+GDSS` expansion (`Plan, Reproduce, Execute, Evidence; Gate, Diff, Suite, Seal` -> canonical `PREE (Plan -> Review -> Execute -> Evaluate) + GDSS (Ground -> Diagnose -> Simplify -> Strengthen)` per `AGENTS.md` §3 and Jarness `rules/commands.md`) while preserving the canonical delegation/return/loading contract structure verified by `test_role_files_point_to_one_contract.py` and `test_harness_adversarial_gates.py`.
 2. **`artifacts/skills/jnwb-review/SKILL.md` (`4,692 B -> 2,528 B`):** Stripped generic prose/style rules duplicated from Jarness while keeping every `jnwb` artifact verification check (wheel-leg import guard, figure registry hash, `docs_form_gate`, log-last §4.2, calibration/vflip2 provenance, citation/DOI check).
 3. **`artifacts/skills/jnwb-sim-benchmark/SKILL.md` (`3,792 B -> 2,395 B`):** Tightened `SKILL.md` prose while keeping all 6 ground-truth invariants, minimal workflow, and `references/` intact.
 4. **`skills/jnwb-mne/SKILL.md` (`6,657 B -> 2,400 B`):** Moved 19 full-parameter signature rows to on-demand `references/mne_api.md`; `SKILL.md` now holds a compact 5-row capability index, all 5 MNE safeguards, minimal workflow, verification, and doc links.

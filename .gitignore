@@ -88,6 +88,7 @@ gallery_src/
 !artifacts/evidence/0.2.20/baseline_0.2.19.json
 !artifacts/evidence/0.2.20/baseline_0.2.20.json
 !artifacts/evidence/0.2.20/performance_report_0.2.20.json
+!artifacts/evidence/0.2.20/wave9_before_0.2.19.json
 # The dashboard's template and data contract; its built data.json stays out.
 !scripts/dashboard/index.html
 !scripts/dashboard/data.schema.json

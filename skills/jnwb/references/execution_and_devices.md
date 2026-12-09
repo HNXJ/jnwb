@@ -8,4 +8,4 @@ Operations accepting `device` take `'cuda'` or `'metal'` (if unavailable, they w
 | `band_power`, `relative_power`, `rdm`, `vflip`, `vflip_from_lfp` (whose warning names `vflip`) | Warn and run on CPU even with a GPU present. |
 | `jrsa` | Runs in NumPy on CPU regardless of `backend`/`device`; accelerator requests warn and record `execution['device'] == 'cpu'`. |
 
-`'metal'` is implemented only in `complex_tfr(dtype=np.complex64)` via `@jax.jit` with `jax.default_matmul_precision("highest")` (untested on Metal hardware). `n_jobs` is accepted by the operations whose signature lists it (default 1; deterministic `SeedSequence` per work item); raise `n_jobs > 1` only when serial runtime exceeds ~5 s.
+`'metal'` is implemented only in `complex_tfr(dtype=np.complex64)` via `@jax.jit` with `jax.default_matmul_precision("highest")` (untested on Metal hardware). `n_jobs` is accepted by the operations whose signature lists it (The default is 1 everywhere; deterministic `SeedSequence` per work item); raise `n_jobs > 1` only when serial runtime exceeds ~5 s.
