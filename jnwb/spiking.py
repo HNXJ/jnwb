@@ -11,8 +11,16 @@ import warnings
 from typing import Any, Optional, Tuple, Dict, List, Union
 import numpy as np
 
-from ._bins import SpikeTrainsCSR, onset_window, refuse_infinite, refuse_nonfinite_times, whole_bin_count
-SpikeTrainsCSR.__module__ = "jnwb.spiking"
+from ._bins import (
+    bin_edges,
+    check_bin_label,
+    onset_locked_counts,
+    onset_locked_counts_right,
+    onset_window,
+    refuse_infinite,
+    refuse_nonfinite_times,
+    whole_bin_count,
+)
 from ._spread import is_constant
 from ._units import _REQUIRED, _window_from_positional, resolve_unit_alias
 from scipy import stats
@@ -1204,4 +1212,192 @@ def network_burst_index(
         "n_spikes": total,
         "n_spikes_in_bursts": in_burst,
     }
+
+
+class SpikeTrainsCSR:
+    """Read-only Compressed Sparse Row (CSR) multi-unit spike-train container.
+
+    Stores sorted per-unit spike times in one contiguous ``float64`` array indexed by
+    ``indptr`` (length ``n_units + 1``), eliminating per-unit sorting and per-trial
+    Python/HDF5 overhead across multi-unit windowing and binning.
+    """
+
+    def __init__(self, spike_times: np.ndarray, indptr: np.ndarray, unit_ids: np.ndarray) -> None:
+        """Initialize from contiguous spike times, CSR ``indptr``, and ``unit_ids``.
+
+        Raises:
+            ValueError: If ``spike_times`` is not 1-D/finite/sorted per unit, or ``indptr``/``unit_ids`` are invalid.
+        """
+        st = np.ascontiguousarray(spike_times, dtype=np.float64)
+        ptr = np.ascontiguousarray(indptr, dtype=np.int64)
+        uids = np.ascontiguousarray(unit_ids)
+        if st.ndim != 1:
+            raise ValueError(f"SpikeTrainsCSR: spike_times must be 1-D; got {st.ndim}-D.")
+        if not np.isfinite(st).all():
+            raise ValueError("SpikeTrainsCSR: spike_times must be finite.")
+        if ptr.ndim != 1 or ptr.size == 0 or ptr[0] != 0 or ptr[-1] != st.size or np.any(np.diff(ptr) < 0):
+            raise ValueError("SpikeTrainsCSR: invalid CSR indptr array.")
+        if uids.shape != (ptr.size - 1,):
+            raise ValueError(f"SpikeTrainsCSR: unit_ids shape {uids.shape} != ({ptr.size - 1},).")
+        for u_i in range(ptr.size - 1):
+            s0, s1 = int(ptr[u_i]), int(ptr[u_i + 1])
+            if s1 - s0 > 1 and np.any(st[s0 : s1 - 1] > st[s0 + 1 : s1]):
+                raise ValueError(f"SpikeTrainsCSR: unit {u_i} spike_times must be sorted ascending.")
+        st.setflags(write=False)
+        ptr.setflags(write=False)
+        uids.setflags(write=False)
+        self.spike_times = st
+        self.indptr = ptr
+        self.unit_ids = uids
+
+    @property
+    def n_units(self) -> int:
+        return int(self.indptr.size - 1)
+
+    @property
+    def n_spikes(self) -> int:
+        return int(self.spike_times.size)
+
+    def unit_spikes(self, unit_index: int) -> np.ndarray:
+        """Read-only view of sorted spike times for unit ``unit_index``.
+
+        Raises:
+            IndexError: If ``unit_index`` is out of bounds.
+        """
+        idx = int(unit_index)
+        if idx < 0:
+            idx += self.n_units
+        if idx < 0 or idx >= self.n_units:
+            raise IndexError(f"SpikeTrainsCSR: unit_index {unit_index} out of range for {self.n_units} units.")
+        return self.spike_times[int(self.indptr[idx]) : int(self.indptr[idx + 1])]
+
+    @classmethod
+    def from_trains(cls, trains, unit_ids=None) -> "SpikeTrainsCSR":
+        """Build a :class:`SpikeTrainsCSR` from a sequence of per-unit 1-D spike-time arrays."""
+        sorted_parts: list[np.ndarray] = []
+        indptr = [0]
+        n_dropped = 0
+        for tr in trains:
+            arr = np.asarray(tr, dtype=np.float64).ravel()
+            finite = np.isfinite(arr)
+            if not np.all(finite):
+                n_dropped += int(np.sum(~finite))
+                arr = arr[finite]
+            sorted_parts.append(np.sort(arr))
+            indptr.append(indptr[-1] + arr.size)
+        if n_dropped:
+            warnings.warn(
+                f"SpikeTrainsCSR.from_trains: dropped {n_dropped} non-finite spike time(s).",
+                RuntimeWarning,
+                stacklevel=2,
+            )
+        st = np.concatenate(sorted_parts) if sorted_parts else np.empty(0, dtype=np.float64)
+        uids = np.arange(len(sorted_parts), dtype=np.int64) if unit_ids is None else np.asarray(unit_ids)
+        return cls(st, np.asarray(indptr, dtype=np.int64), uids)
+
+    @classmethod
+    def from_nwb(cls, path_or_nwb, unit_ids=None) -> "SpikeTrainsCSR":
+        """Bulk-read ``units/spike_times`` from an NWB path or open ``NWBFile``.
+
+        Raises:
+            FileNotFoundError: If ``path_or_nwb`` does not exist.
+            MissingRequiredNWBFieldError: If required NWB fields are missing.
+            TypeError: If ``path_or_nwb`` is not a path or ``NWBFile``.
+            ValueError: If ``units`` timestamps or CSR indices are invalid.
+        """
+        from .nwb_io import _with_nwb
+
+        def _extract(nwbfile):
+            units = nwbfile.units
+            if units is None:
+                return cls(np.empty(0, dtype=np.float64), np.zeros(1, dtype=np.int64), np.empty(0, dtype=np.int64))
+            all_ids = np.asarray(units.id[:])
+            if unit_ids is not None:
+                id_to_row = {int(uid): i for i, uid in enumerate(all_ids)}
+                rows = [id_to_row[int(uid)] for uid in unit_ids]
+                trains = [units["spike_times"][r] for r in rows]
+                return cls.from_trains(trains, unit_ids=np.asarray(unit_ids))
+            vec = units["spike_times"]
+            raw_data = np.asarray(vec.target.data[:], dtype=np.float64)
+            raw_idx = np.asarray(vec.data[:], dtype=np.int64)
+            starts = np.concatenate(([0], raw_idx[:-1])) if raw_idx.size else np.empty(0, dtype=np.int64)
+            trains = [raw_data[s:e] for s, e in zip(starts, raw_idx)]
+            return cls.from_trains(trains, unit_ids=all_ids)
+
+        return _with_nwb(path_or_nwb, _extract)
+
+    def window_counts(
+        self,
+        onsets,
+        start_s: float,
+        stop_s: float,
+        *,
+        right_closed: bool = False,
+        dtype: Any = np.int32,
+    ) -> np.ndarray:
+        """Count spikes per unit in ``[start_s, stop_s)`` (or ``]``) around each onset.
+
+        Raises:
+            IndexError: If unit indexing fails.
+            OverflowError: If counts overflow an integer ``dtype``.
+            ValueError: If ``onsets`` contains non-finite times.
+        """
+        onsets_arr = np.asarray(onsets, dtype=np.float64).ravel()
+        refuse_nonfinite_times(onsets_arr, "SpikeTrainsCSR.window_counts", "onsets")
+        dt = np.float64 if dtype is None else np.dtype(dtype)
+        is_int = np.issubdtype(dt, np.integer)
+        max_allowed = int(np.iinfo(dt).max) if is_int else None
+        out = np.empty((self.n_units, onsets_arr.size), dtype=dt)
+        for u_i in range(self.n_units):
+            st = self.unit_spikes(u_i)
+            lo, hi = onset_window(st, onsets_arr, start_s, stop_s, right_closed=right_closed)
+            c = hi - lo
+            if is_int and c.size and int(c.max()) > max_allowed:
+                raise OverflowError(
+                    f"SpikeTrainsCSR.window_counts: max spike count {int(c.max())} overflows "
+                    f"dtype={dt.name} (max {max_allowed})."
+                )
+            out[u_i] = c
+        return out
+
+    def bin_counts(
+        self,
+        onsets,
+        window_s: tuple[float, float],
+        bin_ms: float,
+        *,
+        label: str = "center",
+        dtype: Any = np.int32,
+    ) -> np.ndarray:
+        """Bin spikes for all units across ``onsets`` in ``(n_units, n_onsets, n_bins)``.
+
+        Raises:
+            IndexError: If unit indexing fails.
+            OverflowError: If counts overflow an integer ``dtype``.
+            ValueError: If ``label``, ``window_s``, ``bin_ms``, or ``onsets`` is invalid.
+        """
+        check_bin_label(label, "SpikeTrainsCSR.bin_counts")
+        onsets_arr = np.asarray(onsets, dtype=np.float64).ravel()
+        refuse_nonfinite_times(onsets_arr, "SpikeTrainsCSR.bin_counts", "onsets")
+        t0, t1 = float(window_s[0]), float(window_s[1])
+        bin_sec = float(bin_ms) / 1000.0
+        n_bins = whole_bin_count((t0, t1), bin_sec, "SpikeTrainsCSR.bin_counts", "window_s", unit="s")
+        edges = bin_edges(t0, bin_sec, n_bins)
+        dt = np.float64 if dtype is None else np.dtype(dtype)
+        is_int = np.issubdtype(dt, np.integer)
+        max_allowed = int(np.iinfo(dt).max) if is_int else None
+        out = np.empty((self.n_units, onsets_arr.size, n_bins), dtype=dt)
+        for u_i in range(self.n_units):
+            st = self.unit_spikes(u_i)
+            if label == "right":
+                c = onset_locked_counts_right(st, onsets_arr, t0, t1, edges, 1.0, is_sorted=True)
+            else:
+                c = onset_locked_counts(st, onsets_arr, t0, t1, edges, 1.0, right_closed=False, is_sorted=True)
+            if is_int and c.size and int(c.max()) > max_allowed:
+                raise OverflowError(
+                    f"SpikeTrainsCSR.bin_counts: max spike count {int(c.max())} overflows "
+                    f"dtype={dt.name} (max {max_allowed})."
+                )
+            out[u_i] = c
+        return out
 

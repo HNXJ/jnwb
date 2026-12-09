@@ -316,7 +316,7 @@ def _granger_fit_common(a: np.ndarray, b: np.ndarray, max_lag: int) -> Tuple[int
                 best_res = res_lag
         else:
             warnings.warn(
-                f"Granger AIC extraction missing at lag {lag}; skipping lag",
+                f"Granger AIC extraction failed at lag {lag}; skipping lag",
                 stacklevel=3,
             )
     if best_res is None:
