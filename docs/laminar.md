@@ -126,7 +126,7 @@ assert fit2.orientation == "upright" and delay2.accepted
 assert delay2.directionality == "superficial_to_deep"
 ```
 
-`xflip` given `contact_spacing` reports `boundaries_um` from row 0 and sets its shortest
+`xflip` given `contact_spacing_um` reports `boundaries_um` from row 0 and sets its shortest
 block to the layer-4 thickness in contacts. A rejected `VFlip2Result`, or one with no window,
 raises `ValueError` in both.
 
@@ -193,7 +193,7 @@ contact in seconds, fitted to the phase gradient across depth, and `NaN` with
 identifiability gate (phase-frequency $R^2$ at least `min_linearity_r2`, at least 3
 frequency bins, a delay inside the unambiguous interval, pair wPLI at least `min_wpli`,
 pair wPLI significant against its own phase-randomised surrogates at `alpha`, each contact
-carrying at least `min_band_power_fraction` of its detrended power inside `freq_range`,
+carrying at least `min_band_power_fraction` of its detrended power inside `freq_range_hz`,
 depth-fit $R^2 \ge 0.5$). With `n_surrogates=0` no pair has its null, so no delay is
 reported. The in-band fraction does not catch power leaking
 into either band edge: with the default band and segment length, a sinusoid from about

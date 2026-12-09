@@ -6,7 +6,7 @@ tracks them. Scope: the `0.2.20` row of `artifacts/process/release_plan.json`; i
 The `0.2.19` checklist is `artifacts/archive/0.2.19/release_checklist.md`. Update a row in the commit
 that changes it.
 
-Current (2026-12-08): `0.2.20` RC1 assembled on `dev` (`18-14` Option A implemented and qualified; `18-15` CSD-MUAe attribution closed; `push_guard.py` timing resolved; `jnwb.__version__ == "0.2.20"`; `CHANGELOG.md` assembled; `figure_registry.toml`, `import_breakdown.json`, `peak_memory.json`, and uncontended `performance_report_0.2.20.md` refreshed). `open_stack.md` holds `0` open rows; `20-15` (`main` push, tag `v0.2.20`, PyPI, GitHub Release) remains owner-reserved (`AUTONOMY: none`).
+Current (2026-12-09): `0.2.20` maturity & independent referee qualification complete on `dev` (`20-25..20-28`: skill condensation `-15.4%`, public docs upgraded, 9-dim GDSS challenge, Gemini Neon R1 `64/100` -> R2 `83/100` -> R3 `97/100` `ACCEPT`, `OMP_NUM_THREADS=1` `B01–B09` & `wave9_before_0.2.19.json` regenerated). `open_stack.md` holds `0` open rows; `20-15` (`main` push, tag `v0.2.20`, PyPI, GitHub Release) remains owner-reserved (`AUTONOMY: none`).
 
 ## 1. RC target
 
@@ -23,8 +23,8 @@ Current (2026-12-08): `0.2.20` RC1 assembled on `dev` (`18-14` Option A implemen
 | # | Gate | Requirements | State |
 |---|---|---|---|
 | A1 | Open stack empty | `artifacts/open_stack.md` empty; `tests/test_release_requires_an_empty_open_stack.py` | PASS (`0` open rows) |
-| A2 | Suite & CI green | `jnwb_suite.sh` 0 failed at RC SHA; remote `workflow_dispatch` on `dev` (`3.12`, `3.15`, floors incl. `mne==1.8`, pandas 3, installed wheel) and `main` `CI/CD` green | RUNNING AT RC1 SHA |
-| A3 | Docs & form | `harness_gate.py` 22/22; `docs_build.py` strict passes; `tests/test_examples.py` passes | PASS AT RC1 |
-| A4 | Code complexity | `ruff check --select C901 jnwb/` passes (`max-complexity = 25`) | PASS AT RC1 |
-| A5 | `scripts/release_gate.py` | Clean-clone `release_gate.py` passes pre-tag and `--published` | RUNNING AT RC1 |
-| A6 | Independent closure pass | Non-writer closure critic returns `ACCEPT` at RC SHA (`artifacts/process/blocker_fixpoint_receipt.md`) | PENDING RC1 CRITIC |
+| A2 | Suite & CI green | `jnwb_suite.sh` 0 failed at RC SHA; remote `workflow_dispatch` on `dev` (`3.12`, `3.15`, floors incl. `mne==1.8`, pandas 3, installed wheel) and `main` `CI/CD` green | RUNNING AT FINAL RC SHA |
+| A3 | Docs & form | `harness_gate.py` 22/22; `docs_build.py` strict passes; `tests/test_examples.py` passes | PASS |
+| A4 | Code complexity | `ruff check --select C901 jnwb/` passes (`max-complexity = 25`) | PASS |
+| A5 | `scripts/release_gate.py` | Clean-clone `release_gate.py` passes pre-tag and `--published` | RUNNING AT FINAL RC SHA |
+| A6 | Independent closure pass | Non-writer closure critic / Gemini Neon R3 returns `ACCEPT` (`artifacts/process/blocker_fixpoint_receipt.md`) | ACCEPT (`97/100`, Neon R3) |

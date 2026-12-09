@@ -808,6 +808,10 @@ def compare(
                 "compare(method='cluster') on multi-channel BaseEpochs requires a linear ProbeGeometry "
                 "(`geometry=`) to define channel adjacency, or select a single channel via `picks=`"
             )
+        if not getattr(geometry, "is_linear", True):
+            raise ValueError(
+                "compare(method='cluster') requires a linear ProbeGeometry (is_linear=True)"
+            )
         order = np.asarray(geometry.linear_order, dtype=int)
         if order.size != view_a.data.shape[1]:
             raise ValueError(

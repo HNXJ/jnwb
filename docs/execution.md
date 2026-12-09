@@ -19,12 +19,12 @@ Measured on 24 CPUs (`Linux x86_64`, `Python 3.14.4`, `OPENBLAS_NUM_THREADS=1 OM
 | `events` | 5,000 rows, 12 codes | int64/float64 | 9.03 / 2.36 | Exact value & dtype |
 | `acquisition_channel` | 16 ch x 60,000 samples | float64 | 96.65 / 82.44 | Exact value & dtype |
 | `complex_tfr` (CPU) | 32 ch x 8,000 x 40 freqs | complex128 | 190.45 / 174.88 | `rtol=1e-12` vs `fftconvolve` |
-| `complex_tfr` (CuPy CUDA) | 8 ch x 4,000 x 25 freqs | complex64 | 178.95 / 3.03 | `rel_err=3.42e-07` vs CPU |
-| `complex_tfr` (JAX JIT GPU) | 8 ch x 4,000 x 25 freqs | complex64 | 249.64 / 5.26 | `rel_err=3.73e-07` vs CPU |
+| `complex_tfr` (CuPy CUDA) | 8 ch x 4,000 x 25 freqs | complex64 | 160.97 / 3.12 | `rel_err=3.42e-07` vs CPU |
+| `complex_tfr` (JAX JIT GPU) | 8 ch x 4,000 x 25 freqs | complex64 | 97.14 / 4.91 | `rel_err=3.73e-07` vs CPU |
 | `TFRAccumulator` | 30 trials x 16 x 40 x 2,000 | complex128/float64 | 610.85 / 547.79 | `rtol=1e-12`, 68.5 MiB peak |
 | `compute_multitaper_psd` | 64 ch x 8,192 samples | float64 | 49.87 / 30.67 | `rtol=1e-12` |
-| `phase_slope_index` | 16 trials x 1,000, 50 surr | float64/complex128 | 10.48 / 10.17 | `rtol=1e-12`, exact RNG |
-| `nested_cv_linear_svm` | 50 bins x (80 x 32) | float64 | 5336.29 / 5316.51 | `rtol=1e-12` vs `GridSearchCV` |
+| `phase_slope_index` | 16 trials x 1,000, 50 surr | float64/complex128 | 10.62 / 10.02 | `rtol=1e-12`, exact RNG |
+| `nested_cv_linear_svm` | 50 bins x (80 x 32) | float64 | 5323.51 / 5268.20 | `rtol=1e-12` vs `GridSearchCV` |
 | `vflip2` | 64 ch x 150 freqs | float64 | 59.30 / 15.53 | Bit-exact oracle / `rtol=1e-12` |
 
 Cold GPU calls pay first-call CUDA kernel or XLA JIT compilation overhead; GPU acceleration is beneficial when repeated warm calls or large batches amortize transfer and compile cost.
