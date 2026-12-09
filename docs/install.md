@@ -43,7 +43,7 @@ hdmf 4.3.1 caps pandas below 3. For pandas 3, install it after jnwb: `pip instal
 
 ### GPU and parallel execution
 
-Device routing (`'cpu'`, `'cuda'`, `'metal'`), JAX/CuPy/PyTorch numerical precision contracts, `n_jobs` worker seeding, `ExecutionRecord`, and reproducible benchmark timings live on [Execution & Performance](execution.md).
+Functions with a `device=` argument (see [Public API](api.md)) accept `'cpu'` (the default, except `jrsa`, whose default is `'auto'`), `'cuda'` and `'metal'`. `'cuda'` runs on an NVIDIA GPU in `complex_tfr`, `cross_area_coherence`, `PopulationAnalyzer.population_trajectory`, `spectral_tilt`, `harmonic_analysis`, `imaginary_coherency`, `wpli`, `granger`, `UnitAnalyzer.autocorrelogram` and `compute_population_trajectory` (CuPy / PyTorch / JAX fallback). `band_power`, `relative_power`, `rdm`, `vflip`, `vflip_from_lfp` and `jrsa` have no GPU path: `'cuda'` warns and they compute on the CPU. If the backend or a GPU is missing, or the GPU run raises, the call runs on the CPU and emits a `RuntimeWarning`. See [Execution & Performance](execution.md) for JAX precision contracts, `n_jobs`, `ExecutionRecord`, caching, and reproducible benchmark timings.
 
 ## Source Checkout
 
