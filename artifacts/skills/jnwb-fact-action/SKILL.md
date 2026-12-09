@@ -20,7 +20,7 @@ Before inspecting or altering code, an agent MUST load the authorities in **`AGE
 
 ## 4. Execution Cycle: F -> R -> A -> V -> S
 
-Formalizes $W = P(RG)^N S$ and OCMA/Jarness `PREE` (`Plan -> Review -> Execute -> Evaluate`) + `GDSS` (`Ground -> Diagnose -> Simplify -> Strengthen`):
+Formalizes $W = P(RG)^N S$ and `AGENTS.md` §3's `PREE+GDSS` block cadence:
 
 ### F — Frame
 - Load `AGENTS.md` §3 Prepare; identify the `artifacts/todo_stack.md` item and `artifacts/open_stack.md` blockers; reconstruct estimand, units, frames, boundaries, and acceptance; pick domain skill (`role` $\perp$ `domain`).
