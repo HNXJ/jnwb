@@ -12,17 +12,9 @@ areas/layers, or running metadata censuses.
 
 ## 2. Routing
 
-The "Per-file discovery and events" routing rows live in [`references/per_file_discovery_and_events.md`](references/per_file_discovery_and_events.md).
-
-The "Repository path roots" routing rows live in [`references/repository_path_roots.md`](references/repository_path_roots.md).
-
-The "Addressing and metadata" routing rows live in [`references/addressing_and_metadata.md`](references/addressing_and_metadata.md).
-
-- Timestamps labelled seconds holding acquisition ticks go to `jnwb.derive_tick_clock(tick_segments, spike_times)` (`TickClock`; `seconds(ticks)` maps ticks to session seconds; offset at first spike).
-- A stream that may have been held from a lower rate goes to `jnwb.effective_rate(data, fs)` (`EffectiveRate`: `repeat_fraction`, `repeat_runs`, `power_above_quarter`, `held` against fixed 0.25).
-- Gaze onsets of departure from a baseline go to `jnwb.gaze_departure_onsets(gaze, fs, trial_starts, *, baseline_window_s, reference_trials, envelope_percentile=99.5, hold_s=0.025, walkback_fraction=0.5)`: one onset in seconds per trial (NaN if none); `baseline_window_s` is `(start_s, stop_s)` relative to trial start.
-- Rising and falling edges of a `TimeSeries` nearest each event go to `jnwb.edges_near_events(path_or_nwb, series_path, events, *, threshold, window_s)`: a DataFrame with one row per event; `window_s` is `(before_s, after_s)`.
-- One row per unit with identity, probe, peak channel, area, depth class, nullable `electrode_row`, and `waveform_*` columns goes to `jnwb.units_table(nwb, *, channel_col=None, depth_unit=None, threshold=None, threshold_unit=None, depth_axis=None, shallow_end=None)`: accepts a path or open `NWBFile`, returns `(units, columns)`, raises `ValueError` if no units table exists.
+- Per-file discovery, events, clocks, and `units_table`: [`references/per_file_discovery_and_events.md`](references/per_file_discovery_and_events.md)
+- Repository path roots: [`references/repository_path_roots.md`](references/repository_path_roots.md)
+- Addressing, metadata, gaze/edge timing, and `units_table`: [`references/addressing_and_metadata.md`](references/addressing_and_metadata.md)
 
 ## 3. Invariants & Safeguards
 1. **Discovery before selection:** call `inspect` to see interval table names and code columns;

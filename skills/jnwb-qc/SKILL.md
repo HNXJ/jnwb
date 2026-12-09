@@ -13,17 +13,9 @@ tables routes to `jnwb-nwb-data`; publication figures route to `jnwb-figures`.
 
 ## 2. Routing
 
-The "Table audits" routing rows live in [`references/table_audits.md`](references/table_audits.md).
-
-The "Unit-quality measures" routing rows live in [`references/unit_quality_measures.md`](references/unit_quality_measures.md).
-
-The "Waveform clustering (WaveMAP)" routing rows live in [`references/waveform_clustering.md`](references/waveform_clustering.md).
-
-The "Unit-quality classes and tiers" routing rows live in [`references/unit_quality_classes_and_tiers.md`](references/unit_quality_classes_and_tiers.md).
-
-The "Unit-quality plots" routing rows live in [`references/unit_quality_plots.md`](references/unit_quality_plots.md).
-
-The "Result records" routing rows live in [`references/result_records.md`](references/result_records.md).
+- Unit-quality measures, classes, tiers, and diagnostic plots: [`references/unit_quality.md`](references/unit_quality.md)
+- Waveform clustering (WaveMAP): [`references/waveform_clustering.md`](references/waveform_clustering.md)
+- Table audits and provenance/result records (`Result`, `Provenance`, `Lineage`, `ExecutionRecord`, `cache_*`): [`references/audits_and_records.md`](references/audits_and_records.md)
 
 ## 3. Invariants & Safeguards
 1. **An audit counts; it does not certify**: state the caller-passed cut-offs wherever a count is reported.

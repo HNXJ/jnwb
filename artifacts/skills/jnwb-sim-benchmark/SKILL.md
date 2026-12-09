@@ -6,21 +6,19 @@ description: Synthetic ground-truth generators with planted structure, and the r
 # `jnwb-sim-benchmark` — synthetic ground truth and recovery runs
 
 ## 1. Trigger
-Checking whether a method recovers a structure planted in synthetic data: a band-power crossover, a laminar motif, a block correlation, a traveling-wave phase gradient or a group difference. Also building the synthetic NWB file that the executable tutorials read. A recovery count on planted probes says nothing about recorded data; analysis of a recording routes to the skill that owns that analysis.
+Checking whether a method recovers planted synthetic structure (band-power crossover, laminar motif, block correlation, traveling-wave phase gradient, or group difference), or building the synthetic NWB file for tutorials. Recording analysis routes to domain skills.
 
 ## 2. Routing
-
-The "Synthetic generators" routing rows live in [`references/synthetic_generators.md`](references/synthetic_generators.md).
-
-The "Recovery runs and receipts" routing rows live in [`references/recovery_runs.md`](references/recovery_runs.md).
+- Synthetic generators: [`references/synthetic_generators.md`](references/synthetic_generators.md)
+- Recovery runs and calibration receipts: [`references/recovery_runs.md`](references/recovery_runs.md)
 
 ## 3. Invariants & Safeguards
-1. **The planted values are the ground truth.** A generator returns them, in a receipt (`SynthVFlip2Receipt`, `SynthLaminarReceipt`) or in the arrays it was built from. A method is scored against them, never against its own output.
-2. **A seed makes a probe reproducible.** `rng` takes a `numpy.random.Generator` or an integer seed. `None` draws fresh OS entropy, so a probe made without a seed cannot be regenerated.
-3. **Draws keep their order.** `synth_vflip2_crossover` draws the background, then the low-band source, then the high-band source. A probe with `snr=0` or `background=False` makes the same draws, so it shares the sources or the background of the probe it is compared with.
-4. **A synthetic count names its generator.** Report a recovery count with the generator, its `snr`, the probe count and the seed. One probe is one draw: a single fit can sit several contacts from `z0`, so a recovery claim rests on the counts of the recovery run, not on one fit.
-5. **A generator refuses what it cannot plant.** `synth_vflip2_crossover` raises for fewer than 4 contacts, fewer than 64 samples, a sampling rate that puts the 60 to 90 Hz high band at or above Nyquist, a `z0` outside the probe, a bool or float `z0`, a negative `snr` and a non-positive `tau_s`. A refusal is a result: report it, do not substitute another probe.
-6. **The oracle is frozen.** `scripts/vflip2_recovery.py --write` freezes `artifacts/evidence/0.2.13/vflip2_oracle.json` once; a later run must reproduce it exactly.
+1. **Planted ground truth:** Generators return exact planted values (`SynthVFlip2Receipt`, `SynthLaminarReceipt`, or generating arrays). Score methods against planted values, never against their own outputs.
+2. **Reproducibility:** Pass an explicit `int` or `numpy.random.Generator` to `rng`; `None` draws OS entropy.
+3. **Draw order preservation:** `synth_vflip2_crossover` draws background, low-band, then high-band sources in fixed order even when `snr=0` or `background=False`, enabling paired comparisons.
+4. **Report full generator context:** State generator name, `snr`, probe count, and `rng` seed alongside any recovery count; a single fit does not establish recovery.
+5. **Explicit refusals:** `synth_vflip2_crossover` raises on `< 4` contacts, `< 64` samples, Nyquist violations for 60–90 Hz, invalid/bool/float `z0`, `snr < 0`, or `tau_s <= 0`. Report refusals rather than substituting probes.
+6. **Frozen oracle:** `scripts/vflip2_recovery.py --oracle-file artifacts/evidence/0.2.13/vflip2_oracle.json --write` must reproduce the frozen oracle identically.
 
 ## 4. Minimal Workflow
 ```python
@@ -32,14 +30,12 @@ import jnwb.testing
 rng = np.random.default_rng(7)
 probe = jnwb.testing.synth_vflip2_crossover(32, 5000, 1000.0, z0=12, snr=4.0, rng=rng)
 fit = jnwb.vflip2_from_lfp(probe.lfp, probe.fs, contact_spacing=100.0)
-# Compare the fit with the planted contact, and report the fit's own acceptance.
 print(fit.accepted, fit.crossover_channel, probe.z0)
 ```
 
 ## 5. Verification
-- Every public generator is used by a test. `tests/test_testing_synth.py` names eight of the nine public functions in `jnwb/testing/synth.py`. `synth_vflip2_crossover` is not among them; it is used by `tests/test_vflip2_recovery.py`, `tests/test_vflip2.py` and `tests/test_laminar_curation.py`.
-- The recovery run: `tests/test_vflip2_recovery.py` checks the generator's definitions, the window definition, the frozen oracle and the script's caller path. Its outcomes live in `artifacts/evidence/0.2.13/vflip2_recovery.md`, not in the tests.
-- The calibration receipts are checked against a hash of the code they describe; see [`references/recovery_runs.md`](references/recovery_runs.md).
+- Public generators are tested by `tests/test_testing_synth.py`, `tests/test_vflip2_recovery.py`, `tests/test_vflip2.py`, and `tests/test_laminar_curation.py`.
+- Calibration receipts are hash-verified against live implementation code (`references/recovery_runs.md`).
 
 ## 6. Documentation
 - [`docs/laminar.md`](../../../docs/laminar.md)
