@@ -1,27 +1,6 @@
 {
-  "note": "Release plan from 0.2.20 to 0.3.0. 0.2.19 released 2026-12-07 at main@40612106 (tag v0.2.19). 0.2.20 opened 2026-12-07 under Hamm's rulings R1-R10 (artifacts/rulings/2026-12-07.md): architectural, jnwb.mne interoperability, organization, and performance release reconciling the 18 existing items.",
+  "note": "Release plan from 0.2.21 to 0.3.0. 0.2.20 RC prepared 2026-12-08 on dev.",
   "releases": [
-    {
-      "version": "0.2.20",
-      "status": "in progress",
-      "theme": "Interoperability (jnwb.mne), package organization, performance optimization, and external reproductions",
-      "goal": "Establish jnwb.mne for native MNE analysis and bidirectional NWB-MNE conversion; introduce backward-compatible logical namespace facades and full lazy imports; deliver measured runtime/memory speedups with numerical parity; reconcile repository form, CSD/MUAe validation, dashboard cards, and documentation.",
-      "scope": [
-        "Wave 1: Full lazy jnwb.__init__, backward-compatible logical namespace facades (nwb, signal, spikes, decoding), and repository-form reconciliation (17-134..141, 17-135..137)",
-        "Wave 2: First-class optional jnwb.mne (11 functions, [mne] extra + CI leg), devour.from_mne fixes, bidirectional NWB-MNE conversion, lazy loading, and parity",
-        "Wave 3: Measured P0-P2 optimizations (NWB I/O, TFR CPU/CUDA/JAX, spectral, connectivity, stats/jrsa/onset/laminar, parallel/suite) against frozen Wave 0 0.2.19 baseline",
-        "Wave 4: CSD/MUAe marker validation (18-14, 18-15), consolidated OCMA/dashboard cards (17-156, 16-12), dead-artifact cleanup (17-102), and conditional omission APIs (19-35..37 if delivered before freeze)",
-        "Wave 5: Docs consolidation (17-151, 17-162, 17-129), jnwb-mne skill, A6 closure review, and remote CI/release qualification"
-      ],
-      "needs": [
-        "Freeze Wave 3 numeric targets from Wave 0 baseline_0.2.19.json before Wave 3 code",
-        "Hamm's ruling on the corrected CSD method 18-14 proposes, before its code",
-        "External specs/figures before Wave 4 freeze (19-35..37 omission, 17-102 Bastos GLO) or auto-defer to 0.2.21 (R8)"
-      ],
-      "items": [
-        "20-15"
-      ]
-    },
     {
       "version": "0.2.21",
       "status": "planned",

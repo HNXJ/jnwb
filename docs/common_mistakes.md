@@ -451,7 +451,7 @@ groups edge by edge ([Pitfalls](references.md#pitfalls)). Build an N x N matrix 
 
 `evoked_csd_sink` defaults to `edge_policy="interior"`, `baseline_mode="per_contact"`, and
 `onset_earliest_ms=10.0` (pass `edge_policy="repeat"`, `baseline_mode="pooled"`, and
-`onset_earliest_ms=25.0` for legacy 0.2.19 behavior):
+`onset_earliest_ms=25.0` for legacy behavior):
 
 1. **Interior second differences**: `edge_policy="interior"` masks shaft ends so a linear voltage
    gradient does not fabricate boundary sinks.
