@@ -12,13 +12,6 @@ Item fields: `Release`, `Role`, `AUTONOMY`, `Skill`, `Blocked by`, `Writes`, the
 `ID: defect with numbers. Check: a predicate naming the file and the asserted value.`
 At most eight lines per item.
 
-### 21-01 Non-vacuous `frozen_validated.json` expansion
-
-Release: required-0.2.21.
-Role: jnwb-developer. AUTONOMY: max. Skill: jnwb. Blocked by: none.
-Writes: `artifacts/process/frozen_validated.json`, `artifacts/evidence/0.2.21/mutation_kills_21_01.md`, `tests/*.py`.
-- 21-01: settled `0.2.16–0.2.20` Tier 1 and Tier 2 scientific primitives (`wpli`, `evoked_csd_sink`, `phase_slope_index`, `transfer_entropy`, `partial_coherence`, `directed_network`, `pooled_laminar_contrast`, `resample_to_crossover_grid`, `granger_spectral`, `granger_nonparametric`, `granger_time_reversed`, `jrsa`, `complex_tfr`, `morlet_wavelet`, `TFRAccumulator.add_trial`, `aperiodic_fit`, `compute_multitaper_psd`, `nested_cv_linear_svm`, `repair_lfp_trials`, `circular_shift_trials`, `trial_block_permutation`, `matched_empty_time_null`, `causal_band_envelope`, `compute_response_metrics`, `fit_exponential_onset`, `SpikeTrainsCSR`, `open_hdf5_array`, `nwb_fingerprint`, `jnwb.mne.to_nwb`) lack `frozen_validated.json` hashes and mutant-kill receipts. Check: `harness_gate.py` Gate 19 passes and `artifacts/evidence/0.2.21/mutation_kills_21_01.md` records >=1 killed semantic mutant per added entry.
-
 ### 21-03 Public API audit, `0.3.0` removal ledger, warning hygiene, and doc sync
 
 Release: required-0.2.21.

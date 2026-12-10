@@ -295,6 +295,276 @@
         "tests/test_connectivity.py::TestBinSpikes::test_mutual_information_bins_a_boundary_spike_as_bin_spikes_does",
         "tests/test_precision_switch.py::test_bin_spikes_rate_respects_float32_dtype"
       ]
+    },
+    {
+      "file": "jnwb/spectral/_coupling.py",
+      "qualname": "wpli",
+      "sha256": "d958b86297d3c4307aef1be23f7c9ce9f7198780d51afd6bb0fb590450367c81",
+      "verified_at": "6244e7e0b04b1faa3cf0dd98196cbd4914db3c3d",
+      "killed_by": [
+        "tests/test_spectral.py::TestPairedTraceContract::test_wpli_detrend_parameter_controls_dc_leakage_and_legacy_parity"
+      ]
+    },
+    {
+      "file": "jnwb/laminar_curation.py",
+      "qualname": "evoked_csd_sink",
+      "sha256": "6ac7add1c1eea8229acfee4ced52320e8311c9778b4ed05cf3e7ff8f220c2539",
+      "verified_at": "6244e7e0b04b1faa3cf0dd98196cbd4914db3c3d",
+      "killed_by": [
+        "tests/test_laminar_curation.py::test_evoked_csd_sink_provenance_nonuniform_dt_shrinkage_and_fwer"
+      ]
+    },
+    {
+      "file": "jnwb/connectivity/_psi.py",
+      "qualname": "phase_slope_index",
+      "sha256": "447b35dfc831602ba9d6a54b1d3122cce82534e41381e42e9a4ffa7ff3c65cc6",
+      "verified_at": "6244e7e0b04b1faa3cf0dd98196cbd4914db3c3d",
+      "killed_by": [
+        "tests/test_connectivity.py::TestPsiInferenceIsNotOverstated::test_the_returned_spectrum_carries_the_same_sign_as_net"
+      ]
+    },
+    {
+      "file": "jnwb/connectivity/_transfer_entropy.py",
+      "qualname": "transfer_entropy",
+      "sha256": "94c289b747c1ab41a0c47fd0d8594166661d3293d112bb3e149c199daf79c30d",
+      "verified_at": "6244e7e0b04b1faa3cf0dd98196cbd4914db3c3d",
+      "killed_by": [
+        "tests/test_connectivity.py::TestTransferEntropy::test_an_unknown_bias_correction_is_refused_and_names_the_accepted_values"
+      ]
+    },
+    {
+      "file": "jnwb/spectral/_coupling.py",
+      "qualname": "partial_coherence",
+      "sha256": "2b6c125bc5c3d44633bbaabdf993e1117c9b106c199869b709864ac725e50a17",
+      "verified_at": "6244e7e0b04b1faa3cf0dd98196cbd4914db3c3d",
+      "killed_by": [
+        "tests/test_wave9_optimizations.py::test_partial_coherence_3x3_cofactor_matches_linalg_inv"
+      ]
+    },
+    {
+      "file": "jnwb/connectivity/_network.py",
+      "qualname": "directed_network",
+      "sha256": "17a28839bc5c97c69d3f726dabc1a5e99a7e6fc812d75a2fbb85a528d3f9f4d5",
+      "verified_at": "6244e7e0b04b1faa3cf0dd98196cbd4914db3c3d",
+      "killed_by": [
+        "tests/test_connectivity.py::test_directed_network_corrects_its_family_through_the_fdr_owner"
+      ]
+    },
+    {
+      "file": "jnwb/laminar/_pooled.py",
+      "qualname": "pooled_laminar_contrast",
+      "sha256": "f0eff7f2ac35129b0d6387a7dc676093f6c707bf31caeb738afce604a06ed0c5",
+      "verified_at": "6244e7e0b04b1faa3cf0dd98196cbd4914db3c3d",
+      "killed_by": [
+        "tests/test_pooled_laminar_contrast.py::test_unequal_trials_within_unit_refused_under_trials_only"
+      ]
+    },
+    {
+      "file": "jnwb/laminar/_pooled.py",
+      "qualname": "resample_to_crossover_grid",
+      "sha256": "4e7ccb77c22c00d68f7ac0b257c2fa74f282b35515adcd765c3886fe660f501a",
+      "verified_at": "6244e7e0b04b1faa3cf0dd98196cbd4914db3c3d",
+      "killed_by": [
+        "tests/test_pooled_laminar_contrast.py::test_resample_matches_np_interp_and_masks_outside_support"
+      ]
+    },
+    {
+      "file": "jnwb/connectivity/_granger.py",
+      "qualname": "_geweke_gc",
+      "sha256": "03963fe036ca957d83ef7305012b54197bc17d721b6f3b3c30e181be36230ce3",
+      "verified_at": "6244e7e0b04b1faa3cf0dd98196cbd4914db3c3d",
+      "killed_by": [
+        "tests/test_estimator_values_are_pinned.py::TestSpectralGrangerIntegratesToTheTimeDomainValue::test_the_frequency_average_matches_granger"
+      ],
+      "serves": [
+        "granger_spectral"
+      ]
+    },
+    {
+      "file": "jnwb/connectivity/_granger.py",
+      "qualname": "granger_nonparametric",
+      "sha256": "27fcac23b22702ee68111f2c1f1b89cdbc4fb96d8332f8952923b60357419dab",
+      "verified_at": "6244e7e0b04b1faa3cf0dd98196cbd4914db3c3d",
+      "killed_by": [
+        "tests/test_connectivity.py::TestNonparametricSpectrum::test_the_x_to_y_spectrum_stays_within_its_pinned_gap_of_the_parametric_at_the_true_order"
+      ]
+    },
+    {
+      "file": "jnwb/connectivity/_granger.py",
+      "qualname": "granger_time_reversed",
+      "sha256": "4005a7b54b619f4a34785c4fdb2b97d34a2e70ede9656ac4194757cd66b25e47",
+      "verified_at": "6244e7e0b04b1faa3cf0dd98196cbd4914db3c3d",
+      "killed_by": [
+        "tests/test_connectivity.py::TestTimeReversedControl::test_the_forward_flows_are_the_granger_flows_and_the_flip_is_the_sign_of_the_product"
+      ]
+    },
+    {
+      "file": "jnwb/jrsa/__init__.py",
+      "qualname": "jrsa",
+      "sha256": "4a1402f750caec679b23ee439274de6fcc73d8e4bed2bba5edf5e73c27bf1017",
+      "verified_at": "6244e7e0b04b1faa3cf0dd98196cbd4914db3c3d",
+      "killed_by": [
+        "tests/test_jrsa_sliding.py::test_each_sliding_refusal_names_its_argument[override8-sliding=True takes correction='max_statistic']"
+      ]
+    },
+    {
+      "file": "jnwb/tfr.py",
+      "qualname": "complex_tfr",
+      "sha256": "f836bbe474013a0d73b118ced9395a7c3578d0377de84b89b7635dee5b8c2386",
+      "verified_at": "6244e7e0b04b1faa3cf0dd98196cbd4914db3c3d",
+      "killed_by": [
+        "tests/test_complex_tfr.py::TestComplexTFRProbes::test_probe01_sinusoid_frequency_localization"
+      ]
+    },
+    {
+      "file": "jnwb/tfr.py",
+      "qualname": "morlet_wavelet",
+      "sha256": "0a0664cbf8525dfba2714520688c0e8805efde55ad07d599e3d464a118893b68",
+      "verified_at": "6244e7e0b04b1faa3cf0dd98196cbd4914db3c3d",
+      "killed_by": [
+        "tests/test_complex_tfr.py::TestMorletAdmissibilityAndDtype::test_the_kernel_integrates_to_zero_at_every_n_cycles[1.0]"
+      ]
+    },
+    {
+      "file": "jnwb/tfr_accumulator.py",
+      "qualname": "TFRAccumulator.add_trial",
+      "sha256": "aa7d8423b155ba0027efa7c430f12b79e39cb0f87cb0f6408de46c0769de2bc0",
+      "verified_at": "6244e7e0b04b1faa3cf0dd98196cbd4914db3c3d",
+      "killed_by": [
+        "tests/test_tfr_accumulator.py::TestPerTrialRatios::test_trials_must_agree_on_carrying_a_baseline"
+      ]
+    },
+    {
+      "file": "jnwb/spectral/_psd.py",
+      "qualname": "aperiodic_fit",
+      "sha256": "d30b820b72e3c8745260e833329a8fe339de08bffdc7a819c9ac28db995d2c48",
+      "verified_at": "6244e7e0b04b1faa3cf0dd98196cbd4914db3c3d",
+      "killed_by": [
+        "tests/test_spectral.py::TestSpectralSlabAndBatchParity::test_aperiodic_fit_fixed_batch_parity_and_flat_nan"
+      ]
+    },
+    {
+      "file": "jnwb/spectral/_psd.py",
+      "qualname": "compute_multitaper_psd",
+      "sha256": "9bf06ed70412061a21e2db946ddc96bb3c3264d6f25f70d845ffd76328301942",
+      "verified_at": "6244e7e0b04b1faa3cf0dd98196cbd4914db3c3d",
+      "killed_by": [
+        "tests/test_spectral.py::TestComputeMultitaperPsd::test_parseval_power_recovery_white_noise"
+      ]
+    },
+    {
+      "file": "jnwb/decoding.py",
+      "qualname": "nested_cv_linear_svm",
+      "sha256": "7fbd59193fe7819bf084fbd8a2881e60046d494faa636598ffe6e8a4070a9975",
+      "verified_at": "6244e7e0b04b1faa3cf0dd98196cbd4914db3c3d",
+      "killed_by": [
+        "tests/test_decoding_nested_cv_pins.py::test_grouped_return_dict_is_pinned"
+      ]
+    },
+    {
+      "file": "jnwb/artifact_repair.py",
+      "qualname": "repair_lfp_trials",
+      "sha256": "56e7952f462c82b2e24cbde021387f8f4b7dc851d6d6b1f16c25817dcf64d006",
+      "verified_at": "6244e7e0b04b1faa3cf0dd98196cbd4914db3c3d",
+      "killed_by": [
+        "tests/test_artifact_repair.py::test_repair_lfp_trials_quantized_per_channel_and_param_validation"
+      ]
+    },
+    {
+      "file": "jnwb/filtering.py",
+      "qualname": "causal_band_envelope",
+      "sha256": "d1909f48307a497572e11e84eadefda4e18945516238e03dd5c50ab95ec00fb3",
+      "verified_at": "6244e7e0b04b1faa3cf0dd98196cbd4914db3c3d",
+      "killed_by": [
+        "tests/test_filtering.py::TestCausalBandEnvelope::test_strict_causality_bit_identical_prefix"
+      ]
+    },
+    {
+      "file": "jnwb/permutation.py",
+      "qualname": "matched_empty_time_null",
+      "sha256": "5262fa138fe7df2cf644cf19999e5d53df7d7a89ff0425632ad326116afbd817",
+      "verified_at": "6244e7e0b04b1faa3cf0dd98196cbd4914db3c3d",
+      "killed_by": [
+        "tests/test_permutation.py::TestMatchedEmptyTimeNull::test_validation_errors"
+      ]
+    },
+    {
+      "file": "jnwb/onset_fitting.py",
+      "qualname": "fit_exponential_onset",
+      "sha256": "ce394efcdb194a2065810a9ae4f12a6c2e54dd3adfe92e8c1cfe18468338d74d",
+      "verified_at": "6244e7e0b04b1faa3cf0dd98196cbd4914db3c3d",
+      "killed_by": [
+        "tests/test_onset_fitting.py::test_fit_exponential_onset_validates_baseline_window_ms"
+      ]
+    },
+    {
+      "file": "jnwb/spiking.py",
+      "qualname": "SpikeTrainsCSR.window_counts",
+      "sha256": "729d4d84e862702d93cfc67d6a3be68f6a99041878cda9a20158d71bc965be80",
+      "verified_at": "6244e7e0b04b1faa3cf0dd98196cbd4914db3c3d",
+      "killed_by": [
+        "tests/test_connectivity.py::TestGranger::test_spike_trains_csr_refuses_corrupt_inputs_and_missing_units"
+      ]
+    },
+    {
+      "file": "jnwb/paths.py",
+      "qualname": "nwb_fingerprint",
+      "sha256": "ca0bb2480fa26bdc4a577ef7cf1962444b27a40ac0547c9271860e93971948f8",
+      "verified_at": "6244e7e0b04b1faa3cf0dd98196cbd4914db3c3d",
+      "killed_by": [
+        "tests/test_paths.py::TestNwbFingerprint::test_exclude_groups_open_handle_root_attrs_and_region_ref"
+      ]
+    },
+    {
+      "file": "jnwb/permutation.py",
+      "qualname": "_circular_shift_trials",
+      "sha256": "26d17d808e7fdccf0fc9d3b94de8a7b6108dcc4c3eaa847d8852365f83c19a47",
+      "verified_at": "6244e7e0b04b1faa3cf0dd98196cbd4914db3c3d",
+      "killed_by": [
+        "tests/test_permutation.py::TestCircularShiftTrials::test_preserves_within_trial_circular_autocorrelation_and_honors_shift_bounds"
+      ],
+      "serves": [
+        "circular_shift_trials"
+      ]
+    },
+    {
+      "file": "jnwb/permutation.py",
+      "qualname": "trial_block_permutation",
+      "sha256": "fbdf5897c06a49652cecb42c09bde25cf7bb68dc9a3eea00530d013b0dc154ab",
+      "verified_at": "6244e7e0b04b1faa3cf0dd98196cbd4914db3c3d",
+      "killed_by": [
+        "tests/test_permutation.py::TestTrialBlockPermutation::test_preserves_block_membership_and_within_group_counts"
+      ]
+    },
+    {
+      "file": "jnwb/spiking.py",
+      "qualname": "compute_response_metrics",
+      "sha256": "a66df8256b8c33eca3c1958927b1acb04596ecec92334fd8a42634bef6c9210a",
+      "verified_at": "6244e7e0b04b1faa3cf0dd98196cbd4914db3c3d",
+      "killed_by": [
+        "tests/test_spiking.py::test_compute_response_metrics_rejects_nonfinite_windows"
+      ]
+    },
+    {
+      "file": "jnwb/nwb_io.py",
+      "qualname": "open_hdf5_array",
+      "sha256": "0fb6cdb6e4ebfb40569483693b127aa0434ac4327340827d3bf98518aa684dad",
+      "verified_at": "6244e7e0b04b1faa3cf0dd98196cbd4914db3c3d",
+      "killed_by": [
+        "tests/test_paths.py::test_open_hdf5_array_memmap_and_compressed_fallback"
+      ]
+    },
+    {
+      "file": "jnwb/devour/_mne_impl.py",
+      "qualname": "_to_nwb_impl",
+      "sha256": "162f242c9dd28186db6a6274d47cafab4c78ea6c62cbacb7bf79b040d900b781",
+      "verified_at": "6244e7e0b04b1faa3cf0dd98196cbd4914db3c3d",
+      "killed_by": [
+        "tests/test_mne_io.py::test_bidirectional_raw_epochs_evoked_and_lazy_from_nwb"
+      ],
+      "serves": [
+        "jnwb.mne.to_nwb"
+      ]
     }
   ]
 }
