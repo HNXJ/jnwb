@@ -448,7 +448,7 @@ def test_library_matches_the_frozen_register_coverage(data):
         by_entry.setdefault(ident, []).append(row["library"])
     assert by_entry["glo_s1_responsive"][0]["verdict"] == "partial"
     assert by_entry["glo_s1_responsive"][0]["uncovered"] == [
-        "filter_by_criteria", "unit_spike_times", "compute_response_metrics",
+        "filter_by_criteria", "unit_spike_times",
         "classify_response_significance", "rate_in_window", "exact_sign_flip"]
     assert by_entry["glo_lfp_clock"][0] == {"verdict": "unverified",
                                             "uncovered": ["bandpass_filter"]}
