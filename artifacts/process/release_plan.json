@@ -1,29 +1,57 @@
 {
-  "note": "Release plan from 0.2.21 to 0.3.0. 0.2.20 released 2026-12-09 at 4f3c0ec3c009e0c34b0468261c249a70553f227b (tag v0.2.20; tag run 48412491495; release_gate --published rc 0). Transitioned to demand-driven maintenance; 0.2.21 not initiated.",
+  "note": "Release plan from 0.2.21 to 0.3.0. 0.2.20 released 2026-12-09 at 4f3c0ec3c009e0c34b0468261c249a70553f227b (tag v0.2.20; tag run 48412491495; release_gate --published rc 0). 0.2.21 enriched 2026-12-09 to flush every remaining 0.2.x obligation; 0.3.0 set as the bioRxiv/arXiv publication release. In demand-driven maintenance; 0.2.21 not initiated.",
   "releases": [
     {
       "version": "0.2.21",
       "status": "planned",
       "theme": "Close of the 0.2 series",
-      "goal": "The last 0.2 release: no new features; the surface is reviewed and the 0.3.0 changes are listed.",
+      "goal": "Close every remaining 0.2.x validation, surface, deprecation, test-debt, and archive obligation so 0.3.0 starts completely clean.",
       "scope": [
-        "Every public symbol reviewed for name, signature and documentation; deprecations completed",
-        "The independently verified set extended to the functions settled in 0.2.16 to 0.2.20",
-        "The breaking changes collected during 0.2.x listed as the 0.3.0 candidates"
+        "Extend the independently verified function set across settled 0.2.16 to 0.2.20 scientific primitives with killing tests",
+        "Resolve or explicitly close every remaining deferred 0.2.x item (external showcase figures and consumer-requested trial, gaze-break, and functional-clustering specifications)",
+        "Audit all 249 public exports for name, signature, documentation, and canonical-parameter warnings, and freeze the 0.3.0 breaking-change and deprecation-removal list",
+        "Resolve or explicitly ratify all 31 strict expected-failure tests, the recorded mutation-coverage gap, and the conditional test-skip classification",
+        "Archive superseded 0.2.x records and publish 0.2.21 with zero open defects and zero 0.2.x carry-overs"
       ],
-      "needs": [],
-      "items": ["21-01", "21-02", "19-35", "19-36", "19-37"]
+      "needs": [
+        "owner disposition on any undelivered external specifications and residual expected-failure boundaries",
+        "release authorization for 0.2.21"
+      ],
+      "items": [
+        "21-01",
+        "21-02",
+        "19-35",
+        "19-36",
+        "19-37",
+        "21-03",
+        "21-04",
+        "21-05",
+        "21-06",
+        "21-07"
+      ]
     },
     {
       "version": "0.3.0",
-      "status": "tbd",
-      "theme": "To be decided",
-      "goal": "Scope set by ruling at the close of 0.2.21, from the candidates collected during the 0.2 series.",
-      "scope": [],
-      "needs": [
-        "the 0.3.0 scope ruling"
+      "status": "planned",
+      "theme": "From Recordings to Evidence (bioRxiv / arXiv publication)",
+      "goal": "Publish jnwb 0.3.0 alongside the venue-neutral bioRxiv/arXiv manuscript: 'From Recordings to Evidence: Validated Electrophysiological Analysis for Humans and AI Agents'.",
+      "scope": [
+        "Execute the 0.3.0 breaking-change and deprecation-removal list finalized in 0.2.21 around canonical logical namespaces (nwb, mne, signal, spikes, spectral, laminar, connectivity, statistics, decoding, vis, jaxfne)",
+        "Formalize declarative scientific contracts C_f = (D_f, P_f, Q_f, V_f) across declarations, typed invariants, and independently verified implementations, separating enforceable conditions from scientific judgment",
+        "Deliver three qualified publication evidence portfolios: 4 to 6 deep laminar and multi-area experimental replications, synthetic and JaxFNE biophysical ground-truth and adversarial validation, and a controlled agentic reliability benchmark (A0, A0+, A1, A2, A3, plus contract-enforcement ablation)",
+        "Assemble the venue-neutral bioRxiv/arXiv manuscript (~8 main figures and supplements) and publish jnwb 0.3.0"
       ],
-      "items": []
+      "needs": [
+        "0.2.21 flush close of the 0.2 series",
+        "0.3.0 scope and publication opening decision"
+      ],
+      "items": [
+        "30-01",
+        "30-02",
+        "30-03",
+        "30-04",
+        "30-05"
+      ]
     }
   ]
 }
