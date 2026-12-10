@@ -12,8 +12,8 @@ Releases 0.2.13, 0.2.12, 0.2.11, 0.2.10, 0.2.9, 0.2.8, 0.2.7, 0.2.6.1, 0.2.6, 0.
 
 ### Changed
 
-- [results change: deterministic] `repair_lfp_trials` per-channel MAD & checks (`tests/test_artifact_repair.py`).
-- [results change: deterministic] `SpikeTrainsCSR` refuses non-finite/corrupt inputs (`tests/test_connectivity.py`).
+- [results change: deterministic] `repair_lfp_trials` per-channel MAD & checks (`jnwb/artifact_repair.py`).
+- [results change: deterministic] `SpikeTrainsCSR` refuses non-finite/corrupt inputs (`jnwb/connectivity/_trials.py`).
 - Validate `fit_exponential_onset` `baseline_window_ms` (`tests/test_onset_fitting.py`).
 - Expand independently verified primitives from 26 to 55 functions (`tests/test_frozen_validated.py`).
 - Classify all 249 exports (`docs/api.md`) and clean canonical deprecation warnings (`scripts/smoke_installed.py`).

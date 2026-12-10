@@ -12,7 +12,7 @@
 
 `jnwb` is a dataset-agnostic Python toolbox for analyzing Neurodata Without Borders (NWB 2.0+) and MNE-Python (`jnwb.mne`) electrophysiology data. Researchers call its operations directly, and AI agents compose the same core operations through [the agent entry page](https://github.com/HNXJ/jnwb/blob/main/artifacts/agents.md) and fourteen [skills](https://github.com/HNXJ/jnwb/tree/main/skills).
 
-Requires Python **3.12 or newer**. Tested in CI on 3.12 and 3.15 on Linux. This checkout is `0.2.20`.
+Requires Python **3.12 or newer**. Tested in CI on 3.12 and 3.15 on Linux. This checkout is `0.2.21`.
 
 ## Install
 

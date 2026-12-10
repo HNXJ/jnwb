@@ -4,8 +4,8 @@ Release-by-release index of changes that alter numerical outputs, generated from
 
 | Version | Symbol or file | Numerical change | Seed kind |
 |---|---|---|---|
-| `0.2.21` | `repair_lfp_trials` (`tests/test_artifact_repair.py`) | `repair_lfp_trials` per-channel MAD & checks (`tests/test_artifact_repair.py`) | `deterministic` |
-| `0.2.21` | `SpikeTrainsCSR` (`tests/test_connectivity.py`) | `SpikeTrainsCSR` refuses non-finite/corrupt inputs (`tests/test_connectivity.py`) | `deterministic` |
+| `0.2.21` | `repair_lfp_trials` (`jnwb/artifact_repair.py`) | `repair_lfp_trials` per-channel MAD & checks (`jnwb/artifact_repair.py`) | `deterministic` |
+| `0.2.21` | `SpikeTrainsCSR` (`jnwb/connectivity/_trials.py`) | `SpikeTrainsCSR` refuses non-finite/corrupt inputs (`jnwb/connectivity/_trials.py`) | `deterministic` |
 | `0.2.20` | `evoked_csd_sink` (`jnwb/laminar_curation.py`) | `evoked_csd_sink` defaults to C1+C2+C3 with legacy flags | `deterministic` |
 | `0.2.20` | `wpli` (`jnwb/spectral/_coupling.py`) | detrend segments before `wpli` cross-spectra on CPU/GPU | `deterministic` |
 | `0.2.20` | `_granger` (`jnwb/jrsa/_metrics.py`) | select `_granger` VAR order via common-sample AIC; NaN TE | `deterministic` |
