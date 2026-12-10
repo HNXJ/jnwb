@@ -2,11 +2,11 @@
 
 | Field | Value |
 |---|---|
-| commit | `caebaf5ccbb3d93a855cf73d7adc594045444756` |
+| commit | `f0f2ff61fe00c2cac609ae28246d0e0a875e3aba` |
 | new release-blocking problems found | 0 |
 | finished after the pass | none |
 | ruling | `AGENTS.md` section 11, condition 3: an independent blocker-focused pass finds no new release-blocking problem; G-04 (2026-10-19): each advertised scientific claim is checked against the deferred rows; `artifacts/rulings/2026-12-10.md` (`0.2.21` opening and `0.3.0` deferral) |
-| scope | `0.2.21` strengthening and consolidation RC on `dev` (`21-00`, `21-01`, `21-03`, `21-04`, `21-06`, and `21-07` RC preparation through `caebaf5c`). `origin/main` remains untouched at `4f3c0ec3`; `v0.2.21` remains untagged and unpublished. `21-02`, `19-35`, `19-36`, `19-37`, and `21-07` (`release-step-0.2.21`, `AUTONOMY: none`) await Hamm's per-SHA `main` push / tag / PyPI authorization. |
+| scope | `0.2.21` strengthening and consolidation RC on `dev` (`21-00`, `21-01`, `21-03`, `21-04`, `21-06`, and `21-07` RC preparation through `f0f2ff61`). `origin/main` remains untouched at `4f3c0ec3`; `v0.2.21` remains untagged and unpublished. `21-02`, `19-35`, `19-36`, `19-37`, and `21-07` (`release-step-0.2.21`, `AUTONOMY: none`) await Hamm's per-SHA `main` push / tag / PyPI authorization. |
 
 ## Verification
 
@@ -14,9 +14,9 @@ Each row names the commit it ran against.
 
 | Scope | Verified at | Verdict | New blockers |
 |---|---|---|---|
-| Independent Non-Writer Closure Critic (`0.2.21 Closure Critic`, `research` subagent) | `caebaf5c` | ACCEPT | 0 |
-| Full jnwb suite (`scripts/jnwb_suite.sh`, stamp written, retained log `/home/hamm/.cache/claude-tmp/suite_w5_rc2.log`): `11840 passed, 104 skipped, 0 xfailed, 36 subtests passed, 0 failed` (`289.44 s`) | `caebaf5c` | PASS, rc 0 | 0 |
-| `scripts/harness_gate.py`: `22 of 22` gates passed (`HELD 46, UNHELD 0`) | `caebaf5c` | PASS, rc 0 | 0 |
+| Independent Non-Writer Closure Critic (`0.2.21 Closure Critic` at `caebaf5c`, `0.2.21 Final Delta Closure Critic` at `f0f2ff61`, `research` subagents) | `f0f2ff61` | ACCEPT | 0 |
+| Full jnwb suite (`scripts/jnwb_suite.sh`, stamp written, retained log `/home/hamm/.cache/claude-tmp/suite_w5_rc3.log`): `11840 passed, 104 skipped, 0 xfailed, 36 subtests passed, 0 failed` (`281.90 s`) | `f0f2ff61` | PASS, rc 0 | 0 |
+| `scripts/harness_gate.py`: `22 of 22` gates passed (`HELD 46, UNHELD 0`) | `f0f2ff61` | PASS, rc 0 | 0 |
 | `scripts/docs_build.py` (strict MkDocs, `1.11 s`) & `ruff check --select C901 jnwb/` | `caebaf5c` | PASS, rc 0 | 0 |
 | Calibration & receipt currency (`pooled_laminar_contrast_0.2.18_raw.json` `verdict: pass (2091 s)`, `vflip2_separation_0.2.14`, `curation_calibration_0.2.14` `FLAGGED: none`, `vflip2_recovery`, `vflip2_nuisance`) | `caebaf5c` | PASS | 0 |
 
@@ -40,4 +40,4 @@ Each row names the commit it ran against.
 
 ## Commit
 
-The receipt is committed after `caebaf5c` and changes only `RECEIPT_ONLY` (`RECEIPT_MAY_FOLLOW`) paths (`artifacts/process/blocker_fixpoint_receipt.md`).
+The receipt is committed after `f0f2ff61` and changes only `RECEIPT_ONLY` (`RECEIPT_MAY_FOLLOW`) paths (`artifacts/process/blocker_fixpoint_receipt.md`).
