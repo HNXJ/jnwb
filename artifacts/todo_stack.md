@@ -29,7 +29,7 @@ Writes: `scripts/figures/*.py`, `docs/assets/figures/*.png`, `docs/_theme_overri
 ### 21-06 Control-stack and archive flush
 
 Release: required-0.2.21.
-Role: jnwb-developer. AUTONOMY: max. Skill: jnwb. Blocked by: 21-01, 21-03, 21-04.
+Role: jnwb-developer. AUTONOMY: max. Skill: jnwb. Blocked by: 21-03, 21-04.
 Writes: `artifacts/archive/**/*`, `artifacts/open_stack.md`, `artifacts/process/release_checklist.md`, `artifacts/evidence/0.2.21/blocks.md`.
 - 21-06: `artifacts/process/` holds superseded `0.2.17–0.2.19` packets (`ruling_packet_2026-11-22.md`, `wave_a_decisions_0.2.18.md`, `external_requests_0.2.18.md`, `wave_b_decisions_0.2.19.md`, `joss_fast_track_2026-12-04.md`) and `artifacts/open_stack.md` retains 2026-10/11 closed prose. Check: superseded packets moved via `git mv` with `artifacts/archive/INDEX.md`, `open_stack.md` flushed to empty table + archive link, proposed `goal_stack.md` update drafted for Hamm, and `harness_gate.py` 22/22 passes.
 
