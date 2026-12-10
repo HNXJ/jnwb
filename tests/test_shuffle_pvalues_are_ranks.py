@@ -358,14 +358,14 @@ class TestEveryNullCountsTheDrawsThatReproduceTheObservedStatistic:
         from jnwb.connectivity import granger
 
         x, y = self._one_side_identical(200, identical="y")
-        assert granger(x, y, order=2, n_surrogates=200, rng=0).p_x_to_y == 1.0
+        assert granger(x, y, order=2, n_surrogates=200, rng=0, signal_class="lfp").p_x_to_y == 1.0
 
     def test_granger_spectral_when_the_target_trials_are_identical(self):
         from jnwb.connectivity import granger_spectral
 
         x, y = self._one_side_identical(200, identical="y")
         res = granger_spectral(x, y, fs=100.0, order=2, n_surrogates=100, rng=0,
-                               bands={"a": (5.0, 20.0), "b": (20.0, 45.0)})
+                               bands_hz={"a": (5.0, 20.0), "b": (20.0, 45.0)}, signal_class="lfp")
         assert res.p_x_to_y == 1.0
         assert [band["p_surrogate"] for band in res.per_band.values()] == [1.0, 1.0]
 
@@ -384,20 +384,20 @@ class TestEveryNullCountsTheDrawsThatReproduceTheObservedStatistic:
         from jnwb.connectivity import granger
 
         x, y = self._uncoupled_identical_target()
-        assert granger(x, y, order=2, n_surrogates=100, rng=0).p_x_to_y == 1.0
-        assert granger(y, x, order=2, n_surrogates=100, rng=0).p_y_to_x == 1.0
+        assert granger(x, y, order=2, n_surrogates=100, rng=0, signal_class="lfp").p_x_to_y == 1.0
+        assert granger(y, x, order=2, n_surrogates=100, rng=0, signal_class="lfp").p_y_to_x == 1.0
         x, y = self._uncoupled_identical_target(coupling=0.01, n_times=200)
-        assert granger(x, y, order=2, n_surrogates=100, rng=0).p_net == 1.0
+        assert granger(x, y, order=2, n_surrogates=100, rng=0, signal_class="lfp").p_net == 1.0
 
     def test_granger_spectral_when_the_coupling_is_zero(self):
         from jnwb.connectivity import granger_spectral
 
         x, y = self._uncoupled_identical_target()
         res = granger_spectral(x, y, fs=100.0, order=2, n_surrogates=100, rng=0,
-                               bands={"lo": (2.0, 20.0), "hi": (20.0, 45.0)})
+                               bands_hz={"lo": (2.0, 20.0), "hi": (20.0, 45.0)}, signal_class="lfp")
         assert res.p_x_to_y == 1.0
         assert [band["p_surrogate"] for band in res.per_band.values()] == [1.0, 1.0]
-        swapped = granger_spectral(y, x, fs=100.0, order=2, n_surrogates=100, rng=0)
+        swapped = granger_spectral(y, x, fs=100.0, order=2, n_surrogates=100, rng=0, signal_class="lfp")
         assert swapped.p_y_to_x == 1.0
 
     def test_phase_slope_index_when_the_source_trials_are_identical(self):
@@ -405,10 +405,10 @@ class TestEveryNullCountsTheDrawsThatReproduceTheObservedStatistic:
         from jnwb.connectivity import phase_slope_index
 
         x, y = self._one_side_identical(256, identical="x")
-        full = phase_slope_index(x, y, fs=100.0, n_surrogates=200, rng=0)
+        full = phase_slope_index(x, y, fs=100.0, n_surrogates=200, rng=0, signal_class="lfp")
         assert full.diagnostics["p_coupling_surrogate"] == 1.0
         res = phase_slope_index(x, y, fs=100.0, n_surrogates=200, rng=0,
-                                bands={"a": (5.0, 20.0), "b": (20.0, 45.0)})
+                                bands_hz={"a": (5.0, 20.0), "b": (20.0, 45.0)}, signal_class="lfp")
         assert res.diagnostics["p_coupling_surrogate"] == 1.0
         assert [band["p_surrogate"] for band in res.per_band.values()] == [1.0, 1.0]
 
@@ -423,11 +423,11 @@ class TestEveryNullCountsTheDrawsThatReproduceTheObservedStatistic:
         common = rng.normal(size=512)
         h = rng.normal(size=(4, 512))
         x, y = np.tile(common, (8, 1)), np.vstack([common + h, common - h])
-        full = phase_slope_index(x, y, fs=100.0, n_surrogates=200, rng=0)
+        full = phase_slope_index(x, y, fs=100.0, n_surrogates=200, rng=0, signal_class="lfp")
         assert abs(full.net) < 1e-15
         assert full.diagnostics["p_coupling_surrogate"] == 1.0
         res = phase_slope_index(x, y, fs=100.0, n_surrogates=200, rng=0,
-                                bands={"a": (5.0, 20.0), "b": (20.0, 45.0)})
+                                bands_hz={"a": (5.0, 20.0), "b": (20.0, 45.0)}, signal_class="lfp")
         assert res.diagnostics["p_coupling_surrogate"] == 1.0
         assert [band["p_surrogate"] for band in res.per_band.values()] == [1.0, 1.0]
 
@@ -456,7 +456,7 @@ class TestEveryNullCountsTheDrawsThatReproduceTheObservedStatistic:
         monkeypatch.setattr(sys.modules[connectivity.phase_slope_index.__module__],
                             "_psi_from_spectra", statistic)
         res = connectivity.phase_slope_index(x, y, fs=100.0, n_surrogates=50, rng=0,
-                                             bands=bands, jackknife=False)
+                                             bands_hz=bands, jackknife=False, signal_class="lfp")
         pairs = {name: band["n_freq_bins"] - 1 for name, band in res.per_band.items()}
         assert pairs["a"] > 5 and pairs["b"] > 20 and sum(pairs.values()) > 25, pairs
         assert res.per_band["a"]["p_surrogate"] == 1.0

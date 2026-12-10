@@ -40,7 +40,7 @@ acc = jnwb.TFRAccumulator(shape=(4, len(freqs), 2000))
 rng = np.random.default_rng(42)
 for _ in range(5):
     trial = rng.normal(size=(4, 2000))
-    tfr = jnwb.complex_tfr(trial, fs=fs, freqs=freqs)
+    tfr = jnwb.complex_tfr(trial, fs=fs, freqs_hz=freqs)
     acc.add_trial(tfr.z, valid=tfr.coi_mask)
 
 power = acc.power()

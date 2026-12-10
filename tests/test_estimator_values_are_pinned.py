@@ -277,7 +277,7 @@ class TestSpikeMutualInformationIsReportedInBits:
         spikes = np.arange(50) * 0.01 + 0.005
 
         mi = spike_mutual_information(
-            spikes, spikes, time_window_s=(0.0, 1.0), bin_size_ms=10.0)
+            spikes, spikes, time_window_s=(0.0, 1.0), bin_ms=10.0)
 
         assert mi == pytest.approx(1.0)
 
@@ -288,7 +288,7 @@ class TestSpikeMutualInformationIsReportedInBits:
         entropy_bits = -(p * np.log2(p) + (1 - p) * np.log2(1 - p))
 
         mi = spike_mutual_information(
-            spikes, spikes, time_window_s=(0.0, 1.0), bin_size_ms=10.0)
+            spikes, spikes, time_window_s=(0.0, 1.0), bin_ms=10.0)
 
         assert mi == pytest.approx(entropy_bits)
 
@@ -392,7 +392,7 @@ class TestGrangerIsReportedInNats:
     def test_it_matches_an_independent_least_squares_fit(self, order: int):
         x, y = _driven_pair()
 
-        out = granger(x, y, order=order, detrend=None)
+        out = granger(x, y, order=order, detrend=None, signal_class="lfp")
 
         assert out.x_to_y == pytest.approx(_ar_gc(x, y, order), rel=1e-9)
 
@@ -400,7 +400,7 @@ class TestGrangerIsReportedInNats:
         """Pinning only the strong direction would leave the weak one free."""
         x, y = _driven_pair()
 
-        out = granger(x, y, order=2, detrend=None)
+        out = granger(x, y, order=2, detrend=None, signal_class="lfp")
 
         assert out.y_to_x == pytest.approx(_ar_gc(y, x, 2), rel=1e-6)
 
@@ -416,8 +416,8 @@ class TestSpectralGrangerIntegratesToTheTimeDomainValue:
         """
         x, y = _driven_pair(n=3000)
 
-        time_domain = granger(x, y, order=2, detrend=None)
-        spectral = granger_spectral(x, y, fs=200.0, order=2, detrend=None, n_freqs=512)
+        time_domain = granger(x, y, order=2, detrend=None, signal_class="lfp")
+        spectral = granger_spectral(x, y, fs=200.0, order=2, detrend=None, n_freqs=512, signal_class="lfp")
 
         mean_spectral = float(np.mean(np.asarray(spectral.spectrum["gc_x_to_y"])))
 

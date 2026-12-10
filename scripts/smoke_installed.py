@@ -54,7 +54,7 @@ def main(argv=None) -> int:
     onsets = np.array([1.0, 3.0, 5.0, 7.0])
     tb, rate, sem = jnwb.raster_psth(st, onsets, win_ms=(-100, 300), bin_ms=10.0)
     jnwb.causal_exp_smooth(rate, bin_ms=10.0, tau_ms=30.0)
-    fit = jnwb.fit_exponential_onset(tb, rate, t0_bounds=(0.0, 200.0))
+    fit = jnwb.fit_exponential_onset(tb, rate, t0_bounds_ms=(0.0, 200.0))
     assert 't0' in fit and 'bound_status' in fit
     ppc = jnwb.pairwise_phase_consistency(rng.uniform(-np.pi, np.pi, 30))
     assert np.isfinite(ppc)
@@ -64,13 +64,13 @@ def main(argv=None) -> int:
     # Spectral and time-frequency
     sig = rng.normal(size=1000)
     freq_grid = np.linspace(10.0, 50.0, 9)
-    tfr_res = jnwb.complex_tfr(sig, fs=1000.0, freqs=freq_grid, n_cycles=5.0)
+    tfr_res = jnwb.complex_tfr(sig, fs=1000.0, freqs_hz=freq_grid, n_cycles=5.0)
     acc = jnwb.TFRAccumulator((1, len(freq_grid), 1000))
     acc.add_trial(tfr_res.z[None, :, :], valid=tfr_res.coi_mask[None, :, :])
     assert acc.power().shape == (1, 9, 1000)
     mt_f, mt_p = jnwb.compute_multitaper_psd(sig, fs=1000.0)
     assert len(mt_f) == len(mt_p)
-    filt = jnwb.bandpass_filter(sig, fs=1000.0, low_cut=8.0, high_cut=40.0)
+    filt = jnwb.bandpass_filter(sig, fs=1000.0, low_cut_hz=8.0, high_cut_hz=40.0)
     assert filt.shape == sig.shape
     lfp = rng.normal(size=(6, 200))
     csd = jnwb.current_source_density_1d(lfp, pitch_um=50.0, conductivity_s_per_m=0.3)
@@ -83,7 +83,7 @@ def main(argv=None) -> int:
     X = rng.normal(size=(20, 4))
     y = np.repeat([0, 1], 10)
     jnwb.nested_cv_linear_svm(X, y, n_splits=2)
-    jnwb.granger(rng.normal(size=300), rng.normal(size=300), order=2, n_surrogates=5, seed=0)
+    jnwb.granger(rng.normal(size=300), rng.normal(size=300), order=2, n_surrogates=5, rng=0, signal_class="lfp")
     jnwb.channel_correlation_matrix(rng.normal(size=(8, 200)))
     rep_lfp, frac, diag = jnwb.repair_lfp_trials(rng.normal(size=(8, 4, 100)))
     clust = jnwb.cluster_permutation_test(
@@ -141,7 +141,7 @@ def main(argv=None) -> int:
     # 0.2.1 additions: aperiodic_fit, relative_power, exact statistics, stream_npz_array, probe_geometry
     f_axis = np.linspace(5.0, 50.0, 46)
     psd_toy = 10.0 ** (2.0 - 1.5 * np.log10(f_axis))
-    ap_res = jnwb.aperiodic_fit(f_axis, psd_toy, freq_range=(5.0, 50.0), mode="fixed")
+    ap_res = jnwb.aperiodic_fit(f_axis, psd_toy, freq_range_hz=(5.0, 50.0), mode="fixed")
     assert ap_res.accepted is True and np.isclose(ap_res.exponent, 1.5, atol=1e-3)
     rp = jnwb.relative_power(psd_toy * 1.5, psd_toy, model="mean_of_ratios", axis=0)
     assert np.isclose(rp, 1.5)
@@ -161,7 +161,7 @@ def main(argv=None) -> int:
     assert p_geom.is_linear is True and p_geom.is_uniform is True
 
     # 0.2.4 additions: wpli, zflip, rdm. `wpli` returns a dict, so check its keys and contracts.
-    wpli_res = jnwb.wpli(sig[:500], sig[500:], fs=1000.0, freq_range=(10.0, 40.0))
+    wpli_res = jnwb.wpli(sig[:500], sig[500:], fs=1000.0, freq_range_hz=(10.0, 40.0))
     assert set(wpli_res) == {'wpli', 'wpli_debiased_sq', 'freqs', 'wpli_spectrum', 'n_segments',
                              'n_freqs', 'device_used'}
     assert wpli_res['device_used'] == 'cpu', wpli_res['device_used']
@@ -172,7 +172,7 @@ def main(argv=None) -> int:
     assert wpli_res['n_segments'] >= 2
     zflip_res = jnwb.zflip(rng.normal(size=(8, 1000)), fs=1000.0,
                            orientation="superficial_to_deep", pitch_um=20.0,
-                           freq_range=(15.0, 35.0), seed=42)
+                           freq_range_hz=(15.0, 35.0), rng=42)
     assert isinstance(zflip_res.delay_identifiable, bool) and isinstance(zflip_res.accepted, bool)
     # White noise carries no travelling wave: the estimator must decline it and say why.
     assert zflip_res.accepted is False and zflip_res.rejection_reason
@@ -184,6 +184,27 @@ def main(argv=None) -> int:
     assert np.allclose(square, square.T) and np.allclose(np.diag(square), 0.0)
     rho_rdm, p_rdm = jnwb.rdm_similarity(condensed, condensed, metric="spearman")
     assert np.isclose(rho_rdm, 1.0)
+
+    # 0.2.18-0.2.20 core additions: SpikeTrainsCSR, open_hdf5_array, nwb_fingerprint,
+    # permutation nulls, causal_band_envelope, evoked_csd_sink
+    csr = jnwb.SpikeTrainsCSR.from_trains([np.array([0.1, 0.4, 0.8]), np.array([0.2, 0.9])], [1, 2])
+    assert csr.window_counts(np.array([0.0]), start_s=0.0, stop_s=0.5).tolist() == [[2], [1]]
+    fp = jnwb.nwb_fingerprint(nwb_path)
+    assert isinstance(fp, str) and len(fp) == 64
+    with jnwb.open_hdf5_array(nwb_path, "/acquisition/probe_0_lfp/data") as view:
+        assert view.shape[0] > 0
+    shifted = jnwb.circular_shift_trials(rng.normal(size=(4, 50)), rng=0)
+    assert shifted.shape == (4, 50)
+    blk = jnwb.trial_block_permutation([0, 0, 1, 1], [0, 0, 1, 1], rng=0)
+    assert len(blk) == 4
+    empty_t = jnwb.matched_empty_time_null(np.array([0.5, 3.0, 5.0]), (0.0, 10.0), exclude_windows=[(1.0, 2.0)], rng=0)
+    assert len(empty_t) == 3
+    env, delay_ms = jnwb.causal_band_envelope(sig, fs=1000.0, band_hz=(10.0, 30.0), smooth_ms=10.0)
+    assert env.shape == sig.shape and delay_ms >= 0.0
+    erp_ev = rng.normal(scale=0.1, size=(6, 100))
+    erp_ev[2, 55:75] = -10.0
+    sink_res = jnwb.evoked_csd_sink(erp_ev, np.linspace(-50.0, 50.0, 100), pitch_um=50.0, sink_window_ms=(0.0, 50.0))
+    assert sink_res["edge_policy"] == "interior" and sink_res["baseline_mode"] == "per_contact"
 
     # Visualisation setup, as the wheel environment ran it
     jnwb.setup_vector_graphics()

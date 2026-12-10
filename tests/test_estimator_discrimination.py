@@ -123,7 +123,7 @@ class TestImaginaryCoherencyAgainstAnIndependentOracle:
         assert abs(ref["mean"]) > 0.05, f"oracle too close to zero to discriminate: {ref['mean']}"
         assert ref["abs_mean"] > 0.05, ref["abs_mean"]
 
-        out = jnwb.imaginary_coherency(x, y, fs=self.FS, freq_range=self.BAND)
+        out = jnwb.imaginary_coherency(x, y, fs=self.FS, freq_range_hz=self.BAND, signal_class="lfp")
 
         assert out["n_freqs"] == ref["n_bins"]
         assert out["icoh_mean"] == pytest.approx(ref["mean"], abs=1e-10)
@@ -143,7 +143,7 @@ class TestImaginaryCoherencyAgainstAnIndependentOracle:
         whether the expectation here should be flipped to match what it returned.
         """
         x, y = self._phase_shifted_pair()
-        out = jnwb.imaginary_coherency(x, y, fs=self.FS, freq_range=self.BAND)
+        out = jnwb.imaginary_coherency(x, y, fs=self.FS, freq_range_hz=self.BAND, signal_class="lfp")
         assert out["icoh_abs_mean"] > 0.05, out
         assert out["icoh_mean"] < -0.05, out
 
@@ -160,8 +160,8 @@ class TestImaginaryCoherencyAgainstAnIndependentOracle:
         lead, lag = src[delay:], src[:n] + 0.5 * rng.normal(size=n)
         x, y = (lead, lag) if x_leads else (lag, lead)
         band = (1.0, 90.0)
-        icoh = jnwb.imaginary_coherency(x, y, fs=1000.0, freq_range=band)["icoh_mean"]
-        psi = jnwb.phase_slope_index(x, y, fs=1000.0, bands=band).net
+        icoh = jnwb.imaginary_coherency(x, y, fs=1000.0, freq_range_hz=band, signal_class="lfp")["icoh_mean"]
+        psi = jnwb.phase_slope_index(x, y, fs=1000.0, bands_hz=band, signal_class="lfp").net
         assert abs(icoh) > 0.3 and abs(psi) > 0.3, (icoh, psi)
         assert np.sign(icoh) == np.sign(psi) == (1.0 if x_leads else -1.0), (icoh, psi)
 

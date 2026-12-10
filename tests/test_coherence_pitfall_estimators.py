@@ -110,7 +110,7 @@ def _driver_triplet(seed, n=4000):
 
 def test_default_outputs_are_unchanged_bit_for_bit():
     x, y = _pinned_pair()
-    default = jnwb.cross_area_coherence(x, y, fs=FS, freq_bands="canonical")
+    default = jnwb.cross_area_coherence(x, y, fs=FS, freq_bands_hz="canonical")
     assert set(default) == BASE_DEFAULT_KEYS, "a default call gained or lost a key"
     assert_allclose(default["frequencies"], np.arange(126) * 4.0, rtol=1e-12, atol=0)
     assert_allclose(default["coherence_spectrum"], BASE_DEFAULT_COHERENCE_SPECTRUM,
@@ -128,7 +128,7 @@ def test_default_outputs_are_unchanged_bit_for_bit():
 def test_explicit_segmentation_and_seed_outputs_are_unchanged_bit_for_bit():
     x, y = _pinned_pair()
     res = jnwb.cross_area_coherence(
-        x, y, fs=FS, freq_bands={"low": (2.0, 20.0), "high": (20.0, 80.0)},
+        x, y, fs=FS, freq_bands_hz={"low": (2.0, 20.0), "high": (20.0, 80.0)},
         rng=7, n_surrogates=30, nperseg=256, noverlap=100,
     )
     assert set(res) == BASE_DEFAULT_KEYS
@@ -156,10 +156,10 @@ def test_common_driver_partial_rejects_at_the_5_percent_rate_over_12_seeds():
     for seed in range(12):
         x, y, z = _driver_triplet(seed, n=2000)
         coherence = jnwb.cross_area_coherence(
-            x, y, fs=FS, freq_bands="canonical", n_surrogates=49, rng=seed,
+            x, y, fs=FS, freq_bands_hz="canonical", n_surrogates=49, rng=seed,
         )
         partial = jnwb.partial_coherence(
-            x, y, z, fs=FS, freq_bands="canonical", n_surrogates=49, rng=seed,
+            x, y, z, fs=FS, freq_bands_hz="canonical", n_surrogates=49, rng=seed,
         )
         coherence_rejections += coherence["band_significance"]["beta"] < 0.05
         partial_rejections += partial["band_significance"]["beta"] < 0.05
@@ -174,7 +174,7 @@ def test_independent_conditioner_keeps_partial_within_0p06_of_coherence_over_30_
         x, y, z = rng.normal(size=(3, 4000))
         # The observed values do not depend on the surrogate count, so one surrogate suffices.
         res = jnwb.partial_coherence(
-            x, y, z, fs=FS, freq_bands="canonical", rng=seed, n_surrogates=1,
+            x, y, z, fs=FS, freq_bands_hz="canonical", rng=seed, n_surrogates=1,
         )
         for band in CANONICAL_BANDS:
             gap = abs(res["band_coherence"][band] - res["unconditioned_band_coherence"][band])
@@ -190,7 +190,7 @@ def test_conditioning_on_the_common_driver_removes_the_beta_coupling():
     for seed in (0, 1):
         x, y, z = _driver_triplet(seed)
         res = jnwb.partial_coherence(
-            x, y, z, fs=FS, freq_bands="canonical", n_surrogates=1, rng=seed,
+            x, y, z, fs=FS, freq_bands_hz="canonical", n_surrogates=1, rng=seed,
         )
         assert res["unconditioned_band_coherence"]["beta"] > 0.7, (
             f"seed {seed}: the fixture carries no shared beta rhythm"
@@ -204,7 +204,7 @@ def test_conditioning_on_the_common_driver_removes_the_beta_coupling():
 
 def test_partial_spectrum_is_a_per_frequency_companion_of_the_coherence_spectrum():
     x, y, z = _driver_triplet(1)
-    res = jnwb.partial_coherence(x, y, z, fs=FS, freq_bands="canonical", n_surrogates=1)
+    res = jnwb.partial_coherence(x, y, z, fs=FS, freq_bands_hz="canonical", n_surrogates=1)
     spectrum = res["coherence_spectrum"]
     assert spectrum.shape == res["frequencies"].shape
     assert np.all(np.isfinite(spectrum))
@@ -288,7 +288,7 @@ def test_independent_epochs_match_the_floor_in_mean_at_seeds_0_to_9():
     floor = {band: [] for band in CANONICAL_BANDS}
     for seed in range(10):
         sites = _independent_sites(seed)
-        result = jnwb.coherence_bias_floor(sites, fs=FS, freq_bands="canonical", rng=seed)
+        result = jnwb.coherence_bias_floor(sites, fs=FS, freq_bands_hz="canonical", rng=seed)
         for band in CANONICAL_BANDS:
             floor[band].append(result["floor_per_band"][band])
         for a, b in SITE_PAIRS:
@@ -307,7 +307,7 @@ def test_independent_sites_match_one_over_k_within_a_factor_of_two():
     in every canonical band at seeds 0 to 9 (K = 280 Welch segments for this fixture)."""
     for seed in range(10):
         result = jnwb.coherence_bias_floor(
-            _independent_sites(seed), fs=FS, freq_bands="canonical", rng=seed,
+            _independent_sites(seed), fs=FS, freq_bands_hz="canonical", rng=seed,
         )
         k = result["n_segments_used"]
         assert k == 280, f"seed {seed}: the fixture's segment count moved to {k}"
@@ -321,7 +321,7 @@ def test_independent_sites_match_one_over_k_within_a_factor_of_two():
 def test_the_floor_is_the_maximum_over_pairs_of_their_mean_draws_exactly():
     """The floor is the maximum over site pairs of each pair's mean over the draws. It is therefore at
     least every pair's mean and equal to the largest of them: an exact equality, not a tolerance."""
-    result = jnwb.coherence_bias_floor(_independent_sites(0), fs=FS, freq_bands="canonical", rng=0)
+    result = jnwb.coherence_bias_floor(_independent_sites(0), fs=FS, freq_bands_hz="canonical", rng=0)
     means = result["pair_means"]
     assert set(means) == {str(pair) for pair in SITE_PAIRS}
     for band in CANONICAL_BANDS:
@@ -337,10 +337,10 @@ def test_halving_the_epochs_raises_the_floor_in_every_band_at_seeds_0_to_4():
     0.00396, 0.00391, 0.00401."""
     for seed in range(5):
         full = jnwb.coherence_bias_floor(
-            _independent_sites(seed), fs=FS, freq_bands="canonical", rng=seed,
+            _independent_sites(seed), fs=FS, freq_bands_hz="canonical", rng=seed,
         )
         half = jnwb.coherence_bias_floor(
-            _independent_sites(seed, n_epochs=10), fs=FS, freq_bands="canonical", rng=seed,
+            _independent_sites(seed, n_epochs=10), fs=FS, freq_bands_hz="canonical", rng=seed,
         )
         assert set(half["floor_per_band"]) == set(CANONICAL_BANDS)
         for band in CANONICAL_BANDS:
@@ -350,7 +350,7 @@ def test_halving_the_epochs_raises_the_floor_in_every_band_at_seeds_0_to_4():
 @pytest.mark.parametrize("seed", [0, 1, 2])
 def test_a_rhythm_shared_within_epochs_lifts_the_aligned_coherence_above_the_floor(seed):
     sites = _shared_rhythm_sites(seed)
-    floor = jnwb.coherence_bias_floor(sites, fs=FS, freq_bands="canonical", rng=seed)
+    floor = jnwb.coherence_bias_floor(sites, fs=FS, freq_bands_hz="canonical", rng=seed)
     shared = _aligned_band_coherence(sites[0], sites[1])
     independent = _aligned_band_coherence(sites[0], sites[2])
     assert shared["beta"] > independent["beta"], "fixture must carry the shared rhythm"
@@ -360,7 +360,7 @@ def test_a_rhythm_shared_within_epochs_lifts_the_aligned_coherence_above_the_flo
 
 
 def test_the_floor_names_its_scheme_and_its_pairs():
-    res = jnwb.coherence_bias_floor(_independent_sites(0), fs=FS, freq_bands="canonical", rng=0)
+    res = jnwb.coherence_bias_floor(_independent_sites(0), fs=FS, freq_bands_hz="canonical", rng=0)
     assert res["exchangeability_scheme"] == "random_epoch_pairing_max_over_site_pairs"
     assert res["max_over_pairs"] is True
     assert set(res["pair_means"]) == {"(0, 1)", "(0, 2)", "(1, 2)"}
@@ -393,17 +393,17 @@ def test_a_pairing_other_than_random_pairs_is_refused():
 
 def test_two_rng_none_calls_give_different_floors():
     sites = _independent_sites(0)
-    first = jnwb.coherence_bias_floor(sites, fs=FS, freq_bands="canonical", rng=None, n_draws=50)
-    second = jnwb.coherence_bias_floor(sites, fs=FS, freq_bands="canonical", rng=None, n_draws=50)
+    first = jnwb.coherence_bias_floor(sites, fs=FS, freq_bands_hz="canonical", rng=None, n_draws=50)
+    second = jnwb.coherence_bias_floor(sites, fs=FS, freq_bands_hz="canonical", rng=None, n_draws=50)
     assert first["surrogate_seed_entropy"] != second["surrogate_seed_entropy"]
     assert first["floor_per_band"] != second["floor_per_band"]
 
 
 def test_the_reported_entropy_reproduces_the_floor():
     sites = _independent_sites(0)
-    first = jnwb.coherence_bias_floor(sites, fs=FS, freq_bands="canonical", rng=None, n_draws=50)
+    first = jnwb.coherence_bias_floor(sites, fs=FS, freq_bands_hz="canonical", rng=None, n_draws=50)
     again = jnwb.coherence_bias_floor(
-        sites, fs=FS, freq_bands="canonical", rng=first["surrogate_seed_entropy"], n_draws=50,
+        sites, fs=FS, freq_bands_hz="canonical", rng=first["surrogate_seed_entropy"], n_draws=50,
     )
     for band in CANONICAL_BANDS:
         assert_allclose(
@@ -427,7 +427,7 @@ def test_derangement_sampler_is_uniform_on_four_items():
 def test_cross_area_coherence_names_the_circular_shift_its_floor_drew():
     """Fact S10: continuous input draws circular shifts, and the result says so."""
     x, y = _pinned_pair()
-    drawn = jnwb.cross_area_coherence(x, y, fs=FS, freq_bands="canonical", rng=7, n_surrogates=10)
+    drawn = jnwb.cross_area_coherence(x, y, fs=FS, freq_bands_hz="canonical", rng=7, n_surrogates=10)
     assert drawn["n_surrogates_used"] == 10, "the fixture must draw a null"
     assert drawn["surrogate_scheme"] == "circular_shift"
 
@@ -435,7 +435,7 @@ def test_cross_area_coherence_names_the_circular_shift_its_floor_drew():
 def test_partial_coherence_names_the_circular_shift_its_null_drew():
     """Fact S10: the partial-coherence null shifts Y circularly, and the result says so."""
     x, y, z = _driver_triplet(0, n=2000)
-    drawn = jnwb.partial_coherence(x, y, z, fs=FS, freq_bands="canonical", n_surrogates=5, rng=7)
+    drawn = jnwb.partial_coherence(x, y, z, fs=FS, freq_bands_hz="canonical", n_surrogates=5, rng=7)
     assert drawn["n_surrogates_used"] == 5, "the fixture must draw a null"
     assert drawn["surrogate_scheme"] == "circular_shift"
 

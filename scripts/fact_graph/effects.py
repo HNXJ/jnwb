@@ -5,6 +5,7 @@ from __future__ import annotations
 import ast
 import importlib
 import inspect
+import warnings
 from pathlib import Path
 from typing import Any, Dict, List, Optional, Sequence, Tuple
 # The declared signal types of fact I1, read by the signature-types scan.
@@ -121,7 +122,9 @@ def _side_effect_callables(package: Any) -> List[Tuple[str, Any, Any]]:
         if sub is None or not hasattr(sub, "__all__"):
             continue
         for name in sorted(set(sub.__all__)):
-            obj = getattr(sub, name, None)
+            with warnings.catch_warnings():
+                warnings.simplefilter("ignore", DeprecationWarning)
+                obj = getattr(sub, name, None)
             if inspect.isfunction(obj) and id(obj) not in seen:
                 seen.add(id(obj))
                 callables.append((name, obj, None))

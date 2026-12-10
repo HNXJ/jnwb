@@ -67,7 +67,7 @@ class TestComplexTFRProbes:
         f_target = 30.0
         x = 1.0 * np.cos(2.0 * np.pi * f_target * t)
 
-        tfr = complex_tfr(x, fs=fs, freqs=freqs, n_cycles=7.0, normalization="amplitude")
+        tfr = complex_tfr(x, fs=fs, freqs_hz=freqs, n_cycles=7.0, normalization="amplitude")
         mid = 1000  # interior point away from boundaries
         power_spectrum = tfr.power[:, mid]
 
@@ -83,7 +83,7 @@ class TestComplexTFRProbes:
         phi0 = np.pi / 4.0  # 45 degrees
         x = 2.0 * np.cos(2.0 * np.pi * f0 * t + phi0)
 
-        tfr = complex_tfr(x, fs=fs, freqs=np.array([25.0]), n_cycles=6.0, normalization="amplitude")
+        tfr = complex_tfr(x, fs=fs, freqs_hz=np.array([25.0]), n_cycles=6.0, normalization="amplitude")
         
         # Test phase across multiple interior time points
         for mid in [400, 500, 600]:
@@ -98,7 +98,7 @@ class TestComplexTFRProbes:
         t_impulse = 500
         x[t_impulse] = 1.0
 
-        tfr = complex_tfr(x, fs=fs, freqs=freqs, n_cycles=5.0)
+        tfr = complex_tfr(x, fs=fs, freqs_hz=freqs, n_cycles=5.0)
         for fi in range(len(freqs)):
             peak_t = int(np.argmax(tfr.amplitude[fi]))
             assert peak_t == t_impulse
@@ -108,8 +108,8 @@ class TestComplexTFRProbes:
         rng = np.random.default_rng(42)
         x = rng.normal(size=1000)
 
-        tfr1 = complex_tfr(x, fs=fs, freqs=freqs, n_cycles=5.0)
-        tfr2 = complex_tfr(2.0 * x, fs=fs, freqs=freqs, n_cycles=5.0)
+        tfr1 = complex_tfr(x, fs=fs, freqs_hz=freqs, n_cycles=5.0)
+        tfr2 = complex_tfr(2.0 * x, fs=fs, freqs_hz=freqs, n_cycles=5.0)
 
         np.testing.assert_allclose(tfr2.amplitude, 2.0 * tfr1.amplitude, rtol=1e-12)
         np.testing.assert_allclose(tfr2.z, 2.0 * tfr1.z, rtol=1e-12)
@@ -119,8 +119,8 @@ class TestComplexTFRProbes:
         rng = np.random.default_rng(42)
         x = rng.normal(size=1000)
 
-        tfr1 = complex_tfr(x, fs=fs, freqs=freqs, n_cycles=5.0)
-        tfr2 = complex_tfr(2.0 * x, fs=fs, freqs=freqs, n_cycles=5.0)
+        tfr1 = complex_tfr(x, fs=fs, freqs_hz=freqs, n_cycles=5.0)
+        tfr2 = complex_tfr(2.0 * x, fs=fs, freqs_hz=freqs, n_cycles=5.0)
 
         np.testing.assert_allclose(tfr2.power, 4.0 * tfr1.power, rtol=1e-12)
 
@@ -129,15 +129,15 @@ class TestComplexTFRProbes:
         rng = np.random.default_rng(42)
         x = rng.normal(size=500)
 
-        tfr_scalar = complex_tfr(x, fs=fs, freqs=freqs, n_cycles=5.0)
-        tfr_vector = complex_tfr(x, fs=fs, freqs=freqs, n_cycles=np.full(len(freqs), 5.0))
+        tfr_scalar = complex_tfr(x, fs=fs, freqs_hz=freqs, n_cycles=5.0)
+        tfr_vector = complex_tfr(x, fs=fs, freqs_hz=freqs, n_cycles=np.full(len(freqs), 5.0))
 
         np.testing.assert_array_equal(tfr_scalar.z, tfr_vector.z)
         np.testing.assert_array_equal(tfr_scalar.coi_mask, tfr_vector.coi_mask)
 
         # Frequency-dependent cycles
         varying_cycles = np.linspace(3.0, 12.0, len(freqs))
-        tfr_varying = complex_tfr(x, fs=fs, freqs=freqs, n_cycles=varying_cycles)
+        tfr_varying = complex_tfr(x, fs=fs, freqs_hz=freqs, n_cycles=varying_cycles)
         assert tfr_varying.z.shape == tfr_scalar.z.shape
 
     def test_probe07_tensor_shapes_and_axes(self, fs, freqs):
@@ -147,19 +147,19 @@ class TestComplexTFRProbes:
 
         # 1D: (T,) -> (F, T)
         x1 = rng.normal(size=400)
-        tfr1 = complex_tfr(x1, fs=fs, freqs=freqs)
+        tfr1 = complex_tfr(x1, fs=fs, freqs_hz=freqs)
         assert tfr1.shape == (n_freqs, 400)
         assert tfr1.coi_mask.shape == (n_freqs, 400)
 
         # 2D: (C, T) -> (C, F, T)
         x2 = rng.normal(size=(8, 400))
-        tfr2 = complex_tfr(x2, fs=fs, freqs=freqs, time_axis=-1)
+        tfr2 = complex_tfr(x2, fs=fs, freqs_hz=freqs, time_axis=-1)
         assert tfr2.shape == (8, n_freqs, 400)
         assert tfr2.coi_mask.shape == (8, n_freqs, 400)
 
         # 3D: (N, C, T) -> (N, C, F, T)
         x3 = rng.normal(size=(5, 4, 300))
-        tfr3 = complex_tfr(x3, fs=fs, freqs=freqs, time_axis=-1)
+        tfr3 = complex_tfr(x3, fs=fs, freqs_hz=freqs, time_axis=-1)
         assert tfr3.shape == (5, 4, n_freqs, 300)
         assert tfr3.coi_mask.shape == (5, 4, n_freqs, 300)
 
@@ -203,7 +203,7 @@ class TestComplexTFRProbes:
         x = np.ones(1000)
         f0 = 20.0
         n_c = 5.0
-        tfr = complex_tfr(x, fs=fs, freqs=np.array([f0]), n_cycles=n_c)
+        tfr = complex_tfr(x, fs=fs, freqs_hz=np.array([f0]), n_cycles=n_c)
 
         sigma_t = n_c / (2.0 * np.pi * f0)
         k_kernel = int(np.ceil(4.0 * sigma_t * fs))  # cutoff_sigma * sigma_t * fs = 64
@@ -235,7 +235,7 @@ class TestComplexTFRProbes:
         with _warnings.catch_warnings():
             _warnings.simplefilter("error", RuntimeWarning)
             wide = complex_tfr(
-                x, fs=fs, freqs=np.array([f0]), n_cycles=n_c, coi_sigma=6.0
+                x, fs=fs, freqs_hz=np.array([f0]), n_cycles=n_c, coi_sigma=6.0
             )
         k_wide = int(np.ceil(6.0 * sigma_t * fs))
         assert not np.any(wide.coi_mask[0, :k_wide])
@@ -250,9 +250,9 @@ class TestComplexTFRProbes:
         fs, n = 1000.0, 4000
         freqs = np.array([10.0])
         offset = complex_tfr(
-            np.full(n, 1000.0), fs=fs, freqs=freqs, n_cycles=n_cycles
+            np.full(n, 1000.0), fs=fs, freqs_hz=freqs, n_cycles=n_cycles
         )
-        zero = complex_tfr(np.zeros(n), fs=fs, freqs=freqs, n_cycles=n_cycles)
+        zero = complex_tfr(np.zeros(n), fs=fs, freqs_hz=freqs, n_cycles=n_cycles)
 
         response = np.abs(offset.z[0] - zero.z[0])
         assert response.max() > 1.0, "the boundary region must actually be contaminated"
@@ -263,8 +263,8 @@ class TestComplexTFRProbes:
         rng = np.random.default_rng(42)
         x = rng.normal(size=500)
 
-        tfr128 = complex_tfr(x, fs=fs, freqs=freqs, dtype=np.complex128)
-        tfr64 = complex_tfr(x, fs=fs, freqs=freqs, dtype=np.complex64)
+        tfr128 = complex_tfr(x, fs=fs, freqs_hz=freqs, dtype=np.complex128)
+        tfr64 = complex_tfr(x, fs=fs, freqs_hz=freqs, dtype=np.complex64)
 
         assert tfr128.dtype == np.complex128
         assert tfr64.dtype == np.complex64
@@ -288,7 +288,7 @@ class TestComplexTFRProbes:
             sig = rng.normal(size=(n_ch, T))
             sig[0] += 2.0 * np.cos(2.0 * np.pi * 20.0 * t)
 
-            tfr = complex_tfr(sig, fs=fs, freqs=freqs, n_cycles=5.0, time_axis=-1)
+            tfr = complex_tfr(sig, fs=fs, freqs_hz=freqs, n_cycles=5.0, time_axis=-1)
             assert tfr.shape == (n_ch, len(freqs), T)
 
             acc.add_trial(tfr.z, valid=tfr.coi_mask)
@@ -329,7 +329,7 @@ class TestComplexTFRProbes:
         n_c = 6.0
 
         # Run jnwb.complex_tfr
-        tfr = complex_tfr(x, fs=fs, freqs=np.array([f0]), n_cycles=n_c, normalization="amplitude")
+        tfr = complex_tfr(x, fs=fs, freqs_hz=np.array([f0]), n_cycles=n_c, normalization="amplitude")
         z_jnwb = tfr.z[0]
 
         # Run independent reference implementation
@@ -345,22 +345,22 @@ class TestComplexTFRProbes:
 
         # 1. 2D array (T=600, C=4) with time_axis=0
         data_2d = rng.normal(size=(600, 4))
-        tfr_2d = complex_tfr(data_2d, fs=fs, freqs=freqs, time_axis=0)
+        tfr_2d = complex_tfr(data_2d, fs=fs, freqs_hz=freqs, time_axis=0)
         assert tfr_2d.shape == (n_freqs, 600, 4)
 
         for c in range(4):
-            tfr_1d = complex_tfr(data_2d[:, c], fs=fs, freqs=freqs, time_axis=0)
+            tfr_1d = complex_tfr(data_2d[:, c], fs=fs, freqs_hz=freqs, time_axis=0)
             np.testing.assert_allclose(tfr_2d.z[:, :, c], tfr_1d.z, rtol=1e-12)
             np.testing.assert_array_equal(tfr_2d.coi_mask[:, :, c], tfr_1d.coi_mask)
 
         # 2. 3D array (N=3, T=500, C=5) with time_axis=1
         data_3d = rng.normal(size=(3, 500, 5))
-        tfr_3d = complex_tfr(data_3d, fs=fs, freqs=freqs, time_axis=1)
+        tfr_3d = complex_tfr(data_3d, fs=fs, freqs_hz=freqs, time_axis=1)
         assert tfr_3d.shape == (3, n_freqs, 500, 5)
 
         for n in range(3):
             for c in range(5):
-                tfr_1d = complex_tfr(data_3d[n, :, c], fs=fs, freqs=freqs, time_axis=0)
+                tfr_1d = complex_tfr(data_3d[n, :, c], fs=fs, freqs_hz=freqs, time_axis=0)
                 np.testing.assert_allclose(tfr_3d.z[n, :, :, c], tfr_1d.z, rtol=1e-12)
                 np.testing.assert_array_equal(tfr_3d.coi_mask[n, :, :, c], tfr_1d.coi_mask)
 
@@ -370,7 +370,7 @@ class TestComplexTFRProbes:
 
         # 2D non-terminal: (times=400, channels=4), time_axis=0
         data_2d = rng.normal(size=(400, 4))
-        tfr_2d = complex_tfr(data_2d, fs=fs, freqs=freqs, time_axis=0)
+        tfr_2d = complex_tfr(data_2d, fs=fs, freqs_hz=freqs, time_axis=0)
         assert tfr_2d.coi_mask.shape == tfr_2d.z.shape
         masked_power_2d = tfr_2d.power * tfr_2d.coi_mask
         assert masked_power_2d.shape == tfr_2d.z.shape
@@ -379,7 +379,7 @@ class TestComplexTFRProbes:
 
         # 3D interior time axis: (trials=2, times=300, channels=3), time_axis=1
         data_3d = rng.normal(size=(2, 300, 3))
-        tfr_3d = complex_tfr(data_3d, fs=fs, freqs=freqs, time_axis=1)
+        tfr_3d = complex_tfr(data_3d, fs=fs, freqs_hz=freqs, time_axis=1)
         assert tfr_3d.coi_mask.shape == tfr_3d.z.shape
         masked_power_3d = tfr_3d.power * tfr_3d.coi_mask
         assert masked_power_3d.shape == tfr_3d.z.shape
@@ -388,7 +388,7 @@ class TestComplexTFRProbes:
 
         # 4D arbitrary axis: (epochs=2, subjects=2, times=250, channels=2), time_axis=2
         data_4d = rng.normal(size=(2, 2, 250, 2))
-        tfr_4d = complex_tfr(data_4d, fs=fs, freqs=freqs, time_axis=2)
+        tfr_4d = complex_tfr(data_4d, fs=fs, freqs_hz=freqs, time_axis=2)
         assert tfr_4d.coi_mask.shape == tfr_4d.z.shape
         masked_power_4d = tfr_4d.power * tfr_4d.coi_mask
         assert masked_power_4d.shape == tfr_4d.z.shape
@@ -509,7 +509,7 @@ class TestTFRReadOnlyViewAndParity:
         rng = np.random.default_rng(7)
         data = rng.standard_normal((6, 4, 512))
         freqs = np.linspace(5.0, 60.0, 16)
-        res = complex_tfr(data, fs=500.0, freqs=freqs, n_cycles=5.0)
+        res = complex_tfr(data, fs=500.0, freqs_hz=freqs, n_cycles=5.0)
 
         assert res.coi_mask.shape == res.z.shape
         assert res.coi_mask.flags.writeable is False
@@ -525,7 +525,7 @@ class TestTFRReadOnlyViewAndParity:
         rng = np.random.default_rng(9)
         data = rng.standard_normal((3, 500))
         freqs = np.array([6.0, 15.0, 40.0])
-        res = complex_tfr(data, fs=500.0, freqs=freqs, n_cycles=5.0)
+        res = complex_tfr(data, fs=500.0, freqs_hz=freqs, n_cycles=5.0)
         for fi, f in enumerate(freqs):
             _, w = morlet_wavelet(f, 500.0, n_cycles=5.0, normalization="amplitude")
             ref = signal.fftconvolve(data, w[None, :], mode="same", axes=-1)

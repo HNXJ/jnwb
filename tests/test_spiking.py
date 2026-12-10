@@ -859,7 +859,7 @@ class TestFanoFactor:
         np.testing.assert_array_equal(fano, [[1, 1]])
         edges = np.array([w0, w1])
         assert onset_locked_counts(st, [onset], w0, w1, edges, 1.0, right_closed=False).sum() == 1
-        assert bin_spikes(st, window_s=window, bin_size_ms=10.0, trial_starts=[onset]).sum() == 1
+        assert bin_spikes(st, window_s=window, bin_ms=10.0, trial_starts=[onset]).sum() == 1
 
     def test_a_closed_edge_reaches_a_spike_above_the_rounded_onset_plus_edge(self):
         from jnwb._bins import onset_window
@@ -998,8 +998,8 @@ class TestSpikeMIBinGrid:
         s2 = np.sort(rng.uniform(0, 1, 50))
         window = (0.0, 1.05)  # 30 whole bins; a partial last bin is refused
         bin_ms = 35.0
-        n_bins = bin_spikes(s1, window=window, bin_size_ms=bin_ms).shape[1]
-        spike_mutual_information(s1, s2, time_window=window, bin_size_ms=bin_ms)
+        n_bins = bin_spikes(s1, window=window, bin_ms=bin_ms).shape[1]
+        spike_mutual_information(s1, s2, time_window_s=window, bin_ms=bin_ms)
         bin_sec = bin_ms / 1000.0
         expected = int(round((window[1] - window[0]) / bin_sec))
         assert n_bins == expected
@@ -1015,7 +1015,7 @@ class TestFinalAuditRecurrence:
         psth = UnitAnalyzer.psth(
             st, trial_onsets=np.array([0.3]), window_ms=(-100, 530), bin_size_ms=7,
         )
-        bs = bin_spikes(st, window=(-0.1, 0.53), bin_size_ms=7)
+        bs = bin_spikes(st, window=(-0.1, 0.53), bin_ms=7)
         assert len(psth["psth"]) == bs.shape[-1]
 
     def test_psth_refuses_a_window_that_is_not_whole_bins(self):

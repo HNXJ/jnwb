@@ -30,17 +30,17 @@ fit = jnwb.fit_exponential_onset(t_ms, smooth, t0_bounds_ms=(0.0, 250.0))   # di
 # stopped at a bound, where t0 is the bound rather than an estimate.
 
 # LFP: complex TFR (mask edges with tfr.coi_mask), band power, decibels last
-tfr = jnwb.complex_tfr(lfp, fs=fs, freqs=np.linspace(10, 40, 4))
+tfr = jnwb.complex_tfr(lfp, fs=fs, freqs_hz=np.linspace(10, 40, 4))
 valid_power = np.where(tfr.coi_mask, tfr.power, np.nan)
 
 # aggregate_to_db aggregates on the RATIO scale, so it needs the per-trial powers, not one
 # number: band_power returns a float, and `aggregate_over=0` over a float raises AxisError.
 beta_raw = np.array([
-    jnwb.band_power(trial, fs=fs, freq_range=jnwb.CANONICAL_BANDS["beta"], normalize=False)
+    jnwb.band_power(trial, fs=fs, freq_range_hz=jnwb.CANONICAL_BANDS["beta"], normalize=False)
     for trial in lfp_trials
 ])
 baseline_raw = np.array([
-    jnwb.band_power(trial, fs=fs, freq_range=jnwb.CANONICAL_BANDS["beta"], normalize=False)
+    jnwb.band_power(trial, fs=fs, freq_range_hz=jnwb.CANONICAL_BANDS["beta"], normalize=False)
     for trial in baseline_trials
 ])
 db = jnwb.aggregate_to_db(beta_raw, baseline_raw, how="mean_of_ratios", aggregate_over=0)
@@ -50,7 +50,7 @@ bad, summary, z = jnwb.bad_channels_from_correlation(jnwb.channel_correlation_ma
 
 # Directed measures: both return DirectedResult; rng fixes the surrogates
 te = jnwb.transfer_entropy(x, y, n_surrogates=200, rng=42, signal_class="lfp")
-psi = jnwb.phase_slope_index(x, y, fs=fs, bands=(15.0, 30.0), signal_class="lfp")
+psi = jnwb.phase_slope_index(x, y, fs=fs, bands_hz=(15.0, 30.0), signal_class="lfp")
 
 # Statistics
 res = jnwb.StatisticalAnalysis.exploratory_compare(g1, g2)   # parametric + bootstrap

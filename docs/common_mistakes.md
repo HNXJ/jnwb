@@ -487,7 +487,7 @@ et al. 2014, Barnett and Seth 2011). A pitfall with no guard in `jnwb` is the ca
 |---|---|---|
 | Paired cluster permutations with groups | Passing `paired=True` and `groups=...` without `scheme` previously fell back to ungrouped global sign flips | `cluster_permutation_test` defaults to `scheme="block"` when `paired=True` and `groups` is set (and calibrates `threshold` from `cluster_alpha` when `threshold=None`). Use `adjacency=` for non-grid sensors |
 | Uncalibrated wPLI detrending | Linear drift or DC offsets inflate imaginary cross-spectral estimates | `wpli` defaults to `detrend="constant"` and accepts `detrend="linear"` or `None`/`False` for explicit comparison |
-| Undersampled 3D transfer entropy | Plug-in 3D histogram transfer entropy is positively biased when `N` is below `bins**3` | `jrsa(..., metric="transfer_entropy")` warns when `N` is below `bins**3`; increase sample count or reduce `bins` |
+| Undersampled 3D transfer entropy | Plug-in 3D histogram transfer entropy is positively biased when `N` is below `bins**3` | `jrsa(..., metric="transfer_entropy_histogram_nats")` warns when `N` is below `bins**3`; increase sample count or reduce `bins` |
 | Quantized zero-MAD LFP channels | Constant or quantized channels with `MAD == 0` can blow up robust z-scores | `repair_lfp_trials` warns when at least 50% of channels in a trial have zero MAD and caps zero-MAD channel scale at `max(|diff|)` when non-zero-MAD channels exist |
 
 ## References

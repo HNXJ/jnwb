@@ -202,7 +202,7 @@ def test_delayed_broadband_positive_forward_recovery():
     X, Y = fwd[:, :, 0], fwd[:, :, 1]
 
     psi = jnwb.phase_slope_index(
-        X, Y, fs=fs_hz, bands=BROADBAND_BAND, nperseg=BROADBAND_NPERSEG, jackknife=True,
+        X, Y, fs=fs_hz, bands_hz=BROADBAND_BAND, nperseg=BROADBAND_NPERSEG, jackknife=True,
         signal_class="lfp",
     )
     assert psi.net > 0.0
@@ -210,7 +210,7 @@ def test_delayed_broadband_positive_forward_recovery():
     assert psi.p_net is not None and psi.p_net < 0.01
     assert psi.diagnostics["ok_for_interpretation"] is True
     psi_rev = jnwb.phase_slope_index(
-        Y, X, fs=fs_hz, bands=BROADBAND_BAND, nperseg=BROADBAND_NPERSEG, jackknife=True,
+        Y, X, fs=fs_hz, bands_hz=BROADBAND_BAND, nperseg=BROADBAND_NPERSEG, jackknife=True,
         signal_class="lfp",
     )
     assert psi_rev.net == pytest.approx(-psi.net, abs=1e-12)
@@ -232,12 +232,12 @@ def test_delayed_broadband_positive_forward_recovery():
     assert gtr.diagnostics["ok_for_interpretation"] is True
 
     gs = jnwb.granger_spectral(
-        X, Y, fs=fs_hz, order=BROADBAND_GC_ORDER, bands=BROADBAND_BAND, signal_class="lfp"
+        X, Y, fs=fs_hz, order=BROADBAND_GC_ORDER, bands_hz=BROADBAND_BAND, signal_class="lfp"
     )
     assert gs.x_to_y > gs.y_to_x
     assert gs.net > 0.0
 
-    gnp = jnwb.granger_nonparametric(X, Y, fs=fs_hz, bands=BROADBAND_BAND, n_freqs=129)
+    gnp = jnwb.granger_nonparametric(X, Y, fs=fs_hz, bands_hz=BROADBAND_BAND, n_freqs=129, signal_class="lfp")
     assert gnp.x_to_y > gnp.y_to_x
     assert gnp.net > 0.0
 
@@ -304,7 +304,7 @@ def test_delayed_broadband_negative_reverse_control():
     X, Y = rev[:, :, 0], rev[:, :, 1]
 
     psi = jnwb.phase_slope_index(
-        X, Y, fs=fs_hz, bands=BROADBAND_BAND, nperseg=BROADBAND_NPERSEG, jackknife=True,
+        X, Y, fs=fs_hz, bands_hz=BROADBAND_BAND, nperseg=BROADBAND_NPERSEG, jackknife=True,
         signal_class="lfp",
     )
     assert psi.net < 0.0
@@ -324,11 +324,11 @@ def test_delayed_broadband_negative_reverse_control():
     assert gtr.diagnostics["ok_for_interpretation"] is True
 
     gs = jnwb.granger_spectral(
-        X, Y, fs=fs_hz, order=BROADBAND_GC_ORDER, bands=BROADBAND_BAND, signal_class="lfp"
+        X, Y, fs=fs_hz, order=BROADBAND_GC_ORDER, bands_hz=BROADBAND_BAND, signal_class="lfp"
     )
     assert gs.net < 0.0
 
-    gnp = jnwb.granger_nonparametric(X, Y, fs=fs_hz, bands=BROADBAND_BAND, n_freqs=129)
+    gnp = jnwb.granger_nonparametric(X, Y, fs=fs_hz, bands_hz=BROADBAND_BAND, n_freqs=129, signal_class="lfp")
     assert gnp.net < 0.0
 
 
@@ -339,18 +339,18 @@ def test_delayed_broadband_uncoupled_null_control():
     unc = arrays["uncoupled_null"]
 
     fwd_psi = jnwb.phase_slope_index(
-        fwd[:, :, 0], fwd[:, :, 1], fs=fs_hz, bands=BROADBAND_BAND,
+        fwd[:, :, 0], fwd[:, :, 1], fs=fs_hz, bands_hz=BROADBAND_BAND,
         nperseg=BROADBAND_NPERSEG, jackknife=True, signal_class="lfp",
     )
     fwd_gc = jnwb.granger(
         fwd[:, :, 0], fwd[:, :, 1], order=BROADBAND_GC_ORDER, n_surrogates=0, signal_class="lfp"
     )
     fwd_gnp = jnwb.granger_nonparametric(
-        fwd[:, :, 0], fwd[:, :, 1], fs=fs_hz, bands=BROADBAND_BAND, n_freqs=129
-    )
+        fwd[:, :, 0], fwd[:, :, 1], fs=fs_hz, bands_hz=BROADBAND_BAND, n_freqs=129
+    , signal_class="lfp")
 
     psi = jnwb.phase_slope_index(
-        unc[:, :, 0], unc[:, :, 1], fs=fs_hz, bands=BROADBAND_BAND,
+        unc[:, :, 0], unc[:, :, 1], fs=fs_hz, bands_hz=BROADBAND_BAND,
         nperseg=BROADBAND_NPERSEG, jackknife=True, signal_class="lfp",
     )
     assert psi.p_net is not None and psi.p_net > 0.05
@@ -365,8 +365,8 @@ def test_delayed_broadband_uncoupled_null_control():
     assert abs(gc.net) < 0.20 * fwd_gc.net
 
     gnp = jnwb.granger_nonparametric(
-        unc[:, :, 0], unc[:, :, 1], fs=fs_hz, bands=BROADBAND_BAND, n_freqs=129
-    )
+        unc[:, :, 0], unc[:, :, 1], fs=fs_hz, bands_hz=BROADBAND_BAND, n_freqs=129
+    , signal_class="lfp")
     assert abs(gnp.net) < 0.20 * fwd_gnp.net
 
 
@@ -380,19 +380,19 @@ def test_delayed_broadband_zero_lag_common_source_control():
     assert zero_lag_r > 0.7, "fixture must carry strong zero-lag common-source correlation"
 
     fwd_psi = jnwb.phase_slope_index(
-        fwd[:, :, 0], fwd[:, :, 1], fs=fs_hz, bands=BROADBAND_BAND,
+        fwd[:, :, 0], fwd[:, :, 1], fs=fs_hz, bands_hz=BROADBAND_BAND,
         nperseg=BROADBAND_NPERSEG, jackknife=True, signal_class="lfp",
     )
     fwd_gtr = jnwb.granger_time_reversed(
         fwd[:, :, 0], fwd[:, :, 1], order=BROADBAND_GC_ORDER, signal_class="lfp"
     )
     fwd_gnp = jnwb.granger_nonparametric(
-        fwd[:, :, 0], fwd[:, :, 1], fs=fs_hz, bands=BROADBAND_BAND, n_freqs=129
-    )
+        fwd[:, :, 0], fwd[:, :, 1], fs=fs_hz, bands_hz=BROADBAND_BAND, n_freqs=129
+    , signal_class="lfp")
 
     # Phase slope index shows reduced sensitivity to zero-lag common-source mixing.
     psi = jnwb.phase_slope_index(
-        cs[:, :, 0], cs[:, :, 1], fs=fs_hz, bands=BROADBAND_BAND,
+        cs[:, :, 0], cs[:, :, 1], fs=fs_hz, bands_hz=BROADBAND_BAND,
         nperseg=BROADBAND_NPERSEG, jackknife=True, signal_class="lfp",
     )
     assert psi.p_net is not None and psi.p_net > 0.05
@@ -404,8 +404,8 @@ def test_delayed_broadband_zero_lag_common_source_control():
     assert (not gtr.diagnostics["ok_for_interpretation"]) or (abs(gtr.net) < 0.20 * fwd_gtr.net)
 
     gnp = jnwb.granger_nonparametric(
-        cs[:, :, 0], cs[:, :, 1], fs=fs_hz, bands=BROADBAND_BAND, n_freqs=129
-    )
+        cs[:, :, 0], cs[:, :, 1], fs=fs_hz, bands_hz=BROADBAND_BAND, n_freqs=129
+    , signal_class="lfp")
     assert abs(gnp.net) < 0.20 * fwd_gnp.net
 
 
@@ -418,18 +418,18 @@ def test_delayed_broadband_trial_shuffle_control():
     Y_shuf = fwd[perm, :, 1]
 
     fwd_psi = jnwb.phase_slope_index(
-        fwd[:, :, 0], fwd[:, :, 1], fs=fs_hz, bands=BROADBAND_BAND,
+        fwd[:, :, 0], fwd[:, :, 1], fs=fs_hz, bands_hz=BROADBAND_BAND,
         nperseg=BROADBAND_NPERSEG, jackknife=True, signal_class="lfp",
     )
     fwd_gc = jnwb.granger(
         fwd[:, :, 0], fwd[:, :, 1], order=BROADBAND_GC_ORDER, n_surrogates=0, signal_class="lfp"
     )
     fwd_gnp = jnwb.granger_nonparametric(
-        fwd[:, :, 0], fwd[:, :, 1], fs=fs_hz, bands=BROADBAND_BAND, n_freqs=129
-    )
+        fwd[:, :, 0], fwd[:, :, 1], fs=fs_hz, bands_hz=BROADBAND_BAND, n_freqs=129
+    , signal_class="lfp")
 
     psi = jnwb.phase_slope_index(
-        X, Y_shuf, fs=fs_hz, bands=BROADBAND_BAND,
+        X, Y_shuf, fs=fs_hz, bands_hz=BROADBAND_BAND,
         nperseg=BROADBAND_NPERSEG, jackknife=True, signal_class="lfp",
     )
     assert psi.p_net is not None and psi.p_net > 0.05
@@ -442,7 +442,7 @@ def test_delayed_broadband_trial_shuffle_control():
     assert abs(gc.net) < 0.20 * fwd_gc.net
 
     gnp = jnwb.granger_nonparametric(
-        X, Y_shuf, fs=fs_hz, bands=BROADBAND_BAND, n_freqs=129
-    )
+        X, Y_shuf, fs=fs_hz, bands_hz=BROADBAND_BAND, n_freqs=129
+    , signal_class="lfp")
     assert abs(gnp.net) < 0.20 * fwd_gnp.net
 

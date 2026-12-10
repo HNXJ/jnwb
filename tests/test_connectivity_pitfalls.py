@@ -74,7 +74,7 @@ def _shared_reference_pair(seed=SEED, n=N_TIMES, ar=0.5, n_contacts=2):
 
 def _alpha_coherence(x, y):
     result = jnwb.cross_area_coherence(
-        x, y, fs=FS, freq_bands=ALPHA_BAND, n_surrogates=19, rng=0
+        x, y, fs=FS, freq_bands_hz=ALPHA_BAND, n_surrogates=19, rng=0
     )
     return result["band_coherence"]["alpha"]
 
@@ -143,10 +143,10 @@ class TestCommonReference:
         bipolar_a = jnwb.bipolar_reference(area_a)
         bipolar_b = jnwb.bipolar_reference(area_b)
 
-        unipolar = jnwb.granger(area_a[0], area_b[0], order=2, n_surrogates=19, rng=0)
+        unipolar = jnwb.granger(area_a[0], area_b[0], order=2, n_surrogates=19, rng=0, signal_class="lfp")
         bipolar = jnwb.granger(
             bipolar_a[0], bipolar_b[0], order=2, n_surrogates=19, rng=0
-        )
+        , signal_class="lfp")
 
         f_unipolar = unipolar.diagnostics["f_x_to_y"]
         f_bipolar = bipolar.diagnostics["f_x_to_y"]
@@ -180,10 +180,10 @@ class TestCommonReference:
         granger_drop = (
             jnwb.granger(
                 area_a[0], area_b[0], order=2, n_surrogates=19, rng=0
-            ).diagnostics["f_x_to_y"]
+            , signal_class="lfp").diagnostics["f_x_to_y"]
             / jnwb.granger(
                 bipolar_a[0], bipolar_b[0], order=2, n_surrogates=19, rng=0
-            ).diagnostics["f_x_to_y"]
+            , signal_class="lfp").diagnostics["f_x_to_y"]
         )
 
         assert coherence_drop > 5.0
@@ -243,8 +243,8 @@ class TestVolumeConduction:
     def test_coherence_is_high_while_the_zero_lag_measures_stay_near_zero(self):
         x, y = _volume_conduction_pair()
         coherence = _alpha_coherence(x, y)
-        icoh = jnwb.imaginary_coherency(x, y, fs=FS, freq_range=(8.0, 14.0))
-        wpli = jnwb.wpli(x, y, fs=FS, freq_range=(8.0, 14.0))
+        icoh = jnwb.imaginary_coherency(x, y, fs=FS, freq_range_hz=(8.0, 14.0), signal_class="lfp")
+        wpli = jnwb.wpli(x, y, fs=FS, freq_range_hz=(8.0, 14.0))
 
         assert coherence == pytest.approx(self.COHERENCE, rel=0.02), (
             f"the fixture no longer reproduces: {coherence!r}"
@@ -264,7 +264,7 @@ class TestVolumeConduction:
         """The signed imaginary coherency averages positive and negative lags toward zero,
         so the absolute mean is the larger of the two and is the honest bound."""
         x, y = _volume_conduction_pair()
-        icoh = jnwb.imaginary_coherency(x, y, fs=FS, freq_range=(8.0, 14.0))
+        icoh = jnwb.imaginary_coherency(x, y, fs=FS, freq_range_hz=(8.0, 14.0), signal_class="lfp")
         assert icoh["icoh_abs_mean"] == pytest.approx(self.ICOH_ABS_MEAN, rel=0.05)
         assert abs(icoh["icoh_mean"]) < icoh["icoh_abs_mean"], (
             "zero-lag mixing has no preferred sign, so |mean| < abs mean"
@@ -290,8 +290,8 @@ class TestVolumeConduction:
         x, _ = _volume_conduction_pair()
         lagged = np.roll(x, 10) + 0.2 * np.random.default_rng(9).normal(size=N_TIMES)
         range_ = (8.0, 14.0)
-        icoh = jnwb.imaginary_coherency(x, lagged, fs=FS, freq_range=range_)
-        wpli = jnwb.wpli(x, lagged, fs=FS, freq_range=range_)
+        icoh = jnwb.imaginary_coherency(x, lagged, fs=FS, freq_range_hz=range_, signal_class="lfp")
+        wpli = jnwb.wpli(x, lagged, fs=FS, freq_range_hz=range_)
 
         assert abs(icoh["icoh_mean"]) > 0.05, (
             f"a lagged interaction must register: |icoh| = {abs(icoh['icoh_mean'])}"
@@ -337,8 +337,8 @@ class TestCommonInput:
 
     def test_a_bivariate_fit_credits_a_direction_and_conditioning_removes_it(self):
         driver, x, y = _common_input_pair()
-        bivariate = jnwb.granger(x, y, order=3, n_surrogates=19, rng=0)
-        conditional = jnwb.granger(x, y, order=3, Z=driver, n_surrogates=19, rng=0)
+        bivariate = jnwb.granger(x, y, order=3, n_surrogates=19, rng=0, signal_class="lfp")
+        conditional = jnwb.granger(x, y, order=3, Z=driver, n_surrogates=19, rng=0, signal_class="lfp")
 
         f_bivariate = bivariate.diagnostics["f_x_to_y"]
         f_conditional = conditional.diagnostics["f_x_to_y"]
@@ -362,7 +362,7 @@ class TestCommonInput:
         statistic stays low. Without this, the test above would pass on any two AR-driven
         signals."""
         _, x, y = _common_input_pair(d2=1)
-        equal_delays = jnwb.granger(x, y, order=3, n_surrogates=19, rng=0)
+        equal_delays = jnwb.granger(x, y, order=3, n_surrogates=19, rng=0, signal_class="lfp")
         assert equal_delays.diagnostics["f_x_to_y"] < 100.0, (
             "equal delays must not produce the inflation"
         )
@@ -372,8 +372,8 @@ class TestCommonInput:
         span the delay difference and conditioning leaves the inflation in place, so the
         removal depends on the order reaching the driver."""
         driver, x, y = _common_input_pair()
-        bivariate = jnwb.granger(x, y, order=2, n_surrogates=19, rng=0)
-        conditional = jnwb.granger(x, y, order=2, Z=driver, n_surrogates=19, rng=0)
+        bivariate = jnwb.granger(x, y, order=2, n_surrogates=19, rng=0, signal_class="lfp")
+        conditional = jnwb.granger(x, y, order=2, Z=driver, n_surrogates=19, rng=0, signal_class="lfp")
         assert (
             conditional.diagnostics["f_x_to_y"]
             > 0.5 * bivariate.diagnostics["f_x_to_y"]
@@ -385,10 +385,10 @@ class TestCommonInput:
         coherence at the circular-shift null."""
         driver, x, y = _common_input_pair()
         plain = jnwb.cross_area_coherence(
-            x, y, fs=FS, freq_bands=ALPHA_BAND, n_surrogates=49, rng=0
+            x, y, fs=FS, freq_bands_hz=ALPHA_BAND, n_surrogates=49, rng=0
         )
         partial = jnwb.partial_coherence(
-            x, y, driver, fs=FS, freq_bands=ALPHA_BAND, n_surrogates=49, rng=0
+            x, y, driver, fs=FS, freq_bands_hz=ALPHA_BAND, n_surrogates=49, rng=0
         )
         coherence = plain["band_coherence"]["alpha"]
         assert coherence > 0.5, f"the driven band must read as coupled: {coherence!r}"
@@ -503,7 +503,7 @@ class TestSampleSizeBias:
             x, y = _independent_pair()
             measured_ppc = _ppc_over_segments(x, y, nperseg)
             measured_wpli = jnwb.wpli(
-                x, y, fs=FS, freq_range=(8.0, 14.0), nperseg=nperseg
+                x, y, fs=FS, freq_range_hz=(8.0, 14.0), nperseg=nperseg
             )
 
             assert measured_ppc == pytest.approx(ppc, rel=0.05)
@@ -524,7 +524,7 @@ class TestSampleSizeBias:
         the segment count the estimator itself used, so that key is read directly here."""
         x, y = _independent_pair()
         result = jnwb.cross_area_coherence(
-            x, y, fs=FS, freq_bands=ALPHA_BAND, nperseg=888, n_surrogates=19, rng=0
+            x, y, fs=FS, freq_bands_hz=ALPHA_BAND, nperseg=888, n_surrogates=19, rng=0
         )
         assert result["n_segments_used"] == 8, (
             f"the estimator must report the segment count, got {result['n_segments_used']}"
@@ -537,8 +537,8 @@ class TestSampleSizeBias:
         """The contrast that makes the row a finding: plain wPLI and coherence both rise as
         segments are removed, while the debiased value and PPC do not."""
         x, y = _independent_pair()
-        few = jnwb.wpli(x, y, fs=FS, freq_range=(8.0, 14.0), nperseg=1600)
-        many = jnwb.wpli(x, y, fs=FS, freq_range=(8.0, 14.0), nperseg=235)
+        few = jnwb.wpli(x, y, fs=FS, freq_range_hz=(8.0, 14.0), nperseg=1600)
+        many = jnwb.wpli(x, y, fs=FS, freq_range_hz=(8.0, 14.0), nperseg=235)
         assert few["wpli"] > 2.0 * many["wpli"], "plain wPLI is the biased one"
         assert abs(few["wpli_debiased_sq"]) < abs(many["wpli"]), (
             "the debiased value must not carry the bias"
@@ -556,7 +556,7 @@ class TestSampleSizeBias:
             return np.stack([x, y, _stream_trials(SEED + 1)[0]])
 
         rhythm_sites = three_sites(rhythm=True)
-        floor = jnwb.coherence_bias_floor(rhythm_sites, fs=FS, freq_bands=bands, rng=0, n_draws=50)
+        floor = jnwb.coherence_bias_floor(rhythm_sites, fs=FS, freq_bands_hz=bands, rng=0, n_draws=50)
         lifted = _aligned_band_coherence(rhythm_sites[0], rhythm_sites[1], bands)
         assert lifted["beta"] > floor["floor_per_band"]["beta"], (
             "a shared 24 Hz rhythm must lift beta above its paired-epoch floor"
@@ -651,7 +651,7 @@ class TestSignalToNoiseAsymmetry:
         flips = [
             jnwb.granger_time_reversed(
                 *_snr_pair(6.0, seed=seed, lag=8), order=8
-            ).diagnostics["sign_flip"]
+            , signal_class="lfp").diagnostics["sign_flip"]
             for seed in range(10)
         ]
         assert sum(flips) >= 8, flips
@@ -664,7 +664,7 @@ class TestSignalToNoiseAsymmetry:
         flips = [
             jnwb.granger_time_reversed(
                 *_asymmetric_noise_pair(6.0, seed=seed), order=8
-            ).diagnostics["sign_flip"]
+            , signal_class="lfp").diagnostics["sign_flip"]
             for seed in range(40)
         ]
         assert sum(flips) <= 7, flips
@@ -674,7 +674,7 @@ class TestSignalToNoiseAsymmetry:
         so there is no direction to report, and y is the noisier one."""
         noisy = jnwb.granger(
             *_asymmetric_noise_pair(6.0), order=8, n_surrogates=99, rng=0
-        )
+        , signal_class="lfp")
         f_noisy = noisy.diagnostics["f_x_to_y"]
         assert f_noisy == pytest.approx(self.F_XY_UNCOUPLED_NOISY, rel=0.05), (
             f"the asymmetric fixture no longer reproduces: {f_noisy!r}"
@@ -691,7 +691,7 @@ class TestSignalToNoiseAsymmetry:
         for order in (1, 2, 8):
             result = jnwb.granger(
                 *_asymmetric_noise_pair(0.0), order=order, n_surrogates=99, rng=0
-            )
+            , signal_class="lfp")
             assert result.p_x_to_y < 0.05, f"order {order}: x to y must read significant"
             assert result.p_y_to_x < 0.05, f"order {order}: y to x must read significant"
 
@@ -702,7 +702,7 @@ class TestSignalToNoiseAsymmetry:
             nets = [
                 jnwb.granger(
                     *_asymmetric_noise_pair(6.0, seed=seed), order=order, n_surrogates=0
-                ).net
+                , signal_class="lfp").net
                 for seed in range(10)
             ]
             assert all(net > 0.0 for net in nets), f"order {order}: {nets}"
@@ -713,7 +713,7 @@ class TestSignalToNoiseAsymmetry:
         while leaving each series' power spectrum intact, the observed F still sits far
         outside it."""
         x, y = _asymmetric_noise_pair(6.0)
-        observed = jnwb.granger(x, y, order=8, n_surrogates=0, rng=0).diagnostics[
+        observed = jnwb.granger(x, y, order=8, n_surrogates=0, rng=0, signal_class="lfp").diagnostics[
             "f_x_to_y"
         ]
 
@@ -726,7 +726,7 @@ class TestSignalToNoiseAsymmetry:
             phase[0] = 0.0
             randomised = np.fft.irfft(spectrum * np.exp(1j * phase), n=n_times)
             null.append(
-                jnwb.granger(x, randomised, order=8, n_surrogates=0, rng=0).diagnostics[
+                jnwb.granger(x, randomised, order=8, n_surrogates=0, rng=0, signal_class="lfp").diagnostics[
                     "f_x_to_y"
                 ]
             )
@@ -751,7 +751,7 @@ class TestSignalToNoiseAsymmetry:
         directions rather than swapping them.
         """
         x, y = _snr_pair(4.0)
-        result = jnwb.granger(x, y, order=12, n_surrogates=19, rng=0)
+        result = jnwb.granger(x, y, order=12, n_surrogates=19, rng=0, signal_class="lfp")
 
         f_xy = result.diagnostics["f_x_to_y"]
         assert f_xy == pytest.approx(self.F_XY_NOISY, rel=0.05), (
@@ -767,8 +767,8 @@ class TestSignalToNoiseAsymmetry:
 
     def test_the_effect_size_collapses_while_the_direction_holds(self):
         """The asymmetry is real and measurable even though the label does not change."""
-        clean = jnwb.granger(*_snr_pair(0.5), order=12, n_surrogates=19, rng=0)
-        noisy = jnwb.granger(*_snr_pair(4.0), order=12, n_surrogates=19, rng=0)
+        clean = jnwb.granger(*_snr_pair(0.5), order=12, n_surrogates=19, rng=0, signal_class="lfp")
+        noisy = jnwb.granger(*_snr_pair(4.0), order=12, n_surrogates=19, rng=0, signal_class="lfp")
 
         f_clean = clean.diagnostics["f_x_to_y"]
         f_noisy = noisy.diagnostics["f_x_to_y"]
@@ -787,13 +787,13 @@ class TestSignalToNoiseAsymmetry:
         not move, and the reported direction is unchanged across the same sweep."""
         powers_y = [
             jnwb.band_power(
-                _snr_pair(mult)[1], FS, freq_range=(8.0, 14.0), normalize=False
+                _snr_pair(mult)[1], FS, freq_range_hz=(8.0, 14.0), normalize=False
             )
             for mult in (0.5, 4.0)
         ]
         powers_x = [
             jnwb.band_power(
-                _snr_pair(mult)[0], FS, freq_range=(8.0, 14.0), normalize=False
+                _snr_pair(mult)[0], FS, freq_range_hz=(8.0, 14.0), normalize=False
             )
             for mult in (0.5, 4.0)
         ]
@@ -802,9 +802,9 @@ class TestSignalToNoiseAsymmetry:
         assert powers_x[0] == pytest.approx(powers_x[1], rel=1e-9), "x's power is fixed"
         assert powers_y[1] > powers_y[0], "y's power rises with its noise"
         assert (
-            jnwb.granger(*_snr_pair(0.5), order=12, n_surrogates=19, rng=0).p_y_to_x
+            jnwb.granger(*_snr_pair(0.5), order=12, n_surrogates=19, rng=0, signal_class="lfp").p_y_to_x
             > 0.05
-            and jnwb.granger(*_snr_pair(4.0), order=12, n_surrogates=19, rng=0).p_y_to_x
+            and jnwb.granger(*_snr_pair(4.0), order=12, n_surrogates=19, rng=0, signal_class="lfp").p_y_to_x
             > 0.05
         ), "and the direction is credited the same way at both"
 
@@ -864,8 +864,8 @@ class TestBivariateAgainstConditionalGranger:
         and reports a large, significant influence, so it has credited a path it cannot
         see."""
         x, y, z = _routed_influence_pair()
-        bivariate = jnwb.granger(x, y, order=8, n_surrogates=99, rng=0)
-        conditional = jnwb.granger(x, y, order=8, Z=z, n_surrogates=99, rng=0)
+        bivariate = jnwb.granger(x, y, order=8, n_surrogates=99, rng=0, signal_class="lfp")
+        conditional = jnwb.granger(x, y, order=8, Z=z, n_surrogates=99, rng=0, signal_class="lfp")
 
         f_bivariate = bivariate.diagnostics["f_x_to_y"]
         assert f_bivariate == pytest.approx(self.ROUTED_BIVARIATE_F, rel=0.05), (
@@ -880,8 +880,8 @@ class TestBivariateAgainstConditionalGranger:
 
     def test_conditioning_shrinks_the_routed_influence_by_more_than_an_order_of_magnitude(self):
         x, y, z = _routed_influence_pair()
-        bivariate = jnwb.granger(x, y, order=8, n_surrogates=99, rng=0)
-        conditional = jnwb.granger(x, y, order=8, Z=z, n_surrogates=99, rng=0)
+        bivariate = jnwb.granger(x, y, order=8, n_surrogates=99, rng=0, signal_class="lfp")
+        conditional = jnwb.granger(x, y, order=8, Z=z, n_surrogates=99, rng=0, signal_class="lfp")
 
         f_bivariate = bivariate.diagnostics["f_x_to_y"]
         f_conditional = conditional.diagnostics["f_x_to_y"]
@@ -897,8 +897,8 @@ class TestBivariateAgainstConditionalGranger:
         unrelated to the path must leave a genuine influence alone, so the removal above is
         the conditioning working rather than the estimator losing everything."""
         x, y, unrelated = _direct_influence_pair()
-        bivariate = jnwb.granger(x, y, order=8, n_surrogates=99, rng=0)
-        conditional = jnwb.granger(x, y, order=8, Z=unrelated, n_surrogates=99, rng=0)
+        bivariate = jnwb.granger(x, y, order=8, n_surrogates=99, rng=0, signal_class="lfp")
+        conditional = jnwb.granger(x, y, order=8, Z=unrelated, n_surrogates=99, rng=0, signal_class="lfp")
 
         f_bivariate = bivariate.diagnostics["f_x_to_y"]
         f_conditional = conditional.diagnostics["f_x_to_y"]
@@ -930,7 +930,7 @@ class TestBivariateAgainstConditionalGranger:
             n_surrogates=49,
             rng=0,
             fdr=False,
-        )
+        signal_class="lfp", )
         conditional = jnwb.directed_network(
             [x, y, z],
             method="granger",
@@ -940,7 +940,7 @@ class TestBivariateAgainstConditionalGranger:
             n_surrogates=49,
             rng=0,
             fdr=False,
-        )
+        signal_class="lfp", )
         assert unconditional["conditional"] is False
         assert conditional["conditional"] is True
         assert conditional["n_nodes"] == 3
@@ -956,7 +956,7 @@ def _alpha_coherence_at(x, y, nperseg, **kwargs):
     extra arguments.
     """
     result = jnwb.cross_area_coherence(
-        x, y, fs=FS, freq_bands=ALPHA_BAND, nperseg=nperseg, n_surrogates=19, rng=0
+        x, y, fs=FS, freq_bands_hz=ALPHA_BAND, nperseg=nperseg, n_surrogates=19, rng=0
     )
     return result["band_coherence"]["alpha"], result["n_segments_used"]
 
@@ -1006,11 +1006,11 @@ class TestPhaseSlopeIsNotDirection:
     def test_a_known_lead_is_detected_and_signed_by_the_argument_order(self):
         x, y = _lagged_pair()
         forward = jnwb.phase_slope_index(
-            x, y, fs=FS, bands=self.BETA, n_surrogates=19, rng=0
-        )
+            x, y, fs=FS, bands_hz=self.BETA, n_surrogates=19, rng=0
+        , signal_class="lfp")
         swapped = jnwb.phase_slope_index(
-            y, x, fs=FS, bands=self.BETA, n_surrogates=19, rng=0
-        )
+            y, x, fs=FS, bands_hz=self.BETA, n_surrogates=19, rng=0
+        , signal_class="lfp")
 
         assert forward.net == pytest.approx(self.NET_X_LEADS, rel=0.02), (
             f"the lead fixture no longer reproduces: {forward.net!r}"
@@ -1030,8 +1030,8 @@ class TestPhaseSlopeIsNotDirection:
         reason is named."""
         x, _ = _lagged_pair()
         result = jnwb.phase_slope_index(
-            x, x, fs=FS, bands=self.BETA, n_surrogates=19, rng=0
-        )
+            x, x, fs=FS, bands_hz=self.BETA, n_surrogates=19, rng=0
+        , signal_class="lfp")
         assert result.p_net is None, "no lead means no p, not p = 1"
         assert result.diagnostics["warnings"], "and the refusal is named"
         assert any("round_off" in w for w in result.diagnostics["warnings"])
@@ -1048,8 +1048,8 @@ class TestPhaseSlopeIsNotDirection:
         """
         x, y = _unequal_delay_pair()
         result = jnwb.phase_slope_index(
-            x, y, fs=FS, bands=self.BETA, n_surrogates=19, rng=0
-        )
+            x, y, fs=FS, bands_hz=self.BETA, n_surrogates=19, rng=0
+        , signal_class="lfp")
         assert result.net == pytest.approx(0.5380, rel=0.02), (
             f"the common-driver fixture no longer reproduces: {result.net!r}"
         )
@@ -1067,8 +1067,8 @@ class TestPhaseSlopeIsNotDirection:
         for d1, d2 in ((1, 2), (1, 4), (1, 8)):
             x, y = _unequal_delay_pair(d1=d1, d2=d2)
             result = jnwb.phase_slope_index(
-                x, y, fs=FS, bands=self.BETA, n_surrogates=19, rng=0
-            )
+                x, y, fs=FS, bands_hz=self.BETA, n_surrogates=19, rng=0
+            , signal_class="lfp")
             assert result.p_net < 1e-15, f"delays ({d1}, {d2}) must be read as a lead"
             assert result.diagnostics["warnings"] == []
             net_by_gap[d2 - d1] = result.net
@@ -1080,8 +1080,8 @@ class TestPhaseSlopeIsNotDirection:
         for phi in (0.3, 0.99):
             x, y = _unequal_delay_pair(driver_phi=phi)
             result = jnwb.phase_slope_index(
-                x, y, fs=FS, bands=self.BETA, n_surrogates=19, rng=0
-            )
+                x, y, fs=FS, bands_hz=self.BETA, n_surrogates=19, rng=0
+            , signal_class="lfp")
             assert result.p_net < 1e-15, (
                 f"an AR(1) at phi={phi} must also read as a lead"
             )
@@ -1092,8 +1092,8 @@ class TestPhaseSlopeIsNotDirection:
         for phi in (0.3, 0.6, 0.9, 0.99):
             x, y = _unequal_delay_pair(d1=3, d2=3, driver_phi=phi)
             result = jnwb.phase_slope_index(
-                x, y, fs=FS, bands=self.BETA, n_surrogates=19, rng=0
-            )
+                x, y, fs=FS, bands_hz=self.BETA, n_surrogates=19, rng=0
+            , signal_class="lfp")
             assert abs(result.net) < 0.05, (
                 f"equal delays must give no asymmetry, got net={result.net} at phi={phi}"
             )
@@ -1115,8 +1115,8 @@ class TestPhaseSlopeIsNotDirection:
         x = x + 0.03 * np.random.default_rng(11).normal(size=N_TIMES)
         y = y + 0.03 * np.random.default_rng(12).normal(size=N_TIMES)
         result = jnwb.phase_slope_index(
-            x, y, fs=FS, bands=self.BETA, n_surrogates=19, rng=0
-        )
+            x, y, fs=FS, bands_hz=self.BETA, n_surrogates=19, rng=0
+        , signal_class="lfp")
         assert result.p_net > 0.05, (
             f"a narrowband driver carries no lead to report, got p={result.p_net}"
         )
@@ -1163,8 +1163,8 @@ class TestFilteringBeforeGranger:
         filtered_x = jnwb.bandpass_filter(x, FS, 8.0, 60.0)
         filtered_y = jnwb.bandpass_filter(y, FS, 8.0, 60.0)
 
-        raw = jnwb.granger(x, y, order=1, n_surrogates=19, rng=0)
-        filtered = jnwb.granger(filtered_x, filtered_y, order=1, n_surrogates=19, rng=0)
+        raw = jnwb.granger(x, y, order=1, n_surrogates=19, rng=0, signal_class="lfp")
+        filtered = jnwb.granger(filtered_x, filtered_y, order=1, n_surrogates=19, rng=0, signal_class="lfp")
         ratio = filtered.diagnostics["f_x_to_y"] / raw.diagnostics["f_x_to_y"]
         assert ratio == pytest.approx(6604.0, rel=0.05), (
             f"the filtered F ratio no longer reproduces: {ratio}"
@@ -1183,10 +1183,10 @@ class TestFilteringBeforeGranger:
         filtered_y = jnwb.bandpass_filter(y, FS, 8.0, 60.0)
 
         for order in (3, 4, 5, 6, 8, 12, 20):
-            raw = jnwb.granger(x, y, order=order, n_surrogates=19, rng=0)
+            raw = jnwb.granger(x, y, order=order, n_surrogates=19, rng=0, signal_class="lfp")
             filtered = jnwb.granger(
                 filtered_x, filtered_y, order=order, n_surrogates=19, rng=0
-            )
+            , signal_class="lfp")
             ratio = filtered.diagnostics["f_x_to_y"] / raw.diagnostics["f_x_to_y"]
             assert 0.3 < ratio < 1.0, (
                 f"order {order} must stay within the invariance, got {ratio}"
@@ -1195,8 +1195,8 @@ class TestFilteringBeforeGranger:
         at_true_order = (
             jnwb.granger(
                 filtered_x, filtered_y, order=3, n_surrogates=19, rng=0
-            ).diagnostics["f_x_to_y"]
-            / jnwb.granger(x, y, order=3, n_surrogates=19, rng=0).diagnostics[
+            , signal_class="lfp").diagnostics["f_x_to_y"]
+            / jnwb.granger(x, y, order=3, n_surrogates=19, rng=0, signal_class="lfp").diagnostics[
                 "f_x_to_y"
             ]
         )
@@ -1210,7 +1210,7 @@ class TestFilteringBeforeGranger:
         `granger_spectral` reports for the spectrum, so a caller who filters first is
         reading an artefact of the filter's band."""
         x, y = _var_pair()
-        spectral = jnwb.granger_spectral(x, y, fs=FS, order=3, n_surrogates=19, rng=0)
+        spectral = jnwb.granger_spectral(x, y, fs=FS, order=3, n_surrogates=19, rng=0, signal_class="lfp")
         full = spectral.per_band["full"]["value"]
 
         ratios = {}
@@ -1221,8 +1221,8 @@ class TestFilteringBeforeGranger:
                 order=3,
                 n_surrogates=19,
                 rng=0,
-            )
-            raw = jnwb.granger(x, y, order=3, n_surrogates=19, rng=0)
+            signal_class="lfp", )
+            raw = jnwb.granger(x, y, order=3, n_surrogates=19, rng=0, signal_class="lfp")
             ratios[(low, high)] = (
                 filtered.diagnostics["f_x_to_y"] / raw.diagnostics["f_x_to_y"]
             )
@@ -1238,7 +1238,7 @@ class TestFilteringBeforeGranger:
             order=3,
             n_surrogates=19,
             rng=0,
-        )
+        signal_class="lfp", )
         assert filtered_8_60.x_to_y == pytest.approx(0.2080, rel=0.02)
         assert full == pytest.approx(0.2976, rel=0.02), (
             "and the filtered value is not the spectral one a caller wanted"
@@ -1246,14 +1246,14 @@ class TestFilteringBeforeGranger:
 
     def test_filtering_raises_the_fitted_order_to_the_ceiling(self):
         x, y = _var_pair()
-        raw = jnwb.granger(x, y, order="auto", n_surrogates=19, rng=0)
+        raw = jnwb.granger(x, y, order="auto", n_surrogates=19, rng=0, signal_class="lfp")
         filtered = jnwb.granger(
             jnwb.bandpass_filter(x, FS, 8.0, 60.0),
             jnwb.bandpass_filter(y, FS, 8.0, 60.0),
             order="auto",
             n_surrogates=19,
             rng=0,
-        )
+        signal_class="lfp", )
         assert raw.params["order_x_to_y"] == 3
         assert filtered.params["order_x_to_y"] == 20
         assert (
@@ -1268,14 +1268,14 @@ class TestFilteringBeforeGranger:
         four orders of magnitude larger. The p-value stays at the surrogate floor either
         way, so the inflation is visible in the statistic and not in the significance."""
         x, y = _var_pair()
-        raw = jnwb.granger(x, y, order=1, n_surrogates=19, rng=0)
+        raw = jnwb.granger(x, y, order=1, n_surrogates=19, rng=0, signal_class="lfp")
         filtered = jnwb.granger(
             jnwb.bandpass_filter(x, FS, 8.0, 60.0),
             jnwb.bandpass_filter(y, FS, 8.0, 60.0),
             order=1,
             n_surrogates=19,
             rng=0,
-        )
+        signal_class="lfp", )
         f_raw = raw.diagnostics["f_y_to_x"]
         f_filtered = filtered.diagnostics["f_y_to_x"]
         assert f_raw == pytest.approx(1.9048, rel=0.05), (
@@ -1332,7 +1332,7 @@ class TestNonStationarityIsOnlyFlaggedWhenExplosive:
         explosive = _ar_pair(N_TIMES, 11, phi1=1.002, phi2=0.0)
         result = jnwb.granger_spectral(
             np.roll(explosive, 5), explosive, fs=FS, n_surrogates=19, rng=0
-        )
+        , signal_class="lfp")
         assert result.diagnostics["spectral_radius"] > 1.0
         assert result.diagnostics["stationary"] is False
         assert any(
@@ -1346,7 +1346,7 @@ class TestNonStationarityIsOnlyFlaggedWhenExplosive:
         slow = _ar_pair(N_TIMES, 8, phi1=0.999, phi2=0.0)
         result = jnwb.granger_spectral(
             np.roll(slow, 5), slow, fs=FS, n_surrogates=19, rng=0
-        )
+        , signal_class="lfp")
         assert result.diagnostics["spectral_radius"] == pytest.approx(0.99860, rel=1e-3)
         assert result.diagnostics["stationary"] is True
         assert result.diagnostics["warnings"] == []
@@ -1357,8 +1357,8 @@ class TestNonStationarityIsOnlyFlaggedWhenExplosive:
         slow = _ar_pair(N_TIMES, 8, phi1=0.999, phi2=0.0)
         spectral = jnwb.granger_spectral(
             np.roll(slow, 5), slow, fs=FS, n_surrogates=19, rng=0
-        )
-        var = jnwb.granger(np.roll(slow, 5), slow, order=4, n_surrogates=19, rng=0)
+        , signal_class="lfp")
+        var = jnwb.granger(np.roll(slow, 5), slow, order=4, n_surrogates=19, rng=0, signal_class="lfp")
         assert spectral.diagnostics["stationary"] is True
         assert "possible_nonstationarity_adf_p>0.05" in var.diagnostics["warnings"]
 
@@ -1376,8 +1376,8 @@ class TestNonStationarityIsOnlyFlaggedWhenExplosive:
         lagged = np.roll(random_walk, 5)
         spectral = jnwb.granger_spectral(
             lagged, random_walk, fs=FS, n_surrogates=19, rng=0
-        )
-        var = jnwb.granger(lagged, random_walk, order=4, n_surrogates=19, rng=0)
+        , signal_class="lfp")
+        var = jnwb.granger(lagged, random_walk, order=4, n_surrogates=19, rng=0, signal_class="lfp")
         assert spectral.diagnostics["spectral_radius"] == pytest.approx(
             0.99613, rel=1e-3
         )
@@ -1398,7 +1398,7 @@ class TestNonStationarityIsOnlyFlaggedWhenExplosive:
         time = np.arange(N_TIMES) / FS
         drift = np.sin(2.0 * np.pi * 0.05 * time)
         delayed = np.roll(drift, 5)
-        result = jnwb.granger_spectral(delayed, drift, fs=FS, n_surrogates=19, rng=0)
+        result = jnwb.granger_spectral(delayed, drift, fs=FS, n_surrogates=19, rng=0, signal_class="lfp")
         radius = result.diagnostics["spectral_radius"]
 
         assert radius == pytest.approx(1.0, abs=1e-13), (
@@ -1411,7 +1411,7 @@ class TestNonStationarityIsOnlyFlaggedWhenExplosive:
         # itself build-dependent (this machine raises none; CI's stack raises one), which
         # is the third way the boundary is unreliable.
 
-        var = jnwb.granger(delayed, drift, order=4, n_surrogates=19, rng=0)
+        var = jnwb.granger(delayed, drift, order=4, n_surrogates=19, rng=0, signal_class="lfp")
         assert "possible_nonstationarity_adf_p>0.05" in var.diagnostics["warnings"], (
             "the ADF check still calls the drifting pair a unit root"
         )
@@ -1422,7 +1422,7 @@ class TestNonStationarityIsOnlyFlaggedWhenExplosive:
         random_walk = np.cumsum(rng.normal(size=N_TIMES))
         result = jnwb.granger(
             np.roll(random_walk, 5), random_walk, order=4, n_surrogates=19, rng=0
-        )
+        , signal_class="lfp")
         assert "stationary" not in result.diagnostics
         assert "spectral_radius" not in result.diagnostics
 
@@ -1484,7 +1484,7 @@ def _distance_coherence_matrix(signals):
                 signals[i],
                 signals[j],
                 fs=FS,
-                freq_bands=_DISTANCE_BAND,
+                freq_bands_hz=_DISTANCE_BAND,
                 n_surrogates=19,
                 rng=0,
             )["band_coherence"]["alpha"]

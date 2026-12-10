@@ -33,8 +33,8 @@ def self_test_fits():
         counts = rng.poisson(true_rate * (bin_ms / 1000.0) * n_trials)
         noisy_rate = counts / (n_trials * (bin_ms / 1000.0))
         smoothed = causal_exp_smooth(noisy_rate, bin_ms, tau_ms=30.0)
-        fits.append(fit_exponential_onset(t_ms, smoothed, t0_bounds=(0.0, 600.0),
-                                          baseline_window=(-100.0, 0.0)))
+        fits.append(fit_exponential_onset(t_ms, smoothed, t0_bounds_ms=(0.0, 600.0),
+                                          baseline_window_ms=(-100.0, 0.0)))
     return fits
 
 
@@ -135,7 +135,7 @@ class TestFitExponentialOnset:
         6 of them. Reseed this test and the bound has to be re-measured.
         """
         t_ms, rate = self._synthetic_psth(50.0, 20.0, 30.0, 5.0, n_trials=60, seed=0)
-        fit = fit_exponential_onset(t_ms, rate, t0_bounds=(0.0, 600.0), baseline_window=(-100.0, 0.0))
+        fit = fit_exponential_onset(t_ms, rate, t0_bounds_ms=(0.0, 600.0), baseline_window_ms=(-100.0, 0.0))
         assert fit["converged"]
         assert abs(fit["t0"] - 50.0) < 8.0
 
@@ -143,7 +143,7 @@ class TestFitExponentialOnset:
         # True onset before the allowed window -- fit must not report a t0 outside bounds
         # even though the data would otherwise support an earlier onset.
         t_ms, rate = self._synthetic_psth(-50.0, 20.0, 30.0, 5.0, n_trials=60, seed=1)
-        fit = fit_exponential_onset(t_ms, rate, t0_bounds=(0.0, 600.0), baseline_window=(-100.0, -20.0))
+        fit = fit_exponential_onset(t_ms, rate, t0_bounds_ms=(0.0, 600.0), baseline_window_ms=(-100.0, -20.0))
         assert fit["t0"] >= 0.0
 
     def test_rejects_too_few_time_points(self):
@@ -183,7 +183,7 @@ class TestFitExponentialOnset:
 
     def test_returns_expected_keys(self):
         t_ms, rate = self._synthetic_psth(45.0, 15.0, 50.0, 3.0, n_trials=80, seed=2)
-        fit = fit_exponential_onset(t_ms, rate, t0_bounds=(0.0, 600.0), baseline_window=(-100.0, 0.0))
+        fit = fit_exponential_onset(t_ms, rate, t0_bounds_ms=(0.0, 600.0), baseline_window_ms=(-100.0, 0.0))
         assert set(fit.keys()) == {"t0", "tau", "amplitude", "baseline", "r2", "converged", "cost", "bound_status"}
         assert fit["bound_status"] is None
 
@@ -192,7 +192,7 @@ class TestFitExponentialOnset:
         t = np.arange(-100.0, 300.0, 5.0)
         rate = onset_model(t, 0.0, 20.0, 0.5, 10.0)   # a 0.5 rise, no noise
         assert rate.max() - 10.0 < 1.0, "fixture must rise by less than the floor"
-        fit = fit_exponential_onset(t, rate, t0_bounds=(0.0, 200.0), baseline_window=(-100.0, 0.0),
+        fit = fit_exponential_onset(t, rate, t0_bounds_ms=(0.0, 200.0), baseline_window_ms=(-100.0, 0.0),
                                     min_amplitude=1.0)
         assert fit["amplitude"] >= 1.0
 
@@ -210,7 +210,7 @@ class TestFitExponentialOnset:
         rng = np.random.default_rng(0)
         t = np.arange(-100.0, 600.0, 5.0)
         rate = onset_model(t, 50.0, 20.0, 30.0, 5.0) + rng.normal(0.0, 1.0, size=t.size)
-        fit = fit_exponential_onset(t, rate, t0_bounds=(0.0, 600.0), baseline_window=(-100.0, 0.0),
+        fit = fit_exponential_onset(t, rate, t0_bounds_ms=(0.0, 600.0), baseline_window_ms=(-100.0, 0.0),
                                     **kwargs)
         for key, value in expected.items():
             np.testing.assert_allclose(fit[key], value, rtol=1e-7)
@@ -346,7 +346,7 @@ class TestOnsetBoundStatus:
     def test_onset_bound_status(self, t0, status, expected_t0, atol):
         t = np.arange(-100.0, 500.0, 5.0)
         rate = onset_model(t, t0=t0, tau=30.0, amplitude=20.0, baseline=5.0)
-        fit = fit_exponential_onset(t, rate, t0_bounds=(0.0, 400.0))
+        fit = fit_exponential_onset(t, rate, t0_bounds_ms=(0.0, 400.0))
         assert fit["converged"] is True
         if status is None:
             assert fit["bound_status"] is None
@@ -357,7 +357,7 @@ class TestOnsetBoundStatus:
     def test_fitted_keys_and_values_preserved(self):
         t = np.arange(-100.0, 500.0, 5.0)
         rate = onset_model(t, t0=50.0, tau=25.0, amplitude=15.0, baseline=2.0)
-        fit = fit_exponential_onset(t, rate, t0_bounds=(0.0, 400.0))
+        fit = fit_exponential_onset(t, rate, t0_bounds_ms=(0.0, 400.0))
         expected_keys = {"t0", "tau", "amplitude", "baseline", "r2", "converged", "cost", "bound_status"}
         assert set(fit.keys()) == expected_keys
         assert isinstance(fit["t0"], float)

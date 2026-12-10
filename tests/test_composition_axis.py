@@ -126,7 +126,7 @@ def test_h2_the_channel_major_route_differentiates_along_depth() -> None:
     have, so the second difference is recomputed here from the filtered array directly.
     """
     lfp = _pink_lfp()
-    filtered = jnwb.bandpass_filter(lfp, fs=FS, low_cut=LOW_CUT, high_cut=HIGH_CUT)
+    filtered = jnwb.bandpass_filter(lfp, fs=FS, low_cut_hz=LOW_CUT, high_cut_hz=HIGH_CUT)
     csd = _laminar("current_source_density_1d", filtered)
 
     assert csd.shape == (N_CHANNELS - 2, N_SAMPLES), (
@@ -154,11 +154,11 @@ def test_h2_naming_each_axis_makes_the_two_layouts_agree(consumer: str) -> None:
     """
     lfp = _pink_lfp()
     channel_major = _laminar(
-        consumer, jnwb.bandpass_filter(lfp, fs=FS, low_cut=LOW_CUT, high_cut=HIGH_CUT)
+        consumer, jnwb.bandpass_filter(lfp, fs=FS, low_cut_hz=LOW_CUT, high_cut_hz=HIGH_CUT)
     )
     time_major = _laminar(
         consumer,
-        jnwb.bandpass_filter(lfp.T, fs=FS, low_cut=LOW_CUT, high_cut=HIGH_CUT, axis=0),
+        jnwb.bandpass_filter(lfp.T, fs=FS, low_cut_hz=LOW_CUT, high_cut_hz=HIGH_CUT, axis=0),
         axis=1,
     )
     assert channel_major.shape == (N_CHANNELS - 2, N_SAMPLES)
@@ -185,12 +185,12 @@ def test_h2_the_time_major_default_spelling_must_raise_or_agree(consumer: str) -
     """
     lfp = _pink_lfp()
     reference = _laminar(
-        consumer, jnwb.bandpass_filter(lfp, fs=FS, low_cut=LOW_CUT, high_cut=HIGH_CUT)
+        consumer, jnwb.bandpass_filter(lfp, fs=FS, low_cut_hz=LOW_CUT, high_cut_hz=HIGH_CUT)
     )
 
     try:
         time_major = _laminar(
-            consumer, jnwb.bandpass_filter(lfp.T, fs=FS, low_cut=LOW_CUT, high_cut=HIGH_CUT)
+            consumer, jnwb.bandpass_filter(lfp.T, fs=FS, low_cut_hz=LOW_CUT, high_cut_hz=HIGH_CUT)
         )
     except ValueError:
         return  # refused at one end or the other: the invariant holds
@@ -335,7 +335,7 @@ def test_h3_phase_slope_index_refuses_the_transposed_layout() -> None:
     """
     x, y = _coupled_trials()
 
-    correct = jnwb.phase_slope_index(x, y, fs=FS, time_axis=-1)
+    correct = jnwb.phase_slope_index(x, y, fs=FS, time_axis=-1, signal_class="lfp")
     assert correct.x_to_y > 0.1, (
         f"the correct spelling did not produce an estimate, so the refusal below is not "
         f"specific to the layout {_where_jnwb_came_from()}"

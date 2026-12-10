@@ -60,8 +60,8 @@ class TestAmplitudeUnitInvariance:
     @pytest.mark.parametrize("scale", [1e-9, 1e-6, 1e-4, 1e-3, 1e3])
     def test_wpli_does_not_depend_on_amplitude_units(self, scale):
         x, y = _lagged_pair()
-        ref = jnwb.wpli(x, y, fs=FS, freq_range=(10.0, 40.0))
-        out = jnwb.wpli(x * scale, y * scale, fs=FS, freq_range=(10.0, 40.0))
+        ref = jnwb.wpli(x, y, fs=FS, freq_range_hz=(10.0, 40.0))
+        out = jnwb.wpli(x * scale, y * scale, fs=FS, freq_range_hz=(10.0, 40.0))
         assert ref["wpli"] > 0.8
         assert out["wpli"] == pytest.approx(ref["wpli"], rel=1e-9)
         assert out["wpli_debiased_sq"] == pytest.approx(ref["wpli_debiased_sq"], rel=1e-9)
@@ -77,8 +77,8 @@ class TestWpliDevice:
         x, y = _lagged_pair()
         with warnings.catch_warnings():
             warnings.simplefilter("error", RuntimeWarning)
-            gpu = jnwb.wpli(x + offset, y, fs=FS, nperseg=nperseg, freq_range=(1.0, 90.0), device="cuda")
-        cpu = jnwb.wpli(x + offset, y, fs=FS, nperseg=nperseg, freq_range=(1.0, 90.0))
+            gpu = jnwb.wpli(x + offset, y, fs=FS, nperseg=nperseg, freq_range_hz=(1.0, 90.0), device="cuda")
+        cpu = jnwb.wpli(x + offset, y, fs=FS, nperseg=nperseg, freq_range_hz=(1.0, 90.0))
         assert gpu["n_segments"] == cpu["n_segments"]
         assert np.array_equal(gpu["freqs"], cpu["freqs"])
         assert np.allclose(gpu["wpli_spectrum"], cpu["wpli_spectrum"], rtol=0, atol=1e-10)
@@ -106,7 +106,7 @@ class TestWpliDevice:
 
     def test_gpu_failure_warns_and_returns_the_cpu_result(self, monkeypatch):
         x, y = _lagged_pair()
-        cpu = jnwb.wpli(x, y, fs=FS, freq_range=(10.0, 40.0))
+        cpu = jnwb.wpli(x, y, fs=FS, freq_range_hz=(10.0, 40.0))
         monkeypatch.setattr(inspect.getmodule(jnwb.wpli), "resolve_device", lambda *a, **k: "cuda")
         monkeypatch.setitem(sys.modules, "cupy", None)  # `import cupy` now raises
         with pytest.warns(RuntimeWarning, match="wpli: GPU computation failed"):
@@ -133,8 +133,8 @@ class TestWpliDevice:
 
     def test_wpli_is_invariant_to_dc_offset_and_rejects_bad_freq_range(self):
         x, y = _lagged_pair()
-        ref = jnwb.wpli(x, y, fs=FS, freq_range=(1.0, 90.0))
-        shifted = jnwb.wpli(x + 50.0, y - 30.0, fs=FS, freq_range=(1.0, 90.0))
+        ref = jnwb.wpli(x, y, fs=FS, freq_range_hz=(1.0, 90.0))
+        shifted = jnwb.wpli(x + 50.0, y - 30.0, fs=FS, freq_range_hz=(1.0, 90.0))
         assert shifted["wpli"] == pytest.approx(ref["wpli"], abs=1e-10)
         assert shifted["wpli_debiased_sq"] == pytest.approx(ref["wpli_debiased_sq"], abs=1e-10)
         with pytest.raises(ValueError, match="contains no bin"):

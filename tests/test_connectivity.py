@@ -33,7 +33,7 @@ class TestSpikeMutualInformation:
     def test_identical_spike_trains_have_positive_mi(self):
         rng = np.random.default_rng(0)
         spikes = np.sort(rng.uniform(0, 5, 200))
-        mi = spike_mutual_information(spikes, spikes, time_window=(0.0, 5.0), bin_size_ms=10.0)
+        mi = spike_mutual_information(spikes, spikes, time_window_s=(0.0, 5.0), bin_ms=10.0)
         assert mi > 0
 
     def test_each_estimator_of_spike_mutual_information_is_finite_and_nonnegative(self):
@@ -41,7 +41,7 @@ class TestSpikeMutualInformation:
         s1 = np.sort(rng.uniform(0, 5, 100))
         s2 = np.sort(rng.uniform(0, 5, 100))
         for estimator in ("binary_occupancy", "spike_count"):
-            mi = spike_mutual_information(s1, s2, time_window=(0.0, 5.0), estimator=estimator)
+            mi = spike_mutual_information(s1, s2, time_window_s=(0.0, 5.0), estimator=estimator)
             assert np.isfinite(mi) and mi >= 0.0
 
 
@@ -69,13 +69,13 @@ class TestAsTrials:
 class TestBinSpikes:
     def test_returns_trials_by_bins_shape(self):
         spike_times = [np.array([0.1, 0.2, 0.35]), np.array([0.05, 0.4])]
-        counts = bin_spikes(spike_times, window=(0.0, 0.5), bin_size_ms=100.0)
+        counts = bin_spikes(spike_times, window=(0.0, 0.5), bin_ms=100.0)
         assert counts.shape == (2, 5)
 
     def test_temporal_coordinates_and_bin_centers(self):
         spike_times = [np.array([0.1, 0.25])]
         counts, centers = bin_spikes(
-            spike_times, window=(0.0, 0.5), bin_size_ms=100.0, return_centers=True
+            spike_times, window=(0.0, 0.5), bin_ms=100.0, return_centers=True
         )
         assert counts.shape == (1, 5)
         # Bins: [0, 0.1), [0.1, 0.2), [0.2, 0.3), [0.3, 0.4), [0.4, 0.5)
@@ -95,26 +95,26 @@ class TestBinSpikes:
         spikes = np.array([-0.01, 0.0, 0.10, 0.29, 0.30, 0.35])
 
         # Test case 1: per-trial list
-        counts_list = bin_spikes([spikes], window=(0.0, 0.3), bin_size_ms=100.0)
+        counts_list = bin_spikes([spikes], window=(0.0, 0.3), bin_ms=100.0)
         np.testing.assert_array_equal(counts_list, [[1.0, 1.0, 1.0]])
 
         # Test case 2: continuous spikes with trial_starts = [0.0]
         counts_trial = bin_spikes(
-            spikes, window=(0.0, 0.3), bin_size_ms=100.0, trial_starts=[0.0]
+            spikes, window=(0.0, 0.3), bin_ms=100.0, trial_starts=[0.0]
         )
         np.testing.assert_array_equal(counts_trial, [[1.0, 1.0, 1.0]])
 
         # Test case 3: continuous spikes with non-zero trial_start, interior points
         interior_spikes = np.array([5.05, 5.15, 5.25])
         counts_offset = bin_spikes(
-            interior_spikes, window=(0.0, 0.3), bin_size_ms=100.0, trial_starts=[5.0]
+            interior_spikes, window=(0.0, 0.3), bin_ms=100.0, trial_starts=[5.0]
         )
         np.testing.assert_array_equal(counts_offset, [[1.0, 1.0, 1.0]])
 
     def test_output_rate_scaling(self):
         # 2 spikes in bin 0 (width = 0.05s = 50ms) -> rate = 2 / 0.05 = 40.0 Hz
         spikes = [np.array([0.01, 0.02])]
-        rates = bin_spikes(spikes, window=(0.0, 0.2), bin_size_ms=50.0, output="rate")
+        rates = bin_spikes(spikes, window=(0.0, 0.2), bin_ms=50.0, output="rate")
         assert rates.shape == (1, 4)
         assert rates[0, 0] == pytest.approx(40.0)
         assert rates[0, 1] == pytest.approx(0.0)
@@ -134,7 +134,7 @@ class TestBinSpikes:
         with pytest.raises(ValueError, match=r"bin_spikes: trial_starts\[1\] is nan"):
             bin_spikes(spikes, window_s=(0.0, 0.2), bin_size_ms=100.0,
                        trial_starts=[0.0, np.nan])
-        counts = bin_spikes(spikes, window_s=(0.0, 0.2), bin_size_ms=100.0,
+        counts = bin_spikes(spikes, window_s=(0.0, 0.2), bin_ms=100.0,
                             trial_starts=[0.0, 0.2])
         assert counts.shape == (2, 2) and counts.sum() == 4
 
@@ -142,13 +142,13 @@ class TestBinSpikes:
 
     def test_a_steady_train_reads_its_rate_in_every_bin_of_a_whole_bin_window(self):
         # 0.3 / 0.01 is 29.999999999999996 in floating point, and is still 30 whole bins.
-        rates = bin_spikes(self.STEADY_1KHZ, window_s=(0.0, 0.3), bin_size_ms=10.0, output="rate")
+        rates = bin_spikes(self.STEADY_1KHZ, window_s=(0.0, 0.3), bin_ms=10.0, output="rate")
         assert rates.shape == (1, 30)
         np.testing.assert_allclose(rates, 1000.0)
         # An absolute window hours into a recording carries rounding beyond 1e-9 bins:
         # this span is 99.99999999854481 bins in floating point.
         far = bin_spikes(10000.0 + self.STEADY_1KHZ, window_s=(10000.003, 10000.103),
-                         bin_size_ms=1.0, output="rate")
+                         bin_ms=1.0, output="rate")
         assert far.shape == (1, 100)
         np.testing.assert_allclose(far, 1000.0)
 
@@ -172,9 +172,9 @@ class TestBinSpikes:
         occupy the same bins. A last bin closed on the right counted it and lowered the MI."""
         a = np.array([0.05, 0.15, 0.5])
         b = np.array([0.05, 0.15])
-        mi = spike_mutual_information(a, b, time_window_s=(0.0, 0.5), bin_size_ms=100.0)
+        mi = spike_mutual_information(a, b, time_window_s=(0.0, 0.5), bin_ms=100.0)
         assert mi == pytest.approx(
-            spike_mutual_information(b, b, time_window_s=(0.0, 0.5), bin_size_ms=100.0))
+            spike_mutual_information(b, b, time_window_s=(0.0, 0.5), bin_ms=100.0))
 
 
 class TestGranger:
@@ -184,7 +184,7 @@ class TestGranger:
         x = rng.standard_normal((n_trials, n_times))
         y = np.zeros_like(x)
         y[:, 1:] = 0.7 * x[:, :-1] + 0.2 * rng.standard_normal((n_trials, n_times - 1))
-        result = granger(x, y, order=3)
+        result = granger(x, y, order=3, signal_class="lfp")
         assert isinstance(result, DirectedResult)
         assert result.x_to_y > result.y_to_x
 
@@ -329,7 +329,7 @@ class TestGranger:
         x = rng.standard_normal((10, 500))
         y = rng.standard_normal((10, 500))
 
-        result = granger(x, y, order=3, n_surrogates=0, ridge=0.0)
+        result = granger(x, y, order=3, n_surrogates=0, ridge=0.0, signal_class="lfp")
         assert result.x_to_y >= 0.0, f"Expected non-negative GC under plain OLS, got {result.x_to_y}"
         assert result.y_to_x >= 0.0, f"Expected non-negative GC under plain OLS, got {result.y_to_x}"
         assert result.x_to_y == pytest.approx(0.0, abs=0.01)
@@ -387,7 +387,7 @@ class TestGranger:
 
     def test_auto_order_recovers_a_known_var_order(self):
         x, y = self._var3(5, 10, 400)
-        result = granger(x, y, order="auto", criterion="bic", max_lag=8)
+        result = granger(x, y, order="auto", criterion="bic", max_lag=8, signal_class="lfp")
         assert result.params["order_x_to_y"] == 3
 
     def test_conditioning_on_a_common_driver_removes_a_spurious_lead(self):
@@ -404,8 +404,8 @@ class TestGranger:
         x += 0.5 * rng.standard_normal(x.shape)
         y += 0.5 * rng.standard_normal(y.shape)
 
-        without = granger(x, y, order=3)
-        with_z = granger(x, y, order=3, Z=z)
+        without = granger(x, y, order=3, signal_class="lfp")
+        with_z = granger(x, y, order=3, Z=z, signal_class="lfp")
 
         assert without.p_x_to_y < 1e-10
         assert without.x_to_y > 0.1
@@ -421,7 +421,7 @@ class TestGranger:
         x = rng.standard_normal(200)
         y = np.zeros(200)
         y[15:] = 0.6 * x[:-15] + 0.4 * rng.standard_normal(185)
-        result = granger(x, y, order="auto", max_lag=20)
+        result = granger(x, y, order="auto", max_lag=20, signal_class="lfp")
         assert result.params["order_cap"] == 12
         assert result.params["max_lag"] == 20
         assert "order_selection_capped_at_12" in result.diagnostics["warnings"], (
@@ -436,7 +436,7 @@ class TestGranger:
         x = rng.standard_normal(1000)
         y = np.zeros(1000)
         y[1:] = 0.6 * x[:-1] + 0.4 * rng.standard_normal(999)
-        result = granger(x, y, order="auto", max_lag=10)
+        result = granger(x, y, order="auto", max_lag=10, signal_class="lfp")
         assert result.params["order_cap"] == 10
         assert not any("capped" in w for w in result.diagnostics["warnings"])
 
@@ -513,8 +513,8 @@ class TestPhaseSlopeIndex:
         x = np.sin(2 * np.pi * 20 * t) + 0.1 * rng.standard_normal(len(t))
         lag_samples = 5
         y = np.roll(x, lag_samples)
-        fwd = phase_slope_index(x, y, fs=1000.0, bands=(14, 30), nperseg=256)
-        rev = phase_slope_index(y, x, fs=1000.0, bands=(14, 30), nperseg=256)
+        fwd = phase_slope_index(x, y, fs=1000.0, bands_hz=(14, 30), nperseg=256, signal_class="lfp")
+        rev = phase_slope_index(y, x, fs=1000.0, bands_hz=(14, 30), nperseg=256, signal_class="lfp")
         assert fwd.net == pytest.approx(-rev.net, abs=1e-9)
 
     @pytest.mark.parametrize("noverlap", [256, 300, -1])
@@ -531,7 +531,7 @@ class TestPhaseSlopeIndex:
         y = np.roll(x, 3)
         with pytest.raises(ValueError, match="nperseg must be at most the 500 samples"):
             phase_slope_index(x, y, fs=1000.0, bands=(14, 30), nperseg=501, jackknife=False)
-        res = phase_slope_index(x, y, fs=1000.0, bands=(14, 30), nperseg=500, jackknife=False)
+        res = phase_slope_index(x, y, fs=1000.0, bands_hz=(14, 30), nperseg=500, jackknife=False, signal_class="lfp")
         assert res.params["nperseg"] == 500
 
     def test_multiband_psi_omnibus_pvalue(self):
@@ -548,7 +548,7 @@ class TestPhaseSlopeIndex:
 
         # Multi-band: theta (4-8 Hz, pure noise) and gamma (55-75 Hz, strong lead)
         bands = {"theta": (4.0, 8.0), "gamma": (55.0, 75.0)}
-        res = phase_slope_index(x, y, fs=1000.0, bands=bands, n_surrogates=0)
+        res = phase_slope_index(x, y, fs=1000.0, bands_hz=bands, n_surrogates=0, signal_class="lfp")
 
         assert res.diagnostics["p_is_omnibus"] is True
         p_theta = float(2 * stats.norm.sf(abs(res.per_band["theta"]["z"])))
@@ -572,7 +572,7 @@ class TestTransferEntropy:
         y = np.zeros(n, dtype=int)
         y[1:] = x[:-1]
         result = transfer_entropy(x.astype(float), y.astype(float), k=1, l=1, delay=1,
-                                   bins=4, n_surrogates=20, seed=0)
+                                   bins=4, n_surrogates=20, rng=0, signal_class="lfp")
         assert isinstance(result, DirectedResult)
         assert result.x_to_y > 0
 
@@ -608,8 +608,8 @@ class TestTransferEntropySurrogateComparesPlugInValues:
 
     def test_the_p_does_not_depend_on_the_bias_correction(self):
         x, y = _zero_lag_pair(1000, 0)
-        mm = transfer_entropy(x, y, bins=6, n_surrogates=49, rng=3)
-        plug = transfer_entropy(x, y, bins=6, n_surrogates=49, rng=3, bias_correction=None)
+        mm = transfer_entropy(x, y, bins=6, n_surrogates=49, rng=3, signal_class="lfp")
+        plug = transfer_entropy(x, y, bins=6, n_surrogates=49, rng=3, bias_correction=None, signal_class="lfp")
         # The correction still reaches the estimate, or the identity below is vacuous.
         assert mm.x_to_y != pytest.approx(plug.x_to_y, abs=1e-6)
         assert mm.diagnostics["bias_corrected_x_to_y"] != pytest.approx(
@@ -625,7 +625,7 @@ class TestTransferEntropySurrogateComparesPlugInValues:
             warnings.simplefilter("ignore")
             for seed in range(16):
                 x, y = _zero_lag_pair(2000, seed)
-                res = transfer_entropy(x, y, bins=8, n_surrogates=49, rng=seed)
+                res = transfer_entropy(x, y, bins=8, n_surrogates=49, rng=seed, signal_class="lfp")
                 p += [res.p_x_to_y, res.p_y_to_x]
         assert sum(v < 0.05 for v in p) <= 2, sorted(p)
 
@@ -634,7 +634,7 @@ class TestTransferEntropySurrogateComparesPlugInValues:
         x = rng.normal(size=2000)
         y = np.zeros(2000)
         y[1:] = 0.6 * x[:-1] + rng.normal(size=1999)
-        res = transfer_entropy(x, y, n_surrogates=49, rng=0)
+        res = transfer_entropy(x, y, n_surrogates=49, rng=0, signal_class="lfp")
         assert res.p_x_to_y < 0.05 and res.p_y_to_x > 0.05
 
 
@@ -644,9 +644,9 @@ class TestPsiLeadPIsTheJackknife:
 
     def test_the_lead_p_is_unchanged_by_surrogates_and_the_coupling_p_has_its_own_key(self):
         x, y = _zero_lag_pair(2000, 0)
-        plain = phase_slope_index(x, y, fs=1000.0, bands=(5.0, 100.0), nperseg=50)
-        both = phase_slope_index(x, y, fs=1000.0, bands=(5.0, 100.0), nperseg=50,
-                                 n_surrogates=49, rng=0)
+        plain = phase_slope_index(x, y, fs=1000.0, bands_hz=(5.0, 100.0), nperseg=50, signal_class="lfp")
+        both = phase_slope_index(x, y, fs=1000.0, bands_hz=(5.0, 100.0), nperseg=50,
+                                 n_surrogates=49, rng=0, signal_class="lfp")
         assert both.p_net == plain.p_net == both.p_x_to_y == both.p_y_to_x
         assert both.diagnostics["p_source"] == "jackknife_z"
         assert plain.diagnostics["p_coupling_surrogate"] is None
@@ -656,9 +656,9 @@ class TestPsiLeadPIsTheJackknife:
     def test_a_multi_band_lead_p_is_the_omnibus_jackknife_whether_or_not_surrogates_run(self):
         x, y = _zero_lag_pair(2000, 0)
         bands = {"a": (5.0, 40.0), "b": (45.0, 100.0)}
-        plain = phase_slope_index(x, y, fs=1000.0, nperseg=50, bands=bands)
-        both = phase_slope_index(x, y, fs=1000.0, nperseg=50, bands=bands,
-                                 n_surrogates=49, rng=0)
+        plain = phase_slope_index(x, y, fs=1000.0, nperseg=50, bands_hz=bands, signal_class="lfp")
+        both = phase_slope_index(x, y, fs=1000.0, nperseg=50, bands_hz=bands,
+                                 n_surrogates=49, rng=0, signal_class="lfp")
         assert plain.diagnostics["p_is_omnibus"] and plain.p_net is not None
         assert both.p_net == plain.p_net == both.p_x_to_y == both.p_y_to_x
         assert both.diagnostics["p_source"] == "jackknife_z"
@@ -668,7 +668,7 @@ class TestPsiLeadPIsTheJackknife:
     def test_without_the_jackknife_there_is_no_lead_p(self):
         x, y = _zero_lag_pair(2000, 0)
         res = phase_slope_index(x, y, fs=1000.0, nperseg=50, n_surrogates=49, rng=0,
-                                jackknife=False, bands={"a": (5.0, 40.0), "b": (45.0, 100.0)})
+                                jackknife=False, bands_hz={"a": (5.0, 40.0), "b": (45.0, 100.0)}, signal_class="lfp")
         assert res.p_net is None and res.p_x_to_y is None and res.p_y_to_x is None
         assert res.diagnostics["p_source"] is None
         assert 0.0 < res.diagnostics["p_coupling_surrogate"] <= 1.0
@@ -679,8 +679,8 @@ class TestPsiLeadPIsTheJackknife:
         p = []
         for seed in range(20):
             x, y = _zero_lag_pair(2000, seed)
-            p.append(phase_slope_index(x, y, fs=1000.0, bands=(5.0, 100.0), nperseg=50,
-                                       n_surrogates=49, rng=seed).p_net)
+            p.append(phase_slope_index(x, y, fs=1000.0, bands_hz=(5.0, 100.0), nperseg=50,
+                                       n_surrogates=49, rng=seed, signal_class="lfp").p_net)
         assert sum(v < 0.05 for v in p) <= 2, sorted(p)
 
 
@@ -709,7 +709,7 @@ class TestDirectedConnectivityAndNetwork:
             "B": rng.standard_normal((5, 100)),
             "C": rng.standard_normal((5, 100)),
         }
-        result = directed_network(signals, method="granger", order=2, fdr=False)
+        result = directed_network(signals, method="granger", order=2, fdr=False, signal_class="lfp")
         assert "labels" in result
         assert set(result["labels"]) == {"A", "B", "C"}
 
@@ -720,7 +720,7 @@ class TestDirectedConnectivityAndNetwork:
         rng = np.random.default_rng(8)
         signals = {k: rng.standard_normal((3, 120)) for k in "ABC"}
         res = directed_network(signals, method="granger", order=1, n_surrogates=5,
-                               fdr=False, rng=np.random.default_rng(3))
+                               fdr=False, rng=np.random.default_rng(3), signal_class="lfp")
         recorded = [r.params["surrogate_seed_entropy"] for r in res["results"].values()]
         assert recorded == np.random.default_rng(3).integers(0, 2**63 - 1, size=3).tolist()
 
@@ -751,7 +751,7 @@ class TestDirectedConnectivityAndNetwork:
         rng = np.random.default_rng(8)
         signals = {k: rng.standard_normal((3, 120)) for k in "ABC"}
         res = directed_network(signals, method="granger", order=1, n_surrogates=5,
-                               fdr=False, rng=None)
+                               fdr=False, rng=None, signal_class="lfp")
         recorded = [r.params["surrogate_seed_entropy"] for r in res["results"].values()]
         assert list(res["pair_seeds"].values()) == recorded and len(set(recorded)) == 3
 
@@ -804,7 +804,7 @@ class TestFewTrialSurrogates:
         for rep in range(40):
             g = np.random.default_rng(rep)
             x, y = g.normal(size=(3, 200)), g.normal(size=(3, 200))
-            res = granger(x, y, order=1, n_surrogates=19, rng=rep)
+            res = granger(x, y, order=1, n_surrogates=19, rng=rep, signal_class="lfp")
             ps += [res.p_x_to_y, res.p_y_to_x]
         assert np.mean(np.asarray(ps) <= 0.05) <= 0.08
 
@@ -813,13 +813,13 @@ class TestFewTrialSurrogates:
         g = np.random.default_rng(0)
         x, y = g.normal(size=(n_trials, 128)), g.normal(size=(n_trials, 128))
         for res in (
-            granger(x, y, order=1, n_surrogates=2),
-            granger_spectral(x, y, fs=100.0, order=1, n_freqs=16, n_surrogates=2),
-            phase_slope_index(x, y, fs=100.0, bands=(5.0, 30.0), n_surrogates=2),
-            transfer_entropy(x, y, n_surrogates=2),
+            granger(x, y, order=1, n_surrogates=2, signal_class="lfp"),
+            granger_spectral(x, y, fs=100.0, order=1, n_freqs=16, n_surrogates=2, signal_class="lfp"),
+            phase_slope_index(x, y, fs=100.0, bands_hz=(5.0, 30.0), n_surrogates=2, signal_class="lfp"),
+            transfer_entropy(x, y, n_surrogates=2, signal_class="lfp"),
         ):
             assert res.params["surrogate_scheme"] == scheme, res.method
-        assert granger(x, y, order=1).params["surrogate_scheme"] is None
+        assert granger(x, y, order=1, signal_class="lfp").params["surrogate_scheme"] is None
 
     def test_seven_trials_keep_the_null_they_had(self):
         """Pinned when derangements became uniform (0.2.14). The means differ across BLAS builds
@@ -827,7 +827,7 @@ class TestFewTrialSurrogates:
         g = np.random.default_rng(11)
         x = g.normal(size=(7, 200))
         y = 0.3 * np.roll(x, 1, axis=1) + g.normal(size=(7, 200))
-        res = granger(x, y, order=1, n_surrogates=19, rng=0)
+        res = granger(x, y, order=1, n_surrogates=19, rng=0, signal_class="lfp")
         sur = res.diagnostics["surrogates"]
         # p_net is two-sided: twice the smaller tail's 1 / 20. The 0.2.6 value was 0.05.
         assert (res.p_x_to_y, res.p_y_to_x, res.p_net) == (0.05, 0.55, 0.1)
@@ -857,7 +857,7 @@ class TestFewTrialSurrogates:
         monkeypatch.setattr(inspect.getmodule(conn.granger), "_surrogate_source", spy)
         g = np.random.default_rng(n_trials)
         x, y = g.normal(size=(n_trials, 60)), g.normal(size=(n_trials, 60))
-        granger(x, y, order=1, n_surrogates=3, rng=0)
+        granger(x, y, order=1, n_surrogates=3, rng=0, signal_class="lfp")
         assert len(seen) == 6  # 3 surrogates, both directions
         for a, out in seen:
             for i in range(n_trials):
@@ -903,7 +903,7 @@ class TestCrossAreaCoherenceContract:
         a = rng.normal(size=4096)
         b = rng.normal(size=4096)
         out = jnwb.cross_area_coherence(
-            a, b, fs=1000.0, freq_bands=self._bands(), n_surrogates=5
+            a, b, fs=1000.0, freq_bands_hz=self._bands(), n_surrogates=5
         )
         assert np.asarray(out["coherence_spectrum"]).ndim == 1
         assert np.asarray(out["frequencies"]).size == np.asarray(out["coherence_spectrum"]).size
@@ -975,7 +975,7 @@ class TestTransferEntropyReportsDegenerateDiscretization:
 
     @pytest.mark.parametrize("rate", [0.05, 0.1])
     def test_a_collapsed_discretization_is_not_certified_interpretable(self, rate):
-        res = transfer_entropy(*self._coupled(rate), n_surrogates=50)
+        res = transfer_entropy(*self._coupled(rate), n_surrogates=50, signal_class="lfp")
         d = res.diagnostics
         assert res.x_to_y == 0.0
         assert d["n_realized_states_x"] == 1 and d["n_realized_states_y"] == 1
@@ -983,14 +983,14 @@ class TestTransferEntropyReportsDegenerateDiscretization:
         assert any("degenerate_discretization" in w for w in d["warnings"])
 
     def test_a_partially_collapsed_discretization_is_flagged(self):
-        res = transfer_entropy(*self._coupled(0.3), n_surrogates=50)
+        res = transfer_entropy(*self._coupled(0.3), n_surrogates=50, signal_class="lfp")
         d = res.diagnostics
         assert d["n_realized_states_x"] < 4
         assert any("discretization_collapsed" in w for w in d["warnings"])
         assert d["ok_for_interpretation"] is False
 
     def test_a_well_sampled_signal_is_still_clean(self):
-        res = transfer_entropy(*self._coupled(5.0), n_surrogates=50)
+        res = transfer_entropy(*self._coupled(5.0), n_surrogates=50, signal_class="lfp")
         d = res.diagnostics
         assert d["n_realized_states_x"] == 4 and d["warnings"] == []
         assert d["ok_for_interpretation"] is True
@@ -999,7 +999,7 @@ class TestTransferEntropyReportsDegenerateDiscretization:
         """The documented route for integer spike counts still works on the same data the
         quantile estimator cannot represent."""
         x, y = self._coupled(0.1)
-        res = transfer_entropy(x.astype(int), y.astype(int), estimator="discrete", n_surrogates=50)
+        res = transfer_entropy(x.astype(int), y.astype(int), estimator="discrete", n_surrogates=50, signal_class="lfp")
         assert res.x_to_y > 0.1
         assert res.p_x_to_y < 0.05
         assert res.diagnostics["ok_for_interpretation"] is True
@@ -1118,7 +1118,7 @@ class TestPsiInferenceIsNotOverstated:
     def test_the_jackknife_p_reflects_the_segment_count(self):
         """`2 * norm.sf(|z|)` gave exactly 0.0 -- a p no 10-segment jackknife can support."""
         x, y = self._lagged_pair()
-        res = phase_slope_index(x, y, fs=1000.0, nperseg=1024)
+        res = phase_slope_index(x, y, fs=1000.0, nperseg=1024, signal_class="lfp")
         assert res.diagnostics["p_source"] == "jackknife_z"
         assert res.p_net > 0.0, "a finite jackknife cannot support p = 0"
         n_seg = res.diagnostics["n_segments"]
@@ -1137,7 +1137,7 @@ class TestPsiInferenceIsNotOverstated:
     def test_duplicate_bands_warn_instead_of_doubling_the_estimate(self):
         """{'a': (14, 30), 'b': (14, 30)} returned exactly 2x {'beta': (14, 30)}."""
         x, y = self._lagged_pair()
-        single = phase_slope_index(x, y, fs=1000.0, nperseg=1024, bands={"beta": (14.0, 30.0)})
+        single = phase_slope_index(x, y, fs=1000.0, nperseg=1024, bands_hz={"beta": (14.0, 30.0)}, signal_class="lfp")
         with pytest.warns(RuntimeWarning, match="bands overlap"):
             doubled = phase_slope_index(
                 x, y, fs=1000.0, nperseg=1024, bands={"a": (14.0, 30.0), "b": (14.0, 30.0)}
@@ -1159,15 +1159,15 @@ class TestPsiInferenceIsNotOverstated:
             # One trial: the segment-jackknife warning is expected and is not about bands.
             warnings.filterwarnings("ignore", message=".*leaves out one Welch segment")
             res = phase_slope_index(
-                x, y, fs=1000.0, nperseg=1024, bands={"beta": (14.0, 30.0), "gamma": (35.0, 50.0)}
-            )
+                x, y, fs=1000.0, nperseg=1024, bands_hz={"beta": (14.0, 30.0), "gamma": (35.0, 50.0)}
+            , signal_class="lfp")
         assert not any("overlapping_bands" in w for w in res.diagnostics["warnings"])
 
     def test_the_sign_convention_is_unchanged(self):
         """Antisymmetry and direction were verified correct against Nolte et al. 2008."""
         x, y = self._lagged_pair()
-        fwd = phase_slope_index(x, y, fs=1000.0, nperseg=1024)
-        rev = phase_slope_index(y, x, fs=1000.0, nperseg=1024)
+        fwd = phase_slope_index(x, y, fs=1000.0, nperseg=1024, signal_class="lfp")
+        rev = phase_slope_index(y, x, fs=1000.0, nperseg=1024, signal_class="lfp")
         assert fwd.net == pytest.approx(-rev.net, rel=1e-9)
         assert fwd.net > 0.0
 
@@ -1175,8 +1175,8 @@ class TestPsiInferenceIsNotOverstated:
         """The spectrum is public and plotted; summed over the band's adjacent-bin pairs it is
         the band estimate itself, so its sign is pinned by the headline value."""
         x, y = self._lagged_pair()
-        fwd = phase_slope_index(x, y, fs=1000.0, nperseg=1024)
-        rev = phase_slope_index(y, x, fs=1000.0, nperseg=1024)
+        fwd = phase_slope_index(x, y, fs=1000.0, nperseg=1024, signal_class="lfp")
+        rev = phase_slope_index(y, x, fs=1000.0, nperseg=1024, signal_class="lfp")
         freqs = fwd.spectrum["freqs"]
         lo, hi = fwd.per_band["full"]["band_hz"]
         idx = np.flatnonzero((freqs >= lo) & (freqs <= hi))
@@ -1219,7 +1219,7 @@ class TestPsiInferenceIsNotOverstated:
         with warnings.catch_warnings():
             warnings.simplefilter("error", RuntimeWarning)
             warnings.filterwarnings("ignore", message=".*leaves out one Welch segment")
-            res = phase_slope_index(x, perturbed, fs=100.0, nperseg=64)
+            res = phase_slope_index(x, perturbed, fs=100.0, nperseg=64, signal_class="lfp")
         assert np.isfinite(res.per_band["full"]["z"])
         # Both sides of the width: above the largest measured round-off, below the spread.
         width = _psi_round_off(31, 31, 31)
@@ -1229,7 +1229,7 @@ class TestPsiInferenceIsNotOverstated:
     def test_a_jackknife_with_spread_keeps_its_z(self):
         """The guard sits at rounding: an ordinary lagged pair keeps a finite z and no warning."""
         x, y = self._lagged_pair()
-        res = phase_slope_index(x, y, fs=1000.0, nperseg=1024)
+        res = phase_slope_index(x, y, fs=1000.0, nperseg=1024, signal_class="lfp")
         assert np.isfinite(res.per_band["full"]["z"])
         assert not any("round_off" in w for w in res.diagnostics["warnings"])
 
@@ -1275,7 +1275,7 @@ class TestGrangerNotTestedIsNotPassed:
         a, b = self._random_walks()
         monkeypatch.setattr("statsmodels.tsa.stattools.adfuller", singular)
         assert np.isnan(_adf_pvalue(a))
-        d = granger(a, b, order=3).diagnostics
+        d = granger(a, b, order=3, signal_class="lfp").diagnostics
         assert d["ok_for_interpretation"] is False
         assert "stationarity_not_tested" in d["warnings"]
 
@@ -1307,7 +1307,7 @@ class TestGrangerNotTestedIsNotPassed:
 
     def test_a_tested_and_passing_series_is_still_interpretable(self):
         rng = np.random.default_rng(1)
-        g = granger(rng.normal(size=800), rng.normal(size=800), order=3)
+        g = granger(rng.normal(size=800), rng.normal(size=800), order=3, signal_class="lfp")
         assert g.diagnostics["warnings"] == []
         assert g.diagnostics["ok_for_interpretation"] is True
 
@@ -1315,7 +1315,7 @@ class TestGrangerNotTestedIsNotPassed:
         """granger(ones, ones) returned x_to_y = y_to_x = 0.0 with an empty warnings list
         and ok_for_interpretation=True, while transfer_entropy warns on the same input."""
         constant = np.ones(800)
-        g = granger(constant, constant, order=3)
+        g = granger(constant, constant, order=3, signal_class="lfp")
         assert np.isnan(g.x_to_y)
         assert np.isnan(g.y_to_x)
         assert any("degenerate" in w for w in g.diagnostics["warnings"])
@@ -1323,15 +1323,15 @@ class TestGrangerNotTestedIsNotPassed:
 
     def test_the_degenerate_verdict_matches_its_siblings(self):
         constant = np.ones(800)
-        g = granger(constant, constant, order=3)
-        te = transfer_entropy(constant, constant)
+        g = granger(constant, constant, order=3, signal_class="lfp")
+        te = transfer_entropy(constant, constant, signal_class="lfp")
         assert g.diagnostics["ok_for_interpretation"] == te.diagnostics["ok_for_interpretation"] is False
 
     def test_a_degenerate_fit_with_surrogates_reports_no_p_rather_than_the_floor(self):
         """Every surrogate of a constant series is degenerate, so no draw is finite and no p
         can be formed. The count used to be 1 / (n_surrogates + 1) = 1 / 21 for each direction."""
         constant = np.ones(800)
-        g = granger(constant, constant, order=3, n_surrogates=20, rng=np.random.default_rng(0))
+        g = granger(constant, constant, order=3, n_surrogates=20, rng=np.random.default_rng(0), signal_class="lfp")
         assert np.isnan(g.x_to_y)
         assert np.isnan(g.p_x_to_y), g.p_x_to_y
         assert np.isnan(g.p_y_to_x), g.p_y_to_x
@@ -1350,7 +1350,7 @@ class TestDirectedEstimatorEdges:
     def test_the_default_segment_count(self, shape, nperseg, n_segments):
         """D10(c): the default leaves at least about 20 segments."""
         rng = np.random.default_rng(0)
-        res = phase_slope_index(rng.normal(size=shape), rng.normal(size=shape), fs=1000.0)
+        res = phase_slope_index(rng.normal(size=shape), rng.normal(size=shape), fs=1000.0, signal_class="lfp")
         assert (res.params["nperseg"], res.params["n_segments"]) == (nperseg, n_segments)
 
     def test_psi_freqs_and_the_first_term_are_pinned(self):
@@ -1359,7 +1359,7 @@ class TestDirectedEstimatorEdges:
         rng = np.random.default_rng(3)
         x = rng.normal(size=640)
         y = np.roll(x, 2) + 0.5 * rng.normal(size=640)
-        res = phase_slope_index(x, y, fs=100.0, nperseg=64)
+        res = phase_slope_index(x, y, fs=100.0, nperseg=64, signal_class="lfp")
         np.testing.assert_array_equal(res.spectrum["psi_freqs"],
                                       (np.arange(32) + 0.5) * 100.0 / 64)
 
@@ -1383,7 +1383,7 @@ class TestDirectedEstimatorEdges:
         x = rng.normal(size=2000)
         y = np.roll(x, 5) + rng.normal(size=2000)
         res = phase_slope_index(x, y, fs=1000.0, nperseg=200,
-                                bands={"beta": (14.0, 30.0), "tiny": (20.5, 21.0)})
+                                bands_hz={"beta": (14.0, 30.0), "tiny": (20.5, 21.0)}, signal_class="lfp")
         assert np.isnan(res.per_band["tiny"]["value"])
         assert res.net == res.per_band["beta"]["value"]
         assert res.diagnostics["ok_for_interpretation"] is False
@@ -1398,7 +1398,7 @@ class TestDirectedEstimatorEdges:
         assert "fdr_requested_but_no_pair_has_a_p_value" in res["warnings"]
         with warnings.catch_warnings():
             warnings.simplefilter("error", RuntimeWarning)
-            quiet = directed_network(sig, method="psi", fs=1000.0, jackknife=False, fdr=False)
+            quiet = directed_network(sig, method="psi", fs=1000.0, jackknife=False, fdr=False, signal_class="lfp")
         assert "fdr_requested_but_no_pair_has_a_p_value" not in quiet["warnings"]
 
     @pytest.mark.parametrize("fn", [spike_mutual_information])
@@ -1481,7 +1481,7 @@ class TestRoundOffBounds:
         degenerate warning on a pure line."""
         x = 5.0 + 0.01 * np.arange(500.0)
         y = np.random.default_rng(0).normal(size=500)
-        res = granger(x, y, order=2, detrend="linear")
+        res = granger(x, y, order=2, detrend="linear", signal_class="lfp")
         assert np.isnan(res.y_to_x)
         assert "degenerate_residual_variance_var_not_identifiable" in res.diagnostics["warnings"]
 
@@ -1520,7 +1520,7 @@ class TestRoundOffBounds:
         monkeypatch.setattr(te_mod, "_surrogate_p", record)
         rng = np.random.default_rng(2)
         x, y = rng.normal(size=600), rng.normal(size=600)
-        res = transfer_entropy(x, y, n_surrogates=9, rng=0)
+        res = transfer_entropy(x, y, n_surrogates=9, rng=0, signal_class="lfp")
         xq = te_mod._discretize(x[None], 4, "quantile")
         yq = te_mod._discretize(y[None], 4, "quantile")
         ro_xy = te_mod._te_one_direction(xq, yq, 1, 1, 1, "mm", return_round_off=True)[4]
@@ -1555,7 +1555,7 @@ class TestRoundOffBounds:
         monkeypatch.setattr(te_mod, "_surrogate_p", record)
         monkeypatch.setattr(te_mod, "_te_round_off", lambda entropies, cells: 1.0)
         rng = np.random.default_rng(2)
-        transfer_entropy(rng.normal(size=600), rng.normal(size=600), n_surrogates=9, rng=0)
+        transfer_entropy(rng.normal(size=600), rng.normal(size=600), n_surrogates=9, rng=0, signal_class="lfp")
         assert [a for alt, a in seen if alt == "greater"] == [2.0, 2.0]
         assert [a for alt, a in seen if alt == "two-sided"] == [4.0]
 
@@ -1592,7 +1592,7 @@ class TestEstimatorEdgesRound2:
             b[t] += 0.8 * a[t - 1]
             d[t] += 0.8 * b[t - 1]
         res = directed_network({"A": a, "X": x, "B": b, "D": d}, method="granger", order=2,
-                               fdr=False, conditional=True)
+                               fdr=False, conditional=True, signal_class="lfp")
         assert res["results"][("A", "D")].params["n_conditioning"] == 2
         assert res["p_matrix"][0, 3] > 0.05
         assert res["p_matrix"][0, 2] < 1e-10 and res["p_matrix"][2, 3] < 1e-10
@@ -1615,14 +1615,14 @@ class TestEstimatorEdgesRound2:
     def test_the_gc_alias_is_granger(self):
         rng = np.random.default_rng(1)
         x, y = rng.normal(size=(2, 400))
-        a = directed_connectivity(x, y, method="gc", order=2)
-        b = directed_connectivity(x, y, method="granger", order=2)
+        a = directed_connectivity(x, y, method="gc", order=2, signal_class="lfp")
+        b = directed_connectivity(x, y, method="granger", order=2, signal_class="lfp")
         assert (a.method, a.x_to_y, a.y_to_x) == (b.method, b.x_to_y, b.y_to_x)
-        net = directed_network({"x": x, "y": y}, method="gc", order=2, fdr=False)
+        net = directed_network({"x": x, "y": y}, method="gc", order=2, fdr=False, signal_class="lfp")
         assert net["matrix"][0, 1] == b.x_to_y
         z = rng.normal(size=400)
         cond = directed_network({"x": x, "y": y, "z": z}, method="gc", order=2, fdr=False,
-                                conditional=True)
+                                conditional=True, signal_class="lfp")
         assert cond["matrix"].shape == (3, 3)
 
 
@@ -1692,12 +1692,12 @@ class TestDefaultPathIsUnchanged:
 
     def test_granger_default_x_to_y_is_pinned(self):
         x, y = _var2_x_to_y(0)
-        result = granger(x, y, order=2)
+        result = granger(x, y, order=2, signal_class="lfp")
         np.testing.assert_allclose(result.x_to_y, 0.4295609166523047, rtol=1e-12)
 
     def test_granger_spectral_default_x_to_y_is_pinned(self):
         x, y = _var2_x_to_y(0)
-        result = granger_spectral(x, y, fs=500.0, order=2)
+        result = granger_spectral(x, y, fs=500.0, order=2, signal_class="lfp")
         np.testing.assert_allclose(result.x_to_y, 0.4289358751148893, rtol=1e-12)
 
 
@@ -1753,7 +1753,7 @@ class TestNonparametricRefusals:
 class TestNonparametricSpectrum:
     def test_the_frequency_grid_is_the_granger_spectral_grid(self):
         x, y = _var2_x_to_y(0)
-        result = jnwb.granger_nonparametric(x, y, fs=500.0, n_freqs=33, bands=(0.0, 250.0))
+        result = jnwb.granger_nonparametric(x, y, fs=500.0, n_freqs=33, bands_hz=(0.0, 250.0), signal_class="lfp")
         np.testing.assert_allclose(result.spectrum["freqs"], np.linspace(0.0, 250.0, 33))
         assert result.params["nperseg"] == 64 and result.params["noverlap"] == 32
 
@@ -1761,8 +1761,8 @@ class TestNonparametricSpectrum:
         worst = 0.0
         for seed in (0, 1, 2):
             x, y = _var2_x_to_y(seed)
-            parametric = granger_spectral(x, y, fs=500.0, order=2, n_freqs=33)
-            nonparametric = jnwb.granger_nonparametric(x, y, fs=500.0, n_freqs=33, bands=(0.0, 250.0))
+            parametric = granger_spectral(x, y, fs=500.0, order=2, n_freqs=33, signal_class="lfp")
+            nonparametric = jnwb.granger_nonparametric(x, y, fs=500.0, n_freqs=33, bands_hz=(0.0, 250.0), signal_class="lfp")
             np.testing.assert_allclose(
                 nonparametric.spectrum["freqs"], parametric.spectrum["freqs"]
             )
@@ -1803,7 +1803,7 @@ class TestNonparametricSpectrum:
 
     def test_a_constant_input_gives_nan_and_says_so(self):
         x, y = _var2_x_to_y(0)
-        result = jnwb.granger_nonparametric(np.ones_like(x), y, fs=500.0, n_freqs=33, bands=(0.0, 250.0))
+        result = jnwb.granger_nonparametric(np.ones_like(x), y, fs=500.0, n_freqs=33, bands_hz=(0.0, 250.0), signal_class="lfp")
         assert np.isnan(result.x_to_y) and np.isnan(result.y_to_x)
         assert np.all(np.isnan(result.spectrum["gc_x_to_y"]))
         assert "constant_input" in result.diagnostics["warnings"]
@@ -1814,13 +1814,13 @@ class TestNonparametricSpectrum:
         n = len(y)
         shifts = np.random.default_rng(0).integers(n // 10, n - n // 10, size=99)
         bands = (0.0, 250.0)
-        observed = jnwb.granger_nonparametric(x, y, fs=500.0, n_freqs=251, bands=bands)
+        observed = jnwb.granger_nonparametric(x, y, fs=500.0, n_freqs=251, bands_hz=bands, signal_class="lfp")
         null_yx = np.array([
-            jnwb.granger_nonparametric(x, np.roll(y, s), fs=500.0, n_freqs=251, bands=bands).y_to_x
+            jnwb.granger_nonparametric(x, np.roll(y, s), fs=500.0, n_freqs=251, bands_hz=bands, signal_class="lfp").y_to_x
             for s in shifts
         ])
         null_xy = np.array([
-            jnwb.granger_nonparametric(np.roll(x, s), y, fs=500.0, n_freqs=251, bands=bands).x_to_y
+            jnwb.granger_nonparametric(np.roll(x, s), y, fs=500.0, n_freqs=251, bands_hz=bands, signal_class="lfp").x_to_y
             for s in shifts
         ])
         assert np.ptp(null_yx) > 0.0, "the surrogate null must not be degenerate"
@@ -1834,12 +1834,12 @@ class TestNonparametricSpectrum:
     def test_the_reported_entropy_reproduces_the_surrogate_p_values(self):
         x, y = _var2_x_to_y(0, n=1000)
         first = jnwb.granger_nonparametric(
-            x, y, fs=500.0, n_freqs=33, bands=(0.0, 250.0), n_surrogates=19, rng=None,
-        )
+            x, y, fs=500.0, n_freqs=33, bands_hz=(0.0, 250.0), n_surrogates=19, rng=None,
+        signal_class="lfp", )
         again = jnwb.granger_nonparametric(
-            x, y, fs=500.0, n_freqs=33, bands=(0.0, 250.0), n_surrogates=19,
+            x, y, fs=500.0, n_freqs=33, bands_hz=(0.0, 250.0), n_surrogates=19,
             rng=first.params["surrogate_seed_entropy"],
-        )
+        signal_class="lfp", )
         assert first.params["surrogate_scheme"] in ("trial_permutation", "circular_shift")
         assert first.p_x_to_y == again.p_x_to_y and first.p_y_to_x == again.p_y_to_x
 
@@ -1850,7 +1850,7 @@ class TestNonparametricSpectrum:
         seen = set()
         for seed in (0, 1):
             x, y = _var2_x_to_y(seed)
-            result = jnwb.granger_nonparametric(x, y, fs=500.0, bands=(0.0, 250.0))
+            result = jnwb.granger_nonparametric(x, y, fs=500.0, bands_hz=(0.0, 250.0), signal_class="lfp")
             assert result.x_to_y > 0.2, f"seed {seed}: forward flow {result.x_to_y:.4f} lost"
             assert result.y_to_x < 0.05, f"seed {seed}: reverse flow {result.y_to_x:.4f} too high"
             assert result.net > 0.0, f"seed {seed}: the net must stay positive"
@@ -1863,8 +1863,8 @@ class TestTimeReversedControl:
 
     def test_the_forward_flows_are_the_granger_flows_and_the_flip_is_the_sign_of_the_product(self):
         x, y = _var2_x_to_y(0)
-        result = jnwb.granger_time_reversed(x, y, order=2)
-        forward = granger(x, y, order=2)
+        result = jnwb.granger_time_reversed(x, y, order=2, signal_class="lfp")
+        forward = granger(x, y, order=2, signal_class="lfp")
         assert result.x_to_y == forward.x_to_y and result.y_to_x == forward.y_to_x
         assert result.net == forward.net
         assert result.diagnostics["net_forward"] == forward.net
@@ -1874,7 +1874,7 @@ class TestTimeReversedControl:
 
     def test_the_warning_and_the_verdict_follow_the_sign_flip(self):
         x, y = _var2_x_to_y(0)
-        result = jnwb.granger_time_reversed(x, y, order=2)
+        result = jnwb.granger_time_reversed(x, y, order=2, signal_class="lfp")
         flipped = result.diagnostics["sign_flip"]
         warnings = result.diagnostics["warnings"]
         assert ("no_sign_flip_on_time_reversal" in warnings) == (not flipped)
@@ -1883,7 +1883,7 @@ class TestTimeReversedControl:
 
     def test_surrogate_p_values_are_reported_and_p_net_is_the_forward_one(self):
         x, y = _var2_x_to_y(0, n=1000)
-        result = jnwb.granger_time_reversed(x, y, order=2, n_surrogates=19, rng=3)
+        result = jnwb.granger_time_reversed(x, y, order=2, n_surrogates=19, rng=3, signal_class="lfp")
         assert result.p_net == result.diagnostics["p_net_forward"]
         for key in ("p_net_forward", "p_net_reversed"):
             assert 0.0 < result.diagnostics[key] <= 1.0
@@ -1891,10 +1891,10 @@ class TestTimeReversedControl:
 
     def test_the_reported_entropy_reproduces_the_surrogate_p_values(self):
         x, y = _var2_x_to_y(0, n=1000)
-        first = jnwb.granger_time_reversed(x, y, order=2, n_surrogates=19, rng=None)
+        first = jnwb.granger_time_reversed(x, y, order=2, n_surrogates=19, rng=None, signal_class="lfp")
         again = jnwb.granger_time_reversed(
             x, y, order=2, n_surrogates=19, rng=first.params["surrogate_seed_entropy"],
-        )
+        signal_class="lfp", )
         assert first.diagnostics["p_net_forward"] == again.diagnostics["p_net_forward"]
         assert first.diagnostics["p_net_reversed"] == again.diagnostics["p_net_reversed"]
 
@@ -1904,7 +1904,7 @@ class TestTimeReversedControl:
         sign_flip set, at seeds 0 and 1."""
         for seed in (0, 1):
             x, y = _var2_x_to_y(seed)
-            result = jnwb.granger_time_reversed(x, y, order=2)
+            result = jnwb.granger_time_reversed(x, y, order=2, signal_class="lfp")
             assert result.diagnostics["net_forward"] > 0.3, (
                 f"seed {seed}: forward net {result.diagnostics['net_forward']:.4f} lost"
             )
@@ -1963,13 +1963,13 @@ def test_directed_network_corrects_its_family_through_the_fdr_owner(monkeypatch)
 
     monkeypatch.setattr(StatisticalAnalysis, "fdr_correct", staticmethod(spy))
     signals = np.random.default_rng(4).normal(size=(3, 800))
-    directed_network(signals, method="granger", order=2, fdr=True)
+    directed_network(signals, method="granger", order=2, fdr=True, signal_class="lfp")
     assert calls == [6], f"the six off-diagonal p-values go through the owner, got {calls}"
 
 
 def test_directed_network_keeps_its_q_values_on_a_fixed_input():
     signals = np.random.default_rng(4).normal(size=(3, 800))
-    q = directed_network(signals, method="granger", order=2, fdr=True)["q_matrix"]
+    q = directed_network(signals, method="granger", order=2, fdr=True, signal_class="lfp")["q_matrix"]
     off = ~np.eye(3, dtype=bool)
     np.testing.assert_allclose(
         q[off],
@@ -1993,9 +1993,9 @@ class TestGrangerSpectralBandPValues:
         x += signal.filtfilt(*signal.butter(4, [40 / (fs / 2), 70 / (fs / 2)], btype="band"), rng.normal(size=n))
         y += signal.filtfilt(*signal.butter(4, [40 / (fs / 2), 70 / (fs / 2)], btype="band"), rng.normal(size=n))
         res = jnwb.granger_spectral(
-            x, y, fs=fs, order=4, n_surrogates=60, seed=0,
-            bands={"low": (8.0, 16.0), "high": (40.0, 70.0)},
-        )
+            x, y, fs=fs, order=4, n_surrogates=60, rng=0,
+            bands_hz={"low": (8.0, 16.0), "high": (40.0, 70.0)},
+        signal_class="lfp", )
         p_low = res.per_band["low"]["p_surrogate"]
         p_high = res.per_band["high"]["p_surrogate"]
         assert p_low is not None and p_high is not None
@@ -2027,7 +2027,7 @@ class TestJrsaMetricIdentity:
         x = rng.normal(size=150)
         y = rng.normal(size=150)
         jr = jnwb.jrsa(x, y, metric="transfer_entropy_histogram_nats", stats=False)
-        te = jnwb.transfer_entropy(x, y, n_surrogates=0)
+        te = jnwb.transfer_entropy(x, y, n_surrogates=0, signal_class="lfp")
         assert not np.isclose(float(jr.value), float(te.x_to_y), rtol=0.05, atol=0.05)
 
 
@@ -2096,9 +2096,9 @@ class TestBinSpikesLabel:
         from jnwb.connectivity import bin_spikes
 
         trains = [np.array([-0.05, 0.02, 0.08]), np.array([-0.03, 0.04])]
-        out_def, t_def = bin_spikes(trains, window_s=(-0.1, 0.1), bin_size_ms=50.0, return_centers=True)
+        out_def, t_def = bin_spikes(trains, window_s=(-0.1, 0.1), bin_ms=50.0, return_centers=True)
         out_ctr, t_ctr = bin_spikes(
-            trains, window_s=(-0.1, 0.1), bin_size_ms=50.0, return_centers=True, label="center"
+            trains, window_s=(-0.1, 0.1), bin_ms=50.0, return_centers=True, label="center"
         )
         np.testing.assert_array_equal(out_def, out_ctr)
         np.testing.assert_array_equal(t_def, t_ctr)
@@ -2106,12 +2106,12 @@ class TestBinSpikesLabel:
         abs_spikes = np.array([0.95, 1.02, 1.08, 1.97, 2.04])
         starts = np.array([1.0, 2.0])
         a_def, ta_def = bin_spikes(
-            abs_spikes, window_s=(-0.1, 0.1), bin_size_ms=50.0, trial_starts=starts, return_centers=True
+            abs_spikes, window_s=(-0.1, 0.1), bin_ms=50.0, trial_starts=starts, return_centers=True
         )
         a_ctr, ta_ctr = bin_spikes(
             abs_spikes,
             window_s=(-0.1, 0.1),
-            bin_size_ms=50.0,
+            bin_ms=50.0,
             trial_starts=starts,
             return_centers=True,
             label="center",
@@ -2125,10 +2125,10 @@ class TestBinSpikesLabel:
         # Interior spikes (-0.075, 0.025) stay in the same bins; spike at t == 0 lands in bin labelled 0.
         trains = [np.array([-0.075, 0.0, 0.025])]
         c_ctr, t_ctr = bin_spikes(
-            trains, window_s=(-0.1, 0.1), bin_size_ms=50.0, return_centers=True, label="center"
+            trains, window_s=(-0.1, 0.1), bin_ms=50.0, return_centers=True, label="center"
         )
         c_rgt, t_rgt = bin_spikes(
-            trains, window_s=(-0.1, 0.1), bin_size_ms=50.0, return_centers=True, label="right"
+            trains, window_s=(-0.1, 0.1), bin_ms=50.0, return_centers=True, label="right"
         )
         np.testing.assert_allclose(t_rgt - t_ctr, 0.025, rtol=1e-12, atol=0.0)
         assert c_ctr[0, 0] == c_rgt[0, 0] == 1.0
@@ -2141,7 +2141,7 @@ class TestBinSpikesLabel:
         a_ctr, ta_ctr = bin_spikes(
             np.array([0.925, 1.0, 1.025]),
             window_s=(-0.1, 0.1),
-            bin_size_ms=50.0,
+            bin_ms=50.0,
             trial_starts=np.array([1.0]),
             return_centers=True,
             label="center",
@@ -2149,7 +2149,7 @@ class TestBinSpikesLabel:
         a_rgt, ta_rgt = bin_spikes(
             np.array([0.925, 1.0, 1.025]),
             window_s=(-0.1, 0.1),
-            bin_size_ms=50.0,
+            bin_ms=50.0,
             trial_starts=np.array([1.0]),
             return_centers=True,
             label="right",
@@ -2238,7 +2238,7 @@ def test_granger_spectral_geweke_vectorized_parity():
 
     res = granger_spectral(
         x, y, fs=500.0, order=2, n_freqs=64, n_surrogates=5,
-        bands="canonical", signal_class="lfp", seed=11,
+        bands_hz="canonical", signal_class="lfp", rng=11,
     )
     a, sigma, _ = granger_mod._fit_var_matrix(
         [granger_mod._detrend_trials(x, "zscore"), granger_mod._detrend_trials(y, "zscore")],
@@ -2258,7 +2258,7 @@ def test_granger_with_conditioning_and_surrogates():
     y[:, 1:] += 0.4 * x[:, :-1]
 
     res = granger(
-        x, y, order=2, Z=z, n_surrogates=8, signal_class="lfp", seed=3,
+        x, y, order=2, Z=z, n_surrogates=8, signal_class="lfp", rng=3,
     )
     assert np.isfinite(res.x_to_y)
     assert np.isfinite(res.y_to_x)
@@ -2286,7 +2286,7 @@ def test_net_surrogate_p_skips_adf_and_ljung_box(monkeypatch):
     assert 0.0 < p <= 1.0
     monkeypatch.undo()
 
-    res = granger_time_reversed(x, y, order=2, n_surrogates=5, signal_class="lfp", seed=0)
+    res = granger_time_reversed(x, y, order=2, n_surrogates=5, signal_class="lfp", rng=0)
     assert np.isclose(p, res.diagnostics["p_net_forward"], rtol=1e-12, atol=1e-15)
 
 
@@ -2316,7 +2316,7 @@ def test_discrete_mi_vectorized_parity():
 
     st1 = np.sort(rng.uniform(0.0, 5.0, size=300))
     st2 = np.sort(rng.uniform(0.0, 5.0, size=300))
-    assert np.isfinite(spike_mutual_information(st1, st2, time_window_s=(0.0, 5.0), bin_size_ms=10.0))
+    assert np.isfinite(spike_mutual_information(st1, st2, time_window_s=(0.0, 5.0), bin_ms=10.0))
 
 
 def test_psi_welch_segments_empty_bands_and_signature():
@@ -2354,7 +2354,7 @@ def test_transfer_entropy_surrogates_and_mm_none():
     for bc in ("mm", None):
         res = transfer_entropy(
             x, y, k=2, l=2, delay=2, bins=4,
-            bias_correction=bc, n_surrogates=10, signal_class="lfp", seed=5,
+            bias_correction=bc, n_surrogates=10, signal_class="lfp", rng=5,
         )
         assert np.isfinite(res.x_to_y)
         assert np.isfinite(res.y_to_x)
@@ -2376,7 +2376,7 @@ def test_bin_spikes_trial_starts_right_open_boundaries():
         2.055,
     ])
     counts = bin_spikes(
-        spikes, window_s=(0.0, 0.3), bin_size_ms=10.0, trial_starts=trial_starts
+        spikes, window_s=(0.0, 0.3), bin_ms=10.0, trial_starts=trial_starts
     )
     assert counts.shape == (3, 30)
     assert counts[0, 0] == 1.0
@@ -2390,7 +2390,7 @@ def test_bin_spikes_trial_starts_right_open_boundaries():
     assert counts[2].sum() == 1.0
 
     rates, centers = bin_spikes(
-        spikes, window_s=(0.0, 0.3), bin_size_ms=10.0,
+        spikes, window_s=(0.0, 0.3), bin_ms=10.0,
         trial_starts=trial_starts, output="rate", return_centers=True,
     )
     np.testing.assert_allclose(rates, counts / 0.01, rtol=1e-14)

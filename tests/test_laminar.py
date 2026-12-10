@@ -71,7 +71,7 @@ class TestVFlipMotifRecovery:
             n_channels=n_ch, crossover_idx=true_cross, orientation="superficial_to_deep"
         )
 
-        res = vflip(psd, freqs, contact_spacing=50.0, orientation="superficial_to_deep")
+        res = vflip(psd, freqs, contact_spacing_um=50.0, orientation="superficial_to_deep")
 
         assert isinstance(res, VFlipResult)
         assert res.accepted is True
@@ -91,7 +91,7 @@ class TestVFlipMotifRecovery:
             n_channels=n_ch, crossover_idx=true_cross, orientation="deep_to_superficial"
         )
 
-        res = vflip(psd, freqs, contact_spacing=25.0, orientation="auto")
+        res = vflip(psd, freqs, contact_spacing_um=25.0, orientation="auto")
 
         assert res.accepted is True
         assert res.orientation == "deep_to_superficial"
@@ -372,7 +372,7 @@ class TestVFlipFromLFP:
         res_manual = vflip(
             psd,
             freqs,
-            contact_spacing=50.0,
+            contact_spacing_um=50.0,
             min_support_score=0.0,
         )
 
@@ -825,7 +825,7 @@ class TestVFlipRecoveryAndRejectionBroad:
         # Probe various crossover positions along the shaft
         for c_true in [6.5, 11.5, 17.0]:
             freqs, psd = self._generate_synthetic_psd(n_channels=n_ch, c_crossover=c_true)
-            res = vflip(psd, freqs, contact_spacing=spacing)
+            res = vflip(psd, freqs, contact_spacing_um=spacing)
 
             assert res.accepted is True
             assert res.rejection_reason is None
@@ -845,18 +845,18 @@ class TestVFlipRecoveryAndRejectionBroad:
         c_true_rev = (n_ch - 1) - c_true
 
         # Auto-orientation
-        res_auto = vflip(psd_rev, freqs, orientation="auto", contact_spacing=40.0)
+        res_auto = vflip(psd_rev, freqs, orientation="auto", contact_spacing_um=40.0)
         assert res_auto.accepted is True
         assert res_auto.orientation == "deep_to_superficial"
         assert abs(res_auto.crossover_contact - c_true_rev) <= 0.25
 
         # Explicit deep_to_superficial
-        res_deep = vflip(psd_rev, freqs, orientation="deep_to_superficial", contact_spacing=40.0)
+        res_deep = vflip(psd_rev, freqs, orientation="deep_to_superficial", contact_spacing_um=40.0)
         assert res_deep.accepted is True
         assert res_deep.crossover_contact == pytest.approx(res_auto.crossover_contact, abs=1e-12)
 
         # Incompatible orientation requirement must reject
-        res_sup = vflip(psd_rev, freqs, orientation="superficial_to_deep", contact_spacing=40.0)
+        res_sup = vflip(psd_rev, freqs, orientation="superficial_to_deep", contact_spacing_um=40.0)
         assert res_sup.accepted is False
         assert res_sup.rejection_reason == "orientation_mismatch"
         assert res_sup.crossover_contact is None
@@ -917,7 +917,7 @@ class TestVFlipRecoveryAndRejectionBroad:
         bad_mask[bad_indices] = True
         psd[bad_mask] = np.nan
 
-        res = vflip(psd, freqs, bad_channel_mask=bad_mask, contact_spacing=50.0)
+        res = vflip(psd, freqs, bad_channel_mask=bad_mask, contact_spacing_um=50.0)
 
         assert res.accepted is True
         assert res.n_missing == len(bad_indices)

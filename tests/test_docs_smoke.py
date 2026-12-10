@@ -88,14 +88,14 @@ class TestDocsSmokeFixtures:
         assert len(freqs) == len(psd)
 
         bp = jnwb.band_power(
-            sig, sampling_rate=1000.0, freq_range=(14.0, 30.0), normalize=False
+            sig, fs=1000.0, freq_range_hz=(14.0, 30.0), normalize=False
         )
         assert isinstance(bp, float) and bp >= 0.0
 
-        tilt = jnwb.spectral_tilt(sig, sampling_rate=1000.0)
+        tilt = jnwb.spectral_tilt(sig, fs=1000.0)
         assert "exponent" in tilt or "slope" in tilt or "spectral_tilt" in tilt
 
-        coh = jnwb.cross_area_coherence(sig, sig, sampling_rate=1000.0, freq_bands="canonical")
+        coh = jnwb.cross_area_coherence(sig, sig, fs=1000.0, freq_bands_hz="canonical")
         assert "band_coherence" in coh
 
         db_val = jnwb.to_db(2.0)
@@ -104,12 +104,12 @@ class TestDocsSmokeFixtures:
         # TFRAnalyzer
         tfr_tensor = rng.normal(size=(4, 10, 50))  # 4 channels, 10 freqs, 50 times
         freq_coords = np.linspace(5.0, 50.0, 10)
-        band_power = jnwb.TFRAnalyzer.extract_band(tfr_tensor, band="beta", freqs=freq_coords, freq_axis=1)
+        band_power = jnwb.TFRAnalyzer.extract_band(tfr_tensor, band="beta", freqs_hz=freq_coords, freq_axis=1)
         assert band_power.shape == (4, 50)
 
         # complex_tfr primitive
         raw_lfp = rng.normal(size=(4, 200))
-        tfr_res = jnwb.complex_tfr(raw_lfp, fs=1000.0, freqs=freq_coords, n_cycles=5.0)
+        tfr_res = jnwb.complex_tfr(raw_lfp, fs=1000.0, freqs_hz=freq_coords, n_cycles=5.0)
         assert isinstance(tfr_res, jnwb.ComplexTFR)
         assert tfr_res.shape == (4, 10, 200)
         assert tfr_res.power.shape == (4, 10, 200)
@@ -134,7 +134,7 @@ class TestDocsSmokeFixtures:
         smoothed = jnwb.causal_exp_smooth(rate, bin_ms=10.0, tau_ms=30.0)
         assert len(smoothed) == len(rate)
 
-        fit = jnwb.fit_exponential_onset(tb, rate, t0_bounds=(0.0, 200.0))
+        fit = jnwb.fit_exponential_onset(tb, rate, t0_bounds_ms=(0.0, 200.0))
         assert "t0" in fit and "bound_status" in fit
 
     def test_doc07_statistics_and_permutations(self, rng):
@@ -180,7 +180,7 @@ class TestDocsSmokeFixtures:
         Y = np.zeros(500)
         Y[1:] = 0.6 * X[:-1] + 0.2 * rng.normal(size=499)
 
-        g_res = jnwb.granger(X, Y, order=2, n_surrogates=10, seed=0)
+        g_res = jnwb.granger(X, Y, order=2, n_surrogates=10, rng=0, signal_class="lfp")
         assert isinstance(g_res, jnwb.DirectedResult)
         # p = (1 + k) / (B + 1), B = 10 surrogates. The 0.6 coupling puts the observed X -> Y gain
         # above every surrogate (k = 0), so p is at its floor, 1 / 11.
@@ -188,7 +188,8 @@ class TestDocsSmokeFixtures:
         assert hasattr(g_res, "x_to_y") and hasattr(g_res, "net")
 
         spectral_res = jnwb.granger_spectral(
-            X, Y, fs=1000.0, bands=jnwb.CANONICAL_BANDS, n_surrogates=10, seed=0,
+            X, Y, fs=1000.0, bands_hz=jnwb.CANONICAL_BANDS, n_surrogates=10, rng=0,
+            signal_class="lfp",
         )
         # Uniform frequency grid from 0 Hz to the Nyquist frequency fs / 2 = 500 Hz.
         grid = spectral_res.spectrum["freqs"]
@@ -199,8 +200,8 @@ class TestDocsSmokeFixtures:
         y_long[5:] = 0.6 * x_long[:-5] + rng.normal(size=3995)
         psi_res = jnwb.phase_slope_index(
             x_long, y_long, fs=1000.0,
-            bands={"beta": (14.0, 30.0), "gamma": (32.0, 80.0)},
-            nperseg=250, jackknife=True, n_surrogates=20, rng=0,
+            bands_hz={"beta": (14.0, 30.0), "gamma": (32.0, 80.0)},
+            nperseg=250, jackknife=True, n_surrogates=20, rng=0, signal_class="lfp",
         )
         assert isinstance(psi_res, jnwb.DirectedResult)
         # nperseg 250 at 1 kHz: the 4 Hz grid from 0 to 500 Hz.
@@ -216,16 +217,19 @@ class TestDocsSmokeFixtures:
         assert psi_res.params["n_segments"] == 31, "the page states 31 segments"
 
         te_res = jnwb.transfer_entropy(
-            X, Y, estimator="quantile", n_surrogates=10, seed=0,
+            X, Y, estimator="quantile", n_surrogates=10, rng=0, signal_class="lfp",
         )
         assert isinstance(te_res, jnwb.DirectedResult)
 
         signals = {"A": X, "B": Y, "C": rng.normal(size=500)}
-        pair = jnwb.directed_connectivity(X, Y, method="granger", order=2, n_surrogates=5, seed=0)
+        pair = jnwb.directed_connectivity(
+            X, Y, method="granger", order=2, n_surrogates=5, rng=0, signal_class="lfp"
+        )
         assert isinstance(pair, jnwb.DirectedResult)
 
         network = jnwb.directed_network(
             signals, method="granger", order=2, fdr=True, n_surrogates=200, rng=0,
+            signal_class="lfp",
         )
         assert network["matrix"].shape == (3, 3)
         assert "labels" in network and len(network["labels"]) == 3
@@ -234,8 +238,8 @@ class TestDocsSmokeFixtures:
         x_drv, y_drv = np.zeros(2000), np.zeros(2000)
         x_drv[1:] = 0.6 * z[:-1] + rng.normal(size=1999)
         y_drv[3:] = 0.6 * z[:-3] + rng.normal(size=1997)
-        pairwise = jnwb.granger(x_drv, y_drv, order="auto", max_lag=20)
-        given_z = jnwb.granger(x_drv, y_drv, order="auto", max_lag=20, Z=z)
+        pairwise = jnwb.granger(x_drv, y_drv, order="auto", max_lag=20, signal_class="lfp")
+        given_z = jnwb.granger(x_drv, y_drv, order="auto", max_lag=20, Z=z, signal_class="lfp")
         assert pairwise.p_x_to_y < 0.05 < given_z.p_x_to_y, (pairwise.p_x_to_y, given_z.p_x_to_y)
 
         significant = (network["q_matrix"] < 0.05).astype(float)
@@ -249,7 +253,7 @@ class TestDocsSmokeFixtures:
         spk1 = np.array([0.01, 0.05, 0.12])
         spk2 = np.array([0.02, 0.06, 0.15])
         mi = jnwb.spike_mutual_information(
-            spk1, spk2, time_window=(0.0, 0.5), bin_size_ms=10.0,
+            spk1, spk2, time_window_s=(0.0, 0.5), bin_ms=10.0,
         )
         assert mi >= 0.0
 
@@ -260,12 +264,12 @@ class TestDocsSmokeFixtures:
         x = np.sin(2 * np.pi * 20 * t)
         y = np.roll(x, int(0.01 * fs))
         psi_narrow = jnwb.phase_slope_index(
-            x, y, fs=fs, bands=(18.0, 24.0), n_surrogates=50, seed=0,
+            x, y, fs=fs, bands_hz=(18.0, 24.0), n_surrogates=50, rng=0, signal_class="lfp",
         )
         noise_x = rng.normal(size=2000)
         noise_y = np.roll(noise_x, int(0.01 * fs)) + 0.3 * rng.normal(size=2000)
         psi_broad = jnwb.phase_slope_index(
-            noise_x, noise_y, fs=fs, bands=(15.0, 30.0), n_surrogates=50, seed=0,
+            noise_x, noise_y, fs=fs, bands_hz=(15.0, 30.0), n_surrogates=50, rng=0, signal_class="lfp",
         )
         assert psi_narrow.per_band["band"]["n_freq_bins"] == 1
         assert np.isnan(psi_narrow.net)

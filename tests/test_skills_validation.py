@@ -636,7 +636,7 @@ def _logical_rows(content: str):
 def _probe_complex_tfr():
     rng = np.random.default_rng(7)
     return jnwb.complex_tfr(rng.normal(size=(2, 128)), fs=1000.0,
-                            freqs=np.array([10.0, 20.0, 40.0]))
+                            freqs_hz=np.array([10.0, 20.0, 40.0]))
 
 
 def _probe_vflip():
@@ -659,7 +659,7 @@ def _probe_vflip2():
                            + 3.0 * np.exp(-((depth - 22.0) ** 2) / 8.0)
                            * np.exp(-((freqs - 15.0) ** 2) / 20.0))
     return jnwb.vflip2(psd * rng.lognormal(0.0, 0.05, size=psd.shape), freqs,
-                       contact_spacing=100.0)
+                       contact_spacing_um=100.0)
 
 
 def _probe_xflip():
@@ -680,7 +680,7 @@ def _probe_directed_connectivity():
     Y = np.zeros(200)
     Y[1:] = 0.5 * X[:-1] + 0.5 * rng.normal(size=199)
     return jnwb.directed_connectivity(X, Y, method="granger", order=2,
-                                      n_surrogates=10, seed=42)
+                                      n_surrogates=10, rng=42, signal_class="lfp")
 
 
 def _probe_relative_power():
@@ -795,16 +795,16 @@ _RETURN_CONTENT_PROBES = {
     "directed_connectivity": _probe_directed_connectivity,
     "granger_nonparametric": lambda: jnwb.granger_nonparametric(
         np.random.default_rng(12).normal(size=600), np.random.default_rng(13).normal(size=600),
-        fs=500.0, bands=(0.0, 250.0), n_freqs=33),
+        fs=500.0, bands_hz=(0.0, 250.0), n_freqs=33, signal_class="lfp"),
     "granger_time_reversed": lambda: jnwb.granger_time_reversed(
         np.random.default_rng(14).normal(size=600), np.random.default_rng(15).normal(size=600),
-        order=2),
+        order=2, signal_class="lfp"),
     "partial_coherence": lambda: jnwb.partial_coherence(
         *np.random.default_rng(16).normal(size=(3, 2000)), fs=1000.0,
-        freq_bands="canonical", n_surrogates=10),
+        freq_bands_hz="canonical", n_surrogates=10),
     "coherence_bias_floor": lambda: jnwb.coherence_bias_floor(
         np.random.default_rng(17).normal(size=(3, 10, 400)), fs=1000.0,
-        freq_bands="canonical", n_draws=20),
+        freq_bands_hz="canonical", n_draws=20),
     "relative_power": _probe_relative_power,
     "inspect": _probe_inspect,
     "events": _probe_events,
@@ -822,14 +822,14 @@ _RETURN_CONTENT_PROBES = {
     "build_time_resolved_matrix": _probe_build_time_resolved_matrix,
     "fleiss_kappa": lambda: jnwb.fleiss_kappa(np.array([[4, 2], [1, 5], [6, 0]])),
     "spike_count_correlation": lambda: jnwb.spike_count_correlation(
-        [np.array([0.01, 0.02, 0.5]), np.array([0.015, 0.6])], (0.0, 1.0), bin_ms=100.0),
+        [np.array([0.01, 0.02, 0.5]), np.array([0.015, 0.6])], window_s=(0.0, 1.0), bin_ms=100.0),
     "noise_correlation": lambda: jnwb.noise_correlation(
         np.array([[1.0, 2.0, 4.0, 1.0, 3.0, 5.0], [2.0, 1.0, 3.0, 4.0, 2.0, 6.0]]),
         np.array([0, 0, 0, 1, 1, 1]), min_trials=3),
     "fano_factor": lambda: jnwb.fano_factor(
-        [np.array([0.1, 1.1, 1.2])], np.array([0.0, 1.0]), (0.0, 0.5), summary="mean"),
+        [np.array([0.1, 1.1, 1.2])], np.array([0.0, 1.0]), window_s=(0.0, 0.5), summary="mean"),
     "network_burst_index": lambda: jnwb.network_burst_index(
-        [np.array([0.1, 0.11, 0.12, 0.8])], (0.0, 1.0), bin_ms=50.0, threshold_hz=40.0,
+        [np.array([0.1, 0.11, 0.12, 0.8])], window_s=(0.0, 1.0), bin_ms=50.0, threshold_hz=40.0,
         min_duration_ms=50.0),
     "curate_and_label": lambda: jnwb.curate_and_label(
         np.random.default_rng(4).normal(size=(12, 4, 600)), 500.0, pitch_um=25.0,
@@ -1129,7 +1129,7 @@ def test_representative_routing_probes():
     events = np.array([1.0, 3.0, 5.0, 7.0])
     time_bins, rate_hz, _ = jnwb.raster_psth(spikes, events, win_ms=(-100.0, 400.0), bin_ms=10.0)
     smooth_hz = jnwb.causal_exp_smooth(rate_hz, bin_ms=10.0, tau_ms=25.0)
-    fit = jnwb.fit_exponential_onset(time_bins, smooth_hz, t0_bounds=(0.0, 200.0))
+    fit = jnwb.fit_exponential_onset(time_bins, smooth_hz, t0_bounds_ms=(0.0, 200.0))
     assert "t0" in fit and "bound_status" in fit
 
     # 3. Complex TFR & accumulator
@@ -1138,7 +1138,7 @@ def test_representative_routing_probes():
     acc = jnwb.TFRAccumulator(shape=(2, len(freqs), 100))
     for _ in range(3):
         trial = rng.normal(size=(2, 100))
-        tfr = jnwb.complex_tfr(trial, fs=fs, freqs=freqs)
+        tfr = jnwb.complex_tfr(trial, fs=fs, freqs_hz=freqs)
         acc.add_trial(tfr.z, valid=tfr.coi_mask)
     assert acc.power().shape == (2, len(freqs), 100)
 
@@ -1151,7 +1151,7 @@ def test_representative_routing_probes():
     assert len(q_vals) == 3
     labels = np.array([0, 1, 0, 1])
     groups = np.array([1, 1, 2, 2])
-    plan = jnwb.build_permutation_plan(labels, groups, n_permutations=5, seed=42)
+    plan = jnwb.build_permutation_plan(labels, groups, n_permutations=5, rng=42)
     assert plan["n_permutations"] == 5
 
     # 5. Decoding
@@ -1165,7 +1165,7 @@ def test_representative_routing_probes():
     X_ts = rng.normal(size=T)
     Y_ts = np.zeros(T)
     Y_ts[1:] = 0.5 * X_ts[:-1] + 0.5 * rng.normal(size=T - 1)
-    gr = jnwb.granger(X_ts, Y_ts, order=2, n_surrogates=10, seed=42)
+    gr = jnwb.granger(X_ts, Y_ts, order=2, n_surrogates=10, rng=42, signal_class="lfp")
     assert gr.x_to_y >= 0.0
 
     # 7. Publication graphics
@@ -1688,14 +1688,14 @@ class TestClaimsTheSignatureCannotCarry:
         same = centres[occupied]
         window = (0.0, n_bins * bin_s)
 
-        mi = fn(same, same.copy(), time_window_s=window, bin_size_ms=10.0)
+        mi = fn(same, same.copy(), time_window_s=window, bin_ms=10.0)
         assert mi == pytest.approx(1.0, abs=0.01), (
             f"{spelling}: identical occupancy carries {mi} -- 1.0 in bits, 0.693 in nats"
         )
 
         other = centres[rng.random(n_bins) < 0.5]
-        ab = fn(same, other, time_window_s=window, bin_size_ms=10.0)
-        ba = fn(other, same, time_window_s=window, bin_size_ms=10.0)
+        ab = fn(same, other, time_window_s=window, bin_ms=10.0)
+        ba = fn(other, same, time_window_s=window, bin_ms=10.0)
         assert ab == pytest.approx(ba), (
             f"{spelling}: the row says MI carries no direction however the arguments are "
             f"ordered, but {ab} != {ba}"
@@ -1834,7 +1834,8 @@ class TestRowsAgainstTheLiveCall:
             ax.lines[0].set_ydata([0.0, 1.0, 0.5])  # the margin reaches below 0
             jnwb.apply_tight_auto_axis(ax, x_span=(0.0, 10.0))
             assert ax.get_ylim()[0] == 0.0, "non-negative data is no longer floored at 0"
-            jnwb.apply_tight_auto_axis(ax)
+            with pytest.warns(DeprecationWarning, match="x_span"):
+                jnwb.apply_tight_auto_axis(ax)
             assert ax.get_xlim() == (-500.0, 4124.0), "x is no longer pinned to x_span"
         finally:
             plt.close(fig)

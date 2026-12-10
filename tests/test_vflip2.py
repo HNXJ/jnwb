@@ -56,7 +56,7 @@ def _freqs(case, psd):
 
 def _run(case, orientation=None):
     psd = _psd(case)
-    return vflip2(psd, _freqs(case, psd), contact_spacing=case["intdist"] * 1000.0,
+    return vflip2(psd, _freqs(case, psd), contact_spacing_um=case["intdist"] * 1000.0,
                   orientation=case["orientation"] if orientation is None else orientation)
 
 
@@ -214,23 +214,23 @@ def test_a_contact_spacing_of_200_um_still_searches_windows():
     rec = synth_vflip2_crossover(n_channels=32, n_samples=5000, fs=1000.0, z0=16, rng=0)
     # Precondition: the planted probe passes a window at 100 um, so a None at 200 um would
     # mean the 200 um search found nothing.
-    assert vflip2_from_lfp(rec.lfp, 1000.0, contact_spacing=100.0).omega is not None
-    assert vflip2_from_lfp(rec.lfp, 1000.0, contact_spacing=200.0).omega is not None
+    assert vflip2_from_lfp(rec.lfp, 1000.0, contact_spacing_um=100.0).omega is not None
+    assert vflip2_from_lfp(rec.lfp, 1000.0, contact_spacing_um=200.0).omega is not None
 
 
 def test_a_contact_spacing_of_199_um_still_searches_windows():
     rec = synth_vflip2_crossover(n_channels=32, n_samples=5000, fs=1000.0, z0=16, rng=0)
     # Precondition: the planted probe passes a window at 100 um, so the 199 um search is
     # compared with a search that finds one.
-    assert vflip2_from_lfp(rec.lfp, 1000.0, contact_spacing=100.0).omega is not None
-    assert vflip2_from_lfp(rec.lfp, 1000.0, contact_spacing=199.0).omega is not None
+    assert vflip2_from_lfp(rec.lfp, 1000.0, contact_spacing_um=100.0).omega is not None
+    assert vflip2_from_lfp(rec.lfp, 1000.0, contact_spacing_um=199.0).omega is not None
 
 
 def test_a_reversed_orientation_at_200_um_still_runs():
     rec = synth_vflip2_crossover(n_channels=32, n_samples=5000, fs=1000.0, z0=16, rng=0)
     # Precondition: the best window at 200 um is upright, so "inverted" is the reversed search.
-    assert vflip2_from_lfp(rec.lfp, 1000.0, contact_spacing=200.0).orientation == "upright"
-    reversed_search = vflip2_from_lfp(rec.lfp, 1000.0, contact_spacing=200.0, orientation="inverted")
+    assert vflip2_from_lfp(rec.lfp, 1000.0, contact_spacing_um=200.0).orientation == "upright"
+    reversed_search = vflip2_from_lfp(rec.lfp, 1000.0, contact_spacing_um=200.0, orientation="inverted")
     assert reversed_search.orientation in (None, "inverted")
 
 
@@ -302,14 +302,14 @@ def _bins(edges, binsize):
 
 
 def test_fixture_is_accepted_at_its_own_bin_width():
-    result = vflip2(_power_example_psd(), _power_example_freqs(1.0), contact_spacing=SPACING_UM)
+    result = vflip2(_power_example_psd(), _power_example_freqs(1.0), contact_spacing_um=SPACING_UM)
     assert result.accepted and result.omega > OMEGA_CUT, "the power example must be accepted"
     np.testing.assert_allclose(result.omega, CASE["matlab"]["omega"], rtol=1e-9)
 
 
 def test_bin_width_shift_is_the_analytic_term():
-    base = vflip2(_power_example_psd(), _power_example_freqs(1.0), contact_spacing=SPACING_UM)
-    wide = vflip2(_power_example_psd(), _power_example_freqs(SCALE), contact_spacing=SPACING_UM)
+    base = vflip2(_power_example_psd(), _power_example_freqs(1.0), contact_spacing_um=SPACING_UM)
+    wide = vflip2(_power_example_psd(), _power_example_freqs(SCALE), contact_spacing_um=SPACING_UM)
     # Precondition: the same window, peaks, crossover and orientation; the bands are the same
     # columns, with edges SCALE times the base edges.
     assert base.accepted and wide.accepted, "both runs must be accepted"

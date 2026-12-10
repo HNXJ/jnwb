@@ -40,7 +40,7 @@ crossover_um = {}
 for name, first in (("all", None), ("odd", 0), ("even", 1)):
     rows, spacing = (slice(None), pitch_um) if first is None else (slice(first, None, 2), 2 * pitch_um)
     freqs, psd = jnwb.compute_psd(lfp[rows], fs, axis=-1)
-    fit = jnwb.vflip(psd, freqs, contact_spacing=spacing, orientation="superficial_to_deep")
+    fit = jnwb.vflip(psd, freqs, contact_spacing_um=spacing, orientation="superficial_to_deep")
     assert fit.accepted
     crossover_um[name] = fit.crossover_depth_um + (first or 0) * pitch_um  # on the full-probe frame
 assert max(abs(v - crossover_um["all"]) for v in crossover_um.values()) < 2 * pitch_um

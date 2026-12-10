@@ -96,7 +96,9 @@ def public_callables(package: Any) -> List[Tuple[str, Any]]:
             for member in vars(obj):
                 if member.startswith("_"):
                     continue
-                value = getattr(obj, member, None)
+                with warnings.catch_warnings():
+                    warnings.simplefilter("ignore", DeprecationWarning)
+                    value = getattr(obj, member, None)
                 if callable(value) and not inspect.isclass(value):
                     found.append((f"{name}.{member}", value))
         elif callable(obj) and not inspect.ismodule(obj):

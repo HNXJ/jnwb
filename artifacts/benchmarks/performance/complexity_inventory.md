@@ -47,7 +47,7 @@ input scales.
 ## 3. CPU Parallelism & Concurrency
 
 - **Speed Knob**: `n_jobs` parameter (default 1) forwards to `jnwb._parallel.parallel_map`.
-- **Nested Oversubscription Prevention**: Suite runners (`scripts/jnwb_suite.sh`) pin BLAS/OpenMP threads to 1; `jnwb._parallel.parallel_map` itself does not yet pin BLAS threads inside worker processes (tracked in 0.2.20 Wave 3).
+- **Nested Oversubscription Prevention**: Suite runners (`scripts/jnwb_suite.sh`) pin BLAS/OpenMP threads to 1, and `jnwb._parallel.parallel_map` pins worker BLAS/OpenMP threads via `threadpoolctl.threadpool_limits(limits=1)` when dispatching process chunks.
 - **RNG Child Hygiene**: Parallel surrogate/permutation workers instantiate child streams via `np.random.SeedSequence(seed).spawn(n_workers)`, preventing correlated pseudo-random streams.
 
 ---
