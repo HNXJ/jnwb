@@ -1,3 +1,0 @@
-- [results change: deterministic] `repair_lfp_trials` per-channel MAD & checks (`tests/test_artifact_repair.py`).
-- [results change: deterministic] `SpikeTrainsCSR` refuses non-finite/corrupt inputs (`tests/test_connectivity.py`).
-- Validate `fit_exponential_onset` `baseline_window_ms` (`tests/test_onset_fitting.py`).

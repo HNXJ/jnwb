@@ -1,31 +1,6 @@
 {
-  "note": "Release plan from 0.2.21 to 0.3.0. 0.2.20 released 2026-12-09 at 4f3c0ec3c009e0c34b0468261c249a70553f227b (tag v0.2.20; tag run 48412491495; release_gate --published rc 0). 0.2.21 initiated 2026-12-10; 0.3.0 deferred.",
+  "note": "Release plan from 0.3.0 onward. 0.2.21 RC prepared 2026-12-10 on dev; 0.3.0 deferred pending scope decision.",
   "releases": [
-    {
-      "version": "0.2.21",
-      "status": "in progress",
-      "theme": "Close of the 0.2 series",
-      "goal": "Repair pre-freeze scientific defects, expand independently verified primitives with mutation-kill receipts, resolve all expected-failure and warning debt, audit the 0.3.0 removal ledger, and flush superseded 0.2.x records.",
-      "scope": [
-        "Repair nine confirmed scientific, numerical, and data-integrity defects red-first before freezing primitives",
-        "Extend the independently verified function set across settled 0.2.16 to 0.2.20 scientific primitives with isolated-clone mutant-kill receipts",
-        "Audit all 249 public exports, document the 0.3.0 deprecation-removal ledger, eliminate canonical internal deprecation warnings, and fix drifted documentation",
-        "Resolve all 31 strict expected-failure tests without weakening assertions and retire the remaining recorded mutation gap with a non-vacuous positive control",
-        "Archive superseded 0.2.x records and prepare the 0.2.21 release summary with zero 0.2.x carry-overs"
-      ],
-      "needs": [
-        "owner disposition on four undelivered external specifications and goal-stack refresh",
-        "release authorization for 0.2.21"
-      ],
-      "items": [
-        "21-06",
-        "21-02",
-        "19-35",
-        "19-36",
-        "19-37",
-        "21-07"
-      ]
-    },
     {
       "version": "0.3.0",
       "status": "planned",

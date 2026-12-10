@@ -12,13 +12,6 @@ Item fields: `Release`, `Role`, `AUTONOMY`, `Skill`, `Blocked by`, `Writes`, the
 `ID: defect with numbers. Check: a predicate naming the file and the asserted value.`
 At most eight lines per item.
 
-### 21-06 Control-stack and archive flush
-
-Release: required-0.2.21.
-Role: jnwb-developer. AUTONOMY: max. Skill: jnwb. Blocked by: none.
-Writes: `artifacts/archive/**/*`, `artifacts/open_stack.md`, `artifacts/process/release_checklist.md`, `artifacts/evidence/0.2.21/blocks.md`.
-- 21-06: `artifacts/process/` holds superseded `0.2.17–0.2.19` packets (`ruling_packet_2026-11-22.md`, `wave_a_decisions_0.2.18.md`, `external_requests_0.2.18.md`, `wave_b_decisions_0.2.19.md`, `joss_fast_track_2026-12-04.md`) and `artifacts/open_stack.md` retains 2026-10/11 closed prose. Check: superseded packets moved via `git mv` with `artifacts/archive/INDEX.md`, `open_stack.md` flushed to empty table + archive link, proposed `goal_stack.md` update drafted for Hamm, and `harness_gate.py` 22/22 passes.
-
 ### 21-02 OpenScope GLO Paper2Agent figures close-out
 
 Release: release-step-0.2.21.
@@ -50,6 +43,6 @@ Writes: `artifacts/rulings/2026-12-10.md`, `artifacts/todo_stack.md`.
 ### 21-07 `0.2.21` release qualification, evaluation, and decision packet
 
 Release: release-step-0.2.21.
-Role: jnwb-developer. AUTONOMY: none. Skill: none. Blocked by: 21-06.
+Role: jnwb-developer. AUTONOMY: none. Skill: none. Blocked by: none.
 Writes: `jnwb/__init__.py`, `artifacts/process/release_checklist.md`, `artifacts/process/blocker_fixpoint_receipt.md`, `artifacts/process/release_plan.json`, `artifacts/evidence/0.2.21/evaluation_0.2.21.md`.
 - 21-07: qualify `0.2.21` RC (refresh skip classification, `vflip2` boundary ratification, `assemble_changelog.py`, full suite `0` failed/`0` xfailed, `harness_gate.py` 22/22, `release_gate.py`, remote `dev` CI, independent non-writer critic `ACCEPT`, `0.2.21` vs `0.2.20` evaluation) and stop at owner release boundary. Check: clean-clone `release_gate.py` passes and decision packet ready.

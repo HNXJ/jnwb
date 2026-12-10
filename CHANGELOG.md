@@ -8,6 +8,26 @@ Releases 0.2.13, 0.2.12, 0.2.11, 0.2.10, 0.2.9, 0.2.8, 0.2.7, 0.2.6.1, 0.2.6, 0.
 
 ## [Unreleased]
 
+## [0.2.21] - 2026-12-10
+
+### Changed
+
+- [results change: deterministic] `repair_lfp_trials` per-channel MAD & checks (`tests/test_artifact_repair.py`).
+- [results change: deterministic] `SpikeTrainsCSR` refuses non-finite/corrupt inputs (`tests/test_connectivity.py`).
+- Validate `fit_exponential_onset` `baseline_window_ms` (`tests/test_onset_fitting.py`).
+- Expand independently verified primitives from 26 to 55 functions (`tests/test_frozen_validated.py`).
+- Classify all 249 exports (`docs/api.md`) and clean canonical deprecation warnings (`scripts/smoke_installed.py`).
+- Sync stale docs and complexity inventory (`docs/common_mistakes.md`, `docs/recipes.md`, `docs/quickstart.md`).
+
+### Fixed
+
+- Stack 22 wide documentation figures to 4.2-inch mobile width with 0 unresolved xfails (`tests/test_figure_form.py`).
+- Fix QC-verdict negation and clause-span checks (`tests/test_skill_decline_behaviour.py`).
+- Replace open mutation gap with non-vacuous `band_power` positive control (`tests/test_mutation_harness_validity.py`).
+- Fix `wpli` CUDA detrend (`tests/test_spectral_nonfabrication.py`) and `to_mne_tfr` `nave` (`tests/test_mne_io.py`).
+- Fix `jnwb.mne.filter`/`compute_tfr` (`tests/test_mne_analysis.py`) and `open_hdf5_array` (`tests/test_paths.py`).
+- Fix `evoked_csd_sink` onset (`tests/test_laminar_curation.py`) and `from_h5` `n` (`tests/test_tfr_accumulator.py`).
+
 ## [0.2.20] - 2026-12-09
 
 ### Added
@@ -170,60 +190,3 @@ unconditional recovery is 29 of 100 against a target of at least 90, and the mat
 - `jnwb/nwb_inspect.py`: a float32 NaN `conversion` or `offset` is skipped; before, every sample was NaN.
 - `jnwb/nwb_events.py`: unwritten in-memory NWBFiles resolve trials, epochs and invalid_times.
 - `jnwb/nwb_integrity.py`: `check_waveform_blocks` reads a zero-sample ragged block as `unknown`, not a numpy error.
-
-## [0.2.16] - 2026-11-07
-
-### Breaking
-
-- `compare_conditions` drops the `n_significant` key; use `n_significant_uncorrected` (`jnwb/analyzers.py`).
-- `compare_conditions` drops `fraction_significant`; use `fraction_significant_uncorrected` (`jnwb/analyzers.py`).
-- `compare_conditions` returns a plain dict; `RenamedKeyDict` is removed (`jnwb/_dictlike.py`).
-- `StatisticalAnalysis.clopper_pearson_ci` is removed; use `clopper_pearson` (`jnwb/statistics/_analysis.py`).
-- `binary_occupancy_mutual_information` -> `spike_mutual_information(estimator="binary_occupancy")` (`_information.py`).
-- `spike_count_mutual_information` -> `spike_mutual_information(estimator="spike_count")` (`_information.py`).
-- `granger_causality`, deprecated since 0.1.7, is removed; use `granger` (`jnwb/connectivity/_granger.py`).
-
-### Added
-
-- `compare_criteria` takes a keyword-only `rng` for its bootstrap; a bare call is unchanged (`jnwb/analyzers.py`).
-- The dashboard's OpenScope GLO tab lists related reproductions from `artifacts/showcases/related.json`.
-- Dashboard Roadmap tab: releases to 0.2.22, then 0.3.0, from `artifacts/process/release_plan.json`.
-- `jnwb/nwb_integrity.py`: `check_waveform_blocks(..., amplitude_scale=1.0)` declares the amplitude's scale.
-- `TableNotFoundError(KeyError)`: the integrity checks' error for a file with no `table` (#39; `nwb_integrity.py`).
-- `granger(..., device="cuda")` solves its fits on the GPU; `params['device_used']` (`_granger.py`).
-- `jnwb/__init__.py`: `LAYERS` and `ValidationLayer` from `jnwb.nwb_validate` are public (hnxj/jnwb#40).
-- `UnitAnalyzer.psth` takes `rng` for its bootstrap interval; a bare call is unchanged (`jnwb/analyzers.py`).
-- `jnwb/connectivity/_granger.py`: `granger` and `granger_spectral` take a keyword-only `signal_class`.
-- `jnwb/connectivity/_psi.py`: `phase_slope_index` takes a keyword-only `signal_class`.
-- `jnwb/connectivity/_transfer_entropy.py`: `transfer_entropy` takes a keyword-only `signal_class`.
-- `jnwb/connectivity/_network.py`: `directed_connectivity` and `directed_network` pass `signal_class` on.
-- `tests/test_signal_class.py`: each of the four warns `FutureWarning` when `signal_class` is omitted.
-
-### Changed
-
-- `jnwb/connectivity/_granger.py`: `granger_time_reversed` takes a keyword-only `signal_class`; omitted, it warns once.
-- [results change] `jnwb/analyzers.py`: `UnitAnalyzer.psth` counts `[pre, post)`, as `bin_spikes` (deterministic).
-
-### Fixed
-
-- [results change: deterministic] `jnwb/statistics/_regression.py`: `lag_corrected_pvalue` is NaN at n_permutations=0.
-- `jnwb/spiking.py`: a missing `response_zscore` classifies 'undefined' with a UserWarning, not as z = 0.
-- `jnwb/nwb_inspect.py`: `inspect` lists a processing module's `TimeIntervals` in `interval_tables`, with its `module`.
-- `jnwb/nwb_events.py`: `events` and `event_onsets` read it as `table="processing/<module>/<name>"`.
-- `jnwb/nwb_validate.py`: `versions["jnwb"]` is the running `jnwb.__version__`, not the installed version.
-- `jnwb/nwb_validate.py`: the `read` layer counts the warnings `read_nwb` emits in `n_warnings`.
-- `jnwb/metadata.py`: `electrode_inventory` gives the group's name in `group`, not the container's repr.
-- `jnwb/metadata.py`: `unit_census_report` returns an empty report with the usual columns for a file with no units.
-- `jnwb/connectivity/_network.py`: `directed_network` with no `signal_class` warns once at any `n_jobs`.
-- [results change: deterministic] `jnwb/analyzers.py`: `quality_metrics` counts a spike an ulp past whole-second span.
-- `jnwb/statistics/_analysis.py`: `n_bootstrap` and `n_permutations` below 1 raise `ValueError` by name.
-- `jnwb/statistics/_firing.py`: `paired_fire_prob_test` raises `ValueError` for `n_shuffles` or `n_bootstrap` below 1.
-- `jnwb/statistics/_tests.py`: shuffle p-values reject a bad `alternative` with fewer than two values.
-- `jnwb/statistics/_regression.py`: `cross_modal_comparison` refuses a negative `n_permutations`.
-- `jnwb/nwb_events.py`: `edges_near_events` thresholds physical values, not stored counts.
-- [results change: deterministic] `jnwb/statistics/_firing.py`: `fires_in_window` and `rate_in_window` keep start edge.
-- `jnwb/statistics/_tests.py`: `mann_whitney_p_floor` returns a float at n1 = n2 = 520 instead of `OverflowError`.
-- `jnwb/spiking.py`: `phase_locking_index` raises `ValueError` naming the first non-finite `lfp_timestamps` entry.
-- [results change: deterministic] `jnwb/analyzers.py`: `UnitAnalyzer.psth` bin-edge spike counts in starting bin.
-- [results change: deterministic] `jnwb/analyzers.py`: `quality_metrics` keeps last window just under whole seconds.
-- `jnwb/statistics/_trials.py`: `assign_subblock_quartiles` raises `ValueError` for `n_quantiles` < 1 and non-integers.
