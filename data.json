@@ -1,7 +1,7 @@
 {
   "generated": {
-    "commit": "4f3c0ec3c009e0c34b0468261c249a70553f227b",
-    "date": "2026-12-09T19:17:48Z"
+    "commit": "b1c07a0b7daa571b79fc5676d70c90e70ba24975",
+    "date": "2026-12-10T18:15:25Z"
   },
   "sources": {
     "generated": [
@@ -103,8 +103,8 @@
     ]
   },
   "release": {
-    "version": "0.2.20",
-    "date": "2026-12-09",
+    "version": "0.2.21",
+    "date": "2026-12-10",
     "python": [
       "Programming Language :: Python :: 3",
       "Programming Language :: Python :: 3.12",
@@ -113,13 +113,71 @@
       "Programming Language :: Python :: 3.15"
     ],
     "links": {
-      "pypi": "https://pypi.org/project/jnwb/0.2.20/",
+      "pypi": "https://pypi.org/project/jnwb/0.2.21/",
       "docs": "https://jnwb.readthedocs.io/en/latest/",
       "repo": "https://github.com/HNXJ/jnwb",
       "changelog": "https://github.com/HNXJ/jnwb/blob/main/CHANGELOG.md"
     }
   },
   "releases": [
+    {
+      "version": "0.2.21",
+      "date": "2026-12-10",
+      "counts": {
+        "Changed": 6,
+        "Fixed": 6
+      },
+      "entries": [
+        {
+          "kind": "Changed",
+          "text": "[results change: deterministic] `repair_lfp_trials` per-channel MAD & checks (`jnwb/artifact_repair.py`)."
+        },
+        {
+          "kind": "Changed",
+          "text": "[results change: deterministic] `SpikeTrainsCSR` refuses non-finite/corrupt inputs (`jnwb/connectivity/_trials.py`)."
+        },
+        {
+          "kind": "Changed",
+          "text": "Validate `fit_exponential_onset` `baseline_window_ms` (`tests/test_onset_fitting.py`)."
+        },
+        {
+          "kind": "Changed",
+          "text": "Expand independently verified primitives from 26 to 55 functions (`tests/test_frozen_validated.py`)."
+        },
+        {
+          "kind": "Changed",
+          "text": "Classify all 249 exports (`docs/api.md`) and clean canonical deprecation warnings (`scripts/smoke_installed.py`)."
+        },
+        {
+          "kind": "Changed",
+          "text": "Sync stale docs and complexity inventory (`docs/common_mistakes.md`, `docs/recipes.md`, `docs/quickstart.md`)."
+        },
+        {
+          "kind": "Fixed",
+          "text": "Stack 22 wide documentation figures to 4.2-inch mobile width with 0 unresolved xfails (`tests/test_figure_form.py`)."
+        },
+        {
+          "kind": "Fixed",
+          "text": "Fix QC-verdict negation and clause-span checks (`tests/test_skill_decline_behaviour.py`)."
+        },
+        {
+          "kind": "Fixed",
+          "text": "Replace open mutation gap with non-vacuous `band_power` positive control (`tests/test_mutation_harness_validity.py`)."
+        },
+        {
+          "kind": "Fixed",
+          "text": "Fix `wpli` CUDA detrend (`tests/test_spectral_nonfabrication.py`) and `to_mne_tfr` `nave` (`tests/test_mne_io.py`)."
+        },
+        {
+          "kind": "Fixed",
+          "text": "Fix `jnwb.mne.filter`/`compute_tfr` (`tests/test_mne_analysis.py`) and `open_hdf5_array` (`tests/test_paths.py`)."
+        },
+        {
+          "kind": "Fixed",
+          "text": "Fix `evoked_csd_sink` onset (`tests/test_laminar_curation.py`) and `from_h5` `n` (`tests/test_tfr_accumulator.py`)."
+        }
+      ]
+    },
     {
       "version": "0.2.20",
       "date": "2026-12-09",
@@ -735,7 +793,8 @@
           "kind": "Fixed",
           "text": "`jnwb/statistics/_trials.py`: `assign_subblock_quartiles` raises `ValueError` for `n_quantiles` < 1 and non-integers."
         }
-      ]
+      ],
+      "archived": true
     },
     {
       "version": "0.2.15",
@@ -5200,6 +5259,238 @@
           "tests/test_connectivity.py::TestBinSpikes::test_mutual_information_bins_a_boundary_spike_as_bin_spikes_does",
           "tests/test_precision_switch.py::test_bin_spikes_rate_respects_float32_dtype"
         ]
+      },
+      {
+        "file": "jnwb/spectral/_coupling.py",
+        "qualname": "wpli",
+        "verified_at": "6244e7e0b04b1faa3cf0dd98196cbd4914db3c3d",
+        "tests": [
+          "tests/test_spectral.py::TestPairedTraceContract::test_wpli_detrend_parameter_controls_dc_leakage_and_legacy_parity"
+        ]
+      },
+      {
+        "file": "jnwb/laminar_curation.py",
+        "qualname": "evoked_csd_sink",
+        "verified_at": "6244e7e0b04b1faa3cf0dd98196cbd4914db3c3d",
+        "tests": [
+          "tests/test_laminar_curation.py::test_evoked_csd_sink_provenance_nonuniform_dt_shrinkage_and_fwer"
+        ]
+      },
+      {
+        "file": "jnwb/connectivity/_psi.py",
+        "qualname": "phase_slope_index",
+        "verified_at": "6244e7e0b04b1faa3cf0dd98196cbd4914db3c3d",
+        "tests": [
+          "tests/test_connectivity.py::TestPsiInferenceIsNotOverstated::test_the_returned_spectrum_carries_the_same_sign_as_net"
+        ]
+      },
+      {
+        "file": "jnwb/connectivity/_transfer_entropy.py",
+        "qualname": "transfer_entropy",
+        "verified_at": "6244e7e0b04b1faa3cf0dd98196cbd4914db3c3d",
+        "tests": [
+          "tests/test_connectivity.py::TestTransferEntropy::test_an_unknown_bias_correction_is_refused_and_names_the_accepted_values"
+        ]
+      },
+      {
+        "file": "jnwb/spectral/_coupling.py",
+        "qualname": "partial_coherence",
+        "verified_at": "6244e7e0b04b1faa3cf0dd98196cbd4914db3c3d",
+        "tests": [
+          "tests/test_wave9_optimizations.py::test_partial_coherence_3x3_cofactor_matches_linalg_inv"
+        ]
+      },
+      {
+        "file": "jnwb/connectivity/_network.py",
+        "qualname": "directed_network",
+        "verified_at": "6244e7e0b04b1faa3cf0dd98196cbd4914db3c3d",
+        "tests": [
+          "tests/test_connectivity.py::test_directed_network_corrects_its_family_through_the_fdr_owner"
+        ]
+      },
+      {
+        "file": "jnwb/laminar/_pooled.py",
+        "qualname": "pooled_laminar_contrast",
+        "verified_at": "6244e7e0b04b1faa3cf0dd98196cbd4914db3c3d",
+        "tests": [
+          "tests/test_pooled_laminar_contrast.py::test_unequal_trials_within_unit_refused_under_trials_only"
+        ]
+      },
+      {
+        "file": "jnwb/laminar/_pooled.py",
+        "qualname": "resample_to_crossover_grid",
+        "verified_at": "6244e7e0b04b1faa3cf0dd98196cbd4914db3c3d",
+        "tests": [
+          "tests/test_pooled_laminar_contrast.py::test_resample_matches_np_interp_and_masks_outside_support"
+        ]
+      },
+      {
+        "file": "jnwb/connectivity/_granger.py",
+        "qualname": "_geweke_gc",
+        "verified_at": "6244e7e0b04b1faa3cf0dd98196cbd4914db3c3d",
+        "tests": [
+          "tests/test_estimator_values_are_pinned.py::TestSpectralGrangerIntegratesToTheTimeDomainValue::test_the_frequency_average_matches_granger"
+        ]
+      },
+      {
+        "file": "jnwb/connectivity/_granger.py",
+        "qualname": "granger_nonparametric",
+        "verified_at": "6244e7e0b04b1faa3cf0dd98196cbd4914db3c3d",
+        "tests": [
+          "tests/test_connectivity.py::TestNonparametricSpectrum::test_the_x_to_y_spectrum_stays_within_its_pinned_gap_of_the_parametric_at_the_true_order"
+        ]
+      },
+      {
+        "file": "jnwb/connectivity/_granger.py",
+        "qualname": "granger_time_reversed",
+        "verified_at": "6244e7e0b04b1faa3cf0dd98196cbd4914db3c3d",
+        "tests": [
+          "tests/test_connectivity.py::TestTimeReversedControl::test_the_forward_flows_are_the_granger_flows_and_the_flip_is_the_sign_of_the_product"
+        ]
+      },
+      {
+        "file": "jnwb/jrsa/__init__.py",
+        "qualname": "jrsa",
+        "verified_at": "6244e7e0b04b1faa3cf0dd98196cbd4914db3c3d",
+        "tests": [
+          "tests/test_jrsa_sliding.py::test_each_sliding_refusal_names_its_argument[override8-sliding=True takes correction='max_statistic']"
+        ]
+      },
+      {
+        "file": "jnwb/tfr.py",
+        "qualname": "complex_tfr",
+        "verified_at": "6244e7e0b04b1faa3cf0dd98196cbd4914db3c3d",
+        "tests": [
+          "tests/test_complex_tfr.py::TestComplexTFRProbes::test_probe01_sinusoid_frequency_localization"
+        ]
+      },
+      {
+        "file": "jnwb/tfr.py",
+        "qualname": "morlet_wavelet",
+        "verified_at": "6244e7e0b04b1faa3cf0dd98196cbd4914db3c3d",
+        "tests": [
+          "tests/test_complex_tfr.py::TestMorletAdmissibilityAndDtype::test_the_kernel_integrates_to_zero_at_every_n_cycles[1.0]"
+        ]
+      },
+      {
+        "file": "jnwb/tfr_accumulator.py",
+        "qualname": "TFRAccumulator.add_trial",
+        "verified_at": "6244e7e0b04b1faa3cf0dd98196cbd4914db3c3d",
+        "tests": [
+          "tests/test_tfr_accumulator.py::TestPerTrialRatios::test_trials_must_agree_on_carrying_a_baseline"
+        ]
+      },
+      {
+        "file": "jnwb/spectral/_psd.py",
+        "qualname": "aperiodic_fit",
+        "verified_at": "6244e7e0b04b1faa3cf0dd98196cbd4914db3c3d",
+        "tests": [
+          "tests/test_spectral.py::TestSpectralSlabAndBatchParity::test_aperiodic_fit_fixed_batch_parity_and_flat_nan"
+        ]
+      },
+      {
+        "file": "jnwb/spectral/_psd.py",
+        "qualname": "compute_multitaper_psd",
+        "verified_at": "6244e7e0b04b1faa3cf0dd98196cbd4914db3c3d",
+        "tests": [
+          "tests/test_spectral.py::TestComputeMultitaperPsd::test_parseval_power_recovery_white_noise"
+        ]
+      },
+      {
+        "file": "jnwb/decoding.py",
+        "qualname": "nested_cv_linear_svm",
+        "verified_at": "6244e7e0b04b1faa3cf0dd98196cbd4914db3c3d",
+        "tests": [
+          "tests/test_decoding_nested_cv_pins.py::test_grouped_return_dict_is_pinned"
+        ]
+      },
+      {
+        "file": "jnwb/artifact_repair.py",
+        "qualname": "repair_lfp_trials",
+        "verified_at": "6244e7e0b04b1faa3cf0dd98196cbd4914db3c3d",
+        "tests": [
+          "tests/test_artifact_repair.py::test_repair_lfp_trials_quantized_per_channel_and_param_validation"
+        ]
+      },
+      {
+        "file": "jnwb/filtering.py",
+        "qualname": "causal_band_envelope",
+        "verified_at": "6244e7e0b04b1faa3cf0dd98196cbd4914db3c3d",
+        "tests": [
+          "tests/test_filtering.py::TestCausalBandEnvelope::test_strict_causality_bit_identical_prefix"
+        ]
+      },
+      {
+        "file": "jnwb/permutation.py",
+        "qualname": "matched_empty_time_null",
+        "verified_at": "6244e7e0b04b1faa3cf0dd98196cbd4914db3c3d",
+        "tests": [
+          "tests/test_permutation.py::TestMatchedEmptyTimeNull::test_validation_errors"
+        ]
+      },
+      {
+        "file": "jnwb/onset_fitting.py",
+        "qualname": "fit_exponential_onset",
+        "verified_at": "6244e7e0b04b1faa3cf0dd98196cbd4914db3c3d",
+        "tests": [
+          "tests/test_onset_fitting.py::test_fit_exponential_onset_validates_baseline_window_ms"
+        ]
+      },
+      {
+        "file": "jnwb/spiking.py",
+        "qualname": "SpikeTrainsCSR.window_counts",
+        "verified_at": "6244e7e0b04b1faa3cf0dd98196cbd4914db3c3d",
+        "tests": [
+          "tests/test_connectivity.py::TestGranger::test_spike_trains_csr_refuses_corrupt_inputs_and_missing_units"
+        ]
+      },
+      {
+        "file": "jnwb/paths.py",
+        "qualname": "nwb_fingerprint",
+        "verified_at": "6244e7e0b04b1faa3cf0dd98196cbd4914db3c3d",
+        "tests": [
+          "tests/test_paths.py::TestNwbFingerprint::test_exclude_groups_open_handle_root_attrs_and_region_ref"
+        ]
+      },
+      {
+        "file": "jnwb/permutation.py",
+        "qualname": "_circular_shift_trials",
+        "verified_at": "6244e7e0b04b1faa3cf0dd98196cbd4914db3c3d",
+        "tests": [
+          "tests/test_permutation.py::TestCircularShiftTrials::test_preserves_within_trial_circular_autocorrelation_and_honors_shift_bounds"
+        ]
+      },
+      {
+        "file": "jnwb/permutation.py",
+        "qualname": "trial_block_permutation",
+        "verified_at": "6244e7e0b04b1faa3cf0dd98196cbd4914db3c3d",
+        "tests": [
+          "tests/test_permutation.py::TestTrialBlockPermutation::test_preserves_block_membership_and_within_group_counts"
+        ]
+      },
+      {
+        "file": "jnwb/spiking.py",
+        "qualname": "compute_response_metrics",
+        "verified_at": "6244e7e0b04b1faa3cf0dd98196cbd4914db3c3d",
+        "tests": [
+          "tests/test_spiking.py::test_compute_response_metrics_rejects_nonfinite_windows"
+        ]
+      },
+      {
+        "file": "jnwb/nwb_io.py",
+        "qualname": "open_hdf5_array",
+        "verified_at": "6244e7e0b04b1faa3cf0dd98196cbd4914db3c3d",
+        "tests": [
+          "tests/test_paths.py::test_open_hdf5_array_memmap_and_compressed_fallback"
+        ]
+      },
+      {
+        "file": "jnwb/devour/_mne_impl.py",
+        "qualname": "_to_nwb_impl",
+        "verified_at": "6244e7e0b04b1faa3cf0dd98196cbd4914db3c3d",
+        "tests": [
+          "tests/test_mne_io.py::test_bidirectional_raw_epochs_evoked_and_lazy_from_nwb"
+        ]
       }
     ]
   },
@@ -5341,8 +5632,8 @@
       "epistemic_limitation": "Performance, latency, and memory footprints are empirical measurements under the recorded benchmark environment and host configuration, not portable intrinsic properties of the jnwb library."
     },
     "peak_memory": {
-      "jnwb_version": "0.2.20",
-      "commit": "63f38fc123d95c9375d59cec11dd0787a47d82e7",
+      "jnwb_version": "0.2.21",
+      "commit": "50514e970e786b20ffa882a5f02f9d05d6fc839a",
       "working_tree_clean": false,
       "python": "3.14.4",
       "platform": "Linux x86_64",
@@ -5350,8 +5641,8 @@
       "operations": [
         {
           "name": "control_256mib",
-          "peak_mib": 292.8,
-          "added_mib": 255.1,
+          "peak_mib": 293.5,
+          "added_mib": 255.8,
           "added_is": "exact"
         },
         {
@@ -5362,54 +5653,54 @@
         },
         {
           "name": "compute_multitaper_psd_64x8192",
-          "peak_mib": 164.5,
-          "added_mib": 122.5,
+          "peak_mib": 163.5,
+          "added_mib": 121.4,
           "added_is": "exact"
         },
         {
           "name": "bandpass_filter_64x60000",
-          "peak_mib": 221.0,
-          "added_mib": 153.9,
+          "peak_mib": 220.8,
+          "added_mib": 153.4,
           "added_is": "exact"
         },
         {
           "name": "wpli_600000",
-          "peak_mib": 184.4,
-          "added_mib": 137.4,
+          "peak_mib": 184.9,
+          "added_mib": 137.8,
           "added_is": "exact"
         },
         {
           "name": "cluster_permutation_test_20x500_200perm",
-          "peak_mib": 134.4,
+          "peak_mib": 134.5,
           "added_mib": 96.4,
           "added_is": "exact"
         },
         {
           "name": "jrsa_200x40_200perm",
           "peak_mib": 134.8,
-          "added_mib": 96.7,
+          "added_mib": 96.8,
           "added_is": "exact"
         }
       ]
     },
     "import": {
       "python": "3.14.4",
-      "platform": "Linux-7.0.0-44-generic-x86_64-with-glibc2.43",
-      "version": "0.2.20",
-      "symbols": 247,
+      "platform": "Linux-7.0.0-48-generic-x86_64-with-glibc2.43",
+      "version": "0.2.21",
+      "symbols": 249,
       "runs": 10,
-      "cold_ms": 28.83741701953113,
-      "warm_median_ms": 3.3488289918750525,
-      "warm_peak_mb": 0.5973443984985352,
+      "cold_ms": 19.239574001403525,
+      "warm_median_ms": 3.3188954985234886,
+      "warm_peak_mb": 0.5975027084350586,
       "modules": 16,
       "top_modules": [
         {
           "name": "jnwb",
-          "ms": 8.515
+          "ms": 7.715
         },
         {
           "name": "jnwb._lazy_exports",
-          "ms": 0.394
+          "ms": 0.346
         }
       ]
     }
@@ -7520,7 +7811,6 @@
               "uncovered": [
                 "filter_by_criteria",
                 "unit_spike_times",
-                "compute_response_metrics",
                 "classify_response_significance",
                 "rate_in_window",
                 "exact_sign_flip"
@@ -7835,7 +8125,6 @@
               "verdict": "partial",
               "uncovered": [
                 "filter_by_criteria",
-                "nested_cv_linear_svm",
                 "exact_sign_flip"
               ]
             }
@@ -7860,7 +8149,6 @@
               "verdict": "partial",
               "uncovered": [
                 "filter_by_criteria",
-                "nested_cv_linear_svm",
                 "exact_sign_flip"
               ]
             }
@@ -8038,10 +8326,10 @@
       "evidence_class": "current-version equivalence",
       "title": "Curation calibration: defaults of `curate_and_label`",
       "path": "artifacts/benchmarks/calibration/curation_calibration_0.2.14.md",
-      "commit": "59ec8329739dc26adbc4ca9bd3ce426b843bfea4",
-      "sha256": "27514aefcb47561aebef012346071e5221e44ae1106563d6bc8bf40afe1c1a8d",
+      "commit": "caebaf5ccbb3d93a855cf73d7adc594045444756",
+      "sha256": "f67465cb42e1f957b9c4435b212ccfc33c2f64391fd49dcb39de570401709aa8",
       "fields": {
-        "estimator_digest": "36c8622cdd036296",
+        "estimator_digest": "f2a21e4741eefb33",
         "summary": "Trials: 2784; planted 1392, null 1392; refused 0."
       },
       "html": null
@@ -8052,8 +8340,8 @@
       "evidence_class": "current-version equivalence",
       "title": "vFLIP-vFLIP2 separation agreement threshold",
       "path": "artifacts/benchmarks/calibration/vflip2_separation_0.2.14.md",
-      "commit": "62d7e7d54b9a076669be0529de4a90dd518a5b7c",
-      "sha256": "97223ef01ba74a094f48325c23e7653b026c0523114578ac37a2aabcf6b1bd99",
+      "commit": "caebaf5ccbb3d93a855cf73d7adc594045444756",
+      "sha256": "e7421926a1636f5ad3a788faf6559676079b82be6cf033721de6f943a1b0bbeb",
       "fields": {
         "estimator_digest": "c356f87715aa7b64",
         "summary": "Draws: 400; defined gaps 117; undefined 283."
@@ -8077,10 +8365,10 @@
       "evidence_class": "current-version equivalence",
       "title": "Calibration raw receipt: pooled_laminar_contrast_0.2.18_raw",
       "path": "artifacts/benchmarks/calibration/pooled_laminar_contrast_0.2.18_raw.json",
-      "commit": "f8a988250ab96c8816faeab3f23fee3cb78d3824",
-      "sha256": "850b88f4e2a3df744bf2b28517ec7ea872e8db35ecd5126c4bc16c68306f1b5d",
+      "commit": "caebaf5ccbb3d93a855cf73d7adc594045444756",
+      "sha256": "c1c366789cd3e27b6b34abd562726c0fc0e739b0bb93fb29da09d2d13c52f6be",
       "fields": {
-        "stated_commit": "4ffc704c65d6302fdd103fc142d4a77204e4d253",
+        "stated_commit": "50514e970e786b20ffa882a5f02f9d05d6fc839a",
         "estimator_digest": "7f896142fbbd3716",
         "summary": "release 0.2.18 (2 estimators)"
       },
@@ -8105,13 +8393,13 @@
       "evidence_class": "current-version equivalence",
       "title": "Peak memory",
       "path": "artifacts/benchmarks/performance/peak_memory.json",
-      "commit": "62d7e7d54b9a076669be0529de4a90dd518a5b7c",
-      "sha256": "b10baa482804c31488511868f4f011922cd458d49603925b16d3930ec7a48fa7",
+      "commit": "caebaf5ccbb3d93a855cf73d7adc594045444756",
+      "sha256": "9a4dd95369d85731190e92f3763aa2a1be1fc2a84dec0f2030824650d3401e62",
       "fields": {
         "operations": 7
       },
       "html": null,
-      "recorded_commit": "63f38fc123d95c9375d59cec11dd0787a47d82e7"
+      "recorded_commit": "50514e970e786b20ffa882a5f02f9d05d6fc839a"
     },
     {
       "id": "import_breakdown",
@@ -8119,10 +8407,10 @@
       "evidence_class": "current-version equivalence",
       "title": "Import cost",
       "path": "artifacts/benchmarks/performance/import_breakdown.json",
-      "commit": "62d7e7d54b9a076669be0529de4a90dd518a5b7c",
-      "sha256": "816045aeedb593a3995ffcd78272de3ac125cecaf75220df83350e3eda55faaf",
+      "commit": "50514e970e786b20ffa882a5f02f9d05d6fc839a",
+      "sha256": "f08a297f34de1bbc60b13a4c46c0224e8f0fcb5b5ed4d1dd3ee24572ac31d44c",
       "fields": {
-        "version": "0.2.20",
+        "version": "0.2.21",
         "python": "3.14.4",
         "warm_median_ms": 3,
         "runs": 10
@@ -8149,8 +8437,8 @@
       "evidence_class": "current-version equivalence",
       "title": "Computational Complexity, CPU Parallelism & Acceleration Inventory",
       "path": "artifacts/benchmarks/performance/complexity_inventory.md",
-      "commit": "6f4b4c045e302a78c3c4058df41d8e2f6d2b8bca",
-      "sha256": "eace52b5c6f678e89a51b9c1f81927a293fc994091143b94f1298e656ce8c27f",
+      "commit": "6cdbd3689a4dc373357499bf5a16bddb1acdd28e",
+      "sha256": "4f7d3a83e1b9b75682c2cebc091e2c59d60eb38c89d462c8699ae6283fa85c55",
       "fields": {
         "inventory_rows": 14
       },
@@ -8180,10 +8468,10 @@
       "evidence_class": "current-version equivalence",
       "title": "Independently verified functions",
       "path": "artifacts/process/frozen_validated.json",
-      "commit": "fad80c5ed921404d15dd955a5a8ff6155eaa8955",
-      "sha256": "da58a286ad10de073b147c811845d9dab6bb6959925120f21370c82b1f639589",
+      "commit": "4d3306913672f4b39bb92ab5543f604952e1013a",
+      "sha256": "39c4d57680d8556705c86aa52c1d0487f520db6cdcb6e8d36431cb1ef3a07284",
       "fields": {
-        "functions": 26
+        "functions": 55
       },
       "html": null
     },
@@ -8260,51 +8548,53 @@
       "id": "blocker_fixpoint_receipt",
       "section": "closure",
       "evidence_class": "current-version equivalence",
-      "title": "Blocker fixpoint receipt, 0.2.20 release candidate",
+      "title": "Blocker fixpoint receipt, 0.2.21 release candidate",
       "path": "artifacts/process/blocker_fixpoint_receipt.md",
-      "commit": "4f3c0ec3c009e0c34b0468261c249a70553f227b",
-      "sha256": "e5462d577324938da99255f2df645819c4a520b34193c9fa8a3540de704dac3e",
+      "commit": "b1c07a0b7daa571b79fc5676d70c90e70ba24975",
+      "sha256": "0e50d9f4f796f20f8fca339ca1ea7cc51d6556dfe1ae0adb5089ecb09fdf8f21",
       "fields": {
         "new_blockers": 0
       },
       "html": null,
-      "recorded_commit": "955b7cf9e64b95e07990f6864de167b758f85f44"
+      "recorded_commit": "f0f2ff61fe00c2cac609ae28246d0e0a875e3aba"
     }
   ],
   "deferred": [
     {
-      "id": "frozen-validated-expansion-across-settled-0-2-16-to-0-2-20-functions",
-      "theme": "Frozen-validated expansion across settled 0.2.16 to 0.2.20 functions",
-      "defect": "Functions added or optimized from 0.2.16 to 0.2.20 are not yet hashed in `artifacts/process/frozen_validated.json` with killing tests. Check: every settled public scientific primitive from 0.2.16 to 0.2.20 carries an independent verification entry and killing test passing Gate 19",
-      "waits": "0.2.20 completion",
-      "release": "deferred-0.2.21",
+      "id": "deep-experimental-replications-and-biophysical-ground-truth",
+      "theme": "Deep experimental replications and biophysical ground truth",
+      "defect": "Publication requires 4 to 6 deep laminar and multi-area experimental replications on public datasets plus synthetic and JaxFNE biophysical ground-truth and adversarial validation portfolios establishing estimator accuracy, identifiability, and failure boundaries. Check: all replication and biophysical adversarial suites reproduce quantitatively with controls and uncertainty",
+      "waits": "`` and `0.3.0` opening",
+      "release": "deferred-0.3.0",
+      "label": "not started"
+    },
+    {
+      "id": "controlled-agentic-scientific-reliability-benchmark",
+      "theme": "Controlled agentic scientific reliability benchmark",
+      "defect": "Publication requires matched-budget library-independent electrophysiology tasks across `A0`, `A0+`, `A1`, `A2`, and `A3` (plus within-library contract-enforcement ablation where causal contract claims are made), reporting correct completion, correct refusal, false acceptance, false refusal, reproducibility, and cost. Check: pre-registered benchmark executed and full results including failures archived",
+      "waits": "`` and `0.3.0` opening",
+      "release": "deferred-0.3.0",
       "label": "not started"
     }
   ],
   "roadmap": [
     {
-      "version": "0.2.21",
-      "status": "planned",
-      "theme": "Close of the 0.2 series",
-      "goal": "The last 0.2 release: no new features; the surface is reviewed and the 0.3.0 changes are listed.",
-      "scope": [
-        "Every public symbol reviewed for name, signature and documentation; deprecations completed",
-        "The independently verified set extended to the functions settled in 0.2.16 to 0.2.20",
-        "The breaking changes collected during 0.2.x listed as the 0.3.0 candidates"
-      ],
-      "needs": [],
-      "item_count": 5
-    },
-    {
       "version": "0.3.0",
-      "status": "tbd",
-      "theme": "To be decided",
-      "goal": "Scope set by ruling at the close of 0.2.21, from the candidates collected during the 0.2 series.",
-      "scope": [],
-      "needs": [
-        "the 0.3.0 scope ruling"
+      "status": "planned",
+      "theme": "From Recordings to Evidence (bioRxiv / arXiv publication)",
+      "goal": "Publish jnwb 0.3.0 alongside the venue-neutral bioRxiv/arXiv manuscript: 'From Recordings to Evidence: Validated Electrophysiological Analysis for Humans and AI Agents'.",
+      "scope": [
+        "Execute the 0.3.0 breaking-change and deprecation-removal ledger finalized in 0.2.21 around canonical logical namespaces (nwb, mne, signal, spikes, spectral, laminar, connectivity, statistics, decoding, vis, jaxfne)",
+        "Formalize declarative scientific contracts C_f = (D_f, P_f, Q_f, V_f) statically across declarations, typed invariants, and independently verified implementations with zero new runtime wrapper layers",
+        "Deliver deep laminar and multi-area experimental replications plus synthetic and JaxFNE biophysical ground-truth and adversarial validation portfolios",
+        "Execute the controlled agentic scientific reliability benchmark (A0, A0+, A1, A2, A3, plus contract-enforcement ablation)",
+        "Qualify and release jnwb 0.3.0 under a package-release gate, then submit the venue-neutral bioRxiv/arXiv manuscript under a separate submission gate"
       ],
-      "item_count": 0
+      "needs": [
+        "0.2.21 flush close of the 0.2 series",
+        "0.3.0 scope and publication opening decision"
+      ],
+      "item_count": 6
     }
   ],
   "suite": {
