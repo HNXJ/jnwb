@@ -779,47 +779,6 @@ STYLE_NAMES = NAMES
 #: starts to pass fails the suite, so the entry is removed with the repair.
 AWAITING: dict[tuple[str, str], str] = {}
 
-#: Every embed fails the mobile-width check for one reason: the shared style sets the smallest
-#: text at 8 pt in a 7.2 in figure, and a figure scaled to 343 px renders it at 5.3 px. The style
-#: text range tops out at 11 pt, which renders at 7.3 px there, so the range cannot reach 9 px
-#: at that width: the figure width would have to fall below 5.8 in. The embeds are listed one
-#: by one so that a new embed is judged and not waved through.
-_MOBILE_TEXT_TOO_SMALL = (
-    f"smallest text renders at {_displayed_px(STYLE.SMALL, STYLE.WIDTH, MOBILE_WIDTH_PX):.1f} px "
-    f"at {MOBILE_WIDTH_PX} px ({STYLE.SMALL:.0f} pt, {STYLE.WIDTH:.1f} in figure); the largest "
-    f"style size, {STYLE.TEXT_RANGE_PT[1]:.0f} pt, renders at "
-    f"{_displayed_px(STYLE.TEXT_RANGE_PT[1], STYLE.WIDTH, MOBILE_WIDTH_PX):.1f} px")
-AWAITING.update({("displayed size at the mobile width", embed): _MOBILE_TEXT_TOO_SMALL for embed in (
-    "02_paths_addressing_metadata.md:fig01_addressing_laminar.png",
-    "03_representational_similarity_jrsa.md:fig19_rdms_and_jrsa.png",
-    "04_spectral_analysis_and_tfr.md:fig04_psd_spectral_tilt.png",
-    "04_spectral_analysis_and_tfr.md:fig06_aggregate_to_db.png",
-    "04_spectral_analysis_and_tfr.md:fig11_spectra_canonical_bands.png",
-    "05_artifact_detection_and_repair.md:fig10_artifact_repair.png",
-    "05_artifact_detection_and_repair.md:fig20_bad_channels_and_trials.png",
-    "06_spikes_psth_and_onset_dynamics.md:fig02_raster_psth.png",
-    "06_spikes_psth_and_onset_dynamics.md:fig03_onset_fitting.png",
-    "06_spikes_psth_and_onset_dynamics.md:fig15_spike_phase_locking.png",
-    "07_statistical_inference_and_nulls.md:fig08_permutation_null.png",
-    "07_statistical_inference_and_nulls.md:fig16_cluster_permutation.png",
-    "08_directed_connectivity_and_information.md:fig09_directed_connectivity.png",
-    "08_directed_connectivity_and_information.md:fig17_spectral_granger.png",
-    "09_decoding_and_visual_qc.md:fig07_population_decoding.png",
-    "09_open_data.md:fig21_open_data_psth_db.png",
-    "02_laminar.md:fig25_laminar_csd_flips.png",
-    "coherence_and_tfr.md:fig05_complex_tfr_coi.png",
-    "coherence_and_tfr.md:fig12_coherence_zero_lag.png",
-    "common_mistakes.md:fig14_causal_vs_gaussian_step.png",
-    "common_mistakes.md:fig18_psi_narrowband_trap.png",
-    "index.md:fig03_onset_fitting.png",
-    "index.md:fig05_complex_tfr_coi.png",
-    "index.md:fig07_population_decoding.png",
-    "index.md:fig08_permutation_null.png",
-    "index.md:fig09_directed_connectivity.png",
-    "index.md:fig10_artifact_repair.png",
-    "quickstart.md:jnwb_quickstart.png",
-)})
-
 
 def _cases(check: str, names=NAMES):
     return [pytest.param(n, id=n, marks=pytest.mark.xfail(strict=True, reason=AWAITING[(check, n)]))

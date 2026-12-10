@@ -31,8 +31,8 @@ DEPTH_THRESHOLD_UM = 1000.0
 def fig01_addressing(ctx: FigureContext | None = None):
     """Figure 1: Channel addressing & geometric depth classification."""
     ctx = resolve_context(ctx)
-    fig, (ax1, ax2) = plt.subplots(1, 2, figsize=(style.WIDTH, 3.4), dpi=style.DPI,
-                                   gridspec_kw={"width_ratios": [1, 1.25]})
+    fig, (ax1, ax2) = plt.subplots(2, 1, figsize=(style.NARROW_WIDTH, 5.6), dpi=style.DPI,
+                                   gridspec_kw={"height_ratios": [1, 1.25]})
 
     n_ch = 24
     elec_df = pd.DataFrame({
@@ -108,7 +108,7 @@ def fig13_vflip_band_profiles(ctx: FigureContext | None = None):
     """Figure 13: The low-band and high-band depth profiles that vflip_from_lfp locates its crossover
     on, with the true crossover and the vFLIP estimate of it, for a synthetic laminar motif."""
     ctx = resolve_context(ctx)
-    fig, ax = plt.subplots(figsize=(style.WIDTH, 3.6), dpi=style.DPI)
+    fig, ax = plt.subplots(figsize=(style.NARROW_WIDTH, 3.8), dpi=style.DPI)
 
     fs = 1000.0
     motif = synth_laminar_motif(n_channels=24, n_samples=5000, fs=fs, pitch_um=FIG13_PITCH_UM,
@@ -159,9 +159,9 @@ FIG25_BLOCK = 8
 def fig25_laminar_csd_flips(ctx: FigureContext | None = None):
     """Figure 25: Synthetic. The current source density, vFLIP band profiles, zFLIP adjacent-contact wPLI and xFLIP contact correlations of the laminar tutorial's signals."""
     ctx = resolve_context(ctx)
-    fig = plt.figure(figsize=(style.WIDTH, 6.2), dpi=style.DPI)
-    ax_a, ax_b = fig.add_subplot(2, 2, 1), fig.add_subplot(2, 2, 2)
-    ax_c, ax_d = fig.add_subplot(2, 2, 3), fig.add_subplot(2, 2, 4)
+    fig = plt.figure(figsize=(style.NARROW_WIDTH, 11.8), dpi=style.DPI)
+    ax_a, ax_b = fig.add_subplot(4, 1, 1), fig.add_subplot(4, 1, 2)
+    ax_c, ax_d = fig.add_subplot(4, 1, 3), fig.add_subplot(4, 1, 4)
 
     rng = ctx.rng                   (42)
     times = np.arange(FIG25_N_SAMPLES) / FIG25_FS

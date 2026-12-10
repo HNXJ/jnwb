@@ -34,7 +34,7 @@ SCALE_AU = 30.0
 def fig10_artifact_repair(ctx: FigureContext | None = None):
     """Figure 10: Multichannel trial-segmented LFP artifact detection and repair."""
     ctx = resolve_context(ctx)
-    fig, (ax1, ax2) = plt.subplots(1, 2, figsize=(style.WIDTH, 3.2), dpi=style.DPI)
+    fig, (ax1, ax2) = plt.subplots(2, 1, figsize=(style.NARROW_WIDTH, 6.2), dpi=style.DPI)
 
     rng = ctx.rng                   (88)
     n_trials, n_ch, n_t = 30, 8, 500
@@ -147,10 +147,10 @@ def _fig20_probe(ctx: FigureContext):
 def fig20_bad_channels_and_trials(ctx: FigureContext | None = None):
     """Figure 20: Channel correlation and consensus bad trials of a synthetic probe with planted bad channels and artifacts."""
     ctx = resolve_context(ctx)
-    fig = plt.figure(figsize=(style.WIDTH, 6.4), dpi=style.DPI)
-    grid = fig.add_gridspec(2, 2)
-    ax_a, ax_b = fig.add_subplot(grid[0, 0]), fig.add_subplot(grid[0, 1])
-    ax_c, ax_d = fig.add_subplot(grid[1, 0]), fig.add_subplot(grid[1, 1])
+    fig = plt.figure(figsize=(style.NARROW_WIDTH, 10.4), dpi=style.DPI)
+    grid = fig.add_gridspec(4, 1)
+    ax_a, ax_b = fig.add_subplot(grid[0, 0]), fig.add_subplot(grid[1, 0])
+    ax_c, ax_d = fig.add_subplot(grid[2, 0]), fig.add_subplot(grid[3, 0])
 
     continuous, trials = _fig20_probe(ctx)
     corr = ctx.jnwb.channel_correlation_matrix(continuous)

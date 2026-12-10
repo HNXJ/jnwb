@@ -235,9 +235,9 @@ def main(out_dir: str | Path | None = None) -> None:
                              "text.color": FG, "axes.labelcolor": FG, "axes.titlecolor": FG,
                              "xtick.color": FG, "ytick.color": FG, "axes.edgecolor": FG2,
                              "legend.labelcolor": FG})
-        fig, axes = plt.subplots(3, 2, figsize=(style.WIDTH, 11.0), dpi=style.DPI)
-        fig.subplots_adjust(hspace=1.1, wspace=0.34, left=0.09, right=0.98, top=0.89,
-                            bottom=0.08)
+        fig, axes = plt.subplots(6, 1, figsize=(style.NARROW_WIDTH, 18.5), dpi=style.DPI)
+        fig.subplots_adjust(hspace=1.4, left=0.15, right=0.96, top=0.90,
+                            bottom=0.04)
 
         for ax, letter, (title, api, fn) in zip(axes.ravel(), "ABCDEF", PANELS):
             caption = fn(ax)
@@ -249,9 +249,9 @@ def main(out_dir: str | Path | None = None) -> None:
                         fontsize=style.SMALL, color=FG2)
             print(f"  {api:44s} {caption}")
 
-        fig.suptitle("jnwb quickstart - six operations, each checked against a known ground truth",
+        fig.suptitle("jnwb quickstart - six operations,\neach checked against a known ground truth",
                      fontsize=style.TITLE, y=0.975)
-        fig.text(0.5, 0.945, "ALL DATA ON THIS FIGURE IS SIMULATED. No panel is an empirical "
+        fig.text(0.5, 0.935, "ALL DATA ON THIS FIGURE IS SIMULATED.\nNo panel is an empirical "
                              "result about any recording.", ha="center", fontsize=style.LABEL,
                  color=FG, style="italic")
         for ext in theme["formats"]:

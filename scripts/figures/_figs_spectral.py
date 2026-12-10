@@ -20,7 +20,7 @@ FIG04_SHOWN_HZ = 119.0
 def fig04_spectral_tilt(ctx: FigureContext | None = None):
     """Figure 4: Power Spectral Density and aperiodic spectral tilt."""
     ctx = resolve_context(ctx)
-    fig, (ax1, ax2) = plt.subplots(1, 2, figsize=(style.WIDTH, 3.1), dpi=style.DPI)
+    fig, (ax1, ax2) = plt.subplots(2, 1, figsize=(style.NARROW_WIDTH, 5.4), dpi=style.DPI)
 
     fs = 1000.0
     duration = 5.0
@@ -77,9 +77,9 @@ BURST_MS = (200.0, 400.0)
 def fig05_complex_tfr(ctx: FigureContext | None = None):
     """Figure 5: Complex Morlet Wavelet TFR and Cone of Influence (COI)."""
     ctx = resolve_context(ctx)
-    fig = plt.figure(figsize=(style.WIDTH, 4.6), dpi=style.DPI)
+    fig = plt.figure(figsize=(style.NARROW_WIDTH, 5.4), dpi=style.DPI)
     # The colorbar takes a column of its own, so the two time axes keep one width.
-    grid = fig.add_gridspec(2, 2, height_ratios=[1, 2], width_ratios=[1, 0.025])
+    grid = fig.add_gridspec(2, 2, height_ratios=[1, 2], width_ratios=[1, 0.04])
     ax1 = fig.add_subplot(grid[0, 0])
     ax2 = fig.add_subplot(grid[1, 0], sharex=ax1)
     cax = fig.add_subplot(grid[1, 1])
@@ -112,13 +112,13 @@ def fig05_complex_tfr(ctx: FigureContext | None = None):
                 linewidths=style.LW_THIN, linestyles="--")
     ax2.set_xlabel("Time (ms)")
     ax2.set_ylabel("Frequency (Hz)")
-    style.panel_title(ax2, "B", "Complex Morlet TFR and cone of influence (jnwb.complex_tfr)")
+    style.panel_title(ax2, "B", "Complex Morlet TFR and cone of influence\n(jnwb.complex_tfr)")
     ax2.legend(handles=[
         Patch(color=ctx.c_highlight, alpha=0.4, label=f"Injected {BURST_HZ:.0f} Hz burst (panel A)"),
         Line2D([], [], color=style.SERIES[2], ls="--", lw=style.LW_THIN,
                label="Cone of influence (tfr.coi_mask)"),
         Patch(color=style.NEUTRAL, alpha=0.6, label="Edge-affected, excluded"),
-    ], frameon=False, loc="upper center", bbox_to_anchor=(0.5, -0.24), ncol=3)
+    ], frameon=False, loc="upper center", bbox_to_anchor=(0.5, -0.24), ncol=1)
 
     fig.tight_layout()
     # tight_layout spaces the colorbar column like a panel; close it up to the TFR it keys.
@@ -132,7 +132,7 @@ def fig05_complex_tfr(ctx: FigureContext | None = None):
 def fig06_aggregate_db(ctx: FigureContext | None = None):
     """Figure 6: Power ratio aggregation and the Log-Last rule."""
     ctx = resolve_context(ctx)
-    fig, (ax1, ax2) = plt.subplots(1, 2, figsize=(style.WIDTH, 3.2), dpi=style.DPI)
+    fig, (ax1, ax2) = plt.subplots(2, 1, figsize=(style.NARROW_WIDTH, 5.4), dpi=style.DPI)
 
     rng = ctx.rng                   (99)
     n_units = 40
@@ -188,7 +188,7 @@ def _band_label(name: str) -> str:
 def fig11_spectra_bands(ctx: FigureContext | None = None):
     """Figure 11: Welch and multitaper PSDs of one synthetic signal, with the canonical bands shaded."""
     ctx = resolve_context(ctx)
-    fig, ax = plt.subplots(figsize=(style.WIDTH, 3.4), dpi=style.DPI)
+    fig, ax = plt.subplots(figsize=(style.NARROW_WIDTH, 3.6), dpi=style.DPI)
 
     fs = 1000.0
     rng = ctx.rng                   (31)
@@ -221,7 +221,7 @@ def fig11_spectra_bands(ctx: FigureContext | None = None):
     ax.set_ylim(bottom / 2.0, top * 10.0 ** 0.3)
     ax.set_xlabel("Frequency (Hz)")
     ax.set_ylabel("Power spectral density (a.u.²/Hz)")
-    ax.set_title("Welch (jnwb.compute_psd) and multitaper (jnwb.compute_multitaper_psd) PSDs",
+    ax.set_title("Welch (jnwb.compute_psd) and multitaper\n(jnwb.compute_multitaper_psd) PSDs",
                  pad=16)
     ax.legend(frameon=False, loc="upper center", bbox_to_anchor=(0.5, -0.2), ncol=2)
 

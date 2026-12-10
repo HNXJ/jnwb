@@ -554,9 +554,6 @@ PROCESS_ID_DATA_FILES: Tuple[Tuple[str, str], ...] = (
 #: One identifier in one file that is data, where exempting the whole file would hide later
 #: citations in it. Each entry is (repository-relative path, identifier, reason).
 PROCESS_ID_DATA_LITERALS: Tuple[Tuple[str, str, str], ...] = (
-    ("scripts/mutation_harness.py", "P-171",
-     "the recorded gap's name, which tests/test_mutation_harness_validity.py splits and asserts"),
-    ("tests/test_mutation_harness_validity.py", "P-171", "the recorded gap's name, asserted"),
     ("tests/test_fact_gate.py", "00-01", "the synthetic item the fixtures' todo headings carry"),
     ("tests/test_shipped_code_names_no_process_ids.py", "15-19",
      "a probe line the identifier pattern must match"),

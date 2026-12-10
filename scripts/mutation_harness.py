@@ -1281,41 +1281,41 @@ def load_cases(path: Path) -> list[MutationCase]:
 #: checked without mutating anything: the anchor still lands exactly once, and every node id they
 #: name still exists in the file it names.
 def known_gaps(repo: Path) -> tuple[MutationCase, ...]:
-    """The recorded gaps, built at use: a path derived from ``jnwb`` needs ``jnwb`` imported,
-    and importing this module must not import it (run by path, it would resolve to whatever
-    copy is installed). ``repo`` is the source tree the paths are derived in."""
+    """The recorded open mutation gaps (empty once all prior gaps were closed)."""
+    del repo
+    return ()
+
+
+def positive_controls(repo: Path) -> tuple[MutationCase, ...]:
+    """Permanent non-vacuous positive-control mutants run with ``--known-gaps``.
+
+    Keeps release STEP 2a non-vacuous when ``known_gaps`` is empty: at least one semantic
+    mutant must be killed cleanly on ``HEAD``.
+    """
     return (
-    MutationCase(
-        name="P-171 | the bandwidth test, a ratio of two bands, cannot see Welch's scaling",
-        path=source_path(
-            "band_power", "        return signal.welch(trace, fs=fs, nperseg=nperseg)\n", repo=repo
+        MutationCase(
+            name="positive_control | band_power returns PSD in units^2/Hz, not spectrum",
+            path=source_path(
+                "band_power", "        return signal.welch(trace, fs=fs, nperseg=nperseg)\n", repo=repo
+            ),
+            original="        return signal.welch(trace, fs=fs, nperseg=nperseg)\n",
+            replacement=(
+                '        return signal.welch(trace, fs=fs, nperseg=nperseg, scaling="spectrum")\n'
+            ),
+            selector=(
+                "tests/test_spectral.py::TestBandPowerEstimandIsDocumented"
+                "::test_band_power_is_the_mean_psd_over_the_band[band0]",
+            ),
+            must_fail=(
+                "tests/test_spectral.py::TestBandPowerEstimandIsDocumented"
+                "::test_band_power_is_the_mean_psd_over_the_band[band0]",
+            ),
+            semantic_property=(
+                "band_power returns a spectral density in units^2/Hz, not an integrated power in "
+                "units^2 per bin"
+            ),
+            expected_survivor=False,
         ),
-        original="        return signal.welch(trace, fs=fs, nperseg=nperseg)\n",
-        replacement=(
-            '        return signal.welch(trace, fs=fs, nperseg=nperseg, scaling="spectrum")\n'
-        ),
-        selector=(
-            "tests/test_spectral.py::TestBandPowerEstimandIsDocumented"
-            "::test_the_value_is_independent_of_the_bandwidth",
-        ),
-        must_fail=(
-            "tests/test_spectral.py::TestBandPowerEstimandIsDocumented"
-            "::test_the_value_is_independent_of_the_bandwidth",
-        ),
-        semantic_property=(
-            "band_power returns a spectral density in units^2/Hz, not an integrated power in "
-            "units^2 per bin"
-        ),
-        expected_survivor=True,
-        survivor_reason=(
-            "The test compares narrow/wide, a *ratio* of two means, and Welch's scaling "
-            "enters both sides as the same constant factor -- so it detects the bandwidth error "
-            "and not the scaling error. It was named for density-versus-power; it is now named "
-            "for the bandwidth property it checks. The mutation class itself is covered: "
-            "tests/test_semantic_mutation_classes.py kills it via "
-            "test_band_power_is_the_mean_psd_over_the_band."
-        ),
-    ),
     )
 
 
@@ -1349,7 +1349,11 @@ def main(argv: Sequence[str] | None = None) -> int:
     if args.known_gaps == (args.cases is not None):
         parser.error("give exactly one of a case file or --known-gaps")
     worktree = resolve_worktree(args.worktree)
-    cases = list(known_gaps(worktree)) if args.known_gaps else load_cases(args.cases)
+    cases = (
+        list(known_gaps(worktree)) + list(positive_controls(worktree))
+        if args.known_gaps
+        else load_cases(args.cases)
+    )
     try:
         with MutationSession(worktree, declared_modifications=args.declare_modified) as session:
             # Stated before the cases run, so a refusal further down is still attributable to a

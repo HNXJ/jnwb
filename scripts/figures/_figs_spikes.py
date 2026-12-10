@@ -27,7 +27,7 @@ PSTH_BIN_MS = 15.0
 def fig02_spikes_psth(ctx: FigureContext | None = None):
     """Figure 2: Spiking raster and PSTH with right-open time bins."""
     ctx = resolve_context(ctx)
-    fig, (ax1, ax2) = plt.subplots(2, 1, figsize=(style.WIDTH, 3.9), sharex=True, dpi=style.DPI,
+    fig, (ax1, ax2) = plt.subplots(2, 1, figsize=(style.NARROW_WIDTH, 4.4), sharex=True, dpi=style.DPI,
                                    gridspec_kw={"height_ratios": [1.2, 1]})
 
     rng = ctx.rng                   (42)
@@ -71,7 +71,7 @@ def fig02_spikes_psth(ctx: FigureContext | None = None):
 def fig03_onset(ctx: FigureContext | None = None):
     """Figure 3: Causal exponential smoothing and bounded onset latency fit."""
     ctx = resolve_context(ctx)
-    fig, ax = plt.subplots(figsize=(style.WIDTH, 4.0), dpi=style.DPI)
+    fig, ax = plt.subplots(figsize=(style.NARROW_WIDTH, 4.0), dpi=style.DPI)
 
     rng = ctx.rng                   (7)
     bin_ms = 5.0
@@ -103,10 +103,10 @@ def fig03_onset(ctx: FigureContext | None = None):
     ax.text(fit["t0"] + 6.0, 0.97, f"fitted onset\n{fit['t0']:.1f} ms", transform=top,
             ha="left", va="top", fontsize=style.SMALL, color=ctx.c_dark)
 
-    ax.set_ylim(0, float(np.max(noisy_rate)) * 1.02)
+    ax.set_ylim(0, float(np.max(noisy_rate)) * 1.22)
     ax.set_xlabel("Time (ms)")
     ax.set_ylabel("Firing rate (Hz)")
-    ax.set_title("Causality-bounded onset latency fit (jnwb.fit_exponential_onset)", pad=8)
+    ax.set_title("Causality-bounded onset latency fit\n(jnwb.fit_exponential_onset)", pad=8)
     ax.legend(frameon=False, loc="upper left", bbox_to_anchor=(0.0, -0.2), ncol=1)
 
     fig.tight_layout()
@@ -123,7 +123,7 @@ AUC_CHANCE = 0.5
 def fig07_decoding(ctx: FigureContext | None = None):
     """Figure 7: Population decoding with nested CV and majority baseline."""
     ctx = resolve_context(ctx)
-    fig, (ax1, ax2) = plt.subplots(1, 2, figsize=(style.WIDTH, 3.3), dpi=style.DPI)
+    fig, (ax1, ax2) = plt.subplots(2, 1, figsize=(style.NARROW_WIDTH, 5.8), dpi=style.DPI)
 
     rng = ctx.rng                   (21)
     n_trials = 80
@@ -186,7 +186,7 @@ NULL_QUANTILE = 95.0
 def fig08_permutation(ctx: FigureContext | None = None):
     """Figure 8: Within-pair sign-flip null distribution and a one-sided p-value."""
     ctx = resolve_context(ctx)
-    fig, ax = plt.subplots(figsize=(style.WIDTH, 3.3), dpi=style.DPI)
+    fig, ax = plt.subplots(figsize=(style.NARROW_WIDTH, 3.6), dpi=style.DPI)
 
     rng = ctx.rng                   (101)
     n = 60
@@ -220,7 +220,7 @@ def fig08_permutation(ctx: FigureContext | None = None):
 
     ax.set_xlabel("Mean paired difference (Hz)")
     ax.set_ylabel("Probability density (1/Hz)")
-    ax.set_title("Paired sign-flip null (jnwb.exact_sign_flip, jnwb.permute_labels)", pad=8)
+    ax.set_title("Paired sign-flip null\n(jnwb.exact_sign_flip, jnwb.permute_labels)", pad=8)
     ax.legend(frameon=False, loc="upper left")
 
     fig.tight_layout()
@@ -248,7 +248,7 @@ def _first_rise(t, y, level):
 def fig14_causal_vs_gaussian_step(ctx: FigureContext | None = None):
     """Figure 14: A noiseless rate step smoothed causally and with a symmetric Gaussian kernel."""
     ctx = resolve_context(ctx)
-    fig, ax = plt.subplots(figsize=(style.WIDTH, 3.8), dpi=style.DPI)
+    fig, ax = plt.subplots(figsize=(style.NARROW_WIDTH, 4.0), dpi=style.DPI)
 
     t = np.arange(-200.0, 400.0, FIG14_BIN_MS)
     rate = np.where(t >= FIG14_ONSET_MS, FIG14_PLATEAU_HZ, FIG14_BASE_HZ)
@@ -335,9 +335,9 @@ def _phase_panel(ax, letter: str, name: str, result: dict, ppc: float, ctx: Figu
 def fig15_spike_phase_locking(ctx: FigureContext | None = None):
     """Figure 15: Spike phases against a 10 Hz LFP, for a phase-locked unit and a uniform control."""
     ctx = resolve_context(ctx)
-    fig = plt.figure(figsize=(style.WIDTH, 4.8), dpi=style.DPI)
-    ax1 = fig.add_subplot(1, 2, 1, projection="polar")
-    ax2 = fig.add_subplot(1, 2, 2, projection="polar")
+    fig = plt.figure(figsize=(style.NARROW_WIDTH, 6.8), dpi=style.DPI)
+    ax1 = fig.add_subplot(2, 1, 1, projection="polar")
+    ax2 = fig.add_subplot(2, 1, 2, projection="polar")
 
     rng = ctx.rng                   (FIG15_SEED)
     n_cycles = int(FIG15_SECONDS * FIG15_LFP_HZ)
@@ -392,7 +392,7 @@ FIG16_PERM_SEED = 160
 def fig16_cluster_permutation(ctx: FigureContext | None = None):
     """Figure 16: A planted time-frequency difference and the significant cluster that tests it."""
     ctx = resolve_context(ctx)
-    fig, ax = plt.subplots(figsize=(style.WIDTH, 3.6), dpi=style.DPI)
+    fig, ax = plt.subplots(figsize=(style.NARROW_WIDTH, 3.8), dpi=style.DPI)
 
     rng = ctx.rng                   (FIG16_SEED)
     t_ms = FIG16_START_MS + np.arange(FIG16_N) * 1000.0 / FIG16_FS
@@ -420,7 +420,7 @@ def fig16_cluster_permutation(ctx: FigureContext | None = None):
 
     ax.set_xlabel("Time (ms)")
     ax.set_ylabel("Frequency (Hz)")
-    ax.set_title("Cluster-based permutation test (jnwb.cluster_permutation_test)", pad=8)
+    ax.set_title("Cluster-based permutation test\n(jnwb.cluster_permutation_test)", pad=8)
     ax.legend(handles=[
         Line2D([], [], color=style.SERIES[2], lw=style.LW_THIN,
                label=f"Significant cluster, p = {cluster['p_value']:.3f} "
@@ -492,11 +492,11 @@ def _fig19_trace(populations, rng, ctx: FigureContext):
 def fig19_rdms_and_jrsa(ctx: FigureContext | None = None):
     """Figure 19: RDMs of two synthetic populations that share a condition pattern, and a windowed jrsa trace against its null band."""
     ctx = resolve_context(ctx)
-    fig = plt.figure(figsize=(style.WIDTH, 6.0), dpi=style.DPI)
-    grid = fig.add_gridspec(2, 3, height_ratios=[1.0, 0.9], width_ratios=[1.0, 1.0, 0.05])
-    ax_a, ax_b = fig.add_subplot(grid[0, 0]), fig.add_subplot(grid[0, 1])
-    cax = fig.add_subplot(grid[0, 2])
-    ax_c = fig.add_subplot(grid[1, :])
+    fig = plt.figure(figsize=(style.NARROW_WIDTH, 8.6), dpi=style.DPI)
+    grid = fig.add_gridspec(3, 2, height_ratios=[1.0, 1.0, 0.9], width_ratios=[1.0, 0.04])
+    ax_a, ax_b = fig.add_subplot(grid[0, 0]), fig.add_subplot(grid[1, 0])
+    cax = fig.add_subplot(grid[0:2, 1])
+    ax_c = fig.add_subplot(grid[2, :])
 
     rng, populations = _fig19_populations(ctx)
     starts, values, bands = _fig19_trace(populations, rng, ctx)
@@ -529,7 +529,7 @@ def fig19_rdms_and_jrsa(ctx: FigureContext | None = None):
               label=f"jRSA value, peak rho = {style.num(values[peak], '.2f')}")
     ax_c.set_xlabel("Window center (sample index)")
     ax_c.set_ylabel("Spearman rho (dimensionless)")
-    style.panel_title(ax_c, "C", "Windowed jRSA (metric 'rsa', null 'iid') against its null band\n(jnwb.jrsa)")
+    style.panel_title(ax_c, "C", "Windowed jRSA (metric 'rsa', null 'iid')\nagainst its null band (jnwb.jrsa)")
     ax_c.legend(frameon=False, loc="upper center", bbox_to_anchor=(0.5, -0.2), ncol=2)
 
     fig.tight_layout()
@@ -556,7 +556,7 @@ def _open_data_run(ctx: FigureContext):
 def fig21_open_data_psth_db(ctx: FigureContext | None = None):
     """Figure 21: Empirical. PSTH of good cortical units by layer and high-gamma power by depth, from the DANDI 000253 excerpt."""
     ctx = resolve_context(ctx)
-    fig, (ax_a, ax_b) = plt.subplots(1, 2, figsize=(style.WIDTH, 3.6), dpi=style.DPI)
+    fig, (ax_a, ax_b) = plt.subplots(2, 1, figsize=(style.NARROW_WIDTH, 5.8), dpi=style.DPI)
 
     tutorial, res = _open_data_run(ctx)
     t_ms = res["psth"]["t_ms"]
@@ -594,7 +594,7 @@ FIG24_PERMUTATIONS = 100
 def fig24_statistics_groups_cluster(ctx: FigureContext | None = None):
     """Figure 24: Synthetic. Two groups of trial rates with the bootstrap interval of their difference, and a cluster permutation test over time bins, from the statistics tutorial."""
     ctx = resolve_context(ctx)
-    fig, (ax_a, ax_b) = plt.subplots(1, 2, figsize=(style.WIDTH, 3.6), dpi=style.DPI)
+    fig, (ax_a, ax_b) = plt.subplots(2, 1, figsize=(style.NARROW_WIDTH, 5.8), dpi=style.DPI)
 
     rng = ctx.rng                   (42)
     group_a = rng.normal(loc=12.0, scale=2.5, size=30)
@@ -644,8 +644,8 @@ def fig24_statistics_groups_cluster(ctx: FigureContext | None = None):
 def fig26_ensembles_rdm_decoding(ctx: FigureContext | None = None):
     """Figure 26: Synthetic. An RDM, the second-order similarity of two RDMs, and nested cross-validated decoding, from the ensembles tutorial's patterns."""
     ctx = resolve_context(ctx)
-    fig, (ax_a, ax_b, ax_c) = plt.subplots(1, 3, figsize=(style.WIDTH, 3.6), dpi=style.DPI,
-                                           gridspec_kw={"width_ratios": [0.95, 1.0, 1.5]})
+    fig, (ax_a, ax_b, ax_c) = plt.subplots(3, 1, figsize=(style.NARROW_WIDTH, 7.8), dpi=style.DPI,
+                                           gridspec_kw={"height_ratios": [1.0, 1.0, 1.2]})
 
     rng = ctx.rng                   (42)
     n_conditions, n_units = 6, 30
@@ -716,7 +716,7 @@ def fig27_spiking_psth_onset(ctx: FigureContext | None = None):
     causal smoothing and the exponential onset fit of the spiking tutorial, with the fit over the
     data."""
     ctx = resolve_context(ctx)
-    fig, (ax_a, ax_b) = plt.subplots(2, 1, figsize=(style.WIDTH, 4.2), sharex=True, dpi=style.DPI,
+    fig, (ax_a, ax_b) = plt.subplots(2, 1, figsize=(style.NARROW_WIDTH, 5.2), sharex=True, dpi=style.DPI,
                                      gridspec_kw={"height_ratios": [1.2, 1]})
 
     rng = ctx.rng                   (FIG27_SEED)
@@ -761,8 +761,8 @@ def fig27_spiking_psth_onset(ctx: FigureContext | None = None):
     ax_b.set_ylim(0, float(np.max(rate_hz + sem_hz)) * 1.3)
     ax_b.set_xlabel("Time relative to onset (ms)")
     ax_b.set_ylabel("Firing rate (Hz)")
-    style.panel_title(ax_b, "B", "PSTH and onset fit (jnwb.raster_psth, jnwb.fit_exponential_onset)")
-    ax_b.legend(frameon=False, loc="upper center", bbox_to_anchor=(0.5, -0.25), ncol=2)
+    style.panel_title(ax_b, "B", "PSTH and onset fit\n(jnwb.raster_psth, jnwb.fit_exponential_onset)")
+    ax_b.legend(frameon=False, loc="upper center", bbox_to_anchor=(0.5, -0.25), ncol=1)
 
     fig.tight_layout()
     ctx.sample(FIG27_N_TRIALS, "trials")

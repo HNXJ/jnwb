@@ -19,7 +19,7 @@ PSI_BAND = (10.0, 45.0)
 def fig09_directed_connectivity(ctx: FigureContext | None = None):
     """Figure 9: Directed Functional Connectivity (Granger causality & Phase Slope Index)."""
     ctx = resolve_context(ctx)
-    fig, (ax1, ax2) = plt.subplots(1, 2, figsize=(style.WIDTH, 3.4), dpi=style.DPI)
+    fig, (ax1, ax2) = plt.subplots(2, 1, figsize=(style.NARROW_WIDTH, 5.8), dpi=style.DPI)
 
     fs = 1000.0
     n_trials = 30
@@ -132,7 +132,7 @@ def fig12_coherence_zero_lag(ctx: FigureContext | None = None):
     """Figure 12: Coherence, |imaginary coherency| and wPLI against frequency, for two channels
     that share a rhythm at zero lag (A) and with a fixed lag on one channel (B)."""
     ctx = resolve_context(ctx)
-    fig, (ax_a, ax_b) = plt.subplots(1, 2, figsize=(style.WIDTH, 3.6), dpi=style.DPI, sharey=True)
+    fig, (ax_a, ax_b) = plt.subplots(2, 1, figsize=(style.NARROW_WIDTH, 5.6), dpi=style.DPI, sharey=True)
 
     _fig12_panel(ax_a, "A", False, "Zero lag ({segments} Welch segments)", ctx)
     _fig12_panel(ax_b, "B", True, "Fixed lag on channel y ({segments} segments)", ctx)
@@ -166,7 +166,7 @@ def fig17_spectral_granger(ctx: FigureContext | None = None):
     ctx = resolve_context(ctx)
     from scipy.signal import lfilter
 
-    fig, ax = plt.subplots(figsize=(style.WIDTH, 3.6), dpi=style.DPI)
+    fig, ax = plt.subplots(figsize=(style.NARROW_WIDTH, 3.8), dpi=style.DPI)
 
     rng = ctx.rng                   (FIG17_SEED)
     # X is a causal AR(2) resonance and Y a lagged copy plus noise, so the pair is itself a VAR of
@@ -245,7 +245,7 @@ def _psi_panel(ax, letter: str, name: str, band, result, ylim, ctx: FigureContex
 def fig18_psi_narrowband_trap(ctx: FigureContext | None = None):
     """Figure 18: Phase slope index over a narrowband and a broadband band of one delayed pair."""
     ctx = resolve_context(ctx)
-    fig, (ax1, ax2) = plt.subplots(1, 2, figsize=(style.WIDTH, 3.6), dpi=style.DPI)
+    fig, (ax1, ax2) = plt.subplots(2, 1, figsize=(style.NARROW_WIDTH, 5.8), dpi=style.DPI)
 
     rng = ctx.rng                   (FIG18_SEED)
     x = rng.normal(size=FIG18_N)
@@ -290,7 +290,7 @@ def fig28_lfp_spectral_wpli(ctx: FigureContext | None = None):
     """Figure 28: Synthetic. The Welch spectrum and the wPLI of two LFP channels sharing a rhythm
     with a fixed lag on one channel, against an independent-noise control."""
     ctx = resolve_context(ctx)
-    fig, (ax_a, ax_b) = plt.subplots(2, 1, figsize=(style.WIDTH, 4.2), sharex=True, dpi=style.DPI,
+    fig, (ax_a, ax_b) = plt.subplots(2, 1, figsize=(style.NARROW_WIDTH, 4.6), sharex=True, dpi=style.DPI,
                                      gridspec_kw={"height_ratios": [1, 1]})
 
     rng = ctx.rng                   (FIG28_SEED)

@@ -12,17 +12,10 @@ Item fields: `Release`, `Role`, `AUTONOMY`, `Skill`, `Blocked by`, `Writes`, the
 `ID: defect with numbers. Check: a predicate naming the file and the asserted value.`
 At most eight lines per item.
 
-### 21-04 Zero unresolved `xfail`s and `P-171` closure
-
-Release: required-0.2.21.
-Role: jnwb-developer. AUTONOMY: max. Skill: jnwb. Blocked by: none.
-Writes: `scripts/figures/*.py`, `docs/assets/figures/*.png`, `docs/_theme_override.css`, `tests/test_figure_form.py`, `tests/test_skill_decline_behaviour.py`, `scripts/mutation_harness.py`, `scripts/release/readiness.py`, `tests/test_mutation_harness_validity.py`.
-- 21-04: 31 strict `xfail`s (`28` mobile-width figure embeds, `3` QC-verdict regex limits) and 1 recorded mutation gap (`P-171`) remain open. Check: full `pytest tests/` reports `0 xfailed, 0 failed` with `MIN_TEXT_PX==9.0`, `MOBILE_WIDTH_PX==343`, and all positive/negative tests unweakened; `known_gaps()` returns `()` and `release_gate.py` STEP 2a passes with `>=1` positive-control kill.
-
 ### 21-06 Control-stack and archive flush
 
 Release: required-0.2.21.
-Role: jnwb-developer. AUTONOMY: max. Skill: jnwb. Blocked by: 21-04.
+Role: jnwb-developer. AUTONOMY: max. Skill: jnwb. Blocked by: none.
 Writes: `artifacts/archive/**/*`, `artifacts/open_stack.md`, `artifacts/process/release_checklist.md`, `artifacts/evidence/0.2.21/blocks.md`.
 - 21-06: `artifacts/process/` holds superseded `0.2.17–0.2.19` packets (`ruling_packet_2026-11-22.md`, `wave_a_decisions_0.2.18.md`, `external_requests_0.2.18.md`, `wave_b_decisions_0.2.19.md`, `joss_fast_track_2026-12-04.md`) and `artifacts/open_stack.md` retains 2026-10/11 closed prose. Check: superseded packets moved via `git mv` with `artifacts/archive/INDEX.md`, `open_stack.md` flushed to empty table + archive link, proposed `goal_stack.md` update drafted for Hamm, and `harness_gate.py` 22/22 passes.
 

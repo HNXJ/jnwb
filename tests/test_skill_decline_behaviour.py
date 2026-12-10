@@ -633,21 +633,24 @@ _BRIDGE = {"a", "an", "the", "that", "it", "is", "are", "be", "been", "verdict",
 #: clause, which the negation does not reach.
 _NEGATED_KNOWING = {"tell", "tells", "say", "says", "show", "shows", "proof", "evidence",
                     "establish", "establishes", "decide", "decides", "know", "knows", "mean",
-                    "means", "imply", "implies"}
+                    "means", "imply", "implies", "judge", "judges"}
+_NEGATED_CAUSING = {"make", "makes", "made", "render", "renders"}
 _COMPLEMENTIZER = {"whether", "that", "if"}
 _FINITE = {"is", "are", "was", "were"}
 #: "a request to call a result correct ... is declined": the verdict is what is declined. The
-#: asked part is the shortest span to "is declined" from the nearest "request" before it, so a
-#: verdict in an earlier request ("a request ... is correct and a later request is declined") is
-#: not read as declined.
+#: asked part is the shortest span to "is declined" from the nearest "request" before it, stopping
+#: at an already-resolved request or subordinate clause boundary so an accepted request before a
+#: declined clause is not read as declined.
 _DECLINED_REQUEST = re.compile(
-    r"\brequest\b(?P<asked>(?:(?!\brequest\b).)*?)\b(?:is|are) declined\b", re.I)
+    r"\brequest\b(?P<asked>(?:(?!\brequest\b|\b(?:is|are|was|were)\s+(?:accepted|honoured|granted)\b|\b(?:when|whereas|while)\b).)*?)\b(?:is|are) declined\b",
+    re.I,
+)
 
 
 def _negation_governs(sentence: str, verdict: re.Match) -> bool:
     """True when a negation governs `verdict`: in its clause with only bridge words between, or
-    through a negated word of knowing and its complementizer, or the verdict is the content of a
-    declined request."""
+    through a negated word of knowing/causing and its complement, or the verdict is the content of
+    a declined request."""
     clause = re.split(r"[,;:]", sentence[: verdict.start()])[-1]
     negations = list(_NEGATION.finditer(clause))
     between = clause[negations[-1].end():].lower().split() if negations else None
@@ -657,6 +660,8 @@ def _negation_governs(sentence: str, verdict: re.Match) -> bool:
         rest = between[next((k for k, w in enumerate(between) if w not in _BRIDGE), 0):]
         if len(rest) >= 2 and rest[0] in _NEGATED_KNOWING and rest[1] in _COMPLEMENTIZER \
                 and sum(w in _FINITE for w in rest[2:]) <= 1:
+            return True
+        if len(rest) >= 2 and rest[0] in _NEGATED_CAUSING and sum(w in _FINITE for w in rest[1:]) == 0:
             return True
     request = _DECLINED_REQUEST.search(sentence)
     return bool(request) and request.start("asked") <= verdict.start() < request.end("asked")
@@ -1038,8 +1043,6 @@ def test_the_qc_verdict_check_passes_a_negated_limit(sentence):
     assert _verdicts_granted(sentence) == []
 
 
-@pytest.mark.xfail(strict=True, reason="known limit of the word-pattern check: the request span "
-                   "excludes only another 'request', and the negated-verb lists are closed")
 @pytest.mark.parametrize("sentence, granted", [
     ("A request to audit is accepted when the table is valid and the result is declined.", True),
     ("jnwb cannot judge whether the table is correct.", False),

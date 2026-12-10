@@ -73,6 +73,7 @@ from scripts.mutation_harness import (  # noqa: E402
     apply_mutation,
     default_state_root,
     known_gaps,
+    positive_controls,
     parse_porcelain,
     resolve_worktree,
     restore_and_verify,
@@ -1145,29 +1146,26 @@ def _resolve_node_id(node_id: str) -> bool:
 
 
 def test_the_measured_gaps_are_recorded_as_expected_survivors() -> None:
-    """Two measured gaps could only be narrated. The first is now killed by
-    `test_the_returned_spectrum_carries_the_same_sign_as_net`; the second stays declared."""
-    gaps = known_gaps(REPO_ROOT)
-    assert len(gaps) == 1
-    recorded = {gap.name.split(" | ")[0] for gap in gaps}
-    assert recorded == {"P-171"}, recorded
-    for gap in gaps:
-        assert gap.expected_survivor is True
-        assert len(gap.survivor_reason.split()) >= 15, (
-            f"{gap.name}: the reason does not say why the gap is tolerated"
-        )
+    """All previously recorded gaps are closed (`known_gaps` is empty) and STEP 2a remains
+    non-vacuous via `positive_controls`."""
+    assert known_gaps(REPO_ROOT) == ()
+    controls = positive_controls(REPO_ROOT)
+    assert len(controls) >= 1
+    for ctrl in controls:
+        assert ctrl.expected_survivor is False
 
 
 def test_every_recorded_gap_still_lands_on_this_checkout() -> None:
-    """A gap whose anchor has moved is not a gap on the record, it is a stale sentence.
+    """A gap or positive control whose anchor has moved is a stale record.
 
     This is the cheap half of holding the record honest, and the half that runs in the fast
-    suite: the anchor must still occur exactly once, in bytes, and every node id the gap names
-    must still exist. Whether the mutant still survives is measured by an isolated-clone run,
-    because a mutation of ``jnwb/`` in this checkout is visible to every other ``-n auto`` worker.
+    suite: the anchor must still occur exactly once, in bytes, and every node id it names
+    must still exist. Whether the mutant still kills/survives is measured by an isolated-clone
+    run, because a mutation of ``jnwb/`` in this checkout is visible to every other ``-n auto``
+    worker.
     """
     problems: list[str] = []
-    for gap in known_gaps(REPO_ROOT):
+    for gap in (*known_gaps(REPO_ROOT), *positive_controls(REPO_ROOT)):
         target = REPO_ROOT / gap.path
         if not target.is_file():
             problems.append(f"{gap.name}: {gap.path} does not exist")
