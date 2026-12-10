@@ -23,8 +23,8 @@ Current (2026-12-10): `0.2.21` opened on `dev` (`artifacts/rulings/2026-12-10.md
 | # | Gate | Requirements | State |
 |---|---|---|---|
 | A1 | Open stack empty | `artifacts/open_stack.md` empty; `tests/test_release_requires_an_empty_open_stack.py` | PASS (`0` open rows) |
-| A2 | Suite & CI green | `jnwb_suite.sh` `0` failed, `0` xfailed at RC SHA; remote `workflow_dispatch` on `dev` (`3.12`, `3.15`, floors, pandas 3, installed wheel) and `main` `CI/CD` green | READY FOR RC RUN (`0.2.21` bumped) |
+| A2 | Suite & CI green | `jnwb_suite.sh` `0` failed, `0` xfailed at RC SHA; remote `workflow_dispatch` on `dev` (`3.12`, `3.15`, floors, pandas 3, installed wheel) and `main` `CI/CD` green | PASS (`f0f2ff61`/`b1c07a0b` suite `0` failed; `dev` CI `48614215140`, `main` CI `48640114733`, tag CI `48646179291` all green) |
 | A3 | Docs & form | `harness_gate.py` 22/22; `docs_build.py` strict passes; `tests/test_examples.py` passes | PASS (`22/22`, strict MkDocs PASS) |
 | A4 | Code complexity | `ruff check --select C901 jnwb/` passes (`max-complexity = 25`) | PASS (`All checks passed!`) |
-| A5 | `scripts/release_gate.py` | Clean-clone `release_gate.py` passes pre-tag and `--published` | READY FOR CLEAN-CLONE RUN |
-| A6 | Independent closure pass | Non-writer closure critic returns `ACCEPT`; receipt `artifacts/process/blocker_fixpoint_receipt.md` updated for `0.2.21` RC | PENDING CLOSURE CRITIC ON RC SHA |
+| A5 | `scripts/release_gate.py` | Clean-clone `release_gate.py` passes pre-tag and `--published` | PASS (`--published` `11970 passed, 0 failed, 0 xfailed`, 0 skipped steps) |
+| A6 | Independent closure pass | Non-writer closure critic returns `ACCEPT`; receipt `artifacts/process/blocker_fixpoint_receipt.md` updated for `0.2.21` RC | PASS (`ACCEPT` at `caebaf5c` & `f0f2ff61`; `b1c07a0b` released) |

@@ -1,8 +1,8 @@
 # 0.2.21
 
-Items run in the order listed. Items are deleted when done. `0.2.20` closure: `artifacts/rulings/2026-12-09.md`.
+Items run in the order listed. Items are deleted when done. `0.2.20` closure: `artifacts/rulings/2026-12-09.md`. `0.2.21` closure: `artifacts/rulings/2026-12-10.md`.
 
-Scope (ruled 2026-12-10, `artifacts/rulings/2026-12-10.md`, plan audit `artifacts/evidence/0.2.21/plan_audit_0.2.21.md`): strengthen and consolidate the `0.2` series before `0.3.0` so all control stacks are flush clean at release, keeping `v0.3.0` deferred.
+Scope (ruled 2026-12-10, `artifacts/rulings/2026-12-10.md`, plan audit `artifacts/evidence/0.2.21/plan_audit_0.2.21.md`): strengthen and consolidate the `0.2` series (`21-00..21-06`), release `0.2.21` at `b1c07a0b` (`21-07`), close external carry-overs (`21-02`, `19-35..37`), and transition `jnwb` to demand-driven maintenance prioritizing Omission publication support and evidenced consumer needs, keeping `v0.3.0` (`30-01..30-06` in `artifacts/roadmap.md`) deferred.
 
 ## How this stack is executed
 
@@ -12,37 +12,9 @@ Item fields: `Release`, `Role`, `AUTONOMY`, `Skill`, `Blocked by`, `Writes`, the
 `ID: defect with numbers. Check: a predicate naming the file and the asserted value.`
 At most eight lines per item.
 
-### 21-02 OpenScope GLO Paper2Agent figures close-out
+### 21-07 `0.2.21` release qualification, publication, and closure
 
 Release: release-step-0.2.21.
 Role: jnwb-developer. AUTONOMY: none. Skill: none. Blocked by: none.
-Writes: `artifacts/rulings/2026-12-10.md`, `artifacts/todo_stack.md`.
-- 21-02: Paper2Agent-GLO external figures remain undelivered (`paper2agent-glo.md` superseded, G3 forbids adaptation); `related.json` links external scorecards. Check: Hamm rules close-out disposition so zero `0.2.x` carry-overs remain.
-
-### 19-35 Eye-timed trial events close-out
-
-Release: release-step-0.2.21.
-Role: jnwb-developer. AUTONOMY: none. Skill: none. Blocked by: none.
-Writes: `artifacts/rulings/2026-12-10.md`, `artifacts/todo_stack.md`.
-- 19-35: `omission` JNWB-021/028 channel-convention spec never arrived; generic `jnwb.edges_near_events` already exists. Check: Hamm rules close-out as downstream-only.
-
-### 19-36 Gaze-break onset close-out
-
-Release: release-step-0.2.21.
-Role: jnwb-developer. AUTONOMY: none. Skill: none. Blocked by: none.
-Writes: `artifacts/rulings/2026-12-10.md`, `artifacts/todo_stack.md`.
-- 19-36: `omission` JNWB-023 spec never arrived; generic `jnwb.gaze_departure_onsets` already exists. Check: Hamm rules close-out as downstream-only / covered.
-
-### 19-37 Cross-validated functional clustering close-out
-
-Release: release-step-0.2.21.
-Role: jnwb-developer. AUTONOMY: none. Skill: none. Blocked by: none.
-Writes: `artifacts/rulings/2026-12-10.md`, `artifacts/todo_stack.md`.
-- 19-37: `omission` JNWB-031 clustering estimand spec never arrived. Check: Hamm rules close-out as undelivered / downstream-only.
-
-### 21-07 `0.2.21` release qualification, evaluation, and decision packet
-
-Release: release-step-0.2.21.
-Role: jnwb-developer. AUTONOMY: none. Skill: none. Blocked by: none.
-Writes: `jnwb/__init__.py`, `artifacts/process/release_checklist.md`, `artifacts/process/blocker_fixpoint_receipt.md`, `artifacts/process/release_plan.json`, `artifacts/evidence/0.2.21/evaluation_0.2.21.md`.
-- 21-07: qualify `0.2.21` RC (refresh skip classification, `vflip2` boundary ratification, `assemble_changelog.py`, full suite `0` failed/`0` xfailed, `harness_gate.py` 22/22, `release_gate.py`, remote `dev` CI, independent non-writer critic `ACCEPT`, `0.2.21` vs `0.2.20` evaluation) and stop at owner release boundary. Check: clean-clone `release_gate.py` passes and decision packet ready.
+Writes: `jnwb/__init__.py`, `artifacts/process/release_checklist.md`, `artifacts/process/blocker_fixpoint_receipt.md`, `artifacts/process/release_plan.json`, `artifacts/evidence/0.2.21/release_receipt_0.2.21.md`.
+- 21-07: `0.2.21` released 2026-12-10 at `b1c07a0b7daa571b79fc5676d70c90e70ba24975` (`artifacts/rulings/2026-12-10.md`): `main@b1c07a0b` `dashboard` (`48640114612`, `gh-pages@e8b4164b`) and `CI/CD` (`48640114733`) succeeded; tag `v0.2.21` `CI/CD` (`48646179291`) succeeded across TestPyPI, PyPI (byte-identical wheel/sdist SHA-256), and GitHub Release; `release_gate.py --published` rc `0` (`0` skipped steps, `11970 passed`) and fresh-env `pip check` + `smoke_installed.py` (`0.2.21`) passed. Check met; the item leaves with a future cycle opening.

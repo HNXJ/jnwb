@@ -1,8 +1,8 @@
 # Goal stack (jnwb)
 
-Ratified 2026-12-07 by Hamm (`O-goal-stack`, option (a), `proceed nonstop with recommendations`). Preserves `cross_area_coherence` `[FROZEN]` R4 (`artifacts/process/frozen_validated.json`) and owner-only `main` / PyPI publication.
+Updated 2026-12-10 per Hamm's `0.2.21` release authorization (`artifacts/rulings/2026-12-10.md`). Preserves `cross_area_coherence` `[FROZEN]` R4 (`artifacts/process/frozen_validated.json`, `55` primitives) and owner-only `main` / PyPI publication.
 
 | Id | Goal | Closing check | Priority | Status |
 |---|---|---|---|---|
-| `G-1` | Deliver `0.2.20` Wave 1–4 reliability, `jnwb.mne` interoperability, performance, and scientific validation | `artifacts/todo_stack.md` Wave 1–4 items closed with red-first tests and parity receipts | P0 | active |
-| `G-2` | Maintain `0.2.20` PyPI release quality, provenance, and zero-regression test gates | `artifacts/process/release_checklist.md` passes (`pytest` 0 failed, `artifacts_check.py` ACCEPT, independent review ACCEPT) | P0 | active |
+| `G-1` | Close `0.2.x` consolidation (`0.2.21` released at `b1c07a0b`, `55` frozen-validated primitives, `0` unresolved `xfail`s, `P-171` retired, `249/249` exports classified) | `artifacts/evidence/0.2.21/release_receipt_0.2.21.md` (`release_gate.py --published` PASS, 0 skipped steps) | P0 | done |
+| `G-2` | Demand-driven maintenance: prioritize Omission publication support and evidenced consumer needs; keep `0.3.0` (`30-01..30-06`) deferred until authorized | Consumer requests resolved with red-first tests and `harness_gate.py` `22/22` (`HELD 46, UNHELD 0`); no unrequested release campaign | P0 | active |
