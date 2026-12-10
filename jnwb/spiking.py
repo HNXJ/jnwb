@@ -1273,24 +1273,18 @@ class SpikeTrainsCSR:
 
     @classmethod
     def from_trains(cls, trains, unit_ids=None) -> "SpikeTrainsCSR":
-        """Build a :class:`SpikeTrainsCSR` from a sequence of per-unit 1-D spike-time arrays."""
+        """Build a :class:`SpikeTrainsCSR` from a sequence of per-unit 1-D spike-time arrays.
+
+        Raises:
+            ValueError: If any spike time is non-finite.
+        """
         sorted_parts: list[np.ndarray] = []
         indptr = [0]
-        n_dropped = 0
         for tr in trains:
             arr = np.asarray(tr, dtype=np.float64).ravel()
-            finite = np.isfinite(arr)
-            if not np.all(finite):
-                n_dropped += int(np.sum(~finite))
-                arr = arr[finite]
+            refuse_nonfinite_times(arr, "SpikeTrainsCSR.from_trains", "trains")
             sorted_parts.append(np.sort(arr))
             indptr.append(indptr[-1] + arr.size)
-        if n_dropped:
-            warnings.warn(
-                f"SpikeTrainsCSR.from_trains: dropped {n_dropped} non-finite spike time(s).",
-                RuntimeWarning,
-                stacklevel=2,
-            )
         st = np.concatenate(sorted_parts) if sorted_parts else np.empty(0, dtype=np.float64)
         uids = np.arange(len(sorted_parts), dtype=np.int64) if unit_ids is None else np.asarray(unit_ids)
         return cls(st, np.asarray(indptr, dtype=np.int64), uids)
@@ -1302,24 +1296,39 @@ class SpikeTrainsCSR:
         Raises:
             FileNotFoundError: If ``path_or_nwb`` does not exist.
             MissingRequiredNWBFieldError: If required NWB fields are missing.
+            UnitNotFoundError: If any requested ``unit_ids`` is absent.
             TypeError: If ``path_or_nwb`` is not a path or ``NWBFile``.
             ValueError: If ``units`` timestamps or CSR indices are invalid.
         """
+        from .nwb_inspect import UnitNotFoundError
         from .nwb_io import _with_nwb
 
         def _extract(nwbfile):
             units = nwbfile.units
             if units is None:
+                if unit_ids is not None and len(unit_ids) > 0:
+                    raise UnitNotFoundError("NWB file has no units table")
                 return cls(np.empty(0, dtype=np.float64), np.zeros(1, dtype=np.int64), np.empty(0, dtype=np.int64))
             all_ids = np.asarray(units.id[:])
             if unit_ids is not None:
                 id_to_row = {int(uid): i for i, uid in enumerate(all_ids)}
+                missing = [int(uid) for uid in unit_ids if int(uid) not in id_to_row]
+                if missing:
+                    raise UnitNotFoundError(
+                        f"SpikeTrainsCSR.from_nwb: unit_id(s) {missing} not found in units table."
+                    )
                 rows = [id_to_row[int(uid)] for uid in unit_ids]
                 trains = [units["spike_times"][r] for r in rows]
                 return cls.from_trains(trains, unit_ids=np.asarray(unit_ids))
             vec = units["spike_times"]
             raw_data = np.asarray(vec.target.data[:], dtype=np.float64)
             raw_idx = np.asarray(vec.data[:], dtype=np.int64)
+            if (
+                raw_idx.ndim != 1
+                or raw_idx.size != all_ids.size
+                or (raw_idx.size > 0 and (np.any(raw_idx < 0) or np.any(raw_idx > raw_data.size) or np.any(np.diff(raw_idx) < 0)))
+            ):
+                raise ValueError("SpikeTrainsCSR.from_nwb: corrupt units/spike_times_index ragged bounds.")
             starts = np.concatenate(([0], raw_idx[:-1])) if raw_idx.size else np.empty(0, dtype=np.int64)
             trains = [raw_data[s:e] for s, e in zip(starts, raw_idx)]
             return cls.from_trains(trains, unit_ids=all_ids)
@@ -1340,8 +1349,16 @@ class SpikeTrainsCSR:
         Raises:
             IndexError: If unit indexing fails.
             OverflowError: If counts overflow an integer ``dtype``.
-            ValueError: If ``onsets`` contains non-finite times.
+            ValueError: If ``onsets``, ``start_s``, or ``stop_s`` are invalid or non-finite.
         """
+        if isinstance(start_s, bool) or isinstance(stop_s, bool):
+            raise ValueError("SpikeTrainsCSR.window_counts: start_s and stop_s must be numeric, not bool.")
+        s0 = float(start_s)
+        s1 = float(stop_s)
+        if not (np.isfinite(s0) and np.isfinite(s1)):
+            raise ValueError("SpikeTrainsCSR.window_counts: start_s and stop_s must be finite (non-finite given).")
+        if s0 >= s1:
+            raise ValueError(f"SpikeTrainsCSR.window_counts: start_s ({s0}) must be < stop_s ({s1}).")
         onsets_arr = np.asarray(onsets, dtype=np.float64).ravel()
         refuse_nonfinite_times(onsets_arr, "SpikeTrainsCSR.window_counts", "onsets")
         dt = np.float64 if dtype is None else np.dtype(dtype)

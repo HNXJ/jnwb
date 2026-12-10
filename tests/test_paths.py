@@ -518,3 +518,28 @@ def test_open_hdf5_array_memmap_and_compressed_fallback(tmp_path):
         assert view_ch.is_memmap is False
         np.testing.assert_array_equal(view_ch.array[:], arr_chunked)
 
+
+def test_open_hdf5_array_handles_length_1_and_nonfinite_attrs(tmp_path):
+    """21-00: open_hdf5_array squeezes length-1 attrs and guards non-finite conversion/offset."""
+    import h5py
+    import numpy as np
+    from jnwb.nwb_io import open_hdf5_array
+
+    p = tmp_path / "attrs_edge.h5"
+    with h5py.File(p, "w") as f:
+        ds_len1 = f.create_dataset("len1", data=np.arange(10, dtype="float64"))
+        ds_len1.attrs["conversion"] = np.array([2.5], dtype=np.float64)
+        ds_len1.attrs["offset"] = np.array([-1.0], dtype=np.float64)
+        ds_nan = f.create_dataset("nan_attr", data=np.arange(10, dtype="float64"))
+        ds_nan.attrs["conversion"] = np.float32(np.nan)
+        ds_nan.attrs["offset"] = np.float32(np.inf)
+
+    with pytest.warns(UserWarning):
+        with open_hdf5_array(p, "len1") as v1:
+            assert v1.conversion == pytest.approx(2.5)
+            assert v1.offset == pytest.approx(-1.0)
+    with pytest.warns(RuntimeWarning):
+        with open_hdf5_array(p, "nan_attr") as v2:
+            assert v2.conversion == pytest.approx(1.0)
+            assert v2.offset == pytest.approx(0.0)
+

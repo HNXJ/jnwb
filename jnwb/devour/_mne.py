@@ -58,7 +58,7 @@ def from_mne(
 ) -> MutationReport:
     """Convert an MNE ``BaseRaw`` recording into an NWB file.
 
-    Delegates to :func:`jnwb.mne.to_nwb` with ``unit="V"``, preserving
+    Shares the conversion implementation with :func:`jnwb.mne.to_nwb` (with ``unit="V"``), preserving
     ``raw.first_samp`` as ``starting_time_s = raw.first_samp / fs_hz``, channel types,
     bad-channel flags, coordinate frame, annotations, and chunked streaming when
     ``raw.preload`` is False.

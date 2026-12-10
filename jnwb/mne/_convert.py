@@ -680,7 +680,25 @@ def to_mne_tfr(
         times_arr = np.asarray(times, dtype=np.float64)
         pwr = np.asarray(tfr.power(), dtype=np.float64)
         data = pwr if kind == "power" else np.sqrt(np.maximum(pwr, 0.0))
-        nave = max(1, int(getattr(tfr, "n_trials", 1)))
+        n_uniform = getattr(tfr, "_n_uniform", None)
+        if n_uniform is not None and int(n_uniform) >= 1:
+            nave = int(n_uniform)
+        else:
+            n_arr = np.asarray(getattr(tfr, "n", np.empty(0, dtype=np.int64)))
+            if n_arr.size == 0:
+                nave = 1
+            elif np.all(n_arr == n_arr.flat[0]):
+                nave = max(1, int(n_arr.flat[0]))
+            else:
+                n_min = int(np.min(n_arr))
+                n_max = int(np.max(n_arr))
+                warnings.warn(
+                    f"to_mne_tfr(TFRAccumulator, ...): variable per-bin trial counts "
+                    f"[{n_min}, {n_max}]; setting MNE AverageTFRArray nave={max(1, n_max)}.",
+                    RuntimeWarning,
+                    stacklevel=2,
+                )
+                nave = max(1, n_max)
     else:
         raise TypeError(f"expected ComplexTFR or TFRAccumulator, got {type(tfr).__name__}")
 

@@ -240,6 +240,25 @@ def repair_lfp_trials(segments, times_ms=None, z_thresh=Z_THRESH,
             "axis to apply it to. The window used to be dropped while the diagnostics "
             "still reported it as applied. Pass times_ms, or drop the window argument."
         )
+    if (
+        exclude_window_ms is not None
+        and reward_window_ms is not None
+        and tuple(exclude_window_ms) != tuple(reward_window_ms)
+    ):
+        raise ValueError(
+            "repair_lfp_trials: exclude_window_ms and reward_window_ms disagree; pass only exclude_window_ms."
+        )
+    if isinstance(z_thresh, bool) or not np.isfinite(float(z_thresh)) or float(z_thresh) <= 0.0:
+        raise ValueError(f"repair_lfp_trials: z_thresh must be a finite positive number; got {z_thresh!r}.")
+    if max_trial_fraction is not None:
+        if (
+            isinstance(max_trial_fraction, bool)
+            or not np.isfinite(float(max_trial_fraction))
+            or not (0.0 <= float(max_trial_fraction) <= 1.0)
+        ):
+            raise ValueError(
+                f"repair_lfp_trials: max_trial_fraction must be a finite number in [0, 1]; got {max_trial_fraction!r}."
+            )
     effective_exclude = exclude_window_ms if exclude_window_ms is not None else reward_window_ms
     segments = np.asarray(segments, dtype=np.float64)
     if segments.ndim != 3:
@@ -301,20 +320,29 @@ def repair_lfp_trials(segments, times_ms=None, z_thresh=Z_THRESH,
     diff_seg = segments - med_t
     mad_seg = np.median(np.abs(diff_seg), axis=2, keepdims=True) * 1.4826
     zero_mad_mask = mad_seg == 0.0
-    zero_mad_frac = zero_mad_mask.mean(axis=1)  # (trials, 1)
-    majority_zero_trials = zero_mad_frac[:, 0] >= 0.5
-    if np.any(majority_zero_trials) and np.any(mad_seg > 0.0):
-        max_abs_ch = np.max(np.abs(diff_seg), axis=2, keepdims=True)
-        affected = majority_zero_trials[:, None, None] & zero_mad_mask & (max_abs_ch > 0.0)
-        if np.any(affected):
-            msg = (
-                "repair_lfp_trials: >=50% of channels in a trial have zero MAD "
-                "(quantized/clipped trace); capping zero-MAD channel scale at max(|diff|) "
-                "to prevent 1-LSB z-score inflation."
-            )
-            diagnostics["warnings"].append(msg)
-            warnings.warn(msg, RuntimeWarning, stacklevel=2)
-            z = np.where(affected, diff_seg / np.where(affected, max_abs_ch, 1.0), z)
+    majority_zero_trials = zero_mad_mask.mean(axis=1)[:, 0] >= 0.5
+    used_quantized_scale = False
+    for t_i in np.flatnonzero(majority_zero_trials):
+        active_mads = mad_seg[t_i, ~zero_mad_mask[t_i, :, 0], 0]
+        active_med_t = float(np.median(active_mads)) if active_mads.size else 0.0
+        for ch_i in np.flatnonzero(zero_mad_mask[t_i, :, 0]):
+            abs_d = np.abs(diff_seg[t_i, ch_i])
+            nz = abs_d[abs_d > 0.0]
+            if nz.size >= 2:
+                q_scale = 1.4826 * float(np.median(nz))
+                z[t_i, ch_i] = diff_seg[t_i, ch_i] / q_scale
+                used_quantized_scale = True
+            elif nz.size == 1 and active_med_t > 0.0:
+                z[t_i, ch_i] = diff_seg[t_i, ch_i] / active_med_t
+                used_quantized_scale = True
+    if used_quantized_scale:
+        msg = (
+            "repair_lfp_trials: >=50% of channels in a trial have zero MAD "
+            "(quantized/clipped trace); using per-channel non-zero step scale to prevent "
+            "1-LSB z-score inflation."
+        )
+        diagnostics["warnings"].append(msg)
+        warnings.warn(msg, RuntimeWarning, stacklevel=2)
 
     # ---- cross-channel synchrony statistic per (trial, time) ---------------------------------
     synchrony = np.median(np.abs(z), axis=1)                                # (trials, times)

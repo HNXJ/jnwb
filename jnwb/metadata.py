@@ -955,7 +955,7 @@ def electrode_inventory(
                         # Count units per channel
                         unit_counts = units_df['peak_channel_id'].value_counts()
                         elec_df['n_units_on_channel'] = elec_df.index.map(
-                            lambda x: unit_counts.get(float(x), 0)
+                            lambda x, _uc=unit_counts: _uc.get(float(x), 0)
                         )
                     else:
                         elec_df['n_units_on_channel'] = 0

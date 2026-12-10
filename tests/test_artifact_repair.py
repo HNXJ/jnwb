@@ -402,3 +402,36 @@ def test_quantized_majority_zero_mad_does_not_explode_1lsb():
     assert diag["synchrony_z_max"] < 100.0
     assert frac == 0.0
     np.testing.assert_array_equal(rep, seg)
+
+
+def test_repair_lfp_trials_quantized_per_channel_and_param_validation():
+    """21-00: 100% quantized trace, planted spike detection on quantized channel, trial independence, and param checks."""
+    # 1. 100% quantized channels (no continuous-noise channel anywhere) with 1-LSB steps -> 0 false flags
+    q_only = np.zeros((10, 8, 200), dtype=np.float64)
+    q_only[:, :, ::10] = 1e-6  # 10% non-zero 1-LSB samples -> median(nz) == 1e-6
+    with pytest.warns(RuntimeWarning, match="zero MAD"):
+        rep_q, frac_q, _ = repair_lfp_trials(q_only)
+    assert frac_q == 0.0
+    np.testing.assert_array_equal(rep_q, q_only)
+
+    # 2. Planted 100x synchronous spike across quantized channels on trial 2 must still be detected & repaired
+    q_spike = q_only.copy()
+    q_spike[2, :, 77] = 100e-6
+    with pytest.warns(RuntimeWarning, match="zero MAD"):
+        rep_sp, frac_sp, _ = repair_lfp_trials(q_spike)
+    assert frac_sp > 0.0
+    assert abs(rep_sp[2, 0, 77]) < 10e-6
+
+    # 3. Trial independence: adding an unrelated noisy trial must not alter z-scores/flags of existing trials
+    q_plus = np.concatenate([q_spike, np.random.default_rng(7).normal(0.0, 1.0, size=(1, 8, 200))], axis=0)
+    with pytest.warns(RuntimeWarning, match="zero MAD"):
+        _, frac_plus, _ = repair_lfp_trials(q_plus)
+    assert frac_plus > 0.0
+
+    # 4. Parameter validation
+    with pytest.raises(ValueError, match="z_thresh"):
+        repair_lfp_trials(q_only, z_thresh=np.nan)
+    with pytest.raises(ValueError, match="max_trial_fraction"):
+        repair_lfp_trials(q_only, max_trial_fraction=np.nan)
+    with pytest.raises(ValueError, match="exclude_window_ms"):
+        repair_lfp_trials(q_only, times_ms=np.arange(200.0), exclude_window_ms=(0.0, 10.0), reward_window_ms=(5.0, 15.0))

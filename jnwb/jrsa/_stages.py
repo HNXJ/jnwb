@@ -268,7 +268,8 @@ def _apply_preprocessing(x1, x2, normalize, standardize, detrend):
             "Both normalize=True and standardize=True are enabled simultaneously. "
             "Standardize (Z-scoring) runs first, then normalize rescales its output to [0, 1] "
             "along the last axis, so the result is not a z-score.",
-            UserWarning
+            UserWarning,
+            stacklevel=2,
         )
     def _prep(arr):
         if arr is None:

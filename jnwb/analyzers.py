@@ -1,8 +1,8 @@
 """
-analyzers.py — Four Canonical Analyzer Objects
+analyzers.py — Three Canonical Analyzer Objects (`TFRAnalyzer`, `UnitAnalyzer`, `PopulationAnalyzer`)
 
 Changes vs. previous version:
-  - Unified 7-band BANDS table (was 5; matches viz.py canonical bands)
+  - Unified 7-band BANDS table (deprecated alias for CANONICAL_BANDS)
   - TFRAnalyzer.compare_conditions: vectorized ttest_ind (no per-location Python loop)
   - TFRAnalyzer.average_across_channels: hard error on channel-count mismatch (was silent wrong)
   - UnitAnalyzer._acg_pearson: vectorized via np.searchsorted (O(N log N), was O(N²))

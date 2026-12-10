@@ -187,6 +187,21 @@ def test_filter_rereference_decode_jrsa_and_compare_wrappers():
     nt_core = jnwb.notch_filter(bp_core, fs_hz, freq_hz=60.0, axis=-1)
     np.testing.assert_allclose(filt_view.data, nt_core, rtol=1e-12)
 
+    filt_kw = jnwb.mne.filter(
+        raw, low_cut_hz=10.0, high_cut_hz=80.0, notch_hz=60.0, order=4, q=30.0
+    )
+    bp_kw = jnwb.bandpass_filter(data, fs_hz, low_cut_hz=10.0, high_cut_hz=80.0, order=4, axis=-1)
+    nt_kw = jnwb.notch_filter(bp_kw, fs_hz, freq_hz=60.0, q=30.0, axis=-1)
+    np.testing.assert_allclose(filt_kw.data, nt_kw, rtol=1e-12)
+
+    with pytest.raises(ValueError, match="freqs"):
+        jnwb.mne.compute_tfr(raw, freqs=np.array([np.nan, 20.0]), n_cycles=5.0, streaming=True, chunk_samples=500)
+
+    import warnings
+    with warnings.catch_warnings():
+        warnings.simplefilter("error", FutureWarning)
+        _ = jnwb.mne.connectivity(raw, method="wpli", picks_a=["ch0"], picks_b=["ch1"])
+
     # rereference
     car_view = jnwb.mne.rereference(raw, method="car")
     np.testing.assert_allclose(car_view.data, data - data.mean(axis=0, keepdims=True), rtol=1e-12)

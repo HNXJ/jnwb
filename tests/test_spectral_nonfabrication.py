@@ -84,6 +84,26 @@ class TestWpliDevice:
         assert np.allclose(gpu["wpli_spectrum"], cpu["wpli_spectrum"], rtol=0, atol=1e-10)
         assert gpu["wpli_debiased_sq"] == pytest.approx(cpu["wpli_debiased_sq"], abs=1e-10)
 
+    @pytest.mark.skipif(not _backend.cupy_available(), reason="requires a CUDA device with CuPy")
+    @pytest.mark.parametrize("detrend", [None, False, "linear"])
+    def test_cuda_detrend_modes_match_cpu_without_fallback(self, detrend):
+        import warnings
+
+        x, y = _lagged_pair()
+        with warnings.catch_warnings():
+            warnings.simplefilter("error", RuntimeWarning)
+            gpu = jnwb.wpli(
+                x + 12.0, y + 12.0, fs=FS, nperseg=256,
+                freq_range_hz=(1.0, 90.0), detrend=detrend, device="cuda",
+            )
+        cpu = jnwb.wpli(
+            x + 12.0, y + 12.0, fs=FS, nperseg=256,
+            freq_range_hz=(1.0, 90.0), detrend=detrend, device="cpu",
+        )
+        assert gpu["device_used"] == "cuda"
+        assert np.allclose(gpu["wpli_spectrum"], cpu["wpli_spectrum"], rtol=1e-6, atol=1e-10)
+        assert gpu["wpli_debiased_sq"] == pytest.approx(cpu["wpli_debiased_sq"], rel=1e-6, abs=1e-10)
+
     def test_gpu_failure_warns_and_returns_the_cpu_result(self, monkeypatch):
         x, y = _lagged_pair()
         cpu = jnwb.wpli(x, y, fs=FS, freq_range=(10.0, 40.0))

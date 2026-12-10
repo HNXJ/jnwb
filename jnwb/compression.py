@@ -548,7 +548,7 @@ def _resolve_references(src: h5py.File, dst: h5py.File) -> int:
             continue
         targets.append((key, src[key]))
         if isinstance(src[key], h5py.Group):
-            src[key].visititems(lambda name, obj: targets.append((f"{key}/{name}", obj)))
+            src[key].visititems(lambda name, obj, _k=key: targets.append((f"{_k}/{name}", obj)))
     for name, src_obj in targets:
         full = "/" + name
         if full not in dst:

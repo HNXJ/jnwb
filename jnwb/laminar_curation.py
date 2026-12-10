@@ -541,12 +541,18 @@ def evoked_csd_sink(
             starts_i = np.flatnonzero(~padded[:-1] & padded[1:])
             ends_i = np.flatnonzero(padded[:-1] & ~padded[1:]) - 1
             for rs, re_idx in zip(starts_i, ends_i):
-                if min_dur <= 0.0 or (t[re_idx] - t[rs] >= min_dur - 1e-12):
+                local_dt = (t[rs + 1] - t[rs]) if (rs + 1 < t.size) else (t[rs] - t[rs - 1])
+                if min_dur <= 0.0 or (t[re_idx] - t[rs] + local_dt >= min_dur - 1e-12):
                     onset[i] = t[rs]
                     break
     if np.isfinite(onset).any():
-        first = np.flatnonzero(onset == onset.min())
-        j = first[np.argmin(z[first][:, post_earliest].min(axis=1))]
+        t_first = float(onset.min())
+        first = np.flatnonzero(onset == t_first)
+        tie_hi = max(float(sink_window_ms[1]), t_first)
+        tie_mask = (t >= t_first) & (t <= tie_hi)
+        if not tie_mask.any():
+            tie_mask = post_earliest
+        j = first[np.argmin(z[first][:, tie_mask].min(axis=1))]
         out["earliest_contact"] = float(idx[j])
         out["earliest_onset_ms"] = float(onset[j])
         out["earliest_position_um"] = float(idx[j]) * pitch

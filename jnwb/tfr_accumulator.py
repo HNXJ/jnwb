@@ -883,7 +883,7 @@ class TFRAccumulator:
         """Restore a :class:`TFRAccumulator` and metadata dict written by :meth:`write`."""
         n_arr = np.asarray(h5group["n"][()], dtype=np.int64)
         acc = cls(shape=n_arr.shape)
-        acc.n[...] = n_arr
+        acc.n = n_arr
         acc._mean[...] = np.asarray(h5group["mean"][()], dtype=np.float64)
         acc.M2[...] = np.asarray(h5group["M2"][()], dtype=np.float64)
         acc.sum_z[...] = np.asarray(h5group["sum_z"][()], dtype=np.complex128)

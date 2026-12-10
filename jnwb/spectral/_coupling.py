@@ -1326,7 +1326,7 @@ def wpli(
             window = 0.5 - 0.5 * cp.cos(2.0 * cp.pi * cp.arange(nperseg) / nperseg)
             x_seg = x_g[index]
             y_seg = y_g[index]
-            if detrend_arg is None:
+            if detrend_arg is False:
                 pass
             elif detrend_arg == "constant":
                 x_seg = x_seg - cp.mean(x_seg, axis=-1, keepdims=True)

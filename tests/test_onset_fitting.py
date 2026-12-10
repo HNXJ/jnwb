@@ -436,3 +436,12 @@ def test_fit_exponential_onset_varproj_equality_and_rss_bound():
     res_fixed = fit_exponential_onset(t_ms, rate, t0_bounds_ms=(0.0, 350.0), tau_bounds_ms=(34.999, 35.001))
     assert res_fixed["converged"] is True
     assert abs(res_fixed["tau"] - 35.0) <= 0.001 + 1e-9
+
+
+def test_fit_exponential_onset_validates_baseline_window_ms():
+    t_ms = np.arange(-100.0, 300.0, 2.0)
+    rate = 5.0 + 10.0 * (1.0 - np.exp(-np.maximum(0.0, t_ms - 40.0) / 30.0))
+    with pytest.raises(ValueError, match="baseline_window_ms"):
+        fit_exponential_onset(t_ms, rate, baseline_window_ms=(10.0, 0.0))
+    with pytest.raises(ValueError, match="baseline_window_ms"):
+        fit_exponential_onset(t_ms, rate, baseline_window_ms=(np.nan, 0.0))

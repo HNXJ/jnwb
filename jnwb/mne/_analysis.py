@@ -143,7 +143,11 @@ def _stream_raw_tfr(
         res = _core_tfr(arr, fs=fs_hz, freqs_hz=freq_arr, n_cycles=n_cycles, **kwargs)
         return replace(res, times=times_s.copy())
 
+    if freq_arr.ndim != 1 or freq_arr.size == 0 or not np.all(np.isfinite(freq_arr)) or np.any(freq_arr <= 0.0):
+        raise ValueError("compute_tfr: freqs must be a non-empty 1-D finite positive array.")
     nc_arr = np.broadcast_to(np.asarray(n_cycles, dtype=np.float64), freq_arr.shape)
+    if not np.all(np.isfinite(nc_arr)) or np.any(nc_arr <= 0.0):
+        raise ValueError("compute_tfr: n_cycles must be finite and positive.")
     cutoff_sigma = float(kwargs.get("cutoff_sigma", 4.0))
     pad = int(math.ceil(cutoff_sigma * float(np.max(nc_arr / (2.0 * np.pi * freq_arr))) * fs_hz)) + 4
     norm = str(kwargs.get("normalization", "amplitude"))
@@ -353,6 +357,7 @@ def _dispatch_connectivity(
     method: str,
     kwargs: dict[str, Any],
 ) -> Any:
+    sig_kw = {**kwargs, "signal_class": kwargs.get("signal_class", "lfp")}
     if method == "wpli":
         from jnwb.spectral._coupling import wpli as _wpli
 
@@ -360,7 +365,7 @@ def _dispatch_connectivity(
     if method == "imaginary_coherency":
         from jnwb.spectral._coupling import imaginary_coherency as _icoh
 
-        return _icoh(x, y, fs=fs_hz, **kwargs)
+        return _icoh(x, y, fs=fs_hz, **sig_kw)
     if method == "cross_area_coherence":
         from jnwb.spectral._coupling import cross_area_coherence as _coh
 
@@ -368,19 +373,19 @@ def _dispatch_connectivity(
     if method == "granger":
         from jnwb.connectivity._granger import granger as _granger
 
-        return _granger(x, y, **kwargs)
+        return _granger(x, y, **sig_kw)
     if method == "granger_spectral":
         from jnwb.connectivity._granger import granger_spectral as _gspec
 
-        return _gspec(x, y, fs=fs_hz, **kwargs)
+        return _gspec(x, y, fs=fs_hz, **sig_kw)
     if method == "phase_slope_index":
         from jnwb.connectivity._psi import phase_slope_index as _psi
 
-        return _psi(x, y, fs=fs_hz, **kwargs)
+        return _psi(x, y, fs=fs_hz, **sig_kw)
     if method == "transfer_entropy":
         from jnwb.connectivity._transfer_entropy import transfer_entropy as _te
 
-        return _te(x, y, **kwargs)
+        return _te(x, y, **sig_kw)
     raise ValueError(f"unknown connectivity method {method!r}")
 
 
@@ -686,14 +691,33 @@ def filter(
         allow_unapplied_projs=allow_unapplied_projs,
     )
     arr = view.data
-    if has_low and has_high:
+    if has_low and has_high and notch_hz is not None:
+        import inspect
+        from jnwb.filtering import bandpass_filter, notch_filter
+
+        bp_params = set(inspect.signature(bandpass_filter).parameters) - {"data", "fs", "low_cut_hz", "high_cut_hz"}
+        nt_params = set(inspect.signature(notch_filter).parameters) - {"data", "fs", "freq_hz"}
+        unknown = set(kwargs) - (bp_params | nt_params)
+        if unknown:
+            raise TypeError(f"filter() got unexpected keyword argument(s): {', '.join(sorted(unknown))}")
+        bp_kw = {k: v for k, v in kwargs.items() if k in bp_params}
+        nt_kw = {k: v for k, v in kwargs.items() if k in nt_params}
+        bp_kw.setdefault("axis", -1)
+        nt_kw.setdefault("axis", -1)
+        arr = bandpass_filter(arr, view.fs_hz, low_cut_hz=low_cut_hz, high_cut_hz=high_cut_hz, **bp_kw)
+        arr = notch_filter(arr, view.fs_hz, freq_hz=notch_hz, **nt_kw)
+    elif has_low and has_high:
         from jnwb.filtering import bandpass_filter
 
-        arr = bandpass_filter(arr, view.fs_hz, low_cut_hz=low_cut_hz, high_cut_hz=high_cut_hz, axis=-1, **kwargs)
-    if notch_hz is not None:
+        bp_kw = dict(kwargs)
+        bp_kw.setdefault("axis", -1)
+        arr = bandpass_filter(arr, view.fs_hz, low_cut_hz=low_cut_hz, high_cut_hz=high_cut_hz, **bp_kw)
+    elif notch_hz is not None:
         from jnwb.filtering import notch_filter
 
-        arr = notch_filter(arr, view.fs_hz, freq_hz=notch_hz, axis=-1, **kwargs)
+        nt_kw = dict(kwargs)
+        nt_kw.setdefault("axis", -1)
+        arr = notch_filter(arr, view.fs_hz, freq_hz=notch_hz, **nt_kw)
     return replace(view, data=arr)
 
 

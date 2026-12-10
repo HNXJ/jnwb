@@ -150,8 +150,8 @@ def directed_network(
             only; ``Z`` must not be passed as well). Every pair then fits a VAR with
             ``n_nodes`` series, so it needs proportionally more samples.
         signal_class: ``'spikes'`` or ``'lfp'``, the class of every node; one class only, since
-            spikes and LFP are never pooled. Omitted, the call warns ``FutureWarning``, here and
-            from each pairwise estimator. It changes no number.
+            spikes and LFP are never pooled. Omitted, the call warns ``FutureWarning`` once from
+            this entry point. It changes no number.
         **kwargs: forwarded to the estimator. ``rng`` (or ``seed``) gives every pair its own
             child seed, drawn in pair order before any worker starts: from
             ``default_rng(rng)`` for an int (the estimators' default 0 included), from the

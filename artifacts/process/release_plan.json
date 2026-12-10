@@ -1,32 +1,31 @@
 {
-  "note": "Release plan from 0.2.21 to 0.3.0. 0.2.20 released 2026-12-09 at 4f3c0ec3c009e0c34b0468261c249a70553f227b (tag v0.2.20; tag run 48412491495; release_gate --published rc 0). 0.2.21 enriched 2026-12-09 to flush every remaining 0.2.x obligation; 0.3.0 set as the bioRxiv/arXiv publication release. In demand-driven maintenance; 0.2.21 not initiated.",
+  "note": "Release plan from 0.2.21 to 0.3.0. 0.2.20 released 2026-12-09 at 4f3c0ec3c009e0c34b0468261c249a70553f227b (tag v0.2.20; tag run 48412491495; release_gate --published rc 0). 0.2.21 initiated 2026-12-10; 0.3.0 deferred.",
   "releases": [
     {
       "version": "0.2.21",
-      "status": "planned",
+      "status": "in progress",
       "theme": "Close of the 0.2 series",
-      "goal": "Close every remaining 0.2.x validation, surface, deprecation, test-debt, and archive obligation so 0.3.0 starts completely clean.",
+      "goal": "Repair pre-freeze scientific defects, expand independently verified primitives with mutation-kill receipts, resolve all expected-failure and warning debt, audit the 0.3.0 removal ledger, and flush superseded 0.2.x records.",
       "scope": [
-        "Extend the independently verified function set across settled 0.2.16 to 0.2.20 scientific primitives with killing tests",
-        "Resolve or explicitly close every remaining deferred 0.2.x item (external showcase figures and consumer-requested trial, gaze-break, and functional-clustering specifications)",
-        "Audit all 249 public exports for name, signature, documentation, and canonical-parameter warnings, and freeze the 0.3.0 breaking-change and deprecation-removal list",
-        "Resolve or explicitly ratify all 31 strict expected-failure tests, the recorded mutation-coverage gap, and the conditional test-skip classification",
-        "Archive superseded 0.2.x records and publish 0.2.21 with zero open defects and zero 0.2.x carry-overs"
+        "Repair nine confirmed scientific, numerical, and data-integrity defects red-first before freezing primitives",
+        "Extend the independently verified function set across settled 0.2.16 to 0.2.20 scientific primitives with isolated-clone mutant-kill receipts",
+        "Audit all 249 public exports, document the 0.3.0 deprecation-removal ledger, eliminate canonical internal deprecation warnings, and fix drifted documentation",
+        "Resolve all 31 strict expected-failure tests without weakening assertions and retire the remaining recorded mutation gap with a non-vacuous positive control",
+        "Archive superseded 0.2.x records and prepare the 0.2.21 release summary with zero 0.2.x carry-overs"
       ],
       "needs": [
-        "owner disposition on any undelivered external specifications and residual expected-failure boundaries",
+        "owner disposition on four undelivered external specifications and goal-stack refresh",
         "release authorization for 0.2.21"
       ],
       "items": [
         "21-01",
+        "21-03",
+        "21-04",
+        "21-06",
         "21-02",
         "19-35",
         "19-36",
         "19-37",
-        "21-03",
-        "21-04",
-        "21-05",
-        "21-06",
         "21-07"
       ]
     },
@@ -36,10 +35,11 @@
       "theme": "From Recordings to Evidence (bioRxiv / arXiv publication)",
       "goal": "Publish jnwb 0.3.0 alongside the venue-neutral bioRxiv/arXiv manuscript: 'From Recordings to Evidence: Validated Electrophysiological Analysis for Humans and AI Agents'.",
       "scope": [
-        "Execute the 0.3.0 breaking-change and deprecation-removal list finalized in 0.2.21 around canonical logical namespaces (nwb, mne, signal, spikes, spectral, laminar, connectivity, statistics, decoding, vis, jaxfne)",
-        "Formalize declarative scientific contracts C_f = (D_f, P_f, Q_f, V_f) across declarations, typed invariants, and independently verified implementations, separating enforceable conditions from scientific judgment",
-        "Deliver three qualified publication evidence portfolios: 4 to 6 deep laminar and multi-area experimental replications, synthetic and JaxFNE biophysical ground-truth and adversarial validation, and a controlled agentic reliability benchmark (A0, A0+, A1, A2, A3, plus contract-enforcement ablation)",
-        "Assemble the venue-neutral bioRxiv/arXiv manuscript (~8 main figures and supplements) and publish jnwb 0.3.0"
+        "Execute the 0.3.0 breaking-change and deprecation-removal ledger finalized in 0.2.21 around canonical logical namespaces (nwb, mne, signal, spikes, spectral, laminar, connectivity, statistics, decoding, vis, jaxfne)",
+        "Formalize declarative scientific contracts C_f = (D_f, P_f, Q_f, V_f) statically across declarations, typed invariants, and independently verified implementations with zero new runtime wrapper layers",
+        "Deliver deep laminar and multi-area experimental replications plus synthetic and JaxFNE biophysical ground-truth and adversarial validation portfolios",
+        "Execute the controlled agentic scientific reliability benchmark (A0, A0+, A1, A2, A3, plus contract-enforcement ablation)",
+        "Qualify and release jnwb 0.3.0 under a package-release gate, then submit the venue-neutral bioRxiv/arXiv manuscript under a separate submission gate"
       ],
       "needs": [
         "0.2.21 flush close of the 0.2 series",
@@ -50,7 +50,8 @@
         "30-02",
         "30-03",
         "30-04",
-        "30-05"
+        "30-05",
+        "30-06"
       ]
     }
   ]

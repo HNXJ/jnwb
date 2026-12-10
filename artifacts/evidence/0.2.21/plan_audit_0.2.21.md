@@ -1,0 +1,16 @@
+# `0.2.21` Plan Critical Review (`f598185d`)
+
+Independent 3-auditor review of the initial `0.2.21` / `0.3.0` roadmap (`f598185dc488976c2ef7ce22929327ae0a616a4f`) before execution.
+
+## 1. Plan Deficiencies Identified and Adjudicated
+
+| Finding | Defect in Prior Plan | Resolution in Strengthened `0.2.21` Plan |
+|---|---|---|
+| Missing pre-freeze defect gate (`21-00`) | `21-01` proposed freezing `0.2.16–0.2.20` primitives directly without auditing them first — would have frozen 7 `[MAJOR]` + 2 `[MINOR]` defects (`wpli` CUDA detrend, `to_mne_tfr` `nave`, `repair_lfp_trials` quantized guard, `SpikeTrainsCSR` contracts, `mne.filter` kwargs, `onset_fitting` dead `baseline_window_ms`, `open_hdf5_array` attr handling, `evoked_csd_sink` onset/tie-break, `TFRAccumulator.from_h5` `n` validation). | Added `21-00` (`Release: required-0.2.21`) ahead of `21-01`; every defect requires a red-first test before repair. |
+| Unbounded `21-01` & Gate 19 vacuity | "Every settled primitive" had no concrete list, and Gate 19 checks AST hash + test existence without verifying `killed_by` kills a real mutant. | Froze prioritized Tier 1 + Tier 2 manifest; every new `frozen_validated.json` entry requires an isolated-clone `mutation_harness.py` kill receipt. |
+| `21-03` / `21-05` overlap | `21-03` audited all 249 exports' deprecation paths while `21-05` cleaned internal deprecation warnings separately. | Merged canonical warning cleanup and `0.2.18–0.2.20` `smoke_installed.py` checks into `21-03`; folded skip-table refresh into `21-07`. |
+| `P-171` STEP 2a landmine | Deleting `P-171` directly makes `known_gaps()` empty, which fails `SuiteReport.clean()` in `release_gate.py` STEP 2a (`test_an_empty_report_is_not_a_clean_run`). | Retire `P-171` from `expected_survivor` (already killed in `test_semantic_mutation_classes.py`) and keep STEP 2a non-vacuous with `>= 1` positive-control kill and `0` surviving gaps. |
+| `21-04` qualification drift | Allowed "ratified permanent boundary ruling" for xfails, risking unresolved xfails. Root-cause audit confirmed all `28` mobile-width figure embeds (`style.NARROW_WIDTH = 4.2`) and all `3` QC-verdict regex cases are genuinely repairable. | Require genuine repair of all `31` strict xfails (`0 xfailed`) without weakening `MIN_TEXT_PX=9.0`, `MOBILE_WIDTH_PX=343`, or positive assertions. |
+| `21-02`, `19-35..37` external stalls | Four undelivered external items risked stalling `0.2.21`. Verified `21-02` undelivered/superseded, `19-35` covered generically by `edges_near_events`, `19-36` covered by `gaze_departure_onsets`, `19-37` undelivered. | Consolidated in `todo_stack.md` as `AUTONOMY: none` owner close-out items (`release-step-0.2.21`) for Hamm's single release-boundary ruling. |
+| `30-02` & `30-05` qualification gaps | `30-02` lacked explicit no-runtime-wrapper constraint; `30-05` conflated `0.3.0` PyPI release and bioRxiv/arXiv manuscript submission. | Added zero-runtime-wrapper invariant to `30-02` and split `30-05` (package release) from `30-06` (manuscript submission) in `roadmap.md` and `release_plan.json`. |
+| `21-06` owner-boundary & provenance | Proposed unilateral agent flush of `goal_stack.md`. | Agents `git mv` superseded `0.2.17–0.2.19` packets + `open_stack.md` closed prose into `artifacts/archive/` with `INDEX.md`; `goal_stack.md`/`goal.md`/`fact_stack.md` edits remain owner-gated. |

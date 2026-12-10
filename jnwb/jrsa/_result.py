@@ -209,7 +209,7 @@ def _result_plot(result: JRSAResult, **kwargs):
     try:
         import matplotlib.pyplot as plt
     except ImportError:
-        warnings.warn("matplotlib not available for plotting.")
+        warnings.warn("matplotlib not available for plotting.", stacklevel=2)
         return None
     val = np.asarray(result.value)
     fig, ax = plt.subplots(figsize=kwargs.get("figsize", (6, 5)))

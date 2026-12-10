@@ -421,6 +421,28 @@ class HDF5ArrayView:
     shape: tuple[int, ...]
 
 
+def _coerce_hdf5_scalar_attr(attrs: Any, name: str, default: float) -> float:
+    raw = attrs.get(name, default)
+    arr = np.asarray(raw)
+    if arr.ndim == 1 and arr.size == 1:
+        warnings.warn(
+            f"open_hdf5_array: squeezed length-1 attribute {name!r}.",
+            SqueezedAttributeWarning,
+            stacklevel=3,
+        )
+        val = float(arr.flat[0])
+    else:
+        val = float(raw)
+    if not np.isfinite(val):
+        warnings.warn(
+            f"open_hdf5_array: non-finite attribute {name!r}={val!r}; using default {default}.",
+            RuntimeWarning,
+            stacklevel=3,
+        )
+        return float(default)
+    return val
+
+
 @contextmanager
 def open_hdf5_array(
     path: PathLike,
@@ -447,8 +469,8 @@ def open_hdf5_array(
         ds = f[dataset_path]
         if not isinstance(ds, h5py.Dataset):
             raise ValueError(f"open_hdf5_array: {dataset_path!r} is not a dataset")
-        conv = float(ds.attrs.get("conversion", 1.0))
-        offs = float(ds.attrs.get("offset", 0.0))
+        conv = _coerce_hdf5_scalar_attr(ds.attrs, "conversion", 1.0)
+        offs = _coerce_hdf5_scalar_attr(ds.attrs, "offset", 0.0)
         shape = tuple(int(d) for d in ds.shape)
         dt = np.dtype(ds.dtype)
         byte_off = None

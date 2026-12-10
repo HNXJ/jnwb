@@ -338,7 +338,7 @@ def _granger(x1, x2, axis=-1, max_lag=5, **kwargs):
         _, f_stat, p_val, df = _granger_fit_common(a, b, max_lag)
         return np.float64(f_stat), np.float64(f_stat), np.float64(f_stat), np.float64(p_val), np.float64(df)
     except ImportError:
-        warnings.warn("statsmodels required for Granger causality; returning NaN.")
+        warnings.warn("statsmodels required for Granger causality; returning NaN.", stacklevel=2)
         return np.float64(np.nan), None, None, None, None
 
 

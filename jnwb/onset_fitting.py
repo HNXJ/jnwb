@@ -230,6 +230,22 @@ def fit_exponential_onset(
         alias_name="baseline_window", func_name="fit_exponential_onset",
         default=None,
     )
+    if baseline_window_ms is not None:
+        try:
+            b_lo, b_hi = baseline_window_ms
+        except (TypeError, ValueError) as exc:
+            raise ValueError(
+                f"fit_exponential_onset: baseline_window_ms must be a finite (lo, hi) pair; got {baseline_window_ms!r}."
+            ) from exc
+        if (
+            isinstance(b_lo, bool)
+            or isinstance(b_hi, bool)
+            or not (np.isfinite(b_lo) and np.isfinite(b_hi))
+            or float(b_lo) >= float(b_hi)
+        ):
+            raise ValueError(
+                f"fit_exponential_onset: baseline_window_ms must be a finite (lo, hi) pair with lo < hi; got {baseline_window_ms!r}."
+            )
     t0_grid_step_ms = resolve_unit_alias(
         t0_grid_step_ms, t0_grid_step, canonical_name="t0_grid_step_ms",
         alias_name="t0_grid_step", func_name="fit_exponential_onset",

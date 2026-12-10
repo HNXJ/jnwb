@@ -288,6 +288,40 @@ class TestGranger:
         np.testing.assert_array_equal(csr_nwb.spike_times, csr_mem.spike_times)
         np.testing.assert_array_equal(csr_nwb.indptr, csr_mem.indptr)
 
+    def test_spike_trains_csr_refuses_corrupt_inputs_and_missing_units(self, tmp_path):
+        """21-00: SpikeTrainsCSR refuses non-finite spikes, missing unit_ids, bad ragged indices, and invalid windows."""
+        import datetime
+        import h5py
+        import pynwb
+        from jnwb import SpikeTrainsCSR, UnitNotFoundError
+
+        with pytest.raises(ValueError, match="non-finite"):
+            SpikeTrainsCSR.from_trains([np.array([0.1, np.nan, 0.3])])
+
+        csr = SpikeTrainsCSR.from_trains([np.array([0.1, 0.2, 0.3])])
+        with pytest.raises(ValueError, match="stop_s"):
+            csr.window_counts(np.array([0.5]), 0.2, 0.0)
+        with pytest.raises(ValueError, match="non-finite"):
+            csr.window_counts(np.array([0.5]), np.nan, 0.2)
+
+        nwb = pynwb.NWBFile(
+            session_description="csr-err",
+            identifier="csr-err-1",
+            session_start_time=datetime.datetime(2026, 5, 4, tzinfo=datetime.timezone.utc),
+        )
+        nwb.add_unit(spike_times=np.array([0.1, 0.5]))
+        nwb.add_unit(spike_times=np.array([0.2, 0.8]))
+        p = tmp_path / "units_bad.nwb"
+        with pynwb.NWBHDF5IO(str(p), "w") as io:
+            io.write(nwb)
+        with pytest.raises(UnitNotFoundError):
+            SpikeTrainsCSR.from_nwb(p, unit_ids=[999])
+
+        with h5py.File(p, "r+") as f:
+            f["units/spike_times_index"][:] = np.array([3, 1], dtype=np.int64)
+        with pytest.raises(ValueError, match="spike_times_index"):
+            SpikeTrainsCSR.from_nwb(p)
+
     def test_granger_null_non_negative_ml_variance(self):
         """Granger causality using ML residual variance RSS/N is non-negative under plain OLS."""
         rng = np.random.default_rng(42)

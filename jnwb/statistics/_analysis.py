@@ -796,11 +796,9 @@ class StatisticalAnalysis:
         """
         _require_draws(n_bootstrap, "exploratory_compare", "n_bootstrap")
         # Re-use compare_groups and strip the multiple_comparison block
-        with warnings.catch_warnings():
-            warnings.simplefilter("ignore", DeprecationWarning)
-            result = StatisticalAnalysis.compare_groups(
-                group1, group2, paired=paired, n_bootstrap=n_bootstrap, rng=rng, test=test
-            )
+        result = StatisticalAnalysis.compare_groups(
+            group1, group2, paired=paired, n_bootstrap=n_bootstrap, rng=rng, test=test
+        )
         result.pop("multiple_comparison", None)
         result["api"] = "exploratory"
         result["correction"] = "none"
@@ -820,9 +818,7 @@ class StatisticalAnalysis:
         Raises:
             ValueError: If ``method`` is not ``"both"``, ``"pearson"``, or ``"spearman"``.
         """
-        with warnings.catch_warnings():
-            warnings.simplefilter("ignore", DeprecationWarning)
-            result = StatisticalAnalysis.correlate(x, y, method=method)
+        result = StatisticalAnalysis.correlate(x, y, method=method)
         result.pop("multiple_comparison", None)
         result["api"] = "exploratory"
         result["correction"] = "none"
@@ -842,9 +838,7 @@ class StatisticalAnalysis:
             ValueError: If ``test`` is not ``"both"``, ``"parametric"``, or
                 ``"nonparametric"``.
         """
-        with warnings.catch_warnings():
-            warnings.simplefilter("ignore", DeprecationWarning)
-            result = StatisticalAnalysis.compare_multiple_groups(groups, test=test)
+        result = StatisticalAnalysis.compare_multiple_groups(groups, test=test)
         result.pop("multiple_comparison", None)
         result["api"] = "exploratory"
         result["correction"] = "none"

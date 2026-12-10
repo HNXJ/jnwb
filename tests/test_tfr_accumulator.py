@@ -762,3 +762,18 @@ class TestTFRAccumulatorShapeAndWrite:
             grp2 = f.create_group("tfr_f32")
             with pytest.warns(RuntimeWarning, match="underflow"):
                 acc.write(grp2, {"unit": "V"}, m2_dtype="float32")
+
+    def test_from_h5_refuses_negative_counts(self):
+        """21-00: TFRAccumulator.from_h5 validates n via the n setter rather than bypassing it."""
+        import io
+        import h5py
+
+        acc = TFRAccumulator(shape=(2, 2))
+        acc.add_trial(np.ones((2, 2), dtype=np.complex128))
+        buf = io.BytesIO()
+        with h5py.File(buf, "w") as f:
+            grp = f.create_group("bad_n")
+            acc.write(grp, {"unit": "V"})
+            grp["n"][...] = -1
+            with pytest.raises(ValueError):
+                TFRAccumulator.from_h5(grp)

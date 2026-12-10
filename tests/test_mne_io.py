@@ -417,9 +417,18 @@ def test_to_mne_tfr_and_from_mne_tfr_roundtrip():
     ev = np.array([[100, 0, 1], [300, 0, 1]], dtype=np.int64)
     epochs = jnwb.mne.epoch(raw, ev, tmin_s=0.0, tmax_s=0.2)
     acc = jnwb.mne.compute_tfr(epochs, freqs, n_cycles=5.0, streaming=True)
-    mne_acc = jnwb.mne.to_mne_tfr(acc, info, kind="power", freqs=freqs, times=epochs.times)
+    with pytest.warns(RuntimeWarning, match="variable per-bin trial counts"):
+        mne_acc = jnwb.mne.to_mne_tfr(acc, info, kind="power", freqs=freqs, times=epochs.times)
     assert isinstance(mne_acc, mne.time_frequency.AverageTFRArray)
+    assert mne_acc.nave == 2
     np.testing.assert_allclose(mne_acc.data, acc.power(), rtol=1e-12)
+
+    from jnwb.tfr_accumulator import TFRAccumulator
+    acc_unif = TFRAccumulator(shape=(4, 3, len(epochs.times)))
+    for _ in range(5):
+        acc_unif.add_trial(np.ones((4, 3, len(epochs.times)), dtype=np.complex128))
+    mne_unif = jnwb.mne.to_mne_tfr(acc_unif, info, kind="power", freqs=freqs, times=epochs.times)
+    assert mne_unif.nave == 5
 
 
 def test_nwb_backed_raw_thread_safe_and_deepcopy_while_open(tmp_path):

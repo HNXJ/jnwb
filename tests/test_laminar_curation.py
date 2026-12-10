@@ -1186,3 +1186,23 @@ def test_evoked_csd_sink_provenance_nonuniform_dt_shrinkage_and_fwer():
             fa_bmax += 1
     assert fa_bonf < fa_none and fa_bonf <= 3
     assert fa_bmax < fa_none and fa_bmax <= 12
+
+
+def test_evoked_csd_sink_nonuniform_onset_matches_uniform_and_tiebreak_in_window():
+    """21-00: tiny jitter on uniform grid preserves 5-sample onset; late post-window artifact cannot win tie-break."""
+    t_uni = np.arange(-100.0, 300.0, 1.0)
+    rng = np.random.default_rng(707)
+    erp = rng.normal(0.0, 0.01, size=(12, t_uni.size))
+    # Two interior contacts (4 and 7) share identical earliest onset at t=30..35 ms
+    # Contact 4 is stronger inside sink_window_ms=(10, 120); contact 7 has a huge late rebound at t=250 ms
+    erp[4, (t_uni >= 30.0) & (t_uni < 35.0)] = -5.0
+    erp[7, (t_uni >= 30.0) & (t_uni < 35.0)] = -3.0
+    erp[7, (t_uni >= 250.0) & (t_uni < 260.0)] = -50.0
+    r_uni = jnwb.evoked_csd_sink(erp, t_uni, pitch_um=100.0, smooth_um=0.0, sink_window_ms=(10.0, 120.0))
+    assert r_uni["earliest_onset_ms"] == pytest.approx(30.0)
+    assert r_uni["earliest_contact"] == 4.0
+
+    t_jit = t_uni.copy()
+    t_jit[50] += 5e-6  # breaks exact uniform_grid tolerance without changing physiology
+    r_jit = jnwb.evoked_csd_sink(erp, t_jit, pitch_um=100.0, smooth_um=0.0, sink_window_ms=(10.0, 120.0))
+    assert r_jit["earliest_onset_ms"] == pytest.approx(30.0, abs=1e-4)
