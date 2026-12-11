@@ -55,6 +55,13 @@ from ._vflip2 import (
     vflip2,
     vflip2_from_lfp,
 )
+from ._vflip_gi import (
+    VFLIP_GI_OMEGA_CUT,
+    VFlipGIResult,
+    gain_invariant_psd,
+    vflip_gi,
+    vflip_gi_from_lfp,
+)
 from ._labels import (
     LAYER_BOUNDARY_TOL_CONTACTS,
     label_layers,
@@ -88,7 +95,7 @@ from ._pooled import (
 log = logging.getLogger(__name__)
 
 # Public classes report the package path, so pickles and reprs survive a private-module move.
-for _cls in (VFlipResult, VFlip2Result, XFlipResult, ZFlipResult, PooledLaminarContrastResult):
+for _cls in (VFlipResult, VFlip2Result, VFlipGIResult, XFlipResult, ZFlipResult, PooledLaminarContrastResult):
     _cls.__module__ = __name__
 del _cls
 

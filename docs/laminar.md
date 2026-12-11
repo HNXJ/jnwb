@@ -12,6 +12,7 @@ longer synthetic session.
 |---|---|---|
 | `vflip` | a channels-by-frequency PSD | the crossover contact between superficial gamma and deep alpha-beta power |
 | `vflip2` | a channels-by-frequency PSD, or LFP through `vflip2_from_lfp` | the published vFLIP2's best window, its omega, orientation and crossover row |
+| `vflip_gi` | a channels-by-frequency PSD, or LFP through `vflip_gi_from_lfp` | gain-invariant vFLIP-GI's best window, omega, orientation and crossover row (relative spectral composition) |
 | `label_layers` | an accepted `vflip` result and its probe geometry | `"superficial"`, `"input"`, `"deep"` or `"na"` per contact |
 | `xflip` | channels-by-time data or a correlation matrix | contiguous blocks of correlated contacts, tested against surrogates |
 | `zflip` | channels-by-time LFP in depth order | the phase-delay gradient across contacts, and an apparent velocity |
@@ -129,6 +130,17 @@ assert delay2.directionality == "superficial_to_deep"
 `xflip` given `contact_spacing_um` reports `boundaries_um` from row 0 and sets its shortest
 block to the layer-4 thickness in contacts. A rejected `VFlip2Result`, or one with no window,
 raises `ValueError` in both.
+
+### `vflip_gi`, gain-invariant vFLIP
+
+`vflip_gi` (and `vflip_gi_from_lfp`) applies per-contact geometric-mean normalization
+(`gain_invariant_psd`) over `(4, 150)` Hz before running vFLIP2's window search, band
+selection, quadratic regression goodness, and omega scoring. Because scalar contact gains
+$g_i^2$ cancel identically in log-space, `vflip_gi` measures **relative spectral composition
+across cortical depth**, whereas `vflip2` measures **relative spectral power across cortical
+depth** (including broadband biological amplitude differences). Conventional `vflip` and
+`vflip2` remain the reference; `vflip_gi` carries its own independently calibrated threshold
+`VFLIP_GI_OMEGA_CUT`.
 
 ## 3. Declaring the shallow end
 

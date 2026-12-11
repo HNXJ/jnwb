@@ -185,12 +185,24 @@ class TestResampleToCrossoverGrid:
         assert n_support.shape == (grid.size,)
 
 
+class TestGainInvariantPsd:
+    def test_it_declares_channels_by_freqs(self):
+        assert ("n_channels", "n_freqs") in declared_shapes(jnwb.gain_invariant_psd)
+
+    def test_it_returns_channels_by_freqs(self):
+        freqs = np.arange(1.0, 151.0)
+        psd = np.ones((7, 150), dtype=float)
+        out = jnwb.gain_invariant_psd(psd, freqs)
+        assert out.shape == (7, 150)
+
+
 class TestTheListOfDeclaringFunctionsIsComplete:
     def test_every_function_declaring_a_return_shape_is_accounted_for(self):
         """A new declaration must be covered or named, not silently join the gap."""
         covered = {"bin_spikes", "detect_band_outliers", "laplacian_reference",
                    "spike_count_correlation", "noise_correlation", "fano_factor", "normalize_waveforms",
-                   "wavemap_resolution_sweep", "resample_to_crossover_grid", *NEEDS_A_SESSION}
+                   "wavemap_resolution_sweep", "resample_to_crossover_grid", "gain_invariant_psd",
+                   *NEEDS_A_SESSION}
         declaring = declaring_functions()
         assert declaring <= covered, (
             f"{sorted(declaring - covered)} declare a return shape that nothing checks"
