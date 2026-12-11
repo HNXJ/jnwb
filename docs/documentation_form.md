@@ -158,7 +158,7 @@ Fourteen pages sit over their ceiling, and each owes the one sentence the rule a
 | `laminar` | 2491 | holds vFLIP, vFLIP2, vFLIP-GI (composition vs power, geometry-conditioned cut, single-band/1/f segregation, and landmark limits), xFLIP, `curate_and_label`, `zflip` (whose identifiability criteria and limits cannot be trimmed without losing what the numbers license), and §7 evoked CSD (stencil, C1+C2+C3 vs legacy flags, physical vs standardized strength, SNR=0 null and onset-bias limits) |
 | `repairing_nwb` | 1260 | documents ragged-index repair, waveform-block checks, `unit_waveforms`, `validate_nwb`, and their refusal/error tables |
 | `architecture` | 1876 | two pages merged: the module map is a reference table linking to the API, and the prose states the boundary, the invariants and the claim table once each |
-| `index` | 447 | markup, not prose: each gallery thumbnail links to the page that shows its figure at full width, which is what makes the figure readable, and `wc -w` counts every tag attribute as a word |
+| `index` | 449 | markup, not prose: each gallery thumbnail links to the page that shows its figure at full width, which is what makes the figure readable, and `wc -w` counts every tag attribute as a word |
 | `errors` | 2284 | thirteen error classes, each with its verbatim message, the table of what a read returns for each on-disk state of `session_description`, the sixteen ragged-index check and repair messages, and the table of the two write errors, the repair refusal, and the active mutation error subclasses. The messages are pinned to the source, so they are not paraphrasable |
 
 ## Navigation
