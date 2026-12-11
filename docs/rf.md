@@ -7,6 +7,8 @@ All RF functions are dataset-agnostic: read stimulus onsets and `(x, y)` coordin
 ![Spatial RF map and fitted 2D Gaussian](assets/figures/fig38_rf_map.png#only-light)
 ![Spatial RF map and fitted 2D Gaussian](assets/figures/fig38_rf_map.dark.png#only-dark)
 
+*Synthetic data: 2D spatial receptive-field map with fitted 1σ (dotted) and 2σ (solid) elliptical Gaussian contours (A) and fitted 2D Gaussian surface (B).*
+
 ## Operations
 
 | Function | Input | Key outputs |

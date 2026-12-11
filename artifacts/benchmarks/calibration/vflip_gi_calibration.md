@@ -1,6 +1,6 @@
 # vFLIP-GI Disjoint Calibration, Geometry & Spectral-Segregation Receipt
 
-- Declared version: `0.2.21`, root seed `0`, disjoint streams (`n_cal=500`, `n_eval=500`, `n_planted=200`).
+- Declared version: `0.3.0`, root seed `0`, disjoint streams (`n_cal=500`, `n_eval=500`, `n_planted=200`).
 - Reference 32ch x 100 um cut: `7.06` (module constant `VFLIP_GI_OMEGA_CUT=7.06`).
 
 ## 1. Held-Out Null FPR (`snr=0`) Across Probe Geometries

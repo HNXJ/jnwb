@@ -82,6 +82,10 @@ CLAIMS = [
      jnwb.evoked_csd_sink, "baseline_mode", "per_contact"),
     ("jnwb-laminar", 'Defaults (`edge_policy="interior"`, `baseline_mode="per_contact"`, `onset_earliest_ms=10.0`)',
      jnwb.evoked_csd_sink, "onset_earliest_ms", 10.0),
+    ("jnwb-laminar", "geometry-conditioned `omega_cut` by default",
+     jnwb.vflip_gi, "omega_cut", "geometry"),
+    ("jnwb-laminar", "geometry-conditioned `omega_cut` by default",
+     jnwb.vflip_gi_from_lfp, "omega_cut", "geometry"),
 ]
 
 _MENTION = re.compile(r"\bdefaults?\b|\bby default\b", re.IGNORECASE)

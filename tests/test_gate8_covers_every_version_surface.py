@@ -62,9 +62,13 @@ def test_a_skewed_floor_fails(scratch, rel):
 
 @pytest.mark.parametrize("rel", ["README.md", "docs/install.md"])
 def test_a_skewed_tested_set_fails(scratch, rel):
-    _skew(scratch, rel,
-          "Tested in CI on 3.12 and 3.15 on Linux.",
-          "Tested in CI on 3.12 and 3.14.")
+    text = (scratch / rel).read_text(encoding="utf-8")
+    current = (
+        "Tested in CI on 3.12, 3.13, 3.14 and 3.15 on Linux."
+        if "Tested in CI on 3.12, 3.13, 3.14 and 3.15 on Linux." in text
+        else "Tested in CI on 3.12 and 3.15 on Linux."
+    )
+    _skew(scratch, rel, current, "Tested in CI on 3.12 and 3.14.")
     violations = check_python_floor_consistency(scratch)
     assert any("PYTHON_DOC_CI_SKEW" in v and rel in v for v in violations), violations
 
@@ -84,15 +88,23 @@ def test_a_second_tested_sentence_is_also_read(scratch, rel):
 def _at_a_major_release_with_every_version(scratch, excluded: str = "") -> None:
     """Turn the scratch copy into a major release (0.3.0) whose matrix lists every claimed version, so
     that an `exclude` entry is the only thing that can leave a version without a leg."""
-    _skew(scratch, "jnwb/__init__.py", f"__version__ = '{LIVE}'", "__version__ = '0.3.0'")
+    if LIVE != "0.3.0":
+        _skew(scratch, "jnwb/__init__.py", f"__version__ = '{LIVE}'", "__version__ = '0.3.0'")
     listed = '        python-version: [ "3.12", "3.13", "3.14", "3.15" ]\n'
     if excluded:
         listed += "        exclude:\n" + excluded
-    _skew(scratch, ".github/workflows/workflow.yml",
-          '        python-version: [ "3.12", "3.15" ]\n', listed)
+    wf_text = (scratch / ".github/workflows/workflow.yml").read_text(encoding="utf-8")
+    cur_wf = (
+        '        python-version: [ "3.12", "3.13", "3.14", "3.15" ]\n'
+        if '        python-version: [ "3.12", "3.13", "3.14", "3.15" ]\n' in wf_text
+        else '        python-version: [ "3.12", "3.15" ]\n'
+    )
+    _skew(scratch, ".github/workflows/workflow.yml", cur_wf, listed)
     for rel in ("README.md", "docs/install.md"):
-        _skew(scratch, rel, "Tested in CI on 3.12 and 3.15 on Linux",
-              "Tested in CI on 3.12, 3.13, 3.14 and 3.15 on Linux")
+        doc_text = (scratch / rel).read_text(encoding="utf-8")
+        if "Tested in CI on 3.12 and 3.15 on Linux" in doc_text:
+            _skew(scratch, rel, "Tested in CI on 3.12 and 3.15 on Linux",
+                  "Tested in CI on 3.12, 3.13, 3.14 and 3.15 on Linux")
 
 
 def test_a_version_every_leg_of_which_is_excluded_is_untested(scratch):

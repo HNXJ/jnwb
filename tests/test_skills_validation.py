@@ -849,6 +849,50 @@ _RETURN_CONTENT_PROBES = {
         pd.DataFrame({"m": np.arange(60) % 2 + np.random.default_rng(4).normal(size=60)}),
         np.arange(60) % 2, np.repeat(np.array(["a", "b", "c"]), 20),
         metric_columns=["m"], classifier="linear_svm", min_units=2, rng=0),
+    "map_rf_grid": lambda: jnwb.map_rf_grid(
+        np.array([
+            1.0 + 10.0 * np.exp(-0.5 * ((xi ** 2) + (yi ** 2)))
+            for xi in (-1.0, 0.0, 1.0) for yi in (-1.0, 0.0, 1.0) for _ in range(2)
+        ]),
+        np.array([xi for xi in (-1.0, 0.0, 1.0) for _ in (-1.0, 0.0, 1.0) for _ in range(2)]),
+        np.array([yi for _ in (-1.0, 0.0, 1.0) for yi in (-1.0, 0.0, 1.0) for _ in range(2)]),
+        coord_unit="deg", signal_class="spikes", n_permutations=5, baseline=None, rng=0),
+    "map_rf_spikes": lambda: jnwb.map_rf_spikes(
+        np.arange(0.05, 18.0, 0.1),
+        np.arange(0.5, 18.0, 1.0),
+        np.array([xi for xi in (-1.0, 0.0, 1.0) for _ in (-1.0, 0.0, 1.0) for _ in range(2)]),
+        np.array([yi for _ in (-1.0, 0.0, 1.0) for yi in (-1.0, 0.0, 1.0) for _ in range(2)]),
+        response_window_s=(0.0, 0.2), baseline_window_s=(-0.2, 0.0),
+        coord_unit="deg", n_permutations=5, rng=0),
+    "map_rf_continuous": lambda: jnwb.map_rf_continuous(
+        np.random.default_rng(0).normal(size=18500),
+        1000.0,
+        np.arange(0.5, 18.0, 1.0),
+        np.array([xi for xi in (-1.0, 0.0, 1.0) for _ in (-1.0, 0.0, 1.0) for _ in range(2)]),
+        np.array([yi for _ in (-1.0, 0.0, 1.0) for yi in (-1.0, 0.0, 1.0) for _ in range(2)]),
+        response_window_s=(0.0, 0.2), baseline_window_s=(-0.2, 0.0),
+        coord_unit="deg", signal_class="lfp", n_permutations=5, rng=0),
+    "fit_rf_gaussian_2d": lambda: jnwb.fit_rf_gaussian_2d(
+        np.exp(-0.5 * (np.add.outer(np.linspace(-1.0, 1.0, 3) ** 2, np.linspace(-1.0, 1.0, 3) ** 2))),
+        np.linspace(-1.0, 1.0, 3), np.linspace(-1.0, 1.0, 3)),
+    "rf_overlap": lambda: jnwb.rf_overlap(
+        jnwb.map_rf_grid(
+            np.array([
+                1.0 + 10.0 * np.exp(-0.5 * ((xi ** 2) + (yi ** 2)))
+                for xi in (-1.0, 0.0, 1.0) for yi in (-1.0, 0.0, 1.0) for _ in range(2)
+            ]),
+            np.array([xi for xi in (-1.0, 0.0, 1.0) for _ in (-1.0, 0.0, 1.0) for _ in range(2)]),
+            np.array([yi for _ in (-1.0, 0.0, 1.0) for yi in (-1.0, 0.0, 1.0) for _ in range(2)]),
+            coord_unit="deg", signal_class="spikes", n_permutations=5, baseline=None, rng=0),
+        jnwb.map_rf_grid(
+            np.array([
+                1.0 + 10.0 * np.exp(-0.5 * (((xi - 0.5) ** 2) + (yi ** 2)))
+                for xi in (-1.0, 0.0, 1.0) for yi in (-1.0, 0.0, 1.0) for _ in range(2)
+            ]),
+            np.array([xi for xi in (-1.0, 0.0, 1.0) for _ in (-1.0, 0.0, 1.0) for _ in range(2)]),
+            np.array([yi for _ in (-1.0, 0.0, 1.0) for yi in (-1.0, 0.0, 1.0) for _ in range(2)]),
+            coord_unit="deg", signal_class="spikes", n_permutations=5, baseline=None, rng=0),
+    ),
 }
 
 

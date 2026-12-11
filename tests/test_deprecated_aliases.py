@@ -250,7 +250,7 @@ class TestTFRAnalyzerBandsDeprecated:
         from jnwb.analyzers import TFRAnalyzer
         from jnwb.spectral import CANONICAL_BANDS
 
-        with pytest.warns(DeprecationWarning, match=r"TFRAnalyzer\.BANDS is deprecated.*0\.3\.0") as record:
+        with pytest.warns(DeprecationWarning, match=r"TFRAnalyzer\.BANDS is deprecated.*0\.4\.0") as record:
             bands = TFRAnalyzer.BANDS
         assert _only_deprecations(record)[0].filename == __file__
         assert bands == {"delta": (1.0, 4.0), **CANONICAL_BANDS, "broadband": (1.0, 150.0)}

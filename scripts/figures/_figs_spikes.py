@@ -977,18 +977,17 @@ def fig38_rf_map(ctx: FigureContext | None = None):
     )
     t = np.linspace(0.0, 2.0 * np.pi, 121)
     ct, st = np.cos(rf.angle_rad), np.sin(rf.angle_rad)
-    for scale, ls, label in ((1.0, ":", "1σ"), (2.0, "-", "2σ")):
+    for scale, ls in ((1.0, ":"), (2.0, "-")):
         ex = scale * rf.sigma[0] * np.cos(t)
         ey = scale * rf.sigma[1] * np.sin(t)
         px = rf.center[0] + ex * ct - ey * st
         py = rf.center[1] + ex * st + ey * ct
-        ax_a.plot(px, py, color=style.HIGHLIGHT[ctx.theme], ls=ls, lw=style.LW, label=label)
+        ax_a.plot(px, py, color=style.HIGHLIGHT[ctx.theme], ls=ls, lw=style.LW)
     ax_a.scatter([rf.center[0]], [rf.center[1]], marker="+", s=60, color=style.HIGHLIGHT[ctx.theme], zorder=5)
     fig.colorbar(im, ax=ax_a, fraction=0.046, pad=0.04, label="Response (a.u.)")
     ax_a.set_xlabel("Horizontal (deg)")
     ax_a.set_ylabel("Vertical (deg)")
-    style.panel_title(ax_a, "A", f"Spatial RF map (R² = {rf.r2:.2f}, p = {rf.p_value:.3f})")
-    ax_a.legend(frameon=False, loc="upper left")
+    style.panel_title(ax_a, "A", f"Spatial RF map (1σ dotted, 2σ solid; R² = {rf.r2:.2f}, p = {rf.p_value:.3f})")
 
     ax_b.imshow(
         rf.fitted_map,

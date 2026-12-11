@@ -258,3 +258,18 @@ def test_vflip_gi_from_lfp_3d_list_orientation_and_pickle():
 
     roundtrip = pickle.loads(pickle.dumps(r_3d))
     assert roundtrip == r_3d
+
+
+def test_vflip_gi_calibration_receipt_matches_estimator_shas():
+    import importlib.util
+    import json
+    import pathlib
+
+    root = pathlib.Path(__file__).resolve().parents[1]
+    raw_path = root / "artifacts" / "benchmarks" / "calibration" / "vflip_gi_calibration_raw.json"
+    script_path = root / "scripts" / "calibrate_vflip_gi.py"
+    spec = importlib.util.spec_from_file_location("calibrate_vflip_gi", script_path)
+    mod = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(mod)
+    raw = json.loads(raw_path.read_text(encoding="utf-8"))
+    assert raw["estimator_sha256"] == mod.estimator_shas()

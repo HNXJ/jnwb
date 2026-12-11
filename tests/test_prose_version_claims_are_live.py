@@ -109,10 +109,7 @@ FORWARD_MENTIONS: dict[tuple[str, str], str] = {}
 # since-note) and is not listed. Above it, a note is either a plan or removal date, which
 # expires when the version reaches it, or the record of a change the next release carries,
 # which needs no declaration once that release is live.
-# Note: `jnwb/jrsa/__init__.py` (`jrsa(..., align=...)` deprecation notice naming `0.3.0`)
-# is frozen in `artifacts/process/frozen_validated.json`, and `30-01` deprecation retirement
-# was deferred to `0.4.0` under `artifacts/rulings/2026-12-11.md`, so its string is preserved
-# untouched rather than modifying a frozen body.
+# Note: `jnwb/jrsa/__init__.py` deprecation notice is preserved untouched because its verified body is immutable.
 SOURCE_FORWARD_MENTIONS: dict[tuple[str, str], str] = {
     (
         "jnwb/analyzers.py",

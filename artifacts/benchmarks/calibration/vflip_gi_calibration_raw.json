@@ -1,5 +1,5 @@
 {
-  "declared_version": "0.2.21",
+  "declared_version": "0.3.0",
   "seed": 0,
   "disjoint_streams": true,
   "n_null_per_stream": 500,
@@ -52,7 +52,7 @@
   },
   "estimator_sha256": {
     "vflip2_from_lfp": "f04ea84eaf95c5b342b8ba1a188c1f03351f844d24ea090f205f8ed7fa226540",
-    "vflip_gi_from_lfp": "67e551b984204746f1592bf8fd88dc7523eb8b18b827427b938ecd68e04f3d56"
+    "vflip_gi_from_lfp": "effde82084f04790e5658b2917f442e57151bc8ccb066885f68c9c731860b2d9"
   },
   "geometry_eval": {
     "16x25": {
@@ -1763,7 +1763,7 @@
     }
   },
   "environment": {
-    "jnwb": "0.2.21",
+    "jnwb": "0.3.0",
     "numpy": "2.5.5",
     "scipy": "1.18.1",
     "python": "3.14.4",

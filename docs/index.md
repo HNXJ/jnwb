@@ -20,7 +20,7 @@ pip install -U jnwb
 pip install "jnwb[mne,torch,gpu]"   # optional MNE-Python / CuPy / PyTorch
 ```
 
-Requires Python 3.12 or newer; CI tests 3.12 and 3.15 on Linux. See [Installation](install.md).
+Requires Python 3.12 or newer; CI tests 3.12, 3.13, 3.14 and 3.15 on Linux. See [Installation](install.md).
 
 ## Example
 

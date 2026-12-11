@@ -1102,13 +1102,23 @@ class TestPandas3LegIsNonBlocking:
 #: ten names, with the 3.13 and 3.14 legs and a Windows figures leg (baseline 0d6b9d63); the lookup
 #: job has read `main` runs since 0.2.14, and the floors leg moved to ubuntu-24.04 on 2026-11-08. The pandas
 #: 3 leg is not required.
-BASELINE_REQUIRED_JOBS = sorted([
-    "Build & Validate Distribution",
-    "Find a passed main run of this commit",
-    "Test (Python 3.12 on ubuntu-latest)",
-    "Test (Python 3.15 on ubuntu-latest)",
-    "Test (dependency floors, Python 3.12.0 on ubuntu-24.04)",
-])
+def _baseline_required_jobs() -> list[str]:
+    import sys
+
+    if str(REPO_ROOT) not in sys.path:
+        sys.path.append(str(REPO_ROOT))  # needed: the installed-wheel run clears pythonpath
+    from scripts.gates.versions import python_ci_requirement
+
+    _, required_versions = python_ci_requirement(REPO_ROOT)
+    return sorted([
+        "Build & Validate Distribution",
+        "Find a passed main run of this commit",
+        "Test (dependency floors, Python 3.12.0 on ubuntu-24.04)",
+        *(f"Test (Python {v} on ubuntu-latest)" for v in required_versions),
+    ])
+
+
+BASELINE_REQUIRED_JOBS = _baseline_required_jobs()
 
 
 class TestContinueOnErrorJobsAreNotRequired:
@@ -1314,8 +1324,11 @@ class TestTheMatrixIsUbuntuOnlyAndRunsTheRequiredVersions:
         assert self._matrix()["os"] == ["ubuntu-latest"], self._matrix()["os"]
 
     def test_a_major_release_requires_every_declared_version(self):
-        matrix = self._matrix()
-        assert self._unexplained(matrix, ("3.12", "3.13", "3.14", "3.15")) == {
+        import copy
+
+        minor_matrix = copy.deepcopy(self._matrix())
+        minor_matrix["python-version"] = ["3.12", "3.15"]
+        assert self._unexplained(minor_matrix, ("3.12", "3.13", "3.14", "3.15")) == {
             ("ubuntu-latest", "3.13"), ("ubuntu-latest", "3.14"),
         }
 

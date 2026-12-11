@@ -9,7 +9,7 @@ from typing import Any, Optional, Tuple, Union
 import numpy as np
 
 from .._dictlike import DictAccessMixin
-from .._units import REQUIRED, Default, require_positive_fs, resolve_unit_alias
+from .._units import require_positive_fs
 from ._vflip2 import (
     _FREQ_GRID_RTOL,
     _HIGH_BAND_HZ,
@@ -258,10 +258,9 @@ def _gain_invariant_psd_validated(
 
 def gain_invariant_psd(
     psd: np.ndarray,
-    freqs_hz: np.ndarray = Default(REQUIRED),
+    freqs_hz: np.ndarray,
     *,
     norm_band_hz: Optional[Tuple[float, float]] = None,
-    freqs: np.ndarray = Default(REQUIRED),
 ) -> np.ndarray:
     """Normalize each contact's PSD by its geometric mean over ``norm_band_hz``.
 
@@ -282,7 +281,6 @@ def gain_invariant_psd(
             Leading/trailing all-NaN rows are preserved as NaN; active rows must be
             finite, non-negative, and strictly positive across ``norm_band_hz``.
         freqs_hz: 1-D strictly increasing frequency grid in Hz.
-            (``freqs`` is a deprecated keyword-only alias.)
         norm_band_hz: Optional closed ``(lo_hz, hi_hz)`` normalization band in Hz
             (``0 < lo < hi``). Defaults to ``DEFAULT_NORM_BAND_HZ`` (``(5.0, 149.0)`` Hz).
 
@@ -300,9 +298,6 @@ def gain_invariant_psd(
         Major et al. (2025), *Nature Neuroscience*, ``doi:10.1038/s41593-025-02168-x``
         (vFLIP-GI extends vFLIP2 with per-contact compositional log-ratio normalization).
     """
-    freqs_hz = resolve_unit_alias(
-        freqs_hz, freqs, canonical_name="freqs_hz", alias_name="freqs", func_name="gain_invariant_psd"
-    )
     psd_arr, freqs_arr, startrow, endrow = _validate_psd_and_freqs(
         psd, freqs_hz, require_uniform=False, caller="gain_invariant_psd"
     )
@@ -332,15 +327,13 @@ def _resolve_omega_cut(
 
 def vflip_gi(
     psd: np.ndarray,
-    freqs_hz: np.ndarray = Default(REQUIRED),
+    freqs_hz: np.ndarray,
     *,
-    contact_spacing_um: float = Default(REQUIRED),
+    contact_spacing_um: float,
     orientation: str = "both",
     layer4_thickness_mm: Optional[float] = None,
     omega_cut: Union[float, str] = "geometry",
     norm_band_hz: Optional[Tuple[float, float]] = None,
-    freqs: np.ndarray = Default(REQUIRED),
-    contact_spacing: float = Default(REQUIRED),
 ) -> VFlipGIResult:
     """Gain-invariant vFLIP (vFLIP-GI) on a precomputed PSD matrix.
 
@@ -395,13 +388,6 @@ def vflip_gi(
         Major et al. (2025), *Nature Neuroscience*, ``doi:10.1038/s41593-025-02168-x``
         (vFLIP-GI extends vFLIP2 with per-contact compositional log-ratio normalization).
     """
-    freqs_hz = resolve_unit_alias(
-        freqs_hz, freqs, canonical_name="freqs_hz", alias_name="freqs", func_name="vflip_gi"
-    )
-    contact_spacing_um = resolve_unit_alias(
-        contact_spacing_um, contact_spacing,
-        canonical_name="contact_spacing_um", alias_name="contact_spacing", func_name="vflip_gi",
-    )
     psd_arr, freqs_arr, startrow, endrow = _validate_psd_and_freqs(
         psd, freqs_hz, require_uniform=True, caller="vflip_gi"
     )
@@ -524,12 +510,11 @@ def vflip_gi_from_lfp(
     lfp,
     fs: float,
     *,
-    contact_spacing_um: float = Default(REQUIRED),
+    contact_spacing_um: float,
     orientation: str = "both",
     layer4_thickness_mm: Optional[float] = None,
     omega_cut: Union[float, str] = "geometry",
     norm_band_hz: Optional[Tuple[float, float]] = None,
-    contact_spacing: float = Default(REQUIRED),
 ) -> VFlipGIResult:
     """Gain-invariant vFLIP (vFLIP-GI) from LFP time series.
 
@@ -560,11 +545,6 @@ def vflip_gi_from_lfp(
         Major et al. (2025), *Nature Neuroscience*, ``doi:10.1038/s41593-025-02168-x``
         (vFLIP-GI extends vFLIP2 with per-contact compositional log-ratio normalization).
     """
-    contact_spacing_um = resolve_unit_alias(
-        contact_spacing_um, contact_spacing,
-        canonical_name="contact_spacing_um", alias_name="contact_spacing",
-        func_name="vflip_gi_from_lfp",
-    )
     if isinstance(fs, (bool, np.bool_)) or not isinstance(fs, (int, float, np.integer, np.floating)):
         raise ValueError(f"fs must be a real number, got {fs!r}")
     fs = require_positive_fs(fs, "vflip_gi_from_lfp")

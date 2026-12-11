@@ -15,6 +15,8 @@ python examples/tutorials/04_rf_mapping.py
 ![Spatial RF map and fitted 2D Gaussian](../assets/figures/fig38_rf_map.png#only-light)
 ![Spatial RF map and fitted 2D Gaussian](../assets/figures/fig38_rf_map.dark.png#only-dark)
 
+*Synthetic data: 2D spatial receptive-field map with fitted 1σ (dotted) and 2σ (solid) elliptical Gaussian contours (A) and fitted 2D Gaussian surface (B).*
+
 ## Source
 
 The page below is included from the tutorial script; edit the script, not this block.

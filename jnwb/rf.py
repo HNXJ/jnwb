@@ -318,8 +318,10 @@ def _moment_starts(
         signs = (-1.0,)
     elif polarity == "positive":
         signs = (1.0,)
-    else:
+    elif polarity == "auto":
         signs = (-1.0, 1.0) if neg_peak >= pos_peak else (1.0, -1.0)
+    else:
+        raise ValueError(f"polarity must be 'positive', 'negative', or 'auto'; got {polarity!r}")
 
     starts: List[np.ndarray] = []
     for sgn in signs:

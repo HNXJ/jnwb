@@ -64,6 +64,14 @@ MAX_WORKERS = 11
 TOLERANCE_CONTACTS = 1.0
 
 
+def estimator_shas() -> dict[str, str]:
+    """Return SHA-256 digests of the vFLIP2 and vFLIP-GI LFP estimators."""
+    return {
+        "vflip2_from_lfp": _xflip_receipt.estimator_sha256(vflip2_from_lfp),
+        "vflip_gi_from_lfp": _xflip_receipt.estimator_sha256(vflip_gi_from_lfp),
+    }
+
+
 def _finite_or_none(value):
     if isinstance(value, dict):
         return {k: _finite_or_none(v) for k, v in value.items()}
@@ -402,10 +410,7 @@ def run(n_null: int = 500, n_planted: int = 200, seed: int = 0) -> dict:
             f"{ch}x{sp:g}": val for (ch, sp), val in sorted(_VFLIP_GI_GEOMETRY_CUTS.items())
         },
         "calibrated_geometry_table": calibrated_table,
-        "estimator_sha256": {
-            "vflip2_from_lfp": _xflip_receipt.estimator_sha256(vflip2_from_lfp),
-            "vflip_gi_from_lfp": _xflip_receipt.estimator_sha256(vflip_gi_from_lfp),
-        },
+        "estimator_sha256": estimator_shas(),
         "geometry_eval": geom_summary,
         "nuisance_eval_32x100": nuisance_summary,
         "spectral_null_eval": spectral_null_summary,
