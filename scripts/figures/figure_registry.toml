@@ -392,6 +392,6 @@ n_unit = "trials"
 height_px = 640
 seeds = [38]
 input_sha256 = "synthetic"
-code_sha256 = "189bbb61ee7b94371a15e204e7181892d22e4cc3d8eca33a5aaf211443ad572a"
+code_sha256 = "927debc88db6364f26de9d9bb7fd188cf253a337be490520eb6833f4d2026f28"
 jnwb_version = "0.3.0"
 unconvertible = []

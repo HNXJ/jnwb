@@ -982,7 +982,7 @@ def fig38_rf_map(ctx: FigureContext | None = None):
         ey = scale * rf.sigma[1] * np.sin(t)
         px = rf.center[0] + ex * ct - ey * st
         py = rf.center[1] + ex * st + ey * ct
-        ax_a.plot(px, py, color="white", ls=ls, lw=style.LW, label=label)
+        ax_a.plot(px, py, color=style.HIGHLIGHT[ctx.theme], ls=ls, lw=style.LW, label=label)
     ax_a.scatter([rf.center[0]], [rf.center[1]], marker="+", s=60, color=style.HIGHLIGHT[ctx.theme], zorder=5)
     fig.colorbar(im, ax=ax_a, fraction=0.046, pad=0.04, label="Response (a.u.)")
     ax_a.set_xlabel("Horizontal (deg)")

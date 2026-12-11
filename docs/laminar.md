@@ -143,15 +143,15 @@ cortical depth** (including broadband biological amplitude differences).
 Scientific scope and limitations:
 - **Geometry-conditioned threshold:** By default (`omega_cut="geometry"`), `vflip_gi` interpolates
   the 95th-percentile `snr=0` null threshold across `(n_active_channels, contact_spacing_um)`
-  (`jnwb.laminar.VFLIP_GI_OMEGA_CUT` is the 32-contact, 100 um reference `7.06`). On held-out
+  (`jnwb.laminar.VFLIP_GI_OMEGA_CUT` is the 32-contact, 100 micrometers reference `7.06`). On held-out
   disjoint seeds (`n=500`), geometry-conditioned cuts hold null FPR to `0.036–0.076` across
-  `16–64` contacts and `100–200` um spacing (versus `0.176–0.498` for a fixed 100 um cut).
+  `16–64` contacts and `100–200` micrometers spacing (versus `0.176–0.498` for a fixed 100 micrometers cut).
 - **Single-band and $1/f$ slope segregation:** Because normalized log power sums to zero per
   contact, a single-band depth gradient (e.g., gamma-only or beta-only) or a pure aperiodic
   $1/f^{\chi(i)}$ tilt manufactures an opposing gradient in the complementary band (`1.000`
   acceptance in synthetic sweeps). Cross-check against unnormalized `vflip2` when raw band-power
   gradients matter.
-- **Crossover localization and anatomical landmarks:** In 100 um planted-motif sweeps, `vflip_gi`
+- **Crossover localization and anatomical landmarks:** In 100 micrometers planted-motif sweeps, `vflip_gi`
   recovers within 1 contact on `18–26%` of probes (`median_abs_err = 3.0` contacts) and can
   diverge from `vflip2` and anatomical Layer 4 by hundreds of micrometers to millimeter scale when
   low and high bands have unequal bandwidths. For downstream `xflip`/`zflip`, pass
