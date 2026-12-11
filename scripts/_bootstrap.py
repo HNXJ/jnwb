@@ -13,7 +13,9 @@ def ensure_repo_root(repo_root: Path | None = None) -> Path:
     if os.environ.get("JNWB_EXPECTED_PACKAGE_ROOT"):
         if str(root) not in sys.path:
             sys.path.append(str(root))
-    elif str(root) not in sys.path:
+    else:
+        while str(root) in sys.path:
+            sys.path.remove(str(root))
         sys.path.insert(0, str(root))
     return root
 

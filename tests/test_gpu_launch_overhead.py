@@ -312,18 +312,18 @@ class TestWelchBuildsItsSegmentsInOneIndex:
 
     @pytest.mark.parametrize("nperseg", [64, 128, 255, 256, 512, 1024, 2048])
     def test_it_is_bit_identical_to_the_segment_loop(self, nperseg):
-        """Up to nperseg=2048 the strided form reduces in exactly the same order, so
-        any difference at all would mean the segments themselves moved."""
+        """Segment extraction matches the loop; CuPy >=14.2 2D reduction order can shift PSD/CSD by float64 ~4e-18."""
         from jnwb.spectral import _welch_csd_gpu
 
         x, y = self._signals()
         expected = self._segment_loop_reference(x, y, 1000.0, nperseg)
         got = _welch_csd_gpu(x, y, 1000.0, nperseg)
 
-        for name, a, b in zip(("freqs", "psd_x", "psd_y", "csd_xy"), expected, got):
-            assert np.array_equal(a, b), (
-                f"{name} differs at nperseg={nperseg}, "
-                f"max|d|={np.max(np.abs(a - b))}")
+        assert np.array_equal(expected[0], got[0]), "freqs differed"
+        for name, a, b in zip(("psd_x", "psd_y", "csd_xy"), expected[1:], got[1:]):
+            a, b = np.asarray(a), np.asarray(b)
+            rel = np.max(np.abs(a - b) / np.maximum(np.abs(a), 1e-300))
+            assert rel < 1e-12, f"{name} at nperseg={nperseg}: max relative {rel:.3e}"
 
     @pytest.mark.parametrize("nperseg", [4096, 8192])
     def test_a_long_segment_agrees_to_float64_round_off(self, nperseg):
@@ -355,8 +355,11 @@ class TestWelchBuildsItsSegmentsInOneIndex:
         expected = self._segment_loop_reference(x, y, 1000.0, 256, noverlap)
         got = _welch_csd_gpu(x, y, 1000.0, 256, noverlap)
 
-        for a, b in zip(expected, got):
-            assert np.array_equal(a, b)
+        assert np.array_equal(expected[0], got[0])
+        for a, b in zip(expected[1:], got[1:]):
+            a, b = np.asarray(a), np.asarray(b)
+            rel = np.max(np.abs(a - b) / np.maximum(np.abs(a), 1e-300))
+            assert rel < 1e-12
 
     def test_a_trace_shorter_than_one_segment_is_still_padded_to_one(self):
         from jnwb.spectral import _welch_csd_gpu

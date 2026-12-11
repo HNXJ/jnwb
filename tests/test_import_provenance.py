@@ -355,3 +355,40 @@ def test_the_identifier_is_reachable_without_importing_a_private_name(tmp_path) 
         "the identifier is resolved lazily and is not named in __dir__, so nothing discovers "
         "it without being told it exists"
     )
+
+
+def test_release_facts_resolves_checkout_even_when_shadowed_on_sys_path(tmp_path) -> None:
+    """`release_gate` / `check_release_facts` must inspect REPO_ROOT's jnwb, not a shadowing editable install."""
+    decoy_pkg = tmp_path / "decoy_site" / "jnwb"
+    decoy_pkg.mkdir(parents=True)
+    (decoy_pkg / "__init__.py").write_text("__all__ = []\n__version__ = '0.0.0'\n", encoding="utf-8")
+
+    env = {k: v for k, v in os.environ.items() if k != "JNWB_EXPECTED_PACKAGE_ROOT"}
+    env["PYTHONPATH"] = str(REPO_ROOT)
+
+    probe_rg = "\n".join([
+        "import sys, pathlib",
+        "decoy = str(pathlib.Path(sys.argv[2]).resolve())",
+        "sys.path.insert(0, decoy)",
+        "import scripts.release_gate",
+        "import jnwb",
+        "assert pathlib.Path(jnwb.__file__).resolve().parent == (pathlib.Path(sys.argv[1]).resolve() / 'jnwb')",
+    ])
+    res_rg = subprocess.run(
+        [sys.executable, "-c", probe_rg, str(REPO_ROOT), str(tmp_path / "decoy_site")],
+        cwd=REPO_ROOT, capture_output=True, text=True, timeout=60, env=env,
+    )
+    assert res_rg.returncode == 0, res_rg.stderr[-600:]
+
+    probe_cf = "\n".join([
+        "import sys, pathlib",
+        "decoy = str(pathlib.Path(sys.argv[2]).resolve())",
+        "sys.path.insert(0, decoy)",
+        "from scripts.release.readiness import check_release_facts",
+        "assert check_release_facts() == []",
+    ])
+    res_cf = subprocess.run(
+        [sys.executable, "-c", probe_cf, str(REPO_ROOT), str(tmp_path / "decoy_site")],
+        cwd=tmp_path, capture_output=True, text=True, timeout=60, env=env,
+    )
+    assert res_cf.returncode == 0, res_cf.stderr[-600:]

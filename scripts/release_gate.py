@@ -30,6 +30,7 @@ REPO_ROOT = pathlib.Path(__file__).resolve().parent.parent
 _bs_spec = importlib.util.spec_from_file_location("_scripts_bootstrap", REPO_ROOT / "scripts" / "_bootstrap.py")
 _bs_mod = importlib.util.module_from_spec(_bs_spec)
 _bs_spec.loader.exec_module(_bs_mod)
+_bs_mod.ensure_repo_root(REPO_ROOT)
 _bs_mod.rebind_scripts_package(REPO_ROOT)
 
 from scripts.gates.boundary import git  # noqa: E402
