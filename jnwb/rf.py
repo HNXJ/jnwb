@@ -628,11 +628,11 @@ def _anova_max_t_permutation(
     lag_p = np.array(
         [
             _p_from_count(
-                _count_at_least_as_extreme(max_t_null, float(eta2_obs[l]), "greater", atol=tol),
+                _count_at_least_as_extreme(max_t_null, float(eta2_obs[lag]), "greater", atol=tol),
                 n_permutations,
                 "greater",
             )
-            for l in range(n_lags)
+            for lag in range(n_lags)
         ],
         dtype=float,
     )
