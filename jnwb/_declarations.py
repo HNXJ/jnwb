@@ -411,4 +411,12 @@ DECLARATIONS: Dict[str, Declaration] = {
         base="",
         category="safe artifact persistence",
     ),
+    # Spatial RF map from spike times; firing rate per visual-field condition in spikes/s.
+    "jnwb.rf.map_rf_spikes": Declaration(
+        input_class=frozenset({"spikes"}),
+        estimator="spatial receptive field map",
+        estimand="trial-averaged firing rate per visual-field location",
+        unit="spikes/s",
+        base="seconds",
+    ),
 }

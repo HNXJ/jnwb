@@ -104,6 +104,7 @@ nav:
       - Addressing & Metadata: 02_paths_addressing_metadata.md
       - Artifact Detection & Repair: 05_artifact_detection_and_repair.md
       - Spikes & Onset Dynamics: 06_spikes_psth_and_onset_dynamics.md
+      - Receptive Field Mapping: rf.md
       - Spectra & Decibels: 04_spectral_analysis_and_tfr.md
       - Coherence & TFR: coherence_and_tfr.md
       - Laminar Depth: laminar.md

@@ -1,6 +1,6 @@
 # Complete API Reference
 
-All 249 core functions, classes, and constants exported in the top-level jnwb namespace.
+All 256 core functions, classes, and constants exported in the top-level jnwb namespace.
 
 > Generated from `jnwb.__all__`, `inspect.signature`, and runtime docstrings. Do not edit by hand — run `python scripts/generate_api_md.py --write`.
 
@@ -20,6 +20,7 @@ All 249 core functions, classes, and constants exported in the top-level jnwb na
 | jnwb.mne | module | *First-class MNE-Python interoperability and direct ``jnwb`` analysis wrappers.* |
 | jnwb.nwb | module | *Logical NWB namespace facade (`jnwb.nwb`).* |
 | jnwb.paths | module | *Central path resolution for jnwb.* |
+| jnwb.rf | module | *Dataset-agnostic spatial and spatiotemporal receptive field (RF) mapping.* |
 | jnwb.signal | module | *Logical signal-processing namespace facade (`jnwb.signal`).* |
 | jnwb.spikes | module | *Logical spiking namespace facade (`jnwb.spikes`).* |
 | jnwb.vis | module | *jnwb.vis -- Publication-grade electrophysiology visualization engine in pure Plotly.* |
@@ -304,6 +305,17 @@ All 249 core functions, classes, and constants exported in the top-level jnwb na
 | jnwb.matched_empty_time_null | function | `(event_times: np.ndarray, recording_span: Tuple[float, float], *, exclude_windows: Optional[Sequence[Tuple[float, float]]] = None, n_events: Optional[int] = None, min_gap_s: float = 0.0, rng: RNGLike = <required>) -> np.ndarray`<br>*Draw sorted uniform timestamps from the admissible subset of ``recording_span``.* |
 | jnwb.permute_labels | function | `(y, *, groups = None, scheme: str, rng: RNGLike)`<br>*Permute labels under an explicitly named exchangeability scheme.* |
 | jnwb.trial_block_permutation | function | `(labels: Iterable[object], blocks: Iterable[object], *, groups: Optional[Iterable[object]] = None, rng: RNGLike = <required>) -> np.ndarray`<br>*Permute intact blocks of labels while preserving block and group structure.* |
+
+## Module: jnwb.rf
+
+| Symbol | Type | Signature / Description |
+|---|---|---|
+| jnwb.RFMapResult | class | *Result of spatial or spatiotemporal receptive-field mapping.* |
+| jnwb.fit_rf_gaussian_2d | function | `(rf_map: np.ndarray, grid_x: np.ndarray, grid_y: np.ndarray, *, weights: Optional[np.ndarray] = None, polarity: str = 'auto') -> Dict[str, Any]`<br>*Fit a 2D rotated elliptical Gaussian receptive field.* |
+| jnwb.map_rf_continuous | function | `(signal: np.ndarray, fs: float, onsets_s: np.ndarray, x: np.ndarray, y: np.ndarray, *, response_window_s: Tuple[float, float], baseline_window_s: Optional[Tuple[float, float]], coord_unit: str, signal_class: str, n_permutations: int, summary: str = 'mean', sizes: Optional[np.ndarray] = None, groups: Optional[np.ndarray] = None, fit_gaussian: bool = True, polarity: str = 'auto', alpha: float = 0.05, rng: RNGLike = None, grand_average: bool = False) -> Union[RFMapResult, List[RFMapResult]]`<br>*Map spatial receptive fields from continuous LFP or MUAe time series.* |
+| jnwb.map_rf_grid | function | `(responses: np.ndarray, x: np.ndarray, y: np.ndarray, *, coord_unit: str, signal_class: str, n_permutations: int, baseline: Optional[np.ndarray] = None, sizes: Optional[np.ndarray] = None, groups: Optional[np.ndarray] = None, fit_gaussian: bool = True, polarity: str = 'auto', alpha: float = 0.05, rng: RNGLike = None) -> RFMapResult`<br>*Estimate a 2D spatial (or spatiotemporal) receptive field from per-trial responses.* |
+| jnwb.map_rf_spikes | function | `(spike_times: Union[np.ndarray, Sequence[np.ndarray], SpikeTrainsCSR], onsets_s: np.ndarray, x: np.ndarray, y: np.ndarray, *, response_window_s: Tuple[float, float], baseline_window_s: Optional[Tuple[float, float]], coord_unit: str, n_permutations: int, sizes: Optional[np.ndarray] = None, groups: Optional[np.ndarray] = None, fit_gaussian: bool = True, polarity: str = 'auto', alpha: float = 0.05, rng: RNGLike = None) -> Union[RFMapResult, List[RFMapResult]]`<br>*Map spatial receptive fields from spike times and stimulus onsets (in seconds).* |
+| jnwb.rf_overlap | function | `(rf_a: Union[RFMapResult, Mapping[str, Any]], rf_b: Union[RFMapResult, Mapping[str, Any], Tuple[float, float], np.ndarray], *, metric: str = 'bhattacharyya', n_sigma: float = 2.0) -> Dict[str, Any]`<br>*Compute analytical overlap or normalized distance between two RFs or an RF and a point.* |
 
 ## Module: jnwb.rsa
 

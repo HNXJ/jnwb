@@ -387,6 +387,15 @@ __all__ = [
     'fano_factor',
     'network_burst_index',
 
+    # Receptive field mapping
+    'rf',
+    'RFMapResult',
+    'fit_rf_gaussian_2d',
+    'map_rf_grid',
+    'map_rf_spikes',
+    'map_rf_continuous',
+    'rf_overlap',
+
     # Execution records and result cache
     'ExecutionRecord',
     'cache_key',

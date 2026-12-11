@@ -36,6 +36,7 @@ from .theme import (
 from . import canvas
 from . import hierarchy
 from . import laminar
+from . import rf
 from . import sidecar
 from . import spectral
 from . import spiking
@@ -46,6 +47,7 @@ from . import wavemap
 # High-level plotting function aliases
 from .hierarchy import plot_hierarchy_regression
 from .laminar import plot_csd, plot_opposing_gradients, plot_spectrolaminar_map
+from .rf import plot_rf_map
 from .spectral import plot_granger_spectra, plot_spectral_modulation_matrix
 from .spiking import plot_multi_condition_raster_psth, plot_sorted_heatmap
 from .state_space import plot_decoding_timecourse, plot_rsm_heatmap
@@ -69,6 +71,7 @@ __all__ = [
     "theme",
     "sidecar",
     "laminar",
+    "rf",
     "spiking",
     "hierarchy",
     "spectral",
@@ -78,6 +81,7 @@ __all__ = [
     "plot_spectrolaminar_map",
     "plot_opposing_gradients",
     "plot_csd",
+    "plot_rf_map",
     "plot_multi_condition_raster_psth",
     "plot_sorted_heatmap",
     "plot_hierarchy_regression",

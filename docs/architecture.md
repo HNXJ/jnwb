@@ -212,6 +212,7 @@ Every public symbol and its signature live in [Public API](api.md).
 | [`artifact_detection`](api.md) | Channel and trial correlation matrix artifact detection |
 | [`artifact_repair`](api.md) | Cross-channel synchrony & cross-trial median repair |
 | [`spiking`](api.md) | Spike metrics, significance testing, phase locking & PPC |
+| [`rf`](api.md) | Spatial and spatiotemporal receptive-field mapping, 2D Gaussian fitting & overlap ([Receptive Field Mapping](rf.md)) |
 | [`onset_fitting`](api.md) | Causal exponential smoothing & bounded onset latency fitting |
 | [`trajectory`](api.md) | State-space neural population trajectories |
 | [`statistics`](api.md) | Bootstrap CIs, permutation nulls, paired fire tests, cluster tests, FDR |

@@ -8,6 +8,7 @@ Each takes `canvas`, `row`, and `col` first; required arguments are listed, and 
 - `jnwb.vis.state_space.plot_decoding_timecourse(canvas, row, col, time_ms, accuracy)`: decoding accuracy over time.
 - `jnwb.vis.state_space.plot_rsm_heatmap(canvas, row, col, rsm_matrix, condition_labels)`: representational dissimilarity matrix (RDM).
 - `jnwb.vis.spectral.plot_spectral_modulation_matrix(canvas, row, col, delta_db_matrix, areas, bands)`: ΔdB by area and band.
+- `jnwb.vis.rf.plot_rf_map(canvas, row, col, result, *, mode="auto", show_fit=True, n_sigma=2.0, stimulus_pos=None)`: spatial receptive-field map with fitted Gaussian ellipses.
 - `jnwb.vis.spectral.plot_granger_spectra(canvas, row, col, freqs, gc_ff, gc_fb)`: directed spectra.
 - `jnwb.vis.hierarchy.plot_hierarchy_regression(canvas, row, col, hierarchy_ranks, values, ci_low, ci_high, area_labels, *, y_label)`: values against hierarchy rank.
 - `jnwb.vis.wavemap.plot_wavemap(result, waveforms, *, layout, height_mm)`: two-panel canvas with `jnwb.wavemap` embedding by cluster beside each cluster's mean normalized waveform.

@@ -939,6 +939,8 @@ algorithm column still describes the replaced code for both rows.
 | `mann_whitney_p_floor` | scalar input, domain-capped | Cost DOES grow with the numeric value (math.comb is bignum work: 0.58 us at n=5, 48 us at n=512), but float(n_comb) caps the domain: the largest working n1=n2 is 514, and 515 raises OverflowError. At the domain ceiling one call costs 48 us, about 100x below the noise floor, so no admissible size reaches the timing band. |
 | `paths` | module | Module-valued export: a namespace, not a callable. Nothing to scale. |
 | `preflight` | plan description | Reads the fields of one `Question` and loops once over its named signals; it touches no data array, so no data dimension exists to scale. |
+| `rf` | module | Module-valued export: a namespace, not a callable. Nothing to scale. |
+| `RFMapResult` | result container | Dataclass holding spatial/spatiotemporal RF maps, Gaussian fit parameters, and permutation statistics; no heavy `__post_init__`. |
 | `setup_vector_graphics` | no input | Takes no data; sets 3 matplotlib rcParams. |
 | `vis` | module | Module-valued export (the optional `vis` extra): a namespace, not a callable. Nothing to scale. |
 | `mne` | module | Module-valued export (the optional `mne` extra): a namespace, not a callable. Nothing to scale. |
@@ -970,6 +972,11 @@ algorithm column still describes the replaced code for both rows.
 | `resample_to_crossover_grid` | Cost is linear in the number of probes, the contacts of each profile and the grid length, by one `numpy.interp` per probe. Not measured: the order is derived from the code, and no generator of profiles at controlled sizes exists in the package. |
 | `SpikeTrainsCSR` | Construction sorts each unit once (`O(S log S)` in total spikes `S`); `window_counts` and `bin_counts` binary-search per onset (`O(U * K * log S_u + B_out)`). Not measured: the order is derived from the code. |
 | `open_hdf5_array` | Context manager resolves one HDF5 dataset header (`O(1)`) and returns a zero-copy `np.memmap` view when contiguous/uncompressed or an `h5py.Dataset` otherwise. Not measured: the order is derived from the code. |
+| `fit_rf_gaussian_2d` | Cost grows linearly with the number of finite spatial cells `G` per Levenberg-Marquardt/TRF iteration (`O(I * G)` for `I <= 400` iterations of 7 parameters). Not measured: the order is derived from the code. |
+| `map_rf_grid` | Cost is `O(N_trials * P * G)` for the vectorized BLAS permutation matrix product across `N_trials` trials, `P` permutations, and `G` unique conditions, plus `fit_rf_gaussian_2d` on `G` cells. Not measured: the order is derived from the code. |
+| `map_rf_spikes` | Cost is `O(S log S)` to index `SpikeTrainsCSR` over `S` spikes plus `O(U * N_trials * log S_u)` binary searches and `U * map_rf_grid` calls across `U` units. Not measured: the order is derived from the code. |
+| `map_rf_continuous` | Cost is `O(C * N_trials * W)` to slice and summarize `W`-sample windows across `C` channels plus `C` calls (or 1 grand-average call) to `map_rf_grid`. Not measured: the order is derived from the code. |
+| `rf_overlap` | Cost is `O(1)` analytical 2x2 covariance algebra (Bhattacharyya coefficient and Mahalanobis distance between two 2D Gaussians or a Gaussian and a point). Not measured: the order is derived from the code. |
 
 ## 9. Blockers
 

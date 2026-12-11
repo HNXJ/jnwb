@@ -15,7 +15,7 @@ Electrophysiology analysis in general: NWB processing, spike dynamics, time-freq
 | NWB inspection, event onsets, paths, metadata, electrode addressing, census (`jnwb.nwb`) | `jnwb-nwb-data` |
 | NWB writing, transform, repair, integrity, validation, compression, fingerprint | `jnwb-nwb-io` |
 | Experiment structure, interval tables, events, epochs, cycles, condition metadata | `jnwb-paradigm` |
-| Spike trains, binning, raster/PSTH, onset latency, response tests, locking, smoothing (`jnwb.spikes`) | `jnwb-spiking` |
+| Spike trains, binning, raster/PSTH, onset latency, response tests, RF mapping, locking, smoothing (`jnwb.spikes`, `jnwb.rf`) | `jnwb-spiking` |
 | LFP filtering, band power, Morlet TFR, accumulation, artifact detection/repair (`jnwb.signal`) | `jnwb-lfp-spectral` |
 | Laminar depth: crossover, xFLIP, zFLIP, CSD, layer labels, curation, probe geometry | `jnwb-laminar` (and `jnwb-nwb-data` for electrodes) |
 | Bootstrap, permutations, FDR, RNG | `jnwb-statistics` |

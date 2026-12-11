@@ -1,0 +1,324 @@
+"""Tests for dataset-agnostic receptive-field mapping (`jnwb.rf` and `jnwb.vis.plot_rf_map`)."""
+from __future__ import annotations
+
+import math
+
+import numpy as np
+import pytest
+
+import jnwb
+from jnwb.rf import (
+    RFMapResult,
+    fit_rf_gaussian_2d,
+    map_rf_continuous,
+    map_rf_grid,
+    map_rf_spikes,
+    rf_overlap,
+)
+
+
+def _rotated_gaussian(
+    x: np.ndarray,
+    y: np.ndarray,
+    *,
+    offset: float,
+    amplitude: float,
+    x0: float,
+    y0: float,
+    sx: float,
+    sy: float,
+    theta: float,
+) -> np.ndarray:
+    dx, dy = x - x0, y - y0
+    ct, st = math.cos(theta), math.sin(theta)
+    xr = dx * ct + dy * st
+    yr = -dx * st + dy * ct
+    return offset + amplitude * np.exp(-0.5 * ((xr / sx) ** 2 + (yr / sy) ** 2))
+
+
+def test_fit_rf_gaussian_2d_recovers_rotated_ellipse_and_canonicalizes():
+    gx = np.linspace(-5.0, 5.0, 11)
+    gy = np.linspace(-4.0, 4.0, 9)
+    xx, yy = np.meshgrid(gx, gy)
+    truth = _rotated_gaussian(
+        xx, yy, offset=4.0, amplitude=25.0, x0=1.2, y0=-0.8, sx=2.0, sy=1.0, theta=0.6
+    )
+    fit = fit_rf_gaussian_2d(truth, gx, gy)
+    assert fit["converged"] is True
+    assert fit["center"] == pytest.approx((1.2, -0.8), abs=1e-4)
+    assert fit["sigma"] == pytest.approx((2.0, 1.0), abs=1e-4)
+    assert fit["angle_rad"] == pytest.approx(0.6, abs=1e-4)
+    assert fit["amplitude"] == pytest.approx(25.0, abs=1e-4)
+    assert fit["offset"] == pytest.approx(4.0, abs=1e-4)
+    assert fit["r2"] == pytest.approx(1.0, abs=1e-8)
+
+    # Swapping sx < sy canonicalizes so sigma_x >= sigma_y and angle shifts by pi/2
+    truth_rot = _rotated_gaussian(
+        xx, yy, offset=2.0, amplitude=15.0, x0=-1.0, y0=1.0, sx=0.9, sy=2.1, theta=0.2
+    )
+    fit_rot = fit_rf_gaussian_2d(truth_rot, gx, gy)
+    assert fit_rot["converged"] is True
+    assert fit_rot["sigma"][0] >= fit_rot["sigma"][1]
+    assert 0.0 <= fit_rot["angle_rad"] < math.pi
+    assert fit_rot["sigma"] == pytest.approx((2.1, 0.9), abs=1e-4)
+    assert fit_rot["angle_rad"] == pytest.approx(0.2 + 0.5 * math.pi, abs=1e-4)
+
+
+def test_fit_rf_gaussian_2d_scattered_nan_negative_and_refusals():
+    rng = np.random.default_rng(11)
+    gx = np.linspace(-4.0, 4.0, 9)
+    gy = np.linspace(-4.0, 4.0, 9)
+    xx, yy = np.meshgrid(gx, gy)
+    neg = _rotated_gaussian(
+        xx, yy, offset=10.0, amplitude=-8.0, x0=-0.5, y0=1.0, sx=1.5, sy=1.2, theta=0.0
+    )
+    neg[0, 0] = np.nan
+    neg[2, 3] = np.nan
+    fit_neg = fit_rf_gaussian_2d(neg, gx, gy, polarity="negative")
+    assert fit_neg["converged"] is True
+    assert fit_neg["amplitude"] < 0.0
+    assert fit_neg["center"] == pytest.approx((-0.5, 1.0), abs=1e-3)
+
+    # 1D scattered input
+    x_pts = rng.uniform(-3.0, 3.0, 40)
+    y_pts = rng.uniform(-3.0, 3.0, 40)
+    z_pts = _rotated_gaussian(x_pts, y_pts, offset=1.0, amplitude=10.0, x0=0.5, y0=-0.5, sx=1.2, sy=0.8, theta=0.3)
+    fit_1d = fit_rf_gaussian_2d(z_pts, x_pts, y_pts)
+    assert fit_1d["converged"] is True
+    assert fit_1d["fitted_map"].shape == (40,)
+    assert fit_1d["center"] == pytest.approx((0.5, -0.5), abs=1e-3)
+
+    # Too few points returns converged=False without raising
+    few = fit_rf_gaussian_2d(np.array([1.0, 2.0, 3.0]), np.array([0.0, 1.0, 2.0]), np.array([0.0, 1.0, 2.0]))
+    assert few["converged"] is False and np.isnan(few["r2"])
+
+    with pytest.raises(ValueError, match="Inf"):
+        fit_rf_gaussian_2d(np.array([[np.inf, 1.0], [1.0, 1.0]]), np.array([0.0, 1.0]), np.array([0.0, 1.0]))
+
+
+def test_map_rf_grid_spatiotemporal_sizes_groups_and_provenance():
+    rng = np.random.default_rng(42)
+    gx = np.linspace(-3.0, 3.0, 7)
+    gy = np.linspace(-3.0, 3.0, 7)
+    xx, yy = np.meshgrid(gx, gy)
+    x = np.repeat(xx.ravel(), 4)
+    y = np.repeat(yy.ravel(), 4)
+    sizes = np.where((np.arange(x.size) % 2) == 0, 1.0, 2.0)
+    groups = np.arange(x.size) // 49
+
+    spatial = _rotated_gaussian(x, y, offset=2.0, amplitude=18.0, x0=1.0, y0=-1.0, sx=1.4, sy=1.0, theta=0.4)
+    # 5 lags; lag 3 carries the spatial RF
+    responses = rng.normal(0.0, 0.5, size=(x.size, 5))
+    responses[:, 3] += spatial
+
+    res = map_rf_grid(
+        responses,
+        x,
+        y,
+        coord_unit="deg",
+        signal_class="spikes",
+        n_permutations=100,
+        sizes=sizes,
+        groups=groups,
+        rng=7,
+    )
+    assert isinstance(res, RFMapResult)
+    assert res.peak_lag_idx == 3
+    assert res.spatiotemporal_map.shape == (7, 7, 5)
+    assert res.unique_sizes is not None and set(res.unique_sizes.tolist()) == {1.0, 2.0}
+    assert res.significant is True
+    assert res.p_value == pytest.approx(1.0 / 101.0)
+    assert res.scheme == "within_group_label_permutation"
+    assert res.surrogate_seed_entropy == 7
+    assert res.center == pytest.approx((1.0, -1.0), abs=0.25)
+
+    # Determinism on same seed
+    res2 = map_rf_grid(
+        responses, x, y, coord_unit="deg", signal_class="spikes", n_permutations=100, sizes=sizes, groups=groups, rng=7
+    )
+    assert res.p_value == res2.p_value
+    assert res.center == res2.center
+
+    with pytest.raises(ValueError, match="signal_class"):
+        map_rf_grid(responses[:, 3], x, y, coord_unit="deg", signal_class="invalid", n_permutations=10)
+
+
+def test_map_rf_grid_null_calibration_at_snr_zero():
+    """Under SNR=0 white noise, false positive rate at alpha=0.05 stays calibrated."""
+    gx = np.linspace(-2.0, 2.0, 5)
+    gy = np.linspace(-2.0, 2.0, 5)
+    xx, yy = np.meshgrid(gx, gy)
+    x = np.repeat(xx.ravel(), 4)
+    y = np.repeat(yy.ravel(), 4)
+
+    n_probes = 60
+    rng = np.random.default_rng(1234)
+    false_positives = 0
+    for i in range(n_probes):
+        noise = rng.normal(0.0, 1.0, size=x.size)
+        res = map_rf_grid(
+            noise,
+            x,
+            y,
+            coord_unit="deg",
+            signal_class="lfp",
+            n_permutations=99,
+            fit_gaussian=False,
+            alpha=0.05,
+            rng=1000 + i,
+        )
+        if res.significant:
+            false_positives += 1
+    assert false_positives / n_probes <= 0.12
+
+
+def test_map_rf_spikes_single_and_multi_unit_and_baseline_isolation():
+    rng = np.random.default_rng(9)
+    gx = np.linspace(-3.0, 3.0, 5)
+    gy = np.linspace(-3.0, 3.0, 5)
+    xx, yy = np.meshgrid(gx, gy)
+    x = np.repeat(xx.ravel(), 4)
+    y = np.repeat(yy.ravel(), 4)
+    onsets = np.arange(x.size, dtype=float) * 1.0 + 0.3
+
+    # Unit 0: tuned to (-1, 1); Unit 1: tuned to (1, -1)
+    rate0 = _rotated_gaussian(x, y, offset=5.0, amplitude=40.0, x0=-1.0, y0=1.0, sx=1.2, sy=1.2, theta=0.0)
+    rate1 = _rotated_gaussian(x, y, offset=5.0, amplitude=40.0, x0=1.0, y0=-1.0, sx=1.2, sy=1.2, theta=0.0)
+
+    trains = []
+    for rate_vec in (rate0, rate1):
+        spikes_list = []
+        for idx, t0 in enumerate(onsets):
+            # Baseline [-0.2, 0.0] at 5 Hz; response [0.05, 0.25] at rate_vec[idx] Hz
+            n_base = rng.poisson(5.0 * 0.2)
+            n_resp = rng.poisson(rate_vec[idx] * 0.2)
+            spikes_list.append(rng.uniform(t0 - 0.2, t0, size=n_base))
+            spikes_list.append(rng.uniform(t0 + 0.05, t0 + 0.25, size=n_resp))
+        trains.append(np.sort(np.concatenate(spikes_list)))
+
+    single = map_rf_spikes(
+        trains[0],
+        onsets,
+        x,
+        y,
+        response_window_s=(0.05, 0.25),
+        baseline_window_s=(-0.2, 0.0),
+        coord_unit="deg",
+        n_permutations=100,
+        rng=5,
+    )
+    assert isinstance(single, RFMapResult)
+    assert single.significant is True
+    assert single.center == pytest.approx((-1.0, 1.0), abs=0.4)
+
+    multi = map_rf_spikes(
+        trains,
+        onsets,
+        x,
+        y,
+        response_window_s=(0.05, 0.25),
+        baseline_window_s=(-0.2, 0.0),
+        coord_unit="deg",
+        n_permutations=100,
+        rng=5,
+    )
+    assert isinstance(multi, list) and len(multi) == 2
+    assert multi[0].center == pytest.approx((-1.0, 1.0), abs=0.4)
+    assert multi[1].center == pytest.approx((1.0, -1.0), abs=0.4)
+
+
+def test_map_rf_continuous_1d_2d_and_grand_average():
+    rng = np.random.default_rng(21)
+    fs = 200.0
+    gx = np.linspace(-2.0, 2.0, 5)
+    gy = np.linspace(-2.0, 2.0, 5)
+    xx, yy = np.meshgrid(gx, gy)
+    x = np.repeat(xx.ravel(), 3)
+    y = np.repeat(yy.ravel(), 3)
+    onsets = np.arange(x.size, dtype=float) * 0.5 + 0.2
+    n_samples = int((onsets[-1] + 0.3) * fs)
+
+    amp_map = _rotated_gaussian(x, y, offset=0.0, amplitude=10.0, x0=1.0, y0=0.0, sx=1.0, sy=1.0, theta=0.0)
+    sig = rng.normal(0.0, 0.2, size=(2, n_samples))
+    for i, t0 in enumerate(onsets):
+        s0 = int(round((t0 + 0.05) * fs))
+        s1 = int(round((t0 + 0.15) * fs))
+        sig[:, s0:s1] += amp_map[i]
+
+    res_list = map_rf_continuous(
+        sig,
+        fs,
+        onsets,
+        x,
+        y,
+        response_window_s=(0.05, 0.15),
+        baseline_window_s=(-0.1, 0.0),
+        coord_unit="deg",
+        signal_class="lfp",
+        n_permutations=50,
+        summary="mean",
+        rng=3,
+    )
+    assert isinstance(res_list, list) and len(res_list) == 2
+    assert all(r.significant and r.center == pytest.approx((1.0, 0.0), abs=0.25) for r in res_list)
+
+    grand = map_rf_continuous(
+        sig,
+        fs,
+        onsets,
+        x,
+        y,
+        response_window_s=(0.05, 0.15),
+        baseline_window_s=(-0.1, 0.0),
+        coord_unit="deg",
+        signal_class="lfp",
+        n_permutations=50,
+        summary="rms",
+        grand_average=True,
+        rng=3,
+    )
+    assert isinstance(grand, RFMapResult) and grand.significant is True
+
+
+def test_rf_overlap_analytical_bhattacharyya_and_point():
+    rf_a = {"center": (0.0, 0.0), "sigma": (1.0, 1.0), "angle_rad": 0.0, "coord_unit": "deg"}
+    rf_b = {"center": (2.0, 0.0), "sigma": (1.0, 1.0), "angle_rad": 0.0, "coord_unit": "deg"}
+
+    self_ov = rf_overlap(rf_a, rf_a)
+    assert self_ov["bhattacharyya_coefficient"] == pytest.approx(1.0, abs=1e-12)
+    assert self_ov["mahalanobis_distance"] == pytest.approx(0.0, abs=1e-12)
+
+    shifted = rf_overlap(rf_a, rf_b)
+    # Analytical: exp(-d^2 / (8 * sigma^2)) = exp(-4 / 8) = exp(-0.5)
+    assert shifted["bhattacharyya_coefficient"] == pytest.approx(math.exp(-0.5), rel=1e-12)
+    assert shifted["mahalanobis_distance"] == pytest.approx(2.0, rel=1e-12)
+    assert shifted["within_n_sigma"] is True
+
+    pt_in = rf_overlap(rf_a, (1.5, 0.0), n_sigma=2.0)
+    pt_out = rf_overlap(rf_a, (3.0, 0.0), n_sigma=2.0)
+    assert pt_in["within_n_sigma"] is True and pt_out["within_n_sigma"] is False
+
+    with pytest.raises(ValueError, match="coord_unit"):
+        rf_overlap(rf_a, {"center": (0.0, 0.0), "sigma": (1.0, 1.0), "angle_rad": 0.0, "coord_unit": "px"})
+
+
+def test_plot_rf_map_heatmap_and_bubble():
+    pytest.importorskip("plotly")
+    gx = np.linspace(-3.0, 3.0, 7)
+    gy = np.linspace(-3.0, 3.0, 7)
+    xx, yy = np.meshgrid(gx, gy)
+    x, y = np.repeat(xx.ravel(), 3), np.repeat(yy.ravel(), 3)
+    resp = _rotated_gaussian(x, y, offset=1.0, amplitude=12.0, x0=0.5, y0=-0.5, sx=1.2, sy=0.8, theta=0.4)
+
+    res_grid = jnwb.map_rf_grid(resp, x, y, coord_unit="deg", signal_class="spikes", n_permutations=0)
+    c1 = jnwb.vis.PlotlyPublicationCanvas(rows=1, cols=1)
+    jnwb.vis.plot_rf_map(c1, 0, 0, res_grid, stimulus_pos=(0.5, -0.5), title="Heatmap RF")
+    trace_types_1 = [type(t).__name__ for t in c1.fig.data]
+    assert "Heatmap" in trace_types_1 and trace_types_1.count("Scatter") == 4
+
+    sizes = np.where(np.arange(x.size) % 2 == 0, 1.0, 3.0)
+    res_bubble = jnwb.map_rf_grid(resp, x, y, sizes=sizes, coord_unit="deg", signal_class="lfp", n_permutations=0)
+    c2 = jnwb.vis.PlotlyPublicationCanvas(rows=1, cols=1)
+    jnwb.vis.plot_rf_map(c2, 0, 0, res_bubble, title="Bubble RF")
+    trace_types_2 = [type(t).__name__ for t in c2.fig.data]
+    assert "Heatmap" not in trace_types_2 and trace_types_2.count("Scatter") == 4

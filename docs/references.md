@@ -196,6 +196,15 @@ A study is listed only with the test or evidence file that checks it; each row n
 | Barnett, L., & Seth, A. K. (2011). Behaviour of Granger causality under filtering: theoretical invariance and practical application. *Journal of Neuroscience Methods* 201(2), 404-419. [doi:10.1016/j.jneumeth.2011.08.010](https://doi.org/10.1016/j.jneumeth.2011.08.010) | From the abstract: Granger causality of a stationary VAR process is invariant under any invertible filter, so filtering cannot isolate a band's Granger causality, and in practice filtering often changes the estimate by raising the fitted model order. The alternative is spectral Granger causality integrated over the band; `granger_spectral` reports the band mean | `bandpass_filter`, `granger_spectral` |
 | Nejat, H., & Hajipour Sardouie, S. (2021). Analysis of EEG based functional connectivity during mental arithmetic task. *2021 28th National and 6th International Iranian Conference on Biomedical Engineering (ICBME)*, 118-124. [doi:10.1109/ICBME54433.2021.9750349](https://doi.org/10.1109/ICBME54433.2021.9750349) | From the abstract: EEG functional-connectivity graphs built from spectral coherence, mutual information and Granger causality separate subjects by the quality of their mental arithmetic. From the authors' code ([mne-ext-ment-arth](https://github.com/HNXJ/mne-ext-ment-arth), README): nearby electrodes are more coherent, so a coherence graph is dense among neighboring electrodes and weak between distant sites; the edge weights are normalized by how power changes with distance before groups are compared edge by edge | `cross_area_coherence`, `network_topology` |
 
+## Receptive field mapping
+
+| Reference | Result implemented | Functions |
+|---|---|---|
+| Jones, J. P., & Palmer, L. A. (1987). The two-dimensional spatial structure of simple receptive fields in cat striate cortex. *Journal of Neurophysiology* 58(6), 1187-1211. [doi:10.1152/jn.1987.58.6.1187](https://doi.org/10.1152/jn.1987.58.6.1187) | Two-dimensional rotated elliptical Gaussian parameterization of spatial receptive fields | `fit_rf_gaussian_2d`, `map_rf_grid`, `map_rf_continuous` |
+| DeAngelis, G. C., Ohzawa, I., & Freeman, R. D. (1995). Receptive-field dynamics in the central visual pathways. *Trends in Neurosciences* 18(10), 451-458. [doi:10.1016/0166-2236(95)94496-R](https://doi.org/10.1016/0166-2236(95)94496-R) | Windowed spike-rate spatial receptive-field mapping | `map_rf_spikes` |
+| Bhattacharyya, A. (1943). On a measure of divergence between two statistical populations defined by their probability distributions. *Bulletin of the Calcutta Mathematical Society* 35, 99-109. | Analytical Bhattacharyya coefficient between two 2D Gaussian receptive fields | `rf_overlap` |
+| Mahalanobis, P. C. (1936). On the generalized distance in statistics. *Proceedings of the National Institute of Sciences of India* 2(1), 49-55. | Elliptical Mahalanobis distance for RF-to-RF and point-to-RF containment | `rf_overlap` |
+
 ## Data format
 
 - Teeters, J. L., et al. (2015). Neurodata Without Borders: creating a common data format for

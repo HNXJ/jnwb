@@ -11,7 +11,7 @@ SUBMODULES = frozenset({
     "nwb", "signal", "spikes", "mne",
     "paths", "rsa", "tfr_accumulator", "continuous", "trajectory",
     "permutation", "artifact_repair", "tfr", "artifact_detection", "filtering",
-    "spectral", "connectivity", "spiking", "decoding", "statistics",
+    "spectral", "connectivity", "spiking", "decoding", "statistics", "rf",
     "analyzers", "metadata", "unit_quality", "onset_fitting", "ontology", "execution",
 })
 
@@ -295,6 +295,13 @@ EXPORT_MODULES: dict[str, str] = {
     "noise_correlation": "spiking",
     "fano_factor": "spiking",
     "network_burst_index": "spiking",
+    # rf
+    "RFMapResult": "rf",
+    "fit_rf_gaussian_2d": "rf",
+    "map_rf_grid": "rf",
+    "map_rf_spikes": "rf",
+    "map_rf_continuous": "rf",
+    "rf_overlap": "rf",
 }
 
 

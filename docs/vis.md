@@ -73,6 +73,7 @@ Each function draws into one `(row, col)` of a canvas.
 | `plot_hierarchy_regression` | values over hierarchy rank with supplied error bars and null; computes a least-squares line; `y_label=` names the quantity |
 | `plot_decoding_timecourse` | cross-validated decoding over time, with a CI ribbon, drawn only when both `ci_low` and `ci_high` are given |
 | `plot_rsm_heatmap` | a representational dissimilarity matrix (RDM) |
+| `plot_rf_map` | spatial receptive field (`RFMapResult`) as a heatmap or bubble plot with fitted $1\sigma$/$n\sigma$ ellipses and optional stimulus marker |
 
 Every other interval, null and correction is an input: compute it with the jnwb operation
 that estimates it and pass the result in. Signatures live in the functions' docstrings
