@@ -61,6 +61,7 @@ from ._vflip_gi import (
     gain_invariant_psd,
     vflip_gi,
     vflip_gi_from_lfp,
+    vflip_gi_omega_cut,
 )
 from ._labels import (
     LAYER_BOUNDARY_TOL_CONTACTS,

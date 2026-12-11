@@ -220,6 +220,7 @@ __all__ = [
     'gain_invariant_psd',
     'vflip_gi',
     'vflip_gi_from_lfp',
+    'vflip_gi_omega_cut',
     'VFlipGIResult',
     'pooled_laminar_contrast',
     'PooledLaminarContrastResult',

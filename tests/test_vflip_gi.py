@@ -14,6 +14,7 @@ from jnwb.laminar import (
     vflip2_from_lfp,
     vflip_gi,
     vflip_gi_from_lfp,
+    vflip_gi_omega_cut,
 )
 from jnwb.testing import synth_vflip2_crossover
 
@@ -126,13 +127,52 @@ def test_vflip_gi_result_serialization_and_validation():
     assert isinstance(res, VFlipGIResult)
     assert res["method"] == "vflip_gi"
     d = res.to_dict()
-    assert d["omega_cut"] == pytest.approx(VFLIP_GI_OMEGA_CUT)
+    assert d["omega_cut"] == pytest.approx(vflip_gi_omega_cut(100.0, 16))
+    assert d["omega_cut_mode"] == "geometry_calibrated"
     assert d["observable"] == "relative_spectral_composition"
+
+    res_fixed = vflip_gi(psd, freqs, contact_spacing_um=100.0, omega_cut=6.5)
+    assert res_fixed.omega_cut == pytest.approx(6.5)
+    assert res_fixed.omega_cut_mode == "fixed"
+
+
+def test_vflip_gi_omega_cut_monotonicity_and_validation():
+    c_100_32 = vflip_gi_omega_cut(100.0, 32)
+    assert c_100_32 == pytest.approx(VFLIP_GI_OMEGA_CUT)
+    assert vflip_gi_omega_cut(100.0, 64) > c_100_32
+    assert vflip_gi_omega_cut(200.0, 32) > c_100_32
+    assert vflip_gi_omega_cut(50.0, 32) < c_100_32
+    assert vflip_gi_omega_cut(75.0, 40) > vflip_gi_omega_cut(50.0, 40)
+
+    with pytest.raises(ValueError, match="contact_spacing_um"):
+        vflip_gi_omega_cut(250.0, 32)
+    with pytest.raises(ValueError, match="n_channels"):
+        vflip_gi_omega_cut(100.0, 1)
+
+
+def test_vflip_gi_single_band_closure_and_norm_band_sensitivity():
+    """Log-spectral closure induces opposing-band contrast from a single-band gradient."""
+    freqs = np.arange(1.0, 151.0)
+    base = 1.0 / (freqs ** 1.2)
+    # Superficial gamma enhancement only (channels 0..15 have 4x gamma power; 8-30 Hz unchanged)
+    psd = np.tile(base, (32, 1))
+    gamma_mask = (freqs >= 55.0) & (freqs <= 120.0)
+    weights = np.linspace(4.0, 1.0, 32)
+    psd[:, gamma_mask] *= weights[:, None]
+
+    res = vflip_gi(psd, freqs, contact_spacing_um=100.0)
+    assert res.accepted is True
+    assert res.orientation == "upright"
+
+    res_narrow = vflip_gi(psd, freqs, contact_spacing_um=100.0, norm_band_hz=(8.0, 140.0))
+    assert res_narrow.accepted is True
+    assert res_narrow.orientation == "upright"
 
 
 def test_top_level_exports_and_vflip2_untouched():
     assert jnwb.vflip_gi is vflip_gi
     assert jnwb.vflip_gi_from_lfp is vflip_gi_from_lfp
+    assert jnwb.vflip_gi_omega_cut is vflip_gi_omega_cut
     assert jnwb.gain_invariant_psd is gain_invariant_psd
     assert jnwb.VFlipGIResult is VFlipGIResult
     # Conventional vflip2 remains untouched

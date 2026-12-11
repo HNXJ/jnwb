@@ -28,12 +28,75 @@ from ._vflip2 import (
 #: vFLIP2's low (4, 70) and high (40, 150) search bands while excluding DC (0 Hz).
 DEFAULT_NORM_BAND_HZ: Tuple[float, float] = (float(_LOW_BAND_HZ[0]), float(_HIGH_BAND_HZ[1]))
 
-#: Calibrated omega acceptance threshold for vFLIP-GI: 95th percentile of the synthetic
-#: ``snr=0`` null at 100 um contact spacing (``7.0863``, rounded up to ``7.09``;
-#: ``artifacts/benchmarks/calibration/vflip_gi_calibration.md``). At 150-200 um spacing the
-#: null 95th percentile rises (``7.85`` at 150 um, ``8.13`` at 200 um), matching vFLIP2's
-#: spacing dependence.
-VFLIP_GI_OMEGA_CUT: float = 7.09
+#: Calibrated 4-parameter geometry-conditioned null model coefficients fitted strictly on
+#: ``cal_seed=0`` synthetic probes (``artifacts/benchmarks/calibration/vflip_gi_calibration.md``):
+#: ``b0 + b1*log(spacing_um) + b2*log(1 + n_windows) + b3/minrange + delta``.
+_OMEGA_CUT_BETA: Tuple[float, float, float, float] = (
+    -4.074680096636907,
+    2.3221268081222903,
+    0.2046801945346621,
+    -4.821825257274946,
+)
+_OMEGA_CUT_DELTA: float = 0.26793655007968886
+_OMEGA_CUT_FLOOR: float = 4.0
+
+#: Reference omega acceptance threshold for vFLIP-GI at canonical (100 um, 32 contacts).
+#: When ``omega_cut=None`` (default), :func:`vflip_gi` and :func:`vflip_gi_from_lfp` use
+#: :func:`vflip_gi_omega_cut` for the probe's actual spacing and active channel count.
+VFLIP_GI_OMEGA_CUT: float = 7.29
+
+
+def vflip_gi_omega_cut(
+    contact_spacing_um: float,
+    n_channels: int,
+    *,
+    layer4_thickness_mm: Optional[float] = None,
+) -> float:
+    """Geometry-conditioned 95th-percentile null threshold for :func:`vflip_gi`.
+
+    Computes the calibrated acceptance threshold :math:`\\omega_{\\mathrm{crit}}(\\Delta z, N)`
+    from the probe's contact spacing, active contact count, and exact window-search count
+    (:math:`N_{\\mathrm{windows}}`). Fitted on ``cal_seed=0`` synthetic null probes and
+    verified on ``eval_seed=10000`` across 31 grid and intermediate geometries (all held-out
+    null false-positive rates <= 0.045; ``artifacts/benchmarks/calibration/vflip_gi_calibration.md``).
+
+    Args:
+        contact_spacing_um: Inter-contact spacing in micrometers (``0 < spacing <= 200``).
+        n_channels: Number of active contacts along the shaft (``>= 2``).
+        layer4_thickness_mm: Minimum window span in mm (default ``LAYER4_THICKNESS_MM``).
+
+    Returns:
+        Calibrated finite threshold rounded up to 2 decimal places (floored at ``4.0``).
+    """
+    if isinstance(contact_spacing_um, bool) or not (
+        isinstance(contact_spacing_um, (int, float, np.integer, np.floating))
+        and np.isfinite(contact_spacing_um)
+        and float(contact_spacing_um) > 0.0
+    ):
+        raise ValueError(f"contact_spacing_um must be finite and positive, got {contact_spacing_um!r}")
+    sp = float(contact_spacing_um)
+    if sp > 200.0:
+        raise ValueError(f"vflip_gi_omega_cut: contact_spacing_um must be at most 200 um, got {sp}")
+    if isinstance(n_channels, bool) or not isinstance(n_channels, (int, np.integer)) or int(n_channels) < 2:
+        raise ValueError(f"n_channels must be an integer >= 2, got {n_channels!r}")
+    n_ch = int(n_channels)
+    layer4 = LAYER4_THICKNESS_MM if layer4_thickness_mm is None else float(layer4_thickness_mm)
+    if not (np.isfinite(layer4) and layer4 > 0.0):
+        raise ValueError(f"layer4_thickness_mm must be finite and positive, got {layer4}")
+
+    intdist = sp / 1000.0
+    step = _matlab_round(0.1 / intdist)
+    minrange = int(math.ceil(layer4 / intdist))
+    if step <= 0 or n_ch < minrange + 1:
+        return _OMEGA_CUT_FLOOR
+    n_windows = 0
+    for proximal in range(1, n_ch - minrange + 2, step):
+        n_windows += len(range(proximal + minrange, n_ch + 1, step))
+    if n_windows <= 0:
+        return _OMEGA_CUT_FLOOR
+    b0, b1, b2, b3 = _OMEGA_CUT_BETA
+    raw = b0 + b1 * math.log(sp) + b2 * math.log(1.0 + n_windows) + b3 / float(minrange) + _OMEGA_CUT_DELTA
+    return float(max(_OMEGA_CUT_FLOOR, math.ceil(raw * 100.0) / 100.0))
 
 
 @dataclass(frozen=True)
@@ -65,6 +128,7 @@ class VFlipGIResult(DictAccessMixin):
     crossover_channel: Optional[int]
     omega_cut: float
     norm_band_hz: Tuple[float, float]
+    omega_cut_mode: str = "geometry_calibrated"
     observable: str = "relative_spectral_composition"
     method: str = "vflip_gi"
 
@@ -215,7 +279,7 @@ def vflip_gi(
     contact_spacing_um: float = Default(REQUIRED),
     orientation: str = "both",
     layer4_thickness_mm: Optional[float] = None,
-    omega_cut: float = VFLIP_GI_OMEGA_CUT,
+    omega_cut: Optional[float] = None,
     norm_band_hz: Optional[Tuple[float, float]] = None,
     freqs: np.ndarray = Default(REQUIRED),
     contact_spacing: float = Default(REQUIRED),
@@ -230,7 +294,11 @@ def vflip_gi(
     vFLIP-GI measures **relative spectral composition across cortical depth**, whereas
     conventional :func:`vflip2` measures **relative spectral power across cortical depth**.
     Keep conventional :func:`vflip2` as the reference when broadband biological amplitude
-    differences across depth are part of the scientific estimand.
+    differences across depth are part of the scientific estimand. Because log-spectral
+    centering imposes a closure constraint (:math:`\\sum_f q_i(f) = 0`), a single-band
+    biological gradient (e.g. superficial gamma enhancement alone) also induces relative
+    contrast in the opposing band; vFLIP-GI therefore tests for a spectral-composition
+    crossover rather than independent opposing absolute-power gradients.
 
     Args:
         psd: ``(n_channels, n_freqs)`` power spectral density ordered along the shaft.
@@ -242,7 +310,10 @@ def vflip_gi(
             (``contact_spacing`` is a deprecated keyword-only alias.)
         orientation: ``"both"`` (default), ``"upright"``, or ``"inverted"``.
         layer4_thickness_mm: Minimum window span in mm (default ``LAYER4_THICKNESS_MM``).
-        omega_cut: Finite acceptance threshold on ``omega`` (default ``VFLIP_GI_OMEGA_CUT``).
+        omega_cut: Optional finite acceptance threshold on ``omega``. When ``None`` (default),
+            uses :func:`vflip_gi_omega_cut` for the probe's ``contact_spacing_um`` and
+            active contact count (controlling held-out synthetic null FPR <= 0.045 across
+            geometries).
         norm_band_hz: Optional ``(lo_hz, hi_hz)`` normalization band passed to
             :func:`gain_invariant_psd`.
 
@@ -268,8 +339,18 @@ def vflip_gi(
     layer4 = LAYER4_THICKNESS_MM if layer4_thickness_mm is None else float(layer4_thickness_mm)
     if not (np.isfinite(layer4) and layer4 > 0):
         raise ValueError(f"layer4_thickness_mm must be finite and positive, got {layer4}")
-    if not np.isfinite(omega_cut):
-        raise ValueError(f"omega_cut must be finite, got {omega_cut}")
+    if omega_cut is None:
+        eff_omega_cut = vflip_gi_omega_cut(
+            float(contact_spacing_um),
+            endrow - startrow + 1,
+            layer4_thickness_mm=layer4,
+        )
+        omega_cut_mode = "geometry_calibrated"
+    else:
+        if isinstance(omega_cut, bool) or not np.isfinite(omega_cut):
+            raise ValueError(f"omega_cut must be finite or None, got {omega_cut}")
+        eff_omega_cut = float(omega_cut)
+        omega_cut_mode = "fixed"
     if orientation not in _ORIENTATIONS:
         raise ValueError(f"orientation must be one of {sorted(_ORIENTATIONS)}, got {orientation!r}")
 
@@ -341,13 +422,14 @@ def vflip_gi(
             low_peak_channel=None,
             high_peak_channel=None,
             crossover_channel=None,
-            omega_cut=float(omega_cut),
+            omega_cut=float(eff_omega_cut),
             norm_band_hz=norm_band_used,
+            omega_cut_mode=omega_cut_mode,
         )
 
     goodness, lo0, lo1, hi0, hi1, proximal, distal, low_peak, high_peak, cross, omega, orient = best
     return VFlipGIResult(
-        accepted=bool(omega > omega_cut),
+        accepted=bool(omega > eff_omega_cut),
         omega=float(omega),
         goodness=float(goodness),
         orientation="upright" if orient == 1 else "inverted",
@@ -358,8 +440,9 @@ def vflip_gi(
         low_peak_channel=low_peak - 1,
         high_peak_channel=high_peak - 1,
         crossover_channel=cross - 1,
-        omega_cut=float(omega_cut),
+        omega_cut=float(eff_omega_cut),
         norm_band_hz=norm_band_used,
+        omega_cut_mode=omega_cut_mode,
     )
 
 
@@ -370,7 +453,7 @@ def vflip_gi_from_lfp(
     contact_spacing_um: float = Default(REQUIRED),
     orientation: str = "both",
     layer4_thickness_mm: Optional[float] = None,
-    omega_cut: float = VFLIP_GI_OMEGA_CUT,
+    omega_cut: Optional[float] = None,
     norm_band_hz: Optional[Tuple[float, float]] = None,
     contact_spacing: float = Default(REQUIRED),
 ) -> VFlipGIResult:

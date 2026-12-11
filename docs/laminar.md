@@ -138,9 +138,11 @@ raises `ValueError` in both.
 selection, quadratic regression goodness, and omega scoring. Because scalar contact gains
 $g_i^2$ cancel identically in log-space, `vflip_gi` measures **relative spectral composition
 across cortical depth**, whereas `vflip2` measures **relative spectral power across cortical
-depth** (including broadband biological amplitude differences). Conventional `vflip` and
-`vflip2` remain the reference; `vflip_gi` carries its own independently calibrated threshold
-`VFLIP_GI_OMEGA_CUT`.
+depth** (including broadband biological amplitude differences). Because log-centering
+imposes a closure constraint ($\sum_f q_i(f) = 0$), a single-band gradient can also induce
+opposing-band relative contrast. Conventional `vflip` and `vflip2` remain the reference;
+when `omega_cut=None` (default), `vflip_gi` uses `vflip_gi_omega_cut(contact_spacing_um,
+n_channels)` calibrated to keep held-out synthetic null FPR $\le 0.045$ across geometries.
 
 ## 3. Declaring the shallow end
 

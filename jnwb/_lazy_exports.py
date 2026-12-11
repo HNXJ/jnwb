@@ -180,6 +180,7 @@ EXPORT_MODULES: dict[str, str] = {
     "gain_invariant_psd": "laminar",
     "vflip_gi": "laminar",
     "vflip_gi_from_lfp": "laminar",
+    "vflip_gi_omega_cut": "laminar",
     "VFlipGIResult": "laminar",
     "xflip": "laminar",
     "XFlipResult": "laminar",
