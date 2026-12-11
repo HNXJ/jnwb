@@ -225,6 +225,14 @@ DECLARATIONS: Dict[str, Declaration] = {
         unit="mm and contact index",
         base="samples at fs Hz",
     ),
+    # (n_channels, n_samples) continuous voltage at fs Hz; Hanning PSD, geometric-mean GI, then vflip_gi.
+    "jnwb.laminar._vflip_gi.vflip_gi_from_lfp": Declaration(
+        input_class=frozenset({"lfp"}),
+        estimator="vFLIP2.m Hanning PSD, per-contact geometric-mean normalization, then vFLIP-GI fit",
+        estimand="laminar crossover depth of relative spectral composition",
+        unit="mm and contact index",
+        base="samples at fs Hz",
+    ),
     # (n_channels, n_times) LFP at fs Hz; phase slopes across ordered contacts.
     "jnwb.laminar._zflip.zflip": Declaration(
         input_class=frozenset({"lfp"}),
