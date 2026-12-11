@@ -1,1 +1,0 @@
-- Add gain-invariant `vflip_gi`, `vflip_gi_from_lfp`, and `gain_invariant_psd` (`jnwb/laminar/_vflip_gi.py`).
