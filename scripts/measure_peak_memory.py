@@ -144,7 +144,7 @@ def _complex_tfr(rng):
     import jnwb
 
     data = rng.normal(size=(16, 4000))
-    return lambda: jnwb.complex_tfr(data, fs=1000.0, freqs=np.linspace(4.0, 80.0, 40))
+    return lambda: jnwb.complex_tfr(data, fs=1000.0, freqs_hz=np.linspace(4.0, 80.0, 40))
 
 
 def _multitaper_psd(rng):
@@ -158,7 +158,7 @@ def _bandpass_filter(rng):
     import jnwb
 
     data = rng.normal(size=(64, 60000))
-    return lambda: jnwb.bandpass_filter(data, fs=1000.0, low_cut=8.0, high_cut=40.0)
+    return lambda: jnwb.bandpass_filter(data, fs=1000.0, low_cut_hz=8.0, high_cut_hz=40.0)
 
 
 def _wpli(rng):

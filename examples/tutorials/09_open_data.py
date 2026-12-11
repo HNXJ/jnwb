@@ -170,7 +170,7 @@ def band_power_by_channel(data: dict, clock: jnwb.TickClock, onsets: np.ndarray)
         epochs, _ = jnwb.epoch_continuous(window["data"], local, win_s=win, fs=clock.fs_hz,
                                           boundary_policy="error")
         powers[name] = np.array([[jnwb.band_power(epochs[i, :, j], fs=clock.fs_hz,
-                                                  freq_range=BAND, normalize=False)
+                                                  freq_range_hz=BAND, normalize=False)
                                   for j in range(epochs.shape[2])]
                                  for i in range(epochs.shape[0])])
         n_samples = epochs.shape[1]

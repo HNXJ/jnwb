@@ -115,7 +115,7 @@ def fig13_vflip_band_profiles(ctx: FigureContext | None = None):
                                 snr=20.0, rng=ctx.rng(FIG13_SEED))
     lfp = motif.lfp
     vflip = ctx.jnwb.vflip_from_lfp(lfp, fs, orientation=motif.orientation,
-                                contact_spacing=FIG13_PITCH_UM)
+                                contact_spacing_um=FIG13_PITCH_UM)
     assert vflip.accepted, vflip.rejection_reason
 
     # The PSD vflip_from_lfp computes: the same Welch length, overlap, window and detrend. The
@@ -207,7 +207,7 @@ def fig25_laminar_csd_flips(ctx: FigureContext | None = None):
 
     # C: zFLIP's wPLI between adjacent contacts, with the pairs whose delay is identifiable marked
     zflip = ctx.jnwb.zflip(lfp, FIG25_FS, orientation="superficial_to_deep", pitch_um=FIG25_PITCH_UM,
-                       freq_range=(15.0, 25.0), n_surrogates=20, seed=42)
+                       freq_range_hz=(15.0, 25.0), n_surrogates=20, rng=42)
     pairs = np.arange(FIG25_N_CH - 1)
     identifiable = np.asarray(zflip.adjacent_identifiable, dtype=bool)
     ax_c.plot(pairs, zflip.adjacent_wpli, color=style.SERIES[0], lw=style.LW, label="Adjacent-contact wPLI")

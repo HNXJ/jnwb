@@ -47,7 +47,7 @@ def fig04_spectral_tilt(ctx: FigureContext | None = None):
     freqs, psd = freqs[1:], psd[1:]  # aperiodic_fit takes positive frequencies only; drop DC
     # aperiodic_fit removes no peaks, so the range starts above the rhythm's.
     fit_range = (15.0, 90.0)
-    fit = ctx.jnwb.aperiodic_fit(freqs, psd, freq_range=fit_range)
+    fit = ctx.jnwb.aperiodic_fit(freqs, psd, freq_range_hz=fit_range)
 
     mask = (freqs >= fit_range[0]) & (freqs <= fit_range[1])
     f_fit = freqs[mask]
@@ -99,7 +99,7 @@ def fig05_complex_tfr(ctx: FigureContext | None = None):
     ax1.tick_params(labelbottom=False)
 
     freqs = np.linspace(8.0, 60.0, 50)
-    tfr = ctx.jnwb.complex_tfr(sig, fs=fs, freqs=freqs, n_cycles=5.0, normalization="amplitude")
+    tfr = ctx.jnwb.complex_tfr(sig, fs=fs, freqs_hz=freqs, n_cycles=5.0, normalization="amplitude")
 
     im = ax2.pcolormesh(t_ms, freqs, tfr.power, cmap="magma", shading="auto")
     cbar = fig.colorbar(im, cax=cax)

@@ -146,9 +146,9 @@ def probe_positions(lfp_epochs: np.ndarray, muae_epochs: np.ndarray, times_ms: n
 
     lfp_epochs and muae_epochs are (n_contacts, round(fs), n_epochs), contacts in ascending z.
     """
-    v = jnwb.vflip2_from_lfp(lfp_epochs, fs, contact_spacing=pitch_um)
+    v = jnwb.vflip2_from_lfp(lfp_epochs, fs, contact_spacing_um=pitch_um)
     sub = jnwb.vflip2_from_lfp(lfp_epochs - lfp_epochs.mean(axis=2, keepdims=True), fs,
-                               contact_spacing=pitch_um)
+                               contact_spacing_um=pitch_um)
     t = np.asarray(times_ms, dtype=float)
     cut = t <= CSD_CUT_MS
     csd = jnwb.evoked_csd_sink(

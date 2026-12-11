@@ -400,8 +400,8 @@ def fig16_cluster_permutation(ctx: FigureContext | None = None):
     cond_a = rng.normal(0.0, 1.0, (FIG16_TRIALS, FIG16_N))
     cond_b = rng.normal(0.0, 1.0, (FIG16_TRIALS, FIG16_N))
     cond_b[:, burst] += FIG16_PLANT_AMP * np.sin(2 * np.pi * FIG16_PLANT_HZ * t_ms[burst] / 1000.0)
-    power_a = ctx.jnwb.complex_tfr(cond_a, fs=FIG16_FS, freqs=FIG16_FREQS, n_cycles=FIG16_CYCLES).power
-    power_b = ctx.jnwb.complex_tfr(cond_b, fs=FIG16_FS, freqs=FIG16_FREQS, n_cycles=FIG16_CYCLES).power
+    power_a = ctx.jnwb.complex_tfr(cond_a, fs=FIG16_FS, freqs_hz=FIG16_FREQS, n_cycles=FIG16_CYCLES).power
+    power_b = ctx.jnwb.complex_tfr(cond_b, fs=FIG16_FS, freqs_hz=FIG16_FREQS, n_cycles=FIG16_CYCLES).power
 
     result = ctx.jnwb.cluster_permutation_test(
         power_b, power_a, paired=False, threshold=FIG16_THRESHOLD, n_permutations=FIG16_PERMUTATIONS,

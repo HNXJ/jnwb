@@ -347,8 +347,8 @@ def fig34_end_to_end_synthetic(ctx: FigureContext | None = None):
     beta = ctx.jnwb.CANONICAL_BANDS["beta"]
     post_epochs, _ = ctx.jnwb.epoch_continuous(lfp, onsets_a, win_s=(0.0, FIG34_BURST_S), fs=FIG34_FS)
     base_epochs, _ = ctx.jnwb.epoch_continuous(lfp, onsets_a, win_s=(-0.2, -0.05), fs=FIG34_FS)
-    post = np.array([ctx.jnwb.band_power(ep, fs=FIG34_FS, freq_range=beta, normalize=False) for ep in post_epochs])
-    base = np.array([ctx.jnwb.band_power(ep, fs=FIG34_FS, freq_range=beta, normalize=False) for ep in base_epochs])
+    post = np.array([ctx.jnwb.band_power(ep, fs=FIG34_FS, freq_range_hz=beta, normalize=False) for ep in post_epochs])
+    base = np.array([ctx.jnwb.band_power(ep, fs=FIG34_FS, freq_range_hz=beta, normalize=False) for ep in base_epochs])
     db = float(ctx.jnwb.aggregate_to_db(post, base, how="mean_of_ratios", aggregate_over=0))
     assert db > 0.0, "fig34 must hold the planted beta increase above baseline"
 

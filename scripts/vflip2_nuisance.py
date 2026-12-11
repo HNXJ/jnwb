@@ -126,7 +126,7 @@ def make_lfp(*, z0: int, child: int, snr: float, tau_s: float, shared_ratio: flo
 def estimate(lfp: np.ndarray, fs: float, spacing: float) -> dict:
     """vflip2_from_lfp at its defaults; a refusal comes back with its message instead of raising."""
     try:
-        res = jnwb.vflip2_from_lfp(lfp, fs, contact_spacing=spacing)
+        res = jnwb.vflip2_from_lfp(lfp, fs, contact_spacing_um=spacing)
     except ValueError as err:
         return {"accepted": False, "window": None, "zhat": None, "omega": None, "refused": str(err)}
     window = None if res.proximal_channel is None else [int(res.proximal_channel), int(res.distal_channel)]

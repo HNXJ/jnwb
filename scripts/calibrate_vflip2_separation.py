@@ -79,7 +79,7 @@ def gap_for_seed(seed: int) -> dict:
                                   pitch_um=PITCH_UM, snr=SNR_NULL,
                                   rng=np.random.default_rng(seed))
     first = vflip_from_lfp(receipt.lfp, FS, min_support_score=OPEN_GATE)
-    second = vflip2_from_lfp(receipt.lfp, FS, contact_spacing=PITCH_UM,
+    second = vflip2_from_lfp(receipt.lfp, FS, contact_spacing_um=PITCH_UM,
                              omega_cut=OPEN_GATE)
     c1 = None if first.crossover_contact is None else float(first.crossover_contact)
     c2 = None if second.crossover_channel is None else float(second.crossover_channel)

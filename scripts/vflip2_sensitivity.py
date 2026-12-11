@@ -187,7 +187,7 @@ def make_inputs(variant: Tuple[str, Any], psd: np.ndarray, freqs: np.ndarray, sp
 
 def run(psd: np.ndarray, freqs: np.ndarray, spacing: float, **kwargs) -> Dict[str, Any]:
     try:
-        result = vflip2(psd, freqs, contact_spacing=spacing, **kwargs)
+        result = vflip2(psd, freqs, contact_spacing_um=spacing, **kwargs)
     except ValueError as exc:
         return {"omega": None, "accepted": False, "error": str(exc)}
     return {"omega": result.omega, "accepted": result.accepted, "error": None}

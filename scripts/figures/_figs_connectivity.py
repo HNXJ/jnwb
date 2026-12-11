@@ -39,7 +39,7 @@ def fig09_directed_connectivity(ctx: FigureContext | None = None):
 
     # Panel A: Granger causality
     ctx.record_seed(0)
-    gc = ctx.jnwb.granger(x_filt, y_trials, order=GC_ORDER)
+    gc = ctx.jnwb.granger(x_filt, y_trials, order=GC_ORDER, signal_class="lfp")
     bars = ax1.bar(["X → Y\n(simulated lead)", "Y → X\n(none simulated)"], [gc.x_to_y, gc.y_to_x],
                    color=[style.SERIES[0], style.NEUTRAL], width=0.5, edgecolor=ctx.c_dark,
                    lw=style.EDGE)
@@ -53,7 +53,7 @@ def fig09_directed_connectivity(ctx: FigureContext | None = None):
     style.panel_title(ax1, "A", f"Bivariate Granger causality\n(jnwb.granger, order={GC_ORDER})")
 
     # Panel B: Phase Slope Index, per frequency bin, with the band the net value sums
-    psi = ctx.jnwb.phase_slope_index(x_filt, y_trials, fs=fs, bands=PSI_BAND)
+    psi = ctx.jnwb.phase_slope_index(x_filt, y_trials, fs=fs, bands_hz=PSI_BAND, signal_class="lfp")
     psi_freqs = psi.spectrum["psi_freqs"]
     psi_spec = psi.spectrum["psi_per_freq"]
     mask = (psi_freqs >= 5.0) & (psi_freqs <= 50.0)
@@ -105,16 +105,16 @@ def _fig12_panel(ax, letter: str, lagged: bool, title: str, ctx: FigureContext):
     fs = 1000.0
     x, y = _fig12_pair(lagged, ctx)
     ctx.record_seed(42)
-    coherence = ctx.jnwb.cross_area_coherence(x, y, fs=fs, freq_bands=ctx.jnwb.CANONICAL_BANDS,
+    coherence = ctx.jnwb.cross_area_coherence(x, y, fs=fs, freq_bands_hz=ctx.jnwb.CANONICAL_BANDS,
                                           nperseg=FIG12_NPERSEG)
-    wpli = ctx.jnwb.wpli(x, y, fs=fs, freq_range=FIG12_BAND_HZ, nperseg=FIG12_NPERSEG)
+    wpli = ctx.jnwb.wpli(x, y, fs=fs, freq_range_hz=FIG12_BAND_HZ, nperseg=FIG12_NPERSEG)
     coh_f, coh = coherence["frequencies"], coherence["coherence_spectrum"]
     shown_coh = (coh_f >= FIG12_BAND_HZ[0]) & (coh_f <= FIG12_BAND_HZ[1])
     freqs = wpli["freqs"]
     shown = (freqs >= FIG12_BAND_HZ[0]) & (freqs <= FIG12_BAND_HZ[1])
     # One frequency bin per window: imaginary_coherency returns a mean over its band, so a
     # window of one bin gives the value at that bin.
-    icoh = [ctx.jnwb.imaginary_coherency(x, y, fs=fs, freq_range=(f - 0.5, f + 0.5),
+    icoh = [ctx.jnwb.imaginary_coherency(x, y, fs=fs, freq_range_hz=(f - 0.5, f + 0.5),
                                      nperseg=FIG12_NPERSEG, signal_class="lfp")["icoh_abs_mean"]
             for f in freqs[shown]]
 
@@ -180,7 +180,7 @@ def fig17_spectral_granger(ctx: FigureContext | None = None):
     y[lag:] += FIG17_GAIN * x[:-lag]
 
     ctx.record_seed(0)
-    result = ctx.jnwb.granger_spectral(x, y, fs=FIG17_FS, bands={"beta": FIG17_BAND_HZ})
+    result = ctx.jnwb.granger_spectral(x, y, fs=FIG17_FS, bands_hz={"beta": FIG17_BAND_HZ}, signal_class="lfp")
     assert result.diagnostics["ok_for_interpretation"], result.diagnostics["warnings"]
     freqs = result.spectrum["freqs"]
     shown = freqs <= FIG17_SHOWN_HZ
@@ -252,8 +252,8 @@ def fig18_psi_narrowband_trap(ctx: FigureContext | None = None):
     lag = int(round(FIG18_DELAY_MS * FIG18_FS / 1000.0))
     y = np.roll(x, lag) + FIG18_NOISE * rng.normal(size=FIG18_N)
     ctx.record_seed(0)
-    narrow = ctx.jnwb.phase_slope_index(x, y, fs=FIG18_FS, bands=FIG18_NARROW_HZ)
-    broad = ctx.jnwb.phase_slope_index(x, y, fs=FIG18_FS, bands=FIG18_BROAD_HZ)
+    narrow = ctx.jnwb.phase_slope_index(x, y, fs=FIG18_FS, bands_hz=FIG18_NARROW_HZ, signal_class="lfp")
+    broad = ctx.jnwb.phase_slope_index(x, y, fs=FIG18_FS, bands_hz=FIG18_BROAD_HZ, signal_class="lfp")
     assert narrow.per_band["band"]["n_freq_bins"] == 1, "fig18's narrow band must hold one bin"
 
     # One vertical scale for both panels, read from the two drawn spectra, so the bands compare by eye.
@@ -302,11 +302,11 @@ def fig28_lfp_spectral_wpli(ctx: FigureContext | None = None):
 
     # The spectrum and band powers are the calls the LFP tutorial draws with.
     freqs, psd = ctx.jnwb.compute_psd(ch0, fs=FIG28_FS)
-    beta = ctx.jnwb.band_power(ch0, fs=FIG28_FS, freq_range=FIG28_BAND_HZ, normalize=False)
-    off = ctx.jnwb.band_power(ch0, fs=FIG28_FS, freq_range=FIG28_OFFBAND_HZ, normalize=False)
+    beta = ctx.jnwb.band_power(ch0, fs=FIG28_FS, freq_range_hz=FIG28_BAND_HZ, normalize=False)
+    off = ctx.jnwb.band_power(ch0, fs=FIG28_FS, freq_range_hz=FIG28_OFFBAND_HZ, normalize=False)
     assert beta / off > FIG28_MIN_POWER_RATIO, "fig28 must hold band power above the noise"
-    coupled = ctx.jnwb.wpli(ch0, ch1, fs=FIG28_FS, freq_range=FIG28_BAND_HZ)
-    independent = ctx.jnwb.wpli(ch0, control, fs=FIG28_FS, freq_range=FIG28_BAND_HZ)
+    coupled = ctx.jnwb.wpli(ch0, ch1, fs=FIG28_FS, freq_range_hz=FIG28_BAND_HZ)
+    independent = ctx.jnwb.wpli(ch0, control, fs=FIG28_FS, freq_range_hz=FIG28_BAND_HZ)
     assert independent["wpli"] < coupled["wpli"] < 1.0, "fig28 must order the wPLI below one"
     assert coupled["wpli"] - independent["wpli"] > FIG28_MIN_WPLI_GAP, \
         "fig28 must hold the coupling clear of the control"

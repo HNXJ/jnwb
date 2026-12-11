@@ -584,7 +584,7 @@ def probe_job(job):
     if kind == "grid":
         rec = synth_vflip2_crossover(N_CONTACTS, GRID_SAMPLES, FS, z0=z0, snr=SNR, rng=rng)
         psd, freqs = grid_psd(rec.lfp.reshape(N_CONTACTS, GRID_SAMPLES // 2000, 2000))
-        result = jnwb.vflip2(psd, freqs, contact_spacing=PITCH_UM)
+        result = jnwb.vflip2(psd, freqs, contact_spacing_um=PITCH_UM)
         table = True
         weights = rec.low_weight
     else:
@@ -593,7 +593,7 @@ def probe_job(job):
                                      background=kind != "noiseless", rng=rng)
         lfp = rec.lfp[::-1] if kind == "reversal" else rec.lfp
         weights = rec.low_weight[::-1] if kind == "reversal" else rec.low_weight
-        result = jnwb.vflip2_from_lfp(lfp, FS, contact_spacing=PITCH_UM)
+        result = jnwb.vflip2_from_lfp(lfp, FS, contact_spacing_um=PITCH_UM)
         if kind in ("primary", "reversal", "noiseless"):
             psd = V._psd_hanning(lfp.reshape(N_CONTACTS, N_SAMPLES // 1000, 1000).transpose(0, 2, 1),
                                  FS)

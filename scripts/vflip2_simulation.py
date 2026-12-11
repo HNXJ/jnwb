@@ -96,7 +96,7 @@ class Outcome:
 
 def run_probe(seed: int, *, snr: float) -> Outcome:
     contact = planted_contact(seed)
-    result = jnwb.vflip2_from_lfp(build_probe(seed, snr=snr), FS, contact_spacing=PITCH_UM)
+    result = jnwb.vflip2_from_lfp(build_probe(seed, snr=snr), FS, contact_spacing_um=PITCH_UM)
     return Outcome(seed, contact, bool(result.accepted), result.crossover_channel, result.omega)
 
 
