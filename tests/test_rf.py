@@ -118,6 +118,7 @@ def test_map_rf_grid_spatiotemporal_sizes_groups_and_provenance():
         coord_unit="deg",
         signal_class="spikes",
         n_permutations=100,
+        baseline=None,
         sizes=sizes,
         groups=groups,
         rng=7,
@@ -134,13 +135,14 @@ def test_map_rf_grid_spatiotemporal_sizes_groups_and_provenance():
 
     # Determinism on same seed
     res2 = map_rf_grid(
-        responses, x, y, coord_unit="deg", signal_class="spikes", n_permutations=100, sizes=sizes, groups=groups, rng=7
+        responses, x, y, coord_unit="deg", signal_class="spikes", n_permutations=100,
+        baseline=None, sizes=sizes, groups=groups, rng=7
     )
     assert res.p_value == res2.p_value
     assert res.center == res2.center
 
     with pytest.raises(ValueError, match="signal_class"):
-        map_rf_grid(responses[:, 3], x, y, coord_unit="deg", signal_class="invalid", n_permutations=10)
+        map_rf_grid(responses[:, 3], x, y, coord_unit="deg", signal_class="invalid", n_permutations=10, baseline=None)
 
 
 def test_map_rf_grid_null_calibration_at_snr_zero():
@@ -163,6 +165,7 @@ def test_map_rf_grid_null_calibration_at_snr_zero():
             coord_unit="deg",
             signal_class="lfp",
             n_permutations=99,
+            baseline=None,
             fit_gaussian=False,
             alpha=0.05,
             rng=1000 + i,
@@ -310,14 +313,14 @@ def test_plot_rf_map_heatmap_and_bubble():
     x, y = np.repeat(xx.ravel(), 3), np.repeat(yy.ravel(), 3)
     resp = _rotated_gaussian(x, y, offset=1.0, amplitude=12.0, x0=0.5, y0=-0.5, sx=1.2, sy=0.8, theta=0.4)
 
-    res_grid = jnwb.map_rf_grid(resp, x, y, coord_unit="deg", signal_class="spikes", n_permutations=0)
+    res_grid = jnwb.map_rf_grid(resp, x, y, coord_unit="deg", signal_class="spikes", n_permutations=0, baseline=None)
     c1 = jnwb.vis.PlotlyPublicationCanvas(rows=1, cols=1)
     jnwb.vis.plot_rf_map(c1, 0, 0, res_grid, stimulus_pos=(0.5, -0.5), title="Heatmap RF")
     trace_types_1 = [type(t).__name__ for t in c1.fig.data]
     assert "Heatmap" in trace_types_1 and trace_types_1.count("Scatter") == 4
 
     sizes = np.where(np.arange(x.size) % 2 == 0, 1.0, 3.0)
-    res_bubble = jnwb.map_rf_grid(resp, x, y, sizes=sizes, coord_unit="deg", signal_class="lfp", n_permutations=0)
+    res_bubble = jnwb.map_rf_grid(resp, x, y, sizes=sizes, coord_unit="deg", signal_class="lfp", n_permutations=0, baseline=None)
     c2 = jnwb.vis.PlotlyPublicationCanvas(rows=1, cols=1)
     jnwb.vis.plot_rf_map(c2, 0, 0, res_bubble, title="Bubble RF")
     trace_types_2 = [type(t).__name__ for t in c2.fig.data]

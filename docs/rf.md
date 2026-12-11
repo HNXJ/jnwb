@@ -39,6 +39,7 @@ rf = jnwb.map_rf_grid(
     coord_unit="deg",
     signal_class="spikes",
     n_permutations=200,
+    baseline=None,
     rng=rng,
 )
 print(f"center={rf.center}, sigma={rf.sigma}, r2={rf.r2:.3f}, p={rf.p_value:.4f}")

@@ -10,6 +10,7 @@ from scipy import optimize
 from .spiking import SpikeTrainsCSR
 from ._dictlike import DictAccessMixin
 from ._rng import RNGLike, recorded_rng
+from ._spread import r_squared
 from ._units import SIGNAL_CLASSES, require_positive_fs
 
 __all__ = [
@@ -290,7 +291,7 @@ def fit_rf_gaussian_2d(
     z_bar = float(np.sum(w * z) / np.sum(w))
     ss_tot = float(np.sum(w * (z - z_bar) ** 2))
     ss_res = float(np.sum(w * (z - z_hat) ** 2))
-    r2 = float(1.0 - ss_res / ss_tot) if ss_tot > 0 else float("nan")
+    r2 = r_squared(ss_res, ss_tot)
 
     gx_arr, gy_arr = np.asarray(grid_x, dtype=float), np.asarray(grid_y, dtype=float)
     if is_2d:
@@ -578,7 +579,7 @@ def map_rf_grid(
     coord_unit: str,
     signal_class: str,
     n_permutations: int,
-    baseline: Optional[np.ndarray] = None,
+    baseline: Optional[np.ndarray],
     sizes: Optional[np.ndarray] = None,
     groups: Optional[np.ndarray] = None,
     fit_gaussian: bool = True,
