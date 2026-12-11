@@ -5,13 +5,14 @@ from __future__ import annotations
 #: Submodules resolved on attribute access. The pynwb modules are here so that `jnwb.nwb_io` keeps
 #: working (docs/reading_nwb.md); they load pynwb only when touched.
 SUBMODULES = frozenset({
-    "visual_qc", "io", "laminar", "laminar_curation", "vis", "addressing",
+    "visual_qc", "viz", "io", "laminar", "laminar_curation", "vis", "addressing",
     "nwb_io", "nwb_inspect", "nwb_events", "nwb_integrity", "nwb_validate", "nwb_write",
     "compression", "devour", "jaxfne",
     "nwb", "signal", "spikes", "mne",
-    "paths", "rsa", "wavemap", "tfr_accumulator", "continuous", "trajectory",
+    "paths", "rsa", "tfr_accumulator", "continuous", "trajectory",
     "permutation", "artifact_repair", "tfr", "artifact_detection", "filtering",
-    "spectral", "connectivity", "spiking",
+    "spectral", "connectivity", "spiking", "decoding", "statistics",
+    "analyzers", "metadata", "unit_quality", "onset_fitting", "ontology", "execution",
 })
 
 #: The submodules in ``SUBMODULES`` whose third-party dependencies are an optional extra,

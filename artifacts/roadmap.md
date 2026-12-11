@@ -10,8 +10,7 @@ this form, and `scripts/fact_gate.py` counts each row's id as a live item. Rows 
 within a theme they run in the order listed, dependencies first. A theme ending in `(validation)`
 marks a validation, which the dashboard lists as not started.
 
-Cycle `0.2.21` opened 2026-12-10 (`artifacts/rulings/2026-12-10.md`); all `0.2.21` rows moved into
-`artifacts/todo_stack.md`. `0.3.0` remains deferred.
+Cycle `0.2.21` opened 2026-12-10 (`artifacts/rulings/2026-12-10.md`); all `0.2.21` rows moved into `artifacts/todo_stack.md`. `0.3.0` remains deferred, with its eventual purpose defined as scientific interface maturation (`artifacts/rulings/2026-12-11.md`).
 
 ## 0.3.0: From Recordings to Evidence (bioRxiv / arXiv publication)
 

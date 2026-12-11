@@ -105,6 +105,34 @@ def test_spectrolaminar_map_refuses_a_square_rel_power():
                                 depths=depths, depth_unit="relative")
 
 
+def test_spectrolaminar_map_accepts_square_rel_power_with_explicit_axis_order():
+    """Explicit axis_order resolves square (N, N) matrices and refuses mismatched shapes."""
+    freqs, depths = np.arange(1.0, 5.0), np.linspace(0.0, 1.0, 4)
+    mat = np.arange(16, dtype=float).reshape(4, 4) / 16.0
+
+    with pytest.raises(ValueError, match=r"axis_order"):
+        plot_spectrolaminar_map(_canvas(), 0, 0, rel_power=mat, freqs=freqs,
+                                depths=depths, depth_unit="relative")
+
+    c_df = _canvas()
+    plot_spectrolaminar_map(c_df, 0, 0, rel_power=mat, freqs=freqs,
+                            depths=depths, depth_unit="relative", axis_order="depth_freq")
+    assert np.array_equal(c_df.fig.data[0].z, mat)
+
+    c_fd = _canvas()
+    plot_spectrolaminar_map(c_fd, 0, 0, rel_power=mat, freqs=freqs,
+                            depths=depths, depth_unit="relative", axis_order="freq_depth")
+    assert np.array_equal(c_fd.fig.data[0].z, mat.T)
+
+    with pytest.raises(ValueError, match=r"does not match"):
+        plot_spectrolaminar_map(_canvas(), 0, 0, rel_power=np.full((4, 3), 0.5),
+                                freqs=np.arange(1.0, 4.0), depths=depths,
+                                depth_unit="relative", axis_order="freq_depth")
+    with pytest.raises(ValueError, match=r"axis_order"):
+        plot_spectrolaminar_map(_canvas(), 0, 0, rel_power=mat, freqs=freqs,
+                                depths=depths, depth_unit="relative", axis_order="bad")
+
+
 def test_opposing_gradients_refuses_profiles_that_do_not_match_the_depths():
     depths = np.linspace(0.0, 1.0, 4)
     ok = np.linspace(1.0, 0.0, 4)

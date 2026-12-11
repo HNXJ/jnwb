@@ -59,3 +59,43 @@ def test_importing_nwb_signal_spikes_stays_lazy_on_pynwb_and_scipy():
         capture_output=True, text=True, cwd=REPO_ROOT, env=env, check=False,
     )
     assert "OK" in proc.stdout, proc.stdout + proc.stderr
+
+
+def test_namespace_facades_and_submodules_resolve_in_fresh_process():
+    """Fresh `import jnwb` resolves every advertised facade/submodule and keeps wavemap/jrsa callable."""
+    env = dict(os.environ)
+    env["PYTHONPATH"] = str(REPO_ROOT)
+
+    code_facades = (
+        "import jnwb\n"
+        "for name in ('decoding', 'statistics', 'viz', 'analyzers', 'metadata', "
+        "'unit_quality', 'onset_fitting', 'ontology', 'execution'):\n"
+        "    assert hasattr(jnwb, name), f'missing {name}'\n"
+        "assert jnwb.decoding.jrsa is jnwb.jrsa\n"
+        "assert jnwb.statistics.permute_labels is jnwb.permute_labels\n"
+        "assert jnwb.statistics.StatisticalAnalysis is jnwb.StatisticalAnalysis\n"
+        "assert jnwb.viz.raster_psth is jnwb.raster_psth\n"
+        "assert jnwb.laminar.curate_and_label is jnwb.curate_and_label\n"
+        "assert jnwb.spectral.complex_tfr is jnwb.complex_tfr\n"
+        "for mod, exp in [(jnwb.laminar, 'curate_and_label'), (jnwb.spectral, 'complex_tfr'), "
+        "(jnwb.statistics, 'permute_labels'), (jnwb.decoding, 'jrsa')]:\n"
+        "    assert exp in dir(mod), f'{exp} missing from dir({mod.__name__})'\n"
+        "print('FACADES_OK')\n"
+    )
+    res_f = subprocess.run(
+        [sys.executable, "-c", code_facades],
+        capture_output=True, text=True, cwd=REPO_ROOT, env=env, check=False,
+    )
+    assert res_f.returncode == 0 and "FACADES_OK" in res_f.stdout, res_f.stdout + res_f.stderr
+
+    for script in (
+        "import importlib, jnwb; wm = importlib.import_module('jnwb.wavemap'); assert callable(jnwb.wavemap) and jnwb.wavemap is wm.wavemap",
+        "import importlib, jnwb; fn = jnwb.wavemap; wm = importlib.import_module('jnwb.wavemap'); assert fn is wm.wavemap and jnwb.wavemap is wm.wavemap",
+        "import importlib; wm = importlib.import_module('jnwb.wavemap'); import jnwb; assert callable(jnwb.wavemap) and jnwb.wavemap is wm.wavemap",
+        "import importlib; jm = importlib.import_module('jnwb.jrsa'); import jnwb; assert callable(jnwb.jrsa) and jnwb.jrsa is jm.jrsa",
+    ):
+        res = subprocess.run(
+            [sys.executable, "-c", script],
+            capture_output=True, text=True, cwd=REPO_ROOT, env=env, check=False,
+        )
+        assert res.returncode == 0, f"failed on {script!r}:\n{res.stdout}{res.stderr}"

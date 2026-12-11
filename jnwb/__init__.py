@@ -27,6 +27,8 @@ __status__ = 'Beta'
 SKILLS_URL = f'https://github.com/HNXJ/jnwb/tree/v{__version__}/skills'
 
 import importlib
+import sys
+import types
 from pathlib import Path
 
 from ._lazy_exports import EXPORT_MODULES, SUBMODULES
@@ -90,6 +92,23 @@ def __getattr__(name: str):
             globals()[mod_name] = getattr(module, mod_name)
         return value
     raise AttributeError(f"module {__name__!r} has no attribute {name!r}")
+
+
+class _JnwbModule(types.ModuleType):
+    """Keep top-level callable exports (`jrsa`, `wavemap`) bound as functions on submodule import."""
+
+    def __setattr__(self, name: str, value) -> None:
+        if name in ("jrsa", "wavemap") and isinstance(value, types.ModuleType):
+            fn = getattr(value, name, None)
+            if callable(fn):
+                value = fn
+        super().__setattr__(name, value)
+
+
+_self_mod = sys.modules.get(__name__)
+if _self_mod is not None and not isinstance(_self_mod, _JnwbModule):
+    _self_mod.__class__ = _JnwbModule
+del _self_mod
 
 # Export main classes and functions
 __all__ = [

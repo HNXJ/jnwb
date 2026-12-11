@@ -76,3 +76,7 @@ _FACADE_EXPORTS = {
 }
 
 __getattr__ = make_lazy_getattr(_FACADE_EXPORTS, __name__, globals())
+
+
+def __dir__() -> list[str]:
+    return sorted(set(globals()) | set(_FACADE_EXPORTS))

@@ -1,6 +1,6 @@
 ### Panel functions
 Each takes `canvas`, `row`, and `col` first; required arguments are listed, and the signature carries the rest.
-- `jnwb.vis.laminar.plot_spectrolaminar_map(canvas, row, col, rel_power, freqs, depths, *, depth_unit)`: relative power by frequency and depth.
+- `jnwb.vis.laminar.plot_spectrolaminar_map(canvas, row, col, rel_power, freqs, depths, *, depth_unit, axis_order=None)`: relative power by frequency and depth.
 - `jnwb.vis.laminar.plot_opposing_gradients(canvas, row, col, gamma_power, alphabeta_power, depths, *, depth_unit)`: gamma and alpha-beta profiles against depth.
 - `jnwb.vis.laminar.plot_csd(canvas, row, col, csd_matrix, time_ms, depths, *, value_unit, depth_unit)`: current source density.
 - `jnwb.vis.spiking.plot_multi_condition_raster_psth(canvas, row_raster, col_raster, row_psth, col_psth, st, onsets)`: one raster and one PSTH panel over conditions.

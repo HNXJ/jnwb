@@ -47,9 +47,10 @@ grouped_res = jnwb.nested_cv_linear_svm(X, labels, n_splits=5, groups=block_id)
 | Outer folds | `StratifiedKFold` over rows | `StratifiedGroupKFold` over the groups in an order drawn from `rng`: each group in one test fold, class balance kept as far as the groups allow |
 | Inner search for C | `StratifiedKFold` over training rows | `StratifiedGroupKFold` over training groups; `C=1.0` when fewer than two training groups remain or an inner training split would hold one class |
 
-`majority_baseline` and `fold_majority_baseline` compute the chance floor, and `build_representation_ladder` builds nested feature sets.
 | `n_splits` clipped to | minority-class count | minority-class count and group count |
 | `cv_scheme` | `"nested_stratified"` | `"nested_stratified_group"` |
+
+`majority_baseline` and `fold_majority_baseline` compute the chance floor, and `build_representation_ladder` builds nested feature sets.
 
 A grouped call raises when an outer training fold holds a single class, which a class present
 in only one group always causes. Read either accuracy against `majority_baseline_accuracy`,

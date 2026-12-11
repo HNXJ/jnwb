@@ -86,6 +86,7 @@ def plot_spectrolaminar_map(
     colorbar_title: str = "Relative Power",
     *,
     depth_unit: str,
+    axis_order: Optional[str] = None,
 ) -> None:
     """
     Render a 2D spectrolaminar relative power map (Mendoza-Halliday et al. 2024).
@@ -114,15 +115,24 @@ def plot_spectrolaminar_map(
             1 = white matter). Required; it labels the depth axis. Depths are drawn as given:
             ``'relative'`` values outside [0, 1] are channels above the pia or below the
             white matter.
+        axis_order: Explicit layout of ``rel_power``: ``'depth_freq'`` for
+            ``[n_depths, n_freqs]``, ``'freq_depth'`` for ``[n_freqs, n_depths]``, or
+            ``None`` (default) to infer from distinct axis lengths. Required when
+            ``len(freqs) == len(depths)``.
 
     Raises:
-        ValueError: ``depth_unit`` is not one of the three units, ``rel_power`` is empty, square
-            (its orientation is not stated) or does not match ``freqs`` and ``depths``,
-            ``rel_power`` holds an infinite value, or a finite value of ``rel_power`` lies
-            outside [0, 1].
+        ValueError: ``depth_unit`` is not one of the three units, ``axis_order`` is invalid,
+            ``rel_power`` is empty, square with ``axis_order=None``, or does not match
+            ``freqs`` and ``depths``, ``rel_power`` holds an infinite value, or a finite
+            value of ``rel_power`` lies outside [0, 1].
     """
     depth_title = _depth_axis_title(depth_unit)
     x_axis, y_axis = canvas.get_axis_names(row, col)
+    if axis_order not in (None, "depth_freq", "freq_depth"):
+        raise ValueError(
+            f"plot_spectrolaminar_map: axis_order must be None, 'depth_freq', or 'freq_depth'; "
+            f"got {axis_order!r}."
+        )
 
     rel_power = np.asarray(rel_power, dtype=float)
     freqs = np.asarray(freqs, dtype=float)
@@ -131,22 +141,37 @@ def plot_spectrolaminar_map(
         raise ValueError("rel_power is empty; pass one fraction in [0, 1] per frequency and depth.")
 
     # Ensure shape is [depths, freqs] for heatmap display (x=freqs, y=depths)
-    fits_freq_depth = rel_power.shape == (len(freqs), len(depths))
-    fits_depth_freq = rel_power.shape == (len(depths), len(freqs))
-    if fits_freq_depth and fits_depth_freq:
-        raise ValueError(
-            f"plot_spectrolaminar_map: rel_power is square {rel_power.shape} for {len(freqs)} freqs and "
-            f"{len(depths)} depths, so its orientation cannot be read from the shape; pass non-square "
-            "data, or transpose it to [n_depths, n_freqs] yourself."
-        )
-    if fits_freq_depth:
-        z_data = rel_power.T
-    elif fits_depth_freq:
+    if axis_order == "depth_freq":
+        if rel_power.shape != (len(depths), len(freqs)):
+            raise ValueError(
+                f"rel_power shape {rel_power.shape} does not match axis_order='depth_freq' "
+                f"for depths ({len(depths)}) and freqs ({len(freqs)})."
+            )
         z_data = rel_power
+    elif axis_order == "freq_depth":
+        if rel_power.shape != (len(freqs), len(depths)):
+            raise ValueError(
+                f"rel_power shape {rel_power.shape} does not match axis_order='freq_depth' "
+                f"for freqs ({len(freqs)}) and depths ({len(depths)})."
+            )
+        z_data = rel_power.T
     else:
-        raise ValueError(
-            f"rel_power shape {rel_power.shape} does not match freqs ({len(freqs)}) and depths ({len(depths)})."
-        )
+        fits_freq_depth = rel_power.shape == (len(freqs), len(depths))
+        fits_depth_freq = rel_power.shape == (len(depths), len(freqs))
+        if fits_freq_depth and fits_depth_freq:
+            raise ValueError(
+                f"plot_spectrolaminar_map: rel_power is square {rel_power.shape} for "
+                f"{len(freqs)} freqs and {len(depths)} depths, so its orientation cannot be "
+                "read from the shape; pass axis_order='depth_freq' or axis_order='freq_depth'."
+            )
+        if fits_freq_depth:
+            z_data = rel_power.T
+        elif fits_depth_freq:
+            z_data = rel_power
+        else:
+            raise ValueError(
+                f"rel_power shape {rel_power.shape} does not match freqs ({len(freqs)}) and depths ({len(depths)})."
+            )
     refuse_infinite(z_data, "plot_spectrolaminar_map", "rel_power")
     finite = z_data[np.isfinite(z_data)]
     if finite.size and (finite.min() < 0.0 or finite.max() > 1.0):
