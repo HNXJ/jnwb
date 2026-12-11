@@ -437,10 +437,15 @@ def test_every_replication_card_carries_paper_library_and_methods(data):
 
 def test_library_matches_the_frozen_register_coverage(data):
     covered = _register_covered()
-    assert "nwb_read_io" in covered and "bin_spikes" in covered and "fdr_correct" in covered, \
-        "the hand count needs these covered names"
-    assert "bandpass_filter" not in covered and "exact_sign_flip" not in covered, \
-        "the hand count needs these uncovered names"
+    assert (
+        "nwb_read_io" in covered
+        and "bin_spikes" in covered
+        and "fdr_correct" in covered
+        and "bandpass_filter" in covered
+        and "exact_sign_flip" in covered
+    ), "the hand count needs these covered names"
+    assert "filter_by_criteria" not in covered, \
+        "the hand count needs this uncovered name"
     for ident, row in _real_rows(data):
         assert set(row["library"]) == {"verdict", "uncovered"}, (ident, row["library"])
     by_entry = {}
@@ -448,10 +453,9 @@ def test_library_matches_the_frozen_register_coverage(data):
         by_entry.setdefault(ident, []).append(row["library"])
     assert by_entry["glo_s1_responsive"][0]["verdict"] == "partial"
     assert by_entry["glo_s1_responsive"][0]["uncovered"] == [
-        "filter_by_criteria", "unit_spike_times",
-        "classify_response_significance", "rate_in_window", "exact_sign_flip"]
-    assert by_entry["glo_lfp_clock"][0] == {"verdict": "unverified",
-                                            "uncovered": ["bandpass_filter"]}
+        "filter_by_criteria", "unit_spike_times", "rate_in_window"]
+    assert by_entry["glo_lfp_clock"][0] == {"verdict": "verified",
+                                            "uncovered": []}
     record = {entry["id"]: entry for entry in _real_record()["entries"]}
     for ident, row in _real_rows(data):
         functions = record[ident]["jnwb"]["functions"]
