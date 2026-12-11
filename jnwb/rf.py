@@ -734,15 +734,15 @@ def _bootstrap_fit_ci(
         return {"center_ci": None, "sigma_ci": None, "angle_ci": None, "amplitude_ci": None}
     return {
         "center_ci": (
-            percentile_interval(cx_s, 95.0),
-            percentile_interval(cy_s, 95.0),
+            percentile_interval(cx_s, 0.95),
+            percentile_interval(cy_s, 0.95),
         ),
         "sigma_ci": (
-            percentile_interval(sx_s, 95.0),
-            percentile_interval(sy_s, 95.0),
+            percentile_interval(sx_s, 0.95),
+            percentile_interval(sy_s, 0.95),
         ),
-        "angle_ci": percentile_interval(ang_s, 95.0),
-        "amplitude_ci": percentile_interval(amp_s, 95.0),
+        "angle_ci": percentile_interval(ang_s, 0.95),
+        "amplitude_ci": percentile_interval(amp_s, 0.95),
     }
 
 
