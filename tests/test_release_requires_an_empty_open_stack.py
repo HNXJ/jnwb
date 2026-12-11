@@ -57,7 +57,13 @@ RELEASE_STEP = f"release-step-{RELEASE_CYCLE}"
 # cases keep their meaning when the declared version moves.
 AFTER_NEXT = "{}.{}.{}".format(*(int(p) + (i == 2) for i, p in enumerate(NEXT_CYCLE.split("."))))
 # The release before this one, derived the same way: the tag a constructed tree is released from.
-PREVIOUS_CYCLE = "{}.{}.{}".format(*(int(p) - (i == 2) for i, p in enumerate(RELEASE_CYCLE.split("."))))
+_rel_major, _rel_minor, _rel_patch = (int(p) for p in RELEASE_CYCLE.split("."))
+if _rel_patch > 0:
+    PREVIOUS_CYCLE = f"{_rel_major}.{_rel_minor}.{_rel_patch - 1}"
+elif _rel_minor > 0:
+    PREVIOUS_CYCLE = f"{_rel_major}.{_rel_minor - 1}.0"
+else:
+    PREVIOUS_CYCLE = f"{_rel_major - 1}.0.0"
 
 _OPEN = """# Open stack
 

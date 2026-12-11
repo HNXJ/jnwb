@@ -1,28 +1,11 @@
 {
-  "note": "Release plan from 0.3.0 onward. 0.3.0 integrates vFLIP-GI and jnwb.rf (2026-12-11); JNWB: Enabling Agentic Analysis of Neurodata Without Borders (30-01..30-06) deferred to 0.4.0.",
+  "note": "Release plan past 0.3.0. 0.3.0 integrates vFLIP-GI and jnwb.rf (2026-12-11); JNWB: Enabling Agentic Analysis of Neurodata Without Borders (30-01..30-06) is planned for 0.4.0.",
   "releases": [
-    {
-      "version": "0.3.0",
-      "status": "active",
-      "theme": "Gain-invariant spectrolaminar analysis (vFLIP-GI) and receptive-field mapping (jnwb.rf)",
-      "goal": "Qualify and release jnwb 0.3.0 integrating vFLIP-GI (geometry-conditioned null calibration and spectral-segregation characterization) and receptive-field mapping (jnwb.rf and jnwb.vis.plot_rf_map).",
-      "scope": [
-        "Integrate and qualify vFLIP-GI (gain_invariant_psd, vflip_gi, vflip_gi_from_lfp, VFlipGIResult) with disjoint geometry-conditioned null calibration",
-        "Integrate and qualify receptive-field mapping (jnwb.rf and jnwb.vis.plot_rf_map) with max-T spatiotemporal control, Gauss-Newton covariance SEs, and batch FDR",
-        "Qualify jnwb 0.3.0 across Python 3.12-3.15, clean-clone release_gate.py, and independent release closure critic"
-      ],
-      "needs": [
-        "All 22 harness gates and full test suite passing",
-        "Independent release closure critic ACCEPT",
-        "Owner exact-SHA authorization for main promotion and PyPI publication"
-      ],
-      "items": []
-    },
     {
       "version": "0.4.0",
       "status": "planned",
       "theme": "JNWB: Enabling Agentic Analysis of Neurodata Without Borders (single publication)",
-      "goal": "Publish jnwb 0.4.0 alongside the single computational neuroscience toolbox manuscript: 'JNWB: Enabling Agentic Analysis of Neurodata Without Borders' (artifacts/process/publication_plan.md).",
+      "goal": "Publish jnwb 0.4.0 alongside the single computational neuroscience toolbox manuscript: 'JNWB: Enabling Agentic Analysis of Neurodata Without Borders'.",
       "scope": [
         "Execute the deprecation-removal ledger finalized in 0.2.21 around canonical logical namespaces (nwb, mne, signal, spikes, spectral, laminar, connectivity, statistics, decoding, vis, jaxfne)",
         "Formalize discoverable operations, explicit input-output contracts C_f = (D_f, P_f, Q_f, V_f), and structured results across declarations, typed invariants, and independently verified implementations with zero new runtime wrapper layers",
