@@ -662,6 +662,16 @@ def _probe_vflip2():
                        contact_spacing_um=100.0)
 
 
+def _probe_vflip_gi():
+    rng = np.random.default_rng(7)
+    freqs = np.arange(1.0, 151.0)
+    psd = np.ones((24, 150), dtype=float)
+    psd[:12, 7:25] = 4.0
+    psd[12:, 55:95] = 4.0
+    return jnwb.vflip_gi(psd * rng.lognormal(0.0, 0.05, size=psd.shape), freqs,
+                         contact_spacing_um=100.0)
+
+
 def _probe_xflip():
     rng = np.random.default_rng(3)
     a, b = rng.normal(size=300), rng.normal(size=300)
@@ -790,6 +800,7 @@ _RETURN_CONTENT_PROBES = {
     "complex_tfr": _probe_complex_tfr,
     "vflip": _probe_vflip,
     "vflip2": _probe_vflip2,
+    "vflip_gi": _probe_vflip_gi,
     "xflip": _probe_xflip,
     "aperiodic_fit": _probe_aperiodic_fit,
     "directed_connectivity": _probe_directed_connectivity,

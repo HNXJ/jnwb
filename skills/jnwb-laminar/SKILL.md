@@ -6,7 +6,7 @@ description: Laminar alignment of linear-probe LFP by the spectrolaminar motif. 
 # `jnwb-laminar` — laminar alignment by the spectrolaminar motif
 
 ## 1. Trigger
-Laminar alignment of linear-probe LFP by the spectrolaminar motif (Mendoza-Halliday et al. 2024; Major et al. 2025 for vFLIP2), xFLIP, zFLIP, and stimulus-evoked CSD.
+Laminar alignment of linear-probe LFP by the spectrolaminar motif (Mendoza-Halliday et al. 2024; Major et al. 2025 for vFLIP2; vFLIP-GI for gain-invariant spectral composition), xFLIP, zFLIP, and stimulus-evoked CSD.
 
 ## 2. Routing
 

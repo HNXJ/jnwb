@@ -92,7 +92,7 @@ def test_fit_rf_gaussian_2d_scattered_nan_negative_and_refusals():
     few = fit_rf_gaussian_2d(np.array([1.0, 2.0, 3.0]), np.array([0.0, 1.0, 2.0]), np.array([0.0, 1.0, 2.0]))
     assert few["converged"] is False and np.isnan(few["r2"])
 
-    with pytest.raises(ValueError, match="Inf"):
+    with pytest.raises(ValueError, match=r"(?i)inf"):
         fit_rf_gaussian_2d(np.array([[np.inf, 1.0], [1.0, 1.0]]), np.array([0.0, 1.0]), np.array([0.0, 1.0]))
 
 
@@ -317,11 +317,233 @@ def test_plot_rf_map_heatmap_and_bubble():
     c1 = jnwb.vis.PlotlyPublicationCanvas(rows=1, cols=1)
     jnwb.vis.plot_rf_map(c1, 0, 0, res_grid, stimulus_pos=(0.5, -0.5), title="Heatmap RF")
     trace_types_1 = [type(t).__name__ for t in c1.fig.data]
-    assert "Heatmap" in trace_types_1 and trace_types_1.count("Scatter") == 4
+    assert "Heatmap" in trace_types_1 and trace_types_1.count("Scatter") == 6
 
     sizes = np.where(np.arange(x.size) % 2 == 0, 1.0, 3.0)
     res_bubble = jnwb.map_rf_grid(resp, x, y, sizes=sizes, coord_unit="deg", signal_class="lfp", n_permutations=0, baseline=None)
     c2 = jnwb.vis.PlotlyPublicationCanvas(rows=1, cols=1)
     jnwb.vis.plot_rf_map(c2, 0, 0, res_bubble, title="Bubble RF")
     trace_types_2 = [type(t).__name__ for t in c2.fig.data]
-    assert "Heatmap" not in trace_types_2 and trace_types_2.count("Scatter") == 4
+    assert "Heatmap" not in trace_types_2 and trace_types_2.count("Scatter") == 6
+
+
+def test_2d_spatiotemporal_max_t_null_calibration_and_noiseless_lag():
+    """B1 & B2: 2D max-T FWER control across lags + noiseless lag wins over noisy lags."""
+    gx = np.linspace(-2.0, 2.0, 5)
+    gy = np.linspace(-2.0, 2.0, 5)
+    xx, yy = np.meshgrid(gx, gy)
+    x = np.repeat(xx.ravel(), 4)
+    y = np.repeat(yy.ravel(), 4)
+
+    rng = np.random.default_rng(77)
+    n_probes = 80
+    false_positives = 0
+    for i in range(n_probes):
+        noise_2d = rng.normal(0.0, 1.0, size=(x.size, 10))
+        res = map_rf_grid(
+            noise_2d, x, y, coord_unit="deg", signal_class="lfp",
+            n_permutations=99, baseline=None, fit_gaussian=False, alpha=0.05, rng=500 + i,
+        )
+        assert res.lag_p_values is not None and res.lag_p_values.shape == (10,)
+        if res.significant:
+            false_positives += 1
+    assert false_positives / n_probes <= 0.12
+
+    # Noiseless lag 2 must beat noisy lag 0
+    resp = rng.normal(0.0, 1.0, size=(x.size, 4))
+    resp[:, 2] = _rotated_gaussian(x, y, offset=0.0, amplitude=5.0, x0=0.0, y0=0.0, sx=1.0, sy=1.0, theta=0.0)
+    res_nl = map_rf_grid(
+        resp, x, y, coord_unit="deg", signal_class="spikes",
+        n_permutations=99, baseline=None, fit_gaussian=False, rng=1,
+    )
+    assert res_nl.peak_lag_idx == 2
+    assert res_nl.significant is True
+
+
+def test_volt_scale_lfp_permutation_is_scale_invariant():
+    """B3: 1e-9 V^2 scale signals must not collapse permutation p-value to 1.0."""
+    gx = np.linspace(-2.0, 2.0, 5)
+    gy = np.linspace(-2.0, 2.0, 5)
+    xx, yy = np.meshgrid(gx, gy)
+    x = np.repeat(xx.ravel(), 4)
+    y = np.repeat(yy.ravel(), 4)
+    sig = 1e-9 * _rotated_gaussian(x, y, offset=1.0, amplitude=10.0, x0=0.0, y0=0.0, sx=1.0, sy=1.0, theta=0.0)
+    res = map_rf_grid(
+        sig, x, y, coord_unit="deg", signal_class="lfp",
+        n_permutations=99, baseline=None, fit_gaussian=True, rng=3,
+    )
+    assert res.significant is True
+    assert res.p_value < 0.05
+
+
+def test_45deg_square_grid_ellipse_uncertainty_and_collinear_guard():
+    """B4, B6, M8, M9: 45/135 deg square-grid recovery, parameter SEs, and >=7 non-collinear guard."""
+    gx = np.linspace(-4.0, 4.0, 9)
+    gy = np.linspace(-4.0, 4.0, 9)
+    xx, yy = np.meshgrid(gx, gy)
+    rng = np.random.default_rng(19)
+    for theta in (math.pi / 4.0, 3.0 * math.pi / 4.0):
+        z = _rotated_gaussian(xx, yy, offset=2.0, amplitude=15.0, x0=0.0, y0=0.0, sx=2.0, sy=0.7, theta=theta)
+        z_noisy = z + rng.normal(0.0, 0.3, size=z.shape)
+        fit = fit_rf_gaussian_2d(z_noisy, gx, gy)
+        assert fit["converged"] is True
+        assert fit["sigma"][0] == pytest.approx(2.0, abs=0.25)
+        assert fit["sigma"][1] == pytest.approx(0.7, abs=0.2)
+        assert fit["angle_rad"] == pytest.approx(theta, abs=0.15)
+        assert "center_se" in fit and all(np.isfinite(fit["center_se"]))
+        assert "sigma_se" in fit and all(np.isfinite(fit["sigma_se"]))
+        assert "bound_status" in fit
+        assert fit["param_cov"].shape == (7, 7)
+
+    # 6 points (<7) and 8 collinear points must return converged=False with NaN params
+    fit_6 = fit_rf_gaussian_2d(np.arange(6.0), np.arange(6.0), np.array([0, 1, 0, 1, 0, 1], dtype=float))
+    assert fit_6["converged"] is False and np.isnan(fit_6["amplitude"])
+
+    col_x = np.linspace(-3.0, 3.0, 8)
+    col_y = np.zeros_like(col_x)
+    fit_col = fit_rf_gaussian_2d(np.exp(-0.5 * col_x ** 2), col_x, col_y)
+    assert fit_col["converged"] is False and np.isnan(fit_col["amplitude"])
+
+
+def test_multi_unit_fdr_and_multisize_spatial_null():
+    """B5 & M7: Batch BH-FDR controls multi-unit false positives; flat size-tuned neuron stays null."""
+    rng = np.random.default_rng(88)
+    gx = np.linspace(-2.0, 2.0, 5)
+    gy = np.linspace(-2.0, 2.0, 5)
+    xx, yy = np.meshgrid(gx, gy)
+    x = np.repeat(xx.ravel(), 4)
+    y = np.repeat(yy.ravel(), 4)
+    sizes = np.where((np.arange(x.size) % 2) == 0, 1.0, 4.0)
+
+    # Spatially flat, strongly size-tuned response -> spatial permutation stratified by size must NOT be significant
+    flat_size = 10.0 * sizes + rng.normal(0.0, 0.5, size=x.size)
+    res_sz = map_rf_grid(
+        flat_size, x, y, sizes=sizes, coord_unit="deg", signal_class="spikes",
+        n_permutations=99, baseline=None, fit_gaussian=False, rng=4,
+    )
+    assert res_sz.p_value > 0.05
+    assert res_sz.location_sem is not None
+    assert res_sz.sem_map is not None
+
+    # 10 null channels + 1 tuned channel with BH-FDR
+    fs = 200.0
+    onsets = np.arange(x.size, dtype=float) * 0.4 + 0.2
+    n_samples = int((onsets[-1] + 0.3) * fs)
+    sig = rng.normal(0.0, 0.5, size=(11, n_samples))
+    amp = _rotated_gaussian(x, y, offset=0.0, amplitude=5.0, x0=0.0, y0=0.0, sx=1.0, sy=1.0, theta=0.0)
+    for i, t0 in enumerate(onsets):
+        s0, s1 = int(round((t0 + 0.02) * fs)), int(round((t0 + 0.12) * fs))
+        sig[0, s0:s1] += amp[i]
+    res_fdr = map_rf_continuous(
+        sig, fs, onsets, x, y,
+        response_window_s=(0.02, 0.12), baseline_window_s=(-0.1, 0.0),
+        coord_unit="deg", signal_class="lfp", n_permutations=299, rng=2,
+    )
+    assert res_fdr[0].q_value is not None and res_fdr[0].significant is True
+    assert sum(1 for r in res_fdr[1:] if r.significant) == 0
+
+
+def test_windows_start_s_list_spikes_coord_tol_and_overlap_point():
+    """M11, M12, M13, M15: overlapping window refusal, start_s, list[float], coord_tol, point metric."""
+    rng = np.random.default_rng(12)
+    gx = np.linspace(-2.0, 2.0, 5)
+    gy = np.linspace(-2.0, 2.0, 5)
+    xx, yy = np.meshgrid(gx, gy)
+    x = np.repeat(xx.ravel(), 3)
+    y = np.repeat(yy.ravel(), 3)
+    # Jittered coordinates within 1e-6
+    x_jit = x + rng.uniform(-5e-7, 5e-7, size=x.size)
+    resp = _rotated_gaussian(x, y, offset=1.0, amplitude=8.0, x0=0.0, y0=0.0, sx=1.0, sy=1.0, theta=0.0)
+    res_jit = map_rf_grid(
+        resp, x_jit, y, coord_unit="deg", signal_class="spikes",
+        n_permutations=19, baseline=None, coord_tol=1e-5, rng=1,
+    )
+    assert res_jit.grid_x.size == 5
+
+    # Overlapping windows must be refused
+    with pytest.raises(ValueError, match="overlap"):
+        map_rf_spikes(
+            [0.1, 0.2, 0.3], np.array([0.15]), np.array([0.0]), np.array([0.0]),
+            response_window_s=(0.0, 0.2), baseline_window_s=(-0.1, 0.05),
+            coord_unit="deg", n_permutations=0,
+        )
+
+    # Point target rf_overlap honors metric
+    rf_a = {"center": (0.0, 0.0), "sigma": (1.0, 1.0), "angle_rad": 0.0, "coord_unit": "deg"}
+    ov_m = rf_overlap(rf_a, (2.0, 0.0), metric="mahalanobis")
+    assert ov_m["overlap"] == pytest.approx(2.0, rel=1e-12)
+    assert ov_m["bhattacharyya_coefficient"] is None
+    assert "normalized_density" in ov_m
+
+
+def test_rf_nwb_end_to_end_and_continuous_1d_start_s_and_bootstrap():
+    """M11, M14, M18: synthetic NWBFile end-to-end, 1D start_s, SpikeTrainsCSR unit_ids, bootstrap CI."""
+    pynwb = pytest.importorskip("pynwb")
+    from datetime import datetime, timezone
+    from hdmf.common import DynamicTableRegion
+
+    rng = np.random.default_rng(101)
+    nwb = pynwb.NWBFile(
+        session_description="Synthetic RF session",
+        identifier="synth-rf-001",
+        session_start_time=datetime(2026, 1, 1, tzinfo=timezone.utc),
+    )
+    nwb.add_trial_column(name="stim_x", description="horizontal deg")
+    nwb.add_trial_column(name="stim_y", description="vertical deg")
+
+    gx = np.linspace(-2.0, 2.0, 4)
+    gy = np.linspace(-2.0, 2.0, 4)
+    xx, yy = np.meshgrid(gx, gy)
+    x = np.repeat(xx.ravel(), 3)
+    y = np.repeat(yy.ravel(), 3)
+    onsets = np.arange(x.size, dtype=float) * 0.5 + 10.2
+    for i, t0 in enumerate(onsets):
+        nwb.add_trial(start_time=float(t0), stop_time=float(t0 + 0.2), stim_x=float(x[i]), stim_y=float(y[i]))
+
+    rate = _rotated_gaussian(x, y, offset=5.0, amplitude=45.0, x0=-0.5, y0=0.5, sx=1.0, sy=0.8, theta=0.2)
+    spikes = []
+    for i, t0 in enumerate(onsets):
+        n_sp = rng.poisson(rate[i] * 0.2)
+        spikes.append(rng.uniform(t0, t0 + 0.2, size=n_sp))
+    nwb.add_unit(id=42, spike_times=np.sort(np.concatenate(spikes)))
+
+    # Read back via pynwb trials + jnwb.SpikeTrainsCSR.from_nwb
+    trials_df = nwb.trials.to_dataframe()
+    csr = jnwb.SpikeTrainsCSR.from_nwb(nwb)
+    res_nwb = map_rf_spikes(
+        csr,
+        trials_df["start_time"].to_numpy(),
+        trials_df["stim_x"].to_numpy(),
+        trials_df["stim_y"].to_numpy(),
+        response_window_s=(0.0, 0.2),
+        baseline_window_s=(-0.15, 0.0),
+        coord_unit="deg",
+        n_permutations=49,
+        n_bootstrap=10,
+        rng=7,
+    )
+    assert isinstance(res_nwb, list) and len(res_nwb) == 1
+    assert res_nwb[0].unit_id == 42
+    assert res_nwb[0].response_unit == "spikes/s"
+    assert res_nwb[0].significant is True
+    assert res_nwb[0].center_ci is not None
+
+    # 1D continuous signal with non-zero start_s=10.0
+    fs = 200.0
+    n_samples = int((onsets[-1] - 10.0 + 0.4) * fs)
+    sig_1d = rng.normal(0.0, 1e-6, size=n_samples)
+    amp = 1e-4 * _rotated_gaussian(x, y, offset=0.0, amplitude=1.0, x0=0.5, y0=-0.5, sx=1.0, sy=1.0, theta=0.0)
+    for i, t0 in enumerate(onsets):
+        s0 = int(round((t0 - 10.0 + 0.02) * fs))
+        s1 = int(round((t0 - 10.0 + 0.12) * fs))
+        sig_1d[s0:s1] += amp[i]
+    res_1d = map_rf_continuous(
+        sig_1d, fs, onsets, x, y,
+        response_window_s=(0.02, 0.12), baseline_window_s=(-0.1, 0.0),
+        coord_unit="deg", signal_class="lfp", summary="power",
+        start_s=10.0, n_permutations=49, rng=3,
+    )
+    assert isinstance(res_1d, RFMapResult)
+    assert res_1d.significant is True
+    assert res_1d.center == pytest.approx((0.5, -0.5), abs=0.4)
+    del DynamicTableRegion

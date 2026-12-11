@@ -162,6 +162,7 @@ from _figs_spikes import (  # noqa: E402
     fig27_spiking_psth_onset,
     fig30_unit_quality_waveforms,
     fig36_wavemap_steps,
+    fig38_rf_map,
 )
 
 
@@ -203,6 +204,7 @@ FIGURES = {
     "fig35_ragged_index_defect.png": fig35_ragged_index_defect,
     "fig36_wavemap_steps.png": fig36_wavemap_steps,
     "fig37_verify_written_nwb.png": fig37_verify_written_nwb,
+    "fig38_rf_map.png": fig38_rf_map,
 }
 
 

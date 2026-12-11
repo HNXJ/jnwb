@@ -8,7 +8,15 @@ import plotly.graph_objects as go
 
 from ..rf import RFMapResult
 from .canvas import PlotlyPublicationCanvas
-from .theme import COLOR_PALETTES, COLORS, FONT_FAMILY, FONT_SIZES, NATURE_ACCENTS, configure_axis
+from .theme import (
+    COLOR_PALETTES,
+    COLORS,
+    FONT_FAMILY,
+    FONT_SIZES,
+    NATURE_ACCENTS,
+    checked_colorbar_label,
+    configure_axis,
+)
 
 __all__ = ["plot_rf_map"]
 
@@ -54,7 +62,8 @@ def plot_rf_map(
     stimulus_pos: Optional[Tuple[float, float]] = None,
     cmap: str = "Viridis",
     title: Optional[str] = None,
-    colorbar_title: str = "Response",
+    colorbar_title: Optional[str] = "Response",
+    value_unit: Optional[str] = None,
 ) -> None:
     """Render a spatial receptive-field map with optional 2D Gaussian contour overlay.
 
@@ -79,19 +88,44 @@ def plot_rf_map(
         Plotly colorscale name (default ``'Viridis'``).
     title : str or None
         Optional panel title.
-    colorbar_title : str
-        Colorbar title (default ``'Response'``).
+    colorbar_title : str or None
+        Colorbar quantity label (default ``'Response'``).
+    value_unit : str or None
+        Unit shown on the colorbar (defaults to ``result.response_unit`` or ``'a.u.'``).
+
+    Raises
+    ------
+    ValueError
+        If ``mode``, ``n_sigma``, ``colorbar_title``, ``value_unit``, or ``stimulus_pos`` is invalid.
     """
     if mode not in _VALID_MODES:
         raise ValueError(f"plot_rf_map: mode must be one of {_VALID_MODES}; got {mode!r}.")
-    if not np.isfinite(n_sigma) or float(n_sigma) <= 0.0:
+    if isinstance(n_sigma, (bool, np.bool_)) or not np.isfinite(n_sigma) or float(n_sigma) <= 0.0:
         raise ValueError(f"plot_rf_map: n_sigma must be finite and positive; got {n_sigma!r}.")
-    if not isinstance(colorbar_title, str) or not colorbar_title.strip():
-        raise ValueError("plot_rf_map: colorbar_title must be a non-empty string.")
+
+    sx_pos: Optional[float] = None
+    sy_pos: Optional[float] = None
+    if stimulus_pos is not None:
+        if isinstance(stimulus_pos, (str, bytes)) or not isinstance(
+            stimulus_pos, (tuple, list, np.ndarray)
+        ) or len(stimulus_pos) != 2:
+            raise ValueError(
+                f"plot_rf_map: stimulus_pos must be a finite (x, y) pair; got {stimulus_pos!r}."
+            )
+        if isinstance(stimulus_pos[0], (bool, np.bool_)) or isinstance(
+            stimulus_pos[1], (bool, np.bool_)
+        ):
+            raise ValueError("plot_rf_map: stimulus_pos coordinates must be real numbers, not bool.")
+        sx_pos, sy_pos = float(stimulus_pos[0]), float(stimulus_pos[1])
+        if not (np.isfinite(sx_pos) and np.isfinite(sy_pos)):
+            raise ValueError(f"plot_rf_map: stimulus_pos must be finite; got {stimulus_pos!r}.")
+
+    resolved_unit = value_unit if value_unit is not None else (result.response_unit or "a.u.")
+    cb_label = checked_colorbar_label(colorbar_title, resolved_unit)
 
     x_axis, y_axis = canvas.get_axis_names(row, col)
     colorscale = COLOR_PALETTES.get(cmap, cmap)
-    cb_cfg = canvas.get_colorbar_config(row, col, title=colorbar_title)
+    cb_cfg = canvas.get_colorbar_config(row, col, title=cb_label)
 
     fill_frac = float(np.mean(result.counts > 0)) if result.counts.size else 0.0
     resolved_mode = (
@@ -112,20 +146,21 @@ def plot_rf_map(
                 hovertemplate=(
                     f"X: %{{x:.3g}} {result.coord_unit}<br>"
                     f"Y: %{{y:.3g}} {result.coord_unit}<br>"
-                    f"{colorbar_title}: %{{z:.3g}}<extra></extra>"
+                    f"{cb_label}: %{{z:.3g}}<extra></extra>"
                 ),
             )
         )
     else:
         marker_sizes = _bubble_sizes(result.unique_sizes, result.unique_x.size)
+        order = np.argsort(-marker_sizes, kind="mergesort")
         canvas.fig.add_trace(
             go.Scatter(
-                x=result.unique_x,
-                y=result.unique_y,
+                x=result.unique_x[order],
+                y=result.unique_y[order],
                 mode="markers",
                 marker=dict(
-                    size=marker_sizes,
-                    color=result.location_means,
+                    size=marker_sizes[order],
+                    color=result.location_means[order],
                     colorscale=colorscale,
                     showscale=True,
                     colorbar=cb_cfg,
@@ -137,7 +172,7 @@ def plot_rf_map(
                 hovertemplate=(
                     f"X: %{{x:.3g}} {result.coord_unit}<br>"
                     f"Y: %{{y:.3g}} {result.coord_unit}<br>"
-                    f"{colorbar_title}: %{{marker.color:.3g}}<extra></extra>"
+                    f"{cb_label}: %{{marker.color:.3g}}<extra></extra>"
                 ),
             )
         )
@@ -145,6 +180,18 @@ def plot_rf_map(
     if show_fit and result.fit_converged:
         for scale, dash, name in ((1.0, "dot", "1σ"), (float(n_sigma), "solid", f"{n_sigma:g}σ")):
             ex, ey = _ellipse_coords(result.center, result.sigma, result.angle_rad, scale)
+            canvas.fig.add_trace(
+                go.Scatter(
+                    x=ex,
+                    y=ey,
+                    mode="lines",
+                    line=dict(color="rgba(255,255,255,0.85)", width=2.4 if dash == "solid" else 1.8, dash=dash),
+                    showlegend=False,
+                    hoverinfo="skip",
+                    xaxis=x_axis,
+                    yaxis=y_axis,
+                )
+            )
             canvas.fig.add_trace(
                 go.Scatter(
                     x=ex,
@@ -169,12 +216,11 @@ def plot_rf_map(
             )
         )
 
-    if stimulus_pos is not None:
-        sx, sy = float(stimulus_pos[0]), float(stimulus_pos[1])
+    if sx_pos is not None and sy_pos is not None:
         canvas.fig.add_trace(
             go.Scatter(
-                x=[sx],
-                y=[sy],
+                x=[sx_pos],
+                y=[sy_pos],
                 mode="markers",
                 marker=dict(symbol="x", size=9, color=NATURE_ACCENTS[1]),
                 showlegend=False,

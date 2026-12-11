@@ -4,18 +4,18 @@ from __future__ import annotations
 
 import math
 from dataclasses import dataclass
-from typing import Any, Optional, Tuple
+from typing import Any, Optional, Tuple, Union
 
 import numpy as np
 
 from .._dictlike import DictAccessMixin
-from .._units import Default, REQUIRED, require_positive_fs, resolve_unit_alias
+from .._units import REQUIRED, Default, require_positive_fs, resolve_unit_alias
 from ._vflip2 import (
-    LAYER4_THICKNESS_MM,
     _FREQ_GRID_RTOL,
     _HIGH_BAND_HZ,
     _LOW_BAND_HZ,
     _ORIENTATIONS,
+    LAYER4_THICKNESS_MM,
     _freqbands_idx,
     _goodness,
     _matlab_round,
@@ -24,16 +24,83 @@ from ._vflip2 import (
     _window_peaks_and_cross,
 )
 
-#: Default normalization band in Hz: strict interior (4, 150) Hz, matching the union of
-#: vFLIP2's low (4, 70) and high (40, 150) search bands while excluding DC (0 Hz).
-DEFAULT_NORM_BAND_HZ: Tuple[float, float] = (float(_LOW_BAND_HZ[0]), float(_HIGH_BAND_HZ[1]))
+#: Default normalization band in Hz: closed interval ``(5.0, 149.0)`` Hz, matching the
+#: strict interior of vFLIP2's low (4, 70) and high (40, 150) search bands on a 1 Hz grid.
+DEFAULT_NORM_BAND_HZ: Tuple[float, float] = (5.0, 149.0)
 
-#: Calibrated omega acceptance threshold for vFLIP-GI: 95th percentile of the synthetic
-#: ``snr=0`` null at 100 um contact spacing (``7.0863``, rounded up to ``7.09``;
-#: ``artifacts/benchmarks/calibration/vflip_gi_calibration.md``). At 150-200 um spacing the
-#: null 95th percentile rises (``7.85`` at 150 um, ``8.13`` at 200 um), matching vFLIP2's
-#: spacing dependence.
-VFLIP_GI_OMEGA_CUT: float = 7.09
+#: Reference calibrated omega acceptance threshold for vFLIP-GI on a 32-contact shaft at
+#: 100 um contact spacing (disjoint calibration stream, ``artifacts/benchmarks/calibration/vflip_gi_calibration.md``).
+#: Default calls use :func:`_vflip_gi_omega_cut` conditioned on ``(n_active_channels, contact_spacing_um)``.
+VFLIP_GI_OMEGA_CUT: float = 7.06
+
+_GEOMETRY_N_CHANNELS: Tuple[int, ...] = (16, 24, 32, 64)
+_GEOMETRY_SPACINGS_UM: Tuple[float, ...] = (25.0, 50.0, 100.0, 150.0, 200.0)
+
+#: Geometry-conditioned 95th-percentile null thresholds indexed by ``(n_channels, contact_spacing_um)``.
+#: Updated from ``scripts/calibrate_vflip_gi.py`` (disjoint calibration stream).
+_VFLIP_GI_GEOMETRY_CUTS: dict[Tuple[int, float], float] = {
+    (16, 25.0): 6.00,
+    (16, 50.0): 6.00,
+    (16, 100.0): 5.76,
+    (16, 150.0): 7.08,
+    (16, 200.0): 7.36,
+    (24, 25.0): 6.00,
+    (24, 50.0): 6.00,
+    (24, 100.0): 6.84,
+    (24, 150.0): 7.66,
+    (24, 200.0): 7.81,
+    (32, 25.0): 6.00,
+    (32, 50.0): 5.27,
+    (32, 100.0): 7.06,
+    (32, 150.0): 7.63,
+    (32, 200.0): 8.01,
+    (64, 25.0): 3.52,
+    (64, 50.0): 5.87,
+    (64, 100.0): 7.31,
+    (64, 150.0): 7.93,
+    (64, 200.0): 8.31,
+}
+
+
+def _vflip_gi_omega_cut(n_channels: int, contact_spacing_um: float) -> Tuple[float, str]:
+    """Bilinearly interpolate geometry-conditioned omega cut in ``(log(n_channels), spacing)``."""
+    ch = int(n_channels)
+    sp = float(contact_spacing_um)
+    if (ch, sp) in _VFLIP_GI_GEOMETRY_CUTS:
+        return float(_VFLIP_GI_GEOMETRY_CUTS[(ch, sp)]), "exact"
+
+    clamped = (
+        ch < _GEOMETRY_N_CHANNELS[0]
+        or ch > _GEOMETRY_N_CHANNELS[-1]
+        or sp < _GEOMETRY_SPACINGS_UM[0]
+        or sp > _GEOMETRY_SPACINGS_UM[-1]
+    )
+    ch_c = min(max(ch, _GEOMETRY_N_CHANNELS[0]), _GEOMETRY_N_CHANNELS[-1])
+    sp_c = min(max(sp, _GEOMETRY_SPACINGS_UM[0]), _GEOMETRY_SPACINGS_UM[-1])
+
+    # Locate bracketing channel counts
+    ch_lo = max(c for c in _GEOMETRY_N_CHANNELS if c <= ch_c)
+    ch_hi = min(c for c in _GEOMETRY_N_CHANNELS if c >= ch_c)
+    sp_lo = max(s for s in _GEOMETRY_SPACINGS_UM if s <= sp_c)
+    sp_hi = min(s for s in _GEOMETRY_SPACINGS_UM if s >= sp_c)
+
+    t_ch = (
+        0.0 if ch_hi == ch_lo
+        else (math.log(ch_c) - math.log(ch_lo)) / (math.log(ch_hi) - math.log(ch_lo))
+    )
+    t_sp = 0.0 if sp_hi == sp_lo else (sp_c - sp_lo) / (sp_hi - sp_lo)
+
+    c00 = _VFLIP_GI_GEOMETRY_CUTS[(ch_lo, sp_lo)]
+    c01 = _VFLIP_GI_GEOMETRY_CUTS[(ch_lo, sp_hi)]
+    c10 = _VFLIP_GI_GEOMETRY_CUTS[(ch_hi, sp_lo)]
+    c11 = _VFLIP_GI_GEOMETRY_CUTS[(ch_hi, sp_hi)]
+    cut = (
+        (1.0 - t_ch) * (1.0 - t_sp) * c00
+        + (1.0 - t_ch) * t_sp * c01
+        + t_ch * (1.0 - t_sp) * c10
+        + t_ch * t_sp * c11
+    )
+    return float(cut), ("clamped" if clamped else "interpolated")
 
 
 @dataclass(frozen=True)
@@ -45,11 +112,14 @@ class VFlipGIResult(DictAccessMixin):
     Per-contact geometric-mean normalization makes the estimator exact-invariant to arbitrary
     positive, frequency-independent contact gains :math:`g_i` (:math:`g_i^2 P_i(f)`), while
     necessarily discarding genuine broadband biological amplitude differences alongside
-    instrumental gain differences.
+    instrumental gain differences. Furthermore, the zero-sum log constraint means any
+    single-band depth gradient or :math:`1/f` aperiodic slope gradient manufactures an
+    opposing gradient in the complementary band.
 
     Channel indices are 0-based rows of the input PSD. Every window field except
-    ``accepted``, ``omega_cut``, ``norm_band_hz``, ``observable``, and ``method`` is
-    ``None`` when no window passed peak, crossover, and arrangement checks.
+    ``accepted``, ``omega_cut``, ``omega_cut_source``, ``norm_band_hz``, ``observable``,
+    and ``method`` is ``None`` when no window passed peak, crossover, and arrangement checks.
+    For downstream ``xflip``/``zflip``, pass ``rows=(res.proximal_channel, res.distal_channel)``.
     """
 
     accepted: bool
@@ -67,6 +137,7 @@ class VFlipGIResult(DictAccessMixin):
     norm_band_hz: Tuple[float, float]
     observable: str = "relative_spectral_composition"
     method: str = "vflip_gi"
+    omega_cut_source: str = "geometry"
 
     def to_dict(self) -> dict[str, Any]:
         """Convert result container to dictionary for serialization."""
@@ -77,29 +148,34 @@ def _resolve_norm_band(
     freqs: np.ndarray,
     norm_band_hz: Optional[Tuple[float, float]],
 ) -> Tuple[np.ndarray, Tuple[float, float]]:
-    """Build boolean mask and canonical (lo, hi) tuple for geometric-mean normalization."""
+    """Build closed-interval boolean mask and canonical ``(lo, hi)`` tuple."""
     if norm_band_hz is None:
         lo, hi = DEFAULT_NORM_BAND_HZ
-        mask = (freqs > lo) & (freqs < hi)
-        if int(np.sum(mask)) < 2:
+    else:
+        if isinstance(norm_band_hz, (str, bytes)) or not isinstance(
+            norm_band_hz, (tuple, list, np.ndarray)
+        ):
             raise ValueError(
-                f"gain_invariant_psd: default norm_band_hz ({lo:g}, {hi:g}) Hz (strict interior) "
-                f"contains only {int(np.sum(mask))} bins; pass an explicit norm_band_hz with >= 2 bins."
+                f"norm_band_hz must be a 2-tuple (lo_hz, hi_hz), got {norm_band_hz!r}"
             )
-        return mask, (lo, hi)
+        if len(norm_band_hz) != 2:
+            raise ValueError(
+                f"norm_band_hz must be a 2-tuple (lo_hz, hi_hz), got {norm_band_hz!r}"
+            )
+        b0, b1 = norm_band_hz[0], norm_band_hz[1]
+        if isinstance(b0, (bool, np.bool_)) or isinstance(b1, (bool, np.bool_)):
+            raise ValueError(
+                f"norm_band_hz bounds must be real numbers, not bool, got {norm_band_hz!r}"
+            )
+        lo, hi = float(b0), float(b1)
+        if not (np.isfinite(lo) and np.isfinite(hi)) or lo <= 0.0 or lo >= hi:
+            raise ValueError(f"norm_band_hz must have finite 0 < lo < hi, got ({lo}, {hi})")
 
-    if len(norm_band_hz) != 2:
-        raise ValueError(f"norm_band_hz must be a 2-tuple (lo_hz, hi_hz), got {norm_band_hz!r}")
-    lo, hi = float(norm_band_hz[0]), float(norm_band_hz[1])
-    if not (np.isfinite(lo) and np.isfinite(hi)) or lo <= 0.0 or lo >= hi:
-        raise ValueError(
-            f"norm_band_hz must have finite 0 < lo < hi, got ({lo}, {hi})"
-        )
     mask = (freqs >= lo) & (freqs <= hi)
     if int(np.sum(mask)) < 2:
         raise ValueError(
             f"gain_invariant_psd: norm_band_hz ({lo:g}, {hi:g}) Hz contains only "
-            f"{int(np.sum(mask))} bins; at least 2 bins are required."
+            f"{int(np.sum(mask))} bins on freqs_hz; at least 2 bins are required."
         )
     return mask, (lo, hi)
 
@@ -111,14 +187,16 @@ def _validate_psd_and_freqs(
     require_uniform: bool,
     caller: str,
 ) -> Tuple[np.ndarray, np.ndarray, int, int]:
-    """Validate PSD and frequency grid; return (psd_arr, freqs_arr, startrow_1based, endrow_1based)."""
+    """Validate PSD and frequency grid; return ``(psd_arr, freqs_arr, startrow, endrow)``."""
     psd_arr = np.asarray(psd, dtype=np.float64)
     freqs_arr = np.asarray(freqs_hz, dtype=np.float64)
     if psd_arr.ndim != 2:
-        raise ValueError(f"{caller}: psd must be 2-D (n_channels, n_freqs), got shape {psd_arr.shape}")
+        raise ValueError(
+            f"{caller}: psd must be 2-D (n_channels, n_freqs), got shape {psd_arr.shape}"
+        )
     if freqs_arr.ndim != 1 or freqs_arr.size != psd_arr.shape[1] or freqs_arr.size < 2:
         raise ValueError(
-            f"{caller}: freqs must be 1-D with {psd_arr.shape[1]} entries, got shape {freqs_arr.shape}"
+            f"{caller}: freqs_hz must be 1-D with {psd_arr.shape[1]} entries, got {freqs_arr.shape}"
         )
     if not np.all(np.isfinite(freqs_arr)):
         raise ValueError(f"{caller}: freqs_hz must be finite")
@@ -130,16 +208,52 @@ def _validate_psd_and_freqs(
         if not np.allclose(diffs, binsize, rtol=_FREQ_GRID_RTOL, atol=0.0):
             raise ValueError(f"{caller}: freqs_hz must be uniformly spaced and increasing")
 
-    present = np.flatnonzero(~np.isnan(psd_arr[:, 0]))
+    present = np.flatnonzero(~np.all(np.isnan(psd_arr), axis=1))
     if present.size == 0:
-        raise ValueError(f"{caller}: psd has no row that is not NaN at the first frequency")
+        raise ValueError(f"{caller}: psd has no non-NaN rows")
     startrow, endrow = int(present[0]) + 1, int(present[-1]) + 1
     if present.size != endrow - startrow + 1:
         raise ValueError(f"{caller}: psd has a NaN row between its first and last non-NaN rows")
     body = psd_arr[startrow - 1:endrow]
-    if not np.all(np.isfinite(body)) or np.any(body < 0):
-        raise ValueError(f"{caller}: psd rows must be finite and non-negative")
+    if not np.all(np.isfinite(body)):
+        raise ValueError(f"{caller}: psd rows must be finite")
+    if np.any(body < 0):
+        raise ValueError(f"{caller}: psd rows must be non-negative")
     return psd_arr, freqs_arr, startrow, endrow
+
+
+def _gain_invariant_psd_validated(
+    psd_arr: np.ndarray,
+    startrow: int,
+    endrow: int,
+    norm_mask: np.ndarray,
+) -> np.ndarray:
+    """Compute geometric-mean normalized PSD on already-validated arrays."""
+    body = psd_arr[startrow - 1:endrow]
+    zero_in_band = np.any(body[:, norm_mask] <= 0.0, axis=1)
+    if np.any(zero_in_band):
+        bad_rows = [int(startrow - 1 + idx) for idx in np.flatnonzero(zero_in_band)]
+        raise ValueError(
+            f"gain_invariant_psd: zero power inside norm_band_hz on row(s) {bad_rows}; "
+            "geometric-mean normalization requires strictly positive power in the band."
+        )
+
+    log_norm = np.log(body[:, norm_mask])
+    mean_log = np.mean(log_norm, axis=1, keepdims=True)
+    out_body = np.zeros_like(body, dtype=np.float64)
+    pos = body > 0.0
+    with np.errstate(over="ignore"):
+        out_body[pos] = np.exp(
+            np.log(body[pos]) - np.broadcast_to(mean_log, body.shape)[pos]
+        )
+    if not np.all(np.isfinite(out_body)):
+        raise ValueError(
+            "gain_invariant_psd: overflow in exponential normalization outside norm_band_hz"
+        )
+
+    out = np.full_like(psd_arr, np.nan, dtype=np.float64)
+    out[startrow - 1:endrow] = out_body
+    return out
 
 
 def gain_invariant_psd(
@@ -159,6 +273,9 @@ def gain_invariant_psd(
 
     in log-space so that arbitrary positive, frequency-independent contact gains :math:`g_i`
     (:math:`P_i(f) \\mapsto g_i^2 P_i(f)`) cancel to machine precision before exponentiation.
+    Because :math:`\\sum_{f' \\in \\mathcal{F}_{\\mathrm{norm}}} \\log P_i^{\\mathrm{GI}}(f') = 0`
+    per contact, any single-band depth gradient or :math:`1/f` slope tilt induces an opposing
+    gradient in the complementary frequency band.
 
     Args:
         psd: 2-D power spectral density array of shape ``(n_channels, n_freqs)``.
@@ -166,19 +283,22 @@ def gain_invariant_psd(
             finite, non-negative, and strictly positive across ``norm_band_hz``.
         freqs_hz: 1-D strictly increasing frequency grid in Hz.
             (``freqs`` is a deprecated keyword-only alias.)
-        norm_band_hz: Optional ``(lo_hz, hi_hz)`` normalization band in Hz (inclusive when
-            explicitly provided, ``0 < lo < hi``). Defaults to ``(4.0, 150.0)`` Hz
-            evaluated on the strict interior ``(4.0 < f < 150.0)`` to match vFLIP2's
-            analysis bands while excluding DC.
+        norm_band_hz: Optional closed ``(lo_hz, hi_hz)`` normalization band in Hz
+            (``0 < lo < hi``). Defaults to ``DEFAULT_NORM_BAND_HZ`` (``(5.0, 149.0)`` Hz).
 
     Returns:
         2-D ``float64`` array of shape ``(n_channels, n_freqs)`` containing
-        :math:`P_i^{\\mathrm{GI}}(f)` (with leading/trailing NaN rows preserved).
+        :math:`P_i^{\\mathrm{GI}}(f)` (with leading/trailing all-NaN rows preserved).
 
     Raises:
+        TypeError: If ``freqs_hz`` is omitted.
         ValueError: If array shapes, frequencies, or ``norm_band_hz`` are invalid, if any
-            interior row is NaN, or if any active row has zero power inside ``norm_band_hz``
-            (never silently floored, because an additive floor breaks multiplicative gain invariance).
+            active or edge-partial row is non-finite or negative, if ``norm_band_hz`` has
+            zero power, or if out-of-band normalization overflows float64.
+
+    References:
+        Major et al. (2025), *Nature Neuroscience*, ``doi:10.1038/s41593-025-02168-x``
+        (vFLIP-GI extends vFLIP2 with per-contact compositional log-ratio normalization).
     """
     freqs_hz = resolve_unit_alias(
         freqs_hz, freqs, canonical_name="freqs_hz", alias_name="freqs", func_name="gain_invariant_psd"
@@ -187,25 +307,27 @@ def gain_invariant_psd(
         psd, freqs_hz, require_uniform=False, caller="gain_invariant_psd"
     )
     norm_mask, _ = _resolve_norm_band(freqs_arr, norm_band_hz)
+    return _gain_invariant_psd_validated(psd_arr, startrow, endrow, norm_mask)
 
-    body = psd_arr[startrow - 1:endrow]
-    zero_in_band = np.any(body[:, norm_mask] <= 0.0, axis=1)
-    if np.any(zero_in_band):
-        bad_rows = [int(startrow - 1 + idx) for idx in np.flatnonzero(zero_in_band)]
-        raise ValueError(
-            f"gain_invariant_psd: zero power inside norm_band_hz on row(s) {bad_rows}; "
-            "geometric-mean normalization requires strictly positive power in the normalization band."
-        )
 
-    log_norm = np.log(body[:, norm_mask])
-    mean_log = np.mean(log_norm, axis=1, keepdims=True)
-    out_body = np.zeros_like(body, dtype=np.float64)
-    pos = body > 0.0
-    out_body[pos] = np.exp(np.log(body[pos]) - np.broadcast_to(mean_log, body.shape)[pos])
-
-    out = np.full_like(psd_arr, np.nan, dtype=np.float64)
-    out[startrow - 1:endrow] = out_body
-    return out
+def _resolve_omega_cut(
+    omega_cut: Union[float, str],
+    n_active_channels: int,
+    contact_spacing_um: float,
+) -> Tuple[float, str]:
+    """Resolve explicit numeric ``omega_cut`` or geometry-conditioned calibrated cut."""
+    if isinstance(omega_cut, str):
+        if omega_cut != "geometry":
+            raise ValueError(
+                f"omega_cut string must be 'geometry', got {omega_cut!r}"
+            )
+        return _vflip_gi_omega_cut(n_active_channels, contact_spacing_um)
+    if isinstance(omega_cut, (bool, np.bool_)):
+        raise ValueError(f"omega_cut must be a finite real number or 'geometry', got {omega_cut!r}")
+    cut = float(omega_cut)
+    if not np.isfinite(cut):
+        raise ValueError(f"omega_cut must be finite, got {omega_cut}")
+    return cut, "fixed"
 
 
 def vflip_gi(
@@ -215,7 +337,7 @@ def vflip_gi(
     contact_spacing_um: float = Default(REQUIRED),
     orientation: str = "both",
     layer4_thickness_mm: Optional[float] = None,
-    omega_cut: float = VFLIP_GI_OMEGA_CUT,
+    omega_cut: Union[float, str] = "geometry",
     norm_band_hz: Optional[Tuple[float, float]] = None,
     freqs: np.ndarray = Default(REQUIRED),
     contact_spacing: float = Default(REQUIRED),
@@ -227,10 +349,24 @@ def vflip_gi(
     frequency-wise across-contact normalization, adaptive band selection, quadratic
     regression goodness, and :math:`\\omega` window search.
 
-    vFLIP-GI measures **relative spectral composition across cortical depth**, whereas
-    conventional :func:`vflip2` measures **relative spectral power across cortical depth**.
-    Keep conventional :func:`vflip2` as the reference when broadband biological amplitude
-    differences across depth are part of the scientific estimand.
+    Scientific scope and limitations:
+        1. **Relative spectral composition vs relative spectral power:** vFLIP-GI tests
+           whether *spectral shape* varies across depth, whereas :func:`vflip2` tests
+           whether *relative band power* varies across depth. Because normalized log power
+           sums to zero per contact, a single-band biological gradient (e.g., gamma-only)
+           or a pure :math:`1/f` tilt manufactures an opposing gradient in the complementary
+           band; cross-check against :func:`vflip2` when raw band-power gradients matter.
+        2. **Crossover localization and anatomical landmarks:** In synthetic planted-motif
+           benchmarks at 100 um spacing, ``vflip_gi`` recovers the planted crossover within
+           1 contact on ~16-32% of probes (median absolute error ~3 contacts = 300 um),
+           with systematic shift when low and high bands have unequal bandwidths. Thus
+           ``crossover_channel`` can diverge from :func:`vflip2` and anatomical Layer 4
+           by hundreds of micrometers to millimeter scale; treat it as a spectral-composition
+           landmark requiring independent CSD or histological confirmation.
+        3. **Bin-width sensitivity:** Inherited from ``vflip2``, ``omega`` includes
+           ``log(n_low * n_high * df^2)`` and uses 5-bin ``movmean`` smoothing.
+        4. **Interop:** Pass ``rows=(res.proximal_channel, res.distal_channel)`` to
+           :func:`xflip` or :func:`zflip` rather than passing ``VFlipGIResult`` directly.
 
     Args:
         psd: ``(n_channels, n_freqs)`` power spectral density ordered along the shaft.
@@ -242,12 +378,22 @@ def vflip_gi(
             (``contact_spacing`` is a deprecated keyword-only alias.)
         orientation: ``"both"`` (default), ``"upright"``, or ``"inverted"``.
         layer4_thickness_mm: Minimum window span in mm (default ``LAYER4_THICKNESS_MM``).
-        omega_cut: Finite acceptance threshold on ``omega`` (default ``VFLIP_GI_OMEGA_CUT``).
-        norm_band_hz: Optional ``(lo_hz, hi_hz)`` normalization band passed to
-            :func:`gain_invariant_psd`.
+        omega_cut: Finite numeric threshold or ``"geometry"`` (default, uses
+            ``(n_active_channels, contact_spacing_um)`` calibration table;
+            ``jnwb.laminar.VFLIP_GI_OMEGA_CUT`` is the 32-contact, 100 um reference).
+        norm_band_hz: Optional closed ``(lo_hz, hi_hz)`` normalization band passed to
+            :func:`gain_invariant_psd` (default ``(5.0, 149.0)`` Hz).
 
     Returns:
         :class:`VFlipGIResult`.
+
+    Raises:
+        TypeError: If ``freqs_hz`` or ``contact_spacing_um`` is omitted or wrongly typed.
+        ValueError: If inputs are non-finite, negative, out of range, or invalid.
+
+    References:
+        Major et al. (2025), *Nature Neuroscience*, ``doi:10.1038/s41593-025-02168-x``
+        (vFLIP-GI extends vFLIP2 with per-contact compositional log-ratio normalization).
     """
     freqs_hz = resolve_unit_alias(
         freqs_hz, freqs, canonical_name="freqs_hz", alias_name="freqs", func_name="vflip_gi"
@@ -259,22 +405,31 @@ def vflip_gi(
     psd_arr, freqs_arr, startrow, endrow = _validate_psd_and_freqs(
         psd, freqs_hz, require_uniform=True, caller="vflip_gi"
     )
-    if isinstance(contact_spacing_um, bool) or not (
+    if isinstance(contact_spacing_um, (bool, np.bool_)) or not (
         np.isfinite(contact_spacing_um) and contact_spacing_um > 0
     ):
         raise ValueError(f"contact_spacing_um must be finite and positive, got {contact_spacing_um}")
     if contact_spacing_um > 200:
-        raise ValueError(f"vflip_gi: contact_spacing_um must be at most 200 um, got {contact_spacing_um}")
-    layer4 = LAYER4_THICKNESS_MM if layer4_thickness_mm is None else float(layer4_thickness_mm)
+        raise ValueError(
+            f"vflip_gi: contact_spacing_um must be at most 200 um, got {contact_spacing_um}"
+        )
+    if layer4_thickness_mm is None:
+        layer4 = LAYER4_THICKNESS_MM
+    else:
+        if isinstance(layer4_thickness_mm, (bool, np.bool_)):
+            raise ValueError(
+                f"layer4_thickness_mm must be a positive real number, got {layer4_thickness_mm!r}"
+            )
+        layer4 = float(layer4_thickness_mm)
     if not (np.isfinite(layer4) and layer4 > 0):
         raise ValueError(f"layer4_thickness_mm must be finite and positive, got {layer4}")
-    if not np.isfinite(omega_cut):
-        raise ValueError(f"omega_cut must be finite, got {omega_cut}")
     if orientation not in _ORIENTATIONS:
         raise ValueError(f"orientation must be one of {sorted(_ORIENTATIONS)}, got {orientation!r}")
 
-    _, norm_band_used = _resolve_norm_band(freqs_arr, norm_band_hz)
-    psd_gi = gain_invariant_psd(psd_arr, freqs_hz=freqs_arr, norm_band_hz=norm_band_hz)
+    n_active = endrow - startrow + 1
+    cut_val, cut_source = _resolve_omega_cut(omega_cut, n_active, float(contact_spacing_um))
+    norm_mask, norm_band_used = _resolve_norm_band(freqs_arr, norm_band_hz)
+    psd_gi = _gain_invariant_psd_validated(psd_arr, startrow, endrow, norm_mask)
 
     binsize = float(freqs_arr[1] - freqs_arr[0])
     intdist = float(contact_spacing_um) / 1000.0
@@ -341,13 +496,14 @@ def vflip_gi(
             low_peak_channel=None,
             high_peak_channel=None,
             crossover_channel=None,
-            omega_cut=float(omega_cut),
+            omega_cut=float(cut_val),
             norm_band_hz=norm_band_used,
+            omega_cut_source=cut_source,
         )
 
     goodness, lo0, lo1, hi0, hi1, proximal, distal, low_peak, high_peak, cross, omega, orient = best
     return VFlipGIResult(
-        accepted=bool(omega > omega_cut),
+        accepted=bool(omega > cut_val),
         omega=float(omega),
         goodness=float(goodness),
         orientation="upright" if orient == 1 else "inverted",
@@ -358,8 +514,9 @@ def vflip_gi(
         low_peak_channel=low_peak - 1,
         high_peak_channel=high_peak - 1,
         crossover_channel=cross - 1,
-        omega_cut=float(omega_cut),
+        omega_cut=float(cut_val),
         norm_band_hz=norm_band_used,
+        omega_cut_source=cut_source,
     )
 
 
@@ -370,7 +527,7 @@ def vflip_gi_from_lfp(
     contact_spacing_um: float = Default(REQUIRED),
     orientation: str = "both",
     layer4_thickness_mm: Optional[float] = None,
-    omega_cut: float = VFLIP_GI_OMEGA_CUT,
+    omega_cut: Union[float, str] = "geometry",
     norm_band_hz: Optional[Tuple[float, float]] = None,
     contact_spacing: float = Default(REQUIRED),
 ) -> VFlipGIResult:
@@ -378,24 +535,37 @@ def vflip_gi_from_lfp(
 
     Computes the Hanning-window PSD matching :func:`vflip2_from_lfp`, then calls
     :func:`vflip_gi`. Exact-invariant to per-contact multiplicative scalar gains
-    :math:`g_i > 0` applied to ``lfp`` rows.
+    :math:`g_i > 0` applied to ``lfp`` rows. See :func:`vflip_gi` for composition
+    vs power semantics, single-band gradient caveats, and anatomical landmark limits.
 
     Args:
         lfp: ``(n_channels, n_samples)`` continuous voltage, ``(n_channels, n_samples, n_trials)``,
             or a list of ``(n_channels, n_samples_k)`` trials.
         fs: Sampling rate in Hz (finite, at least 300 Hz; integer for continuous input).
-        contact_spacing_um, orientation, layer4_thickness_mm, omega_cut, norm_band_hz:
-            Passed to :func:`vflip_gi`.
+        contact_spacing_um: Inter-contact spacing in micrometers (``0 < spacing <= 200``).
+        orientation: ``"both"`` (default), ``"upright"``, or ``"inverted"``.
+        layer4_thickness_mm: Minimum window span in mm (default ``LAYER4_THICKNESS_MM``).
+        omega_cut: Finite numeric threshold or ``"geometry"`` (default).
+        norm_band_hz: Optional closed ``(lo_hz, hi_hz)`` normalization band.
 
     Returns:
         :class:`VFlipGIResult`.
+
+    Raises:
+        TypeError: If ``contact_spacing_um`` is omitted or wrongly typed.
+        ValueError: If ``lfp`` is non-finite or wrongly shaped, ``fs < 300``, or
+            parameters fail validation.
+
+    References:
+        Major et al. (2025), *Nature Neuroscience*, ``doi:10.1038/s41593-025-02168-x``
+        (vFLIP-GI extends vFLIP2 with per-contact compositional log-ratio normalization).
     """
     contact_spacing_um = resolve_unit_alias(
         contact_spacing_um, contact_spacing,
         canonical_name="contact_spacing_um", alias_name="contact_spacing",
         func_name="vflip_gi_from_lfp",
     )
-    if isinstance(fs, bool) or not isinstance(fs, (int, float, np.integer, np.floating)):
+    if isinstance(fs, (bool, np.bool_)) or not isinstance(fs, (int, float, np.integer, np.floating)):
         raise ValueError(f"fs must be a real number, got {fs!r}")
     fs = require_positive_fs(fs, "vflip_gi_from_lfp")
     if fs / 2 < _HIGH_BAND_HZ[1]:
@@ -409,33 +579,46 @@ def vflip_gi_from_lfp(
             raise ValueError("a list lfp must hold one or more (n_channels, n_samples) trials")
         if len({t.shape[0] for t in trials}) != 1 or min(t.shape[1] for t in trials) < 1:
             raise ValueError("every trial must have the same channel count and a sample")
+        for t in trials:
+            if not np.all(np.isfinite(t)):
+                raise ValueError("vflip_gi_from_lfp: lfp must be finite")
     else:
-        lfp = np.asarray(lfp, dtype=float)
-        if lfp.ndim == 3:
-            if min(lfp.shape) < 1:
-                raise ValueError(f"lfp has an empty axis, shape {lfp.shape}")
-            trials = lfp
-        elif lfp.ndim == 2:
+        lfp_arr = np.asarray(lfp, dtype=float)
+        if not np.all(np.isfinite(lfp_arr)):
+            raise ValueError("vflip_gi_from_lfp: lfp must be finite")
+        if lfp_arr.ndim == 3:
+            if min(lfp_arr.shape) < 1:
+                raise ValueError(f"lfp has an empty axis, shape {lfp_arr.shape}")
+            trials = lfp_arr
+        elif lfp_arr.ndim == 2:
             if not fs.is_integer():
                 raise ValueError(
                     f"continuous lfp needs an integer fs, got {fs}: vflip_gi_from_lfp cuts it "
                     "into trials of fs samples"
                 )
             per_trial = int(fs)
-            n_trials = lfp.shape[1] // per_trial
-            if lfp.shape[0] < 1 or n_trials < 1:
+            n_trials = lfp_arr.shape[1] // per_trial
+            if lfp_arr.shape[0] < 1 or n_trials < 1:
                 raise ValueError(
                     f"continuous lfp needs at least one {per_trial}-sample trial, got shape "
-                    f"{lfp.shape}"
+                    f"{lfp_arr.shape}"
                 )
-            trials = lfp[:, :n_trials * per_trial].reshape(lfp.shape[0], n_trials, per_trial)
+            trials = lfp_arr[:, :n_trials * per_trial].reshape(
+                lfp_arr.shape[0], n_trials, per_trial
+            )
             trials = trials.transpose(0, 2, 1)
         else:
             raise ValueError(
                 "lfp must be (n_channels, n_samples) or (n_channels, n_samples, n_trials), "
-                f"got shape {lfp.shape}"
+                f"got shape {lfp_arr.shape}"
             )
-    psd = _psd_hanning(trials, fs)
+    try:
+        psd = _psd_hanning(trials, fs)
+    except ValueError as exc:
+        msg = str(exc)
+        if msg.startswith("vflip2_from_lfp:"):
+            msg = "vflip_gi_from_lfp:" + msg[len("vflip2_from_lfp:"):]
+        raise ValueError(msg) from exc
     freqs = np.arange(1, psd.shape[1] + 1, dtype=float)
     return vflip_gi(
         psd,

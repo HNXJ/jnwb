@@ -1,41 +1,69 @@
-# vFLIP-GI Synthetic Calibration & Nuisance Receipt
+# vFLIP-GI Disjoint Calibration, Geometry & Spectral-Segregation Receipt
 
-- Declared version: `0.2.21`, seed `0`, `n_null=200`, `n_planted=100`.
-- Calibrated 100 um 95th-percentile threshold: `7.0863` (rounded up to `7.09`; module constant `7.09`).
+- Declared version: `0.2.21`, root seed `0`, disjoint streams (`n_cal=500`, `n_eval=500`, `n_planted=200`).
+- Reference 32ch x 100 um cut: `7.06` (module constant `VFLIP_GI_OMEGA_CUT=7.06`).
 
-## 1. Null FPR (`snr=0`) Across Contact Spacings
+## 1. Held-Out Null FPR (`snr=0`) Across Probe Geometries
 
-| Spacing (um) | vFLIP2 FPR (@6.0) | vFLIP-GI FPR (@6.0) | vFLIP-GI FPR (@cal) | vFLIP-GI p95 (uncond) |
-|---|---|---|---|---|
-| 25 | 0.000 | 0.000 | 0.000 | None |
-| 50 | 0.010 | 0.010 | 0.000 | 4.948 |
-| 100 | 0.220 | 0.295 | 0.050 | 7.086 |
-| 150 | 0.290 | 0.410 | 0.185 | 7.847 |
-| 200 | 0.330 | 0.380 | 0.225 | 8.132 |
-
-## 2. Broadband 4x Voltage Ramp Null (`snr=0`, 100 um)
-
-- vFLIP2 (@6.0): FPR `0.000`
-- vFLIP-GI (@7.09): FPR `0.050`
-
-## 3. Planted Motif Recovery (`100 um`, `|z_hat - z_0| <= 1` contact)
-
-| SNR | Gain Mode | vFLIP2 Accept | vFLIP2 Recov@1c | vFLIP-GI Accept | vFLIP-GI Recov@1c |
+| Geometry (ch x um) | Cal Cut | vFLIP2 FPR (@6.0) | GI FPR (@fixed 32x100) | GI FPR (@geom cut) | GI Geom 95% CI |
 |---|---|---|---|---|---|
-| 1 | uniform | 1.00 | 0.32 | 1.00 | 0.32 |
-| 1 | checker | 0.89 | 0.32 | 1.00 | 0.23 |
-| 1 | random | 0.39 | 0.02 | 1.00 | 0.21 |
-| 2 | uniform | 1.00 | 0.38 | 1.00 | 0.23 |
-| 2 | checker | 0.95 | 0.39 | 1.00 | 0.18 |
-| 2 | random | 0.44 | 0.08 | 1.00 | 0.25 |
-| 4 | uniform | 1.00 | 0.28 | 1.00 | 0.24 |
-| 4 | checker | 0.94 | 0.32 | 1.00 | 0.21 |
-| 4 | random | 0.49 | 0.19 | 1.00 | 0.22 |
-| 8 | uniform | 1.00 | 0.33 | 1.00 | 0.19 |
-| 8 | checker | 0.99 | 0.32 | 1.00 | 0.22 |
-| 8 | random | 0.48 | 0.08 | 1.00 | 0.16 |
+| 16x25 | 6.00 | 0.000 | 0.000 | 0.000 | [0.000, 0.007] |
+| 16x50 | 6.00 | 0.000 | 0.000 | 0.000 | [0.000, 0.007] |
+| 16x100 | 5.76 | 0.046 | 0.014 | 0.062 | [0.043, 0.087] |
+| 16x150 | 7.08 | 0.072 | 0.052 | 0.050 | [0.033, 0.073] |
+| 16x200 | 7.36 | 0.070 | 0.082 | 0.068 | [0.048, 0.094] |
+| 24x25 | 6.00 | 0.000 | 0.000 | 0.000 | [0.000, 0.007] |
+| 24x50 | 6.00 | 0.004 | 0.000 | 0.006 | [0.001, 0.017] |
+| 24x100 | 6.84 | 0.092 | 0.030 | 0.036 | [0.021, 0.056] |
+| 24x150 | 7.66 | 0.170 | 0.134 | 0.050 | [0.033, 0.073] |
+| 24x200 | 7.81 | 0.174 | 0.160 | 0.042 | [0.026, 0.063] |
+| 32x25 | 6.00 | 0.000 | 0.000 | 0.000 | [0.000, 0.007] |
+| 32x50 | 5.27 | 0.002 | 0.000 | 0.026 | [0.014, 0.044] |
+| 32x100 | 7.06 | 0.194 | 0.042 | 0.042 | [0.026, 0.063] |
+| 32x150 | 7.63 | 0.296 | 0.176 | 0.050 | [0.033, 0.073] |
+| 32x200 | 8.01 | 0.326 | 0.256 | 0.064 | [0.044, 0.089] |
+| 64x25 | 3.52 | 0.000 | 0.000 | 0.038 | [0.023, 0.059] |
+| 64x50 | 5.87 | 0.024 | 0.000 | 0.076 | [0.054, 0.103] |
+| 64x100 | 7.31 | 0.416 | 0.146 | 0.076 | [0.054, 0.103] |
+| 64x150 | 7.93 | 0.584 | 0.378 | 0.048 | [0.031, 0.071] |
+| 64x200 | 8.31 | 0.672 | 0.498 | 0.052 | [0.034, 0.075] |
 
-## 4. Inverted Orientation Check (`snr=4`, uniform gain, 100 um)
+## 2. Held-Out Nuisance Sensitivity (`32ch x 100 um`, `snr=0`)
 
-- vFLIP2: accept `1.00`, recov@1c `0.36`, orient acc `1.0`
-- vFLIP-GI: accept `1.00`, recov@1c `0.21`, orient acc `1.0`
+| Condition | vFLIP2 FPR (@6.0) | GI FPR (@cal) | GI 95% CI |
+|---|---|---|---|
+| tau_0.1s | 0.202 | 0.056 | [0.038, 0.080] |
+| shared_1.0 | 0.096 | 0.040 | [0.025, 0.061] |
+| upright_only | 0.098 | 0.026 | [0.014, 0.044] |
+| duration_10s | 0.138 | 0.020 | [0.010, 0.036] |
+
+## 3. Single-Band & Aperiodic Slope Nulls (Spectral Segregation Characterization)
+
+| Null Family | vFLIP2 Accept | vFLIP2 95% CI | vFLIP-GI Accept | vFLIP-GI 95% CI |
+|---|---|---|---|---|
+| broadband_ramp | 0.000 | [0.000, 0.007] | 0.006 | [0.001, 0.017] |
+| gamma_only_ramp | 0.928 | [0.902, 0.949] | 1.000 | [0.993, 1.000] |
+| beta_only_ramp | 0.632 | [0.588, 0.674] | 1.000 | [0.993, 1.000] |
+| aperiodic_1f_tilt | 0.000 | [0.000, 0.007] | 1.000 | [0.993, 1.000] |
+
+## 4. Planted Motif Recovery (`32ch x 100 um`, `|z_hat - z_0| <= 1` contact)
+
+| SNR | Gain Mode | vFLIP2 Accept | vFLIP2 Recov@1c | GI Accept | GI Recov@1c | GI MedErr (c) | GI P90Err (c) | GI SignedMed (c) |
+|---|---|---|---|---|---|---|---|---|
+| 1 | uniform | 1.00 | 0.32 | 1.00 | 0.26 | 3.0 | 6.0 | +1.0 |
+| 1 | checker | 0.90 | 0.29 | 1.00 | 0.23 | 3.0 | 6.0 | +1.0 |
+| 1 | random | 0.35 | 0.06 | 1.00 | 0.23 | 3.0 | 5.0 | +1.0 |
+| 2 | uniform | 1.00 | 0.33 | 1.00 | 0.24 | 3.0 | 6.0 | +1.0 |
+| 2 | checker | 0.94 | 0.31 | 1.00 | 0.24 | 3.0 | 6.0 | +1.0 |
+| 2 | random | 0.42 | 0.10 | 1.00 | 0.25 | 3.0 | 6.0 | +1.0 |
+| 4 | uniform | 1.00 | 0.29 | 1.00 | 0.20 | 3.0 | 6.0 | +1.0 |
+| 4 | checker | 0.97 | 0.34 | 1.00 | 0.18 | 3.0 | 6.0 | +2.0 |
+| 4 | random | 0.41 | 0.12 | 1.00 | 0.24 | 3.0 | 6.0 | +1.0 |
+| 8 | uniform | 1.00 | 0.31 | 1.00 | 0.19 | 3.0 | 6.0 | +2.0 |
+| 8 | checker | 0.97 | 0.39 | 1.00 | 0.20 | 3.0 | 6.0 | +2.0 |
+| 8 | random | 0.50 | 0.12 | 1.00 | 0.23 | 3.0 | 6.0 | +1.0 |
+
+## 5. Inverted Orientation Check (`snr=4`, uniform gain, `32ch x 100 um`)
+
+- vFLIP2: accept `1.00`, recov@1c `0.30`, orient acc `1.0`
+- vFLIP-GI: accept `1.00`, recov@1c `0.21`, orient acc `1.0`, med_abs_err `4.0`

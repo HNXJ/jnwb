@@ -350,6 +350,27 @@ def _rng_probes():
         "coherence_bias_floor": lambda r: jnwb.coherence_bias_floor(
             g.normal(size=(2, 4, 500)), fs=1000.0, freq_bands="canonical", n_draws=5, rng=r),
         "jrsa": lambda r: jnwb.jrsa(j1, j2, metric="pearson", permutations=20, rng=r),
+        "map_rf_grid": lambda r: jnwb.map_rf_grid(
+            g.normal(size=24),
+            np.repeat(np.array([-1.0, 0.0, 1.0, -1.0, 0.0, 1.0]), 4),
+            np.repeat(np.array([-1.0, -1.0, -1.0, 1.0, 1.0, 1.0]), 4),
+            coord_unit="deg", signal_class="spikes", n_permutations=5, baseline=None,
+            fit_gaussian=False, rng=r),
+        "map_rf_spikes": lambda r: jnwb.map_rf_spikes(
+            np.sort(g.uniform(0.0, 10.0, 100)),
+            np.linspace(0.5, 8.0, 24),
+            np.repeat(np.array([-1.0, 0.0, 1.0, -1.0, 0.0, 1.0]), 4),
+            np.repeat(np.array([-1.0, -1.0, -1.0, 1.0, 1.0, 1.0]), 4),
+            response_window_s=(0.05, 0.2), baseline_window_s=(-0.15, 0.0),
+            coord_unit="deg", n_permutations=5, fit_gaussian=False, rng=r),
+        "map_rf_continuous": lambda r: jnwb.map_rf_continuous(
+            g.normal(size=(2, 2000)),
+            200.0,
+            np.linspace(0.5, 8.0, 24),
+            np.repeat(np.array([-1.0, 0.0, 1.0, -1.0, 0.0, 1.0]), 4),
+            np.repeat(np.array([-1.0, -1.0, -1.0, 1.0, 1.0, 1.0]), 4),
+            response_window_s=(0.05, 0.15), baseline_window_s=(-0.1, 0.0),
+            coord_unit="deg", signal_class="lfp", n_permutations=5, fit_gaussian=False, rng=r),
         "nested_cv_linear_svm": lambda r: jnwb.nested_cv_linear_svm(xs, labs, 3, rng=r),
         "phase_slope_index": lambda r: jnwb.phase_slope_index(
             t1, t2, fs=100.0, bands=(10.0, 30.0), n_surrogates=5, rng=r),

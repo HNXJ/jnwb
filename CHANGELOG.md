@@ -4,9 +4,16 @@ All notable changes to `jnwb` will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
-Releases 0.2.13, 0.2.12, 0.2.11, 0.2.10, 0.2.9, 0.2.8, 0.2.7, 0.2.6.1, 0.2.6, 0.2.5, 0.2.4, 0.1.8 and 0.1.7 to 0.1.0 are archived, verbatim, in [artifacts/archive/changelog_archive.md](artifacts/archive/changelog_archive.md).
+Releases 0.2.17, 0.2.16, 0.2.15, 0.2.14, 0.2.13, 0.2.12, 0.2.11, 0.2.10, 0.2.9, 0.2.8, 0.2.7, 0.2.6.1, 0.2.6, 0.2.5, 0.2.4, 0.1.8 and 0.1.7 to 0.1.0 are archived, verbatim, in [artifacts/archive/changelog_archive.md](artifacts/archive/changelog_archive.md).
 
 ## [Unreleased]
+
+## [0.3.0] - 2026-12-11
+
+### Added
+
+- Add spatial/spatiotemporal receptive field mapping (`jnwb/rf.py`) and visualization (`jnwb/vis/rf.py`).
+- Add gain-invariant `vflip_gi`, `vflip_gi_from_lfp`, and `gain_invariant_psd` (`jnwb/laminar/_vflip_gi.py`).
 
 ## [0.2.21] - 2026-12-10
 
@@ -127,66 +134,3 @@ Releases 0.2.13, 0.2.12, 0.2.11, 0.2.10, 0.2.9, 0.2.8, 0.2.7, 0.2.6.1, 0.2.6, 0.
 
 - Six filter, PSD and TFR parameters refuse NaN or Inf by name (`tests/test_nan_passes_sign_guard_scan.py`).
 - [results change: deterministic] `detect_trial_cycles` uses positive gaps only (`jnwb/statistics/_trials.py`).
-
-## [0.2.17] - 2026-11-30
-
-Scientific status: two acceptance criteria failed, and deferral does not change that. The vFLIP2
-unconditional recovery is 29 of 100 against a target of at least 90, and the matched null acceptance is
-24 of 100 against a target of at most 5 (`artifacts/evidence/0.2.13/vflip2_recovery.md` and
-`vflip2_nuisance.md`). Both are misses. Items deferred to 0.2.18 by the owner's ruling of 2026-11-30
-(`artifacts/rulings/2026-11-30.md`), not closed: 17-144 (isi_cv commits, external provenance), 15-11
-(vFLIP2 on external simulation code), 16-12 (dashboard real-data cards), 12-21 (closure call),
-17-100, 17-101 and 17-129.
-
-### Breaking
-
-- `jnwb/statistics/__init__.py`: incidental re-exports (`np`, `pd`, `log`, `parallel_map`) no longer resolve.
-
-### Changed
-
-- `jnwb/nwb_validate.py`: `validate_nwb(layers=[])` raises `ValueError` instead of reporting a clean file.
-- `jnwb/nwb_events.py`: `edges_near_events` refuses a non-finite `threshold` by name.
-- `jnwb/spectral/_reference.py`: `bipolar_reference` refuses one channel instead of returning zero rows.
-- `jnwb/spectral/_psd.py`: `spectral_tilt` refuses a one-sample trace by name.
-- `jnwb/tfr.py`: `morlet_wavelet` refuses a non-finite or negative `cutoff_sigma` by name.
-- `jnwb/tfr.py`: `complex_tfr` refuses a negative `coi_sigma` by name.
-- `jnwb/decoding.py`: `nested_cv_linear_svm` refuses `n_splits < 2` by name.
-- `jnwb/spectral/_coupling.py`: the too-few-segments error advises an `nperseg` that gives two segments.
-- `jnwb/addressing.py`: `classify_layer_from_depth` refuses a NaN or Inf `threshold`, which gave 'Unknown' per channel.
-- `jnwb/filtering.py`: `bandpass_filter` and `notch_filter` refuse a NaN or Inf `fs` by name.
-- `jnwb/filtering.py`: a non-numeric `fs` (None, list) in both filters raises `ValueError` instead of `TypeError`.
-- `jnwb/filtering.py`: the `fs` error now reads `<function>: fs must be finite and strictly positive (Hz)`.
-- `jnwb/continuous.py`: `epoch_continuous` refuses a NaN or Inf `fs` by name.
-- `jnwb/_units.py`: `fs` errors in connectivity, laminar, tfr, wavemap, epoching and synth functions name the function.
-- `jnwb/tfr.py`: `complex_tfr` refuses a NaN or Inf `fs` by name; `morlet_wavelet` caught it later.
-- `jnwb/testing/synth.py`: `synth_laminar_motif` refuses a NaN or Inf `fs` by name.
-- `jnwb/_units.py`: a non-numeric `fs` (None, a list, a string even if it spells a number) raises `ValueError`.
-- `jnwb/testing/synth.py`: `synth_laminar_motif` names a non-positive `n_samples` in its message.
-- `jnwb/__init__.py`: `import jnwb` no longer loads pynwb, hdmf, zarr or cupy, so a GPU install no longer loads CuPy.
-- `jnwb/_lazy_exports.py`: `read_nwb` and the `nwb_io`, `nwb_inspect`, `nwb_events` functions load pynwb on first use.
-- `jnwb/_lazy_exports.py`: this change leaves public names, signatures and annotations unchanged.
-- `jnwb/nwb_events.py`: a file with only processing interval tables, read without `table=`, gets an error listing them.
-- `jnwb/nwb_write.py`: `repair_nwb` refusal names the failed schema lookup for a catalog failure, not a missing spec.
-- `jnwb/nwb_validate.py`: `validate_nwb` integrity layer checks all `electrodes` regions; out-of-table ones now fail.
-- `jnwb/spectral/_coupling.py`: `partial_coherence`, `wpli`, `imaginary_coherency` share one 1-D refusal text.
-
-### Deprecated
-
-- `jnwb/statistics/_analysis.py`: `StatisticalAnalysis.ALPHA_FDR` warns on access; use `ALPHA`.
-- `jnwb/analyzers.py`: `TFRAnalyzer.LEGACY_VIZ_BANDS` warns, same values; no replacement; removed in 0.2.18.
-- `jnwb/artifact_repair.py`: `DEFAULT_BANDS` warns, same values; no replacement; removed in 0.2.18.
-- `jnwb/artifact_repair.py`: `repair_band_artifacts(band_ranges=None)` uses the same bands, without warning.
-- `jnwb/visual_qc.py`: five unused `MADELANE_*` colours warn, same values; no replacement; removed in 0.2.18.
-- `jnwb/nwb_io.py`: `nwb_read_io(mode=)` warns when given; no replacement, omit it; removed in 0.2.18.
-- `jnwb/nwb_io.py`: `nwb_read_io` default is now `mode=None` (was `"r"`); `mode=None` is accepted, not `ValueError`.
-- `jnwb/nwb_io.py`: a `mode` other than `"r"` still raises `ValueError` before the file opens.
-
-### Removed
-
-- `jnwb/artifact_repair.py`, `jnwb/onset_fitting.py`: the `python -m` self-tests were removed; use the test suite.
-
-### Fixed
-
-- `jnwb/nwb_inspect.py`: a float32 NaN `conversion` or `offset` is skipped; before, every sample was NaN.
-- `jnwb/nwb_events.py`: unwritten in-memory NWBFiles resolve trials, epochs and invalid_times.
-- `jnwb/nwb_integrity.py`: `check_waveform_blocks` reads a zero-sample ragged block as `unknown`, not a numpy error.

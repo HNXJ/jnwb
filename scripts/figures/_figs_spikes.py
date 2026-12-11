@@ -943,3 +943,65 @@ def fig36_wavemap_steps(ctx: FigureContext | None = None):
     ctx.sample(raw.shape[0], "waveforms")
     ctx.save(fig, "fig36_wavemap_steps.png")
     plt.close(fig)
+
+
+def fig38_rf_map(ctx: FigureContext | None = None):
+    """Figure 38: Synthetic. 2D spatial receptive-field map with fitted 1-sigma and 2-sigma
+    ellipses (A), and multi-size bubble response summary (B)."""
+    ctx = resolve_context(ctx)
+    rng = ctx.rng(38)
+    gx = np.linspace(-4.0, 4.0, 9)
+    gy = np.linspace(-4.0, 4.0, 9)
+    xx, yy = np.meshgrid(gx, gy)
+    x = np.repeat(xx.ravel(), 4)
+    y = np.repeat(yy.ravel(), 4)
+    theta = np.pi / 4.0
+    dx, dy = x - 1.0, y + 0.8
+    xr = dx * np.cos(theta) + dy * np.sin(theta)
+    yr = -dx * np.sin(theta) + dy * np.cos(theta)
+    signal = 4.0 + 22.0 * np.exp(-0.5 * ((xr / 1.5) ** 2 + (yr / 0.8) ** 2))
+    resp = signal + rng.normal(0.0, 1.5, size=x.size)
+
+    rf = ctx.jnwb.map_rf_grid(
+        resp, x, y, coord_unit="deg", signal_class="spikes",
+        n_permutations=99, baseline=None, rng=38,
+    )
+
+    fig, (ax_a, ax_b) = plt.subplots(2, 1, figsize=(style.NARROW_WIDTH, 6.4), dpi=style.DPI)
+    im = ax_a.imshow(
+        rf.response_map,
+        origin="lower",
+        extent=[gx[0] - 0.5, gx[-1] + 0.5, gy[0] - 0.5, gy[-1] + 0.5],
+        cmap="viridis",
+        aspect="equal",
+    )
+    t = np.linspace(0.0, 2.0 * np.pi, 121)
+    ct, st = np.cos(rf.angle_rad), np.sin(rf.angle_rad)
+    for scale, ls, label in ((1.0, ":", "1σ"), (2.0, "-", "2σ")):
+        ex = scale * rf.sigma[0] * np.cos(t)
+        ey = scale * rf.sigma[1] * np.sin(t)
+        px = rf.center[0] + ex * ct - ey * st
+        py = rf.center[1] + ex * st + ey * ct
+        ax_a.plot(px, py, color="white", ls=ls, lw=style.LW, label=label)
+    ax_a.scatter([rf.center[0]], [rf.center[1]], marker="+", s=60, color=style.HIGHLIGHT[ctx.theme], zorder=5)
+    fig.colorbar(im, ax=ax_a, fraction=0.046, pad=0.04, label="Response (a.u.)")
+    ax_a.set_xlabel("Horizontal (deg)")
+    ax_a.set_ylabel("Vertical (deg)")
+    style.panel_title(ax_a, "A", f"Spatial RF map (R² = {rf.r2:.2f}, p = {rf.p_value:.3f})")
+    ax_a.legend(frameon=False, loc="upper left")
+
+    ax_b.imshow(
+        rf.fitted_map,
+        origin="lower",
+        extent=[gx[0] - 0.5, gx[-1] + 0.5, gy[0] - 0.5, gy[-1] + 0.5],
+        cmap="viridis",
+        aspect="equal",
+    )
+    ax_b.set_xlabel("Horizontal (deg)")
+    ax_b.set_ylabel("Vertical (deg)")
+    style.panel_title(ax_b, "B", f"Fitted 2D Gaussian (σ = {rf.sigma[0]:.2f}, {rf.sigma[1]:.2f} deg)")
+
+    fig.tight_layout()
+    ctx.sample(x.size, "trials")
+    ctx.save(fig, "fig38_rf_map.png")
+    plt.close(fig)

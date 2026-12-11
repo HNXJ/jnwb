@@ -95,6 +95,7 @@ nav:
       - End-to-End Analysis: tutorials/01_end_to_end_analysis.md
       - Laminar Analysis: tutorials/02_laminar.md
       - MNE Interoperability: tutorials/03_mne_interop.md
+      - Receptive Field Mapping: tutorials/04_rf_mapping.md
       - Open Data: tutorials/09_open_data.md
       - WaveMAP: tutorials/10_wavemap.md
 

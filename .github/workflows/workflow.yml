@@ -98,7 +98,7 @@ jobs:
         os: [ ubuntu-latest ]
         # A minor release tests the declared floor and the newest declared version; the full
         # spread runs at a major release (ruling 2026-11-28; gate 8 reads this list).
-        python-version: [ "3.12", "3.15" ]
+        python-version: [ "3.12", "3.13", "3.14", "3.15" ]
         # The one leg that must compare the documentation figures: it pins the Matplotlib release
         # that wrote them, so a newer minor release reaching the other legs cannot turn every
         # comparison into a skip. Ubuntu on the floor, 3.12: the figures were rendered with 3.14,

@@ -55,6 +55,18 @@ psi = jnwb.phase_slope_index(x, y, fs=fs, bands_hz=(15.0, 30.0), signal_class="l
 # Statistics
 res = jnwb.StatisticalAnalysis.exploratory_compare(g1, g2)   # parametric + bootstrap
 q = jnwb.StatisticalAnalysis.fdr_correct(p_values)           # Benjamini-Hochberg
+
+# Spatial receptive field mapping
+rf_res = jnwb.map_rf_grid(
+    rng.normal(size=200),
+    rng.uniform(-4.0, 4.0, 200),
+    rng.uniform(-4.0, 4.0, 200),
+    coord_unit="deg",
+    signal_class="spikes",
+    n_permutations=50,
+    baseline=None,
+    rng=42,
+)
 ```
 
 Functions that take `device="cuda"` warn when they fall back to the CPU. `n_jobs` (default 1)

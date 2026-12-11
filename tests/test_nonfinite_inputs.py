@@ -202,8 +202,14 @@ LEAF = {
     'repair_band_artifacts': 'freqs_hz',
     'repair_lfp_trials': 'segments',
     'repolarization_slope': 'waveform',
+    'fit_rf_gaussian_2d': 'grid_x',
+    'gain_invariant_psd': 'freqs_hz',
+    'map_rf_continuous': 'signal',
+    'map_rf_grid': 'responses',
+    'map_rf_spikes': 'onsets_s',
     'resample_onsets': 'onsets',
     'resample_to_crossover_grid': 'crossover_um',
+    'rf_overlap': 'n_sigma',
     'shuffle_pvalue_paired': 'a',
     'shuffle_pvalue_unpaired': 'a',
     'shuffle_r2_ci': 'y_score',
@@ -216,6 +222,8 @@ LEAF = {
     'vflip': 'freqs_hz',
     'vflip2': 'freqs_hz',
     'vflip2_from_lfp': 'contact_spacing_um',
+    'vflip_gi': 'freqs_hz',
+    'vflip_gi_from_lfp': 'lfp',
     'vflip_from_lfp': 'fs',
     'voltage_curvature_1d': 'pitch_um',
     'waveform_features': 'waveform',
@@ -540,6 +548,53 @@ def _overrides(rng):
         "spectral_tilt": {"lfp_trace": _arr1d(rng, 2000)},
         "spike_count_correlation": {"spike_times": [st, st + 0.05]},
         "vflip2_from_lfp": {"lfp": rng.standard_normal((4, 2000)) + 5.0},
+        "vflip_gi": {
+            "psd": np.abs(rng.standard_normal((12, 150))) + 1.0,
+            "freqs_hz": np.arange(1.0, 151.0),
+            "contact_spacing_um": 100.0},
+        "vflip_gi_from_lfp": {
+            "lfp": rng.standard_normal((4, 2000)) + 5.0,
+            "fs": 1000.0,
+            "contact_spacing_um": 100.0},
+        "gain_invariant_psd": {
+            "psd": np.abs(rng.standard_normal((8, 150))) + 1.0,
+            "freqs_hz": np.arange(1.0, 151.0)},
+        "fit_rf_gaussian_2d": {
+            "rf_map": np.exp(-0.5 * ((np.linspace(-2, 2, 5)[None, :] ** 2) + (np.linspace(-2, 2, 5)[:, None] ** 2))),
+            "grid_x": np.linspace(-2.0, 2.0, 5),
+            "grid_y": np.linspace(-2.0, 2.0, 5)},
+        "map_rf_grid": {
+            "responses": rng.standard_normal(24),
+            "x": np.repeat(np.array([-1.0, 0.0, 1.0, -1.0, 0.0, 1.0]), 4),
+            "y": np.repeat(np.array([-1.0, -1.0, -1.0, 1.0, 1.0, 1.0]), 4),
+            "coord_unit": "deg",
+            "signal_class": "spikes",
+            "n_permutations": 0,
+            "baseline": None},
+        "map_rf_spikes": {
+            "spike_times": st,
+            "onsets_s": np.linspace(0.5, 3.0, 24),
+            "x": np.repeat(np.array([-1.0, 0.0, 1.0, -1.0, 0.0, 1.0]), 4),
+            "y": np.repeat(np.array([-1.0, -1.0, -1.0, 1.0, 1.0, 1.0]), 4),
+            "response_window_s": (0.05, 0.25),
+            "baseline_window_s": (-0.2, 0.0),
+            "coord_unit": "deg",
+            "n_permutations": 0},
+        "map_rf_continuous": {
+            "signal": rng.standard_normal((2, 2000)) + 5.0,
+            "fs": 500.0,
+            "onsets_s": np.linspace(0.5, 3.0, 24),
+            "x": np.repeat(np.array([-1.0, 0.0, 1.0, -1.0, 0.0, 1.0]), 4),
+            "y": np.repeat(np.array([-1.0, -1.0, -1.0, 1.0, 1.0, 1.0]), 4),
+            "response_window_s": (0.05, 0.15),
+            "baseline_window_s": (-0.1, 0.0),
+            "coord_unit": "deg",
+            "signal_class": "lfp",
+            "n_permutations": 0},
+        "rf_overlap": {
+            "rf_a": {"center": (0.0, 0.0), "sigma": (1.0, 1.0), "angle_rad": 0.0, "coord_unit": "deg", "converged": True},
+            "rf_b": (1.0, 0.0),
+            "n_sigma": 1.5},
         "wavemap": {"waveforms": rng.standard_normal((30, 48)) + 5.0},
         "wavemap_resolution_sweep": {
             "waveforms": rng.standard_normal((30, 48)) + 5.0,
@@ -659,7 +714,7 @@ def _plain_functions():
 
 def test_examined_set_covers_every_plain_function():
     names = _plain_functions()
-    assert len(names) == 173, f"expected 173 plain functions, saw {len(names)}"
+    assert len(names) == 181, f"expected 181 plain functions, saw {len(names)}"
     assert set(EXEMPT) | set(LEAF) | set(NAN_PROPAGATES) == set(names)
     assert set(LEAF) & set(EXEMPT) == set()
     assert set(LEAF) & set(NAN_PROPAGATES) == set()

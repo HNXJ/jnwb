@@ -20,12 +20,12 @@ no cell, so those 7 are among the `unrecorded` lines unless a later record names
 
 Source read names the commit whose diff of the cell was read, or the ruling, or `none`. A cell read against its text names the URL read and the quote (at most 15 words) that decides it; `none: <what was tried>` when no text was reachable or the text cannot decide the claim.
 
-- claim cells: 92
+- claim cells: 94
 - cut: 59
 - reworded: 6
 - confirmed: 13
 - kept: 14
-- unrecorded: 0
+- unrecorded: 2
 
 | Section | Reference | Column | Verdict | Source read |
 |---|---|---|---|---|
@@ -120,4 +120,6 @@ Source read names the commit whose diff of the cell was read, or the ruling, or 
 | Pitfalls | Friston, K. J., et al. (2014) | claim | reworded | 00947a48 diff: claim reworded to what the abstract says (Friston 2014 row) |
 | Pitfalls | Barnett, L., & Seth, A. K. (2011) | claim | confirmed | Europe PMC abstract (PMID 21864571; ScienceDirect 403) https://www.ebi.ac.uk/europepmc/webservices/rest/search?query=DOI:%2210.1016/j.jneumeth.2011.08.010%22&format=json&resultType=core "as a consequence of large increases in empirical model order induced by filtering" |
 | Pitfalls | Nejat, H., & Hajipour Sardouie, S. (2021) | claim | confirmed | the first author's confirmation of the cell as written (rulings of 2026-10-26) |
+| Receptive field mapping | Jones, J. P., & Palmer, L. A. (1987) | claim | unrecorded | none: added with jnwb.rf in 0.3.0 |
+| Receptive field mapping | DeAngelis, G. C., Ohzawa, I., & Freeman, R. D. (1995) | claim | unrecorded | none: added with jnwb.rf in 0.3.0 |
 | Data format | Rübel, O., Tritt, A., Ly, R., Dichter, B. K., Ghosh, S., Niu, L., Baker, P., Soltesz, I., Ng, L., Svoboda, K., Frank, L., & Bouchard, K. E. (2022) | claim | confirmed | https://elifesciences.org/articles/78362 "allow convenient interfaces for writing and reading data according to the NWB schema" |

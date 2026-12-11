@@ -945,6 +945,7 @@ algorithm column still describes the replaced code for both rows.
 | `vis` | module | Module-valued export (the optional `vis` extra): a namespace, not a callable. Nothing to scale. |
 | `mne` | module | Module-valued export (the optional `mne` extra): a namespace, not a callable. Nothing to scale. |
 | `visual_qc` | module | Module-valued export: a namespace, not a callable. Nothing to scale. |
+| `VFlipGIResult` | result container | Dataclass holding vFLIP-GI window, omega, goodness, and geometry-conditioned cut; no heavy `__post_init__`. |
 | `WaveMAPResult` | result container | frozen dataclass, no __post_init__; binds the arrays and graph `wavemap` built. |
 
 ## 8. Exports whose cost grows but which cannot be measured here
@@ -977,6 +978,9 @@ algorithm column still describes the replaced code for both rows.
 | `map_rf_spikes` | Cost is `O(S log S)` to index `SpikeTrainsCSR` over `S` spikes plus `O(U * N_trials * log S_u)` binary searches and `U * map_rf_grid` calls across `U` units. Not measured: the order is derived from the code. |
 | `map_rf_continuous` | Cost is `O(C * N_trials * W)` to slice and summarize `W`-sample windows across `C` channels plus `C` calls (or 1 grand-average call) to `map_rf_grid`. Not measured: the order is derived from the code. |
 | `rf_overlap` | Cost is `O(1)` analytical 2x2 covariance algebra (Bhattacharyya coefficient and Mahalanobis distance between two 2D Gaussians or a Gaussian and a point). Not measured: the order is derived from the code. |
+| `gain_invariant_psd` | Cost is `O(C * F)` elementwise log/exp normalization across `C` channels and `F` frequencies. Not measured: the order is derived from the code. |
+| `vflip_gi` | Cost is `O(C^2 * F)` window search over `C` channels and `F` frequencies, matching `vflip2` plus `O(C * F)` geometric-mean normalization. Not measured: the order is derived from the code. |
+| `vflip_gi_from_lfp` | Cost is `O(N log L + C^2 * F)` for `N`-sample Hanning PSD estimation followed by `vflip_gi`. Not measured: the order is derived from the code. |
 
 ## 9. Blockers
 

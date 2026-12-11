@@ -43,7 +43,7 @@ class _DeprecatedTFRBands:
 
     def __get__(self, obj, objtype=None) -> Dict[str, Tuple[float, float]]:
         warnings.warn(
-            "TFRAnalyzer.BANDS is deprecated and will be removed in 0.3.0; "
+            "TFRAnalyzer.BANDS is deprecated and will be removed in 0.4.0; "
             "use jnwb.CANONICAL_BANDS (or pass band_defs= explicitly for 'delta'/'broadband').",
             DeprecationWarning,
             stacklevel=2,

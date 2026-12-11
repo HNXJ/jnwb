@@ -1,0 +1,7 @@
+# 0.3.0 block receipts
+
+One row per PREE or GDSS block (`AGENTS.md` §3). Committed before the suite run that admits the block's push.
+
+| Block | Formation | Focus | Baseline -> result | Verified delta | Evidence | Failures and blockers | Stack changes | Next |
+|---|---|---|---|---|---|---|---|---|
+| 2026-12-11 Wave A+B (`vFLIP-GI` & `jnwb.rf`) | PREE+GDSS; 2 read-only scientific auditors + red-first direct execution + disjoint calibration + non-writer closure critic | Integrate `origin/_temp_vflip_gi@e6b7da42` and `jnwb.rf` (`4141560a`) onto `dev`, resolve all scientific/statistical/numerical blockers, reconcile contract manifests, and prepare `0.3.0` RC | `4fb983d2` -> this row's commit | `vflip_gi` geometry-conditioned disjoint calibration (`n=500`, FPR `0.036–0.076` across 20 geometries), single-band/$1/f$ segregation & bias receipts; `jnwb.rf` max-T spatiotemporal FWER, scale-invariant permutation, Gauss-Newton SEs, BH-FDR, `epoch_continuous` delegation, `04_rf_mapping.py`, `fig38_rf_map.png`; `0.3.0` bump & `3.12..3.15` CI matrix | `jnwb/laminar/_vflip_gi.py`; `jnwb/rf.py`; `jnwb/vis/rf.py`; `artifacts/benchmarks/calibration/vflip_gi_calibration.md`; `tests/test_vflip_gi.py`; `tests/test_rf.py`; `docs/rf.md`; `docs/laminar.md`; `CHANGELOG.md` | None | `0.3.0` opened (`artifacts/rulings/2026-12-11.md`, `todo_stack.md`, `goal_stack.md`); `30-01..30-06` deferred to `0.4.0` (`roadmap.md`, `release_plan.json`) | Full suite, clean-clone `release_gate.py`, remote `dev` CI, and owner exact-SHA release gate |

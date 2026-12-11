@@ -72,7 +72,7 @@ against the API it is holding:
 ```python
 import jnwb
 
-jnwb.SKILLS_URL  # 'https://github.com/HNXJ/jnwb/tree/v0.2.21/skills'
+jnwb.SKILLS_URL  # 'https://github.com/HNXJ/jnwb/tree/v0.3.0/skills'
 ```
 
 The sdist leaves out `docs/`, so a skill's repository-relative links resolve
@@ -86,7 +86,7 @@ the skill that covers it:
 | NWB inspection, event onsets, paths, metadata, electrode addressing, census (`jnwb.nwb`) | `jnwb-nwb-data` |
 | NWB writing, transform, repair, integrity, validation, compression, fingerprint | `jnwb-nwb-io` |
 | Experiment structure, interval tables, events, epochs, cycles, condition metadata | `jnwb-paradigm` |
-| Spike trains, binning, raster/PSTH, onset latency, response tests, locking, smoothing (`jnwb.spikes`) | `jnwb-spiking` |
+| Spike trains, binning, raster/PSTH, onset latency, response tests, RF mapping, locking, smoothing (`jnwb.spikes`, `jnwb.rf`) | `jnwb-spiking` |
 | LFP filtering, band power, Morlet TFR, accumulation, artifact detection/repair (`jnwb.signal`) | `jnwb-lfp-spectral` |
 | Laminar depth: crossover, xFLIP, zFLIP, CSD, layer labels, curation, probe geometry | `jnwb-laminar` (and `jnwb-nwb-data` for electrodes) |
 | Bootstrap, permutations, FDR, RNG | `jnwb-statistics` |
