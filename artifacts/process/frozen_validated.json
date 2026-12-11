@@ -565,6 +565,726 @@
       "serves": [
         "jnwb.mne.to_nwb"
       ]
+    },
+    {
+      "file": "jnwb/laminar/_vflip2.py",
+      "qualname": "vflip2",
+      "sha256": "21f7b411db526456e882bbe219ad2fb3ec1a5dde5f0f64def152112f8ac5153f",
+      "verified_at": "a92cc105b13b5cd4ef1bdb5475d794e59fc75131",
+      "killed_by": [
+        "tests/test_vflip2.py::test_every_window_matches_matlab[c0067]"
+      ],
+      "serves": [
+        "vflip2"
+      ]
+    },
+    {
+      "file": "jnwb/laminar_curation.py",
+      "qualname": "detect_bad_channels",
+      "sha256": "1fe8cc3d0d8de9690dabe4646f87e2717c758e2a0a0cfba107722f6aeca509f7",
+      "verified_at": "a92cc105b13b5cd4ef1bdb5475d794e59fc75131",
+      "killed_by": [
+        "tests/test_laminar_curation.py::TestDetectBadChannels::test_a_decorrelated_contact_is_flagged"
+      ],
+      "serves": [
+        "detect_bad_channels"
+      ]
+    },
+    {
+      "file": "jnwb/laminar_curation.py",
+      "qualname": "interpolate_channel_runs",
+      "sha256": "e815d49e7b90ce2398e356b667a6301dde96569a6109407ef4c941e918c4be88",
+      "verified_at": "a92cc105b13b5cd4ef1bdb5475d794e59fc75131",
+      "killed_by": [
+        "tests/test_laminar_curation.py::TestInterpolateChannelRuns::test_a_run_of_exactly_max_run_is_interpolated"
+      ],
+      "serves": [
+        "interpolate_channel_runs"
+      ]
+    },
+    {
+      "file": "jnwb/statistics/_tests.py",
+      "qualname": "exact_sign_flip",
+      "sha256": "3f815ad563306d4d5c830e3cd55e8b748a1e7032a6c7d7758654e9515c789ea8",
+      "verified_at": "a92cc105b13b5cd4ef1bdb5475d794e59fc75131",
+      "killed_by": [
+        "tests/test_statistics.py::TestExactSignFlip::test_exact_sign_flip_n1"
+      ],
+      "serves": [
+        "exact_sign_flip"
+      ]
+    },
+    {
+      "file": "jnwb/rsa.py",
+      "qualname": "rdm_similarity",
+      "sha256": "166be149269ee4dbfd2e69dab84a897770c57014479336602f816348f8cf8575",
+      "verified_at": "a92cc105b13b5cd4ef1bdb5475d794e59fc75131",
+      "killed_by": [
+        "tests/test_rsa.py::test_rdm_similarity_validation"
+      ],
+      "serves": [
+        "rdm_similarity"
+      ]
+    },
+    {
+      "file": "jnwb/spiking.py",
+      "qualname": "phase_locking_index",
+      "sha256": "40f31c7f5c0353a849441c3f6e6056a083b138c1413eb3c3799a0c03e687c387",
+      "verified_at": "a92cc105b13b5cd4ef1bdb5475d794e59fc75131",
+      "killed_by": [
+        "tests/test_spiking.py::test_nonfinite_param_phase_locking_index_n_bins[0]"
+      ],
+      "serves": [
+        "phase_locking_index"
+      ]
+    },
+    {
+      "file": "jnwb/spiking.py",
+      "qualname": "noise_correlation",
+      "sha256": "215ba5680d009a9d67bf7196b74d10e918b3401c3de3e25911df7816c51e7d67",
+      "verified_at": "a92cc105b13b5cd4ef1bdb5475d794e59fc75131",
+      "killed_by": [
+        "tests/test_spiking.py::test_noise_correlation_rejects_nan_condition_id"
+      ],
+      "serves": [
+        "noise_correlation"
+      ]
+    },
+    {
+      "file": "jnwb/unit_quality.py",
+      "qualname": "isi_cv",
+      "sha256": "e3d7e07617447f29f02b1ab8cb76ba021bd9eb3cade06f6831be8ec4081c6d0d",
+      "verified_at": "a92cc105b13b5cd4ef1bdb5475d794e59fc75131",
+      "killed_by": [
+        "tests/test_unit_quality.py::test_isi_cv_recovers_the_planted_value_with_the_unbiased_variance"
+      ],
+      "serves": [
+        "isi_cv"
+      ]
+    },
+    {
+      "file": "jnwb/connectivity/_network.py",
+      "qualname": "network_topology",
+      "sha256": "c81908db176d1cb3f84390fd95c939c744aecc6126eb960a869414e28d13a803",
+      "verified_at": "a92cc105b13b5cd4ef1bdb5475d794e59fc75131",
+      "killed_by": [
+        "tests/test_connectivity.py::TestNetworkTopology::test_a_complex_matrix_is_refused_rather_than_cast_to_its_real_part"
+      ],
+      "serves": [
+        "network_topology"
+      ]
+    },
+    {
+      "file": "jnwb/onset_fitting.py",
+      "qualname": "onset_model",
+      "sha256": "61eab46fdb6e3a07febd9193dd5f05466b2714cdfe934ecacb2740786b6ad8f4",
+      "verified_at": "a92cc105b13b5cd4ef1bdb5475d794e59fc75131",
+      "killed_by": [
+        "tests/test_onset_fitting.py::test_onset_model_refuses_a_time_constant_that_is_not_positive[0.0]"
+      ],
+      "serves": [
+        "onset_model"
+      ]
+    },
+    {
+      "file": "jnwb/artifact_detection.py",
+      "qualname": "bad_channels_from_correlation",
+      "sha256": "e376dda3a2adb5aed61446ef9ae5719ea0da5b4f532480f456b13fca2b53e900",
+      "verified_at": "a92cc105b13b5cd4ef1bdb5475d794e59fc75131",
+      "killed_by": [
+        "tests/test_artifact_detection.py::test_bad_channels_detected_from_low_correlation"
+      ],
+      "serves": [
+        "bad_channels_from_correlation"
+      ]
+    },
+    {
+      "file": "jnwb/decoding.py",
+      "qualname": "majority_baseline",
+      "sha256": "dc3173bb24847cd7dadad9a95f370ca07580b243d2130fb291c08dfeffdaffc2",
+      "verified_at": "a92cc105b13b5cd4ef1bdb5475d794e59fc75131",
+      "killed_by": [
+        "tests/test_decoding.py::TestMajorityBaseline::test_imbalanced_returns_majority_fraction"
+      ],
+      "serves": [
+        "majority_baseline"
+      ]
+    },
+    {
+      "file": "jnwb/continuous.py",
+      "qualname": "epoch_continuous",
+      "sha256": "ce7487137cfdebcda0cdf9811655728fdac3aed0334fa715e627a185d4b8a077",
+      "verified_at": "a92cc105b13b5cd4ef1bdb5475d794e59fc75131",
+      "killed_by": [
+        "tests/test_continuous.py::TestEpochContinuous::test_boundary_policy_nan"
+      ],
+      "serves": [
+        "epoch_continuous"
+      ]
+    },
+    {
+      "file": "jnwb/mne/_analysis.py",
+      "qualname": "compute_psd",
+      "sha256": "f5992330208001280ffaf28e703bad6892e869dac8592250699ddd8b91857de9",
+      "verified_at": "a92cc105b13b5cd4ef1bdb5475d794e59fc75131",
+      "killed_by": [
+        "tests/test_mne_analysis.py::test_mne_analysis_wrappers_match_core_engines_rtol_1e_12"
+      ],
+      "serves": [
+        "mne.compute_psd"
+      ]
+    },
+    {
+      "file": "jnwb/mne/_analysis.py",
+      "qualname": "compute_tfr",
+      "sha256": "fdec25b6c67f2992a65601f9c953d193c9c5c6aeb3ab8957b0a2ea1adfffb09a",
+      "verified_at": "a92cc105b13b5cd4ef1bdb5475d794e59fc75131",
+      "killed_by": [
+        "tests/test_mne_analysis.py::test_compute_tfr_streaming_out_path_and_epochs_batch_parity"
+      ],
+      "serves": [
+        "mne.compute_tfr"
+      ]
+    },
+    {
+      "file": "jnwb/mne/_analysis.py",
+      "qualname": "connectivity",
+      "sha256": "71bc913162a5a45669ce9af3356a8a7e1075c48ac37f53b2abca47fbb30d74d3",
+      "verified_at": "a92cc105b13b5cd4ef1bdb5475d794e59fc75131",
+      "killed_by": [
+        "tests/test_mne_analysis.py::test_mne_analysis_wrappers_match_core_engines_rtol_1e_12"
+      ],
+      "serves": [
+        "mne.connectivity"
+      ]
+    },
+    {
+      "file": "jnwb/mne/_analysis.py",
+      "qualname": "laminar",
+      "sha256": "6b1b6f76849593707a28494d09acfc3f3d9f33955e4b6c1fca5b808fcaf0a085",
+      "verified_at": "a92cc105b13b5cd4ef1bdb5475d794e59fc75131",
+      "killed_by": [
+        "tests/test_mne_analysis.py::test_laminar_unit_guard_3d_epochs_bads_linear_order_and_geometry_from_mne"
+      ],
+      "serves": [
+        "mne.laminar"
+      ]
+    },
+    {
+      "file": "jnwb/laminar/_vflip.py",
+      "qualname": "vflip",
+      "sha256": "34b00ad91f5e94fa43b3a8f4b9809005c4adaa4dc7d1c2a6881d9b19d36b81c7",
+      "verified_at": "a92cc105b13b5cd4ef1bdb5475d794e59fc75131",
+      "killed_by": [
+        "tests/test_laminar.py::TestVFlipMotifRecovery::test_recovers_known_superficial_to_deep_crossover"
+      ],
+      "serves": [
+        "vflip"
+      ]
+    },
+    {
+      "file": "jnwb/permutation.py",
+      "qualname": "permute_labels",
+      "sha256": "0be8e4df0cd62a1fd5b56356095a97a98d5485b69df9137ecf819333d4e36457",
+      "verified_at": "a92cc105b13b5cd4ef1bdb5475d794e59fc75131",
+      "killed_by": [
+        "tests/test_permutation.py::TestGlobalScheme::test_global_can_move_labels_across_group_boundaries"
+      ],
+      "serves": [
+        "permute_labels"
+      ]
+    },
+    {
+      "file": "jnwb/spiking.py",
+      "qualname": "fano_factor",
+      "sha256": "7502602ae4682044db5c5a8b2ad0c4db41a92e51e8e75faec2284f6b1ad94019",
+      "verified_at": "a92cc105b13b5cd4ef1bdb5475d794e59fc75131",
+      "killed_by": [
+        "tests/test_spiking.py::TestFanoFactor::test_refusals[kw0]"
+      ],
+      "serves": [
+        "fano_factor"
+      ]
+    },
+    {
+      "file": "jnwb/spiking.py",
+      "qualname": "spike_count_correlation",
+      "sha256": "ce792bcc1bca134dddf57af91a6bcb19e2cdd91a915521fec51c832645e623e4",
+      "verified_at": "a92cc105b13b5cd4ef1bdb5475d794e59fc75131",
+      "killed_by": [
+        "tests/test_spiking.py::TestSpikeCountCorrelation::test_fewer_than_three_bins_is_refused"
+      ],
+      "serves": [
+        "spike_count_correlation"
+      ]
+    },
+    {
+      "file": "jnwb/spectral/_decibels.py",
+      "qualname": "to_db",
+      "sha256": "d7b87e76b5f12668525672f62c3fb7451a8bb0315bf609f6176ed72671e02d40",
+      "verified_at": "a92cc105b13b5cd4ef1bdb5475d794e59fc75131",
+      "killed_by": [
+        "tests/test_spectral.py::TestAggregateToDb::test_differs_from_averaging_decibels"
+      ],
+      "serves": [
+        "to_db"
+      ]
+    },
+    {
+      "file": "jnwb/filtering.py",
+      "qualname": "notch_filter",
+      "sha256": "40195e39d432b0abf9ed0da9b1c7b0f6ca0c846b046f9fcfd46b432ec1304960",
+      "verified_at": "a92cc105b13b5cd4ef1bdb5475d794e59fc75131",
+      "killed_by": [
+        "tests/test_filtering.py::TestNotchFilter::test_line_noise_notch_suppressed"
+      ],
+      "serves": [
+        "notch_filter"
+      ]
+    },
+    {
+      "file": "jnwb/onset_fitting.py",
+      "qualname": "causal_gaussian_smooth",
+      "sha256": "a82c0d1387c8665343ba20b9e21d6e6db6148a4668aba4f6cf5826d7cab755ee",
+      "verified_at": "a92cc105b13b5cd4ef1bdb5475d794e59fc75131",
+      "killed_by": [
+        "tests/test_onset_fitting.py::TestCausalGaussianSmooth::test_a_step_half_rise_falls_within_one_bin_of_the_kernel_median[1.0]"
+      ],
+      "serves": [
+        "causal_gaussian_smooth"
+      ]
+    },
+    {
+      "file": "jnwb/decoding.py",
+      "qualname": "assign_outer_folds",
+      "sha256": "3cbf5686d7efaec2146567ddc2c30753949ab2328f3aab4a7fce051f94768ae1",
+      "verified_at": "a92cc105b13b5cd4ef1bdb5475d794e59fc75131",
+      "killed_by": [
+        "tests/test_decoding.py::TestAssignOuterFolds::test_valid_stratum_gets_one_fold_per_group"
+      ],
+      "serves": [
+        "assign_outer_folds"
+      ]
+    },
+    {
+      "file": "jnwb/statistics/_tests.py",
+      "qualname": "shuffle_pvalue_unpaired",
+      "sha256": "3c5544db84410caa4a9090167cea735eed49d1b9b92c0ed2407eb7c93019a981",
+      "verified_at": "a92cc105b13b5cd4ef1bdb5475d794e59fc75131",
+      "killed_by": [
+        "tests/test_statistics.py::TestShufflePvalueUnpaired::test_strong_group_difference_is_significant"
+      ],
+      "serves": [
+        "shuffle_pvalue_unpaired"
+      ]
+    },
+    {
+      "file": "jnwb/spiking.py",
+      "qualname": "pairwise_phase_consistency",
+      "sha256": "c6e4a85817bbbbfb7ebe203bd1e5803f857abc2defb59313c9b591be63800953",
+      "verified_at": "a92cc105b13b5cd4ef1bdb5475d794e59fc75131",
+      "killed_by": [
+        "tests/test_spiking.py::TestPairwisePhaseConsistency::test_identity_against_explicit_pairwise_sum"
+      ],
+      "serves": [
+        "pairwise_phase_consistency"
+      ]
+    },
+    {
+      "file": "jnwb/spiking.py",
+      "qualname": "network_burst_index",
+      "sha256": "9dbe3a9831b1cd8a9b090f74b998d32bf1f6eea2dd3b5d753c2fd9e45eba9b49",
+      "verified_at": "a92cc105b13b5cd4ef1bdb5475d794e59fc75131",
+      "killed_by": [
+        "tests/test_spiking.py::TestNetworkBurstIndex::test_finds_the_planted_bursts_and_their_spike_fraction"
+      ],
+      "serves": [
+        "network_burst_index"
+      ]
+    },
+    {
+      "file": "jnwb/unit_quality.py",
+      "qualname": "presence_ratio",
+      "sha256": "55f613e4e8b62df56f64295fc11276feb23ab07a34551f4974d79e408feb3a36",
+      "verified_at": "a92cc105b13b5cd4ef1bdb5475d794e59fc75131",
+      "killed_by": [
+        "tests/test_unit_quality.py::test_a_unit_absent_from_half_the_blocks_has_presence_one_half"
+      ],
+      "serves": [
+        "presence_ratio"
+      ]
+    },
+    {
+      "file": "jnwb/spectral/_coupling.py",
+      "qualname": "coherence_bias_floor",
+      "sha256": "c1de0655b038076952e7f7fb4ee2a17ee8e394c3edce5897f930d70a665b4c31",
+      "verified_at": "a92cc105b13b5cd4ef1bdb5475d794e59fc75131",
+      "killed_by": [
+        "tests/test_coherence_pitfall_estimators.py::test_a_pairing_other_than_random_pairs_is_refused"
+      ],
+      "serves": [
+        "coherence_bias_floor"
+      ]
+    },
+    {
+      "file": "jnwb/artifact_repair.py",
+      "qualname": "detect_band_outliers",
+      "sha256": "bc2ccb49c3fdbec36933964ef5969817f1ef437b765b2678bf4de24756f3e093",
+      "verified_at": "a92cc105b13b5cd4ef1bdb5475d794e59fc75131",
+      "killed_by": [
+        "tests/test_artifact_repair.py::TestDetectBandOutliers::test_invalid_sided_rejected"
+      ],
+      "serves": [
+        "detect_band_outliers"
+      ]
+    },
+    {
+      "file": "jnwb/laminar/_vflip2.py",
+      "qualname": "vflip2_from_lfp",
+      "sha256": "916ed646af07c65f2cce56065e6a0317b76d9851adff33586d1c1a4e3383e5e0",
+      "verified_at": "a92cc105b13b5cd4ef1bdb5475d794e59fc75131",
+      "killed_by": [
+        "tests/test_vflip2.py::test_a_contact_spacing_of_199_um_still_searches_windows"
+      ],
+      "serves": [
+        "vflip2_from_lfp"
+      ]
+    },
+    {
+      "file": "jnwb/laminar_curation.py",
+      "qualname": "fuse_laminar_anchors",
+      "sha256": "fffa2f4cee59355e93a286b9454c929ee80ade313995039bde23072c7f6cb550",
+      "verified_at": "a92cc105b13b5cd4ef1bdb5475d794e59fc75131",
+      "killed_by": [
+        "tests/test_laminar_curation.py::TestFuseLaminarAnchors::test_both_given_vflip2_anchors_and_the_vflip_gap_is_reported"
+      ],
+      "serves": [
+        "fuse_laminar_anchors"
+      ]
+    },
+    {
+      "file": "jnwb/statistics/_autocorrelation.py",
+      "qualname": "effective_sample_size",
+      "sha256": "8fd8bff9615ab8a703fc440672adfe877dadb3cb8b3c60e03df4ecfb897e3a3b",
+      "verified_at": "a92cc105b13b5cd4ef1bdb5475d794e59fc75131",
+      "killed_by": [
+        "tests/test_effective_sample_size.py::test_ar1_keeps_the_closed_form_count"
+      ],
+      "serves": [
+        "effective_sample_size"
+      ]
+    },
+    {
+      "file": "jnwb/unit_quality.py",
+      "qualname": "waveform_snr",
+      "sha256": "2b7956adac8bd7bce8ef044d8c764110030d68c1ab0da610829528467185c0d1",
+      "verified_at": "a92cc105b13b5cd4ef1bdb5475d794e59fc75131",
+      "killed_by": [
+        "tests/test_unit_quality.py::test_snr_recovers_the_planted_ratio"
+      ],
+      "serves": [
+        "waveform_snr"
+      ]
+    },
+    {
+      "file": "jnwb/connectivity/_information.py",
+      "qualname": "spike_mutual_information",
+      "sha256": "cf27e6326913f7a531b24796a07d51753f17e81d78b271ca03fe28afb1af1f44",
+      "verified_at": "a92cc105b13b5cd4ef1bdb5475d794e59fc75131",
+      "killed_by": [
+        "tests/test_connectivity.py::TestSpikeMutualInformation::test_identical_spike_trains_have_positive_mi"
+      ],
+      "serves": [
+        "spike_mutual_information"
+      ]
+    },
+    {
+      "file": "jnwb/artifact_repair.py",
+      "qualname": "repair_band_artifacts",
+      "sha256": "77bf3e0d002cab2e72e9bca0fdd4aed14d730b2059ea9925549adc5cef3107d4",
+      "verified_at": "a92cc105b13b5cd4ef1bdb5475d794e59fc75131",
+      "killed_by": [
+        "tests/test_artifact_repair.py::TestRepairBandArtifacts::test_band_confined_spike_is_flagged_and_substituted"
+      ],
+      "serves": [
+        "repair_band_artifacts"
+      ]
+    },
+    {
+      "file": "jnwb/statistics/_firing.py",
+      "qualname": "paired_fire_prob_test",
+      "sha256": "e9bc9ed447a478b931ffda0f6ef77e4b90e57488640fa9719c87a3907b26a3b4",
+      "verified_at": "a92cc105b13b5cd4ef1bdb5475d794e59fc75131",
+      "killed_by": [
+        "tests/test_statistics.py::test_paired_fire_prob_test_keeps_its_risk_difference_interval_on_a_fixed_input"
+      ],
+      "serves": [
+        "paired_fire_prob_test"
+      ]
+    },
+    {
+      "file": "jnwb/spiking.py",
+      "qualname": "fleiss_kappa",
+      "sha256": "d8974935454133e8d06fcae6f54d52026c6bb312f05ef0ba74427f8f30726f2b",
+      "verified_at": "a92cc105b13b5cd4ef1bdb5475d794e59fc75131",
+      "killed_by": [
+        "tests/test_spiking.py::TestFleissKappa::test_reproduces_the_worked_example_of_fleiss_1971"
+      ],
+      "serves": [
+        "fleiss_kappa"
+      ]
+    },
+    {
+      "file": "jnwb/artifact_detection.py",
+      "qualname": "consensus_bad_trials",
+      "sha256": "9b2ffdb7cf243a8b1c92f38a8e3ef5d90303f560cfa823b88329cdc95199ac4d",
+      "verified_at": "a92cc105b13b5cd4ef1bdb5475d794e59fc75131",
+      "killed_by": [
+        "tests/test_artifact_detection.py::test_consensus_requires_multiple_channels"
+      ],
+      "serves": [
+        "consensus_bad_trials"
+      ]
+    },
+    {
+      "file": "jnwb/trajectory.py",
+      "qualname": "build_time_resolved_matrix",
+      "sha256": "960a6e3305d9abd49167d94e856b9ffa440aa0b4621107eb9dfed2801b3097d1",
+      "verified_at": "a92cc105b13b5cd4ef1bdb5475d794e59fc75131",
+      "killed_by": [
+        "tests/test_trajectory.py::test_build_time_resolved_matrix_bins_are_right_open_like_bin_spikes"
+      ],
+      "serves": [
+        "build_time_resolved_matrix"
+      ]
+    },
+    {
+      "file": "jnwb/unit_quality.py",
+      "qualname": "refractory_contamination",
+      "sha256": "c3b491d2171f1041fcf1a9f2aaaf7735ec27baeb6474513aa426ff0889677971",
+      "verified_at": "a92cc105b13b5cd4ef1bdb5475d794e59fc75131",
+      "killed_by": [
+        "tests/test_unit_quality.py::test_refractory_contamination_recovers_a_planted_fraction"
+      ],
+      "serves": [
+        "refractory_contamination"
+      ]
+    },
+    {
+      "file": "jnwb/statistics/_regression.py",
+      "qualname": "cross_modal_comparison",
+      "sha256": "52126ed9274074095963a0f456908f7b65a20f2675a71519e26aa76f9af693ba",
+      "verified_at": "a92cc105b13b5cd4ef1bdb5475d794e59fc75131",
+      "killed_by": [
+        "tests/test_connectivity.py::TestCrossModalLagSearchPaysForItself::test_the_corrected_p_is_not_the_uncorrected_one"
+      ],
+      "serves": [
+        "cross_modal_comparison"
+      ]
+    },
+    {
+      "file": "jnwb/unit_quality.py",
+      "qualname": "amplitude_cutoff",
+      "sha256": "4a52f49efd3f572680043b269ae2e9c5c7f64863129e222cd2848a9837c1ce43",
+      "verified_at": "a92cc105b13b5cd4ef1bdb5475d794e59fc75131",
+      "killed_by": [
+        "tests/test_unit_quality.py::test_the_amplitude_cutoff_reproduces_the_source_on_fixed_amplitudes"
+      ],
+      "serves": [
+        "amplitude_cutoff"
+      ]
+    },
+    {
+      "file": "jnwb/connectivity/_granger.py",
+      "qualname": "granger_spectral",
+      "sha256": "18699c45be48338e048263eb3ca15ab95d19fd67ca3a4fb4d83267636878a6d6",
+      "verified_at": "a92cc105b13b5cd4ef1bdb5475d794e59fc75131",
+      "killed_by": [
+        "tests/test_connectivity.py::TestDefaultPathIsUnchanged::test_granger_spectral_default_x_to_y_is_pinned"
+      ],
+      "serves": [
+        "granger_spectral"
+      ]
+    },
+    {
+      "file": "jnwb/laminar/_zflip.py",
+      "qualname": "zflip",
+      "sha256": "e4d7f00f55bba43d48b371d7627d3266d3b0b99f7fc57673d23dd2b86eb39856",
+      "verified_at": "a92cc105b13b5cd4ef1bdb5475d794e59fc75131",
+      "killed_by": [
+        "tests/test_zflip.py::test_zflip_clean_traveling_wave_recovery"
+      ],
+      "serves": [
+        "zflip"
+      ]
+    },
+    {
+      "file": "jnwb/spiking.py",
+      "qualname": "classify_response_significance",
+      "sha256": "e4ec4c203ca51127b016d7017860e1f4650f74c8a736c7352e996eaf0f76fa6f",
+      "verified_at": "a92cc105b13b5cd4ef1bdb5475d794e59fc75131",
+      "killed_by": [
+        "tests/test_spiking.py::TestClassifyResponseSignificance::test_strong_zscore_is_significant_high_confidence"
+      ],
+      "serves": [
+        "classify_response_significance"
+      ]
+    },
+    {
+      "file": "jnwb/continuous.py",
+      "qualname": "gaze_departure_onsets",
+      "sha256": "fe6298dff46cc843cb34097822053f6f89e164e3f8c1d0e01422cd4cb60f6b5e",
+      "verified_at": "a92cc105b13b5cd4ef1bdb5475d794e59fc75131",
+      "killed_by": [
+        "tests/test_continuous.py::TestGazeDepartureOnsets::test_a_planted_departure_lands_within_one_sample"
+      ],
+      "serves": [
+        "gaze_departure_onsets"
+      ]
+    },
+    {
+      "file": "jnwb/spiking.py",
+      "qualname": "SpikeTrainsCSR.bin_counts",
+      "sha256": "d54d5cf8db2d820e8071d8c67edbacc4592c8352a2332a608d53e4532ce49526",
+      "verified_at": "a92cc105b13b5cd4ef1bdb5475d794e59fc75131",
+      "killed_by": [
+        "tests/test_connectivity.py::TestGranger::test_spike_trains_csr_and_bin_spikes_compact_dtype"
+      ],
+      "serves": [
+        "SpikeTrainsCSR.bin_counts"
+      ]
+    },
+    {
+      "file": "jnwb/laminar/_vflip.py",
+      "qualname": "vflip_from_lfp",
+      "sha256": "6f0e68e7141be4e4e6df348085eee1286432f0cd92ba6dfea3810c51d3be16dd",
+      "verified_at": "a92cc105b13b5cd4ef1bdb5475d794e59fc75131",
+      "killed_by": [
+        "tests/test_laminar.py::TestVFlipFromLFP::test_bad_channel_masking_and_interpolation"
+      ],
+      "serves": [
+        "vflip_from_lfp"
+      ]
+    },
+    {
+      "file": "jnwb/trajectory.py",
+      "qualname": "compute_population_trajectory",
+      "sha256": "2f9a98f526b2190672301389c2584111642a4fe457d6f9e18659421603e7700a",
+      "verified_at": "a92cc105b13b5cd4ef1bdb5475d794e59fc75131",
+      "killed_by": [
+        "tests/test_trajectory.py::test_a_population_with_variance_keeps_its_trajectory[float64]"
+      ],
+      "serves": [
+        "compute_population_trajectory"
+      ]
+    },
+    {
+      "file": "jnwb/filtering.py",
+      "qualname": "bandpass_filter",
+      "sha256": "6750d5b2d43b47eae85dab245855e19bd17166190aa1b8b3f1b15d2495499138",
+      "verified_at": "a92cc105b13b5cd4ef1bdb5475d794e59fc75131",
+      "killed_by": [
+        "tests/test_filtering.py::TestBandpassFilter::test_passband_preservation_and_stopband_attenuation"
+      ],
+      "serves": [
+        "bandpass_filter"
+      ]
+    },
+    {
+      "file": "jnwb/laminar/_xflip.py",
+      "qualname": "xflip",
+      "sha256": "71cd3eb11b6a107ef42830a4cba2b6cda4923d8cce79476ac47970539fd76f61",
+      "verified_at": "a92cc105b13b5cd4ef1bdb5475d794e59fc75131",
+      "killed_by": [
+        "tests/test_xflip.py::TestXFlipContiguousPartitioning::test_two_block_exact_recovery"
+      ],
+      "serves": [
+        "xflip"
+      ]
+    },
+    {
+      "file": "jnwb/spiking.py",
+      "qualname": "gaussian_smooth_rate",
+      "sha256": "25c606be482d7ad013227f5acebf7f9d45560fab4a1d574a4fe8a80ecdcafd60",
+      "verified_at": "a92cc105b13b5cd4ef1bdb5475d794e59fc75131",
+      "killed_by": [
+        "tests/test_spiking.py::TestGaussianSmoothNanPolicy::test_omit_is_the_masked_weighted_mean[interior]"
+      ],
+      "serves": [
+        "gaussian_smooth_rate"
+      ]
+    },
+    {
+      "file": "jnwb/onset_fitting.py",
+      "qualname": "causal_exp_smooth",
+      "sha256": "87ce29590f735a22fa6ba3d936948ae09c204bdd243d18d529b7c4858316d9f2",
+      "verified_at": "a92cc105b13b5cd4ef1bdb5475d794e59fc75131",
+      "killed_by": [
+        "tests/test_onset_fitting.py::TestCausalExpSmooth::test_step_response_is_causal_not_acausal"
+      ],
+      "serves": [
+        "causal_exp_smooth"
+      ]
+    },
+    {
+      "file": "jnwb/laminar_curation.py",
+      "qualname": "curate_and_label",
+      "sha256": "9e9a8dc89d48ac2c5b50f13d987199e653b75d634fd9b81a1f1ea83d9c322ac5",
+      "verified_at": "a92cc105b13b5cd4ef1bdb5475d794e59fc75131",
+      "killed_by": [
+        "tests/test_laminar_curation.py::TestCurateAndLabel::test_recovers_the_crossover_and_orders_the_labels"
+      ],
+      "serves": [
+        "curate_and_label"
+      ]
+    },
+    {
+      "file": "jnwb/rsa.py",
+      "qualname": "rdm",
+      "sha256": "5f4af2114c580f16cf930591e20662d6ba3d5c89d0c1218926f390e880b1e1ea",
+      "verified_at": "a92cc105b13b5cd4ef1bdb5475d794e59fc75131",
+      "killed_by": [
+        "tests/test_rsa.py::test_rdm_metrics"
+      ],
+      "serves": [
+        "rdm"
+      ]
+    },
+    {
+      "file": "jnwb/mne/_io.py",
+      "qualname": "epoch",
+      "sha256": "ee5bb9de5f503d401b8f8dee16c5f3e86f879f967f8aac575263aa93612a0c1e",
+      "verified_at": "a92cc105b13b5cd4ef1bdb5475d794e59fc75131",
+      "killed_by": [
+        "tests/test_mne_io.py::test_inspect_get_data_events_epoch_and_projs"
+      ],
+      "serves": [
+        "mne.epoch"
+      ]
+    },
+    {
+      "file": "jnwb/statistics/_tests.py",
+      "qualname": "shuffle_pvalue_paired",
+      "sha256": "e3df83fc0c567cc53f09d9e7320692a9bdf39268f56d7f699cf8e69978e307f9",
+      "verified_at": "a92cc105b13b5cd4ef1bdb5475d794e59fc75131",
+      "killed_by": [
+        "tests/test_statistics.py::TestShufflePvaluePaired::test_strong_paired_difference_is_significant_greater"
+      ],
+      "serves": [
+        "shuffle_pvalue_paired"
+      ]
+    },
+    {
+      "file": "jnwb/spectral/_psd.py",
+      "qualname": "spectral_tilt",
+      "sha256": "0a3670b328d650d826584d773d6e304f4ea54aa398b193ba422ff65fde423fea",
+      "verified_at": "a92cc105b13b5cd4ef1bdb5475d794e59fc75131",
+      "killed_by": [
+        "tests/test_spectral.py::TestSpectralTilt::test_pink_noise_has_negative_exponent"
+      ],
+      "serves": [
+        "spectral_tilt"
+      ]
     }
   ]
 }
