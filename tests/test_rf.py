@@ -547,3 +547,18 @@ def test_rf_nwb_end_to_end_and_continuous_1d_start_s_and_bootstrap():
     assert res_1d.significant is True
     assert res_1d.center == pytest.approx((0.5, -0.5), abs=0.4)
     del DynamicTableRegion
+
+
+def test_group_stats_accepts_2d_return_inverse_numpy1():
+    from jnwb.rf import _group_stats
+
+    values = np.array([1.0, 3.0, 10.0, 14.0])
+    inv_1d = np.array([0, 0, 1, 1], dtype=np.intp)
+    inv_2d = inv_1d[:, None]
+    counts = np.array([2, 2], dtype=np.intp)
+
+    m1, s1, e1 = _group_stats(values, inv_1d, counts)
+    m2, s2, e2 = _group_stats(values, inv_2d, counts)
+    np.testing.assert_allclose(m2, m1)
+    np.testing.assert_allclose(s2, s1)
+    np.testing.assert_allclose(e2, e1)

@@ -533,6 +533,7 @@ def _build_strata_indices(strata: Optional[np.ndarray]) -> Optional[List[np.ndar
     if np.issubdtype(strata.dtype, np.floating) and not np.all(np.isfinite(strata)):
         raise ValueError("groups/strata must not contain NaN or Inf.")
     _, grp_inv = np.unique(strata, return_inverse=True)
+    grp_inv = np.asarray(grp_inv, dtype=np.intp).ravel()
     grp_indices = [np.flatnonzero(grp_inv == g) for g in range(int(grp_inv.max()) + 1)]
     if all(idx.size <= 1 for idx in grp_indices):
         warnings.warn(
@@ -689,6 +690,7 @@ def _aggregate_to_grid(
 
 
 def _group_stats(values: np.ndarray, inv: np.ndarray, counts: np.ndarray) -> Tuple[np.ndarray, np.ndarray, np.ndarray]:
+    inv = np.asarray(inv, dtype=np.intp).ravel()
     n_cond = counts.size
     means = np.bincount(inv, weights=values, minlength=n_cond) / counts
     sd = np.full(n_cond, float("nan"), dtype=float)
@@ -811,6 +813,7 @@ def _map_rf_grid_core(
     spatial_xy, sp_inv, sp_counts = np.unique(
         np.column_stack([x_arr, y_arr]), axis=0, return_inverse=True, return_counts=True
     )
+    sp_inv = np.asarray(sp_inv, dtype=np.intp).ravel()
     if spatial_xy.shape[0] < 2:
         raise ValueError(f"{func_name}: at least 2 unique spatial (x, y) locations are required.")
     ux_sp, uy_sp = spatial_xy[:, 0], spatial_xy[:, 1]
@@ -821,6 +824,7 @@ def _map_rf_grid_core(
         uniq_conds, cond_inv, cond_counts = np.unique(
             cond_table, axis=0, return_inverse=True, return_counts=True
         )
+        cond_inv = np.asarray(cond_inv, dtype=np.intp).ravel()
         ux, uy, usz = uniq_conds[:, 0], uniq_conds[:, 1], uniq_conds[:, 2]
         if grp_arr is not None:
             perm_strata = np.array([f"{grp_arr[i]}|{sz_arr[i]:.12g}" for i in range(n_trials)], dtype=object)
