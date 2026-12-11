@@ -198,12 +198,13 @@ A study is listed only with the test or evidence file that checks it; each row n
 
 ## Receptive field mapping
 
+- Bhattacharyya, A. (1943). On a measure of divergence between two statistical populations defined by their probability distributions. *Bulletin of the Calcutta Mathematical Society* 35, 99-109.
+- Mahalanobis, P. C. (1936). On the generalized distance in statistics. *Proceedings of the National Institute of Sciences of India* 2(1), 49-55.
+
 | Reference | Result implemented | Functions |
 |---|---|---|
-| Jones, J. P., & Palmer, L. A. (1987). The two-dimensional spatial structure of simple receptive fields in cat striate cortex. *Journal of Neurophysiology* 58(6), 1187-1211. [doi:10.1152/jn.1987.58.6.1187](https://doi.org/10.1152/jn.1987.58.6.1187) | Two-dimensional rotated elliptical Gaussian parameterization of spatial receptive fields | `fit_rf_gaussian_2d`, `map_rf_grid`, `map_rf_continuous` |
+| Jones, J. P., & Palmer, L. A. (1987). The two-dimensional spatial structure of simple receptive fields in cat striate cortex. *Journal of Neurophysiology* 58(6), 1187-1211. [doi:10.1152/jn.1987.58.6.1187](https://doi.org/10.1152/jn.1987.58.6.1187) | Two-dimensional rotated elliptical Gaussian parameterization of spatial receptive fields | `fit_rf_gaussian_2d`, `map_rf_grid`, `map_rf_continuous`, `rf_overlap` |
 | DeAngelis, G. C., Ohzawa, I., & Freeman, R. D. (1995). Receptive-field dynamics in the central visual pathways. *Trends in Neurosciences* 18(10), 451-458. [doi:10.1016/0166-2236(95)94496-R](https://doi.org/10.1016/0166-2236(95)94496-R) | Windowed spike-rate spatial receptive-field mapping | `map_rf_spikes` |
-| Bhattacharyya, A. (1943). On a measure of divergence between two statistical populations defined by their probability distributions. *Bulletin of the Calcutta Mathematical Society* 35, 99-109. | Analytical Bhattacharyya coefficient between two 2D Gaussian receptive fields | `rf_overlap` |
-| Mahalanobis, P. C. (1936). On the generalized distance in statistics. *Proceedings of the National Institute of Sciences of India* 2(1), 49-55. | Elliptical Mahalanobis distance for RF-to-RF and point-to-RF containment | `rf_overlap` |
 
 ## Data format
 
