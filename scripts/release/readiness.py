@@ -766,9 +766,9 @@ def check_release_readiness(root: pathlib.Path = REPO_ROOT,
 def check_release_facts() -> List[str]:
     """STEP 0a's fact condition: no typed fact is VIOLATED in release mode. An UNHELD fact whose
     item is due in this cycle (``RELEASE_CYCLE``) fails here; the everyday gate does not run it."""
-    from scripts import build_fact_graph, fact_gate  # the fact gate imports this module, so the import is local
+    from scripts import fact_gate  # the fact gate imports this module, so the import is local
 
-    _, results = fact_gate.run(package=build_fact_graph._checkout_jnwb(), release=True)
+    _, results = fact_gate.run(release=True)
     return [f"fact {fact_id} is VIOLATED on the release check: {'; '.join(reasons)}"
             for fact_id, status, reasons in results if status == fact_gate.VIOLATED]
 

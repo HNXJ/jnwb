@@ -133,7 +133,7 @@ def synthetic_probe(seed: int):
     trials = trials.transpose(0, 2, 1)
     psd = _vflip2._psd_hanning(trials, FS)
     freqs = np.arange(1, psd.shape[1] + 1, dtype=float)
-    return psd, freqs, vflip2_from_lfp(lfp, FS, contact_spacing=PITCH_UM)
+    return psd, freqs, vflip2_from_lfp(lfp, FS, contact_spacing_um=PITCH_UM)
 
 
 def _bin_width(psd: np.ndarray, freqs: np.ndarray, width: float):

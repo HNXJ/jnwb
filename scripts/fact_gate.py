@@ -582,7 +582,8 @@ def run(package: Any = None, root: Path = REPO_ROOT, facts_path: Optional[Path] 
     facts = build_fact_graph.load_facts(source)
     constants = build_fact_graph.read_constants(source.read_text(encoding="utf-8"))
     if graph is None:
-        graph = build_fact_graph.build(package, root, source)
+        pkg = build_fact_graph._checkout_jnwb() if package is None else package
+        graph = build_fact_graph.build(pkg, root, source)
     roadmap = roadmap_path.read_text(encoding="utf-8") if roadmap_path.is_file() else ""
     todo = todo_path.read_text(encoding="utf-8")
     due = due_items(todo, roadmap, RELEASE_CYCLE) if release else ()

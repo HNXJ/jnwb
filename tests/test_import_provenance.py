@@ -357,38 +357,50 @@ def test_the_identifier_is_reachable_without_importing_a_private_name(tmp_path) 
     )
 
 
-def test_release_facts_resolves_checkout_even_when_shadowed_on_sys_path(tmp_path) -> None:
-    """`release_gate` / `check_release_facts` must inspect REPO_ROOT's jnwb, not a shadowing editable install."""
+def test_release_facts_refuses_shadowed_jnwb_and_release_gate_adds_checkout(tmp_path) -> None:
+    """`release_gate` adds REPO_ROOT when absent, and `check_release_facts` refuses a shadowed jnwb."""
     decoy_pkg = tmp_path / "decoy_site" / "jnwb"
     decoy_pkg.mkdir(parents=True)
     (decoy_pkg / "__init__.py").write_text("__all__ = []\n__version__ = '0.0.0'\n", encoding="utf-8")
 
-    env = {k: v for k, v in os.environ.items() if k != "JNWB_EXPECTED_PACKAGE_ROOT"}
-    env["PYTHONPATH"] = str(REPO_ROOT)
-
+    env_no_pp = {
+        k: v for k, v in os.environ.items()
+        if k not in ("JNWB_EXPECTED_PACKAGE_ROOT", "PYTHONPATH")
+    }
     probe_rg = "\n".join([
-        "import sys, pathlib",
-        "decoy = str(pathlib.Path(sys.argv[2]).resolve())",
-        "sys.path.insert(0, decoy)",
-        "import scripts.release_gate",
+        "import importlib.util, pathlib, sys",
+        "repo = pathlib.Path(sys.argv[1]).resolve()",
+        "spec = importlib.util.spec_from_file_location('release_gate_probe', repo / 'scripts' / 'release_gate.py')",
+        "mod = importlib.util.module_from_spec(spec)",
+        "spec.loader.exec_module(mod)",
         "import jnwb",
-        "assert pathlib.Path(jnwb.__file__).resolve().parent == (pathlib.Path(sys.argv[1]).resolve() / 'jnwb')",
+        "assert pathlib.Path(jnwb.__file__).resolve().parent == (repo / 'jnwb')",
     ])
     res_rg = subprocess.run(
-        [sys.executable, "-c", probe_rg, str(REPO_ROOT), str(tmp_path / "decoy_site")],
-        cwd=REPO_ROOT, capture_output=True, text=True, timeout=60, env=env,
+        [sys.executable, "-c", probe_rg, str(REPO_ROOT)],
+        cwd=tmp_path, capture_output=True, text=True, timeout=60, env=env_no_pp,
     )
     assert res_rg.returncode == 0, res_rg.stderr[-600:]
 
+    env = {k: v for k, v in os.environ.items() if k != "JNWB_EXPECTED_PACKAGE_ROOT"}
+    env["PYTHONPATH"] = str(REPO_ROOT)
     probe_cf = "\n".join([
         "import sys, pathlib",
-        "decoy = str(pathlib.Path(sys.argv[2]).resolve())",
-        "sys.path.insert(0, decoy)",
         "from scripts.release.readiness import check_release_facts",
-        "assert check_release_facts() == []",
+        "from scripts import fact_gate",
+        "for k in [m for m in sys.modules if m == 'jnwb' or m.startswith('jnwb.')]:",
+        "    del sys.modules[k]",
+        "decoy = str(pathlib.Path(sys.argv[1]).resolve())",
+        "sys.path.insert(0, decoy)",
+        "try:",
+        "    check_release_facts()",
+        "except RuntimeError as exc:",
+        "    assert 'imported jnwb from' in str(exc), str(exc)",
+        "else:",
+        "    raise AssertionError('expected RuntimeError on shadowed jnwb')",
     ])
     res_cf = subprocess.run(
-        [sys.executable, "-c", probe_cf, str(REPO_ROOT), str(tmp_path / "decoy_site")],
+        [sys.executable, "-c", probe_cf, str(tmp_path / "decoy_site")],
         cwd=tmp_path, capture_output=True, text=True, timeout=60, env=env,
     )
     assert res_cf.returncode == 0, res_cf.stderr[-600:]
