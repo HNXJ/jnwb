@@ -987,7 +987,7 @@ def fig38_rf_map(ctx: FigureContext | None = None):
     fig.colorbar(im, ax=ax_a, fraction=0.046, pad=0.04, label="Response (a.u.)")
     ax_a.set_xlabel("Horizontal (deg)")
     ax_a.set_ylabel("Vertical (deg)")
-    style.panel_title(ax_a, "A", f"Spatial RF map (1σ dotted, 2σ solid; R² = {rf.r2:.2f}, p = {rf.p_value:.3f})")
+    style.panel_title(ax_a, "A", f"Spatial RF (1σ/2σ; R²={rf.r2:.2f}, p={rf.p_value:.3f})")
 
     ax_b.imshow(
         rf.fitted_map,

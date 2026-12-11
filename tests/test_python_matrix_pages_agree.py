@@ -98,7 +98,7 @@ def test_gate_eight_agrees_with_the_pages_it_reads():
 
 def test_a_page_that_drops_a_version_is_reported():
     text = (ROOT / "docs" / "index.md").read_text(encoding="utf-8")
-    altered = text.replace("CI tests 3.12 and 3.15", "CI tests 3.12")
+    altered = text.replace(f"CI tests {INDEX_VERSIONS}", "CI tests 3.12")
     assert altered != text, "fixture must alter the page"
     assert any("tested" in p for p in disagreements("docs/index.md", altered)), "a dropped 3.15 passed"
 
@@ -117,7 +117,13 @@ def test_a_windows_claim_that_includes_3_15_is_reported():
     assert disagreements("docs/install.md", altered), "a Windows clause that adds 3.15 passed"
 
 
-INDEX_CANON = "CI tests 3.12 and 3.15 on Linux."
+_SORTED_TESTED = sorted(TESTED_SET)
+INDEX_VERSIONS = (
+    f"{', '.join(_SORTED_TESTED[:-1])} and {_SORTED_TESTED[-1]}"
+    if len(_SORTED_TESTED) > 1
+    else _SORTED_TESTED[0]
+)
+INDEX_CANON = f"CI tests {INDEX_VERSIONS} on Linux."
 # Each probe is one change to docs/index.md the review found passing: a Windows testing claim in a second
 # sentence, a 3.15 claim in a second sentence, a Windows clause beside the canonical one, a second floor,
 # a negated clause.
@@ -126,7 +132,7 @@ PROBES = (
     ("append", "Python 3.15 is tested on Windows."),
     ("replace", ("on Linux.", "on Linux and Windows.")),
     ("append", "Requires Python 3.9 or newer."),
-    ("replace", ("CI tests 3.12 and 3.15 on Linux.", "CI tests 3.12 and 3.15 not on Linux.")),
+    ("replace", (INDEX_CANON, f"CI tests {INDEX_VERSIONS} not on Linux.")),
     ("replace", ("on Linux.", "on Linux, then (on Windows is outdated).")),
 )
 
