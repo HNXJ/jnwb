@@ -1,6 +1,6 @@
 # JNWB: Enabling Agentic Analysis of Neurodata Without Borders
 
-- **Status:** Canonical single publication plan for JNWB (ruled 2026-12-11, `artifacts/rulings/2026-12-11.md`; mapped to `0.4.0` item `30-06` in `artifacts/roadmap.md` and `artifacts/process/release_plan.json`).
+- **Status:** Canonical single publication plan for JNWB (ruled 2026-12-11, `artifacts/rulings/2026-12-11.md`; `0.3.0` baseline `9a9e28338fd8f5762d6aa76c8d79eb6138848ff6` released and publication programme active per `artifacts/rulings/2026-12-12.md`; mapped to `30-03`, `30-04`, `30-06` in `artifacts/todo_stack.md`).
 - **Supersession:** Consolidates all prior publication tracks into **one publication**, superseding the earlier working title *From Recordings to Evidence: Validated Electrophysiological Analysis for Humans and AI Agents* (`artifacts/rulings/2026-12-09.md`) and the `0.2.19` dual-track JOSS/preprint fast-track notes (`artifacts/archive/0.2.19/joss_fast_track_2026-12-04.md`).
 - **Boundaries:** Package qualification and release (`30-05`) and manuscript submission (`30-06`) remain separate owner-authorized gates; unpublished downstream empirical outcomes remain protected by the `B1`/`B2` empirical firewall.
 
