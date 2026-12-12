@@ -1,0 +1,10 @@
+# Objective 3 — Executable Worked Examples (WE1–WE4)
+
+All four worked examples execute against `jnwb==0.3.0` (`artifacts/manuscript/scripts/run_worked_examples.py`), saving exact numerical receipts to `artifacts/manuscript/results/worked_examples_summary.json` and figures to `artifacts/manuscript/figures/`. All data are public (`examples/data/dandi000253_excerpt.nwb`) or seeded synthetic recordings.
+
+| Example | Domain & Data | Key Operations | Measured Result & Controls | Figure |
+|---|---|---|---|---|
+| **WE1** | Public NWB spiking (`dandi000253_excerpt.nwb`, 297 units, 125 grating trials) | `inspect`, `unit_spike_times`, `raster_psth`, `bin_spikes`, `cluster_permutation_test` | Unit 3 (`9,038` spikes in window): baseline `71.52 Hz`, peak `78.80 Hz`; paired cluster test vs. baseline yields `0` supra-threshold clusters (`p = 1.0`, honest null on this unit) | `figures/we1_dandi_spiking.pdf` |
+| **WE2** | Laminar LFP, CSD & spectrolaminar depth (24 ch, 100 µm pitch, synthetic) | `evoked_csd_sink`, `vflip2`, `vflip_gi` | CSD sink recovered at channel `12` (`onset = 75.0 ms`). Non-uniform channel gain shifts `vflip2` crossover (`11 -> 13`), whereas `vflip_gi` is exact-invariant (`13 -> 13`) and rejects `1/f` null (`accepted = False`, `crossover = None`) | `figures/we2_laminar_vflip_gi.pdf` |
+| **WE3** | Spatial RF mapping & MNE interop (7x7 grid, 392 trials + MNE `RawArray`) | `map_rf_grid`, `rf_overlap`, `jnwb.mne.compute_psd` | Unit 1 center `(1.56, -1.02)` deg (`R² = 0.994`, `p = 0.0033`); Unit 2 center `(2.15, -0.49)` deg (`Bhattacharyya overlap = 0.959`); null control `p = 0.807`; `jnwb.mne.compute_psd` recovers `20.0 Hz` peak | `figures/we3_rf_mne_interop.pdf` |
+| **WE4** | Multi-area connectivity under shared noise (30 trials, 500 Hz, AR(1) lag-2 + zero-lag common noise) | `wpli`, `granger`, `fdr_correct` | `wpli` mean `0.759` (peak `0.939` at `29.30 Hz`); `granger` `X -> Y = 0.416 nats` (`p_FDR = 0.0198`) vs. `Y -> X = 0.00018 nats` (`p_FDR = 0.1188`) | `figures/we4_connectivity_nulls.pdf` |
