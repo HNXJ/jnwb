@@ -52,6 +52,7 @@ from scripts.release_gate import (  # noqa: E402
     evaluate_ci_jobs,
     format_leg_table,
     required_ci_jobs,
+    required_ci_workflow_name,
     select_run_for_commit,
 )
 
@@ -442,3 +443,53 @@ def test_step_0e_exits_on_a_non_verified_outcome_and_says_so_loudly():
     # STEP 0e must precede the expensive suite, or a red pipeline costs a full local run
     # before anyone is told.
     assert source.index("=== STEP 0e") < source.index("=== STEP 1")
+
+
+# --------------------------------------------------------------------------------------
+# Workflow-name selection: dashboard runs on main must not shadow the CI/CD run
+# --------------------------------------------------------------------------------------
+
+def test_required_ci_workflow_name_reads_workflow_yml():
+    assert required_ci_workflow_name(OTHER_WORKFLOW) == "Other"
+    assert required_ci_workflow_name() == "CI/CD"
+
+
+def test_select_run_for_commit_prefers_named_workflow_over_newer_other_workflow():
+    """Exact 0.3.0 regression: dashboard (higher databaseId) must not shadow CI/CD on main."""
+    payload = json.dumps([
+        {"databaseId": 48900237695, "headSha": SHA, "headBranch": "main",
+         "status": "completed", "conclusion": "success", "workflowName": "dashboard"},
+        {"databaseId": 48900237694, "headSha": SHA, "headBranch": "main",
+         "status": "completed", "conclusion": "success", "workflowName": "CI/CD"},
+    ])
+    run, reason = select_run_for_commit(SHA, payload, workflow_name="CI/CD")
+    assert reason is None and run is not None
+    assert run["databaseId"] == 48900237694
+    assert run["workflowName"] == "CI/CD"
+
+
+def test_select_run_for_commit_rejects_when_only_unrelated_workflow_ran():
+    payload = json.dumps([
+        {"databaseId": 48900237695, "headSha": SHA, "headBranch": "main",
+         "status": "completed", "conclusion": "success", "workflowName": "dashboard"},
+    ])
+    run, reason = select_run_for_commit(SHA, payload, workflow_name="CI/CD")
+    assert run is None and reason is not None
+    assert "dashboard" in reason and "CI/CD" in reason
+
+
+def test_check_ci_conclusion_derives_workflow_name_from_workflow_yml():
+    req = required_ci_jobs()
+    jobs = [_job(name) for name in req]
+    runner = _runner(
+        jobs=jobs,
+        list_payload=[
+            {"databaseId": 200, "headSha": SHA, "headBranch": "main",
+             "status": "completed", "conclusion": "success", "workflowName": "dashboard"},
+            {"databaseId": 100, "headSha": SHA, "headBranch": "main",
+             "status": "completed", "conclusion": "success", "workflowName": "CI/CD"},
+        ],
+    )
+    outcome = check_ci_conclusion(SHA, runner=runner)
+    assert outcome.status == CI_VERIFIED, outcome
+    assert "100" in runner.calls[1], runner.calls[1]

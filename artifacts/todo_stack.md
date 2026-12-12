@@ -10,13 +10,6 @@ Item fields: `Release`, `Role`, `AUTONOMY`, `Skill`, `Blocked by`, `Writes`, the
 `ID: defect with numbers. Check: a predicate naming the file and the asserted value.`
 At most eight lines per item.
 
-### 30-08 Repair CI workflow-selection defect in `scripts/release/ci_status.py`
-
-Release: deferred-0.4.0.
-Role: jnwb-developer. AUTONOMY: max. Skill: none. Blocked by: none.
-Writes: `scripts/release/ci_status.py`, `scripts/release_gate.py`, `tests/test_ci_conclusion_gate.py`.
-- 30-08: `select_run_for_commit` picked `dashboard` run `48900237695` over `CI/CD` run `48900237694` on `main` at `9a9e2833`. Check: `pytest tests/test_ci_conclusion_gate.py -q` passes and `check_ci_conclusion("9a9e28338fd8f5762d6aa76c8d79eb6138848ff6")` returns `CI_VERIFIED` on run `48900237694`.
-
 ### 30-07 Scientific positioning and `0.3.0` toolbox characterization
 
 Release: deferred-0.4.0.

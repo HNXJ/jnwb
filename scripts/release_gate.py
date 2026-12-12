@@ -41,7 +41,8 @@ from scripts.release.body import (  # noqa: E402
 from scripts.release.ci_status import (  # noqa: E402
     CI_FAILED, CI_UNRESOLVED, CI_VERIFIED, CI_WORKFLOW_PATH, CIOutcome, JobVerdict, PUBLISH_ACTION, SKIP_CI_ENV,
     _MATRIX_REF, _TWINE_UPLOAD, _continues_on_error, _publishes, check_ci_conclusion, evaluate_ci_jobs,
-    format_leg_table, publication_continue_on_error, required_ci_jobs, select_run_for_commit)
+    format_leg_table, publication_continue_on_error, required_ci_jobs, required_ci_workflow_name,
+    select_run_for_commit)
 from scripts.release.common import (  # noqa: E402
     INDEX_SKIPPED, PYPI_JSON_URL, REQUIRED_EXTRAS, SKIP_INDEX_ENV, SKIPPED_CHECKS, _VERSION_RE, _parse_todo_stack,
     _record_skip, _remove_tree, _split_cells, _text_at, _todo_sections, jnwb_source_version as _jnwb_source_version,

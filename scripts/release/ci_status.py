@@ -108,13 +108,27 @@ def required_ci_jobs(workflow: Optional[str] = None,
     return names
 
 
-def select_run_for_commit(sha: str, stdout: str) -> Tuple[Optional[dict], Optional[str]]:
+def required_ci_workflow_name(workflow: Optional[str] = None,
+                              root: Optional[pathlib.Path] = None) -> Optional[str]:
+    """Top-level ``name`` declared by :data:`CI_WORKFLOW_PATH`, or ``None`` if absent."""
+    if workflow is None:
+        workflow = ((root or REPO_ROOT) / CI_WORKFLOW_PATH).read_text(encoding="utf-8")
+    document = yaml.safe_load(workflow) or {}
+    name = document.get("name")
+    if isinstance(name, str) and name.strip():
+        return name.strip()
+    return None
+
+
+def select_run_for_commit(sha: str, stdout: str,
+                          workflow_name: Optional[str] = None) -> Tuple[Optional[dict], Optional[str]]:
     """``(run, None)`` or ``(None, reason)`` for the newest concluded run of ``sha`` on ``main``, or
     the newest such run when none has concluded.
 
     A release is qualified by the ``main`` run at the tag's commit. A run on any other branch, a
     ``dev`` push or a pull request, is not a candidate however it concluded, and the reason names
-    the branches the commit's runs are on.
+    the branches the commit's runs are on. When ``workflow_name`` is given, only runs of that
+    workflow qualify so an auxiliary workflow (e.g. ``dashboard``) cannot shadow ``CI/CD``.
 
     The SHA comparison is the whole point. ``gh run list --commit`` is asked for the right
     run, and the answer is checked anyway: a gate that trusts the query and reports on the
@@ -150,8 +164,18 @@ def select_run_for_commit(sha: str, stdout: str) -> Tuple[Optional[dict], Option
             f"runs for {sha[:12]} exist only on {', '.join(branches)}; a release is qualified by "
             "the main run at the tag SHA, so merge the commit to main and let CI run there"
         )
-    concluded = [r for r in on_main if r.get("status") == "completed"]
-    return max(concluded or on_main, key=lambda r: r.get("databaseId") or 0), None
+    if workflow_name is not None:
+        candidates = [run for run in on_main if run.get("workflowName") == workflow_name]
+        if not candidates:
+            seen_workflows = sorted({str(r.get("workflowName") or "(unnamed)") for r in on_main})
+            return None, (
+                f"runs for {sha[:12]} on main belong only to {', '.join(seen_workflows)}, "
+                f"not {workflow_name!r}; wait for {workflow_name!r} to run on main"
+            )
+    else:
+        candidates = on_main
+    concluded = [r for r in candidates if r.get("status") == "completed"]
+    return max(concluded or candidates, key=lambda r: r.get("databaseId") or 0), None
 
 
 class JobVerdict(NamedTuple):
@@ -207,7 +231,8 @@ def evaluate_ci_jobs(required: Iterable[str], payload: object) -> JobVerdict:
 def check_ci_conclusion(sha: str,
                         required: Optional[Iterable[str]] = None,
                         runner=None,
-                        timeout: float = 60.0) -> CIOutcome:
+                        timeout: float = 60.0,
+                        workflow_name: Optional[str] = None) -> CIOutcome:
     """Resolve the CI verdict for exactly the commit ``sha``.
 
     Fails closed. Every way of not reaching an answer -- no ``gh`` on PATH, no
@@ -223,6 +248,8 @@ def check_ci_conclusion(sha: str,
     if required is None:
         try:
             required = required_ci_jobs()
+            if workflow_name is None:
+                workflow_name = required_ci_workflow_name()
         except Exception as exc:  # noqa: BLE001 - an unreadable workflow is unresolved, not green
             return CIOutcome(
                 CI_UNRESOLVED, f"the required job list could not be derived from "
@@ -254,7 +281,7 @@ def check_ci_conclusion(sha: str,
     if error is not None:
         return CIOutcome(CI_UNRESOLVED, error, [], [])
 
-    selected, reason = select_run_for_commit(sha, stdout or "")
+    selected, reason = select_run_for_commit(sha, stdout or "", workflow_name=workflow_name)
     if selected is None:
         return CIOutcome(CI_UNRESOLVED, reason or "no run selected", [], [])
 
