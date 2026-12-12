@@ -1,0 +1,69 @@
+{
+  "jnwb_version": "0.3.0",
+  "we1": {
+    "n_units_total": 297,
+    "n_trials": 125,
+    "selected_unit": 3,
+    "n_spikes_in_window": 9038,
+    "baseline_mean_hz": 71.52,
+    "evoked_peak_hz": 78.8,
+    "n_clusters": 0,
+    "min_cluster_p": 1.0,
+    "valid_orientations": 100
+  },
+  "we2": {
+    "csd_sink_channel": 12,
+    "csd_onset_ms": 75.0,
+    "vflip2_clean_accepted": true,
+    "vflip2_clean_crossover": 11,
+    "vflip2_gained_accepted": true,
+    "vflip2_gained_crossover": 13,
+    "vflip_gi_clean_accepted": true,
+    "vflip_gi_clean_crossover": 13,
+    "vflip_gi_gained_accepted": true,
+    "vflip_gi_gained_crossover": 13,
+    "vflip_gi_null_accepted": false,
+    "vflip_gi_null_crossover": null
+  },
+  "we3": {
+    "rf1_center": [
+      1.5585410548188585,
+      -1.0211298492417566
+    ],
+    "rf1_r2": 0.9935600796981539,
+    "rf1_p_value": 0.0033222591362126247,
+    "rf2_center": [
+      2.1512186077800077,
+      -0.49403769989921564
+    ],
+    "rf_null_p_value": 0.8073089700996677,
+    "bhattacharyya_overlap": 0.9587797337540842,
+    "ov_keys": [
+      "bhattacharyya_coefficient",
+      "coord_unit",
+      "euclidean_distance",
+      "mahalanobis_distance",
+      "metric",
+      "n_sigma",
+      "overlap",
+      "target_kind",
+      "within_n_sigma"
+    ],
+    "mne_psd_peak_hz": 20.0
+  },
+  "we4": {
+    "wpli_mean": 0.7591374137539267,
+    "wpli_peak_hz": 29.296875,
+    "wpli_peak_val": 0.9387051319376049,
+    "granger_x_to_y": 0.4162266796066087,
+    "granger_y_to_x": 0.00017781435791435277,
+    "p_raw": [
+      0.009900990099009901,
+      0.1188118811881188
+    ],
+    "p_fdr_bh": [
+      0.019801980198019802,
+      0.1188118811881188
+    ]
+  }
+}

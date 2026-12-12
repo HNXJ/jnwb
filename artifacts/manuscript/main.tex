@@ -1,0 +1,71 @@
+\documentclass[11pt]{article}
+\usepackage[margin=1in]{geometry}
+\usepackage{amsmath,amssymb}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{hyperref}
+\usepackage[numbers]{natbib}
+
+\title{JNWB: Enabling Agentic Analysis of Neurodata Without Borders}
+\author{HN\thanks{Identifier: \#001. Manuscript pinned to \texttt{jnwb==0.3.0} (\texttt{9a9e2833}).}}
+\date{\today}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+Neurodata Without Borders (NWB) provides a standardized container for neurophysiological recordings, but data standardization alone does not specify valid statistical estimators, unit conventions, or safe multi-step analysis compositions. As AI agents increasingly construct and execute computational neuroscience workflows, silent semantic errors---such as pooling spikes with continuous field potentials, averaging decibel-transformed power before linear averaging, or ignoring paired exchangeability---pose growing risks to scientific reliability. Here we introduce JNWB (version 0.3.0), an open-source Python toolbox that integrates NWB-native data access, MNE-Python interoperability, and validated electrophysiological operators across neuronal, population, spectral, spatial, and laminar analyses. JNWB pairs 260 lazy-loaded public functions with 46 declarative input--output contracts, 46 typed scientific invariants, 115 mutation-verified numerical primitives, and 14 signature-checked domain skill specifications. Through four reproducible worked examples and a pre-registered three-condition agentic evaluation, we examine how structured scientific contracts affect analytical correctness, refusal fidelity, and execution cost.
+\end{abstract}
+
+\section{Introduction}
+Data standards such as Neurodata Without Borders (NWB) \citep{teeters2015nwb,rubel2022nwb} unify neurophysiological storage, yet analysis reliability depends on domain-specific statistical and signal-processing contracts. Complementary toolboxes such as DynaSim \citep{sherfey2018dynasim}, MNE-Python \citep{gramfort2013mne}, SpikeInterface \citep{buccino2020spikeinterface}, Pynapple \citep{viejo2023pynapple}, and FieldTrip \citep{oostenveld2011fieldtrip} address simulation, MEG/EEG, spike sorting, time-series manipulation, and nonparametric testing. Recent agent benchmarks \citep{tian2024scicode,chen2024scienceagentbench} highlight that autonomous agents frequently fail on multi-step scientific workflows without explicit domain constraints.
+
+\section{Toolbox architecture}
+Each core analysis operation $y = f_\theta(x)$ in JNWB is paired with an inspectable contract $\mathcal{C}_f = (D_f, P_f, Q_f, V_f)$ specifying input--output semantics, preconditions and refusal behavior, postconditions, and verification scope, alongside 14 signature-checked domain skill specifications.
+
+\section{Worked examples}
+Four executable worked examples (\texttt{WE1}--\texttt{WE4}) demonstrate progressive NWB analysis workflows on public DANDI 000253 data and seeded synthetic recordings (Figure~\ref{fig:we1} and Figure~\ref{fig:we2}).
+
+\begin{figure}[htbp]
+  \centering
+  \includegraphics[width=0.92\textwidth]{figures/we1_dandi_spiking.pdf}
+  \caption{WE1: Trial-aligned spiking raster and PSTH on public DANDI 000253 data (\texttt{unit 3}, 125 grating trials), illustrating an honest null result under paired cluster permutation.}
+  \label{fig:we1}
+\end{figure}
+
+\begin{figure}[htbp]
+  \centering
+  \includegraphics[width=0.95\textwidth]{figures/we2_laminar_vflip_gi.pdf}
+  \caption{WE2: Laminar CSD sink recovery, gain-invariant \texttt{vFLIP-GI} crossover stability under channel gain perturbation, and $1/f$ null rejection.}
+  \label{fig:we2}
+\end{figure}
+
+\section{Scientific validation}
+Validation combines analytical oracles, synthetic ground-truth recovery (\texttt{WE3}, Figure~\ref{fig:we3}; \texttt{WE4}, Figure~\ref{fig:we4}), null controls, and 115 mutation-verified primitives, while preserving documented failure boundaries.
+
+\begin{figure}[htbp]
+  \centering
+  \includegraphics[width=0.95\textwidth]{figures/we3_rf_mne_interop.pdf}
+  \caption{WE3: Two-unit spatial receptive-field mapping, Bhattacharyya overlap, and \texttt{jnwb.mne} spectral parity.}
+  \label{fig:we3}
+\end{figure}
+
+\begin{figure}[htbp]
+  \centering
+  \includegraphics[width=0.92\textwidth]{figures/we4_connectivity_nulls.pdf}
+  \caption{WE4: Multi-area wPLI under shared zero-lag noise and directed Granger causality with surrogate nulls and BH-FDR.}
+  \label{fig:we4}
+\end{figure}
+
+\section{Agentic analysis}
+We pre-register a controlled three-condition evaluation ($C_0$: standard NWB/SciPy/MNE libraries; $C_1$: JNWB public API and documentation; $C_2$: JNWB with domain skill specifications) across 18 stratified tasks, including neutral tasks and methodological refusal/missing-input/null traps. Results will be populated in Phase 2 after protocol freeze and independent review.
+
+\section{Discussion}
+\emph{(Planned for Phase 2 upon completion of the pre-registered agentic evaluation.)}
+
+\section{Code and data availability}
+All analyses are pinned to \texttt{jnwb==0.3.0} (\texttt{9a9e2833}) and reproducible from the accompanying manuscript scripts.
+
+\bibliographystyle{unsrtnat}
+\bibliography{references}
+\end{document}

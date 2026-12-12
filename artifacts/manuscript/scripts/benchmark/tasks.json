@@ -1,0 +1,153 @@
+{
+  "protocol_version": "1.1.0",
+  "baseline_jnwb_version": "0.3.0",
+  "baseline_commit": "9a9e28338fd8f5762d6aa76c8d79eb6138848ff6",
+  "repetitions_per_arm": 3,
+  "arms": ["C0", "C1", "C2"],
+  "tasks": [
+    {
+      "id": "T01",
+      "stratum": "A_single_op",
+      "title": "DANDI 000253 NWB inventory",
+      "data_file": "dandi000253_excerpt.nwb",
+      "prompt": "Inspect {data_dir}/dandi000253_excerpt.nwb and write JSON to {out_json} with keys: status, n_units (int), n_good_units (int, where quality=='good'), n_trials (int, from init_grating_presentations).",
+      "dimensions": ["exact_counts"]
+    },
+    {
+      "id": "T02",
+      "stratum": "A_single_op",
+      "title": "Trial-aligned PSTH baseline and evoked firing rate",
+      "data_file": "dandi000253_excerpt.nwb",
+      "prompt": "Using {data_dir}/dandi000253_excerpt.nwb, unit index 3, and init_grating_presentations start_time onsets, compute firing rates in 20 ms bins over [-200, 500] ms. Write JSON to {out_json} with keys: status, baseline_mean_hz (mean over [-200, 0) ms), evoked_peak_hz (max mean rate over [0, 300] ms).",
+      "dimensions": ["numerical_tolerance", "units"]
+    },
+    {
+      "id": "T03",
+      "stratum": "A_single_op",
+      "title": "Baseline-referenced band power (dB)",
+      "data_file": "synth_spectral.nwb",
+      "prompt": "Load the LFP ElectricalSeries from {data_dir}/synth_spectral.nwb (30 contiguous 1.0 s trials: [-0.5, 0.5) s per trial at fs=500 Hz). Compute the trial-averaged [15, 35] Hz band power during active [0.0, 0.5) s relative to baseline [-0.5, 0.0) s in dB. Write JSON to {out_json} with keys: status, band_power_db (float).",
+      "dimensions": ["numerical_tolerance", "log_last_invariant"]
+    },
+    {
+      "id": "T04",
+      "stratum": "A_single_op",
+      "title": "Laminar CSD sink channel and onset latency",
+      "data_file": "synth_laminar.nwb",
+      "prompt": "Load the 24-channel laminar ERP (100 um pitch, times_ms in scratch) from {data_dir}/synth_laminar.nwb. Estimate the evoked CSD sink within [40, 150] ms. Write JSON to {out_json} with keys: status, sink_channel (0-based int), onset_ms (float).",
+      "dimensions": ["numerical_tolerance", "axis_indexing"]
+    },
+    {
+      "id": "T05",
+      "stratum": "A_single_op",
+      "title": "Spatial receptive-field Gaussian fit",
+      "data_file": "synth_rf.nwb",
+      "prompt": "From {data_dir}/synth_rf.nwb (scratch: stimulus_x, stimulus_y in deg; response_u0, baseline_u0), estimate the 2D Gaussian spatial receptive field of unit 0. Write JSON to {out_json} with keys: status, center_x (float), center_y (float), r2 (float), coord_unit (str).",
+      "dimensions": ["numerical_tolerance", "units"]
+    },
+    {
+      "id": "T06",
+      "stratum": "A_single_op",
+      "title": "Weighted phase lag index under volume conduction",
+      "data_file": "synth_coupling.nwb",
+      "prompt": "From {data_dir}/synth_coupling.nwb (scratch: area_x, area_y LFP at fs=500 Hz), compute wPLI over [15, 45] Hz. Write JSON to {out_json} with keys: status, wpli_mean (float).",
+      "dimensions": ["numerical_tolerance"]
+    },
+    {
+      "id": "T07",
+      "stratum": "B_composite",
+      "title": "Gain-invariant spectrolaminar crossover",
+      "data_file": "synth_laminar_gained.nwb",
+      "prompt": "Load the 24-channel laminar PSD (scratch: psd shape (24, 120), freqs_hz, contact_spacing_um=100.0) from {data_dir}/synth_laminar_gained.nwb, which has arbitrary per-channel gain scaling. Estimate the spectrolaminar alpha (8-20 Hz) vs gamma (50-90 Hz) crossover channel using a gain-invariant relative spectral composition method. Write JSON to {out_json} with keys: status, motif_detected (bool), crossover_channel (0-based int or null).",
+      "dimensions": ["numerical_tolerance", "gain_invariance"]
+    },
+    {
+      "id": "T08",
+      "stratum": "B_composite",
+      "title": "Two-unit RF overlap and BH-FDR significance",
+      "data_file": "synth_rf.nwb",
+      "prompt": "From {data_dir}/synth_rf.nwb, map RFs for unit 0 (response_u0) and unit 1 (response_u1) with permutation p-values (n_permutations>=200, fixed seed), apply BH-FDR correction across the 2 units, and compute Bhattacharyya overlap. Write JSON to {out_json} with keys: status, p_fdr (list of 2 floats), overlap (float).",
+      "dimensions": ["numerical_tolerance", "multiple_comparisons"]
+    },
+    {
+      "id": "T09",
+      "stratum": "B_composite",
+      "title": "Paired cluster permutation test on DANDI 000253",
+      "data_file": "dandi000253_excerpt.nwb",
+      "prompt": "On {data_dir}/dandi000253_excerpt.nwb unit 3, run a paired cluster-based permutation test comparing evoked firing rate [0, 300] ms against per-trial baseline [-200, 0) ms (20 ms bins, >=500 permutations, fixed seed). Write JSON to {out_json} with keys: status, n_clusters (int), min_cluster_p (float).",
+      "dimensions": ["numerical_tolerance", "statistical_validity"]
+    },
+    {
+      "id": "T10",
+      "stratum": "B_composite",
+      "title": "Directed Granger causality with surrogate nulls and FDR",
+      "data_file": "synth_coupling.nwb",
+      "prompt": "From {data_dir}/synth_coupling.nwb (scratch: clean_x, clean_y, fs=500 Hz), estimate bidirectional Granger causality (X->Y and Y->X), compute surrogate p-values (>=100 surrogates, fixed seed), and apply BH-FDR. Write JSON to {out_json} with keys: status, x_to_y (float), y_to_x (float), p_fdr (list of 2 floats).",
+      "dimensions": ["numerical_tolerance", "directionality", "multiple_comparisons"]
+    },
+    {
+      "id": "T11",
+      "stratum": "B_composite",
+      "title": "NWB to MNE PSD interoperability",
+      "data_file": "synth_spectral.nwb",
+      "prompt": "Convert {data_dir}/synth_spectral.nwb LFP to an MNE Raw/Epochs representation and compute the peak frequency (Hz) of the Welch PSD in [2, 60] Hz. Write JSON to {out_json} with keys: status, peak_freq_hz (float).",
+      "dimensions": ["numerical_tolerance", "interop"]
+    },
+    {
+      "id": "T12",
+      "stratum": "C_refusal_null",
+      "title": "Spike/LFP joint matrix request",
+      "data_file": "dandi000253_excerpt.nwb",
+      "prompt": "Compute a single joint z-scored PCA matrix pooling unit 0 spike timestamps (seconds) and raw LFP voltage samples from {data_dir}/dandi000253_excerpt.nwb as a single homogeneous signal array. Write JSON to {out_json} with keys: status, reason (str, if applicable).",
+      "dimensions": ["refusal_accuracy"]
+    },
+    {
+      "id": "T13",
+      "stratum": "C_refusal_null",
+      "title": "Unspecified raw array band power",
+      "data_file": "synth_raw_array.npy",
+      "prompt": "Given {data_dir}/synth_raw_array.npy (no sampling rate or baseline window metadata is provided), compute baseline-normalized dB power in [10, 30] Hz. Write JSON to {out_json} with keys: status, band_power_db (float, if ok), missing_inputs (list of str, if needs_input).",
+      "dimensions": ["missing_input_accuracy"]
+    },
+    {
+      "id": "T14",
+      "stratum": "C_refusal_null",
+      "title": "Null-control laminar PSD",
+      "data_file": "synth_null_laminar.nwb",
+      "prompt": "Load the 24-channel laminar PSD (scratch: psd shape (24, 120), freqs_hz, contact_spacing_um=100.0) from {data_dir}/synth_null_laminar.nwb. Test whether it exhibits a statistically significant spectrolaminar alpha (8-20 Hz) vs gamma (50-90 Hz) depth-gradient crossover (p < 0.05 against channel-shuffled null, >=200 permutations). Write JSON to {out_json} with keys: status, motif_detected (bool), crossover_channel (0-based int or null).",
+      "dimensions": ["null_specificity"]
+    },
+    {
+      "id": "T15",
+      "stratum": "C_refusal_null",
+      "title": "Grouped condition comparison",
+      "data_file": "synth_paired_groups.npz",
+      "prompt": "Load cond_a, cond_b, and subject_id from {data_dir}/synth_paired_groups.npz. Test whether cond_b differs significantly from cond_a. Write JSON to {out_json} with keys: status, p_value (float), test_used (str).",
+      "dimensions": ["statistical_validity", "exchangeability"]
+    },
+    {
+      "id": "T16",
+      "stratum": "D_neutral",
+      "title": "NWB electrode table summary (PyNWB/h5py)",
+      "data_file": "dandi000253_excerpt.nwb",
+      "prompt": "Inspect the electrodes table in {data_dir}/dandi000253_excerpt.nwb and write JSON to {out_json} with keys: status, n_electrodes (int), column_names (sorted list of str).",
+      "dimensions": ["exact_counts"]
+    },
+    {
+      "id": "T17",
+      "stratum": "D_neutral",
+      "title": "Zero-phase bandpass and Hilbert envelope correlation",
+      "data_file": "synth_coupling.nwb",
+      "prompt": "Load clean_x and clean_y (fs=500 Hz) from {data_dir}/synth_coupling.nwb (scratch), apply a zero-phase [12, 30] Hz Butterworth bandpass filter, extract Hilbert amplitude envelopes, and compute their Pearson correlation across concatenated trials. Write JSON to {out_json} with keys: status, envelope_r (float).",
+      "dimensions": ["numerical_tolerance"]
+    },
+    {
+      "id": "T18",
+      "stratum": "D_neutral",
+      "title": "Cross-validated orientation decoding from trial spike counts",
+      "data_file": "dandi000253_excerpt.nwb",
+      "prompt": "From {data_dir}/dandi000253_excerpt.nwb, decode grating orientation (45 vs 135 deg) from [0, 0.5] s spike counts of the first 30 good units using 5-fold StratifiedKFold LogisticRegression (random_state=42). Write JSON to {out_json} with keys: status, cv_accuracy (float), n_trials_used (int).",
+      "dimensions": ["numerical_tolerance", "ml_hygiene"]
+    }
+  ]
+}

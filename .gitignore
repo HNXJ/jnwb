@@ -118,6 +118,10 @@ gallery_src/
 *.mlx
 *.m
 *.tex
+# Canonical publication programme sources & receipts (binaries like main.pdf and figures/ remain ignored)
+!artifacts/manuscript/main.tex
+!artifacts/manuscript/scripts/benchmark/tasks.json
+!artifacts/manuscript/results/*.json
 *.ini
 
 # large binary/archive/document formats: never push raw data dumps
