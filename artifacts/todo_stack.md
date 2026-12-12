@@ -1,6 +1,6 @@
 # 0.3.0
 
-Items run in the order listed. Items are deleted when done. `0.3.0` release closed 2026-12-12 at `9a9e2833` (`artifacts/evidence/0.3.0/release_receipt_0.3.0.md`); `G-3` publication programme (*JNWB: Enabling Agentic Analysis of Neurodata Without Borders*) opened (`artifacts/rulings/2026-12-12.md`).
+Items run in the order listed. Items are deleted when done. `0.3.0` release closed 2026-12-12 at `9a9e2833` (`artifacts/evidence/0.3.0/release_receipt_0.3.0.md`); `G-3` publication programme (*JNWB: Enabling Agentic Analysis of Neurodata Without Borders*) active (`artifacts/rulings/2026-12-12.md`).
 
 ## How this stack is executed
 
@@ -10,23 +10,9 @@ Item fields: `Release`, `Role`, `AUTONOMY`, `Skill`, `Blocked by`, `Writes`, the
 `ID: defect with numbers. Check: a predicate naming the file and the asserted value.`
 At most eight lines per item.
 
-### 30-03 Worked examples and scientific validation portfolio
-
-Release: deferred-0.4.0.
-Role: jnwb-developer. AUTONOMY: max. Skill: none. Blocked by: none.
-Writes: `artifacts/manuscript/03_worked_examples.md`, `artifacts/manuscript/scripts/run_worked_examples.py`, `artifacts/manuscript/results/worked_examples_summary.json`.
-- 30-03: Executable worked examples WE1–WE4 (DANDI 000253 spiking, laminar CSD/vFLIP-GI, spatial RF + MNE interop, multi-area wPLI/Granger with nulls) needed on `jnwb==0.3.0`. Check: `run_worked_examples.py` exits `0` and `worked_examples_summary.json` matches figure receipts.
-
-### 30-04 Pre-registered agentic analysis evaluation (`C0`/`C1`/`C2`)
-
-Release: deferred-0.4.0.
-Role: jnwb-developer. AUTONOMY: max. Skill: none. Blocked by: none.
-Writes: `artifacts/manuscript/04_agentic_protocol.md`, `artifacts/manuscript/scripts/benchmark/tasks.json`, `artifacts/manuscript/scripts/benchmark/scorer.py`, `artifacts/manuscript/results/agentic_benchmark_results.json`.
-- 30-04: Pre-registered 3-condition evaluation (`C0` standard NWB libs, `C1` `jnwb` API+docs, `C2` `jnwb`+skills) with frozen tasks, deterministic scorer, and non-writer assessment. Check: protocol SHA-256 frozen before execution and `agentic_benchmark_results.json` archives all runs.
-
 ### 30-06 Single manuscript and supplement assembly
 
 Release: deferred-0.4.0.
-Role: jnwb-developer. AUTONOMY: none. Skill: none. Blocked by: `30-03`, `30-04`.
+Role: jnwb-developer. AUTONOMY: none. Skill: none. Blocked by: none.
 Writes: `artifacts/manuscript/main.md`, `artifacts/manuscript/main.tex`, `artifacts/manuscript/main.pdf`.
-- 30-06: Assemble the 7-section computational neuroscience toolbox manuscript pinned to `jnwb==0.3.0` (`9a9e2833`) through Stage 10 review, keeping Stage 10 lock and Stage 15 submission owner-held. Check: `pdflatex` compiles `main.pdf` cleanly and independent review accepts.
+- 30-06: Stage 10 referee review returned `ACCEPT` (`artifacts/evidence/0.3.0/manuscript_stage10_referee.md`); Stage 10 owner methodological lock and Stage 15 submission remain owner-held. Check: Hamm authorizes Stage 10 lock, Stage 13 author details, and Stage 15 submission.
