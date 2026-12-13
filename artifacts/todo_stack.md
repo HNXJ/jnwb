@@ -15,4 +15,4 @@ At most eight lines per item.
 Release: deferred-0.4.0.
 Role: jnwb-developer. AUTONOMY: none. Skill: none. Blocked by: none.
 Writes: `artifacts/manuscript/main.md`, `artifacts/manuscript/main.tex`, `artifacts/manuscript/main.pdf`.
-- 30-06: Publication package `p5.1` (`artifacts/rulings/2026-12-13.md`, `p5_1_resolution_matrix.md`, `archive/p5.0/`) and both independent reviews (`p5_1_referee_verifier.md`, `p5_1_parity_auditor.md`) verified `ACCEPT`. Check: Hamm authorizes Stage 10 lock, Stage 13 authorship, and Stage 15 submission.
+- 30-06: Publication package `p5.2` (`artifacts/rulings/2026-12-13.md`, `archive/p5.1/`) and targeted verification (`p5_2_targeted_verifier.md`) verified `ACCEPT`. Check: Hamm authorizes Stage 10 lock, Stage 13 authorship, and Stage 15 submission.

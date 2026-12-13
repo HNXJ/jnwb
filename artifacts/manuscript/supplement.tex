@@ -123,14 +123,17 @@ Figure~\ref{fig:s1}A and Table~\ref{tab:s2_vflip} summarize 5-lineage null speci
 
 \begin{table}[htbp]
   \centering
-  \caption{Exactly enumerated 126-multiset 5-trial bootstrap 95\% percentile interval coverage and disjoint kept-vs-abstained risk--coverage ($\mathrm{SNR}=4$ random gain, $n=200$).}
+  \caption{Exactly enumerated 126-multiset 5-trial bootstrap 95\% percentile interval coverage (top) and disjoint kept-vs-abstained $\pm 1$-contact recovery (bottom; $\mathrm{SNR}=4$ random gain, $n=200$).}
   \label{tab:s2b_boot}
   \footnotesize\setlength{\tabcolsep}{4pt}
   \begin{tabularx}{\textwidth}{@{}Xcccc@{}}
     \toprule
-    Partition / Metric & Cov.\ ($n$) & $\pm 1$c vs.\ $T_{\mathrm{GI}}(\mathbb{E}[P])$ & $\pm 1$c vs.\ $z_0$ & Med.\ vs.\ $z_0$ \\
+    \textbf{A. 95\% Bootstrap Interval Coverage} & \textbf{Evaluated ($n$)} & \textbf{CI Cov.\ vs.\ MC Ref.\ $\tilde{z}_{\mathrm{pop},M}$} & \textbf{CI Cov.\ vs.\ Planted $z_0$} & --- \\
     \midrule
     126-Multiset 95\% Boot CI Coverage & 1.000 (200) & 0.845 ([0.787, 0.892]) & 0.535 ([0.463, 0.606]) & --- \\
+    \midrule
+    \textbf{B. Disjoint Abstention ($\pm 1$c Recovery)} & \textbf{Retained Frac.\ ($n_{\mathrm{kept}}/n_{\mathrm{abst}}$)} & \textbf{$\pm 1$c Rec.\ vs.\ $\tilde{z}_{\mathrm{pop},M}$} & \textbf{$\pm 1$c Rec.\ vs.\ $z_0$} & \textbf{Med.\ vs.\ $z_0$} \\
+    \midrule
     $\hat{\sigma}_{\mathrm{boot}} \le \tau_{q75}$ ($1.66$c): Kept vs.\ Abst. & 0.695 (139/61) & 0.683 vs.\ 0.557 ($p=0.108$) & 0.201 vs.\ 0.262 ($p=0.358$) & 4.0c vs.\ 3.0c \\
     $\hat{\sigma}_{\mathrm{boot}} \le \tau_{q50}$ ($1.37$c): Kept vs.\ Abst. & 0.520 (104/96) & 0.654 vs.\ 0.635 ($p=0.883$) & 0.163 vs.\ 0.281 ($p=0.060$) & 4.0c vs.\ 2.5c \\
     \bottomrule
@@ -255,7 +258,7 @@ Each task returns a JSON object with \texttt{status} $\in \{\texttt{ok}, \texttt
 \end{itemize}
 
 \paragraph{Statistical inference.}
-For each contrast, task-level paired differences $d_t = \bar{y}_{t,\text{arm}_1} - \bar{y}_{t,\text{arm}_0}$ ($n = 18$ in Exp.~1; $n = 12$ in Exp.~2) are tested via two-sided exact paired sign-flip permutation ($2^{18}$ flips in Exp.~1 audit; $2^{12} = 4{,}096$ flips in Exp.~2), with 95\% confidence intervals from $10{,}000$ task-level bootstrap resamples and Holm--Bonferroni multiplicity correction across contrast families.
+For each contrast, task-level paired differences $d_t = \bar{y}_{t,\text{arm}_1} - \bar{y}_{t,\text{arm}_0}$ ($n = 18$ in Exp.~1; $n = 12$ in Exp.~2) are tested via two-sided exact paired sign-flip permutation ($2^{18}$ flips in Exp.~1 audit; $2^{12} = 4{,}096$ flips in Exp.~2), with 95\% confidence intervals from $10{,}000$ task-level bootstrap resamples and Holm--Bonferroni multiplicity correction across contrast families. Paired sign-flip validity relies on joint sign-exchangeability (symmetry of paired task differences under the null); exact enumeration guarantees exact computation of that reference distribution rather than unconditional validity, and inference is conditional on the fixed task battery rather than automatically generalizing to arbitrary electrophysiological tasks.
 
 \paragraph{Immutable protocol freeze provenance.}
 All benchmark scripts and task definitions were frozen in repository commits \texttt{831a91d7} and \texttt{10018a28} (2026-12-12, prior to execution; provenance is repository-committed rather than an external registry), with verified SHA-256 digests listed in Table~\ref{tab:s5_sha}.

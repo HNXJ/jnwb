@@ -69,7 +69,7 @@ def _arrow(ax: plt.Axes, x1: float, y1: float, x2: float, y2: float, color: str 
 
 
 def build_fig1_architecture() -> None:
-    fig, ax = plt.subplots(figsize=(11.4, 5.4))
+    fig, ax = plt.subplots(figsize=(11.4, 4.8))
     ax.set_xlim(0.0, 1.0)
     ax.set_ylim(0.0, 1.0)
     ax.axis("off")
@@ -125,7 +125,7 @@ def build_fig1_architecture() -> None:
     _box(ax, 0.03, 0.03, 0.29, 0.18, "L1–L2: Static Metadata & Signatures",
          "AST skill signature checks + passive\nDECLARATIONS (units, input class)", fc="#f3f5f8", ec="#6c757d", title_fs=8.1, sub_fs=7.1)
     _box(ax, 0.355, 0.03, 0.29, 0.18, "L3–L4: Runtime Guards & Mutation",
-         "Refuses negative dB, non-monotonic clocks;\n115 mutation-tested defect checks", fc="#edf7f1", ec="#1b8a5a", title_fs=8.1, sub_fs=7.1)
+         "Rejects negative linear-power inputs,\nnon-monotonic clocks; 115 mutation checks", fc="#edf7f1", ec="#1b8a5a", title_fs=8.1, sub_fs=7.0)
     _box(ax, 0.68, 0.03, 0.29, 0.18, "L5: Human-Guided Semantics",
          "Exchangeability, schedule confounds,\nidentifiability & null-model validity", fc="#fff6ea", ec="#b22222", title_fs=8.1, sub_fs=7.1)
 

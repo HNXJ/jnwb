@@ -1,4 +1,4 @@
-# Supplementary Information — JNWB (`p5.1`)
+# Supplementary Information — JNWB (`p5.2`)
 
 - **Author:** HN (`#001`; software baseline `jnwb==0.3.0`, `9a9e2833`)
 - **Supplementary PDF:** `artifacts/manuscript/supplement.pdf`

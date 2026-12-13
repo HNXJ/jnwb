@@ -1,7 +1,7 @@
 # JNWB: A Python Toolbox for Reproducible and Agent-Assisted Electrophysiological Analysis
 
 - **Author:** HN (`#001`; Stage 13 authorship hold preserved; software baseline `jnwb==0.3.0`, tag `v0.3.0`, commit `9a9e2833`)
-- **Revision:** `p5.1` (targeted scientific referee correction over `p5.0@39501e0f`, resolving M1–M7 and S1–S10)
+- **Revision:** `p5.2` (localized final referee closure over `p5.1@cce86f9b`, resolving R1–R6)
 - **Primary PDF:** `artifacts/manuscript/main.pdf`
 - **Supplementary PDF:** `artifacts/manuscript/supplement.pdf`
 - **Verified Executable Example:** `artifacts/manuscript/scripts/verify_p5_code_example.py`

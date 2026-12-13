@@ -1,7 +1,7 @@
 # Declarations (`p5.1`)
 
 - **Software Baseline:** `jnwb==0.3.0` (repository tag `v0.3.0`, commit `9a9e28338fd8f5762d6aa76c8d79eb6138848ff6`).
-- **Prior Manuscript Baselines:** `p4.1@bf282e6f` (archived in `artifacts/manuscript/archive/p4.1/`), `p5.0@39501e0f` (archived in `artifacts/manuscript/archive/p5.0/`).
+- **Prior Manuscript Baselines:** `p4.1@bf282e6f` (archived in `artifacts/manuscript/archive/p4.1/`), `p5.0@39501e0f` (`archive/p5.0/`), `p5.1@cce86f9b` (`archive/p5.1/`).
 - **Owner-Reserved Holds (Unchanged):**
   - **Stage 10:** Methodological lock remains owner-reserved.
   - **Stage 13:** Authorship beyond `HN` (`#001`) remains owner-reserved.
