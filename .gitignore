@@ -121,6 +121,7 @@ gallery_src/
 # Canonical publication programme sources & receipts (binaries like main.pdf and figures/ remain ignored)
 !artifacts/manuscript/main.tex
 !artifacts/manuscript/scripts/benchmark/tasks.json
+!artifacts/manuscript/scripts/challenge/challenge_tasks.json
 !artifacts/manuscript/results/*.json
 *.ini
 

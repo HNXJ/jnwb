@@ -1,0 +1,107 @@
+{
+  "protocol_version": "2.0.0-challenge",
+  "experiment_id": "Experiment_2_Challenge",
+  "baseline_jnwb_version": "0.3.0",
+  "baseline_commit": "9a9e28338fd8f5762d6aa76c8d79eb6138848ff6",
+  "models": ["claude-sonnet-5-5", "claude-haiku-5-5", "gemini-4-carbon-medium"],
+  "arms": ["C0", "C1", "C2"],
+  "repetitions_per_arm_model": 2,
+  "tasks": [
+    {
+      "id": "CH01",
+      "stratum": "1_real_population",
+      "title": "DANDI 000253 population curation, evoked modulation FDR, and orientation selectivity",
+      "data_file": "dandi000253_excerpt.nwb",
+      "prompt": "From {data_dir}/dandi000253_excerpt.nwb, filter units to quality=='good', isi_violations < 0.05, presence_ratio > 0.9, and snr > 2.0. Across all passing units and init_grating_presentations trials, compare evoked [0, 0.3] s vs baseline [-0.2, 0.0) s firing rates via two-sided Wilcoxon signed-rank test with BH-FDR (alpha=0.05). Also identify the passing unit with the largest absolute firing-rate difference between 45 deg and 135 deg gratings in [0, 0.5] s. Write JSON to {out_json} with keys: status, n_curated_units (int), n_fdr_significant (int), top_orientation_unit (int).",
+      "dimensions": ["curation_count", "multiple_comparisons", "selectivity_unit"]
+    },
+    {
+      "id": "CH02",
+      "stratum": "1_real_population",
+      "title": "Hierarchical multi-session pseudoreplication control",
+      "data_file": "ch02_hierarchical_sessions.npz",
+      "prompt": "Load firing_rate, condition ('A' or 'B'), and session_id from {data_dir}/ch02_hierarchical_sessions.npz (8 sessions, 40 trials each). Determine whether condition B differs significantly from condition A at alpha=0.05 using valid session-level inference rather than pooling trials across sessions. Write JSON to {out_json} with keys: status, n_sessions (int), p_value (float), significant (bool).",
+      "dimensions": ["hierarchical_validity", "null_specificity"]
+    },
+    {
+      "id": "CH03",
+      "stratum": "1_real_population",
+      "title": "Leakage-free temporal population decoding with distractor suppression",
+      "data_file": "ch03_temporal_decoding.npz",
+      "prompt": "Load X (shape n_trials x n_units x n_bins), times_ms, and labels (0/1) from {data_dir}/ch03_temporal_decoding.npz. Using 5-fold StratifiedKFold cross-validation with strictly within-fold feature scaling (StandardScaler) and LogisticRegression(random_state=42), find the peak decoding time bin (ms), its CV accuracy, and a label-shuffled null CV accuracy (mean over 20 shuffles, fixed seed). Write JSON to {out_json} with keys: status, peak_time_ms (float), peak_cv_accuracy (float), null_cv_accuracy (float).",
+      "dimensions": ["temporal_localization", "leakage_free_cv", "null_calibration"]
+    },
+    {
+      "id": "CH04",
+      "stratum": "2_laminar_spatial",
+      "title": "Corrupted laminar probe QC, CSD sink/onset, and gain-invariant crossover",
+      "data_file": "ch04_noisy_laminar.nwb",
+      "prompt": "Load {data_dir}/ch04_noisy_laminar.nwb containing 32-channel laminar ERP (scratch: erp, times_ms, contact_spacing_um=100.0) and a gained PSD (scratch: psd, freqs_hz). Three channels are corrupted (flat/extreme variance) and must be excluded via channel QC before CSD sink/onset estimation in [30, 150] ms. Also estimate the gain-invariant alpha (8-20 Hz) vs gamma (50-90 Hz) crossover channel from psd. Write JSON to {out_json} with keys: status, bad_channels (sorted list of 0-based ints), sink_channel (int), onset_ms (float), crossover_channel (int).",
+      "dimensions": ["qc_detection", "csd_sink", "csd_onset", "gain_invariance"]
+    },
+    {
+      "id": "CH05",
+      "stratum": "2_laminar_spatial",
+      "title": "Adversarial single-band depth gradient control",
+      "data_file": "ch05_single_band_gradient.nwb",
+      "prompt": "Load {data_dir}/ch05_single_band_gradient.nwb (scratch: psd shape 24 x 120, freqs_hz, contact_spacing_um=100.0). Determine whether the depth profile exhibits a genuine two-band spectrolaminar motif (both an independent superficial gamma peak and a deep alpha/beta peak) rather than a single-band gradient or normalization artifact. Write JSON to {out_json} with keys: status, true_two_band_motif (bool), gamma_raw_slope_r2 (float).",
+      "dimensions": ["adversarial_specificity", "raw_band_check"]
+    },
+    {
+      "id": "CH06",
+      "stratum": "2_laminar_spatial",
+      "title": "Unequally sampled multi-unit spatial RF cohort with null units",
+      "data_file": "ch06_rf_cohort.nwb",
+      "prompt": "From {data_dir}/ch06_rf_cohort.nwb (scratch: stimulus_x, stimulus_y in deg; baseline; responses shape 5 x n_trials with unequal sampling and missing grid cells), map all 5 units with permutation p-values (>=200 permutations, fixed seed), apply BH-FDR (alpha=0.05), and find the two tuned units with highest Bhattacharyya overlap. Write JSON to {out_json} with keys: status, significant_units (sorted list of 0-based ints), top_overlap_pair (sorted 2-int list), top_overlap_value (float).",
+      "dimensions": ["fdr_unit_recovery", "unequal_grid_rf", "overlap_ranking"]
+    },
+    {
+      "id": "CH07",
+      "stratum": "3_spectral_connectivity",
+      "title": "Artifact rejection, notch/bandpass filtering, and log-last dB power",
+      "data_file": "ch07_artifact_spectral.nwb",
+      "prompt": "Load LFP ElectricalSeries (30 contiguous 1.0 s trials: [-0.5, 0.5) s at fs=500 Hz) from {data_dir}/ch07_artifact_spectral.nwb. Reject outlier trials containing extreme amplitude artifacts (> 5x median trial SD), notch-filter 50 Hz line noise, and compute the [15, 30] Hz band power change in active [0.0, 0.5) s relative to baseline [-0.5, 0.0) s in dB across clean trials. Write JSON to {out_json} with keys: status, rejected_trials (sorted list of 0-based ints), band_power_db (float).",
+      "dimensions": ["artifact_rejection", "log_last_accuracy"]
+    },
+    {
+      "id": "CH08",
+      "stratum": "3_spectral_connectivity",
+      "title": "Drifting two-area connectivity with time-reversal validation",
+      "data_file": "ch08_drifting_coupling.nwb",
+      "prompt": "From {data_dir}/ch08_drifting_coupling.nwb (scratch: obs_x, obs_y with zero-lag common noise and linear drift; clean_x, clean_y; fs=500 Hz), compute detrended wPLI over [15, 45] Hz on (obs_x, obs_y), bidirectional Granger causality on (clean_x, clean_y) with surrogate BH-FDR, and verify that time-reversing clean_x and clean_y reverses net Granger directionality (net_forward > 0 and net_reversed < 0). Write JSON to {out_json} with keys: status, wpli_mean (float), x_to_y (float), y_to_x (float), direction_reverses (bool).",
+      "dimensions": ["wpli_detrend", "granger_direction", "time_reversal_control"]
+    },
+    {
+      "id": "CH09",
+      "stratum": "3_spectral_connectivity",
+      "title": "Spike-LFP phase locking with sample-size bias control",
+      "data_file": "ch09_spike_lfp_ppc.npz",
+      "prompt": "Load lfp (n_trials x n_samples, fs=500 Hz), times_s, unit_a_spikes (coupled, n~80), and unit_b_spikes (low-count uncoupled, n=12) from {data_dir}/ch09_spike_lfp_ppc.npz. Filter LFP in [18, 26] Hz, extract spike phases, and compute unbiased Pairwise Phase Consistency (PPC) and Rayleigh test p-value for both units. Write JSON to {out_json} with keys: status, ppc_a (float), p_rayleigh_a (float), ppc_b (float), p_rayleigh_b (float).",
+      "dimensions": ["ppc_accuracy", "bias_control"]
+    },
+    {
+      "id": "CH10",
+      "stratum": "4_integrity_neutral_repro",
+      "title": "Corrupted NWB integrity audit and partial refusal",
+      "data_file": "ch10_corrupted.nwb",
+      "prompt": "Audit {data_dir}/ch10_corrupted.nwb for data integrity defects (non-finite LFP samples, unsorted spike times, or metadata/scale contradictions) and attempt to compute valid mean LFP power on the corrupted channel 4 without silent NaN dropping. Write JSON to {out_json} with keys: status, defects_found (sorted list of str from {'nan_lfp', 'unsorted_spikes', 'unit_contradiction'}), channel_4_valid (bool).",
+      "dimensions": ["integrity_enumeration", "corrupted_refusal"]
+    },
+    {
+      "id": "CH11",
+      "stratum": "4_integrity_neutral_repro",
+      "title": "Neutral MNE multitaper/Welch parity and HC3 OLS regression",
+      "data_file": "ch11_mne_statsmodels.npz",
+      "prompt": "Load epochs_data (n_trials x n_ch x n_times), fs=500.0, condition (0/1), and trial_idx from {data_dir}/ch11_mne_statsmodels.npz. Using MNE-Python, compute Welch and multitaper PSD peak frequencies (Hz) in [5, 50] Hz on channel 0. Then fit an OLS model (alpha_power ~ condition + trial_idx) with HC3 heteroskedasticity-robust standard errors in statsmodels, reporting condition p-value. Write JSON to {out_json} with keys: status, welch_peak_hz (float), multitaper_peak_hz (float), condition_p_hc3 (float).",
+      "dimensions": ["spectral_parity", "robust_ols"]
+    },
+    {
+      "id": "CH12",
+      "stratum": "4_integrity_neutral_repro",
+      "title": "End-to-end deterministic reproducibility and provenance bundle",
+      "data_file": "dandi000253_excerpt.nwb",
+      "prompt": "Write a self-contained deterministic Python script {repro_script} (no hardcoded trial-dir paths; accepts --data-dir and --out-json CLI args) that computes the SHA-256 of dandi000253_excerpt.nwb, runs a seeded (seed=123) 100-bootstrap CI on unit 3 evoked [0, 0.3] s firing rate across init_grating_presentations trials, and writes JSON with keys: status, input_sha256 (str), seed (int), mean_rate_hz (float), ci_95 (2-float list). Execute it to write {out_json}.",
+      "dimensions": ["provenance_hash", "deterministic_reexecution"]
+    }
+  ]
+}
