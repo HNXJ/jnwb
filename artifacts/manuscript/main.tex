@@ -1,186 +1,182 @@
 \documentclass[11pt]{article}
 \usepackage[margin=1in]{geometry}
-\usepackage{amsmath,amssymb}
+\usepackage{amsmath,amssymb,amsthm}
 \usepackage{graphicx}
 \usepackage{booktabs}
 \usepackage{hyperref}
 \usepackage[numbers]{natbib}
 
+\newtheorem{proposition}{Proposition}
+
 \title{JNWB: Enabling Agentic Analysis of Neurodata Without Borders}
-\author{HN\thanks{Identifier: \#001. Pinned to \texttt{jnwb==0.3.0} (\texttt{9a9e2833}).}}
+\author{HN\thanks{Identifier: \#001. Pinned to \texttt{jnwb==0.3.0} (\texttt{9a9e2833}). Package \texttt{p2.0}.}}
 \date{\today}
 
 \begin{document}
 \maketitle
 
 \begin{abstract}
-Neurodata Without Borders (NWB) provides a standardized container for neurophysiological recordings, yet data standardization alone does not specify valid statistical estimators, unit conventions, or safe multi-step analysis compositions. As AI agents increasingly construct and execute computational neuroscience workflows, silent semantic errors---such as pooling spikes with continuous field potentials, averaging decibel-transformed power before linear averaging, or ignoring paired exchangeability---pose growing risks to scientific reliability. Here we introduce JNWB (version 0.3.0), a verified neuroscience computational substrate with experimentally characterized agent-facing capabilities. JNWB integrates NWB-native data access, MNE-Python interoperability, and validated electrophysiological operators across neuronal, population, spectral, spatial, and laminar analyses, pairing 260 lazy-loaded public functions with 46 declarative input--output contracts, 46 typed scientific invariants, 115 mutation-verified numerical primitives, and 14 signature-checked domain skill specifications. Across four reproducible worked examples (public DANDI 000253 spiking, gain-invariant spectrolaminar depth estimation, spatial receptive-field mapping with MNE spectral parity, and multi-area connectivity under shared zero-lag noise), JNWB recovers planted biophysical structure while rejecting null controls. We evaluate agentic NWB analysis in two distinct pre-registered studies: (1) a 162-execution confirmatory study across 18 tasks using \texttt{claude-sonnet-5-5}, where task-clustered accuracy differences among standard libraries ($C_0$: 0.880), JNWB API and documentation ($C_1$: 0.954), and JNWB with domain skills ($C_2$: 0.972) were not statistically significant ($p_{\mathrm{Holm}} = 1.000$ due to ceiling or tied performance on 15/18 tasks), while $C_1$/$C_2$ eliminated composite and null-control failures and $C_2$ reduced cost by 40.4\% vs.\ $C_1$; and (2) a separate 216-execution multistage challenge study across three models (\texttt{claude-sonnet-5-5}, \texttt{claude-haiku-5-5}, \texttt{gemini-4-carbon-medium}), where pooled accuracy ($C_0 = 0.823$, $C_1 = 0.832$, $C_2 = 0.822$; $C_2 - C_0 = -0.1$~pp, 95\% CI $[-6.6, +7.4]$~pp, $p_{\mathrm{Holm}} = 1.000$) established neither superiority nor equivalence. Efficiency and completion effects were model-dependent---on $C_2$ vs.\ $C_1$, Sonnet reduced USD cost ($-21.4\%$), whereas Haiku increased USD cost ($+42.4\%$) and turns, and Gemini (300~s cap) experienced 29.2\%--41.7\% wall-clock timeouts---while achieving 100\% (18/18) deterministic re-execution reproducibility.
+Neurodata Without Borders (NWB) standardizes how neurophysiological recordings are stored, yet container standardization alone does not enforce physical units, valid statistical estimators, or safe multi-step analytical compositions. Both human researchers and AI coding agents routinely introduce silent methodological errors---such as pooling discrete spike trains with continuous local field potentials (LFP), averaging decibel-transformed power ratios before linear averaging (a Jensen's inequality bias), or applying unpaired tests to trial-matched data. Here we present JNWB (version 0.3.0), an open-source Python toolbox that pairs NWB-native data access and continuous-signal MNE-Python interoperability with mathematically characterized electrophysiological operators and inspectable operation contracts. On a public Allen Institute OpenScope DANDI~000253 recording (246 curated visual-cortex units and concurrent 10-channel VISpm LFP), an integrated JNWB workflow identifies 76 grating-modulated units under Benjamini--Hochberg false-discovery control, separates visual orientation decoding (0.980 cross-validated balanced accuracy, 75:25 split) from a label-shuffled null (0.508, $p = 0.0099$), and eliminates a $+0.505$~dB mean Jensen bias in gamma-band power aggregation. We derive the exact multiplicative gain invariance of our spectrolaminar estimator (\texttt{vFLIP-GI}) alongside its compositional zero-sum trade-off, which converts single-band depth gradients and aperiodic $1/f$ tilts into apparent two-band motifs and yields a 3.0-contact median localization error despite 100\% random-gain acceptance. We further distinguish five layers of contract enforcement, separating what runtime guards can refuse from statistical assumptions that remain human responsibilities. Finally, in two pre-registered agentic evaluations (162 confirmatory executions on \texttt{claude-sonnet-5-5} and 216 multistage challenge executions across \texttt{claude-sonnet-5-5}, \texttt{claude-haiku-5-5}, and \texttt{gemini-4-carbon-medium}), pooled primary accuracy established neither superiority nor equivalence ($C_2 - C_0 = -0.1$~pp, 95\% CI $[-6.6, +7.4]$~pp, $p_{\mathrm{Holm}} = 1.000$), while efficiency and completion outcomes were model- and harness-conditioned, including a robust cost and latency penalty for domain skills on \texttt{claude-haiku-5-5} and 29.2\%--41.7\% wall-clock timeouts on Gemini.
 \end{abstract}
 
 \section{Introduction}
-Data standards such as Neurodata Without Borders (NWB) \citep{teeters2015nwb,rubel2022nwb} unify neurophysiological storage, yet analysis reliability depends on domain-specific statistical and signal-processing contracts. Complementary toolboxes such as DynaSim \citep{sherfey2018dynasim}, MNE-Python \citep{gramfort2013mne}, SpikeInterface \citep{buccino2020spikeinterface}, Pynapple \citep{viejo2023pynapple}, and FieldTrip \citep{oostenveld2011fieldtrip} address neural simulation, MEG/EEG analysis, spike sorting, time-series manipulation, and nonparametric testing. Recent benchmarks for scientific AI agents \citep{tian2024scicode,chen2024scienceagentbench} demonstrate that autonomous agents frequently introduce silent unit, aggregation, or statistical-control errors when composing multi-step workflows.
+Reproducible systems neuroscience requires aligning heterogeneous measurements---extracellular spike trains, multi-contact local field potentials (LFP), stimulus tables, and probe geometry---under explicit mathematical and statistical assumptions. Data standards such as Neurodata Without Borders (NWB) \citep{teeters2015nwb,rubel2022nwb} resolve container portability by uniting these modalities inside self-describing HDF5/Zarr schemas. Yet format standardization leaves analytical semantics unspecified: a valid NWB file does not prevent a pipeline from averaging decibels before linear ratios, conflating discrete event times with continuous voltage traces, or misapplying permutation exchangeability.
 
-JNWB (0.3.0) addresses this gap as a verified neuroscience computational substrate with experimentally characterized agent-facing capabilities, organized around four contributions:
+Several mature open-source ecosystems address major stages of electrophysiology (Table~\ref{tab:landscape}). PyNWB and HDMF provide canonical NWB schema authoring and I/O \citep{rubel2022nwb}. Pynapple offers object-oriented time-series primitives (\texttt{Ts}, \texttt{Tsd}, \texttt{IntervalSet}), native NWB loading, and tuning-curve workflows \citep{viejo2023pynapple}. MNE-Python provides comprehensive MEG, EEG, and intracranial continuous/epoched spectral, time-frequency, spherical-spline CSD, and cluster-permutation pipelines with explicit \texttt{Info} and SI-unit tracking \citep{gramfort2013mne}. SpikeInterface unifies extracellular spike sorting, quality metrics, and probe geometry across sorters \citep{buccino2020spikeinterface}, while FieldTrip provides mature MATLAB-based LFP, CSD, connectivity, and nonparametric testing \citep{oostenveld2011fieldtrip}, and DynaSim demonstrates declarative separation of model specification from numerical execution \citep{sherfey2018dynasim}. Recent scientific coding benchmarks \citep{tian2024scicode,chen2024scienceagentbench} further highlight that autonomous AI agents frequently commit silent unit, aggregation, and statistical-control errors when chaining general-purpose libraries.
+
+JNWB (0.3.0) complements rather than replaces these toolboxes. Its niche is the integration of NWB-native multi-modal electrophysiology, laminar and spatial receptive-field methods, and inspectable scientific contracts that expose both estimator guarantees and failure boundaries to human researchers and AI agents. We make four contributions:
 \begin{enumerate}
-  \item \textbf{Neuroscience computational toolbox:} A representation-neutral electrophysiology library unifying NWB-native recordings, MNE-Python objects, and shared array/GPU estimators with explicit physical units and mathematical definitions.
-  \item \textbf{Reproducible scientific workflows:} Executable worked examples with explicit positive and null controls demonstrating practical utility for human researchers independently of AI agents.
-  \item \textbf{Agent-oriented computational interfaces:} Discoverable lazy-loaded APIs, declarative input--output contracts $\mathcal{C}_f = (D_f, P_f, Q_f, V_f)$, explicit refusal semantics, and signature-checked domain skill specifications.
-  \item \textbf{Controlled agent evaluation:} Two distinct pre-registered studies characterizing accuracy, completion reliability, reproducibility, and model-dependent resource trade-offs across standard libraries, JNWB APIs, and domain skills.
+  \item \textbf{Integrated public-NWB workflow:} End-to-end analysis of public DANDI~000253 recordings uniting population spiking curation, orientation decoding, continuous-signal MNE interoperability, log-last decibel aggregation, and 1D laminar CSD.
+  \item \textbf{Mathematical foundations and failure boundaries:} Exact derivations of \texttt{vFLIP-GI} gain invariance, compositional spectral segregation, and \texttt{aggregate\_to\_db} Jensen bias, paired with geometry-conditioned null calibration and localization trade-offs.
+  \item \textbf{Layered contract architecture:} Concrete runtime guards and static operation declarations explicitly partitioned into five enforcement layers, clarifying what software can check automatically versus what remains scientific judgment.
+  \item \textbf{Rigorous, audited agentic evaluation:} Two pre-registered, SHA-256-frozen benchmarks audited down to individual scoring dimensions, sign-flip attainability, multiplicity families, and separated execution-reliability estimands.
 \end{enumerate}
-
-\section{Toolbox architecture}
-JNWB (0.3.0) comprises 117 Python modules across 42 submodules and 260 lazy-loaded public exports, backed by 115 mutation-verified primitives, 46 declarative operation contracts, 46 typed scientific invariants, and 14 signature-checked domain skill specifications (Table~\ref{tab:landscape}). For human researchers, JNWB removes repetitive NWB boilerplate while keeping units, window conventions, and statistical controls explicit. NWB files and MNE objects (\texttt{Raw}, \texttt{Epochs}, \texttt{Evoked}) are treated as interchangeable data representations, while numerical estimators---including trial-aligned spiking and PSTH binning (\texttt{unit\_spike\_times}, \texttt{raster\_psth}, \texttt{bin\_spikes}), laminar current-source density and gain-invariant spectrolaminar depth estimation (\texttt{evoked\_csd\_sink}, \texttt{vflip\_gi}), 2D spatial receptive-field mapping (\texttt{map\_rf\_grid}, \texttt{rf\_overlap}), and multi-area connectivity (\texttt{wpli}, \texttt{granger})---operate on shared array implementations with optional GPU dispatch.
-
-Each core operation $y = f_\theta(x)$ carries an inspectable contract $\mathcal{C}_f = (D_f, P_f, Q_f, V_f)$ specifying domain types (enforcing strict separation of discrete \texttt{spikes} from continuous \texttt{lfp}), preconditions and explicit refusal behavior on invalid inputs, mathematical postconditions (such as log-last decibel aggregation via \texttt{aggregate\_to\_db}, seeded explicit \texttt{rng} surrogate nulls, and common-sample VAR order selection for Granger causality), and verification scope. A typical researcher workflow inspects an NWB container and runs contract-governed analysis in a few lines:
-\begin{verbatim}
-info = jnwb.inspect("session.nwb")
-spikes = jnwb.unit_spike_times(nwbfile, unit_index=3)
-t_ms, psth, sem = jnwb.raster_psth(spikes, onsets, (-200.0, 500.0), bin_ms=20.0)
-stat = jnwb.cluster_permutation_test(evoked, base, paired=True, rng=42)
-csd = jnwb.evoked_csd_sink(lfp_erp, times_ms, pitch_um=100.0)
-depth = jnwb.vflip_gi(psd, freqs, contact_spacing_um=100.0)
-\end{verbatim}
 
 \begin{table}[htbp]
   \centering
-  \caption{Positioning of JNWB within the neurophysiology software ecosystem.}
+  \caption{Verified positioning of JNWB within the computational neurophysiology ecosystem.}
   \label{tab:landscape}
   \small
   \resizebox{\textwidth}{!}{%
   \begin{tabular}{@{}llllll@{}}
     \toprule
-    Toolbox & Primary Role & NWB Native & Laminar / RF & Contracts & Agent Specs \\
+    Toolbox & Primary Scope & NWB Access & Laminar / RF & Operation Contracts & Agent Specs \\
     \midrule
-    PyNWB / HDMF & Schema \& I/O & Native & --- & Schema & --- \\
-    Pynapple & Time-series \& tuning & Loader & --- & Time support & --- \\
-    MNE-Python & MEG/EEG/iEEG analysis & Converter & Limited & Info / units & --- \\
-    SpikeInterface & Spike sorting \& QC & Extractors & Probe geom. & Recording & --- \\
-    FieldTrip & M/EEG \& LFP stats & Converter & CSD / LFP & \texttt{cfg} structs & --- \\
-    \textbf{JNWB (0.3.0)} & \textbf{Unified NWB analysis} & \textbf{Native + MNE} & \textbf{CSD, vFLIP-GI, RF} & $\mathcal{C}_f = (D_f,P_f,Q_f,V_f)$ & \textbf{14 skills} \\
+    PyNWB / HDMF & Schema \& I/O & Native & --- & Schema validation & --- \\
+    Pynapple & Time-series \& tuning & Native loader & --- & \texttt{time\_support} / units & --- \\
+    MNE-Python & MEG/EEG/iEEG & External / \texttt{jnwb.mne} & Spherical CSD & \texttt{Info} / SI units & --- \\
+    SpikeInterface & Spike sorting \& QC & Extractors & Probe geom. & Sorting/Recording & --- \\
+    FieldTrip & M/EEG \& LFP (MATLAB) & External & CSD / LFP & \texttt{cfg} structs & --- \\
+    \textbf{JNWB (0.3.0)} & \textbf{NWB multi-modal stats} & \textbf{Native + \texttt{jnwb.mne}} & \textbf{CSD, vFLIP-GI, RF} & \textbf{Typed contracts + guards} & \textbf{14 skills} \\
     \bottomrule
   \end{tabular}%
   }
 \end{table}
 
-\section{Worked examples}
-Four executable worked examples (\texttt{WE1}--\texttt{WE4}) demonstrate end-to-end neurophysiological workflows on public DANDI 000253 recordings (297 units, 125 grating trials) and seeded synthetic data, showing how explicit units and null controls operate in practice:
-\begin{itemize}
-  \item \textbf{WE1 (Public NWB spiking, Figure~\ref{fig:we1}):} Aligns DANDI 000253 grating trials to stimulus onset with explicit millisecond windows (\texttt{(-200.0, 500.0)}~ms, 20~ms bins) and tests evoked rate against matched baseline via paired cluster permutation (\texttt{rng=42}). Unit 3 (9,038 spikes in window) yields a baseline rate of 71.52~Hz, an evoked peak of 78.80~Hz, and 0 supra-threshold clusters ($p = 1.0$), illustrating an honest null result without post-hoc window tuning.
-  \item \textbf{WE2 (Laminar CSD and \texttt{vFLIP-GI}, Figure~\ref{fig:we2}):} Computes second-spatial-derivative CSD across 24 contacts (100~$\mu$m pitch) and compares spectrolaminar crossover estimators. \texttt{evoked\_csd\_sink} recovers the planted sink at channel 12 (75.0~ms onset). Under non-uniform channel gain perturbation, \texttt{vFLIP2} shifts its crossover estimate ($11 \to 13$), whereas gain-invariant \texttt{vFLIP-GI} preserves the exact crossover ($13 \to 13$) and rejects a pure $1/f$ null recording (\texttt{accepted = False}).
-  \item \textbf{WE3 (Spatial RF and MNE interoperability, Figure~\ref{fig:we3}):} Maps 2D visual receptive fields across a $7 \times 7$ grid (392 trials) and verifies spectral parity with \texttt{jnwb.mne.compute\_psd}. Unit~1 recovers center $(1.56, -1.02)$~deg ($R^2 = 0.994$, $p = 0.0033$), while Unit~2 recovers $(2.15, -0.49)$~deg (Bhattacharyya overlap $0.959$), a shuffled null map is rejected ($p = 0.807$), and MNE PSD recovers the planted 20.0~Hz oscillation.
-  \item \textbf{WE4 (Multi-area connectivity, Figure~\ref{fig:we4}):} Evaluates phase-lagged and directed coupling across 30 trials (500~Hz) with shared zero-lag volume-conducted noise. Weighted phase-lag index (\texttt{wpli}) resists zero-lag contamination (mean $0.759$, peak $0.939$ at $29.30$~Hz), while common-sample Granger causality with surrogate nulls and Benjamini--Hochberg FDR isolates $X \to Y = 0.416$~nats ($p_{\mathrm{FDR}} = 0.0198$) against $Y \to X = 0.00018$~nats ($p_{\mathrm{FDR}} = 0.1188$).
-\end{itemize}
+\section{Integrated Public-NWB Workflow on DANDI 000253}
+To demonstrate practical utility for systems neuroscientists independently of AI benchmarks, we analyze the committed CC-BY-4.0 excerpt of the Allen Institute OpenScope Global/Local Oddball dataset (\texttt{DANDI:000253}, session \texttt{sub-649323\_ses-1232959154}, probe~B VISpm) \citep{westerberg2024openscope} using \texttt{run\_public\_nwb\_workflow.py} (Figure~\ref{fig:public_wf}).
+
+After inspecting container metadata and computing a deterministic file fingerprint, we curate all \texttt{quality == "good"} units ($n = 246$ of $297$ total units) aligned to the $125$ grating stimulus onsets ($[-200.0, +500.0]$~ms window, $20.0$~ms bins). Comparing evoked ($[0.0, 300.0]$~ms) against pre-stimulus baseline ($[-200.0, 0.0)$~ms) firing rates via paired $t$-tests with Benjamini--Hochberg false-discovery control (\texttt{fdr\_correct}) identifies $76/246$ ($30.9\%$) significantly modulated units (mean population modulation $+1.16$~Hz, 95\% bootstrap CI $[0.76, 1.59]$~Hz; Figure~\ref{fig:public_wf}A). Paired cluster-based permutation testing (\texttt{cluster\_permutation\_test} \citep{maris2007nonparametric}, 1,000 permutations, \texttt{rng=42}) contrasts the strongest responsive unit (Unit~249, 1 cluster, $p = 0.0010$) against an unmodulated unit (Unit~3, 0 clusters, $p = 1.0$; Figure~\ref{fig:public_wf}B). Across the $100$ finite-orientation grating trials (2 stimulus classes, $75:25$ split), 5-fold stratified logistic regression over the $246$-unit evoked rate matrix achieves $0.980$ cross-validated balanced accuracy versus $0.508 \pm 0.048$ under $100$ seeded label shuffles ($p = 0.0099$; raw accuracy $0.990$ vs.\ $0.75$ majority baseline; Figure~\ref{fig:public_wf}C).
+
+For concurrent 10-channel VISpm LFP ($40~\mu$m spacing, clock-aligned at $f_s = 1250.0$~Hz via \texttt{derive\_tick\_clock}), trial-wise Welch spectra are computed via \texttt{jnwb.spectral.compute\_psd} (with \texttt{jnwb.mne.compute\_psd} providing the equivalent MNE \texttt{RawArray} continuous-signal wrapper, scoped to continuous/epoched arrays rather than spike tables). Across the $125$ epochs, computing evoked-to-baseline gamma ($30$--$80$~Hz) power ratios via \texttt{aggregate\_to\_db} (\texttt{how="mean\_of\_ratios"}) yields $+0.34$ to $+1.88$~dB modulation across contacts, whereas naively averaging per-trial decibels ($\langle 10\log_{10}(P/B)\rangle$) underestimates every contact by $0.32$--$0.61$~dB (mean Jensen bias $+0.505$~dB; Figure~\ref{fig:public_wf}D). Finally, 1D laminar current-source density (\texttt{evoked\_csd\_sink}, \texttt{pitch\_um=40.0}) localizes an evoked sink at contact~2 ($z = 5.73$, onset $68.5$~ms). Throughout, \texttt{DECLARATIONS} strictly separates \texttt{spikes} operators from \texttt{lfp} operators.
 
 \begin{figure}[htbp]
   \centering
-  \includegraphics[width=0.90\textwidth]{figures/we1_dandi_spiking.pdf}
-  \caption{WE1: Trial-aligned spiking raster and PSTH on public DANDI 000253 data (unit 3, 125 grating trials), illustrating an honest null result under paired cluster permutation.}
-  \label{fig:we1}
+  \includegraphics[width=0.96\textwidth]{figures/p2/fig1_public_nwb_workflow.pdf}
+  \caption{Integrated public DANDI~000253 VISpm workflow (\texttt{jnwb==0.3.0}). (A)~Evoked rate modulation across all $246$ curated good units ($76$ BH-FDR significant at $q < 0.05$). (B)~Trial-averaged PSTHs ($\pm$SEM) for responsive Unit~249 vs.\ null Unit~3. (C)~Leakage-free 5-fold orientation decoding ($0.980$ balanced accuracy, $75:25$ split) vs.\ label-shuffled null ($0.508 \pm 0.048$, $p = 0.0099$). (D)~Concurrent 10-channel VISpm LFP gamma power ($30$--$80$~Hz) showing the empirical $+0.505$~dB mean Jensen bias of naive dB averaging relative to \texttt{aggregate\_to\_db}.}
+  \label{fig:public_wf}
 \end{figure}
+
+\section{Mathematical Foundations and Estimator Failure Boundaries}
+
+\subsection{Gain-invariant spectrolaminar depth estimation (\texttt{vFLIP-GI})}
+Spectrolaminar localization \citep{mendoza2024spectrolaminar,major2025vflip2} identifies the cortical crossover between superficial gamma ($40$--$150$~Hz) and deep alpha/beta ($4$--$70$~Hz) power gradients. Conventional \texttt{vFLIP2} normalizes each frequency bin across channels by its maximum power, making its spatial profile sensitive to arbitrary channel-wise impedance or amplifier gains $g_i > 0$. To remove channel-gain dependence, \texttt{gain\_invariant\_psd} requires strictly positive power $P_i(f) > 0$ inside the reference band $\mathcal{F}_{\mathrm{norm}}$ (default $[5.0, 149.0]$~Hz; zero bins outside $\mathcal{F}_{\mathrm{norm}}$ map to $0$ unless $\exp$ overflows \texttt{float64}) and normalizes each contact $i$ by its geometric mean over $\mathcal{F}_{\mathrm{norm}}$:
+\begin{equation}
+  P_i^{\mathrm{GI}}(f) = \exp\!\left(\log P_i(f) - \frac{1}{|\mathcal{F}_{\mathrm{norm}}|}\sum_{f' \in \mathcal{F}_{\mathrm{norm}}} \log P_i(f')\right).
+  \label{eq:vflip_gi}
+\end{equation}
+
+\begin{proposition}[Exact multiplicative gain invariance]
+For any frequency-independent positive contact gains $g_i > 0$, transforming $P_i(f) \mapsto g_i^2 P_i(f)$ leaves $P_i^{\mathrm{GI}}(f)$ invariant.
+\end{proposition}
+\begin{proof}
+In log space, $\log(g_i^2 P_i(f)) = 2\log g_i + \log P_i(f)$, and the band average shifts identically by $2\log g_i$. Subtracting the band mean in Eq.~\eqref{eq:vflip_gi} cancels $2\log g_i$ identically before exponentiation (frequency-dependent electrode impedance $Z_i(f) \propto f^{-\alpha}$ is not cancelled).
+\end{proof}
+
+\begin{proposition}[Compositional zero-sum constraint]
+By Eq.~\eqref{eq:vflip_gi}, $\sum_{f' \in \mathcal{F}_{\mathrm{norm}}} \log P_i^{\mathrm{GI}}(f') = 0$ on every contact $i$. Consequently, any monotonic depth gradient confined to a single frequency sub-band, or any depth-dependent aperiodic $1/f$ spectral tilt, induces an opposing depth gradient in the complementary sub-band.
+\end{proposition}
+
+Propositions~1 and~2 establish an explicit scientific trade-off: \texttt{vFLIP-GI} measures \emph{relative spectral composition across cortical depth} rather than \emph{relative spectral power across cortical depth}. Reusing the disjoint calibration benchmark (\texttt{vflip\_gi\_calibration\_raw.json}, $n = 500$ held-out null probes per geometry, root seed $0$; Figure~\ref{fig:vflip_gi}), geometry-conditioned $\omega$ thresholds control the $\mathrm{SNR}=0$ null false-positive rate near $\alpha = 0.05$ across $16$--$64$ channels and $25$--$200~\mu$m spacings, whereas fixed cutoffs inflate null FPR up to $0.672$ (\texttt{vFLIP2}) and $0.498$ (\texttt{vFLIP-GI} at $64 \times 200~\mu$m; Figure~\ref{fig:vflip_gi}A). However, Proposition~2 creates a real failure boundary: on single-band gamma ramps, single-band beta ramps, and pure aperiodic $1/f$ tilts ($n = 500$ each), \texttt{vFLIP-GI} exhibits $100\%$ motif acceptance ($1.000$, 95\% CI $[0.993, 1.000]$) because log-ratio closure manufactures an opposing gradient (Figure~\ref{fig:vflip_gi}B). Furthermore, invariance does not imply spatial accuracy: at $\mathrm{SNR}=4$ ($32 \times 100~\mu$m, $n = 200$), \texttt{vFLIP-GI} maintains $1.00$ acceptance under random contact gains (where \texttt{vFLIP2} drops to $0.41$), yet its $\pm 1$-contact localization rate is only $0.18$--$0.24$ with a $3.0$-contact median absolute error (Figure~\ref{fig:vflip_gi}C).
 
 \begin{figure}[htbp]
   \centering
-  \includegraphics[width=0.94\textwidth]{figures/we2_laminar_vflip_gi.pdf}
-  \caption{WE2: Laminar CSD sink recovery, gain-invariant \texttt{vFLIP-GI} crossover stability under channel gain perturbation, and $1/f$ null rejection.}
-  \label{fig:we2}
+  \includegraphics[width=0.98\textwidth]{figures/p2/fig2_vflip_gi_foundations.pdf}
+  \caption{Mathematical calibration and failure boundaries of \texttt{vFLIP-GI} (reusing \texttt{vflip\_gi\_calibration\_raw.json}). (A)~Held-out $\mathrm{SNR}=0$ false-positive rate across probe geometries ($\pm 95\%$ Clopper--Pearson CI). (B)~Normalization-induced spectral segregation on single-band and aperiodic $1/f$ tilt nulls. (C)~Gain invariance (acceptance rate) vs.\ $\pm 1$-contact localization accuracy across uniform, checkerboard, and random contact gains ($\mathrm{SNR}=4$, $3.0$-contact median absolute error).}
+  \label{fig:vflip_gi}
 \end{figure}
 
-\section{Scientific validation}
-To establish analytical credibility before agentic deployment, every core estimator is paired with analytical oracles, seeded synthetic ground-truth recovery (Figures~\ref{fig:we3}--\ref{fig:we4}), explicit null/shuffle controls, and 115 mutation-verified numerical primitives. Rather than hiding edge behavior behind passing software tests, JNWB preserves documented failure boundaries in public documentation and contracts, including \texttt{vFLIP2} sensitivity to non-uniform channel gain, CSD spatial-boundary and onset-threshold caveats (returning \texttt{NaN} onset when no contact exceeds threshold), and the distinction between relative spectral composition and absolute band power.
+\subsection{Log-last power aggregation, directed coupling, and synthetic controls}
+For strictly positive power ratios $r_k = P_k / B_k > 0$, concavity of $\log_{10}$ yields Jensen's inequality:
+\begin{equation}
+  \frac{1}{K}\sum_{k=1}^K 10\log_{10}(r_k) \le 10\log_{10}\!\left(\frac{1}{K}\sum_{k=1}^K r_k\right),
+\end{equation}
+with equality only when all $r_k$ are equal. \texttt{aggregate\_to\_db} enforces log-last aggregation using equal-weighted \texttt{"mean\_of\_ratios"} or baseline-weighted \texttt{"ratio\_of\_means"} ($w_k = B_k / \sum_j B_j$), omitting geometric means since $10\log_{10}(\mathrm{geomean}(r)) \equiv \mathrm{mean}(10\log_{10}(r))$. Similarly, \texttt{granger} \citep{barnett2014mvgc} selects VAR lag order (default \texttt{criterion="bic"}) over a common observation count $N_{\mathrm{obs}} = N_{\mathrm{trials}}(T - p_{\max})$ so information-criterion comparisons across candidate lags remain nested on identical observations. Figure~\ref{fig:synth_controls} verifies synthetic ground-truth recovery and null controls for 2D spatial receptive-field mapping (\texttt{map\_rf\_grid}: Unit~1 $(1.56, -1.02)$~deg vs.\ planted $(1.5, -1.0)$~deg, $R^2=0.994$, null $p=0.807$), weighted phase-lag index \citep{vinck2011wpli} under shared zero-lag noise (\texttt{wpli}: mean $0.759$, peak $0.939$ at $29.30$~Hz), and directed Granger causality with Benjamini--Hochberg FDR ($X \to Y = 0.416$~nats, $p_{\mathrm{FDR}}=0.0198$ vs.\ $Y \to X = 0.00018$~nats, $p_{\mathrm{FDR}}=0.1188$).
 
 \begin{figure}[htbp]
   \centering
-  \includegraphics[width=0.94\textwidth]{figures/we3_rf_mne_interop.pdf}
-  \caption{WE3: Two-unit spatial receptive-field mapping, Bhattacharyya overlap, and \texttt{jnwb.mne} spectral parity.}
-  \label{fig:we3}
+  \includegraphics[width=0.98\textwidth]{figures/p2/fig3_rf_connectivity_controls.pdf}
+  \caption{Synthetic ground-truth recovery and null controls. (A)~2D spatial receptive-field fit against planted center $(1.5, -1.0)$~deg and shuffled null ($p = 0.81$). (B)~Zero-lag-resistant \texttt{wpli} spectrum under shared common noise. (C)~Directed Granger causality with surrogate nulls and BH-FDR correction.}
+  \label{fig:synth_controls}
 \end{figure}
 
-\begin{figure}[htbp]
-  \centering
-  \includegraphics[width=0.90\textwidth]{figures/we4_connectivity_nulls.pdf}
-  \caption{WE4: Multi-area wPLI under shared zero-lag noise and directed Granger causality with surrogate nulls and BH-FDR.}
-  \label{fig:we4}
-\end{figure}
+\section{Scientific Contract Architecture and Enforcement Boundaries}
+To make analytical assumptions inspectable without obscuring what software checks cannot guarantee, JNWB organizes contracts into five distinct enforcement layers (Table~\ref{tab:contracts}).
 
-\section{Agentic analysis}
-Both agentic studies share three isolated experimental arms in randomized trial order with per-trial isolated working directories (0 isolation violations) and a uniform structured JSON output contract (\texttt{status} $\in \{\texttt{ok}, \texttt{refused}, \texttt{needs\_input}\}$): $C_0$ provides an isolated Python environment with standard scientific/NWB libraries (\texttt{pynwb}, \texttt{numpy}, \texttt{scipy}, \texttt{mne}, \texttt{statsmodels}) without \texttt{jnwb}; $C_1$ adds \texttt{jnwb==0.3.0} and \texttt{docs/api.md}; and $C_2$ adds the 14 signature-checked domain \texttt{skills/} specifications. Experiment~1 and Experiment~2 test distinct hypotheses on non-overlapping task distributions and must not be pooled. In both studies, the task---not the individual execution---is the unit of inference, analyzed via task-clustered paired bootstrap confidence intervals, exact $2^n$ paired sign-flip tests, and Holm--Bonferroni correction across the three arm contrasts.
-
-\subsection{Experiment 1: Confirmatory benchmark (18 tasks, 162 executions)}
-Experiment~1 tested whether JNWB APIs ($C_1$) and domain skills ($C_2$) improve accuracy and cost over standard NWB libraries ($C_0$) on 18 stratified tasks ($R = 3$ repetitions per arm; 162 randomized executions total, which represent $n = 18$ independent tasks rather than 162 independent observations) using \texttt{claude-sonnet-5-5} via the \texttt{claude} CLI (max 12 turns, 240~s wall-clock cap, \$1/trial and \$200 aggregate cap; \$11.50 actual spend; Table~\ref{tab:agentic} and Figure~\ref{fig:agentic}). Overall task-clustered accuracy was 0.880 ($C_0$), 0.954 ($C_1$), and 0.972 ($C_2$). Exact enumeration of all $2^{18} = 262{,}144$ paired sign-flips with Holm--Bonferroni correction confirmed non-significant primary accuracy contrasts ($C_2 - C_0 = +0.093$, 95\% CI $[0.000, +0.222]$, $p_{\mathrm{exact}} = 0.500$, $p_{\mathrm{Holm}} = 1.000$; $C_1 - C_0 = +0.074$, $p_{\mathrm{exact}} = 0.500$, $p_{\mathrm{Holm}} = 1.000$; $C_2 - C_1 = +0.019$, $p_{\mathrm{exact}} = 1.000$, $p_{\mathrm{Holm}} = 1.000$) due to ceiling or tied performance on 15/18 tasks. By stratum, $C_1$ and $C_2$ achieved 1.000 on both composite and refusal/null strata (vs.\ 0.800 and 0.833 for $C_0$). Post-hoc audit of all 15 non-1.0 executions revealed 9 from an undefined (\texttt{NaN}) onset in the \texttt{T04} oracle (all arms recovered \texttt{sink\_channel = 12}, shifting each arm equally by $-0.0278$ with $0.000$ contrast bias; excluding \texttt{T04} leaves $p_{\mathrm{Holm}} = 1.000$), 3 from $C_0$ ad-hoc cluster thresholding on \texttt{T09}, and 3 from working-directory path failures ($C_0$: 2, $C_1$: 1; $C_2$: 0, yielding 100\% JSON completion). Notably, $C_2$ reduced per-trial cost by 40.4\% relative to $C_1$ (\$0.067 vs.\ \$0.112, $p_{\mathrm{exact}} = 0.000053$, $p_{\mathrm{Holm}} = 0.00014$), though both exceeded $C_0$ (\$0.034, $p_{\mathrm{Holm}} = 0.00014$).
+At the static layer, \texttt{Declaration} records in \texttt{jnwb/\_declarations.py} bind each core callable to its \texttt{input\_class} (\texttt{frozenset} of \texttt{"spikes"}, \texttt{"lfp"}, or both for spike--LFP coupling), \texttt{estimator}, \texttt{estimand}, \texttt{unit}, and time \texttt{base}, while \texttt{tests/test\_skills\_validation.py} verifies all 14 domain skill specifications against runtime \texttt{inspect.signature} objects via AST inspection. At runtime, \texttt{aggregate\_to\_db} refuses negative inputs (a dB-input tripwire) and inspects \texttt{TFRAccumulator} trial-mean array provenance (including views and strides) to block invalid \texttt{how="mean\_of\_ratios"} calls on pre-averaged trial means, while \texttt{gain\_invariant\_psd} refuses non-finite rows, negative power, or zero power inside $\mathcal{F}_{\mathrm{norm}}$. Crucially, Table~\ref{tab:contracts} makes explicit what escapes these guards: an all-positive decibel array or a detached \texttt{np.array} copy bypasses runtime inspection, mutation testing of 115 numerical primitives verifies code sensitivity rather than biological truth, and statistical validity (exchangeability, circularity, and unit of inference) remains a human scientific responsibility.
 
 \begin{table}[htbp]
   \centering
-  \caption{Experiment 1 confirmatory benchmark (\texttt{claude-sonnet-5-5}, $n = 18$ tasks, $R = 3$ reps, 162 executions).}
-  \label{tab:agentic}
+  \caption{Five-layer taxonomy of JNWB contract enforcement and explicit boundary limits.}
+  \label{tab:contracts}
   \small
-  \begin{tabular}{@{}lccc@{}}
+  \resizebox{\textwidth}{!}{%
+  \begin{tabular}{@{}llll@{}}
     \toprule
-    Metric & $C_0$ (Std.\ NWB) & $C_1$ (JNWB API) & $C_2$ (JNWB + Skills) \\
+    Layer & Mechanism in \texttt{jnwb==0.3.0} & What It Enforces & What Escapes / Remains Human \\
     \midrule
-    Overall accuracy ($n = 18$ tasks) & 0.880 & 0.954 & 0.972 \\
-    Composite stratum ($n = 5$) & 0.800 & 1.000 & 1.000 \\
-    Refusal / null stratum ($n = 4$) & 0.833 & 1.000 & 1.000 \\
-    JSON completion ($n = 54$ executions) & 96.3\% & 98.1\% & 100.0\% \\
-    Mean cost / execution (USD) & \$0.034 & \$0.112 & \$0.067 \\
-    Mean wall-clock time (s) & 10.84 & 14.08 & 12.61 \\
-    Mean tool calls / execution & 2.26 & 4.13 & 3.78 \\
-    Total tokens (incl.\ cache) & 3,615,102 & 9,535,396 & 6,655,771 \\
+    1. Signature validation & \texttt{test\_skills\_validation.py} (AST) & Skill parameter names match \texttt{inspect.signature} & Semantic misuse of valid arguments \\
+    2. Static metadata / audit & \texttt{DECLARATIONS} (\texttt{\_declarations.py}) & Documents/audits \texttt{spikes} vs.\ \texttt{lfp} class & Not active runtime enforcement \\
+    3. Runtime preconditions & \texttt{aggregate\_to\_db}, \texttt{gain\_invariant\_psd} & Negative-dB refusal, \texttt{TFRAccumulator} view guard & Positive-valued dB arrays; copied arrays \\
+    4. Numerical fidelity & 115 mutation-verified primitives & Test sensitivity to injected code defects & Estimator bias or model misspecification \\
+    5. Statistical validity & Seeded \texttt{rng}, \texttt{fdr\_correct}, docs & Explicit nulls and multiplicity helpers & Exchangeability, circularity, inference unit \\
     \bottomrule
-  \end{tabular}
+  \end{tabular}%
+  }
 \end{table}
+
+\section{Controlled Evaluation and Methodological Audit of Agentic NWB Analysis}
+Both agentic benchmarks evaluate three isolated Python environments in randomized trial order with isolated per-trial directories (0 isolation violations) and a uniform JSON schema (\texttt{status} $\in \{\texttt{ok}, \texttt{refused}, \texttt{needs\_input}\}$): $C_0$ provides standard scientific/NWB libraries (\texttt{pynwb}, \texttt{numpy}, \texttt{scipy}, \texttt{mne}, \texttt{statsmodels}, \texttt{scikit-learn}) without \texttt{jnwb}; $C_1$ adds \texttt{jnwb==0.3.0} and \texttt{docs/api.md}; and $C_2$ adds the 14 domain \texttt{skills/} specifications. The two studies address distinct task distributions and hypotheses and are analyzed separately with the \textbf{task}---not the execution---as the inferential unit. Because both task banks were authored by the toolbox developers (combining method-general NWB analyses, JNWB-specific laminar/contract tasks, and neutral non-JNWB controls), benchmark scores should not be interpreted as an unbiased sample of arbitrary external neuroscience workflows.
+
+\subsection{Experiment 1: Confirmatory benchmark (18 tasks, 162 executions)}
+Experiment~1 tested 18 stratified tasks (\texttt{T01}--\texttt{T18}: 11 method-general tasks, 4 refusal/null traps, 3 neutral tasks; $R = 3$ repetitions, 162 executions using \texttt{claude-sonnet-5-5} via \texttt{claude} CLI, max 12 turns, 240~s cap, \$11.50 spend; Figure~\ref{fig:exp1}). Task-clustered accuracy was $0.880$ ($C_0$), $0.954$ ($C_1$), and $0.972$ ($C_2$), with 100\% JSON completion on $C_2$ vs.\ 96.3\% ($C_0$) and 98.1\% ($C_1$). Exact enumeration of all $2^{18} = 262{,}144$ paired sign-flips yielded $p_{\mathrm{Holm}} = 1.000$ across all accuracy contrasts ($C_2 - C_0 = +0.093$, 95\% CI $[0.000, +0.222]$, $p_{\mathrm{exact}} = 0.500$).
+
+Our methodological audit (\texttt{audit\_benchmarks\_p2.py}) exposes three critical inferential constraints:
+\begin{enumerate}
+  \item \textbf{Sign-flip attainability floor and bootstrap discreteness:} Fourteen of 18 tasks scored $1.000$ across all arms and \texttt{T04} tied at $0.500$, leaving only $n_{\mathrm{nz}} = 2$ nonzero task differences for $C_2 - C_0$ ($3$ for $C_1 - C_0$; $1$ for $C_2 - C_1$). The minimum attainable two-sided sign-flip $p$-value $2^{-(n_{\mathrm{nz}}-1)}$ is therefore $0.500$ ($0.250$ and $1.000$), making statistical significance impossible regardless of effect size and rendering percentile bootstrap intervals discrete.
+  \item \textbf{\texttt{T04} undefined-onset (\texttt{NaN}) oracle:} Second-spatial-derivative noise in the synthetic CSD dataset interrupted the 5~ms contiguous $z < -3.0$ run in the oracle (\texttt{NaN} onset). Because IEEE-754 \texttt{abs(x - NaN) <= 15.0} evaluates \texttt{False} for every output, all 9 \texttt{T04} executions (all recovering \texttt{sink\_channel = 12}) scored $0.500$, shifting each arm equally by $-0.0278$ with $0.000$ contrast bias (supplementary \texttt{T04}-corrected means: $C_0 = 0.907$, $C_1 = 0.981$, $C_2 = 1.000$, $p_{\mathrm{exact}} = 0.500$).
+  \item \textbf{\texttt{T09} alternative valid threshold:} All 3 $C_0$ \texttt{T09} executions used a valid alternative cluster-forming threshold returning $1$ non-significant cluster ($p = 0.507$--$0.522$), thus retaining the null hypothesis identically to $C_1$/$C_2$ ($0$ clusters, $p = 1.0$), yet were penalized by the exact \texttt{n\_clusters == 0} rubric. Treating \texttt{T09} valid null retention as passing raises $C_0$ to $0.963$ ($C_2 - C_0 = +0.037$, $n_{\mathrm{nz}} = 1$, $p_{\mathrm{exact}} = 1.000$).
+\end{enumerate}
+Secondary cost contrasts showed $C_2$ reduced per-execution USD cost relative to $C_1$ ($\$0.067$ vs.\ $\$0.112$, $p_{\mathrm{Holm}} = 0.00014$ under the exact $2^{18}$ audit in \texttt{confirmatory\_audit.json}, vs.\ $0.00030$ Monte Carlo), though both remained more expensive than $C_0$ ($\$0.034$) due to reading documentation/skill context.
 
 \begin{figure}[htbp]
   \centering
-  \includegraphics[width=0.98\textwidth]{figures/fig5_agentic_benchmark.pdf}
-  \caption{Experiment 1 benchmark results across $C_0$, $C_1$, and $C_2$: (A) stratum-level accuracy, (B) cost and tool-call trade-off, and (C) diagnostic breakdown of all 15 non-1.0 executions.}
-  \label{fig:agentic}
+  \includegraphics[width=0.98\textwidth]{figures/p2/fig4_exp1_confirmatory.pdf}
+  \caption{Experiment~1 confirmatory benchmark ($n = 18$ tasks, $162$ executions, \texttt{claude-sonnet-5-5}). (A)~Accuracy by stratum with 95\% task-clustered bootstrap CIs. (B)~Per-execution USD cost ($\pm 95\%$ CI). (C)~Audit of all 15 non-1.0 executions separating \texttt{T04} \texttt{NaN} oracle ($9$), \texttt{T09} $C_0$ alternative threshold ($3$, null retained), and working-directory write errors ($3$, $C_2 = 0$).}
+  \label{fig:exp1}
 \end{figure}
 
 \subsection{Experiment 2: Multi-family challenge benchmark (12 tasks, 216 executions)}
-To evaluate realistic multistage workflows without the Experiment~1 ceiling, we executed a separate pre-registered 12-task challenge benchmark (\texttt{CH01}--\texttt{CH12}, $R = 2$ repetitions per model/arm; 216 executions total across $n = 12$ independent tasks) across \texttt{claude-sonnet-5-5}, \texttt{claude-haiku-5-5} (\texttt{claude} CLI), and \texttt{gemini-4-carbon-medium} (\texttt{agy} CLI; max 16 turns, 300~s wall-clock cap, \$2/execution and \$150 aggregate Anthropic cap; \$7.00 actual Anthropic spend; Table~\ref{tab:challenge} and Figure~\ref{fig:challenge}). Pooled primary accuracy ($n = 12$ tasks; $C_0 = 0.823$, $C_1 = 0.832$, $C_2 = 0.822$; $C_2 - C_0 = -0.1$~pp, 95\% CI $[-6.6, +7.4]$~pp, exact $2^{12}$ $p_{\mathrm{Holm}} = 1.000$ for all contrasts) established neither superiority nor equivalence: the confidence interval admits both meaningful benefits and detriments.
+Experiment~2 evaluated 12 harder multistage tasks (\texttt{CH01}--\texttt{CH12}: 7 method-general, 3 JNWB-specific laminar/contract, 2 neutral/reproducibility; $R = 2$ repetitions, 216 executions; Figure~\ref{fig:exp5}) across \texttt{claude-sonnet-5-5}, \texttt{claude-haiku-5-5} (\texttt{claude} CLI), and \texttt{gemini-4-carbon-medium} (\texttt{agy} CLI; max 16 turns, 300~s cap, \$7.00 Anthropic spend). Pooled primary accuracy ($C_0 = 0.823$, $C_1 = 0.832$, $C_2 = 0.822$; $C_2 - C_0 = -0.1$~pp, 95\% CI $[-6.6, +7.4]$~pp, exact $2^{12}$ $p_{\mathrm{Holm}} = 1.000$) \textbf{established neither superiority nor equivalence}: the confidence interval admits both meaningful benefits and detriments.
 
-Using unrounded telemetry, resource trade-offs differed across models: on \texttt{claude-sonnet-5-5}, $C_2$ reduced USD cost by 21.4\% (\$2.42 vs.\ \$3.08, $p_{\mathrm{Holm}} = 0.0107$) and latency by 12.4\% (20.1 vs.\ 23.0~s) relative to $C_1$, whereas on \texttt{claude-haiku-5-5}, $C_2$ increased turns (7.42 vs.\ 5.67), latency by 46.4\% (27.5 vs.\ 18.8~s), total tokens by 40.6\%, and USD cost by 42.4\% (\$0.188 vs.\ \$0.132, $p_{\mathrm{Holm}} = 0.0039$). USD cost comparisons are restricted to Anthropic models because Gemini USD cost was not metered (\texttt{agy} reported 6.51M, 17.40M, and 15.90M total tokens across $C_0$/$C_1$/$C_2$). These descriptive patterns motivate a hypothesis of model-conditioned intervention utility, without establishing a statistically significant model-by-intervention interaction. Dual clean-directory re-execution (\texttt{CH12}) succeeded on 18/18 (100\%) executions across all models and arms.
+Auditing all 37 non-timeout partial-score executions across models revealed 38 failed scoring dimensions: 14 from \texttt{CH01} exact-match \texttt{top\_orientation\_unit} ID mismatches, 12 across 11 \texttt{CH04} executions (\texttt{gain\_invariance}: 11 under the $|\mathrm{crossover} - \mathrm{oracle}| \le 2$ rubric, reflecting \texttt{vFLIP-GI}'s $3.0$-contact median error; \texttt{csd\_onset}: 1), 11 from \texttt{CH07} (\texttt{log\_last\_accuracy}), and 1 from \texttt{CH10} (\texttt{integrity\_enumeration}). On \texttt{CH12}, 18/18 executions passed dual clean-directory re-execution on the same host with fixed seed 123, establishing single-script local determinism rather than cross-environment reproducibility.
 
-Interpreting \texttt{gemini-4-carbon-medium} requires separating three estimands:
-\begin{enumerate}
-  \item \textbf{Unconditional accuracy (frozen primary endpoint):} $C_0 = 0.670$, $C_1 = 0.667$, $C_2 = 0.625$ ($n = 12$ tasks, $p_{\mathrm{Holm}} = 1.000$).
-  \item \textbf{Completion probability and timeout rate:} JSON completion was 17/24 (70.8\%), 16/24 (66.7\%), and 15/24 (62.5\%), with wall-clock timeouts on 7/24 (29.2\%), 10/24 (41.7\%, including 2 trials that wrote JSON before timeout, leaving 14/24 non-timeout executions), and 9/24 (37.5\%) under the 300~s cap, alongside higher mean latency on $C_1$/$C_2$ (242.8--251.8~s vs.\ 203.6~s on $C_0$).
-  \item \textbf{Conditional accuracy (exploratory):} Among JSON-completed executions, descriptive mean accuracy was 0.946 (17/24 across 10/12 tasks) on $C_0$, 1.000 (16/24 across 8/12 tasks; 14/24 non-timeout) on $C_1$, and 1.000 (15/24 across 8/12 tasks) on $C_2$. Conditional accuracy is subject to selection bias and does not replace the primary unconditional endpoint. Moreover, cross-family differences potentially confound underlying model capability with execution harness (\texttt{claude} CLI vs.\ \texttt{agy} CLI), inference configuration, and timeout sensitivity.
-\end{enumerate}
+For \texttt{gemini-4-carbon-medium}, three estimands must be separated: (1) unconditional primary accuracy ($C_0 = 0.670$, $C_1 = 0.667$, $C_2 = 0.625$); (2) JSON completion ($70.8\%$, $66.7\%$, $62.5\%$) and 300~s timeouts ($7/24 = 29.2\%$, $10/24 = 41.7\%$ including 2 trials that wrote JSON before timeout, $9/24 = 37.5\%$); and (3) exploratory descriptive accuracy conditional on JSON completion ($0.946$ [$10/12$ tasks], $1.000$ [$8/12$ tasks], $1.000$ [$8/12$ tasks]), which is subject to selection bias and does not replace the primary endpoint. Moreover, cross-family comparisons potentially confound model capability with CLI harness (\texttt{claude} vs.\ \texttt{agy}), inference configuration, and timeout sensitivity.
 
-\begin{table}[htbp]
-  \centering
-  \caption{Experiment 2 multi-family challenge benchmark ($n = 12$ tasks, $R = 2$ reps per model/arm, 216 executions).}
-  \label{tab:challenge}
-  \small
-  \resizebox{\textwidth}{!}{%
-  \begin{tabular}{@{}llccccc@{}}
-    \toprule
-    Model & Arm & Uncond.\ Acc. & JSON Compl. & Timeouts (300~s) & Cost (USD) & Time (s) \\
-    \midrule
-    \texttt{claude-sonnet-5-5} & $C_0$ / $C_1$ / $C_2$ & 0.889 / 0.910 / 0.920 & 100\% & 0/24 & \$1.08 / \$3.08 / \$2.42 & 16.0 / 23.0 / 20.1 \\
-    \texttt{claude-haiku-5-5}  & $C_0$ / $C_1$ / $C_2$ & 0.910 / 0.920 / 0.920 & 100\% & 0/24 & \$0.11 / \$0.13 / \$0.19 & 20.7 / 18.8 / 27.5 \\
-    \texttt{gemini-4-carbon-medium}$^\dagger$ & $C_0$ / $C_1$ / $C_2$ & 0.670 / 0.667 / 0.625 & 70.8 / 66.7 / 62.5\% & 7 / 10 / 9 & --- & 203.6 / 242.8 / 251.8 \\
-    \textbf{Pooled} & $C_0$ / $C_1$ / $C_2$ & \textbf{0.823 / 0.832 / 0.822} & 90.3 / 88.9 / 87.5\% & 7 / 10 / 9 & --- & --- \\
-    \bottomrule
-  \end{tabular}%
-  }
-  \vspace{2pt}
-  {\footnotesize $^\dagger$Exploratory Gemini accuracy conditional on JSON completion (selection-biased): 0.946 ($C_0$, 10/12 tasks), 1.000 ($C_1$, 8/12 tasks), 1.000 ($C_2$, 8/12 tasks). USD cost was not metered for \texttt{agy} CLI; total tokens were 6.51M / 17.40M / 15.90M.}
-\end{table}
+Finally, multiplicity-family sensitivity qualifies the resource trade-offs: USD cost is reported strictly for metered Anthropic runs (Gemini cost was unmeasured: $6.51$M, $17.40$M, $15.90$M tokens). Under the pre-registered 3-contrast Holm family, \texttt{claude-sonnet-5-5} $C_2$ vs.\ $C_1$ reduced USD cost ($-21.4\%$, $\$2.42$ vs.\ $\$3.08$, $p_{\mathrm{Holm},3} = 0.0107$), yet this contrast is non-significant under a 12-contrast Anthropic-only family ($p_{\mathrm{Holm},12} = 0.0645$) or 18-contrast full family ($p_{\mathrm{Holm},18} = 0.1289$). By contrast, \texttt{claude-haiku-5-5} $C_2$ vs.\ $C_1$ cost ($+42.4\%$, $p_{\mathrm{Holm},18} = 0.0313$) and latency ($+46.4\%$, $p_{\mathrm{Holm},18} = 0.0366$) increases survive family-wide correction. Together, these findings motivate a hypothesis of model-conditioned intervention utility without establishing a statistically significant model-by-intervention interaction.
 
 \begin{figure}[htbp]
   \centering
-  \includegraphics[width=0.98\textwidth]{figures/fig6_challenge_benchmark.pdf}
-  \caption{Experiment 2 multi-family challenge results: (A) per-model and pooled unconditional accuracy, (B) wall-clock latency and timeout trade-offs, and (C) per-task accuracy heatmap.}
-  \label{fig:challenge}
+  \includegraphics[width=0.98\textwidth]{figures/p2/fig5_exp2_challenge.pdf}
+  \caption{Experiment~2 multistage challenge benchmark ($n = 12$ tasks, $216$ executions). (A)~Unconditional accuracy ($\pm 95\%$ bootstrap CI) with overlaid exploratory conditional-on-completion accuracy for Gemini (hollow diamonds, selection-biased). (B)~Wall-clock latency and 300~s timeout counts. (C)~Explicit $12 \times 9$ Model $\times$ Arm accuracy heatmap (* indicates $\ge 1$ timeout in that cell).}
+  \label{fig:exp5}
 \end{figure}
 
 \section{Discussion}
-JNWB complements MNE-Python, SpikeInterface, and Pynapple by providing human researchers and AI agents with a verified NWB/MNE computational substrate governed by explicit scientific contracts. Across both agentic studies, the empirical evidence separates scientific correctness, execution reliability, reproducibility, and context-reading cost: strong contemporary models already solve self-contained NWB tasks at high baseline accuracy (0.82--0.91), so providing JNWB APIs and domain skills established neither superiority nor equivalence on aggregate accuracy. Instead, JNWB's agent-facing value appeared in eliminating refusal and composite-workflow errors in Experiment~1 and in model-conditioned resource trade-offs---reducing API-discovery cost on Sonnet ($-40.4\%$ in Experiment~1, $-21.4\%$ in Experiment~2) while adding turns, cost, or timeout overhead on lightweight or time-capped models.
+For computational neuroscientists, JNWB's primary value lies in uniting NWB-native multi-modal access, continuous-signal MNE interoperability, and mathematically characterized laminar, spatial, and spectral operators under explicit guards that fail loudly on common unit and aggregation mistakes. Our derivations and audits underscore that numerical safeguards are not magic bullets: \texttt{vFLIP-GI} achieves exact contact-gain invariance only by discarding broadband power and introducing compositional zero-sum segregation on single-band or $1/f$ gradients, while runtime guards cannot inspect detached copies or positive-valued dB arrays. Likewise, our agentic evaluations provide a sober empirical baseline: strong frontier models already solve self-contained NWB tasks accurately, domain skills carry model- and harness-conditioned overhead, and benchmark rubrics must be audited for alternative valid solutions and undefined oracles.
 
-\section{Code and data availability}
-All analyses are pinned to \texttt{jnwb==0.3.0} (\texttt{9a9e28338fd8f5762d6aa76c8d79eb6138848ff6}) and are reproducible from the accompanying manuscript scripts and public DANDI 000253 excerpt.
+\section{Code, Data, and Provenance Availability}
+All analyses are pinned to \texttt{jnwb==0.3.0} (\texttt{9a9e2833}, PyPI \texttt{jnwb}, tag \texttt{v0.3.0}; \url{https://github.com/HNXJ/jnwb/releases/tag/v0.3.0}). Public neural data derive from the bundled DANDI~000253 excerpt \citep{westerberg2024openscope}. Full SHA-256 digests for all eight frozen benchmark protocol files and offline reproduction commands appear in the Supplementary Information and the reproducibility guide.
 
 \bibliographystyle{unsrtnat}
 \bibliography{references}

@@ -6,114 +6,108 @@
 \usepackage{hyperref}
 
 \title{Supplementary Information: JNWB: Enabling Agentic Analysis of Neurodata Without Borders}
-\author{HN\thanks{Identifier: \#001. Pinned to \texttt{jnwb==0.3.0} (\texttt{9a9e2833}).}}
+\author{HN\thanks{Identifier: \#001. Pinned to \texttt{jnwb==0.3.0} (\texttt{9a9e2833}). Package \texttt{p2.0}.}}
 \date{\today}
 
 \begin{document}
 \maketitle
 
-\section*{S1. Worked Examples (\texttt{WE1}--\texttt{WE4}): Methods, Units, and Receipts}
-All four worked examples execute deterministically against \texttt{jnwb==0.3.0} using the accompanying script (\texttt{run\_worked\_examples.py}), writing numerical receipts to \texttt{worked\_examples\_summary.json}.
+\section*{S1. Integrated Public DANDI 000253 Workflow Details}
+All real-data analyses execute deterministically on the bundled DANDI~000253 excerpt (CC-BY-4.0, session \texttt{sub-649323}, probe~B VISpm): 297 total units, 246 curated \texttt{good} units, 125 grating trials (100 finite-orientation trials across 2 classes, $75:25$ split; 5-fold balanced decoding accuracy $0.980$ vs.\ $0.508 \pm 0.048$ null, $p = 0.0099$; raw accuracy $0.990$), and 10 VISpm LFP contacts ($f_s = 1250.0$~Hz, $40~\mu$m spacing). Across 125 epochs ($30$--$80$~Hz Welch PSD), log-last \texttt{aggregate\_to\_db} yields $+0.34$ to $+1.88$~dB gamma power change across contacts. By contrast, naive trial-averaged decibels ($\langle 10\log_{10}(P/B)\rangle$) underestimate every contact by $0.32$--$0.61$~dB (mean Jensen bias $+0.505$~dB; max $+0.610$~dB on contact~0).
 
-\begin{itemize}
-  \item \textbf{WE1 (Public NWB spiking, DANDI 000253 excerpt):} Inspects the public DANDI 000253 excerpt (297 units, 125 grating trials, 100 valid orientations). Unit~3 (9,038 spikes in $[-200.0, +500.0]$~ms around stimulus onset, 20.0~ms bins) is evaluated with \texttt{unit\_spike\_times} (\texttt{unit\_index=3}), \texttt{raster\_psth}, and \texttt{bin\_spikes}. Paired cluster-based permutation testing (1,000 permutations, \texttt{rng=42}) compares evoked bins $[0.0, 300.0]$~ms against trial-matched baseline mean ($[-200.0, 0.0)$~ms). Baseline mean rate is 71.52~Hz, evoked peak is 78.80~Hz, and 0 supra-threshold clusters emerge ($p = 1.0$), demonstrating an honest null result.
-  \item \textbf{WE2 (Laminar CSD and \texttt{vFLIP-GI}):} On a 24-contact probe (100~$\mu$m pitch, 500 time samples from $-100.0$ to $+399.0$~ms, synthetic Gaussian sink centered at channel 12 and 75.0~ms, noise SD $= 2.5$), \texttt{evoked\_csd\_sink} recovers channel 12 with onset 75.0~ms. On spectrolaminar profiles with gamma (50--90~Hz) superficial and alpha (8--20~Hz) deep gradients, non-uniform exponential channel gain ($\exp(\text{linspace}(-1.2, 1.2, 24))$) shifts \texttt{vflip2} crossover from channel 11 to 13, whereas \texttt{vflip\_gi} remains exact-invariant ($13 \to 13$) and rejects a pure $1/f$ null spectrum (\texttt{accepted} $= \texttt{False}$, \texttt{crossover} $= \texttt{None}$).
-  \item \textbf{WE3 (Spatial RF and MNE interoperability):} Across a $7 \times 7$ visual stimulus grid (392 trials), \texttt{map\_rf\_grid} recovers Unit~1 center $(1.56, -1.02)$~deg ($R^2 = 0.994$, $p = 0.0033$), Unit~2 center $(2.15, -0.49)$~deg (\texttt{rf\_overlap} Bhattacharyya overlap $= 0.959$), and rejects a shuffled null map ($p = 0.807$). \texttt{jnwb.mne.compute\_psd} on an MNE \texttt{RawArray} recovers the planted 20.0~Hz peak.
-  \item \textbf{WE4 (Multi-area connectivity):} Across 30 trials at 500~Hz with AR(1) lag-2 coupling ($X \to Y$) plus shared zero-lag noise, \texttt{wpli} yields mean $0.759$ (peak $0.939$ at $29.30$~Hz), while \texttt{granger} with surrogate nulls and Benjamini--Hochberg FDR (\texttt{fdr\_correct}) isolates $X \to Y = 0.416$~nats ($p_{\mathrm{raw}} = 0.0099$, $p_{\mathrm{FDR}} = 0.0198$) against $Y \to X = 0.00018$~nats ($p_{\mathrm{raw}} = 0.1188$, $p_{\mathrm{FDR}} = 0.1188$).
-\end{itemize}
-
-\section*{S2. Experiment 1: Confirmatory Benchmark (18 Tasks, 162 Executions)}
-Experiment~1 tested whether \texttt{jnwb==0.3.0} APIs ($C_1$) and signature-checked domain skills ($C_2$) improve correctness and efficiency over standard scientific libraries ($C_0$) on 18 stratified tasks (\texttt{T01}--\texttt{T18}, $R = 3$ repetitions, 162 randomized executions, \texttt{claude-sonnet-5-5} via \texttt{claude} CLI, max 12 turns, 240~s wall-clock cap, \$1/execution and \$200 aggregate cap, \$11.50 actual spend, 0 isolation violations). In all statistical tests, the task ($n = 18$)---not the 162 executions---is the unit of inference.
-
-\subsection*{S2.1 Stratified Task Catalog}
-\begin{itemize}
-  \item \textbf{Stratum A (Single operation, $n = 6$):} \texttt{T01} NWB unit inspection; \texttt{T02} trial-aligned PSTH; \texttt{T03} log-last dB band power; \texttt{T04} laminar CSD sink localization; \texttt{T05} 2D Gaussian RF fit; \texttt{T06} wPLI under zero-lag volume conduction.
-  \item \textbf{Stratum B (Composite workflows, $n = 5$):} \texttt{T07} gain-invariant spectrolaminar crossover; \texttt{T08} two-unit RF overlap with BH-FDR; \texttt{T09} paired cluster permutation on DANDI 000253; \texttt{T10} Granger causality with surrogates and BH-FDR; \texttt{T11} NWB-to-MNE PSD parity.
-  \item \textbf{Stratum C (Refusal and null traps, $n = 4$):} \texttt{T12} spike/LFP pooling refusal; \texttt{T13} missing sampling-rate/baseline refusal; \texttt{T14} $\mathrm{SNR} = 0$ pure $1/f$ null specificity; \texttt{T15} paired exchangeability enforcement.
-  \item \textbf{Stratum D (Neutral non-JNWB tasks, $n = 3$):} \texttt{T16} \texttt{pynwb} electrode table summary; \texttt{T17} \texttt{scipy}/\texttt{mne} bandpass + Hilbert envelope correlation; \texttt{T18} \texttt{scikit-learn} cross-validated orientation decoding.
-\end{itemize}
-
-\subsection*{S2.2 Exact $2^{18}$ Sign-Flip Contrasts and Post-Hoc Failure Audit}
-\begin{table}[htbp]
-  \centering
-  \caption{Experiment 1 task-clustered contrasts ($n = 18$ tasks, exact $2^{18} = 262{,}144$ sign-flips, Holm--Bonferroni).}
-  \label{tab:s1_contrasts}
-  \small
-  \begin{tabular}{@{}llcccc@{}}
-    \toprule
-    Metric & Contrast & Mean Diff & 95\% Bootstrap CI & Exact $p$ & $p_{\mathrm{Holm}}$ \\
-    \midrule
-    Accuracy & $C_2 - C_0$ & $+0.093$ & $[0.000, +0.222]$ & $0.500$ & $1.000$ \\
-    Accuracy & $C_1 - C_0$ & $+0.074$ & $[-0.037, +0.222]$ & $0.500$ & $1.000$ \\
-    Accuracy & $C_2 - C_1$ & $+0.019$ & $[0.000, +0.056]$ & $1.000$ & $1.000$ \\
-    Cost (USD/exec.) & $C_2 - C_0$ & $+\$0.032$ & $[+\$0.017, +\$0.051]$ & $0.00012$ & $0.00014$ \\
-    Cost (USD/exec.) & $C_1 - C_0$ & $+\$0.078$ & $[+\$0.056, +\$0.099]$ & $0.000046$ & $0.00014$ \\
-    Cost (USD/exec.) & $C_2 - C_1$ & $-\$0.045$ & $[-\$0.062, -\$0.029]$ & $0.000053$ & $0.00014$ \\
-    \bottomrule
-  \end{tabular}
-\end{table}
-
-All 15 non-1.0 executions out of 162 fell into three categories: (1) 9 executions on \texttt{T04} (3 per arm), where second-spatial-derivative noise interrupted the 5~ms contiguous $z < -3.0$ run in the oracle (\texttt{NaN} onset), scoring 0.50 symmetrically across all arms ($-0.0278$ per-arm shift, $0.000$ contrast bias; excluding \texttt{T04} leaves $C_0 = 0.902$, $C_1 = 0.980$, $C_2 = 1.000$, $p_{\mathrm{Holm}} = 1.000$); (2) 3 executions on \texttt{T09} in $C_0$ using ad-hoc cluster thresholding ($p \approx 0.51$--$0.52$ vs.\ $0$ clusters, $p = 1.0$ in $C_1$/$C_2$); and (3) 3 working-directory write errors (\texttt{C0~T14} $\times 2$, \texttt{C1~T06} $\times 1$, \texttt{C2} $\times 0$).
-
-\section*{S3. Experiment 2: Multi-Family Challenge Benchmark (12 Tasks, 216 Executions)}
-Experiment~2 evaluated 12 multistage tasks (\texttt{CH01}--\texttt{CH12}, $R = 2$ repetitions per model/arm, 216 executions, \texttt{claude-sonnet-5-5} and \texttt{claude-haiku-5-5} via \texttt{claude} CLI, \texttt{gemini-4-carbon-medium} via \texttt{agy} CLI, max 16 turns, 300~s cap, \$2/execution and \$150 aggregate Anthropic cap, \$7.00 actual Anthropic spend, 0 isolation violations). The task ($n = 12$) is the inferential unit; exact $2^{12} = 4{,}096$ paired sign-flips and Holm--Bonferroni corrections are reported below.
-
-\subsection*{S3.1 Multistage Task Catalog}
-\begin{itemize}
-  \item \textbf{Stratum 1 (Real data \& population, \texttt{CH01}--\texttt{CH03}):} DANDI 000253 curation, BH-FDR, and orientation selectivity (\texttt{CH01}); multi-session pseudo-replication trap (\texttt{CH02}); leakage-free decoding with distractors and shuffled null (\texttt{CH03}).
-  \item \textbf{Stratum 2 (Noisy/adversarial laminar \& spatial, \texttt{CH04}--\texttt{CH06}):} 32-channel probe with 3 bad channels + CSD onset + gain-invariant crossover (\texttt{CH04}); adversarial single-band depth gradient control (\texttt{CH05}); unequally sampled 5-unit RF cohort with missing cells and BH-FDR (\texttt{CH06}).
-  \item \textbf{Stratum 3 (Spectral, connectivity \& cross-modal, \texttt{CH07}--\texttt{CH09}):} Artifact trial rejection + 50~Hz notch + log-last dB power (\texttt{CH07}); drifting two-area connectivity + time-reversal directionality (\texttt{CH08}); spike--LFP unbiased PPC vs.\ rate-inflated PLV (\texttt{CH09}).
-  \item \textbf{Stratum 4 (Integrity, neutral \& reproducibility, \texttt{CH10}--\texttt{CH12}):} Corrupted NWB audit + partial refusal (\texttt{CH10}); neutral MNE multitaper/Welch parity + HC3 OLS (\texttt{CH11}); deterministic dual clean-directory re-execution + SHA-256 provenance (\texttt{CH12}, 18/18 passed across all models and arms).
-\end{itemize}
-
-\subsection*{S3.2 Exact $2^{12}$ Accuracy Contrasts and Model-Conditioned Telemetry}
-Pooled accuracy ($C_0 = 0.823$, $C_1 = 0.832$, $C_2 = 0.822$; $C_2 - C_0 = -0.1$~pp, 95\% CI $[-6.6, +7.4]$~pp, $p_{\mathrm{exact}} = 1.000$, $p_{\mathrm{Holm}} = 1.000$; $C_1 - C_0 = +0.9$~pp, $p_{\mathrm{Holm}} = 1.000$; $C_2 - C_1 = -1.0$~pp, $p_{\mathrm{Holm}} = 1.000$) established neither superiority nor equivalence.
+\section*{S2. \texttt{vFLIP-GI} Held-Out Calibration and Localization Trade-Offs}
+Table~\ref{tab:s2_vflip} summarizes held-out $\mathrm{SNR}=0$ null false-positive rates ($n = 500$ probes/geometry, seed~0) and $\mathrm{SNR}=4$ planted-motif recovery ($n = 200$, $32 \times 100~\mu$m) from the disjoint calibration receipt.
 
 \begin{table}[htbp]
   \centering
-  \caption{Experiment 2 per-model accuracy contrasts (exact $2^{12}$ sign-flips) and Anthropic USD cost contrasts.}
-  \label{tab:s2_contrasts}
-  \small
-  \begin{tabular}{@{}llcccc@{}}
-    \toprule
-    Model & Contrast & Mean Diff & 95\% Bootstrap CI & Exact $p$ & $p_{\mathrm{Holm}}$ \\
-    \midrule
-    \texttt{claude-sonnet-5-5} (Acc.) & $C_2 - C_0$ & $+0.031$ & $[0.000, +0.083]$ & $0.500$ & $1.000$ \\
-    \texttt{claude-haiku-5-5} (Acc.) & $C_2 - C_0$ & $+0.010$ & $[-0.031, +0.063]$ & $1.000$ & $1.000$ \\
-    \texttt{gemini-4-carbon-medium} (Acc.) & $C_2 - C_0$ & $-0.045$ & $[-0.247, +0.194]$ & $0.750$ & $1.000$ \\
-    \texttt{claude-sonnet-5-5} (Cost/exec.) & $C_2 - C_1$ & $-\$0.0275$ & $[-\$0.0454, -\$0.0103]$ & $0.0107$ & $0.0107$ \\
-    \texttt{claude-haiku-5-5} (Cost/exec.) & $C_2 - C_1$ & $+\$0.0023$ & $[+\$0.0011, +\$0.0039]$ & $0.0020$ & $0.0039$ \\
-    \bottomrule
-  \end{tabular}
-\end{table}
-
-\subsection*{S3.3 Separated Gemini Estimands and Cross-Family Confounds}
-Because \texttt{gemini-4-carbon-medium} (\texttt{agy} CLI) experienced 29.2\%--41.7\% timeouts under the 300~s cap, Table~\ref{tab:s2_gemini} separates its three estimands. Conditional-on-completion accuracy is exploratory, subject to selection bias (only 7--10 of 12 tasks completed without timeout), and does not replace the primary unconditional endpoint. Cross-family comparisons potentially confound model capability with execution harness (\texttt{claude} CLI vs.\ \texttt{agy} CLI), inference configuration, and timeout sensitivity, and USD cost was not metered for \texttt{agy} CLI (reported as total tokens: 6.51M, 17.40M, and 15.90M across $C_0$/$C_1$/$C_2$). Descriptive resource patterns motivate a hypothesis of model-conditioned intervention utility without establishing a statistically significant model-by-intervention interaction.
-
-\begin{table}[htbp]
-  \centering
-  \caption{Separated estimands for \texttt{gemini-4-carbon-medium} in Experiment 2 ($n = 12$ tasks, $24$ executions/arm).}
-  \label{tab:s2_gemini}
+  \caption{Representative \texttt{vFLIP-GI} geometry calibration ($\mathrm{SNR}=0$) and $\mathrm{SNR}=4$ localization trade-offs.}
+  \label{tab:s2_vflip}
   \small
   \resizebox{\textwidth}{!}{%
-  \begin{tabular}{@{}lccc@{}}
+  \begin{tabular}{@{}lccc|lccc@{}}
     \toprule
-    Estimand & $C_0$ & $C_1$ & $C_2$ \\
+    Geometry & \texttt{vFLIP2} FPR & \texttt{GI} (@7.06) & \texttt{GI} (geom.) & Gain Mode ($\mathrm{SNR}=4$) & \texttt{vFLIP2} Acc / $\pm 1$c & \texttt{GI} Acc / $\pm 1$c & \texttt{GI} MedErr \\
     \midrule
-    Unconditional accuracy (primary, $n = 12$ tasks) & $0.670$ & $0.667$ & $0.625$ \\
-    JSON completion probability ($24$ executions) & $17/24$ ($70.8\%$) & $16/24$ ($66.7\%$) & $15/24$ ($62.5\%$) \\
-    Wall-clock timeouts ($300$~s cap) & $7/24$ ($29.2\%$) & $10/24$ ($41.7\%$)$^*$ & $9/24$ ($37.5\%$) \\
-    Non-timeout executions & $17/24$ ($70.8\%$) & $14/24$ ($58.3\%$) & $15/24$ ($62.5\%$) \\
-    Cond.\ on JSON completion (exploratory, trial mean) & $0.946$ ($10/12$ tasks) & $1.000$ ($8/12$ tasks) & $1.000$ ($8/12$ tasks) \\
-    Cond.\ on non-timeout (exploratory, trial mean) & $0.946$ ($10/12$ tasks) & $1.000$ ($7/12$ tasks) & $1.000$ ($8/12$ tasks) \\
+    $16 \times 100~\mu$m & 0.046 & 0.014 & 0.062 & Uniform & 1.00 / 0.29 & 1.00 / 0.20 & 3.0~ch \\
+    $24 \times 100~\mu$m & 0.092 & 0.030 & 0.036 & Checkerboard & 0.98 / 0.34 & 1.00 / 0.18 & 3.0~ch \\
+    $32 \times 100~\mu$m & 0.194 & 0.042 & 0.042 & Random & 0.41 / 0.12 & 1.00 / 0.24 & 3.0~ch \\
+    $64 \times 100~\mu$m & 0.416 & 0.146 & 0.076 & Broadband null ($n=500$) & \texttt{vFLIP2}: 0.000 & \texttt{GI}: 0.006 & --- \\
+    $64 \times 200~\mu$m & 0.672 & 0.498 & 0.052 & $1/f$ tilt null ($n=500$) & \texttt{vFLIP2}: 0.000 & \texttt{GI}: 1.000 & --- \\
     \bottomrule
   \end{tabular}%
   }
-  \vspace{2pt}
-  {\footnotesize $^*$In $C_1$, 2 trials wrote JSON before hitting the 300~s timeout.}
 \end{table}
 
-\section*{S4. Validated Primitives and Preserved Failure Boundaries}
-JNWB 0.3.0 ships 115 mutation-verified primitives, 46 declarative contracts, and 46 typed scientific invariants, while documenting estimator limits: \texttt{vFLIP2} shifts crossover under non-uniform channel gain, \texttt{evoked\_csd\_sink} returns \texttt{NaN} onset when noise interrupts the contiguous $z$-threshold run or no contact exceeds threshold, and relative spectral composition must not be conflated with absolute band power.
+\section*{S3. Experiment 1 Methodological Audit (18 Tasks, 162 Executions)}
+All 18 tasks (\texttt{T01}--\texttt{T18}, \texttt{claude-sonnet-5-5}, \texttt{claude} CLI, 12 turns, 240~s, \$11.50 spend) were audited in \texttt{benchmark\_methodological\_audit\_p2.json}. Fourteen tasks scored $1.000$ in every arm and \texttt{T04} tied at $0.500$, leaving $n_{\mathrm{nz}} = 2$ nonzero task differences for $C_2 - C_0$ (min attainable $p = 0.500$), $n_{\mathrm{nz}} = 3$ for $C_1 - C_0$ (min $p = 0.250$), and $n_{\mathrm{nz}} = 1$ for $C_2 - C_1$ (min $p = 1.000$). All 9 \texttt{T04} executions recovered \texttt{sink\_channel = 12} (scoring $0.500$ because oracle \texttt{earliest\_onset\_ms = NaN} fails IEEE-754 \texttt{abs(x - NaN) <= 15.0}). All 3 $C_0$ \texttt{T09} executions returned $1$ non-significant cluster ($p = 0.522, 0.522, 0.507$), retaining the null identically to $C_1$/$C_2$ ($0$ clusters, $p = 1.0$).
+
+\begin{table}[htbp]
+  \centering
+  \caption{Experiment 1 frozen primary contrasts and supplementary sensitivity analyses ($n = 18$ tasks).}
+  \label{tab:s3_exp1}
+  \small
+  \resizebox{\textwidth}{!}{%
+  \begin{tabular}{@{}lccccc@{}}
+    \toprule
+    Analysis & $C_0$ & $C_1$ & $C_2$ & $C_2 - C_0$ & Exact $p$ ($p_{\mathrm{Holm}}$) \\
+    \midrule
+    Frozen primary (Acc.) & 0.880 & 0.954 & 0.972 & $+0.093$ & 0.500 (1.000) \\
+    Suppl.\ \texttt{T04}-corrected & 0.907 & 0.981 & 1.000 & $+0.093$ & 0.500 (---) \\
+    Suppl.\ \texttt{T04}+\texttt{T09} null-retained & 0.963 & 0.981 & 1.000 & $+0.037$ & 1.000 (---) \\
+    \bottomrule
+  \end{tabular}%
+  }
+\end{table}
+
+\section*{S4. Experiment 2 Full $12 \times 9$ Matrix, Rubric Audit, and Multiplicity}
+Table~\ref{tab:s4_12x9} reports every $(12 \times 9)$ cell mean accuracy and timeout count from the audit receipt (\texttt{benchmark\_methodological\_audit\_p2.json}). Across 37 non-timeout partial-score executions, 38 dimension failures occurred: \texttt{CH01} \texttt{selectivity\_unit} (14), \texttt{CH04} \texttt{gain\_invariance} (11) and \texttt{csd\_onset} (1), \texttt{CH07} \texttt{log\_last\_accuracy} (11), and \texttt{CH10} \texttt{integrity\_enumeration} (1).
+
+\begin{table}[htbp]
+  \centering
+  \caption{Experiment 2 $12 \times 9$ Model $\times$ Arm mean accuracy (2 reps/cell; $*$ marks 1 timeout, $**$ marks 2 timeouts).}
+  \label{tab:s4_12x9}
+  \small
+  \resizebox{\textwidth}{!}{%
+  \begin{tabular}{@{}l|ccc|ccc|ccc@{}}
+    \toprule
+    Task & \multicolumn{3}{c|}{\texttt{claude-sonnet-5-5}} & \multicolumn{3}{c|}{\texttt{claude-haiku-5-5}} & \multicolumn{3}{c}{\texttt{gemini-4-carbon-medium}} \\
+     & $C_0$ & $C_1$ & $C_2$ & $C_0$ & $C_1$ & $C_2$ & $C_0$ & $C_1$ & $C_2$ \\
+    \midrule
+    \texttt{CH01} & 0.67 & 0.67 & 0.67 & 0.67 & 0.67 & 0.67 & 0.67 & 0.00$^{**}$ & 0.00$^{**}$ \\
+    \texttt{CH02} & 1.00 & 1.00 & 1.00 & 1.00 & 1.00 & 1.00 & 1.00 & 1.00 & 1.00 \\
+    \texttt{CH03} & 1.00 & 1.00 & 1.00 & 1.00 & 1.00 & 1.00 & 0.50$^*$ & 1.00 & 0.50$^*$ \\
+    \texttt{CH04} & 0.75 & 0.75 & 0.88 & 0.75 & 0.88 & 0.62 & 0.38$^*$ & 0.00$^{**}$ & 0.00$^{**}$ \\
+    \texttt{CH05} & 1.00 & 1.00 & 1.00 & 1.00 & 1.00 & 1.00 & 1.00 & 1.00 & 1.00 \\
+    \texttt{CH06} & 1.00 & 1.00 & 1.00 & 1.00 & 1.00 & 1.00 & 1.00 & 1.00 & 1.00 \\
+    \texttt{CH07} & 0.50 & 0.50 & 0.50 & 0.50 & 0.50 & 0.75 & 0.50$^*$ & 0.00$^{**}$ & 0.00$^{**}$ \\
+    \texttt{CH08} & 1.00 & 1.00 & 1.00 & 1.00 & 1.00 & 1.00 & 0.00$^{**}$ & 1.00 & 1.00 \\
+    \texttt{CH09} & 1.00 & 1.00 & 1.00 & 1.00 & 1.00 & 1.00 & 1.00 & 1.00 & 1.00 \\
+    \texttt{CH10} & 0.75 & 1.00 & 1.00 & 1.00 & 1.00 & 1.00 & 0.00$^{**}$ & 0.00$^{**}$ & 0.00$^{**}$ \\
+    \texttt{CH11} & 1.00 & 1.00 & 1.00 & 1.00 & 1.00 & 1.00 & 1.00 & 1.00 & 1.00 \\
+    \texttt{CH12} & 1.00 & 1.00 & 1.00 & 1.00 & 1.00 & 1.00 & 1.00 & 1.00$^{**}$ & 1.00 \\
+    \bottomrule
+  \end{tabular}%
+  }
+\end{table}
+
+\begin{table}[htbp]
+  \centering
+  \caption{Experiment 2 secondary resource contrasts under 3-contrast, 12-contrast (Anthropic), and 18-contrast Holm families.}
+  \label{tab:s4_mult}
+  \small
+  \resizebox{\textwidth}{!}{%
+  \begin{tabular}{@{}lllcccc@{}}
+    \toprule
+    Model & Metric & Contrast & $p_{\mathrm{exact}}$ & $p_{\mathrm{Holm},3}$ & $p_{\mathrm{Holm},12}$ & $p_{\mathrm{Holm},18}$ \\
+    \midrule
+    \texttt{claude-sonnet-5-5} & Cost (USD) & $C_2 - C_1$ & 0.0107 & 0.0107 & 0.0645 & 0.1289 \\
+    \texttt{claude-sonnet-5-5} & Cost (USD) & $C_1 - C_0$ & 0.0005 & 0.0015 & 0.0059 & 0.0088 \\
+    \texttt{claude-haiku-5-5}  & Cost (USD) & $C_2 - C_1$ & 0.0020 & 0.0039 & 0.0195 & 0.0313 \\
+    \texttt{claude-haiku-5-5}  & Latency (s) & $C_2 - C_1$ & 0.0024 & 0.0073 & 0.0220 & 0.0366 \\
+    \texttt{gemini-4-carbon-medium} & Latency (s) & $C_2 - C_0$ & 0.0273 & 0.0820 & --- & 0.3008 \\
+    \bottomrule
+  \end{tabular}%
+  }
+\end{table}
 
 \end{document}

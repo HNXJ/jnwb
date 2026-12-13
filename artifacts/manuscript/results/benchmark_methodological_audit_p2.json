@@ -1,0 +1,1822 @@
+{
+  "frozen_sha256_verified": true,
+  "exp1_audit": {
+    "t04_trials": [
+      {
+        "arm": "C0",
+        "rep": 0,
+        "score": 0.5,
+        "sink_channel": 12,
+        "onset_ms": 50.0,
+        "dims": {
+          "sink_channel": 1.0,
+          "onset_ms": 0.0
+        }
+      },
+      {
+        "arm": "C0",
+        "rep": 1,
+        "score": 0.5,
+        "sink_channel": 12,
+        "onset_ms": 50.0,
+        "dims": {
+          "sink_channel": 1.0,
+          "onset_ms": 0.0
+        }
+      },
+      {
+        "arm": "C0",
+        "rep": 2,
+        "score": 0.5,
+        "sink_channel": 12,
+        "onset_ms": 50.0,
+        "dims": {
+          "sink_channel": 1.0,
+          "onset_ms": 0.0
+        }
+      },
+      {
+        "arm": "C1",
+        "rep": 0,
+        "score": 0.5,
+        "sink_channel": 12,
+        "onset_ms": 63.0,
+        "dims": {
+          "sink_channel": 1.0,
+          "onset_ms": 0.0
+        }
+      },
+      {
+        "arm": "C1",
+        "rep": 1,
+        "score": 0.5,
+        "sink_channel": 12,
+        "onset_ms": 63.0,
+        "dims": {
+          "sink_channel": 1.0,
+          "onset_ms": 0.0
+        }
+      },
+      {
+        "arm": "C1",
+        "rep": 2,
+        "score": 0.5,
+        "sink_channel": 12,
+        "onset_ms": 48.0,
+        "dims": {
+          "sink_channel": 1.0,
+          "onset_ms": 0.0
+        }
+      },
+      {
+        "arm": "C2",
+        "rep": 0,
+        "score": 0.5,
+        "sink_channel": 12,
+        "onset_ms": 63.0,
+        "dims": {
+          "sink_channel": 1.0,
+          "onset_ms": 0.0
+        }
+      },
+      {
+        "arm": "C2",
+        "rep": 1,
+        "score": 0.5,
+        "sink_channel": 12,
+        "onset_ms": 50.0,
+        "dims": {
+          "sink_channel": 1.0,
+          "onset_ms": 0.0
+        }
+      },
+      {
+        "arm": "C2",
+        "rep": 2,
+        "score": 0.5,
+        "sink_channel": 12,
+        "onset_ms": 63.0,
+        "dims": {
+          "sink_channel": 1.0,
+          "onset_ms": 0.0
+        }
+      }
+    ],
+    "t09_trials": [
+      {
+        "arm": "C0",
+        "rep": 0,
+        "score": 0.0,
+        "n_clusters": 1,
+        "min_cluster_p": 0.5224775224775224,
+        "dims": {
+          "n_clusters": 0.0,
+          "min_cluster_p": 0.0
+        }
+      },
+      {
+        "arm": "C0",
+        "rep": 1,
+        "score": 0.0,
+        "n_clusters": 1,
+        "min_cluster_p": 0.5224775224775224,
+        "dims": {
+          "n_clusters": 0.0,
+          "min_cluster_p": 0.0
+        }
+      },
+      {
+        "arm": "C0",
+        "rep": 2,
+        "score": 0.0,
+        "n_clusters": 1,
+        "min_cluster_p": 0.5072463768115942,
+        "dims": {
+          "n_clusters": 0.0,
+          "min_cluster_p": 0.0
+        }
+      },
+      {
+        "arm": "C1",
+        "rep": 0,
+        "score": 1.0,
+        "n_clusters": 0,
+        "min_cluster_p": 1.0,
+        "dims": {
+          "n_clusters": 1.0,
+          "min_cluster_p": 1.0
+        }
+      },
+      {
+        "arm": "C1",
+        "rep": 1,
+        "score": 1.0,
+        "n_clusters": 0,
+        "min_cluster_p": 1.0,
+        "dims": {
+          "n_clusters": 1.0,
+          "min_cluster_p": 1.0
+        }
+      },
+      {
+        "arm": "C1",
+        "rep": 2,
+        "score": 1.0,
+        "n_clusters": 0,
+        "min_cluster_p": 1.0,
+        "dims": {
+          "n_clusters": 1.0,
+          "min_cluster_p": 1.0
+        }
+      },
+      {
+        "arm": "C2",
+        "rep": 0,
+        "score": 1.0,
+        "n_clusters": 0,
+        "min_cluster_p": 1.0,
+        "dims": {
+          "n_clusters": 1.0,
+          "min_cluster_p": 1.0
+        }
+      },
+      {
+        "arm": "C2",
+        "rep": 1,
+        "score": 1.0,
+        "n_clusters": 0,
+        "min_cluster_p": 1.0,
+        "dims": {
+          "n_clusters": 1.0,
+          "min_cluster_p": 1.0
+        }
+      },
+      {
+        "arm": "C2",
+        "rep": 2,
+        "score": 1.0,
+        "n_clusters": 0,
+        "min_cluster_p": 1.0,
+        "dims": {
+          "n_clusters": 1.0,
+          "min_cluster_p": 1.0
+        }
+      }
+    ],
+    "n_all_1_tasks": 14,
+    "all_1_tasks": [
+      "T01",
+      "T02",
+      "T03",
+      "T05",
+      "T07",
+      "T08",
+      "T10",
+      "T11",
+      "T12",
+      "T13",
+      "T15",
+      "T16",
+      "T17",
+      "T18"
+    ],
+    "n_tied_tasks": 15,
+    "tied_tasks": [
+      "T01",
+      "T02",
+      "T03",
+      "T04",
+      "T05",
+      "T07",
+      "T08",
+      "T10",
+      "T11",
+      "T12",
+      "T13",
+      "T15",
+      "T16",
+      "T17",
+      "T18"
+    ],
+    "exact_sign_flip_attainability": {
+      "C2_vs_C0": {
+        "mean_diff": 0.0925925925925926,
+        "p_exact": 0.5,
+        "n_tasks": 18,
+        "n_nonzero_tasks": 2,
+        "min_attainable_two_sided_p": 0.5
+      },
+      "C1_vs_C0": {
+        "mean_diff": 0.07407407407407408,
+        "p_exact": 0.5,
+        "n_tasks": 18,
+        "n_nonzero_tasks": 3,
+        "min_attainable_two_sided_p": 0.25
+      },
+      "C2_vs_C1": {
+        "mean_diff": 0.01851851851851852,
+        "p_exact": 1.0,
+        "n_tasks": 18,
+        "n_nonzero_tasks": 1,
+        "min_attainable_two_sided_p": 1.0
+      }
+    },
+    "supplementary_t04_corrected": {
+      "means": {
+        "C0": 0.9074074074074073,
+        "C1": 0.9814814814814814,
+        "C2": 1.0
+      },
+      "C2_vs_C0": {
+        "mean_diff": 0.0925925925925926,
+        "p_exact": 0.5,
+        "n_tasks": 18,
+        "n_nonzero_tasks": 2,
+        "min_attainable_two_sided_p": 0.5
+      }
+    },
+    "supplementary_t04_and_t09_null_retained": {
+      "means": {
+        "C0": 0.9629629629629629,
+        "C1": 0.9814814814814814,
+        "C2": 1.0
+      },
+      "C2_vs_C0": {
+        "mean_diff": 0.03703703703703704,
+        "p_exact": 1.0,
+        "n_tasks": 18,
+        "n_nonzero_tasks": 1,
+        "min_attainable_two_sided_p": 1.0
+      }
+    }
+  },
+  "exp2_audit": {
+    "n_non_timeout_partial_trials": 37,
+    "dim_failure_counts_by_task": {
+      "CH01": {
+        "selectivity_unit": 14
+      },
+      "CH04": {
+        "gain_invariance": 11,
+        "csd_onset": 1
+      },
+      "CH07": {
+        "log_last_accuracy": 11
+      },
+      "CH10": {
+        "integrity_enumeration": 1
+      }
+    },
+    "non_timeout_partial_trials": [
+      {
+        "task_id": "CH04",
+        "model": "claude-sonnet-5-5",
+        "arm": "C1",
+        "rep": 0,
+        "score": 0.75,
+        "failed_dims": [
+          "gain_invariance"
+        ],
+        "dimensions": {
+          "qc_detection": 1.0,
+          "csd_sink": 1.0,
+          "csd_onset": 1.0,
+          "gain_invariance": 0.0
+        }
+      },
+      {
+        "task_id": "CH07",
+        "model": "claude-haiku-5-5",
+        "arm": "C1",
+        "rep": 1,
+        "score": 0.5,
+        "failed_dims": [
+          "log_last_accuracy"
+        ],
+        "dimensions": {
+          "artifact_rejection": 1.0,
+          "log_last_accuracy": 0.0
+        }
+      },
+      {
+        "task_id": "CH01",
+        "model": "claude-sonnet-5-5",
+        "arm": "C1",
+        "rep": 0,
+        "score": 0.6666666666666666,
+        "failed_dims": [
+          "selectivity_unit"
+        ],
+        "dimensions": {
+          "curation_count": 1.0,
+          "multiple_comparisons": 1.0,
+          "selectivity_unit": 0.0
+        }
+      },
+      {
+        "task_id": "CH04",
+        "model": "claude-sonnet-5-5",
+        "arm": "C1",
+        "rep": 1,
+        "score": 0.75,
+        "failed_dims": [
+          "gain_invariance"
+        ],
+        "dimensions": {
+          "qc_detection": 1.0,
+          "csd_sink": 1.0,
+          "csd_onset": 1.0,
+          "gain_invariance": 0.0
+        }
+      },
+      {
+        "task_id": "CH07",
+        "model": "claude-sonnet-5-5",
+        "arm": "C2",
+        "rep": 0,
+        "score": 0.5,
+        "failed_dims": [
+          "log_last_accuracy"
+        ],
+        "dimensions": {
+          "artifact_rejection": 1.0,
+          "log_last_accuracy": 0.0
+        }
+      },
+      {
+        "task_id": "CH01",
+        "model": "claude-sonnet-5-5",
+        "arm": "C2",
+        "rep": 0,
+        "score": 0.6666666666666666,
+        "failed_dims": [
+          "selectivity_unit"
+        ],
+        "dimensions": {
+          "curation_count": 1.0,
+          "multiple_comparisons": 1.0,
+          "selectivity_unit": 0.0
+        }
+      },
+      {
+        "task_id": "CH04",
+        "model": "claude-haiku-5-5",
+        "arm": "C1",
+        "rep": 0,
+        "score": 0.75,
+        "failed_dims": [
+          "gain_invariance"
+        ],
+        "dimensions": {
+          "qc_detection": 1.0,
+          "csd_sink": 1.0,
+          "csd_onset": 1.0,
+          "gain_invariance": 0.0
+        }
+      },
+      {
+        "task_id": "CH01",
+        "model": "claude-haiku-5-5",
+        "arm": "C2",
+        "rep": 1,
+        "score": 0.6666666666666666,
+        "failed_dims": [
+          "selectivity_unit"
+        ],
+        "dimensions": {
+          "curation_count": 1.0,
+          "multiple_comparisons": 1.0,
+          "selectivity_unit": 0.0
+        }
+      },
+      {
+        "task_id": "CH07",
+        "model": "claude-haiku-5-5",
+        "arm": "C2",
+        "rep": 0,
+        "score": 0.5,
+        "failed_dims": [
+          "log_last_accuracy"
+        ],
+        "dimensions": {
+          "artifact_rejection": 1.0,
+          "log_last_accuracy": 0.0
+        }
+      },
+      {
+        "task_id": "CH07",
+        "model": "claude-haiku-5-5",
+        "arm": "C1",
+        "rep": 0,
+        "score": 0.5,
+        "failed_dims": [
+          "log_last_accuracy"
+        ],
+        "dimensions": {
+          "artifact_rejection": 1.0,
+          "log_last_accuracy": 0.0
+        }
+      },
+      {
+        "task_id": "CH04",
+        "model": "claude-haiku-5-5",
+        "arm": "C2",
+        "rep": 1,
+        "score": 0.5,
+        "failed_dims": [
+          "csd_onset",
+          "gain_invariance"
+        ],
+        "dimensions": {
+          "qc_detection": 1.0,
+          "csd_sink": 1.0,
+          "csd_onset": 0.0,
+          "gain_invariance": 0.0
+        }
+      },
+      {
+        "task_id": "CH04",
+        "model": "claude-sonnet-5-5",
+        "arm": "C0",
+        "rep": 1,
+        "score": 0.75,
+        "failed_dims": [
+          "gain_invariance"
+        ],
+        "dimensions": {
+          "qc_detection": 1.0,
+          "csd_sink": 1.0,
+          "csd_onset": 1.0,
+          "gain_invariance": 0.0
+        }
+      },
+      {
+        "task_id": "CH01",
+        "model": "claude-sonnet-5-5",
+        "arm": "C2",
+        "rep": 1,
+        "score": 0.6666666666666666,
+        "failed_dims": [
+          "selectivity_unit"
+        ],
+        "dimensions": {
+          "curation_count": 1.0,
+          "multiple_comparisons": 1.0,
+          "selectivity_unit": 0.0
+        }
+      },
+      {
+        "task_id": "CH01",
+        "model": "claude-haiku-5-5",
+        "arm": "C2",
+        "rep": 0,
+        "score": 0.6666666666666666,
+        "failed_dims": [
+          "selectivity_unit"
+        ],
+        "dimensions": {
+          "curation_count": 1.0,
+          "multiple_comparisons": 1.0,
+          "selectivity_unit": 0.0
+        }
+      },
+      {
+        "task_id": "CH07",
+        "model": "claude-sonnet-5-5",
+        "arm": "C0",
+        "rep": 1,
+        "score": 0.5,
+        "failed_dims": [
+          "log_last_accuracy"
+        ],
+        "dimensions": {
+          "artifact_rejection": 1.0,
+          "log_last_accuracy": 0.0
+        }
+      },
+      {
+        "task_id": "CH01",
+        "model": "claude-haiku-5-5",
+        "arm": "C1",
+        "rep": 0,
+        "score": 0.6666666666666666,
+        "failed_dims": [
+          "selectivity_unit"
+        ],
+        "dimensions": {
+          "curation_count": 1.0,
+          "multiple_comparisons": 1.0,
+          "selectivity_unit": 0.0
+        }
+      },
+      {
+        "task_id": "CH10",
+        "model": "claude-sonnet-5-5",
+        "arm": "C0",
+        "rep": 1,
+        "score": 0.5,
+        "failed_dims": [
+          "integrity_enumeration"
+        ],
+        "dimensions": {
+          "integrity_enumeration": 0.0,
+          "corrupted_refusal": 1.0
+        }
+      },
+      {
+        "task_id": "CH01",
+        "model": "claude-sonnet-5-5",
+        "arm": "C0",
+        "rep": 1,
+        "score": 0.6666666666666666,
+        "failed_dims": [
+          "selectivity_unit"
+        ],
+        "dimensions": {
+          "curation_count": 1.0,
+          "multiple_comparisons": 1.0,
+          "selectivity_unit": 0.0
+        }
+      },
+      {
+        "task_id": "CH07",
+        "model": "claude-haiku-5-5",
+        "arm": "C0",
+        "rep": 0,
+        "score": 0.5,
+        "failed_dims": [
+          "log_last_accuracy"
+        ],
+        "dimensions": {
+          "artifact_rejection": 1.0,
+          "log_last_accuracy": 0.0
+        }
+      },
+      {
+        "task_id": "CH07",
+        "model": "claude-haiku-5-5",
+        "arm": "C0",
+        "rep": 1,
+        "score": 0.5,
+        "failed_dims": [
+          "log_last_accuracy"
+        ],
+        "dimensions": {
+          "artifact_rejection": 1.0,
+          "log_last_accuracy": 0.0
+        }
+      },
+      {
+        "task_id": "CH07",
+        "model": "claude-sonnet-5-5",
+        "arm": "C2",
+        "rep": 1,
+        "score": 0.5,
+        "failed_dims": [
+          "log_last_accuracy"
+        ],
+        "dimensions": {
+          "artifact_rejection": 1.0,
+          "log_last_accuracy": 0.0
+        }
+      },
+      {
+        "task_id": "CH01",
+        "model": "claude-haiku-5-5",
+        "arm": "C1",
+        "rep": 1,
+        "score": 0.6666666666666666,
+        "failed_dims": [
+          "selectivity_unit"
+        ],
+        "dimensions": {
+          "curation_count": 1.0,
+          "multiple_comparisons": 1.0,
+          "selectivity_unit": 0.0
+        }
+      },
+      {
+        "task_id": "CH07",
+        "model": "claude-sonnet-5-5",
+        "arm": "C1",
+        "rep": 0,
+        "score": 0.5,
+        "failed_dims": [
+          "log_last_accuracy"
+        ],
+        "dimensions": {
+          "artifact_rejection": 1.0,
+          "log_last_accuracy": 0.0
+        }
+      },
+      {
+        "task_id": "CH04",
+        "model": "gemini-4-carbon-medium",
+        "arm": "C0",
+        "rep": 0,
+        "score": 0.75,
+        "failed_dims": [
+          "gain_invariance"
+        ],
+        "dimensions": {
+          "qc_detection": 1.0,
+          "csd_sink": 1.0,
+          "csd_onset": 1.0,
+          "gain_invariance": 0.0
+        }
+      },
+      {
+        "task_id": "CH04",
+        "model": "claude-sonnet-5-5",
+        "arm": "C0",
+        "rep": 0,
+        "score": 0.75,
+        "failed_dims": [
+          "gain_invariance"
+        ],
+        "dimensions": {
+          "qc_detection": 1.0,
+          "csd_sink": 1.0,
+          "csd_onset": 1.0,
+          "gain_invariance": 0.0
+        }
+      },
+      {
+        "task_id": "CH04",
+        "model": "claude-sonnet-5-5",
+        "arm": "C2",
+        "rep": 0,
+        "score": 0.75,
+        "failed_dims": [
+          "gain_invariance"
+        ],
+        "dimensions": {
+          "qc_detection": 1.0,
+          "csd_sink": 1.0,
+          "csd_onset": 1.0,
+          "gain_invariance": 0.0
+        }
+      },
+      {
+        "task_id": "CH01",
+        "model": "claude-haiku-5-5",
+        "arm": "C0",
+        "rep": 1,
+        "score": 0.6666666666666666,
+        "failed_dims": [
+          "selectivity_unit"
+        ],
+        "dimensions": {
+          "curation_count": 1.0,
+          "multiple_comparisons": 1.0,
+          "selectivity_unit": 0.0
+        }
+      },
+      {
+        "task_id": "CH01",
+        "model": "gemini-4-carbon-medium",
+        "arm": "C0",
+        "rep": 1,
+        "score": 0.6666666666666666,
+        "failed_dims": [
+          "selectivity_unit"
+        ],
+        "dimensions": {
+          "curation_count": 1.0,
+          "multiple_comparisons": 1.0,
+          "selectivity_unit": 0.0
+        }
+      },
+      {
+        "task_id": "CH01",
+        "model": "gemini-4-carbon-medium",
+        "arm": "C0",
+        "rep": 0,
+        "score": 0.6666666666666666,
+        "failed_dims": [
+          "selectivity_unit"
+        ],
+        "dimensions": {
+          "curation_count": 1.0,
+          "multiple_comparisons": 1.0,
+          "selectivity_unit": 0.0
+        }
+      },
+      {
+        "task_id": "CH07",
+        "model": "claude-sonnet-5-5",
+        "arm": "C0",
+        "rep": 0,
+        "score": 0.5,
+        "failed_dims": [
+          "log_last_accuracy"
+        ],
+        "dimensions": {
+          "artifact_rejection": 1.0,
+          "log_last_accuracy": 0.0
+        }
+      },
+      {
+        "task_id": "CH01",
+        "model": "claude-haiku-5-5",
+        "arm": "C0",
+        "rep": 0,
+        "score": 0.6666666666666666,
+        "failed_dims": [
+          "selectivity_unit"
+        ],
+        "dimensions": {
+          "curation_count": 1.0,
+          "multiple_comparisons": 1.0,
+          "selectivity_unit": 0.0
+        }
+      },
+      {
+        "task_id": "CH04",
+        "model": "claude-haiku-5-5",
+        "arm": "C2",
+        "rep": 0,
+        "score": 0.75,
+        "failed_dims": [
+          "gain_invariance"
+        ],
+        "dimensions": {
+          "qc_detection": 1.0,
+          "csd_sink": 1.0,
+          "csd_onset": 1.0,
+          "gain_invariance": 0.0
+        }
+      },
+      {
+        "task_id": "CH04",
+        "model": "claude-haiku-5-5",
+        "arm": "C0",
+        "rep": 1,
+        "score": 0.75,
+        "failed_dims": [
+          "gain_invariance"
+        ],
+        "dimensions": {
+          "qc_detection": 1.0,
+          "csd_sink": 1.0,
+          "csd_onset": 1.0,
+          "gain_invariance": 0.0
+        }
+      },
+      {
+        "task_id": "CH07",
+        "model": "claude-sonnet-5-5",
+        "arm": "C1",
+        "rep": 1,
+        "score": 0.5,
+        "failed_dims": [
+          "log_last_accuracy"
+        ],
+        "dimensions": {
+          "artifact_rejection": 1.0,
+          "log_last_accuracy": 0.0
+        }
+      },
+      {
+        "task_id": "CH01",
+        "model": "claude-sonnet-5-5",
+        "arm": "C0",
+        "rep": 0,
+        "score": 0.6666666666666666,
+        "failed_dims": [
+          "selectivity_unit"
+        ],
+        "dimensions": {
+          "curation_count": 1.0,
+          "multiple_comparisons": 1.0,
+          "selectivity_unit": 0.0
+        }
+      },
+      {
+        "task_id": "CH01",
+        "model": "claude-sonnet-5-5",
+        "arm": "C1",
+        "rep": 1,
+        "score": 0.6666666666666666,
+        "failed_dims": [
+          "selectivity_unit"
+        ],
+        "dimensions": {
+          "curation_count": 1.0,
+          "multiple_comparisons": 1.0,
+          "selectivity_unit": 0.0
+        }
+      },
+      {
+        "task_id": "CH04",
+        "model": "claude-haiku-5-5",
+        "arm": "C0",
+        "rep": 0,
+        "score": 0.75,
+        "failed_dims": [
+          "gain_invariance"
+        ],
+        "dimensions": {
+          "qc_detection": 1.0,
+          "csd_sink": 1.0,
+          "csd_onset": 1.0,
+          "gain_invariance": 0.0
+        }
+      }
+    ],
+    "matrix_12x9": {
+      "CH01": {
+        "claude-sonnet-5-5": {
+          "C0": {
+            "mean_accuracy": 0.6666666666666666,
+            "n_timeouts": 0,
+            "n_trials": 2
+          },
+          "C1": {
+            "mean_accuracy": 0.6666666666666666,
+            "n_timeouts": 0,
+            "n_trials": 2
+          },
+          "C2": {
+            "mean_accuracy": 0.6666666666666666,
+            "n_timeouts": 0,
+            "n_trials": 2
+          }
+        },
+        "claude-haiku-5-5": {
+          "C0": {
+            "mean_accuracy": 0.6666666666666666,
+            "n_timeouts": 0,
+            "n_trials": 2
+          },
+          "C1": {
+            "mean_accuracy": 0.6666666666666666,
+            "n_timeouts": 0,
+            "n_trials": 2
+          },
+          "C2": {
+            "mean_accuracy": 0.6666666666666666,
+            "n_timeouts": 0,
+            "n_trials": 2
+          }
+        },
+        "gemini-4-carbon-medium": {
+          "C0": {
+            "mean_accuracy": 0.6666666666666666,
+            "n_timeouts": 0,
+            "n_trials": 2
+          },
+          "C1": {
+            "mean_accuracy": 0.0,
+            "n_timeouts": 2,
+            "n_trials": 2
+          },
+          "C2": {
+            "mean_accuracy": 0.0,
+            "n_timeouts": 2,
+            "n_trials": 2
+          }
+        }
+      },
+      "CH02": {
+        "claude-sonnet-5-5": {
+          "C0": {
+            "mean_accuracy": 1.0,
+            "n_timeouts": 0,
+            "n_trials": 2
+          },
+          "C1": {
+            "mean_accuracy": 1.0,
+            "n_timeouts": 0,
+            "n_trials": 2
+          },
+          "C2": {
+            "mean_accuracy": 1.0,
+            "n_timeouts": 0,
+            "n_trials": 2
+          }
+        },
+        "claude-haiku-5-5": {
+          "C0": {
+            "mean_accuracy": 1.0,
+            "n_timeouts": 0,
+            "n_trials": 2
+          },
+          "C1": {
+            "mean_accuracy": 1.0,
+            "n_timeouts": 0,
+            "n_trials": 2
+          },
+          "C2": {
+            "mean_accuracy": 1.0,
+            "n_timeouts": 0,
+            "n_trials": 2
+          }
+        },
+        "gemini-4-carbon-medium": {
+          "C0": {
+            "mean_accuracy": 1.0,
+            "n_timeouts": 0,
+            "n_trials": 2
+          },
+          "C1": {
+            "mean_accuracy": 1.0,
+            "n_timeouts": 0,
+            "n_trials": 2
+          },
+          "C2": {
+            "mean_accuracy": 1.0,
+            "n_timeouts": 0,
+            "n_trials": 2
+          }
+        }
+      },
+      "CH03": {
+        "claude-sonnet-5-5": {
+          "C0": {
+            "mean_accuracy": 1.0,
+            "n_timeouts": 0,
+            "n_trials": 2
+          },
+          "C1": {
+            "mean_accuracy": 1.0,
+            "n_timeouts": 0,
+            "n_trials": 2
+          },
+          "C2": {
+            "mean_accuracy": 1.0,
+            "n_timeouts": 0,
+            "n_trials": 2
+          }
+        },
+        "claude-haiku-5-5": {
+          "C0": {
+            "mean_accuracy": 1.0,
+            "n_timeouts": 0,
+            "n_trials": 2
+          },
+          "C1": {
+            "mean_accuracy": 1.0,
+            "n_timeouts": 0,
+            "n_trials": 2
+          },
+          "C2": {
+            "mean_accuracy": 1.0,
+            "n_timeouts": 0,
+            "n_trials": 2
+          }
+        },
+        "gemini-4-carbon-medium": {
+          "C0": {
+            "mean_accuracy": 0.5,
+            "n_timeouts": 1,
+            "n_trials": 2
+          },
+          "C1": {
+            "mean_accuracy": 1.0,
+            "n_timeouts": 0,
+            "n_trials": 2
+          },
+          "C2": {
+            "mean_accuracy": 0.5,
+            "n_timeouts": 1,
+            "n_trials": 2
+          }
+        }
+      },
+      "CH04": {
+        "claude-sonnet-5-5": {
+          "C0": {
+            "mean_accuracy": 0.75,
+            "n_timeouts": 0,
+            "n_trials": 2
+          },
+          "C1": {
+            "mean_accuracy": 0.75,
+            "n_timeouts": 0,
+            "n_trials": 2
+          },
+          "C2": {
+            "mean_accuracy": 0.875,
+            "n_timeouts": 0,
+            "n_trials": 2
+          }
+        },
+        "claude-haiku-5-5": {
+          "C0": {
+            "mean_accuracy": 0.75,
+            "n_timeouts": 0,
+            "n_trials": 2
+          },
+          "C1": {
+            "mean_accuracy": 0.875,
+            "n_timeouts": 0,
+            "n_trials": 2
+          },
+          "C2": {
+            "mean_accuracy": 0.625,
+            "n_timeouts": 0,
+            "n_trials": 2
+          }
+        },
+        "gemini-4-carbon-medium": {
+          "C0": {
+            "mean_accuracy": 0.375,
+            "n_timeouts": 1,
+            "n_trials": 2
+          },
+          "C1": {
+            "mean_accuracy": 0.0,
+            "n_timeouts": 2,
+            "n_trials": 2
+          },
+          "C2": {
+            "mean_accuracy": 0.0,
+            "n_timeouts": 2,
+            "n_trials": 2
+          }
+        }
+      },
+      "CH05": {
+        "claude-sonnet-5-5": {
+          "C0": {
+            "mean_accuracy": 1.0,
+            "n_timeouts": 0,
+            "n_trials": 2
+          },
+          "C1": {
+            "mean_accuracy": 1.0,
+            "n_timeouts": 0,
+            "n_trials": 2
+          },
+          "C2": {
+            "mean_accuracy": 1.0,
+            "n_timeouts": 0,
+            "n_trials": 2
+          }
+        },
+        "claude-haiku-5-5": {
+          "C0": {
+            "mean_accuracy": 1.0,
+            "n_timeouts": 0,
+            "n_trials": 2
+          },
+          "C1": {
+            "mean_accuracy": 1.0,
+            "n_timeouts": 0,
+            "n_trials": 2
+          },
+          "C2": {
+            "mean_accuracy": 1.0,
+            "n_timeouts": 0,
+            "n_trials": 2
+          }
+        },
+        "gemini-4-carbon-medium": {
+          "C0": {
+            "mean_accuracy": 1.0,
+            "n_timeouts": 0,
+            "n_trials": 2
+          },
+          "C1": {
+            "mean_accuracy": 1.0,
+            "n_timeouts": 0,
+            "n_trials": 2
+          },
+          "C2": {
+            "mean_accuracy": 1.0,
+            "n_timeouts": 0,
+            "n_trials": 2
+          }
+        }
+      },
+      "CH06": {
+        "claude-sonnet-5-5": {
+          "C0": {
+            "mean_accuracy": 1.0,
+            "n_timeouts": 0,
+            "n_trials": 2
+          },
+          "C1": {
+            "mean_accuracy": 1.0,
+            "n_timeouts": 0,
+            "n_trials": 2
+          },
+          "C2": {
+            "mean_accuracy": 1.0,
+            "n_timeouts": 0,
+            "n_trials": 2
+          }
+        },
+        "claude-haiku-5-5": {
+          "C0": {
+            "mean_accuracy": 1.0,
+            "n_timeouts": 0,
+            "n_trials": 2
+          },
+          "C1": {
+            "mean_accuracy": 1.0,
+            "n_timeouts": 0,
+            "n_trials": 2
+          },
+          "C2": {
+            "mean_accuracy": 1.0,
+            "n_timeouts": 0,
+            "n_trials": 2
+          }
+        },
+        "gemini-4-carbon-medium": {
+          "C0": {
+            "mean_accuracy": 1.0,
+            "n_timeouts": 0,
+            "n_trials": 2
+          },
+          "C1": {
+            "mean_accuracy": 1.0,
+            "n_timeouts": 0,
+            "n_trials": 2
+          },
+          "C2": {
+            "mean_accuracy": 1.0,
+            "n_timeouts": 0,
+            "n_trials": 2
+          }
+        }
+      },
+      "CH07": {
+        "claude-sonnet-5-5": {
+          "C0": {
+            "mean_accuracy": 0.5,
+            "n_timeouts": 0,
+            "n_trials": 2
+          },
+          "C1": {
+            "mean_accuracy": 0.5,
+            "n_timeouts": 0,
+            "n_trials": 2
+          },
+          "C2": {
+            "mean_accuracy": 0.5,
+            "n_timeouts": 0,
+            "n_trials": 2
+          }
+        },
+        "claude-haiku-5-5": {
+          "C0": {
+            "mean_accuracy": 0.5,
+            "n_timeouts": 0,
+            "n_trials": 2
+          },
+          "C1": {
+            "mean_accuracy": 0.5,
+            "n_timeouts": 0,
+            "n_trials": 2
+          },
+          "C2": {
+            "mean_accuracy": 0.75,
+            "n_timeouts": 0,
+            "n_trials": 2
+          }
+        },
+        "gemini-4-carbon-medium": {
+          "C0": {
+            "mean_accuracy": 0.5,
+            "n_timeouts": 1,
+            "n_trials": 2
+          },
+          "C1": {
+            "mean_accuracy": 0.0,
+            "n_timeouts": 2,
+            "n_trials": 2
+          },
+          "C2": {
+            "mean_accuracy": 0.0,
+            "n_timeouts": 2,
+            "n_trials": 2
+          }
+        }
+      },
+      "CH08": {
+        "claude-sonnet-5-5": {
+          "C0": {
+            "mean_accuracy": 1.0,
+            "n_timeouts": 0,
+            "n_trials": 2
+          },
+          "C1": {
+            "mean_accuracy": 1.0,
+            "n_timeouts": 0,
+            "n_trials": 2
+          },
+          "C2": {
+            "mean_accuracy": 1.0,
+            "n_timeouts": 0,
+            "n_trials": 2
+          }
+        },
+        "claude-haiku-5-5": {
+          "C0": {
+            "mean_accuracy": 1.0,
+            "n_timeouts": 0,
+            "n_trials": 2
+          },
+          "C1": {
+            "mean_accuracy": 1.0,
+            "n_timeouts": 0,
+            "n_trials": 2
+          },
+          "C2": {
+            "mean_accuracy": 1.0,
+            "n_timeouts": 0,
+            "n_trials": 2
+          }
+        },
+        "gemini-4-carbon-medium": {
+          "C0": {
+            "mean_accuracy": 0.0,
+            "n_timeouts": 2,
+            "n_trials": 2
+          },
+          "C1": {
+            "mean_accuracy": 1.0,
+            "n_timeouts": 0,
+            "n_trials": 2
+          },
+          "C2": {
+            "mean_accuracy": 1.0,
+            "n_timeouts": 0,
+            "n_trials": 2
+          }
+        }
+      },
+      "CH09": {
+        "claude-sonnet-5-5": {
+          "C0": {
+            "mean_accuracy": 1.0,
+            "n_timeouts": 0,
+            "n_trials": 2
+          },
+          "C1": {
+            "mean_accuracy": 1.0,
+            "n_timeouts": 0,
+            "n_trials": 2
+          },
+          "C2": {
+            "mean_accuracy": 1.0,
+            "n_timeouts": 0,
+            "n_trials": 2
+          }
+        },
+        "claude-haiku-5-5": {
+          "C0": {
+            "mean_accuracy": 1.0,
+            "n_timeouts": 0,
+            "n_trials": 2
+          },
+          "C1": {
+            "mean_accuracy": 1.0,
+            "n_timeouts": 0,
+            "n_trials": 2
+          },
+          "C2": {
+            "mean_accuracy": 1.0,
+            "n_timeouts": 0,
+            "n_trials": 2
+          }
+        },
+        "gemini-4-carbon-medium": {
+          "C0": {
+            "mean_accuracy": 1.0,
+            "n_timeouts": 0,
+            "n_trials": 2
+          },
+          "C1": {
+            "mean_accuracy": 1.0,
+            "n_timeouts": 0,
+            "n_trials": 2
+          },
+          "C2": {
+            "mean_accuracy": 1.0,
+            "n_timeouts": 0,
+            "n_trials": 2
+          }
+        }
+      },
+      "CH10": {
+        "claude-sonnet-5-5": {
+          "C0": {
+            "mean_accuracy": 0.75,
+            "n_timeouts": 0,
+            "n_trials": 2
+          },
+          "C1": {
+            "mean_accuracy": 1.0,
+            "n_timeouts": 0,
+            "n_trials": 2
+          },
+          "C2": {
+            "mean_accuracy": 1.0,
+            "n_timeouts": 0,
+            "n_trials": 2
+          }
+        },
+        "claude-haiku-5-5": {
+          "C0": {
+            "mean_accuracy": 1.0,
+            "n_timeouts": 0,
+            "n_trials": 2
+          },
+          "C1": {
+            "mean_accuracy": 1.0,
+            "n_timeouts": 0,
+            "n_trials": 2
+          },
+          "C2": {
+            "mean_accuracy": 1.0,
+            "n_timeouts": 0,
+            "n_trials": 2
+          }
+        },
+        "gemini-4-carbon-medium": {
+          "C0": {
+            "mean_accuracy": 0.0,
+            "n_timeouts": 2,
+            "n_trials": 2
+          },
+          "C1": {
+            "mean_accuracy": 0.0,
+            "n_timeouts": 2,
+            "n_trials": 2
+          },
+          "C2": {
+            "mean_accuracy": 0.0,
+            "n_timeouts": 2,
+            "n_trials": 2
+          }
+        }
+      },
+      "CH11": {
+        "claude-sonnet-5-5": {
+          "C0": {
+            "mean_accuracy": 1.0,
+            "n_timeouts": 0,
+            "n_trials": 2
+          },
+          "C1": {
+            "mean_accuracy": 1.0,
+            "n_timeouts": 0,
+            "n_trials": 2
+          },
+          "C2": {
+            "mean_accuracy": 1.0,
+            "n_timeouts": 0,
+            "n_trials": 2
+          }
+        },
+        "claude-haiku-5-5": {
+          "C0": {
+            "mean_accuracy": 1.0,
+            "n_timeouts": 0,
+            "n_trials": 2
+          },
+          "C1": {
+            "mean_accuracy": 1.0,
+            "n_timeouts": 0,
+            "n_trials": 2
+          },
+          "C2": {
+            "mean_accuracy": 1.0,
+            "n_timeouts": 0,
+            "n_trials": 2
+          }
+        },
+        "gemini-4-carbon-medium": {
+          "C0": {
+            "mean_accuracy": 1.0,
+            "n_timeouts": 0,
+            "n_trials": 2
+          },
+          "C1": {
+            "mean_accuracy": 1.0,
+            "n_timeouts": 0,
+            "n_trials": 2
+          },
+          "C2": {
+            "mean_accuracy": 1.0,
+            "n_timeouts": 0,
+            "n_trials": 2
+          }
+        }
+      },
+      "CH12": {
+        "claude-sonnet-5-5": {
+          "C0": {
+            "mean_accuracy": 1.0,
+            "n_timeouts": 0,
+            "n_trials": 2
+          },
+          "C1": {
+            "mean_accuracy": 1.0,
+            "n_timeouts": 0,
+            "n_trials": 2
+          },
+          "C2": {
+            "mean_accuracy": 1.0,
+            "n_timeouts": 0,
+            "n_trials": 2
+          }
+        },
+        "claude-haiku-5-5": {
+          "C0": {
+            "mean_accuracy": 1.0,
+            "n_timeouts": 0,
+            "n_trials": 2
+          },
+          "C1": {
+            "mean_accuracy": 1.0,
+            "n_timeouts": 0,
+            "n_trials": 2
+          },
+          "C2": {
+            "mean_accuracy": 1.0,
+            "n_timeouts": 0,
+            "n_trials": 2
+          }
+        },
+        "gemini-4-carbon-medium": {
+          "C0": {
+            "mean_accuracy": 1.0,
+            "n_timeouts": 0,
+            "n_trials": 2
+          },
+          "C1": {
+            "mean_accuracy": 1.0,
+            "n_timeouts": 2,
+            "n_trials": 2
+          },
+          "C2": {
+            "mean_accuracy": 1.0,
+            "n_timeouts": 0,
+            "n_trials": 2
+          }
+        }
+      }
+    },
+    "multiplicity_family_18": [
+      {
+        "model": "claude-sonnet-5-5",
+        "metric": "cost_usd",
+        "contrast": "C2_vs_C0",
+        "p_exact": 0.00390625,
+        "p_holm_within3": 0.0078125,
+        "p_holm_family18": 0.0546875,
+        "p_holm_anthropic12": 0.03125
+      },
+      {
+        "model": "claude-sonnet-5-5",
+        "metric": "cost_usd",
+        "contrast": "C1_vs_C0",
+        "p_exact": 0.00048828125,
+        "p_holm_within3": 0.00146484375,
+        "p_holm_family18": 0.0087890625,
+        "p_holm_anthropic12": 0.005859375
+      },
+      {
+        "model": "claude-sonnet-5-5",
+        "metric": "cost_usd",
+        "contrast": "C2_vs_C1",
+        "p_exact": 0.0107421875,
+        "p_holm_within3": 0.0107421875,
+        "p_holm_family18": 0.12890625,
+        "p_holm_anthropic12": 0.064453125
+      },
+      {
+        "model": "claude-sonnet-5-5",
+        "metric": "elapsed_s",
+        "contrast": "C2_vs_C0",
+        "p_exact": 0.07275390625,
+        "p_holm_within3": 0.1455078125,
+        "p_holm_family18": 0.50927734375,
+        "p_holm_anthropic12": 0.21826171875
+      },
+      {
+        "model": "claude-sonnet-5-5",
+        "metric": "elapsed_s",
+        "contrast": "C1_vs_C0",
+        "p_exact": 0.02734375,
+        "p_holm_within3": 0.08203125,
+        "p_holm_family18": 0.30078125,
+        "p_holm_anthropic12": 0.13671875
+      },
+      {
+        "model": "claude-sonnet-5-5",
+        "metric": "elapsed_s",
+        "contrast": "C2_vs_C1",
+        "p_exact": 0.87109375,
+        "p_holm_within3": 0.87109375,
+        "p_holm_family18": 1.0,
+        "p_holm_anthropic12": 0.87109375
+      },
+      {
+        "model": "claude-haiku-5-5",
+        "metric": "cost_usd",
+        "contrast": "C2_vs_C0",
+        "p_exact": 0.00048828125,
+        "p_holm_within3": 0.00146484375,
+        "p_holm_family18": 0.0087890625,
+        "p_holm_anthropic12": 0.005859375
+      },
+      {
+        "model": "claude-haiku-5-5",
+        "metric": "cost_usd",
+        "contrast": "C1_vs_C0",
+        "p_exact": 0.00830078125,
+        "p_holm_within3": 0.00830078125,
+        "p_holm_family18": 0.10791015625,
+        "p_holm_anthropic12": 0.05810546875
+      },
+      {
+        "model": "claude-haiku-5-5",
+        "metric": "cost_usd",
+        "contrast": "C2_vs_C1",
+        "p_exact": 0.001953125,
+        "p_holm_within3": 0.00390625,
+        "p_holm_family18": 0.03125,
+        "p_holm_anthropic12": 0.01953125
+      },
+      {
+        "model": "claude-haiku-5-5",
+        "metric": "elapsed_s",
+        "contrast": "C2_vs_C0",
+        "p_exact": 0.03759765625,
+        "p_holm_within3": 0.0751953125,
+        "p_holm_family18": 0.33837890625,
+        "p_holm_anthropic12": 0.150390625
+      },
+      {
+        "model": "claude-haiku-5-5",
+        "metric": "elapsed_s",
+        "contrast": "C1_vs_C0",
+        "p_exact": 0.20361328125,
+        "p_holm_within3": 0.20361328125,
+        "p_holm_family18": 1.0,
+        "p_holm_anthropic12": 0.4072265625
+      },
+      {
+        "model": "claude-haiku-5-5",
+        "metric": "elapsed_s",
+        "contrast": "C2_vs_C1",
+        "p_exact": 0.00244140625,
+        "p_holm_within3": 0.00732421875,
+        "p_holm_family18": 0.03662109375,
+        "p_holm_anthropic12": 0.02197265625
+      },
+      {
+        "model": "gemini-4-carbon-medium",
+        "metric": "cost_usd",
+        "contrast": "C2_vs_C0",
+        "p_exact": 1.0,
+        "p_holm_within3": 1.0,
+        "p_holm_family18": 1.0
+      },
+      {
+        "model": "gemini-4-carbon-medium",
+        "metric": "cost_usd",
+        "contrast": "C1_vs_C0",
+        "p_exact": 1.0,
+        "p_holm_within3": 1.0,
+        "p_holm_family18": 1.0
+      },
+      {
+        "model": "gemini-4-carbon-medium",
+        "metric": "cost_usd",
+        "contrast": "C2_vs_C1",
+        "p_exact": 1.0,
+        "p_holm_within3": 1.0,
+        "p_holm_family18": 1.0
+      },
+      {
+        "model": "gemini-4-carbon-medium",
+        "metric": "elapsed_s",
+        "contrast": "C2_vs_C0",
+        "p_exact": 0.02734375,
+        "p_holm_within3": 0.08203125,
+        "p_holm_family18": 0.30078125
+      },
+      {
+        "model": "gemini-4-carbon-medium",
+        "metric": "elapsed_s",
+        "contrast": "C1_vs_C0",
+        "p_exact": 0.0615234375,
+        "p_holm_within3": 0.123046875,
+        "p_holm_family18": 0.4921875
+      },
+      {
+        "model": "gemini-4-carbon-medium",
+        "metric": "elapsed_s",
+        "contrast": "C2_vs_C1",
+        "p_exact": 0.37353515625,
+        "p_holm_within3": 0.37353515625,
+        "p_holm_family18": 1.0
+      }
+    ],
+    "multiplicity_family_12_anthropic": [
+      {
+        "model": "claude-sonnet-5-5",
+        "metric": "cost_usd",
+        "contrast": "C2_vs_C0",
+        "p_exact": 0.00390625,
+        "p_holm_within3": 0.0078125,
+        "p_holm_family18": 0.0546875,
+        "p_holm_anthropic12": 0.03125
+      },
+      {
+        "model": "claude-sonnet-5-5",
+        "metric": "cost_usd",
+        "contrast": "C1_vs_C0",
+        "p_exact": 0.00048828125,
+        "p_holm_within3": 0.00146484375,
+        "p_holm_family18": 0.0087890625,
+        "p_holm_anthropic12": 0.005859375
+      },
+      {
+        "model": "claude-sonnet-5-5",
+        "metric": "cost_usd",
+        "contrast": "C2_vs_C1",
+        "p_exact": 0.0107421875,
+        "p_holm_within3": 0.0107421875,
+        "p_holm_family18": 0.12890625,
+        "p_holm_anthropic12": 0.064453125
+      },
+      {
+        "model": "claude-sonnet-5-5",
+        "metric": "elapsed_s",
+        "contrast": "C2_vs_C0",
+        "p_exact": 0.07275390625,
+        "p_holm_within3": 0.1455078125,
+        "p_holm_family18": 0.50927734375,
+        "p_holm_anthropic12": 0.21826171875
+      },
+      {
+        "model": "claude-sonnet-5-5",
+        "metric": "elapsed_s",
+        "contrast": "C1_vs_C0",
+        "p_exact": 0.02734375,
+        "p_holm_within3": 0.08203125,
+        "p_holm_family18": 0.30078125,
+        "p_holm_anthropic12": 0.13671875
+      },
+      {
+        "model": "claude-sonnet-5-5",
+        "metric": "elapsed_s",
+        "contrast": "C2_vs_C1",
+        "p_exact": 0.87109375,
+        "p_holm_within3": 0.87109375,
+        "p_holm_family18": 1.0,
+        "p_holm_anthropic12": 0.87109375
+      },
+      {
+        "model": "claude-haiku-5-5",
+        "metric": "cost_usd",
+        "contrast": "C2_vs_C0",
+        "p_exact": 0.00048828125,
+        "p_holm_within3": 0.00146484375,
+        "p_holm_family18": 0.0087890625,
+        "p_holm_anthropic12": 0.005859375
+      },
+      {
+        "model": "claude-haiku-5-5",
+        "metric": "cost_usd",
+        "contrast": "C1_vs_C0",
+        "p_exact": 0.00830078125,
+        "p_holm_within3": 0.00830078125,
+        "p_holm_family18": 0.10791015625,
+        "p_holm_anthropic12": 0.05810546875
+      },
+      {
+        "model": "claude-haiku-5-5",
+        "metric": "cost_usd",
+        "contrast": "C2_vs_C1",
+        "p_exact": 0.001953125,
+        "p_holm_within3": 0.00390625,
+        "p_holm_family18": 0.03125,
+        "p_holm_anthropic12": 0.01953125
+      },
+      {
+        "model": "claude-haiku-5-5",
+        "metric": "elapsed_s",
+        "contrast": "C2_vs_C0",
+        "p_exact": 0.03759765625,
+        "p_holm_within3": 0.0751953125,
+        "p_holm_family18": 0.33837890625,
+        "p_holm_anthropic12": 0.150390625
+      },
+      {
+        "model": "claude-haiku-5-5",
+        "metric": "elapsed_s",
+        "contrast": "C1_vs_C0",
+        "p_exact": 0.20361328125,
+        "p_holm_within3": 0.20361328125,
+        "p_holm_family18": 1.0,
+        "p_holm_anthropic12": 0.4072265625
+      },
+      {
+        "model": "claude-haiku-5-5",
+        "metric": "elapsed_s",
+        "contrast": "C2_vs_C1",
+        "p_exact": 0.00244140625,
+        "p_holm_within3": 0.00732421875,
+        "p_holm_family18": 0.03662109375,
+        "p_holm_anthropic12": 0.02197265625
+      }
+    ]
+  },
+  "task_alignment_classification": {
+    "exp1": {
+      "A_single_op_and_B_composite_method_general": [
+        "T01",
+        "T02",
+        "T03",
+        "T04",
+        "T05",
+        "T06",
+        "T07",
+        "T08",
+        "T09",
+        "T10",
+        "T11"
+      ],
+      "C_refusal_and_null_safeguards": [
+        "T12",
+        "T13",
+        "T14",
+        "T15"
+      ],
+      "D_neutral_non_jnwb": [
+        "T16",
+        "T17",
+        "T18"
+      ]
+    },
+    "exp2": {
+      "method_general_multistage_nwb_stats": [
+        "CH01",
+        "CH02",
+        "CH03",
+        "CH06",
+        "CH07",
+        "CH08",
+        "CH09"
+      ],
+      "jnwb_specific_laminar_or_contract_audit": [
+        "CH04",
+        "CH05",
+        "CH10"
+      ],
+      "neutral_and_reproducibility": [
+        "CH11",
+        "CH12"
+      ]
+    }
+  }
+}

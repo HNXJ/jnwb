@@ -1,42 +1,37 @@
-# JNWB v0.3.0 Human-Facing Publication Package (`p1.0`)
+# JNWB v0.3.0 Human-Facing Publication Package (`p2.0`)
 
 **Title:** *JNWB: Enabling Agentic Analysis of Neurodata Without Borders*  
-**Publication Package Version:** `p1.0` (subsequent revisions increment `p1.1`, `p1.2`, ... without cap until full freeze for submission)  
+**Publication Package Version:** `p2.0` (successor to archived `p1.0` preserved verbatim in `artifacts/manuscript/archive/p1.0/` and `/mnt/d/cowork/jnwb_publication_p1.0/`)  
 **Pinned Software Baseline:** `jnwb==0.3.0` (`9a9e28338fd8f5762d6aa76c8d79eb6138848ff6`, `origin/main == refs/tags/v0.3.0`)  
-**Frozen Manuscript Content Baseline:** `55286ff49279b8c585c43b99e0d6ec533d0cd369` (preserved untouched)  
-**Human-Facing Review Location:** `/mnt/d/cowork/jnwb_publication_p1.0/`
+**Human-Facing Review Location:** `/mnt/d/cowork/jnwb_publication_p2.0/`
 
 ---
 
-## 1. Publication Deliverables
+## 1. Publication Deliverables (`p2.0`)
 
 | Artifact | Path | Purpose |
 |---|---|---|
-| **Manuscript PDF** | `artifacts/manuscript/main.pdf` | 9-page compiled LaTeX manuscript (0 warnings, 0 overfull boxes) |
+| **Manuscript PDF** | `artifacts/manuscript/main.pdf` | Compiled LaTeX manuscript (`0` warnings, `0` overfull boxes) |
 | **Manuscript Source** | `artifacts/manuscript/main.tex`, `main.md`, `references.bib` | Synchronized LaTeX, Markdown, and BibTeX sources |
-| **Supplementary PDF** | `artifacts/manuscript/supplement.pdf` | Compiled Supplementary Information (`S1`–`S4`, 0 warnings, 0 overfull boxes) |
-| **Supplementary Source** | `artifacts/manuscript/supplement.tex`, `supplement.md` | Full task catalogs, exact contrast tables, `T04` audit, separated Gemini estimands |
-| **Figures 1–6** | `artifacts/manuscript/figures/we1..we4.*`, `fig5_*.*`, `fig6_*.*` | Rendered PDF/PNG figures for worked examples and Experiments 1–2 (clean layout, zero overlaps) |
-| **Reproducibility Guide** | `artifacts/manuscript/REPRODUCIBILITY.md` | 8 frozen SHA-256 digests, figure provenance, offline reproduction commands |
-| **Declarations** | `artifacts/manuscript/DECLARATIONS.md` | Authorship placeholder, code/data availability, transparency & AI disclosures |
+| **Supplementary PDF** | `artifacts/manuscript/supplement.pdf` | Compiled Supplementary Information (`S1`–`S4`, `0` warnings, `0` overfull boxes) |
+| **Supplementary Source** | `artifacts/manuscript/supplement.tex`, `supplement.md` | DANDI 000253 details, 20-geometry `vFLIP-GI` table, `T04`/`T09` & `12×9` Exp. 2 audits, 18-contrast Holm table |
+| **Figures 1–5 (`p2.0`)** | `artifacts/manuscript/figures/p2/fig1..fig5.*` | Integrated DANDI 000253 workflow, `vFLIP-GI` math/calibration, synthetic controls, Exp. 1 & Exp. 2 (`12×9` heatmap) |
+| **Reproducibility Guide** | `artifacts/manuscript/REPRODUCIBILITY.md` | DANDI 000253 asset SHA-256s, 8 frozen protocol digests, offline reproduction commands |
+| **Declarations** | `artifacts/manuscript/DECLARATIONS.md` | Authorship placeholder, data/code availability, developer-authorship & AI disclosures |
 
 ---
 
-## 2. Independent Verification & Collective-Learning Reconciliation
+## 2. Independent Substantive Referee Reviews & Reconciled Transfers
 
-- **Stage 10 Manuscript Audit (`55286ff4`):** `artifacts/evidence/0.3.0/manuscript_stage10_researcher_review.md` (`VERDICT: ACCEPT`) alongside prior referee receipts (`manuscript_stage10_referee.md`, `manuscript_stage10_referee_v2.md`).
-- **Publication Package `p1.0` Final Audit:** `artifacts/evidence/0.3.0/publication_p1_0_review.md` (superseding `publication_package_review.md`).
-- **OCMA (`HNXJ/ocma`, integrated into `dev`):**
-  - Integrated into `origin/dev` at `2b0f5f2010de0acdf8fb03072e89999d2c3a88df` (`191 passed`, `configs clean`, `artifacts_check.py VERDICT: ACCEPT`), and temporary branch `_temp_jnwb_030_findings` retired cleanly.
-  - Evidence file: `evidence/ocma1_cross_project/JNWB_030_MODEL_CONDITIONED_EFFICIENCY_AND_RELIABILITY_2026-12-13.md`.
-- **Jynx (`HNXJ/jynx`, preserved on `_temp_jnwb_030_findings`):**
-  - Preserved remotely at `origin/_temp_jnwb_030_findings@f066a0cc003c2fbb8cc99fa73b2939a5d178e05c` (`secret_scan: PASS`; `dev` integration held pending Jynx's pre-existing `skills_aligned.py` 19 findings and host `uv` dependency in `verify.sh`, without bypassing `push_gate.py`).
-  - Files: `knowledge/notes/jnwb_030_model_conditioned_efficiency_reliability_2026-12-13.md` and `knowledge/scrolls/portfolio_scrolls.jsonl` (`event_id: scroll-jnwb-20261213-exp2-model-conditioned-efficiency`).
+- **Math & Statistical Scientific Referee (`p2.0`):** `artifacts/evidence/0.3.0/p2_0_math_stats_referee.md`
+- **Computational Neuroscience Toolbox Referee (`p2.0`):** `artifacts/evidence/0.3.0/p2_0_neuroscience_referee.md`
+- **OCMA (`HNXJ/ocma`):** Integrated on `origin/dev@2b0f5f2010de0acdf8fb03072e89999d2c3a88df` (`191 passed`, `_temp_jnwb_030_findings` retired).
+- **Jynx (`HNXJ/jynx`):** Preserved on `origin/_temp_jnwb_030_findings@f066a0cc003c2fbb8cc99fa73b2939a5d178e05c`.
 
 ---
 
 ## 3. Owner-Reserved Decisions (Held)
 
-1. **Stage 10 Methodological Lock:** Confirm lock on the frozen Experiment 1 (`162` executions) and Experiment 2 (`216` executions) evidence base and manuscript framing.
-2. **Stage 13 Authorship & Declarations:** Replace `HN` (`#001`) and finalize competing-interests/funding fields in `DECLARATIONS.md`, `main.tex`, `main.md`, `supplement.tex`, and `supplement.md`.
-3. **Stage 15 Submission:** Authorize preprint/journal submission (no `main` or `v0.3.0` software release changes are required).
+1. **Stage 10 Methodological Lock:** Confirm lock on the `p2.0` manuscript, DANDI 000253 workflow, and audited Experiment 1 & Experiment 2 evidence base.
+2. **Stage 13 Authorship & Declarations:** Replace `HN` (`#001`) and finalize affiliations, competing interests, and funding in `DECLARATIONS.md`, `main.tex`, `main.md`, `supplement.tex`, and `supplement.md`.
+3. **Stage 15 Submission:** Authorize preprint/journal submission (no `v0.3.0` software release or `main` changes required).
