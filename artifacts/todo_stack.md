@@ -15,4 +15,4 @@ At most eight lines per item.
 Release: deferred-0.4.0.
 Role: jnwb-developer. AUTONOMY: none. Skill: none. Blocked by: none.
 Writes: `artifacts/manuscript/main.md`, `artifacts/manuscript/main.tex`, `artifacts/manuscript/main.pdf`.
-- 30-06: Stage 10 referee review returned `ACCEPT` (`artifacts/evidence/0.3.0/manuscript_stage10_referee.md`); Stage 10 owner methodological lock and Stage 15 submission remain owner-held. Check: Hamm authorizes Stage 10 lock, Stage 13 author details, and Stage 15 submission.
+- 30-06: Stage 10 referee reviews returned `ACCEPT` (`artifacts/evidence/0.3.0/manuscript_stage10_referee.md`, `artifacts/evidence/0.3.0/manuscript_stage10_referee_v2.md`); Stage 10 owner methodological lock and Stage 15 submission remain owner-held. Check: Hamm authorizes Stage 10 lock, Stage 13 author details, and Stage 15 submission.
