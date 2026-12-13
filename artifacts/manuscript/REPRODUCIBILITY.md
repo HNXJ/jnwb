@@ -1,8 +1,9 @@
 # Reproducibility Guide
 
 **Manuscript:** *JNWB: Enabling Agentic Analysis of Neurodata Without Borders*  
+**Publication package version:** `p1.0` (subsequent revisions increment `p1.1`, `p1.2`, ... until full freeze for submission)  
 **Pinned software release:** `jnwb==0.3.0` (`9a9e28338fd8f5762d6aa76c8d79eb6138848ff6`)  
-**Frozen manuscript baseline:** `55286ff49279b8c585c43b99e0d6ec533d0cd369`  
+**Frozen manuscript content baseline:** `55286ff49279b8c585c43b99e0d6ec533d0cd369`  
 **Reference environment:** Python 3.14.4 (`x86_64` Linux) with `jnwb==0.3.0`, `pynwb`, `mne>=1.8`, `numpy`, `scipy`, `statsmodels`, `scikit-learn`, `matplotlib`, `pdflatex`, and `bibtex`.
 
 ---
@@ -47,8 +48,8 @@ All six figures were visually inspected in rendered PNG form before assembly:
 | **Fig. 2 (`WE2`)** | `figures/we2_laminar_vflip_gi.*` | `scripts/run_worked_examples.py` | Seeded synthetic (`rng=7`), `results/worked_examples_summary.json` | Clear CSD sink, gain-invariant crossover overlay, and `None` null bar. |
 | **Fig. 3 (`WE3`)** | `figures/we3_rf_mne_interop.*` | `scripts/run_worked_examples.py` | Seeded synthetic RF + MNE `RawArray`, `results/worked_examples_summary.json` | Colorbars, fit crosses, and `20.0 Hz` MNE PSD peak legible without overlap. |
 | **Fig. 4 (`WE4`)** | `figures/we4_connectivity_nulls.*` | `scripts/run_worked_examples.py` | Seeded AR(1) lag-2 + common noise, `results/worked_examples_summary.json` | Clear wPLI curve and `0.416` vs `0.000` Granger bars. |
-| **Fig. 5 (`Exp 1`)** | `figures/fig5_agentic_benchmark.*` | `scripts/plot_benchmark_results.py` | `results/agentic_benchmark_analysis.json`, `results/confirmatory_audit.json` | Panels B & C clear; Panel A transparent legend overlaps bottom of `Overall` bars while remaining legible. |
-| **Fig. 6 (`Exp 2`)** | `figures/fig6_challenge_benchmark.*` | `scripts/plot_challenge_results.py` | `results/challenge_benchmark_analysis.json` | Panel C heatmap clear; Panel A legend overlaps bottom of `Pooled` bars and Panel B `300 s` dashed line crosses top legend entry, with all values legible. |
+| **Fig. 5 (`Exp 1`)** | `figures/fig5_agentic_benchmark.*` | `scripts/plot_benchmark_results.py` | `results/agentic_benchmark_analysis.json`, `results/confirmatory_audit.json` | Clean top horizontal legend and wrapped x-axis labels; zero overlap or clipping. |
+| **Fig. 6 (`Exp 2`)** | `figures/fig6_challenge_benchmark.*` | `scripts/plot_challenge_results.py` | `results/challenge_benchmark_analysis.json` | Clean top legends above bars and `300 s` cap line; heatmap and colorbar clear. |
 
 ---
 

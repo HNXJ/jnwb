@@ -103,11 +103,11 @@ def main() -> None:
     out_json.write_text(json.dumps(analysis, indent=2) + "\n", encoding="utf-8")
 
     # 4. Plot 3-panel Figure 5
-    fig, axes = plt.subplots(1, 3, figsize=(11.5, 3.6), constrained_layout=True)
+    fig, axes = plt.subplots(1, 3, figsize=(11.8, 3.8), constrained_layout=True)
 
     # Panel A: Accuracy by stratum + overall
     strata_keys = ["A_single_op", "B_composite", "C_refusal_null", "D_neutral"]
-    strata_labels = ["Single Op\n(n=6)", "Composite\n(n=5)", "Refusal/Null\n(n=4)", "Neutral\n(n=3)", "Overall\n(n=18)"]
+    strata_labels = ["Single\nOp (n=6)", "Composite\n(n=5)", "Refusal/\nNull (n=4)", "Neutral\n(n=3)", "Overall\n(n=18)"]
     x = np.arange(len(strata_labels))
     w = 0.25
     colors = {"C0": "#7f7f7f", "C1": "#377eb8", "C2": "#1b9e77"}
@@ -116,10 +116,10 @@ def main() -> None:
         axes[0].bar(x + (idx_a - 1) * w, vals, width=w, label=arm, color=colors[arm])
     axes[0].set_xticks(x)
     axes[0].set_xticklabels(strata_labels, fontsize=7.5)
-    axes[0].set_ylim(0.0, 1.12)
+    axes[0].set_ylim(0.0, 1.18)
     axes[0].set_ylabel("Mean task score")
     axes[0].set_title("A. Accuracy by Stratum (p_holm = 1.0)")
-    axes[0].legend(frameon=False, fontsize=8, loc="lower right")
+    axes[0].legend(frameon=False, fontsize=8, loc="upper center", ncol=3, bbox_to_anchor=(0.5, 1.01))
 
     # Panel B: Mean cost vs tool calls
     arms = ["C0", "C1", "C2"]

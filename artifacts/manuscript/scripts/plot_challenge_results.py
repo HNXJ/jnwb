@@ -108,7 +108,7 @@ def main() -> None:
     out_json.write_text(json.dumps(analysis, indent=2) + "\n", encoding="utf-8")
 
     # 4. Plot 3-panel Figure 6
-    fig, axes = plt.subplots(1, 3, figsize=(12.2, 3.8), constrained_layout=True)
+    fig, axes = plt.subplots(1, 3, figsize=(12.4, 3.9), constrained_layout=True)
 
     # Panel A: Accuracy across models & pooled
     groups = ["claude-sonnet-5-5", "claude-haiku-5-5", "gemini-4-carbon-medium", "Pooled"]
@@ -121,10 +121,10 @@ def main() -> None:
         axes[0].bar(x + (idx_a - 1) * w, vals, width=w, label=arm, color=colors[arm])
     axes[0].set_xticks(x)
     axes[0].set_xticklabels(g_labels, fontsize=8)
-    axes[0].set_ylim(0.0, 1.08)
+    axes[0].set_ylim(0.0, 1.18)
     axes[0].set_ylabel("Mean task accuracy")
     axes[0].set_title("A. Exp. 2 Accuracy (p_holm = 1.0)")
-    axes[0].legend(frameon=False, fontsize=8, loc="lower right")
+    axes[0].legend(frameon=False, fontsize=8, loc="upper center", ncol=3, bbox_to_anchor=(0.5, 1.01))
 
     # Panel B: Mean elapsed time & Anthropic cost
     mx = np.arange(len(models))
@@ -135,9 +135,18 @@ def main() -> None:
     axes[1].axhline(300.0, color="#b22222", linestyle="--", linewidth=1.0, label="300 s cap")
     axes[1].set_xticks(mx)
     axes[1].set_xticklabels(m_short, fontsize=8)
+    axes[1].set_ylim(0.0, 360.0)
     axes[1].set_ylabel("Mean elapsed time / trial (s)")
     axes[1].set_title("B. Runtime & Gemini Timeout Overhead")
-    axes[1].legend(frameon=False, fontsize=7.5, loc="upper left")
+    axes[1].legend(
+        frameon=False,
+        fontsize=7.5,
+        loc="upper center",
+        ncol=4,
+        bbox_to_anchor=(0.5, 1.01),
+        columnspacing=0.8,
+        handletextpad=0.35,
+    )
 
     # Panel C: Per-task heatmap (12 x 3)
     mat = np.array([[per_task_matrix[tid][m] for m in models] for tid in task_ids])

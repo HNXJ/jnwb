@@ -15,4 +15,4 @@ At most eight lines per item.
 Release: deferred-0.4.0.
 Role: jnwb-developer. AUTONOMY: none. Skill: none. Blocked by: none.
 Writes: `artifacts/manuscript/main.md`, `artifacts/manuscript/main.tex`, `artifacts/manuscript/main.pdf`.
-- 30-06: Human-facing publication package (`artifacts/manuscript/PUBLICATION_PACKAGE.md`, `supplement.tex`) and Jynx/OCMA `_temp_jnwb_030_findings` transfers verified `ACCEPT` (`artifacts/evidence/0.3.0/publication_package_review.md`). Check: Hamm authorizes Stage 10 lock, Stage 13 authorship, and Stage 15 submission.
+- 30-06: Publication package `p1.0` (`artifacts/manuscript/PUBLICATION_PACKAGE.md`, `p1.1..` convention), Fig 5-6 layout polish, and OCMA `dev@2b0f5f2` / Jynx `_temp_jnwb_030_findings@f066a0cc` transfers verified `ACCEPT` (`artifacts/evidence/0.3.0/publication_p1_0_review.md`). Check: Hamm authorizes Stage 10 lock, Stage 13 authorship, and Stage 15 submission.
