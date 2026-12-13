@@ -1,24 +1,26 @@
 # JNWB: Enabling Agentic Analysis of Neurodata Without Borders
 
-**Authors:** HN (`#001`)  
-**Software baseline:** `jnwb==0.3.0` (`9a9e28338fd8f5762d6aa76c8d79eb6138848ff6`)  
-**Publication package:** `p4.0` (preserves `p1.0`, `p2.0`, and `p3.0` in `archive/`)
+**Author:** `HN` (`#001`)  
+**Software baseline:** `jnwb==0.3.0` (`9a9e28338fd8f5762d6aa76c8d79eb6138848ff6`, tag `v0.3.0`)  
+**Publication package:** `p4.1` (preserves `p1.0`–`p4.0` in `archive/`)
 
-## Abstract & Overview
+## Key Scientific & Methodological Summaries (`p4.1`)
 
-JNWB (`0.3.0`) pairs NWB-native data access and continuous-signal MNE-Python interoperability with mathematically characterized electrophysiological operators and inspectable operation contracts (Table 1).
+1. **Public DANDI `000253` Workflow & Confound Controls (`audit_dandi_p4_1.py` -> `dandi_audit_p4_1.json`):**
+   - Verified `device.sampling_rate = 30,000.0` Hz, `lfp_sampling_rate = 1250.0` Hz, `24.0` ticks/sample, and `derive_tick_clock` `1249.9987` Hz.
+   - **Dual schedule controls (`B1`):** `full_table_mod4` (`finite_idx % 4`) yields `0.500` (`19/6, 19/6, 19/6, 18/7`), whereas `grating_ordinal_mod4` (`ord % 4`) yields `1.000` (`25/0, 25/0, 25/0, 0/25`, exact `(45, 45, 45, 135) x 25` periodicity). Orientation and grating-ordinal sequence position are 100% collinear and cannot be independently disentangled in this excerpt.
+   - **Stimulus-locked controls:** Prestimulus (`0.607` shuf, `0.627` seq; may reflect prior-trial offset since `135°` always follows `45°`), evoked (`0.980`), increment (`0.980`), matched `prev_ori == 45°` (`0.580` pre vs. `0.980` evoked), and 1,000-perm swap null (`p <= 0.001`, $1/1001$ floor).
+   - **Independent MNE Welch comparison (`M9`):** `jnwb.spectral.compute_psd` vs. `mne.time_frequency.psd_array_welch` (MNE 1.13.2, matched Hann/`256`/`128`/`remove_dc=True`) yields `0.0` Hz grid diff and `9.40e-16` max relative diff (`3.40e-16` median).
+   - **CSD pitch & smoothing grid:** Uncorrected (`fwer_correction="none"`) `z = 7.99` at `80 µm` (`VISpm5`, onset `68.5 ms`) vs. `5.73` at `40 µm` is purely halving contact-space $\sigma$ (`1.25 -> 0.625` contacts); full 6-point grid $\sigma \in \{0, 0.5, 0.625, 1.0, 1.25, 1.5\}$ gives `z = {7.457, 7.230, 7.992, 7.240, 5.734, 4.877}`.
 
-## 2. Public-NWB Workflow, Confound Controls & CSD Geometry (DANDI 000253)
+2. **`vFLIP-GI` Identifiability, Ablation & Exact Bootstrap (`vflip_gi_identifiability_p4_1.py` -> `vflip_gi_identifiability_p4_1.json`):**
+   - **Unified Proposition 1–2 witness (`B_L=[10, 30]`, `B_H=[60, 90]`, `F_norm=[5, 149]`):** `Q^(2) = g^2 Q^(1)` has zero high-band gradient (`8.88e-16` spread) with `+u_i` residual drift on `B_0` and `+2u_i` on `B_L`, yielding identical `vflip_gi` outputs (`0.0` $\omega$ diff at `12.6423`, `goodness = 0.9992`, `crossover = 9`).
+   - **Population estimand $T_{\mathrm{GI}}(\mathbb{E}[P])$ & 2x2 ablation:** 2-seed `M=100` MC convergence `54/64 = 84.4%` exact (max diff `1`c). Relative to planted mixing-weight crossover $z_0$, `vflip_gi` shifts `0.0` to `+2.0`c signed and **`2.5–3.0`c absolute**; 2x2 ablation at `SNR=4` reduces absolute shift from `3.0`c (`AR(1) + Unequal`) to `2.0`c (`AR(1)/White + Equal`).
+   - **Exact 126-multiset bootstrap & disjoint abstention:** Nominal-95% CIs **undercover** even $T_{\mathrm{GI}}(\mathbb{E}[P])$ (`84.5% [78.7%, 89.2%]`) and $z_0$ (`53.5% [46.3%, 60.6%]`). Disjoint kept-vs-abstained (`boot_sd <= q50`, `52.0%` cov): `0.654` vs. `0.635` ($p_{\mathrm{Fisher}} = 0.883$) against $T_{\mathrm{GI}}(\mathbb{E}[P])$, and `0.163` (`4.0`c med) vs. `0.281` (`2.5`c med, $p_{\mathrm{Fisher}} = 0.060$) against $z_0$ — no material improvement.
 
-- **Metadata Clock & Units (`audit_dandi_confound_p4.py`):** `dandi000253_excerpt.nwb` (`7,999,167 B`, `sha256: 049518a1...`). Source metadata declares `device.sampling_rate = 30,000.0 Hz`, `lfp_sampling_rate = 1250.0 Hz`, and `lfp_timestamp_step = 24.0` ticks (`30,000 / 24 = 1250.0 Hz`); `derive_tick_clock` yields `1249.9987 Hz` with `+6.4, +6.4, +8.8 ms` spike–LFP lags (`<= 10 ms`). `246/246` good units have valid `obs_intervals` (`76` paired $t$-test vs. `77` Wilcoxon BH-FDR, `71` overlap).
-- **Period-4 Confound Controls:** `schedule_only_mod4_bal_acc = 0.500`; prestimulus `[-200, 0) ms` gets `0.607` (shuffled) / `0.627` (sequential) vs. `0.980` for both evoked `[0, 300] ms` and baseline-subtracted increment (`evoked - pre`); matched-history (`prev_ori == 45°`, `n = 75`) gets `0.580` prestimulus vs. `0.980` evoked; sequence-preserving within-trial swap null (`1,000` perms) gives $\Delta = +0.373$ vs. `+0.008 ± 0.089` (`p = 0.0010`). Because `135° -> 135° = 0`, grating orientation cannot be separated from oddball-context modulation in this excerpt.
-- **CSD $z$-Score Mechanism:** Verified `80.0 µm` physical pitch (`VISpm6b`–`VISpm1`, row `0` deepest) localizes contact `2` (`VISpm5`, `z = 7.99`, `68.5 ms`). `smooth_um = 0` yields identical `z = 7.457` at `40` and `80 µm` (magnitude scales `4x`), and matching $\sigma = \texttt{smooth\_um}/\texttt{pitch\_um} = 1.25$ contacts (`smooth_um = 100` at `80 µm`) reproduces `z = 5.734` (`0.0` diff), proving `5.73 -> 7.99` is purely the halving of $\sigma$ (`1.25 -> 0.625` contacts).
+3. **Three-Construct Benchmark Evaluation & Dual-Rater Blinded Adjudication (`adjudication_p4_1/`):**
+   - Complete 85-item package (`49` non-`1.0`, `24` stratified `1.0`, `12` planted wrong controls), zero leaks, SHA-256 manifest, rubric/prompt, and two independent raters (Gemini Rater 1 + isolated `claude-sonnet-5-5` Rater 2): $\kappa = 0.563$ (`77.6%` binary agreement, `MAE = 0.094`), planted-error detection `12/12` (R1) and `9/12` (R2), originally-`1.0` audit `24/24` (R1) and `22/24` (R2).
+   - Exp. 1 (`n=18`, `162` execs): preregistered conformity `0.880 / 0.954 / 0.972`, consensus `0.954 / 0.981 / 1.000` ($n_{\mathrm{nz}}=2$, min achievable two-sided exact $p = 0.500$, $p_{\mathrm{Holm}} = 1.000$).
+   - Exp. 2 (`n=12`, `216` execs): preregistered pooled conformity `0.823 / 0.832 / 0.822`, consensus `0.812 / 0.825 / 0.818` ($p = 0.844$, $p_{\mathrm{Holm}} = 1.000$).
 
-## 3. Mathematical Identifiability & Uncertainty Limits of `vFLIP-GI`
-
-- **Observational Equivalence (`vflip_gi_identifiability_p4.py`):** Under $\mathcal{G} = \mathbb{R}_{>0}^N$, two-band motif $Q^{(1)}$ and single-band ramp $Q^{(2)} = g_i^2 Q^{(1)}$ (`q2_high_band_log_spread = 1.78e-15`) yield identical `vflip_gi` outputs (`omega = 12.6913`, diff `1.78e-15`, `crossover_channel = 8`).
-- **Oracle Decomposition & Abstention:** Against planted $z_0$, `vFLIP-GI` achieves `0.205–0.260` $\pm 1$c (`3.0`c median) and known-band `Oracle-GI` achieves `0.110–0.165` (`3.27–3.61`c median). Against its own population estimand $z^*_{\mathrm{pop,GI}}$ (shifted `+1.0` to `+2.0`c), `vFLIP-GI` achieves `0.585–0.690` (`1.0`c median). Trial-level 95% bootstrap CIs cover $z^*_{\mathrm{pop,GI}}$ at `82.5%` vs. $z_0$ at `47.0%`, and retaining $\hat{\sigma}_{\mathrm{boot}} \le \tau_{q50}$ (`53.0%` coverage) improves conditional accuracy vs. $z^*_{\mathrm{pop,GI}}$ (`0.690 -> 0.717`) without reducing risk vs. $z_0$ (`0.795 -> 0.811`).
-
-## 4. Contract Boundaries & 5. Three-Construct Benchmark Evaluation
-
-- **Three Constructs (`qualify_blinded_adjudication_p4.py`):** Zero leaked forbidden tokens (`12/12` controls `1.0`, residual indirect de-blinding caveat declared). Exp. 1: Oracle Conformity `0.880/0.954/0.972` vs. Blinded Correctness `0.963/0.981/1.000` ($p_{\mathrm{Holm}} = 1.000$). Exp. 2 pooled: Oracle Conformity `0.823/0.832/0.822` vs. Blinded Correctness `0.872/0.861/0.851` ($C_2 - C_0 = -2.1\text{ pp}$, $p_{\mathrm{Holm}} = 1.000$) vs. Execution Reliability `0.903/0.861/0.875`.
+4. **Owner-Held Boundaries:** Stage 10 (methodological lock), Stage 13 (authorship), and Stage 15 (submission) remain held for Hamm.

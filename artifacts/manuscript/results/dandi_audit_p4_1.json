@@ -1,0 +1,181 @@
+{
+  "schedule_and_confound": {
+    "is_exact_period4_45_45_45_135_x25": true,
+    "full_table_mod4_contingency": {
+      "0": {
+        "45": 19,
+        "135": 6
+      },
+      "1": {
+        "45": 19,
+        "135": 6
+      },
+      "2": {
+        "45": 19,
+        "135": 6
+      },
+      "3": {
+        "45": 18,
+        "135": 7
+      }
+    },
+    "grating_ordinal_mod4_contingency": {
+      "0": {
+        "45": 25,
+        "135": 0
+      },
+      "1": {
+        "45": 25,
+        "135": 0
+      },
+      "2": {
+        "45": 25,
+        "135": 0
+      },
+      "3": {
+        "45": 0,
+        "135": 25
+      }
+    },
+    "schedule_full_table_mod4_bal_acc": 0.5,
+    "schedule_grating_ordinal_mod4_shuf_bal_acc": 1.0,
+    "schedule_grating_ordinal_mod4_seq_bal_acc": 1.0,
+    "lag1_transitions": {
+      "45->45": 50,
+      "45->135": 25,
+      "135->45": 24
+    },
+    "prestimulus_shuf_bal_acc": 0.6066666666666667,
+    "prestimulus_seq_bal_acc": 0.6266666666666667,
+    "evoked_shuf_bal_acc": 0.98,
+    "evoked_seq_bal_acc": 0.98,
+    "increment_shuf_bal_acc": 0.98,
+    "increment_seq_bal_acc": 0.98,
+    "matched_prev45_evoked_bal_acc": 0.98,
+    "matched_prev45_pre_bal_acc": 0.58,
+    "within_trial_swap_null_1000": {
+      "obs_evoked_minus_pre": 0.3733333333333333,
+      "null_mean_diff": 0.007913333333333333,
+      "null_sd_diff": 0.08941489585074737,
+      "p_value": 0.000999000999000999,
+      "p_floor_note": "1 / (1000 + 1) permutation floor; report as p <= 0.001"
+    }
+  },
+  "independent_mne_welch_comparison": {
+    "mne_version": "1.13.2",
+    "n_epochs": 100,
+    "n_channels": 10,
+    "n_samples_per_epoch": 437,
+    "fs_hz": 1249.9986642329602,
+    "nperseg_nfft": 256,
+    "noverlap": 128,
+    "window": "hann",
+    "freq_grid_max_abs_diff_hz": 0.0,
+    "direct_max_abs_diff": 1.2924697071141057e-25,
+    "direct_max_rel_diff": 9.39745216407892e-16,
+    "direct_median_rel_diff": 3.4008057668903683e-16,
+    "median_mne_over_jnwb_ratio": 1.0000000000000004,
+    "enbw_hz": 7.324210923240001
+  },
+  "csd_smoothing_grid_80um": {
+    "fwer_correction": "none (uncorrected per-contact peak z)",
+    "grid": [
+      {
+        "sigma_contacts": 0.0,
+        "smooth_um": 0.0,
+        "win_20_200": {
+          "contact": 7,
+          "z": 7.457063215675173,
+          "onset_ms": 74.87487487487488,
+          "mag": 7321.262287356782
+        },
+        "default_window": {
+          "contact": 7,
+          "z": 7.457063215675173,
+          "onset_ms": 74.87487487487488,
+          "mag": 7321.262287356782
+        }
+      },
+      {
+        "sigma_contacts": 0.5,
+        "smooth_um": 40.0,
+        "win_20_200": {
+          "contact": 2,
+          "z": 7.230029406346749,
+          "onset_ms": 72.47247247247248,
+          "mag": 5006.339593550978
+        },
+        "default_window": {
+          "contact": 2,
+          "z": 7.230029406346749,
+          "onset_ms": 72.47247247247248,
+          "mag": 5006.339593550978
+        }
+      },
+      {
+        "sigma_contacts": 0.625,
+        "smooth_um": 50.0,
+        "win_20_200": {
+          "contact": 2,
+          "z": 7.992265875468391,
+          "onset_ms": 68.46846846846847,
+          "mag": 3570.7766636401425
+        },
+        "default_window": {
+          "contact": 2,
+          "z": 7.992265875468391,
+          "onset_ms": 68.46846846846847,
+          "mag": 3570.7766636401425
+        }
+      },
+      {
+        "sigma_contacts": 1.0,
+        "smooth_um": 80.0,
+        "win_20_200": {
+          "contact": 2,
+          "z": 7.239902509689343,
+          "onset_ms": 67.66766766766767,
+          "mag": 1791.816392821445
+        },
+        "default_window": {
+          "contact": 2,
+          "z": 7.239902509689343,
+          "onset_ms": 67.66766766766767,
+          "mag": 1791.816392821445
+        }
+      },
+      {
+        "sigma_contacts": 1.25,
+        "smooth_um": 100.0,
+        "win_20_200": {
+          "contact": 2,
+          "z": 5.733891626703102,
+          "onset_ms": 68.46846846846847,
+          "mag": 1370.5439890955765
+        },
+        "default_window": {
+          "contact": 2,
+          "z": 5.733891626703102,
+          "onset_ms": 68.46846846846847,
+          "mag": 1370.5439890955765
+        }
+      },
+      {
+        "sigma_contacts": 1.5,
+        "smooth_um": 120.0,
+        "win_20_200": {
+          "contact": 2,
+          "z": 4.877471437294866,
+          "onset_ms": 69.26926926926927,
+          "mag": 1063.3620359457043
+        },
+        "default_window": {
+          "contact": 2,
+          "z": 4.877471437294866,
+          "onset_ms": 69.26926926926927,
+          "mag": 1063.3620359457043
+        }
+      }
+    ]
+  }
+}

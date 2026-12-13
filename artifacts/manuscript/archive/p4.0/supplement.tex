@@ -1,0 +1,153 @@
+\documentclass[11pt,letterpaper]{article}
+\usepackage[margin=0.9in]{geometry}
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage{amsmath,amssymb}
+\usepackage{booktabs}
+\usepackage{graphicx}
+\usepackage{hyperref}
+\emergencystretch=2em
+
+\title{Supplementary Information: JNWB: Enabling Agentic Analysis of Neurodata Without Borders}
+\author{HN\thanks{Identifier: \#001. Pinned to \texttt{jnwb==0.3.0} (\texttt{9a9e2833}). Package \texttt{p4.0}.}}
+\date{\today}
+
+\begin{document}
+\maketitle
+
+\section*{S1. DANDI 000253 Confound Controls, Clock Metadata, and CSD Scaling}
+All real-data analyses execute deterministically on \texttt{examples/data/dandi000253\_excerpt.nwb} ($7{,}999{,}167$~B, SHA-256 \texttt{049518a12119162181ace32bc26ca66d\allowbreak 800e2fa53748a9cfe0e95dc8d0230aac}, DANDI:000253 v0.240503.0152, CC-BY-4.0). Table~\ref{tab:s1_dandi} summarizes the confound controls and CSD pitch scaling proof.
+
+\begin{table}[htbp]
+  \centering
+  \caption{DANDI~000253 period-4 confound controls and CSD smoothing/pitch verification.}
+  \label{tab:s1_dandi}
+  \small
+  \resizebox{\textwidth}{!}{%
+  \begin{tabular}{@{}lll@{}}
+    \toprule
+    Control / Audit Check & Measured Result & Methodological Interpretation \\
+    \midrule
+    Schedule-only ($t \bmod 4$) & $0.500$ bal.\ acc. & \texttt{NaN} blank trials shift \texttt{mod 4} phase \\
+    Prestimulus ($[-200, 0)$~ms) & $0.607$ shuf.\ / $0.627$ seq. & Mild pre-trial oddball expectation \\
+    Poststimulus evoked ($[0, 300]$~ms) & $0.980$ shuf.\ / $0.980$ seq. & Matches baseline-subtracted increment ($0.980$) \\
+    Matched history (\texttt{prev\_ori} $= 45^\circ$, $n=75$) & $0.580$ pre vs.\ $0.980$ evoked & $135^\circ \to 135^\circ = 0$ (oddball context coupled) \\
+    Within-trial swap null ($1{,}000$ perms) & $\Delta = +0.373$, $p = 0.0010$ & Sequence-preserving poststimulus signal \\
+    CSD $z$ ($\sigma = \texttt{smooth}/\texttt{pitch} = 1.25$) & $z = 5.734$ at $40$ and $80~\mu$m ($0.0$ diff) & $5.73 \to 7.99$ comes purely from $\sigma: 1.25 \to 0.625$ \\
+    \bottomrule
+  \end{tabular}%
+  }
+\end{table}
+
+\section*{S2. \texttt{vFLIP-GI} Five-Lineage Specificity, Oracle Decomposition, and Abstention}
+Table~\ref{tab:s2_vflip} summarizes Stream~B null specificity ($n=500$), and Table~\ref{tab:s2_ident} summarizes the oracle decomposition and bootstrap risk--coverage curves.
+
+\begin{table}[htbp]
+  \centering
+  \caption{Five-lineage held-out null specificity ($n=500$) and $\mathrm{SNR}=4$ random-gain recovery ($n=200$).}
+  \label{tab:s2_vflip}
+  \small
+  \resizebox{\textwidth}{!}{%
+  \begin{tabular}{@{}lcccccc@{}}
+    \toprule
+    Estimator & $\mathrm{SNR}=0$ AR(1) & Gamma Ramp & Beta Ramp & $1/f$ Tilt & Impedance Tilt & $\mathrm{SNR}=4$ Rand.\ Acc / $\pm 1$c (MedErr) \\
+    \midrule
+    \texttt{vFLIP} & 0.000 & 0.320 & 0.214 & 0.000 & 0.000 & 0.590 / 0.090 (3.67~ch) \\
+    \texttt{vFLIP2} & 0.206 & 0.938 & 0.642 & 0.000 & 0.002 & 0.430 / 0.060 (4.00~ch) \\
+    \texttt{vFLIP-GI} (0.3.0) & 0.042 & 1.000 & 1.000 & 1.000 & 0.350 & 1.000 / 0.230 (3.00~ch) \\
+    \texttt{GI-OLS-Detrend} & 0.024 & 0.898 & 0.928 & 0.002 & 0.000 & 1.000 / 0.285 (3.00~ch) \\
+    \texttt{GI-Robust-DualBand} & 0.004 & 0.004 & 0.030 & 0.002 & 0.004 & 1.000 / 0.135 (4.04~ch) \\
+    \bottomrule
+  \end{tabular}%
+  }
+\end{table}
+
+\begin{table}[htbp]
+  \centering
+  \caption{\texttt{vFLIP-GI} oracle decomposition ($\mathrm{SNR}=1$--$8$, random gain) and $\mathrm{SNR}=4$ bootstrap abstention.}
+  \label{tab:s2_ident}
+  \small
+  \resizebox{\textwidth}{!}{%
+  \begin{tabular}{@{}lccc|lccc@{}}
+    \toprule
+    Condition & \texttt{GI} $\pm 1$c vs.\ $z_0$ & \texttt{GI} $\pm 1$c vs.\ $z^*_{\mathrm{pop,GI}}$ & \texttt{Oracle-GI} $\pm 1$c vs.\ $z_0$ & Abstention Gate ($\mathrm{SNR}=4$) & Coverage & $\pm 1$c vs.\ $z^*_{\mathrm{pop,GI}}$ & $\pm 1$c vs.\ $z_0$ \\
+    \midrule
+    $\mathrm{SNR}=1$ rand. & 0.260 (3.0c) & 0.585 (1.0c) & 0.110 (3.27c) & All accepted & 1.000 & 0.690 & 0.205 \\
+    $\mathrm{SNR}=2$ rand. & 0.235 (3.0c) & 0.590 (1.0c) & 0.140 (3.52c) & $\hat{\sigma}_{\mathrm{boot}} \le \tau_{q75}$ ($1.75$c) & 0.755 & 0.709 & 0.192 \\
+    $\mathrm{SNR}=4$ rand. & 0.205 (3.0c) & 0.690 (1.0c) & 0.125 (3.38c) & $\hat{\sigma}_{\mathrm{boot}} \le \tau_{q50}$ ($1.36$c) & 0.530 & 0.717 & 0.189 \\
+    $\mathrm{SNR}=8$ rand. & 0.245 (3.0c) & 0.625 (1.0c) & 0.165 (3.61c) & 95\% Boot CI Coverage & --- & 0.825 & 0.470 \\
+    \bottomrule
+  \end{tabular}%
+  }
+\end{table}
+
+\section*{S3. Experiment 1 Three-Construct Summary ($n = 18$ Tasks)}
+\begin{table}[htbp]
+  \centering
+  \caption{Experiment 1 oracle conformity vs.\ blinded semantic correctness vs.\ execution reliability.}
+  \label{tab:s3_exp1}
+  \small
+  \resizebox{\textwidth}{!}{%
+  \begin{tabular}{@{}lccccc@{}}
+    \toprule
+    Construct & $C_0$ & $C_1$ & $C_2$ & $C_2 - C_0$ & Exact $p$ ($p_{\mathrm{Holm}}$) \\
+    \midrule
+    Oracle Conformity (preregistered) & 0.880 & 0.954 & 0.972 & $+0.093$ & 0.500 (1.000) \\
+    Blinded Scientific Correctness & 0.963 & 0.981 & 1.000 & $+0.037$ & 1.000 (1.000) \\
+    Execution Reliability (JSON completion) & 0.963 & 0.981 & 1.000 & $+0.037$ & --- \\
+    \bottomrule
+  \end{tabular}%
+  }
+\end{table}
+
+\section*{S4. Experiment 2 Matrix, Blinded Adjudication, and Multiplicity}
+Table~\ref{tab:s4_12x9} reports the $12 \times 9$ preregistered matrix and Table~\ref{tab:s4_blinded} reports blinded scientific correctness and Holm multiplicity sensitivity ($12/12$ controls $= 1.0$, $0$ leaked tokens).
+
+\begin{table}[htbp]
+  \centering
+  \caption{Experiment 2 $12 \times 9$ Model $\times$ Arm mean accuracy (2 reps/cell; $*$ = 1 timeout, $**$ = 2 timeouts; a run can write a valid $1.00$ output before hitting the 300~s process timeout, as in \texttt{CH12} Gemini~$C_1$).}
+  \label{tab:s4_12x9}
+  \small
+  \resizebox{\textwidth}{!}{%
+  \begin{tabular}{@{}l|ccc|ccc|ccc@{}}
+    \toprule
+    Task & \multicolumn{3}{c|}{\texttt{claude-sonnet-5-5}} & \multicolumn{3}{c|}{\texttt{claude-haiku-5-5}} & \multicolumn{3}{c}{\texttt{gemini-4-carbon-medium}} \\
+     & $C_0$ & $C_1$ & $C_2$ & $C_0$ & $C_1$ & $C_2$ & $C_0$ & $C_1$ & $C_2$ \\
+    \midrule
+    \texttt{CH01} & 0.67 & 0.67 & 0.67 & 0.67 & 0.67 & 0.67 & 0.67 & 0.00$^{**}$ & 0.00$^{**}$ \\
+    \texttt{CH02} & 1.00 & 1.00 & 1.00 & 1.00 & 1.00 & 1.00 & 1.00 & 1.00 & 1.00 \\
+    \texttt{CH03} & 1.00 & 1.00 & 1.00 & 1.00 & 1.00 & 1.00 & 0.50$^*$ & 1.00 & 0.50$^*$ \\
+    \texttt{CH04} & 0.75 & 0.75 & 0.88 & 0.75 & 0.88 & 0.62 & 0.38$^*$ & 0.00$^{**}$ & 0.00$^{**}$ \\
+    \texttt{CH05} & 1.00 & 1.00 & 1.00 & 1.00 & 1.00 & 1.00 & 1.00 & 1.00 & 1.00 \\
+    \texttt{CH06} & 1.00 & 1.00 & 1.00 & 1.00 & 1.00 & 1.00 & 1.00 & 1.00 & 1.00 \\
+    \texttt{CH07} & 0.50 & 0.50 & 0.50 & 0.50 & 0.50 & 0.75 & 0.50$^*$ & 0.00$^{**}$ & 0.00$^{**}$ \\
+    \texttt{CH08} & 1.00 & 1.00 & 1.00 & 1.00 & 1.00 & 1.00 & 0.00$^{**}$ & 1.00 & 1.00 \\
+    \texttt{CH09} & 1.00 & 1.00 & 1.00 & 1.00 & 1.00 & 1.00 & 1.00 & 1.00 & 1.00 \\
+    \texttt{CH10} & 0.75 & 1.00 & 1.00 & 1.00 & 1.00 & 1.00 & 0.00$^{**}$ & 0.00$^{**}$ & 0.00$^{**}$ \\
+    \texttt{CH11} & 1.00 & 1.00 & 1.00 & 1.00 & 1.00 & 1.00 & 1.00 & 1.00 & 1.00 \\
+    \texttt{CH12} & 1.00 & 1.00 & 1.00 & 1.00 & 1.00 & 1.00 & 1.00 & 1.00$^{**}$ & 1.00 \\
+    \bottomrule
+  \end{tabular}%
+  }
+\end{table}
+
+\begin{table}[htbp]
+  \centering
+  \caption{Experiment 2 blinded scientific correctness ($C_0/C_1/C_2$, $p_{\mathrm{Holm}} = 1.000$) and resource multiplicity.}
+  \label{tab:s4_blinded}
+  \small
+  \resizebox{\textwidth}{!}{%
+  \begin{tabular}{@{}lcccc|lccc@{}}
+    \toprule
+    Model & Blinded $C_0 / C_1 / C_2$ & $C_2 - C_0$ & $p_{\mathrm{Holm}}$ & Reliab.\ $C_0/C_1/C_2$ & Resource Contrast & $p_{\mathrm{Holm},3}$ & $p_{\mathrm{Holm},12}$ & $p_{\mathrm{Holm},18}$ \\
+    \midrule
+    \texttt{claude-sonnet-5-5} & 0.948 / 0.958 / 0.958 & $+0.010$ & 1.000 & 1.00 / 1.00 / 1.00 & Sonnet Cost ($C_2 - C_1$) & 0.0107 & 0.0645 & 0.1289 \\
+    \texttt{claude-haiku-5-5}  & 0.958 / 0.958 / 0.969 & $+0.010$ & 1.000 & 1.00 / 1.00 / 1.00 & Haiku Cost ($C_2 - C_1$) & 0.0039 & 0.0195 & 0.0313 \\
+    \texttt{gemini-4-carbon}   & 0.708 / 0.667 / 0.625 & $-0.083$ & 1.000 & 0.71 / 0.58 / 0.63 & Haiku Lat.\ ($C_2 - C_1$) & 0.0073 & 0.0220 & 0.0366 \\
+    \textbf{Pooled} & \textbf{0.872 / 0.861 / 0.851} & \textbf{$-0.021$} & \textbf{1.000} & \textbf{0.90 / 0.86 / 0.88} & Gemini Lat.\ ($C_2 - C_0$) & 0.0820 & --- & 0.3008 \\
+    \bottomrule
+  \end{tabular}%
+  }
+\end{table}
+
+\end{document}
