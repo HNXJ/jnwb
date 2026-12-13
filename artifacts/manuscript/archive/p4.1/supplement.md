@@ -1,0 +1,5 @@
+# Supplementary Information (`p4.1`)
+
+- **S1 (`dandi_audit_p4_1.json`):** Full-table `finite_idx % 4` (`0.500`), grating-ordinal `ord % 4` (`1.000`, exact `(45, 45, 45, 135) x 25`), independent `mne.time_frequency.psd_array_welch` comparison (`9.40e-16` max rel. diff.), and 6-point `80 µm` CSD smoothing grid (`z = 7.457, 7.230, 7.992, 7.240, 5.734, 4.877`).
+- **S2 (`vflip_gi_identifiability_p4_1.json`):** 5-lineage null specificity (`n=500`), 2-seed MC `T_GI(E[P])` (`54/64 = 84.4%` exact), 2x2 cause ablation (`AR(1) + Unequal = 3.0c abs` vs. `White + Equal = 2.0c abs`), exact 126-multiset bootstrap CI95 undercoverage (`84.5%` pop, `53.5%` `z_0`), disjoint kept-vs-abstained Fisher tests (`p = 0.883` pop, `p = 0.060` `z_0`), and full band registry.
+- **S3–S4 (`adjudication_p4_1/adjudication_summary_p4_1.json`):** 85-item dual-rater blinded adjudication (`49` non-`1.0`, `24` stratified `1.0`, `12` planted wrong controls; Gemini Rater 1 + isolated `claude-sonnet-5-5` Rater 2; $\kappa = 0.563$), preserving preregistered primary endpoints and disclosing Exp. 1's $n_{\mathrm{nz}}=2$ sign-flip floor ($\min p = 0.500$).

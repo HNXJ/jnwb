@@ -1,12 +1,15 @@
-# JNWB Publication Package `p4.1`
+# Publication Package `p5.0`
 
-- **Manuscript Title:** *JNWB: Enabling Agentic Analysis of Neurodata Without Borders*
-- **Software Baseline:** `jnwb==0.3.0` (`9a9e28338fd8f5762d6aa76c8d79eb6138848ff6`, tag `v0.3.0`)
-- **Preserved Versions:** `p1.0`, `p2.0`, `p3.0`, and `p4.0` archived in `artifacts/manuscript/archive/`
-- **Contents:**
-  - `main.pdf`, `main.tex`, `main.md`, `references.bib`
-  - `supplement.pdf`, `supplement.tex`, `supplement.md`
-  - `figures/p4_1/fig1_public_nwb_workflow.{pdf,png}` .. `fig5_exp2_three_constructs.{pdf,png}`
-  - `results/adjudication_p4_1/` (bundled oracles, `packet.json`, `key.json`, `rubric_and_prompt.md`, `rater_configs.json`, both verbatim rater verdict files, `adjudication_summary_p4_1.json`, `manifest_sha256.json`)
-  - `REPRODUCIBILITY.md`, `DECLARATIONS.md`
-- **Owner-Held Boundaries:** Stage 10 (methodological lock), Stage 13 (authorship), and Stage 15 (submission).
+- **Title:** *JNWB: A Python Toolbox for Reproducible and Agent-Assisted Electrophysiological Analysis*
+- **Software Baseline:** `jnwb==0.3.0` (`v0.3.0`, `9a9e2833`)
+- **Frozen Scientific Baseline:** `p4.1@bf282e6f` (archived in `artifacts/manuscript/archive/p4.1/`)
+- **Artifacts:**
+  - `artifacts/manuscript/main.{tex,pdf,md}`
+  - `artifacts/manuscript/supplement.{tex,pdf,md}`
+  - `artifacts/manuscript/figures/p5/*.{pdf,png}` (6 figures)
+  - `artifacts/manuscript/scripts/verify_p5_code_example.py`
+  - `artifacts/manuscript/scripts/build_p5_figures.py`
+  - `artifacts/manuscript/DECLARATIONS.md`
+  - `artifacts/manuscript/REPRODUCIBILITY.md`
+  - `artifacts/evidence/0.3.0/p5_0_methods_paper_referee.md`
+  - `artifacts/evidence/0.3.0/p5_0_parity_auditor.md`

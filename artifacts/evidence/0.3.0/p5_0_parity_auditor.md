@@ -1,0 +1,20 @@
+# Independent Frozen-Evidence Numerical Parity and Integrity Audit: JNWB p5.0
+
+### 1. Protected Paths Verification
+- Command: `git diff --stat 55286ff4 -- jnwb/ tests/ artifacts/process/frozen_validated.json artifacts/goal.md`
+- Result: Exit code 0, empty output (`PROTECTED_DIFF_EMPTY`).
+
+### 2. Host Path Leak Verification
+- Checked `main.tex`, `supplement.tex`, `main.md`, `supplement.md`, `DECLARATIONS.md`, `REPRODUCIBILITY.md`, `PUBLICATION_PACKAGE.md` (all 7 files present).
+- Result: Zero matches.
+
+### 3. Frozen-Evidence Numerical Parity Verification
+All numerical claims in `main.tex`, `supplement.tex`, and `scripts/build_p5_figures.py` were audited against the frozen JSONs in `artifacts/manuscript/results/`:
+- **DANDI 000253 workflow (`public_nwb_workflow.json`, `dandi_audit_p4_1.json`):** 297 total units, 246 good units, 125 trials, 10 `VISpm` LFP channels, 159,507 samples, `fs = 1249.9987 Hz`, 76/246 (30.9%) BH-FDR significant units, mean modulation `+1.16 Hz` (95% CI `[0.76, 1.59] Hz`), Unit 249 (`p <= 0.001`) vs. Unit 3 (`p = 1.0`), 100 grating trials (`75` at 45°, `25` at 135°), dual schedule controls (`0.500` full-table mod 4 vs. `1.000` grating-ordinal mod 4), prestimulus (`0.607` shuf / `0.627` seq) vs. evoked/increment (`0.980`), matched `prev_ori = 45°` (`0.580` pre vs. `0.980` evoked), within-trial swap null (`+0.373` vs. `+0.008 ± 0.089`, `p <= 0.001`), MNE-Python 1.13.2 Welch parity (`0.0 Hz` grid diff, `9.40e-16` max rel diff, `3.40e-16` median), log-order difference (`+0.505 dB` mean, `+0.610 dB` max; verified fixed at `main.tex:198`), and `80.0 um` CSD sink (`contact 2`, `onset 68.5 ms`, `z = 7.99`, 6-point smoothing grid in Table S1) all match.
+- **Worked examples (`worked_examples_summary.json`):** `rf1` fit `(1.56, -1.02)°` (`R^2 = 0.994`, `p = 0.0033`), `rf_null` (`p = 0.807`), `wpli` mean `0.759`, Granger `X -> Y = 0.416 nats` (`p_FDR = 0.0198`) vs. `Y -> X = 0.00018 nats` (`p_FDR = 0.1188`) all match.
+- **`vFLIP-GI` identifiability & nulls (`vflip_gi_investigation_p3.json`, `vflip_gi_identifiability_p4_1.json`, `p4_1_closure_checks.json`):** `F_norm = [5.0, 149.0] Hz` (`K = 145`), `pi_L = 21/145 = 0.1448`, `pi_H = 31/145 = 0.2138`, gain-invariance error `5.40e-15`, observational-equivalence witness (`8.88e-16` spread, `0.0` `omega` diff at `omega = 12.6423`, `goodness = 0.9992`, `crossover = 9`), zero-sum leakage (`4.50e-15` max error), `1/f` pivot `61.32 Hz` (`7.55e-15` error), 5-lineage null FPRs and `GI-Robust-DualBand` range `0.002--0.030` (verified fixed at `main.tex:240`; `4.04c` median error), `M = 100` 2-seed stability (`54/64 = 84.4%`, max diff `1c`), oracle decomposition (`0.220--0.255` vs. `z_0`, `0.560--0.645` vs. `T_GI(E[P])`, `0.265--0.290` `Oracle-GI`), `2x2` ablation, exact 126-multiset bootstrap CI95 coverage (`84.5%` vs. `53.5%`), `0.4375` max `np.interp` difference, and disjoint risk-coverage Fisher tests (`q75` and `q50`) all match.
+- **Agentic benchmarks & adjudication (`agentic_benchmark_analysis.json`, `confirmatory_audit.json`, `challenge_benchmark_analysis.json`, `adjudication_summary_p4_1.json`, `p4_1_closure_checks.json`, `challenge_benchmark_results.json`):** Exp. 1 (18 tasks, 162 trials: oracle conformity `0.880/0.954/0.972`, `p_Holm = 1.000`, consensus `0.954/0.981/1.000`, reliability `0.963/0.981/1.000`, costs `$0.034/$0.112/$0.067`, exact `p_Holm = 0.00014`), Exp. 2 (12 tasks, 216 trials: pooled conformity `0.823/0.832/0.822`, consensus `0.812/0.825/0.818`, Gemini timeouts `7/10/9` of 24, `12x9` matrix in Table S4, multiplicity in Table S4b), and 85-item dual-rater adjudication (`77.6%` agreement, `kappa = 0.563`, `MAE = 0.094`, per-stratum counts, `0/24` R1 vs. `2/24` R2 flagged, `276` unaudited `1.0` items, `min p_Holm = 1.000` across all 5 rules) all match.
+- **`build_p5_figures.py`:** All 6 figures read directly from the frozen JSONs and match all reported annotations.
+- **Compiled PDFs:** `main.pdf` and `supplement.pdf` are present in `artifacts/manuscript/`.
+
+VERDICT: ACCEPT

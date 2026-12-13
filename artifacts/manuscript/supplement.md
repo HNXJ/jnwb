@@ -1,5 +1,9 @@
-# Supplementary Information (`p4.1`)
+# Supplementary Information — JNWB (`p5.0`)
 
-- **S1 (`dandi_audit_p4_1.json`):** Full-table `finite_idx % 4` (`0.500`), grating-ordinal `ord % 4` (`1.000`, exact `(45, 45, 45, 135) x 25`), independent `mne.time_frequency.psd_array_welch` comparison (`9.40e-16` max rel. diff.), and 6-point `80 µm` CSD smoothing grid (`z = 7.457, 7.230, 7.992, 7.240, 5.734, 4.877`).
-- **S2 (`vflip_gi_identifiability_p4_1.json`):** 5-lineage null specificity (`n=500`), 2-seed MC `T_GI(E[P])` (`54/64 = 84.4%` exact), 2x2 cause ablation (`AR(1) + Unequal = 3.0c abs` vs. `White + Equal = 2.0c abs`), exact 126-multiset bootstrap CI95 undercoverage (`84.5%` pop, `53.5%` `z_0`), disjoint kept-vs-abstained Fisher tests (`p = 0.883` pop, `p = 0.060` `z_0`), and full band registry.
-- **S3–S4 (`adjudication_p4_1/adjudication_summary_p4_1.json`):** 85-item dual-rater blinded adjudication (`49` non-`1.0`, `24` stratified `1.0`, `12` planted wrong controls; Gemini Rater 1 + isolated `claude-sonnet-5-5` Rater 2; $\kappa = 0.563$), preserving preregistered primary endpoints and disclosing Exp. 1's $n_{\mathrm{nz}}=2$ sign-flip floor ($\min p = 0.500$).
+- **Author:** HN (`#001`; software baseline `jnwb==0.3.0`, `9a9e2833`)
+- **Supplementary PDF:** `artifacts/manuscript/supplement.pdf`
+- **Contents:**
+  - S1: DANDI 000253 Dual Schedule Controls, Independent MNE `psd_array_welch` Parity (`9.40e-16`), and 6-Point CSD Smoothing Grid (Table S1)
+  - S2: `vFLIP-GI` 5-Lineage Null Specificity (Fig S1A, Table S2), Oracle Decomposition & `2x2` Ablation (Table S3), Exact 126-Multiset Bootstrap (`np.interp` `0.4375`c convention) & Disjoint Risk–Coverage (Table S4), and Band Registry (Table S5)
+  - S3: Experiment 1 Three-Construct Summary & 5-Rule Adjudication Sensitivity (`n=85`, `κ = 0.563`, `min p_Holm = 1.000`, `2/24` `[1.0%, 27.0%]` audit-sample CI; Table S6)
+  - S4: Experiment 2 Complete `12x9` Matrix (Fig S1B, Table S7) and Dual-Rater Consensus & Resource Multiplicity (Table S8)
