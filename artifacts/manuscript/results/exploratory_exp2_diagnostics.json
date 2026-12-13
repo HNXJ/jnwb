@@ -1,0 +1,339 @@
+{
+  "note": "Read-only exploratory diagnostic derived from frozen challenge_benchmark_results.json and challenge_benchmark_analysis.json. Primary endpoint remains unconditional task-clustered accuracy.",
+  "frozen_sha256_verified": true,
+  "frozen_sha256": {
+    "tasks.json": "7519a667806f930187bb54cb8f7f2bf4f1049ba5cdb5367cd672e2dd568588ee",
+    "generate_benchmark_data.py": "86aa67f1aaa98ffc874614de8367d18eb7626deacf1ff73bdb8f16dda8bdc5cf",
+    "scorer.py": "5bbc358076ce008399e7cedd1d207b0f552f48713e75415ab056b40a2baf0450",
+    "run_benchmark.py": "68f6ef1b6616c7887bac64c733729ee1f8a4288afc0bcc3ce88b91002ffd36fd",
+    "challenge_tasks.json": "153d36e9e40823f757575dd1b120300250add2cefb7867276f93548cb4941128",
+    "generate_challenge_data.py": "a0f9a970011c96c77e7eab81c3ee58a9ad31e8568498fadbbf625a2d998d52ed",
+    "challenge_scorer.py": "10b8a0f487bc5541566d04bafcdf69561c0e9dd9fbedc3696d5840d74fd08d82",
+    "run_challenge.py": "55c833f9e1c10a32b6f6a60c4576c5c6c9164b0fb57fe10c71ff9c6872c50b55"
+  },
+  "per_model_arm": {
+    "claude-sonnet-5-5": {
+      "C0": {
+        "n_trials": 24,
+        "n_timed_out": 0,
+        "timeout_rate": 0.0,
+        "n_non_timeout": 24,
+        "non_timeout_rate": 1.0,
+        "n_json_completed": 24,
+        "json_completion_rate": 1.0,
+        "n_timed_out_with_json": 0,
+        "unconditional_task_mean_accuracy": 0.8888888888888888,
+        "conditional_on_json_completion": {
+          "exploratory_descriptive_selection_biased": true,
+          "n_completed_trials": 24,
+          "n_tasks_with_completion": 12,
+          "trial_mean_accuracy": 0.8888888888888888,
+          "task_mean_accuracy": 0.8888888888888888
+        },
+        "conditional_on_non_timeout": {
+          "exploratory_descriptive_selection_biased": true,
+          "n_non_timeout_trials": 24,
+          "n_tasks_with_non_timeout": 12,
+          "trial_mean_accuracy": 0.8888888888888888,
+          "task_mean_accuracy": 0.8888888888888888
+        },
+        "total_cost_usd": 1.0781038,
+        "mean_cost_usd": 0.04492099166666667,
+        "mean_elapsed_s": 15.980321281664752,
+        "mean_turns": 3.5416666666666665,
+        "tokens_total_all": 1741100,
+        "thinking_tokens": 0
+      },
+      "C1": {
+        "n_trials": 24,
+        "n_timed_out": 0,
+        "timeout_rate": 0.0,
+        "n_non_timeout": 24,
+        "non_timeout_rate": 1.0,
+        "n_json_completed": 24,
+        "json_completion_rate": 1.0,
+        "n_timed_out_with_json": 0,
+        "unconditional_task_mean_accuracy": 0.9097222222222222,
+        "conditional_on_json_completion": {
+          "exploratory_descriptive_selection_biased": true,
+          "n_completed_trials": 24,
+          "n_tasks_with_completion": 12,
+          "trial_mean_accuracy": 0.9097222222222222,
+          "task_mean_accuracy": 0.9097222222222222
+        },
+        "conditional_on_non_timeout": {
+          "exploratory_descriptive_selection_biased": true,
+          "n_non_timeout_trials": 24,
+          "n_tasks_with_non_timeout": 12,
+          "trial_mean_accuracy": 0.9097222222222222,
+          "task_mean_accuracy": 0.9097222222222222
+        },
+        "total_cost_usd": 3.0794143,
+        "mean_cost_usd": 0.12830892916666667,
+        "mean_elapsed_s": 22.956614093125,
+        "mean_turns": 5.166666666666667,
+        "tokens_total_all": 4477185,
+        "thinking_tokens": 0
+      },
+      "C2": {
+        "n_trials": 24,
+        "n_timed_out": 0,
+        "timeout_rate": 0.0,
+        "n_non_timeout": 24,
+        "non_timeout_rate": 1.0,
+        "n_json_completed": 24,
+        "json_completion_rate": 1.0,
+        "n_timed_out_with_json": 0,
+        "unconditional_task_mean_accuracy": 0.9201388888888888,
+        "conditional_on_json_completion": {
+          "exploratory_descriptive_selection_biased": true,
+          "n_completed_trials": 24,
+          "n_tasks_with_completion": 12,
+          "trial_mean_accuracy": 0.9201388888888888,
+          "task_mean_accuracy": 0.9201388888888888
+        },
+        "conditional_on_non_timeout": {
+          "exploratory_descriptive_selection_biased": true,
+          "n_non_timeout_trials": 24,
+          "n_tasks_with_non_timeout": 12,
+          "trial_mean_accuracy": 0.9201388888888888,
+          "task_mean_accuracy": 0.9201388888888888
+        },
+        "total_cost_usd": 2.4193484,
+        "mean_cost_usd": 0.10080618333333334,
+        "mean_elapsed_s": 20.11866004253534,
+        "mean_turns": 6.208333333333333,
+        "tokens_total_all": 4303607,
+        "thinking_tokens": 0
+      }
+    },
+    "claude-haiku-5-5": {
+      "C0": {
+        "n_trials": 24,
+        "n_timed_out": 0,
+        "timeout_rate": 0.0,
+        "n_non_timeout": 24,
+        "non_timeout_rate": 1.0,
+        "n_json_completed": 24,
+        "json_completion_rate": 1.0,
+        "n_timed_out_with_json": 0,
+        "unconditional_task_mean_accuracy": 0.9097222222222222,
+        "conditional_on_json_completion": {
+          "exploratory_descriptive_selection_biased": true,
+          "n_completed_trials": 24,
+          "n_tasks_with_completion": 12,
+          "trial_mean_accuracy": 0.9097222222222222,
+          "task_mean_accuracy": 0.9097222222222222
+        },
+        "conditional_on_non_timeout": {
+          "exploratory_descriptive_selection_biased": true,
+          "n_non_timeout_trials": 24,
+          "n_tasks_with_non_timeout": 12,
+          "trial_mean_accuracy": 0.9097222222222222,
+          "task_mean_accuracy": 0.9097222222222222
+        },
+        "total_cost_usd": 0.10519885,
+        "mean_cost_usd": 0.004383285416666667,
+        "mean_elapsed_s": 20.679993469292338,
+        "mean_turns": 4.583333333333333,
+        "tokens_total_all": 2500229,
+        "thinking_tokens": 0
+      },
+      "C1": {
+        "n_trials": 24,
+        "n_timed_out": 0,
+        "timeout_rate": 0.0,
+        "n_non_timeout": 24,
+        "non_timeout_rate": 1.0,
+        "n_json_completed": 24,
+        "json_completion_rate": 1.0,
+        "n_timed_out_with_json": 0,
+        "unconditional_task_mean_accuracy": 0.9201388888888888,
+        "conditional_on_json_completion": {
+          "exploratory_descriptive_selection_biased": true,
+          "n_completed_trials": 24,
+          "n_tasks_with_completion": 12,
+          "trial_mean_accuracy": 0.9201388888888888,
+          "task_mean_accuracy": 0.9201388888888888
+        },
+        "conditional_on_non_timeout": {
+          "exploratory_descriptive_selection_biased": true,
+          "n_non_timeout_trials": 24,
+          "n_tasks_with_non_timeout": 12,
+          "trial_mean_accuracy": 0.9201388888888888,
+          "task_mean_accuracy": 0.9201388888888888
+        },
+        "total_cost_usd": 0.13230576,
+        "mean_cost_usd": 0.0055127399999999995,
+        "mean_elapsed_s": 18.764941467711953,
+        "mean_turns": 5.666666666666667,
+        "tokens_total_all": 3414620,
+        "thinking_tokens": 0
+      },
+      "C2": {
+        "n_trials": 24,
+        "n_timed_out": 0,
+        "timeout_rate": 0.0,
+        "n_non_timeout": 24,
+        "non_timeout_rate": 1.0,
+        "n_json_completed": 24,
+        "json_completion_rate": 1.0,
+        "n_timed_out_with_json": 0,
+        "unconditional_task_mean_accuracy": 0.9201388888888888,
+        "conditional_on_json_completion": {
+          "exploratory_descriptive_selection_biased": true,
+          "n_completed_trials": 24,
+          "n_tasks_with_completion": 12,
+          "trial_mean_accuracy": 0.9201388888888888,
+          "task_mean_accuracy": 0.9201388888888888
+        },
+        "conditional_on_non_timeout": {
+          "exploratory_descriptive_selection_biased": true,
+          "n_non_timeout_trials": 24,
+          "n_tasks_with_non_timeout": 12,
+          "trial_mean_accuracy": 0.9201388888888888,
+          "task_mean_accuracy": 0.9201388888888888
+        },
+        "total_cost_usd": 0.18836905,
+        "mean_cost_usd": 0.007848710416666667,
+        "mean_elapsed_s": 27.476476833493507,
+        "mean_turns": 7.416666666666667,
+        "tokens_total_all": 4799621,
+        "thinking_tokens": 0
+      }
+    },
+    "gemini-4-carbon-medium": {
+      "C0": {
+        "n_trials": 24,
+        "n_timed_out": 7,
+        "timeout_rate": 0.2916666666666667,
+        "n_non_timeout": 17,
+        "non_timeout_rate": 0.7083333333333334,
+        "n_json_completed": 17,
+        "json_completion_rate": 0.7083333333333334,
+        "n_timed_out_with_json": 0,
+        "unconditional_task_mean_accuracy": 0.6701388888888888,
+        "conditional_on_json_completion": {
+          "exploratory_descriptive_selection_biased": true,
+          "n_completed_trials": 17,
+          "n_tasks_with_completion": 10,
+          "trial_mean_accuracy": 0.946078431372549,
+          "task_mean_accuracy": 0.9416666666666667
+        },
+        "conditional_on_non_timeout": {
+          "exploratory_descriptive_selection_biased": true,
+          "n_non_timeout_trials": 17,
+          "n_tasks_with_non_timeout": 10,
+          "trial_mean_accuracy": 0.946078431372549,
+          "task_mean_accuracy": 0.9416666666666667
+        },
+        "total_cost_usd": null,
+        "mean_cost_usd": null,
+        "mean_elapsed_s": 203.55026200395756,
+        "mean_turns": 0.7083333333333334,
+        "tokens_total_all": 6508205,
+        "thinking_tokens": 87998
+      },
+      "C1": {
+        "n_trials": 24,
+        "n_timed_out": 10,
+        "timeout_rate": 0.4166666666666667,
+        "n_non_timeout": 14,
+        "non_timeout_rate": 0.5833333333333334,
+        "n_json_completed": 16,
+        "json_completion_rate": 0.6666666666666666,
+        "n_timed_out_with_json": 2,
+        "unconditional_task_mean_accuracy": 0.6666666666666666,
+        "conditional_on_json_completion": {
+          "exploratory_descriptive_selection_biased": true,
+          "n_completed_trials": 16,
+          "n_tasks_with_completion": 8,
+          "trial_mean_accuracy": 1.0,
+          "task_mean_accuracy": 1.0
+        },
+        "conditional_on_non_timeout": {
+          "exploratory_descriptive_selection_biased": true,
+          "n_non_timeout_trials": 14,
+          "n_tasks_with_non_timeout": 7,
+          "trial_mean_accuracy": 1.0,
+          "task_mean_accuracy": 1.0
+        },
+        "total_cost_usd": null,
+        "mean_cost_usd": null,
+        "mean_elapsed_s": 242.77677217216356,
+        "mean_turns": 0.5833333333333334,
+        "tokens_total_all": 17395823,
+        "thinking_tokens": 87980
+      },
+      "C2": {
+        "n_trials": 24,
+        "n_timed_out": 9,
+        "timeout_rate": 0.375,
+        "n_non_timeout": 15,
+        "non_timeout_rate": 0.625,
+        "n_json_completed": 15,
+        "json_completion_rate": 0.625,
+        "n_timed_out_with_json": 0,
+        "unconditional_task_mean_accuracy": 0.625,
+        "conditional_on_json_completion": {
+          "exploratory_descriptive_selection_biased": true,
+          "n_completed_trials": 15,
+          "n_tasks_with_completion": 8,
+          "trial_mean_accuracy": 1.0,
+          "task_mean_accuracy": 1.0
+        },
+        "conditional_on_non_timeout": {
+          "exploratory_descriptive_selection_biased": true,
+          "n_non_timeout_trials": 15,
+          "n_tasks_with_non_timeout": 8,
+          "trial_mean_accuracy": 1.0,
+          "task_mean_accuracy": 1.0
+        },
+        "total_cost_usd": null,
+        "mean_cost_usd": null,
+        "mean_elapsed_s": 251.80772298996695,
+        "mean_turns": 0.625,
+        "tokens_total_all": 15895748,
+        "thinking_tokens": 115481
+      }
+    }
+  },
+  "unrounded_resource_deltas_pct": {
+    "claude-sonnet-5-5": {
+      "C2_vs_C1": {
+        "cost_usd_pct": -21.434787128188624,
+        "elapsed_s_pct": -12.362250108301323,
+        "tokens_total_pct": -3.876945000039087
+      },
+      "C2_vs_C0": {
+        "cost_usd_pct": 124.40774255688551,
+        "elapsed_s_pct": 25.896467836468144,
+        "tokens_total_pct": 147.17747401068291
+      }
+    },
+    "claude-haiku-5-5": {
+      "C2_vs_C1": {
+        "cost_usd_pct": 42.374035718475156,
+        "elapsed_s_pct": 46.42452725350157,
+        "tokens_total_pct": 40.56091160949095
+      },
+      "C2_vs_C0": {
+        "cost_usd_pct": 79.05998972422229,
+        "elapsed_s_pct": 32.86501697543206,
+        "tokens_total_pct": 91.96725579936877
+      }
+    },
+    "gemini-4-carbon-medium": {
+      "C2_vs_C1": {
+        "cost_usd_pct": null,
+        "elapsed_s_pct": 3.7198578500743666,
+        "tokens_total_pct": -8.623190751021092
+      },
+      "C2_vs_C0": {
+        "cost_usd_pct": null,
+        "elapsed_s_pct": 23.70788448558771,
+        "tokens_total_pct": 144.24166110317668
+      }
+    }
+  }
+}
