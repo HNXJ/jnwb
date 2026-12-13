@@ -1,0 +1,138 @@
+\documentclass[11pt,letterpaper]{article}
+\usepackage[margin=0.9in]{geometry}
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage{amsmath,amssymb}
+\usepackage{booktabs}
+\usepackage{graphicx}
+\usepackage{hyperref}
+\emergencystretch=2em
+
+\title{Supplementary Information: JNWB: Enabling Agentic Analysis of Neurodata Without Borders}
+\author{HN\thanks{Identifier: \#001. Pinned to \texttt{jnwb==0.3.0} (\texttt{9a9e2833}). Package \texttt{p3.0}.}}
+\date{\today}
+
+\begin{document}
+\maketitle
+
+\section*{S1. Public DANDI 000253 Workflow and Independent Audit}
+All real-data analyses execute deterministically on \texttt{examples/data/dandi000253\_excerpt.nwb} ($7{,}999{,}167$~B, SHA-256 \texttt{049518a12119162181ace32bc26ca66d\allowbreak 800e2fa53748a9cfe0e95dc8d0230aac}, DANDI:000253 v0.240503.0152, CC-BY-4.0, session \texttt{sub-649323\_ses-1232959154}, probe~B VISpm). Table~\ref{tab:s1_dandi} summarizes the independent HDF5/PyNWB verification.
+
+\begin{table}[htbp]
+  \centering
+  \caption{DANDI~000253 independent audit summary (\texttt{public\_nwb\_workflow\_audit\_p3.json}).}
+  \label{tab:s1_dandi}
+  \small
+  \resizebox{\textwidth}{!}{%
+  \begin{tabular}{@{}lll@{}}
+    \toprule
+    Audit Dimension & Verified Result & Methodological Note \\
+    \midrule
+    Spike--LFP clock (\texttt{derive\_tick\_clock}) & $f_s = 1250.0$~Hz; lags $+6.4, +6.4, +8.8$~ms & All segments within $\pm 10$~ms bound (ch.\ \texttt{1274}) \\
+    Unit curation & $246/297$ good; $246/246$ \texttt{obs\_intervals} valid & $76$ $t$-test vs.\ $77$ Wilcoxon BH-FDR ($71$ overlap) \\
+    Orientation trials & $100$ finite ($75$ $45^\circ$, $25$ $135^\circ$; $25$ \texttt{NaN}) & Period-4 sequence ($50$ runs, $z=+3.09$, $p=0.0020$) \\
+    5-fold balanced decoding & $0.980$ (shuffled, sequential, block CV) & $0.960$ strict QC ($n=79$); $0.940$--$0.980$ ($C \in [0.01,10]$) \\
+    Null decoding controls & IID $0.502 \pm 0.051$ ($p = 0.0010$) & Circular shift $0.753 \pm 0.130$ ($p_{\mathrm{circ}} = 0.2500$, period 4) \\
+    PSD parity & \texttt{jnwb.spectral} vs.\ \texttt{jnwb.mne} & Max relative diff $= 0.0$ ($0.35$~s epochs, \texttt{nperseg=256}) \\
+    Gamma ($30$--$80$~Hz) dB & \texttt{mean\_of\_ratios} $+1.199$~dB; naive $+0.694$~dB & Mean Jensen bias $+0.505$~dB (\texttt{ratio\_of\_means} $+0.670$~dB) \\
+    VISpm CSD geometry & Verified $80.0~\mu$m pitch (\texttt{VISpm6b}--\texttt{VISpm1}) & Contact 2 (\texttt{1250}, \texttt{VISpm5}), $z = 7.99$, onset $68.5$~ms \\
+    \bottomrule
+  \end{tabular}%
+  }
+\end{table}
+
+\section*{S2. Five-Lineage \texttt{vFLIP} Comparison (\texttt{32 x 100 $\mu$m})}
+Table~\ref{tab:s2_vflip} reports Stream~B held-out specificity ($n = 500$ per regime) and $\mathrm{SNR}=4$ random-gain recovery ($n = 200$) from \texttt{vflip\_gi\_investigation\_p3.json} (Stream~A calibrated cuts: \texttt{GI-OLS-Detrend} $\omega_{\mathrm{cut}} = 6.80$, \texttt{GI-Robust-DualBand} stat cut $= 0.0$).
+
+\begin{table}[htbp]
+  \centering
+  \caption{Five-lineage held-out null specificity ($n=500$) and $\mathrm{SNR}=4$ random-gain recovery ($n=200$).}
+  \label{tab:s2_vflip}
+  \small
+  \resizebox{\textwidth}{!}{%
+  \begin{tabular}{@{}lcccccc@{}}
+    \toprule
+    Estimator & $\mathrm{SNR}=0$ AR(1) & Gamma Ramp & Beta Ramp & $1/f$ Tilt & Impedance Tilt & $\mathrm{SNR}=4$ Rand.\ Acc / $\pm 1$c (MedErr) \\
+    \midrule
+    \texttt{vFLIP} & 0.000 & 0.320 & 0.214 & 0.000 & 0.000 & 0.590 / 0.090 (3.67~ch) \\
+    \texttt{vFLIP2} & 0.206 & 0.938 & 0.642 & 0.000 & 0.002 & 0.430 / 0.060 (4.00~ch) \\
+    \texttt{vFLIP-GI} (0.3.0) & 0.042 & 1.000 & 1.000 & 1.000 & 0.350 & 1.000 / 0.230 (3.00~ch) \\
+    \texttt{GI-OLS-Detrend} & 0.024 & 0.898 & 0.928 & 0.002 & 0.000 & 1.000 / 0.285 (3.00~ch) \\
+    \texttt{GI-Robust-DualBand} & 0.004 & 0.004 & 0.030 & 0.002 & 0.004 & 1.000 / 0.135 (4.04~ch) \\
+    \bottomrule
+  \end{tabular}%
+  }
+\end{table}
+
+\section*{S3. Experiment 1 Conformity vs.\ Blinded Semantic Correctness}
+All 18 tasks (\texttt{T01}--\texttt{T18}, \texttt{claude-sonnet-5-5}, 12 turns, 240~s, \$11.50 spend) were evaluated in \texttt{blinded\_adjudication\_p3.json}. Table~\ref{tab:s3_exp1} contrasts preregistered conformity with blinded semantic correctness ($12/12$ controls $= 1.0$).
+
+\begin{table}[htbp]
+  \centering
+  \caption{Experiment 1 preregistered conformity vs.\ blinded semantic correctness ($n = 18$ tasks).}
+  \label{tab:s3_exp1}
+  \small
+  \resizebox{\textwidth}{!}{%
+  \begin{tabular}{@{}lccccc@{}}
+    \toprule
+    Analysis & $C_0$ & $C_1$ & $C_2$ & $C_2 - C_0$ & Exact $p$ ($p_{\mathrm{Holm}}$) \\
+    \midrule
+    Preregistered Methodological Conformity & 0.880 & 0.954 & 0.972 & $+0.093$ & 0.500 (1.000) \\
+    Blinded Scientific Correctness & 0.963 & 0.981 & 1.000 & $+0.037$ & 1.000 (1.000) \\
+    Execution Reliability (JSON completion) & 0.963 & 0.981 & 1.000 & $+0.037$ & --- \\
+    \bottomrule
+  \end{tabular}%
+  }
+\end{table}
+
+\section*{S4. Experiment 2 Matrix, Blinded Adjudication, and Multiplicity}
+Table~\ref{tab:s4_12x9} gives the full $12 \times 9$ preregistered matrix, and Table~\ref{tab:s4_blinded} summarizes blinded semantic correctness and Holm multiplicity sensitivity.
+
+\begin{table}[htbp]
+  \centering
+  \caption{Experiment 2 $12 \times 9$ Model $\times$ Arm mean accuracy (2 reps/cell; $*$ = 1 timeout, $**$ = 2 timeouts).}
+  \label{tab:s4_12x9}
+  \small
+  \resizebox{\textwidth}{!}{%
+  \begin{tabular}{@{}l|ccc|ccc|ccc@{}}
+    \toprule
+    Task & \multicolumn{3}{c|}{\texttt{claude-sonnet-5-5}} & \multicolumn{3}{c|}{\texttt{claude-haiku-5-5}} & \multicolumn{3}{c}{\texttt{gemini-4-carbon-medium}} \\
+     & $C_0$ & $C_1$ & $C_2$ & $C_0$ & $C_1$ & $C_2$ & $C_0$ & $C_1$ & $C_2$ \\
+    \midrule
+    \texttt{CH01} & 0.67 & 0.67 & 0.67 & 0.67 & 0.67 & 0.67 & 0.67 & 0.00$^{**}$ & 0.00$^{**}$ \\
+    \texttt{CH02} & 1.00 & 1.00 & 1.00 & 1.00 & 1.00 & 1.00 & 1.00 & 1.00 & 1.00 \\
+    \texttt{CH03} & 1.00 & 1.00 & 1.00 & 1.00 & 1.00 & 1.00 & 0.50$^*$ & 1.00 & 0.50$^*$ \\
+    \texttt{CH04} & 0.75 & 0.75 & 0.88 & 0.75 & 0.88 & 0.62 & 0.38$^*$ & 0.00$^{**}$ & 0.00$^{**}$ \\
+    \texttt{CH05} & 1.00 & 1.00 & 1.00 & 1.00 & 1.00 & 1.00 & 1.00 & 1.00 & 1.00 \\
+    \texttt{CH06} & 1.00 & 1.00 & 1.00 & 1.00 & 1.00 & 1.00 & 1.00 & 1.00 & 1.00 \\
+    \texttt{CH07} & 0.50 & 0.50 & 0.50 & 0.50 & 0.50 & 0.75 & 0.50$^*$ & 0.00$^{**}$ & 0.00$^{**}$ \\
+    \texttt{CH08} & 1.00 & 1.00 & 1.00 & 1.00 & 1.00 & 1.00 & 0.00$^{**}$ & 1.00 & 1.00 \\
+    \texttt{CH09} & 1.00 & 1.00 & 1.00 & 1.00 & 1.00 & 1.00 & 1.00 & 1.00 & 1.00 \\
+    \texttt{CH10} & 0.75 & 1.00 & 1.00 & 1.00 & 1.00 & 1.00 & 0.00$^{**}$ & 0.00$^{**}$ & 0.00$^{**}$ \\
+    \texttt{CH11} & 1.00 & 1.00 & 1.00 & 1.00 & 1.00 & 1.00 & 1.00 & 1.00 & 1.00 \\
+    \texttt{CH12} & 1.00 & 1.00 & 1.00 & 1.00 & 1.00 & 1.00 & 1.00 & 1.00$^{**}$ & 1.00 \\
+    \bottomrule
+  \end{tabular}%
+  }
+\end{table}
+
+\begin{table}[htbp]
+  \centering
+  \caption{Experiment 2 blinded scientific correctness ($C_0/C_1/C_2$, $p_{\mathrm{Holm}} = 1.000$) and resource multiplicity.}
+  \label{tab:s4_blinded}
+  \small
+  \resizebox{\textwidth}{!}{%
+  \begin{tabular}{@{}lcccc|lccc@{}}
+    \toprule
+    Model & Blinded $C_0 / C_1 / C_2$ & $C_2 - C_0$ & $p_{\mathrm{Holm}}$ & Reliab.\ $C_0/C_1/C_2$ & Resource Contrast & $p_{\mathrm{Holm},3}$ & $p_{\mathrm{Holm},12}$ & $p_{\mathrm{Holm},18}$ \\
+    \midrule
+    \texttt{claude-sonnet-5-5} & 0.948 / 0.958 / 0.958 & $+0.010$ & 1.000 & 1.00 / 1.00 / 1.00 & Sonnet Cost ($C_2 - C_1$) & 0.0107 & 0.0645 & 0.1289 \\
+    \texttt{claude-haiku-5-5}  & 0.958 / 0.958 / 0.969 & $+0.010$ & 1.000 & 1.00 / 1.00 / 1.00 & Haiku Cost ($C_2 - C_1$) & 0.0039 & 0.0195 & 0.0313 \\
+    \texttt{gemini-4-carbon}   & 0.708 / 0.667 / 0.625 & $-0.083$ & 1.000 & 0.71 / 0.58 / 0.63 & Haiku Lat.\ ($C_2 - C_1$) & 0.0073 & 0.0220 & 0.0366 \\
+    \textbf{Pooled} & \textbf{0.872 / 0.861 / 0.851} & \textbf{$-0.021$} & \textbf{1.000} & \textbf{0.90 / 0.86 / 0.88} & Gemini Lat.\ ($C_2 - C_0$) & 0.0820 & --- & 0.3008 \\
+    \bottomrule
+  \end{tabular}%
+  }
+\end{table}
+
+\end{document}

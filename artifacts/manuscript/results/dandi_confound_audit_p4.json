@@ -1,0 +1,80 @@
+{
+  "metadata_clock": {
+    "device_sampling_rate_hz": 30000.0,
+    "electrode_group_lfp_sampling_rate_hz": 1250.0,
+    "lfp_timestamp_step_ticks": 24.0,
+    "nominal_ratio_hz": 1250.0,
+    "first_tick": 0.0,
+    "last_tick": 273622056.0,
+    "derived_clock_fs_hz": 1249.9986642329602
+  },
+  "schedule_and_confound": {
+    "contingency_mod4": {
+      "0": {
+        "45": 19,
+        "135": 6
+      },
+      "1": {
+        "45": 19,
+        "135": 6
+      },
+      "2": {
+        "45": 19,
+        "135": 6
+      },
+      "3": {
+        "45": 18,
+        "135": 7
+      }
+    },
+    "lag1_transitions": {
+      "45->45": 50,
+      "45->135": 25,
+      "135->45": 24
+    },
+    "matched_history_prev45_counts": {
+      "45": 50,
+      "135": 25
+    },
+    "schedule_only_mod4_bal_acc": 0.5,
+    "prestimulus_shuf_bal_acc": 0.6066666666666667,
+    "prestimulus_seq_bal_acc": 0.6266666666666667,
+    "evoked_shuf_bal_acc": 0.9800000000000001,
+    "evoked_seq_bal_acc": 0.9800000000000001,
+    "increment_shuf_bal_acc": 0.9800000000000001,
+    "increment_seq_bal_acc": 0.9800000000000001,
+    "matched_prev45_evoked_bal_acc": 0.9800000000000001,
+    "matched_prev45_pre_bal_acc": 0.5800000000000001,
+    "within_trial_swap_null_1000": {
+      "obs_evoked_minus_pre": 0.3733333333333334,
+      "null_mean_diff": 0.007913333333333336,
+      "null_sd_diff": 0.08941489585074737,
+      "p_value": 0.000999000999000999
+    }
+  },
+  "csd_pitch_mechanism": {
+    "pitch40_smooth50_sigma1.25": {
+      "z": 5.733891626703102,
+      "mag": 5482.175956382306
+    },
+    "pitch80_smooth50_sigma0.625": {
+      "z": 7.992265875468391,
+      "mag": 3570.7766636401425
+    },
+    "pitch80_smooth100_sigma1.25": {
+      "z": 5.733891626703102,
+      "mag": 1370.5439890955765
+    },
+    "pitch40_smooth0": {
+      "z": 7.457063215675173,
+      "mag": 29285.049149427126
+    },
+    "pitch80_smooth0": {
+      "z": 7.457063215675173,
+      "mag": 7321.262287356782
+    },
+    "z_diff_matched_sigma1.25": 0.0,
+    "z_diff_unsmoothed": 0.0,
+    "mag_ratio_40_over_80_unsmoothed": 4.0
+  }
+}

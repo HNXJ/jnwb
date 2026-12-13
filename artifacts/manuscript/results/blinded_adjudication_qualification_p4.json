@@ -1,0 +1,141 @@
+{
+  "packet_items": 61,
+  "forbidden_token_leaks": {},
+  "zero_leaks_verified": true,
+  "residual_deblinding_risk": "Task-specific outputs (e.g., T09 C0 1-cluster p=0.507-0.522 vs jnwb 0-cluster, or CH01 unit ID 370) can correlate with arm/implementation style for an expert reader, even though all arm/model/path tokens were stripped.",
+  "control_coverage": {
+    "n_controls": 12,
+    "all_controls_scored_1_0": true,
+    "by_experiment": {
+      "Exp1": 6,
+      "Exp2": 6
+    },
+    "by_arm": {
+      "C1": 8,
+      "C2": 4
+    },
+    "by_model": {
+      "claude-sonnet-5-5": 10,
+      "gemini-4-carbon-medium": 1,
+      "claude-haiku-5-5": 1
+    }
+  },
+  "non1_coverage": {
+    "n_non1": 49,
+    "by_experiment": {
+      "Exp2": 37,
+      "Exp1": 12
+    },
+    "by_arm": {
+      "C0": 22,
+      "C2": 13,
+      "C1": 14
+    }
+  },
+  "three_constructs": {
+    "exp1": {
+      "methodological_conformity": {
+        "C0": 0.8796296296296295,
+        "C1": 0.9537037037037036,
+        "C2": 0.9722222222222222
+      },
+      "blinded_scientific_correctness": {
+        "C0": 0.9629629629629629,
+        "C1": 0.9814814814814814,
+        "C2": 1.0
+      },
+      "execution_reliability": {
+        "C0": 0.9629629629629629,
+        "C1": 0.9814814814814814,
+        "C2": 1.0
+      },
+      "semantic_contrasts": {
+        "C2_vs_C0": {
+          "mean_diff": 0.03703703703703704,
+          "ci_95": [
+            0.0,
+            0.1111111111111111
+          ],
+          "p_exact": 1.0,
+          "n_tasks": 18,
+          "n_nonzero_tasks": 1,
+          "p_holm": 1.0
+        },
+        "C1_vs_C0": {
+          "mean_diff": 0.01851851851851852,
+          "ci_95": [
+            -0.05555555555555555,
+            0.1111111111111111
+          ],
+          "p_exact": 1.0,
+          "n_tasks": 18,
+          "n_nonzero_tasks": 2,
+          "p_holm": 1.0
+        },
+        "C2_vs_C1": {
+          "mean_diff": 0.01851851851851852,
+          "ci_95": [
+            0.0,
+            0.05555555555555555
+          ],
+          "p_exact": 1.0,
+          "n_tasks": 18,
+          "n_nonzero_tasks": 1,
+          "p_holm": 1.0
+        }
+      }
+    },
+    "exp2_pooled": {
+      "methodological_conformity": {
+        "C0": 0.8229166666666666,
+        "C1": 0.8321759259259259,
+        "C2": 0.8217592592592592
+      },
+      "blinded_scientific_correctness": {
+        "C0": 0.8715277777777778,
+        "C1": 0.861111111111111,
+        "C2": 0.8506944444444445
+      },
+      "execution_reliability": {
+        "C0": 0.9027777777777778,
+        "C1": 0.861111111111111,
+        "C2": 0.875
+      },
+      "semantic_contrasts": {
+        "C2_vs_C0": {
+          "mean_diff": -0.02083333333333334,
+          "ci_95": [
+            -0.10416666666666669,
+            0.0625
+          ],
+          "p_exact": 0.75,
+          "n_tasks": 12,
+          "n_nonzero_tasks": 5,
+          "p_holm": 1.0
+        },
+        "C1_vs_C0": {
+          "mean_diff": -0.01041666666666668,
+          "ci_95": [
+            -0.09722222222222225,
+            0.08333333333333333
+          ],
+          "p_exact": 1.0,
+          "n_tasks": 12,
+          "n_nonzero_tasks": 6,
+          "p_holm": 1.0
+        },
+        "C2_vs_C1": {
+          "mean_diff": -0.010416666666666657,
+          "ci_95": [
+            -0.045138888888888874,
+            0.013888888888888904
+          ],
+          "p_exact": 0.75,
+          "n_tasks": 12,
+          "n_nonzero_tasks": 3,
+          "p_holm": 1.0
+        }
+      }
+    }
+  }
+}
