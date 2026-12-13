@@ -207,8 +207,9 @@ def main() -> None:
     db_naive_mean = np.mean(10.0 * np.log10(p_evok / p_base), axis=0)
     jensen_bias_db = db_log_last - db_naive_mean  # >= 0 by Jensen's inequality (log is concave)
 
-    # 1D Laminar CSD on the 10 VISpm contacts (stride 2 on 20 um pitch -> ~40 um spacing)
-    csd_res = evoked_csd_sink(erp_arr, times_ms_lfp, pitch_um=40.0, sink_window_ms=(20.0, 200.0))
+    # 1D Laminar CSD on the 10 VISpm contacts (verified physical vertical spacing = 80.0 um)
+    phys_pitch_um = float(np.median(np.abs(np.diff(lfp_elec["probe_vertical_position"].to_numpy(dtype=float)))))
+    csd_res = evoked_csd_sink(erp_arr, times_ms_lfp, pitch_um=phys_pitch_um, sink_window_ms=(20.0, 200.0))
 
     # Stage E: Contract boundary checks
     spike_decl = DECLARATIONS["jnwb.connectivity._trials.bin_spikes"]
@@ -262,6 +263,7 @@ def main() -> None:
             "jensen_bias_db": [float(v) for v in jensen_bias_db],
             "mean_jensen_bias_db": float(np.mean(jensen_bias_db)),
             "max_jensen_bias_db": float(np.max(jensen_bias_db)),
+            "csd_pitch_um": phys_pitch_um,
             "csd_strongest_contact": int(csd_res["strongest_contact"]) if np.isfinite(csd_res["strongest_contact"]) else None,
             "csd_strongest_z": float(csd_res["strongest_z"]) if np.isfinite(csd_res["strongest_z"]) else None,
             "csd_onset_ms": float(csd_res["earliest_onset_ms"]) if np.isfinite(csd_res["earliest_onset_ms"]) else None,

@@ -1,0 +1,113 @@
+\documentclass[11pt]{article}
+\usepackage[margin=1in]{geometry}
+\usepackage{amsmath,amssymb}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{hyperref}
+
+\title{Supplementary Information: JNWB: Enabling Agentic Analysis of Neurodata Without Borders}
+\author{HN\thanks{Identifier: \#001. Pinned to \texttt{jnwb==0.3.0} (\texttt{9a9e2833}). Package \texttt{p2.0}.}}
+\date{\today}
+
+\begin{document}
+\maketitle
+
+\section*{S1. Integrated Public DANDI 000253 Workflow Details}
+All real-data analyses execute deterministically on the bundled DANDI~000253 excerpt (CC-BY-4.0, session \texttt{sub-649323}, probe~B VISpm): 297 total units, 246 curated \texttt{good} units, 125 grating trials (100 finite-orientation trials across 2 classes, $75:25$ split; 5-fold balanced decoding accuracy $0.980$ vs.\ $0.508 \pm 0.048$ null, $p = 0.0099$; raw accuracy $0.990$), and 10 VISpm LFP contacts ($f_s = 1250.0$~Hz, $40~\mu$m spacing). Across 125 epochs ($30$--$80$~Hz Welch PSD), log-last \texttt{aggregate\_to\_db} yields $+0.34$ to $+1.88$~dB gamma power change across contacts. By contrast, naive trial-averaged decibels ($\langle 10\log_{10}(P/B)\rangle$) underestimate every contact by $0.32$--$0.61$~dB (mean Jensen bias $+0.505$~dB; max $+0.610$~dB on contact~0).
+
+\section*{S2. \texttt{vFLIP-GI} Held-Out Calibration and Localization Trade-Offs}
+Table~\ref{tab:s2_vflip} summarizes held-out $\mathrm{SNR}=0$ null false-positive rates ($n = 500$ probes/geometry, seed~0) and $\mathrm{SNR}=4$ planted-motif recovery ($n = 200$, $32 \times 100~\mu$m) from the disjoint calibration receipt.
+
+\begin{table}[htbp]
+  \centering
+  \caption{Representative \texttt{vFLIP-GI} geometry calibration ($\mathrm{SNR}=0$) and $\mathrm{SNR}=4$ localization trade-offs.}
+  \label{tab:s2_vflip}
+  \small
+  \resizebox{\textwidth}{!}{%
+  \begin{tabular}{@{}lccc|lccc@{}}
+    \toprule
+    Geometry & \texttt{vFLIP2} FPR & \texttt{GI} (@7.06) & \texttt{GI} (geom.) & Gain Mode ($\mathrm{SNR}=4$) & \texttt{vFLIP2} Acc / $\pm 1$c & \texttt{GI} Acc / $\pm 1$c & \texttt{GI} MedErr \\
+    \midrule
+    $16 \times 100~\mu$m & 0.046 & 0.014 & 0.062 & Uniform & 1.00 / 0.29 & 1.00 / 0.20 & 3.0~ch \\
+    $24 \times 100~\mu$m & 0.092 & 0.030 & 0.036 & Checkerboard & 0.98 / 0.34 & 1.00 / 0.18 & 3.0~ch \\
+    $32 \times 100~\mu$m & 0.194 & 0.042 & 0.042 & Random & 0.41 / 0.12 & 1.00 / 0.24 & 3.0~ch \\
+    $64 \times 100~\mu$m & 0.416 & 0.146 & 0.076 & Broadband null ($n=500$) & \texttt{vFLIP2}: 0.000 & \texttt{GI}: 0.006 & --- \\
+    $64 \times 200~\mu$m & 0.672 & 0.498 & 0.052 & $1/f$ tilt null ($n=500$) & \texttt{vFLIP2}: 0.000 & \texttt{GI}: 1.000 & --- \\
+    \bottomrule
+  \end{tabular}%
+  }
+\end{table}
+
+\section*{S3. Experiment 1 Methodological Audit (18 Tasks, 162 Executions)}
+All 18 tasks (\texttt{T01}--\texttt{T18}, \texttt{claude-sonnet-5-5}, \texttt{claude} CLI, 12 turns, 240~s, \$11.50 spend) were audited in \texttt{benchmark\_methodological\_audit\_p2.json}. Fourteen tasks scored $1.000$ in every arm and \texttt{T04} tied at $0.500$, leaving $n_{\mathrm{nz}} = 2$ nonzero task differences for $C_2 - C_0$ (min attainable $p = 0.500$), $n_{\mathrm{nz}} = 3$ for $C_1 - C_0$ (min $p = 0.250$), and $n_{\mathrm{nz}} = 1$ for $C_2 - C_1$ (min $p = 1.000$). All 9 \texttt{T04} executions recovered \texttt{sink\_channel = 12} (scoring $0.500$ because oracle \texttt{earliest\_onset\_ms = NaN} fails IEEE-754 \texttt{abs(x - NaN) <= 15.0}). All 3 $C_0$ \texttt{T09} executions returned $1$ non-significant cluster ($p = 0.522, 0.522, 0.507$), retaining the null identically to $C_1$/$C_2$ ($0$ clusters, $p = 1.0$).
+
+\begin{table}[htbp]
+  \centering
+  \caption{Experiment 1 frozen primary contrasts and supplementary sensitivity analyses ($n = 18$ tasks).}
+  \label{tab:s3_exp1}
+  \small
+  \resizebox{\textwidth}{!}{%
+  \begin{tabular}{@{}lccccc@{}}
+    \toprule
+    Analysis & $C_0$ & $C_1$ & $C_2$ & $C_2 - C_0$ & Exact $p$ ($p_{\mathrm{Holm}}$) \\
+    \midrule
+    Frozen primary (Acc.) & 0.880 & 0.954 & 0.972 & $+0.093$ & 0.500 (1.000) \\
+    Suppl.\ \texttt{T04}-corrected & 0.907 & 0.981 & 1.000 & $+0.093$ & 0.500 (---) \\
+    Suppl.\ \texttt{T04}+\texttt{T09} null-retained & 0.963 & 0.981 & 1.000 & $+0.037$ & 1.000 (---) \\
+    \bottomrule
+  \end{tabular}%
+  }
+\end{table}
+
+\section*{S4. Experiment 2 Full $12 \times 9$ Matrix, Rubric Audit, and Multiplicity}
+Table~\ref{tab:s4_12x9} reports every $(12 \times 9)$ cell mean accuracy and timeout count from the audit receipt (\texttt{benchmark\_methodological\_audit\_p2.json}). Across 37 non-timeout partial-score executions, 38 dimension failures occurred: \texttt{CH01} \texttt{selectivity\_unit} (14), \texttt{CH04} \texttt{gain\_invariance} (11) and \texttt{csd\_onset} (1), \texttt{CH07} \texttt{log\_last\_accuracy} (11), and \texttt{CH10} \texttt{integrity\_enumeration} (1).
+
+\begin{table}[htbp]
+  \centering
+  \caption{Experiment 2 $12 \times 9$ Model $\times$ Arm mean accuracy (2 reps/cell; $*$ marks 1 timeout, $**$ marks 2 timeouts).}
+  \label{tab:s4_12x9}
+  \small
+  \resizebox{\textwidth}{!}{%
+  \begin{tabular}{@{}l|ccc|ccc|ccc@{}}
+    \toprule
+    Task & \multicolumn{3}{c|}{\texttt{claude-sonnet-5-5}} & \multicolumn{3}{c|}{\texttt{claude-haiku-5-5}} & \multicolumn{3}{c}{\texttt{gemini-4-carbon-medium}} \\
+     & $C_0$ & $C_1$ & $C_2$ & $C_0$ & $C_1$ & $C_2$ & $C_0$ & $C_1$ & $C_2$ \\
+    \midrule
+    \texttt{CH01} & 0.67 & 0.67 & 0.67 & 0.67 & 0.67 & 0.67 & 0.67 & 0.00$^{**}$ & 0.00$^{**}$ \\
+    \texttt{CH02} & 1.00 & 1.00 & 1.00 & 1.00 & 1.00 & 1.00 & 1.00 & 1.00 & 1.00 \\
+    \texttt{CH03} & 1.00 & 1.00 & 1.00 & 1.00 & 1.00 & 1.00 & 0.50$^*$ & 1.00 & 0.50$^*$ \\
+    \texttt{CH04} & 0.75 & 0.75 & 0.88 & 0.75 & 0.88 & 0.62 & 0.38$^*$ & 0.00$^{**}$ & 0.00$^{**}$ \\
+    \texttt{CH05} & 1.00 & 1.00 & 1.00 & 1.00 & 1.00 & 1.00 & 1.00 & 1.00 & 1.00 \\
+    \texttt{CH06} & 1.00 & 1.00 & 1.00 & 1.00 & 1.00 & 1.00 & 1.00 & 1.00 & 1.00 \\
+    \texttt{CH07} & 0.50 & 0.50 & 0.50 & 0.50 & 0.50 & 0.75 & 0.50$^*$ & 0.00$^{**}$ & 0.00$^{**}$ \\
+    \texttt{CH08} & 1.00 & 1.00 & 1.00 & 1.00 & 1.00 & 1.00 & 0.00$^{**}$ & 1.00 & 1.00 \\
+    \texttt{CH09} & 1.00 & 1.00 & 1.00 & 1.00 & 1.00 & 1.00 & 1.00 & 1.00 & 1.00 \\
+    \texttt{CH10} & 0.75 & 1.00 & 1.00 & 1.00 & 1.00 & 1.00 & 0.00$^{**}$ & 0.00$^{**}$ & 0.00$^{**}$ \\
+    \texttt{CH11} & 1.00 & 1.00 & 1.00 & 1.00 & 1.00 & 1.00 & 1.00 & 1.00 & 1.00 \\
+    \texttt{CH12} & 1.00 & 1.00 & 1.00 & 1.00 & 1.00 & 1.00 & 1.00 & 1.00$^{**}$ & 1.00 \\
+    \bottomrule
+  \end{tabular}%
+  }
+\end{table}
+
+\begin{table}[htbp]
+  \centering
+  \caption{Experiment 2 secondary resource contrasts under 3-contrast, 12-contrast (Anthropic), and 18-contrast Holm families.}
+  \label{tab:s4_mult}
+  \small
+  \resizebox{\textwidth}{!}{%
+  \begin{tabular}{@{}lllcccc@{}}
+    \toprule
+    Model & Metric & Contrast & $p_{\mathrm{exact}}$ & $p_{\mathrm{Holm},3}$ & $p_{\mathrm{Holm},12}$ & $p_{\mathrm{Holm},18}$ \\
+    \midrule
+    \texttt{claude-sonnet-5-5} & Cost (USD) & $C_2 - C_1$ & 0.0107 & 0.0107 & 0.0645 & 0.1289 \\
+    \texttt{claude-sonnet-5-5} & Cost (USD) & $C_1 - C_0$ & 0.0005 & 0.0015 & 0.0059 & 0.0088 \\
+    \texttt{claude-haiku-5-5}  & Cost (USD) & $C_2 - C_1$ & 0.0020 & 0.0039 & 0.0195 & 0.0313 \\
+    \texttt{claude-haiku-5-5}  & Latency (s) & $C_2 - C_1$ & 0.0024 & 0.0073 & 0.0220 & 0.0366 \\
+    \texttt{gemini-4-carbon-medium} & Latency (s) & $C_2 - C_0$ & 0.0273 & 0.0820 & --- & 0.3008 \\
+    \bottomrule
+  \end{tabular}%
+  }
+\end{table}
+
+\end{document}

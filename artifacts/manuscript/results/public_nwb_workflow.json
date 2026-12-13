@@ -2753,8 +2753,9 @@
     ],
     "mean_jensen_bias_db": 0.5050214684605514,
     "max_jensen_bias_db": 0.6098228373619066,
+    "csd_pitch_um": 80.0,
     "csd_strongest_contact": 2,
-    "csd_strongest_z": 5.733891626703102,
+    "csd_strongest_z": 7.992265875468391,
     "csd_onset_ms": 68.46846846846847,
     "csd_erp_times_ms": [
       -400.0,

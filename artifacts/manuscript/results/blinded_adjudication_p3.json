@@ -1,0 +1,274 @@
+{
+  "n_adjudicated_items": 61,
+  "calibration_controls_n": 12,
+  "calibration_controls_all_1_0": true,
+  "defect_category_counts": {
+    "valid_alternative_implementation": 20,
+    "minor_indexing_convention": 14,
+    "genuine_methodological_error": 13,
+    "complete_valid_control": 5,
+    "oracle_defect": 9
+  },
+  "exp1": {
+    "methodological_conformity": {
+      "C0": 0.8796296296296295,
+      "C1": 0.9537037037037036,
+      "C2": 0.9722222222222222
+    },
+    "blinded_scientific_correctness": {
+      "C0": 0.9629629629629629,
+      "C1": 0.9814814814814814,
+      "C2": 1.0
+    },
+    "execution_reliability": {
+      "C0": 0.9629629629629629,
+      "C1": 0.9814814814814814,
+      "C2": 1.0
+    },
+    "semantic_contrasts": {
+      "C2_vs_C0": {
+        "mean_diff": 0.03703703703703704,
+        "ci_95": [
+          0.0,
+          0.1111111111111111
+        ],
+        "p_exact": 1.0,
+        "n_tasks": 18,
+        "n_nonzero_tasks": 1,
+        "p_holm": 1.0
+      },
+      "C1_vs_C0": {
+        "mean_diff": 0.01851851851851852,
+        "ci_95": [
+          -0.05555555555555555,
+          0.1111111111111111
+        ],
+        "p_exact": 1.0,
+        "n_tasks": 18,
+        "n_nonzero_tasks": 2,
+        "p_holm": 1.0
+      },
+      "C2_vs_C1": {
+        "mean_diff": 0.01851851851851852,
+        "ci_95": [
+          0.0,
+          0.05555555555555555
+        ],
+        "p_exact": 1.0,
+        "n_tasks": 18,
+        "n_nonzero_tasks": 1,
+        "p_holm": 1.0
+      }
+    }
+  },
+  "exp2": {
+    "claude-sonnet-5-5": {
+      "methodological_conformity": {
+        "C0": 0.8888888888888888,
+        "C1": 0.9097222222222222,
+        "C2": 0.9201388888888888
+      },
+      "blinded_scientific_correctness": {
+        "C0": 0.9479166666666666,
+        "C1": 0.9583333333333334,
+        "C2": 0.9583333333333334
+      },
+      "execution_reliability": {
+        "C0": 1.0,
+        "C1": 1.0,
+        "C2": 1.0
+      },
+      "semantic_contrasts": {
+        "C2_vs_C0": {
+          "mean_diff": 0.010416666666666666,
+          "ci_95": [
+            0.0,
+            0.03125
+          ],
+          "p_exact": 1.0,
+          "n_tasks": 12,
+          "n_nonzero_tasks": 1,
+          "p_holm": 1.0
+        },
+        "C1_vs_C0": {
+          "mean_diff": 0.010416666666666666,
+          "ci_95": [
+            0.0,
+            0.03125
+          ],
+          "p_exact": 1.0,
+          "n_tasks": 12,
+          "n_nonzero_tasks": 1,
+          "p_holm": 1.0
+        },
+        "C2_vs_C1": {
+          "mean_diff": 0.0,
+          "ci_95": [
+            0.0,
+            0.0
+          ],
+          "p_exact": 1.0,
+          "n_tasks": 12,
+          "n_nonzero_tasks": 0,
+          "p_holm": 1.0
+        }
+      }
+    },
+    "claude-haiku-5-5": {
+      "methodological_conformity": {
+        "C0": 0.9097222222222222,
+        "C1": 0.9201388888888888,
+        "C2": 0.9201388888888888
+      },
+      "blinded_scientific_correctness": {
+        "C0": 0.9583333333333334,
+        "C1": 0.9583333333333334,
+        "C2": 0.96875
+      },
+      "execution_reliability": {
+        "C0": 1.0,
+        "C1": 1.0,
+        "C2": 1.0
+      },
+      "semantic_contrasts": {
+        "C2_vs_C0": {
+          "mean_diff": 0.010416666666666666,
+          "ci_95": [
+            -0.03125,
+            0.0625
+          ],
+          "p_exact": 1.0,
+          "n_tasks": 12,
+          "n_nonzero_tasks": 2,
+          "p_holm": 1.0
+        },
+        "C1_vs_C0": {
+          "mean_diff": 0.0,
+          "ci_95": [
+            0.0,
+            0.0
+          ],
+          "p_exact": 1.0,
+          "n_tasks": 12,
+          "n_nonzero_tasks": 0,
+          "p_holm": 1.0
+        },
+        "C2_vs_C1": {
+          "mean_diff": 0.010416666666666666,
+          "ci_95": [
+            -0.03125,
+            0.0625
+          ],
+          "p_exact": 1.0,
+          "n_tasks": 12,
+          "n_nonzero_tasks": 2,
+          "p_holm": 1.0
+        }
+      }
+    },
+    "gemini-4-carbon-medium": {
+      "methodological_conformity": {
+        "C0": 0.6701388888888888,
+        "C1": 0.6666666666666666,
+        "C2": 0.625
+      },
+      "blinded_scientific_correctness": {
+        "C0": 0.7083333333333334,
+        "C1": 0.6666666666666666,
+        "C2": 0.625
+      },
+      "execution_reliability": {
+        "C0": 0.7083333333333334,
+        "C1": 0.5833333333333334,
+        "C2": 0.625
+      },
+      "semantic_contrasts": {
+        "C2_vs_C0": {
+          "mean_diff": -0.08333333333333333,
+          "ci_95": [
+            -0.3333333333333333,
+            0.16666666666666666
+          ],
+          "p_exact": 0.75,
+          "n_tasks": 12,
+          "n_nonzero_tasks": 4,
+          "p_holm": 1.0
+        },
+        "C1_vs_C0": {
+          "mean_diff": -0.041666666666666664,
+          "ci_95": [
+            -0.2916666666666667,
+            0.25
+          ],
+          "p_exact": 1.0,
+          "n_tasks": 12,
+          "n_nonzero_tasks": 5,
+          "p_holm": 1.0
+        },
+        "C2_vs_C1": {
+          "mean_diff": -0.041666666666666664,
+          "ci_95": [
+            -0.125,
+            0.0
+          ],
+          "p_exact": 1.0,
+          "n_tasks": 12,
+          "n_nonzero_tasks": 1,
+          "p_holm": 1.0
+        }
+      }
+    },
+    "pooled": {
+      "methodological_conformity": {
+        "C0": 0.8229166666666666,
+        "C1": 0.8321759259259259,
+        "C2": 0.8217592592592592
+      },
+      "blinded_scientific_correctness": {
+        "C0": 0.8715277777777778,
+        "C1": 0.861111111111111,
+        "C2": 0.8506944444444445
+      },
+      "execution_reliability": {
+        "C0": 0.9027777777777778,
+        "C1": 0.861111111111111,
+        "C2": 0.875
+      },
+      "semantic_contrasts": {
+        "C2_vs_C0": {
+          "mean_diff": -0.02083333333333334,
+          "ci_95": [
+            -0.10416666666666669,
+            0.0625
+          ],
+          "p_exact": 0.75,
+          "n_tasks": 12,
+          "n_nonzero_tasks": 5,
+          "p_holm": 1.0
+        },
+        "C1_vs_C0": {
+          "mean_diff": -0.01041666666666668,
+          "ci_95": [
+            -0.09722222222222225,
+            0.08333333333333333
+          ],
+          "p_exact": 1.0,
+          "n_tasks": 12,
+          "n_nonzero_tasks": 6,
+          "p_holm": 1.0
+        },
+        "C2_vs_C1": {
+          "mean_diff": -0.010416666666666657,
+          "ci_95": [
+            -0.045138888888888874,
+            0.013888888888888904
+          ],
+          "p_exact": 0.75,
+          "n_tasks": 12,
+          "n_nonzero_tasks": 3,
+          "p_holm": 1.0
+        }
+      }
+    }
+  }
+}
