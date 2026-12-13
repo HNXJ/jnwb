@@ -126,6 +126,7 @@ gallery_src/
 !artifacts/manuscript/archive/p3.0/*.tex
 !artifacts/manuscript/archive/p4.0/*.tex
 !artifacts/manuscript/archive/p4.1/*.tex
+!artifacts/manuscript/archive/p5.0/*.tex
 !artifacts/manuscript/scripts/benchmark/tasks.json
 !artifacts/manuscript/scripts/challenge/challenge_tasks.json
 !artifacts/manuscript/results/*.json

@@ -6,6 +6,7 @@
 \usepackage{lmodern}
 \usepackage{amsmath,amssymb}
 \usepackage{booktabs}
+\usepackage{tabularx}
 \usepackage{graphicx}
 \usepackage{xcolor}
 \usepackage{hyperref}
@@ -31,7 +32,7 @@
 \maketitle
 
 \section*{S1. DANDI 000253 Confound Controls, Independent MNE Welch Parity, and CSD Smoothing Grid}
-All real-data analyses execute deterministically on \texttt{examples/data/\allowbreak dandi000253\_excerpt.nwb} ($7{,}999{,}167$~B, SHA-256 \texttt{049518a12119162181ace32bc26ca66d\allowbreak 800e2fa53748a9cfe0e95dc8d0230aac}, DANDI:000253 v0.240503.0152, CC-BY-4.0), distinct from the released \texttt{jnwb==0.3.0} package code (\texttt{9a9e2833}). Table~\ref{tab:s1_dandi} summarizes the dual schedule controls, stimulus-locked neural controls, independent \texttt{mne.time\_frequency.psd\_array\_welch} comparison, and the 6-point CSD smoothing grid at the verified $80~\mu\text{m}$ vertical pitch (\texttt{fwer\_correction="none"}).
+All real-data analyses execute deterministically on \texttt{examples/data/\allowbreak dandi000253\_excerpt.nwb} ($7{,}999{,}167$~B, SHA-256 \texttt{049518a12119162181ace32bc26ca66d\allowbreak 800e2fa53748a9cfe0e95dc8d0230aac}, DANDI:000253 v0.240503.0152, CC-BY-4.0), distinct from the released \texttt{jnwb==0.3.0} package code (\texttt{9a9e2833}). Table~\ref{tab:s1_dandi} summarizes the dual schedule controls, stimulus-locked neural controls (qualifying the unequal-window swap test as conditional on unverified exchangeability), independent \texttt{mne.time\_frequency.psd\_array\_welch} comparison, and the 6-point smoothing-dependent CSD grid at the verified $80~\mu\text{m}$ vertical pitch (\texttt{fwer\_correction="none"}).
 
 \begin{table}[htbp]
   \centering
@@ -48,7 +49,7 @@ All real-data analyses execute deterministically on \texttt{examples/data/\allow
     Prestimulus ($[-200, 0)$~ms) & $0.607$ shuf.\ / $0.627$ seq. & May reflect prior-trial offset ($135^\circ$ always follows $45^\circ$) \\
     Poststimulus evoked ($[0, 300]$~ms) & $0.980$ shuf.\ / $0.980$ seq. & Matches baseline-subtracted increment ($0.980$) \\
     Matched history (\texttt{prev\_ori} $= 45^\circ$, $n=75$) & $0.580$ pre vs.\ $0.980$ evoked & $135^\circ \to 135^\circ = 0$ (oddball context coupled) \\
-    Within-trial swap null ($1{,}000$ perms) & $\Delta = +0.373$, $p \le 0.001$ ($1/1001$ floor) & Schedule-preserving poststimulus neural signal \\
+    Within-trial swap null ($1{,}000$ perms) & $\Delta = +0.373$, $p \le 0.001$ ($1/1001$ floor) & Conditional on unverified exchangeability ($200$ vs.\ $300$~ms) \\
     \texttt{jnwb} vs.\ \texttt{mne.time\_frequency.psd\_array\_welch} & $\Delta f = 0.0$~Hz, max rel.\ diff.\ $9.40 \times 10^{-16}$ & Matched Hann ($256/128$, \texttt{remove\_dc=True}, MNE 1.13.2) \\
     CSD $z$ ($\sigma = \texttt{smooth}/\texttt{pitch} = 1.25$) & $z = 5.734$ at $40$ and $80~\mu\text{m}$ ($0.0$ diff) & $5.73 \to 7.99$ comes purely from $\sigma: 1.25 \to 0.625$ \\
     CSD $80~\mu\text{m}$ grid ($\sigma \in \{0, 0.5, 0.625, 1.0, 1.25, 1.5\}$) & $z = \{7.457, 7.230, 7.992, 7.240, 5.734, 4.877\}$ & Peak ch~7 ($\sigma=0$), ch~2 ($\sigma \ge 0.5$); identical for default win. \\
@@ -57,12 +58,12 @@ All real-data analyses execute deterministically on \texttt{examples/data/\allow
   }
 \end{table}
 
-\section*{S2. \texttt{vFLIP-GI} Specificity, Oracle Decomposition, Ablation, Exact Bootstrap, and Band Registry}
-Figure~\ref{fig:s1}A and Table~\ref{tab:s2_vflip} summarize 5-lineage null specificity ($n=500$ Monte Carlo simulations per cell; note a separate held-out evaluation seed gave $\mathrm{SNR}=4$ random $\pm 1$c $= 0.230$ vs.\ $0.220$ in the primary identifiability evaluation seed). Table~\ref{tab:s2a_ident} reports the 2-seed MC population estimand decomposition and $2 \times 2$ mechanistic cause ablation; Table~\ref{tab:s2b_boot} reports exact 126-multiset bootstrap undercoverage and disjoint kept-vs-abstained Fisher tests; Table~\ref{tab:s2c_bands} registers all frequency band definitions.
+\section*{S2. \texttt{vFLIP-GI} Specificity, Target Discrepancy, Ablation, Exact-Enumeration Bootstrap, and Band Registry}
+Figure~\ref{fig:s1}A and Table~\ref{tab:s2_vflip} summarize 5-lineage null specificity ($n=500$ Monte Carlo simulations per cell; note a separate held-out evaluation seed gave $\mathrm{SNR}=4$ random $\pm 1$c $= 0.230$ vs.\ $0.220$ in the primary identifiability evaluation seed). Table~\ref{tab:s2a_ident} reports the 2-seed MC population reference ($T_{\mathrm{GI}}(\mathbb{E}[P])$) comparison and $2 \times 2$ ablation; Table~\ref{tab:s2b_boot} reports exactly enumerated 126-multiset bootstrap 95\% percentile interval coverage and disjoint kept-vs-abstained Fisher tests; Table~\ref{tab:s2c_bands} registers all frequency band definitions.
 
 \begin{figure}[htbp]
   \centering
-  \includegraphics[width=\textwidth]{figures/p5/figS1_vflip_nulls_and_exp2_grid.pdf}
+  \includegraphics[width=\textwidth]{figures/p5_1/figS1_vflip_nulls_and_exp2_grid.pdf}
   \caption{\textbf{Spectrolaminar null false-positive rates and Experiment~2 task-by-model conformity.} \textbf{A,} False-positive rates ($n = 500$ Monte Carlo simulations per condition, $\pm 95\%$ Clopper--Pearson CI) across five spectrolaminar lineages. \textbf{B,} $12 \times 9$ task-by-(model $\times$ arm) oracle conformity matrix in Experiment~2 ($*$ = timeout; a run can write a valid $1.0$ output before hitting the $300\text{ s}$ process timeout, as in \texttt{CH12} Gemini~$C_1$).}
   \label{fig:s1}
 \end{figure}
@@ -71,68 +72,79 @@ Figure~\ref{fig:s1}A and Table~\ref{tab:s2_vflip} summarize 5-lineage null speci
   \centering
   \caption{Five-lineage held-out null specificity ($n=500$) and $\mathrm{SNR}=4$ random-gain recovery ($n=200$, held-out evaluation seed).}
   \label{tab:s2_vflip}
-  \small
-  \resizebox{\textwidth}{!}{%
-  \begin{tabular}{@{}lcccccc@{}}
+  \footnotesize\setlength{\tabcolsep}{4pt}
+  \begin{tabularx}{\textwidth}{@{}Xccccc@{}}
     \toprule
-    Estimator & $\mathrm{SNR}=0$ AR(1) & Gamma Ramp & Beta Ramp & $1/f$ Tilt & Impedance Tilt & $\mathrm{SNR}=4$ Rand.\ Acc / $\pm 1$c (MedErr) \\
+    Estimator & $\mathrm{SNR}=0$ AR(1) & Gamma Ramp & Beta Ramp & $1/f$ Tilt & Imp.\ Tilt / $\mathrm{SNR}=4$ ($\pm 1$c) \\
     \midrule
-    \texttt{vFLIP} & 0.000 & 0.320 & 0.214 & 0.000 & 0.000 & 0.590 / 0.090 (3.67~ch) \\
-    \texttt{vFLIP2} & 0.206 & 0.938 & 0.642 & 0.000 & 0.002 & 0.430 / 0.060 (4.00~ch) \\
-    \texttt{vFLIP-GI} (0.3.0) & 0.042 & 1.000 & 1.000 & 1.000 & 0.350 & 1.000 / 0.230 (3.00~ch) \\
-    \texttt{GI-OLS-Detrend} & 0.024 & 0.898 & 0.928 & 0.002 & 0.000 & 1.000 / 0.285 (3.00~ch) \\
-    \texttt{GI-Robust-DualBand} & 0.004 & 0.004 & 0.030 & 0.002 & 0.004 & 1.000 / 0.135 (4.04~ch) \\
+    \texttt{vFLIP} & 0.000 & 0.320 & 0.214 & 0.000 & 0.000 / 0.090 (3.67~ch) \\
+    \texttt{vFLIP2} & 0.206 & 0.938 & 0.642 & 0.000 & 0.002 / 0.060 (4.00~ch) \\
+    \texttt{vFLIP-GI} (0.3.0) & 0.042 & 1.000 & 1.000 & 1.000 & 0.350 / 0.230 (3.00~ch) \\
+    \texttt{GI-OLS-Detrend} & 0.024 & 0.898 & 0.928 & 0.002 & 0.000 / 0.285 (3.00~ch) \\
+    \texttt{GI-Robust-DualBand} & 0.004 & 0.004 & 0.030 & 0.002 & 0.004 / 0.135 (4.04~ch) \\
     \bottomrule
-  \end{tabular}%
-  }
+  \end{tabularx}
 \end{table}
 
+\clearpage
 \begin{table}[htbp]
   \centering
-  \caption{\texttt{vFLIP-GI} oracle decomposition ($M=100$ MC $T_{\mathrm{GI}}(\mathbb{E}[P])$, 2-seed agreement $54/64 = 84.4\%$) and $\mathrm{SNR}=4$ cause ablation.}
+  \caption{\texttt{vFLIP-GI} $\pm 1$-contact recovery against $z_0$ and $T_{\mathrm{GI}}(\mathbb{E}[P])$ ($M=100$ MC, 2-seed agreement $54/64 = 84.4\%$).}
   \label{tab:s2a_ident}
-  \small
-  \resizebox{\textwidth}{!}{%
-  \begin{tabular}{@{}lccc|lcc@{}}
+  \footnotesize\setlength{\tabcolsep}{4pt}
+  \begin{tabularx}{\textwidth}{@{}Xccc@{}}
     \toprule
-    Condition (Rand.\ Gain) & \texttt{GI} $\pm 1$c vs.\ $z_0$ & \texttt{GI} $\pm 1$c vs.\ $T_{\mathrm{GI}}(\mathbb{E}[P])$ & \texttt{Oracle-GI} $\pm 1$c vs.\ $z_0$ & $\mathrm{SNR}=4$ Ablation ($M=60$) & Signed Shift & Abs.\ Shift \\
+    Condition (Rand.\ Gain) & \texttt{GI} $\pm 1$c vs.\ $z_0$ & \texttt{GI} $\pm 1$c vs.\ $T_{\mathrm{GI}}(\mathbb{E}[P])$ & \texttt{Oracle-GI} $\pm 1$c vs.\ $z_0$ \\
     \midrule
-    $\mathrm{SNR}=1$ & 0.255 (3.0c) & 0.560 (1.0c) & 0.265 (2.80c) & \texttt{AR(1) + Unequal} ($13\text{--}23 / 60\text{--}90$) & $0.0$c & $3.0$c \\
-    $\mathrm{SNR}=2$ & 0.250 (3.0c) & 0.575 (1.0c) & 0.290 (3.00c) & \texttt{AR(1) + Equal} ($15\text{--}35 / 65\text{--}85$) & $+1.0$c & $2.0$c \\
-    $\mathrm{SNR}=4$ & 0.220 (3.0c) & 0.645 (1.0c) & 0.275 (2.56c) & \texttt{White + Unequal} ($13\text{--}23 / 60\text{--}90$) & $0.0$c & $2.5$c \\
-    $\mathrm{SNR}=8$ & 0.245 (3.0c) & 0.625 (1.0c) & 0.285 (2.01c) & \texttt{White + Equal} ($15\text{--}35 / 65\text{--}85$) & $+1.0$c & $2.0$c \\
+    $\mathrm{SNR}=1$ & 0.255 (3.0c) & 0.560 (1.0c) & 0.265 (2.80c) \\
+    $\mathrm{SNR}=2$ & 0.250 (3.0c) & 0.575 (1.0c) & 0.290 (3.00c) \\
+    $\mathrm{SNR}=4$ & 0.220 (3.0c) & 0.645 (1.0c) & 0.275 (2.56c) \\
+    $\mathrm{SNR}=8$ & 0.245 (3.0c) & 0.625 (1.0c) & 0.285 (2.01c) \\
     \bottomrule
-  \end{tabular}%
-  }
+  \end{tabularx}
 \end{table}
 
 \begin{table}[htbp]
   \centering
-  \caption{Exact 126-multiset 5-trial bootstrap CI95 undercoverage and disjoint kept-vs-abstained risk--coverage ($\mathrm{SNR}=4$ random gain, $n=200$).}
-  \label{tab:s2b_boot}
+  \caption{$\mathrm{SNR}=4$ surrogate ablation ($M=60$): bandwidth and band centers change jointly alongside noise color.}
+  \label{tab:s2a_ablation}
   \small
-  \resizebox{\textwidth}{!}{%
-  \begin{tabular}{@{}lcccc@{}}
+  \begin{tabular}{@{}lcc@{}}
     \toprule
-    Partition / Metric & Coverage ($n$) & $\pm 1$c vs.\ $T_{\mathrm{GI}}(\mathbb{E}[P])$ (95\% CI) & $\pm 1$c vs.\ $z_0$ (95\% CI) & Med.\ Err.\ vs.\ $z_0$ \\
+    $\mathrm{SNR}=4$ Ablation ($M=60$) & Signed Shift ($T_{\mathrm{GI}}(\mathbb{E}[P]) - z_0$) & Abs.\ Shift \\
     \midrule
-    Exact 126-multiset 95\% Boot CI Coverage & 1.000 (200) & 0.845 ([0.787, 0.892]) & 0.535 ([0.463, 0.606]) & --- \\
-    $\hat{\sigma}_{\mathrm{boot}} \le \tau_{q75}$ ($1.66$c): Kept vs.\ Abstained & 0.695 (139 vs.\ 61) & 0.683 vs.\ 0.557 ($p_{\mathrm{Fisher}}=0.108$) & 0.201 vs.\ 0.262 ($p_{\mathrm{Fisher}}=0.358$) & 4.0c vs.\ 3.0c \\
-    $\hat{\sigma}_{\mathrm{boot}} \le \tau_{q50}$ ($1.37$c): Kept vs.\ Abstained & 0.520 (104 vs.\ 96) & 0.654 vs.\ 0.635 ($p_{\mathrm{Fisher}}=0.883$) & 0.163 vs.\ 0.281 ($p_{\mathrm{Fisher}}=0.060$) & 4.0c vs.\ 2.5c \\
+    \texttt{AR(1) + Unequal} ($13\text{--}23 / 60\text{--}90$~Hz) & $0.0$c & $3.0$c \\
+    \texttt{AR(1) + Equal} ($15\text{--}35 / 65\text{--}85$~Hz) & $+1.0$c & $2.0$c \\
+    \texttt{White + Unequal} ($13\text{--}23 / 60\text{--}90$~Hz) & $0.0$c & $2.5$c \\
+    \texttt{White + Equal} ($15\text{--}35 / 65\text{--}85$~Hz) & $+1.0$c & $2.0$c \\
     \bottomrule
-  \end{tabular}%
-  }
+  \end{tabular}
 \end{table}
 
-Note that the exact 126-multiset bootstrap evaluation computes weighted 2.5th and 97.5th percentile endpoints via linear interpolation on the weighted empirical CDF (\texttt{np.interp}), which can differ by up to $0.4375$ contacts from the discrete step-function quantile. Enumeration over the 126 multisets matches all $5^5 = 3{,}125$ ordered draws with $0.0$ multinomial weight error and $3.55 \times 10^{-15}$ mean difference.
+\begin{table}[htbp]
+  \centering
+  \caption{Exactly enumerated 126-multiset 5-trial bootstrap 95\% percentile interval coverage and disjoint kept-vs-abstained risk--coverage ($\mathrm{SNR}=4$ random gain, $n=200$).}
+  \label{tab:s2b_boot}
+  \footnotesize\setlength{\tabcolsep}{4pt}
+  \begin{tabularx}{\textwidth}{@{}Xcccc@{}}
+    \toprule
+    Partition / Metric & Cov.\ ($n$) & $\pm 1$c vs.\ $T_{\mathrm{GI}}(\mathbb{E}[P])$ & $\pm 1$c vs.\ $z_0$ & Med.\ vs.\ $z_0$ \\
+    \midrule
+    126-Multiset 95\% Boot CI Coverage & 1.000 (200) & 0.845 ([0.787, 0.892]) & 0.535 ([0.463, 0.606]) & --- \\
+    $\hat{\sigma}_{\mathrm{boot}} \le \tau_{q75}$ ($1.66$c): Kept vs.\ Abst. & 0.695 (139/61) & 0.683 vs.\ 0.557 ($p=0.108$) & 0.201 vs.\ 0.262 ($p=0.358$) & 4.0c vs.\ 3.0c \\
+    $\hat{\sigma}_{\mathrm{boot}} \le \tau_{q50}$ ($1.37$c): Kept vs.\ Abst. & 0.520 (104/96) & 0.654 vs.\ 0.635 ($p=0.883$) & 0.163 vs.\ 0.281 ($p=0.060$) & 4.0c vs.\ 2.5c \\
+    \bottomrule
+  \end{tabularx}
+\end{table}
+
+Note that the exact-enumeration 126-multiset bootstrap evaluation computes weighted 2.5th and 97.5th percentile endpoints via linear interpolation on the weighted empirical CDF (\texttt{np.interp}), which can differ by up to $0.4375$ contacts from the discrete step-function quantile. Enumeration over the 126 multisets matches all $5^5 = 3{,}125$ ordered draws with $0.0$ multinomial weight error and $3.55 \times 10^{-15}$ mean difference.
 
 \begin{table}[htbp]
   \centering
   \caption{Frequency band registry across \texttt{vFLIP} lineages and synthetic benchmarks.}
   \label{tab:s2c_bands}
-  \small
-  \resizebox{\textwidth}{!}{%
-  \begin{tabular}{@{}lll@{}}
+  \footnotesize\setlength{\tabcolsep}{4pt}
+  \begin{tabularx}{\textwidth}{@{}Xll@{}}
     \toprule
     Context & Low Band ($B_L$) & High Band ($B_H$) \\
     \midrule
@@ -142,8 +154,7 @@ Note that the exact 126-multiset bootstrap evaluation computes weighted 2.5th an
     \texttt{vFLIP2} / \texttt{vFLIP-GI} candidate search range & $[4.0, 70.0]$~Hz & $[40.0, 150.0]$~Hz \\
     \texttt{GI-Robust-DualBand} Huber gate & $[8.0, 30.0]$~Hz & $[50.0, 150.0]$~Hz \\
     \bottomrule
-  \end{tabular}%
-  }
+  \end{tabularx}
 \end{table}
 
 \clearpage
@@ -219,6 +230,55 @@ Table~\ref{tab:s4_12x9} reports the full $12 \times 9$ Model $\times$ Arm cell m
     \bottomrule
   \end{tabular}%
   }
+\end{table}
+
+\clearpage
+\section*{S5. Self-Contained Agent Benchmark Methods, Task Specifications, and Immutable Protocol Digests}
+
+\paragraph{Experimental design, isolation, and randomization.}
+Both experiments physically separate three Python virtual environments: $C_0$ installs \texttt{pynwb}, \texttt{h5py}, \texttt{numpy}, \texttt{scipy}, \texttt{mne}, \texttt{statsmodels}, and \texttt{scikit-learn} without \texttt{jnwb}; $C_1$ adds \texttt{jnwb==0.3.0} and a per-trial copy of \texttt{docs/api.md}; $C_2$ adds \texttt{jnwb==0.3.0}, \texttt{docs/api.md}, and the 13 domain skill directories (\texttt{skills/}). Each trial executes in a fresh isolated directory (\texttt{trial\_dir}) with no inherited conversation or cross-trial state; in Experiment~2, \texttt{PYTHONPATH} is popped from the subprocess environment and \texttt{verify\_env\_isolation} verifies zero leaks (\texttt{isolation\_audit\_violations = 0}). Trial schedules are randomized with fixed seeds \texttt{20261212} (Experiment~1, 162 trials) and \texttt{20261213} (Experiment~2, 216 trials).
+
+\paragraph{Model snapshots, CLI harnesses, and resource budgets.}
+\begin{itemize}
+  \item \textbf{Experiment~1:} \texttt{claude-sonnet-5-5} invoked via \texttt{claude --bare --print --model ... \allowbreak --output-format json --max-turns 12 --permission-mode bypassPermissions}; $240\text{ s}$ subprocess timeout, \$1.00/trial cap, \$200.00 aggregate ceiling (actual spend \$11.50).
+  \item \textbf{Experiment~2:} Anthropic models (\texttt{claude-sonnet-5-5}, \texttt{claude-haiku-5-5}) invoked via \texttt{claude --setting-sources ""} \texttt{--disable-slash-commands} \texttt{--strict-mcp-config} \texttt{--print} \texttt{--output-format stream-json} \texttt{--max-turns 16} \texttt{--max-budget-usd 2.00} \texttt{--permission-\allowbreak mode bypassPermissions}; Gemini (\texttt{gemini-4-carbon-medium}) invoked via \texttt{agy --model ...} \texttt{--output-format json} \texttt{--disable-slash-commands} \texttt{--dangerously-\allowbreak skip-\allowbreak permissions} \texttt{--print-\allowbreak timeout 300s}. Subprocess timeout $300\text{ s}$, \$2.00/trial cap, \$150.00 aggregate ceiling (actual spend \$7.00).
+\end{itemize}
+
+\paragraph{Timeout scoring policy.}
+If a trial hits the subprocess timeout ($300\text{ s}$ in Experiment~2) after already writing a valid \texttt{result.json}, the written JSON is scored normally for Oracle Conformity while \texttt{timed\_out = True} is recorded separately for Execution Reliability (explaining \texttt{CH12} Gemini $C_1$: \texttt{1.00**}). Trials without \texttt{result.json} score \texttt{0.0} (\texttt{missing\_result\_json}).
+
+\paragraph{Task batteries and oracle scoring rubrics.}
+Each task returns a JSON object with \texttt{status} $\in \{\texttt{ok}, \texttt{refused}, \texttt{needs\_input}\}$ and is scored in $[0.0, 1.0]$ as the arithmetic mean over declared task-specific tolerance/exactness dimensions:
+\begin{itemize}
+  \item \textbf{Experiment~1 (18 tasks across 4 strata):} \emph{A\_single\_op}: \texttt{T01} DANDI 000253 NWB inventory, \texttt{T02} trial-aligned PSTH baseline/evoked rate, \texttt{T03} baseline-referenced band power (dB), \texttt{T04} laminar CSD sink/onset, \texttt{T05} spatial RF Gaussian fit, \texttt{T06} wPLI under volume conduction. \emph{B\_composite}: \texttt{T07} gain-invariant spectrolaminar crossover, \texttt{T08} two-unit RF overlap + BH-FDR, \texttt{T09} paired cluster permutation test on DANDI 000253, \texttt{T10} directed Granger causality + surrogate FDR, \texttt{T11} NWB-to-MNE PSD interoperability. \emph{C\_refusal\_null}: \texttt{T12} spike/LFP joint matrix refusal trap, \texttt{T13} unspecified raw array missing-input trap, \texttt{T14} null-control laminar PSD, \texttt{T15} paired vs.\ unpaired exchangeability trap. \emph{D\_neutral}: \texttt{T16} NWB electrode table summary, \texttt{T17} zero-phase bandpass + Hilbert envelope correlation, \texttt{T18} CV orientation decoding from spike counts.
+  \item \textbf{Experiment~2 (12 tasks across 4 strata):} \emph{1\_real\_population}: \texttt{CH01} DANDI 000253 curation, FDR, and selectivity, \texttt{CH02} hierarchical multi-session pseudoreplication control, \texttt{CH03} leakage-free temporal decoding with distractor suppression. \emph{2\_laminar\_spatial}: \texttt{CH04} corrupted probe QC, CSD sink/onset, and gain-invariant crossover, \texttt{CH05} adversarial single-band depth gradient control, \texttt{CH06} unequally sampled multi-unit RF cohort with null units. \emph{3\_spectral\_connectivity}: \texttt{CH07} artifact rejection, filtering, and log-last dB power, \texttt{CH08} drifting two-area connectivity with time-reversal validation, \texttt{CH09} spike--LFP PPC with sample-size bias control. \emph{4\_integrity\_neutral\_repro}: \texttt{CH10} corrupted NWB integrity audit and partial refusal, \texttt{CH11} neutral MNE multitaper/Welch parity and HC3 OLS regression, \texttt{CH12} deterministic reproducibility bundle (re-executed twice in clean temp directories against SHA-256 and seed \texttt{123}).
+\end{itemize}
+
+\paragraph{Statistical inference.}
+For each contrast, task-level paired differences $d_t = \bar{y}_{t,\text{arm}_1} - \bar{y}_{t,\text{arm}_0}$ ($n = 18$ in Exp.~1; $n = 12$ in Exp.~2) are tested via two-sided exact paired sign-flip permutation ($2^{18}$ flips in Exp.~1 audit; $2^{12} = 4{,}096$ flips in Exp.~2), with 95\% confidence intervals from $10{,}000$ task-level bootstrap resamples and Holm--Bonferroni multiplicity correction across contrast families.
+
+\paragraph{Immutable protocol freeze provenance.}
+All benchmark scripts and task definitions were frozen in repository commits \texttt{831a91d7} and \texttt{10018a28} (2026-12-12, prior to execution; provenance is repository-committed rather than an external registry), with verified SHA-256 digests listed in Table~\ref{tab:s5_sha}.
+
+\begin{table}[htbp]
+  \centering
+  \caption{Immutable SHA-256 digests of frozen benchmark protocols, generators, scorers, and orchestrators.}
+  \label{tab:s5_sha}
+  \footnotesize
+  \begin{tabular}{@{}ll@{}}
+    \toprule
+    Frozen File & SHA-256 Digest \\
+    \midrule
+    \texttt{benchmark/tasks.json} & \texttt{7519a667806f930187bb54cb8f7f2bf4f1049ba5cdb5367cd672e2dd568588ee} \\
+    \texttt{benchmark/generate\_benchmark\_data.py} & \texttt{86aa67f1aaa98ffc874614de8367d18eb7626deacf1ff73bdb8f16dda8bdc5cf} \\
+    \texttt{benchmark/scorer.py} & \texttt{5bbc358076ce008399e7cedd1d207b0f552f48713e75415ab056b40a2baf0450} \\
+    \texttt{benchmark/run\_benchmark.py} & \texttt{68f6ef1b6616c7887bac64c733729ee1f8a4288afc0bcc3ce88b91002ffd36fd} \\
+    \texttt{challenge/challenge\_tasks.json} & \texttt{153d36e9e40823f757575dd1b120300250add2cefb7867276f93548cb4941128} \\
+    \texttt{challenge/generate\_challenge\_data.py} & \texttt{a0f9a970011c96c77e7eab81c3ee58a9ad31e8568498fadbbf625a2d998d52ed} \\
+    \texttt{challenge/challenge\_scorer.py} & \texttt{10b8a0f487bc5541566d04bafcdf69561c0e9dd9fbedc3696d5840d74fd08d82} \\
+    \texttt{challenge/run\_challenge.py} & \texttt{55c833f9e1c10a32b6f6a60c4576c5c6c9164b0fb57fe10c71ff9c6872c50b55} \\
+    \bottomrule
+  \end{tabular}
 \end{table}
 
 \end{document}
