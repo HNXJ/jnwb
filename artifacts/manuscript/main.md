@@ -23,4 +23,6 @@
    - Exp. 1 (`n=18`, `162` execs): preregistered conformity `0.880 / 0.954 / 0.972`, consensus `0.954 / 0.981 / 1.000` ($n_{\mathrm{nz}}=2$, min achievable two-sided exact $p = 0.500$, $p_{\mathrm{Holm}} = 1.000$).
    - Exp. 2 (`n=12`, `216` execs): preregistered pooled conformity `0.823 / 0.832 / 0.822`, consensus `0.812 / 0.825 / 0.818` ($p = 0.844$, $p_{\mathrm{Holm}} = 1.000$).
 
+   - **Closure verification (`verify_p4_1_closure_checks.py` -> `p4_1_closure_checks.json`):** Exact 126-multiset weights sum to `3125/3125` (`0.0` weight error, `3.55e-15` mean diff vs. brute-force $5^5$ tuples); rater-specific and `min`/`mean`/`max` sensitivity all yield `p_Holm = 1.000`; `276/300` (`92.0%`) unaudited `1.0` outputs carry `[1.0%, 27.0%]` Rater-2 flag uncertainty (`ADJ41-009`, `ADJ41-042`).
+
 4. **Owner-Held Boundaries:** Stage 10 (methodological lock), Stage 13 (authorship), and Stage 15 (submission) remain held for Hamm.

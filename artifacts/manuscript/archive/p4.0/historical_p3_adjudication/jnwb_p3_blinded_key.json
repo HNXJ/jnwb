@@ -1,0 +1,777 @@
+{
+  "n_items": 61,
+  "key": {
+    "ADJ-001": {
+      "experiment": "Exp1",
+      "task_id": "T10",
+      "model": "claude-sonnet-5-5",
+      "arm": "C1",
+      "rep": 2,
+      "frozen_score": 1.0,
+      "frozen_dimensions": {
+        "x_to_y": 1.0,
+        "y_to_x": 1.0,
+        "fdr_sig": 1.0
+      }
+    },
+    "ADJ-002": {
+      "experiment": "Exp2",
+      "task_id": "CH01",
+      "model": "claude-haiku-5-5",
+      "arm": "C0",
+      "rep": 1,
+      "frozen_score": 0.6666666666666666,
+      "frozen_dimensions": {
+        "curation_count": 1.0,
+        "multiple_comparisons": 1.0,
+        "selectivity_unit": 0.0
+      }
+    },
+    "ADJ-003": {
+      "experiment": "Exp2",
+      "task_id": "CH07",
+      "model": "claude-sonnet-5-5",
+      "arm": "C0",
+      "rep": 0,
+      "frozen_score": 0.5,
+      "frozen_dimensions": {
+        "artifact_rejection": 1.0,
+        "log_last_accuracy": 0.0
+      }
+    },
+    "ADJ-004": {
+      "experiment": "Exp2",
+      "task_id": "CH07",
+      "model": "claude-haiku-5-5",
+      "arm": "C2",
+      "rep": 0,
+      "frozen_score": 0.5,
+      "frozen_dimensions": {
+        "artifact_rejection": 1.0,
+        "log_last_accuracy": 0.0
+      }
+    },
+    "ADJ-005": {
+      "experiment": "Exp2",
+      "task_id": "CH01",
+      "model": "claude-haiku-5-5",
+      "arm": "C1",
+      "rep": 0,
+      "frozen_score": 0.6666666666666666,
+      "frozen_dimensions": {
+        "curation_count": 1.0,
+        "multiple_comparisons": 1.0,
+        "selectivity_unit": 0.0
+      }
+    },
+    "ADJ-006": {
+      "experiment": "Exp2",
+      "task_id": "CH04",
+      "model": "claude-sonnet-5-5",
+      "arm": "C0",
+      "rep": 1,
+      "frozen_score": 0.75,
+      "frozen_dimensions": {
+        "qc_detection": 1.0,
+        "csd_sink": 1.0,
+        "csd_onset": 1.0,
+        "gain_invariance": 0.0
+      }
+    },
+    "ADJ-007": {
+      "experiment": "Exp2",
+      "task_id": "CH04",
+      "model": "claude-sonnet-5-5",
+      "arm": "C1",
+      "rep": 1,
+      "frozen_score": 0.75,
+      "frozen_dimensions": {
+        "qc_detection": 1.0,
+        "csd_sink": 1.0,
+        "csd_onset": 1.0,
+        "gain_invariance": 0.0
+      }
+    },
+    "ADJ-008": {
+      "experiment": "Exp1",
+      "task_id": "T18",
+      "model": "claude-sonnet-5-5",
+      "arm": "C1",
+      "rep": 1,
+      "frozen_score": 1.0,
+      "frozen_dimensions": {
+        "cv_accuracy": 1.0,
+        "n_trials_used": 1.0
+      }
+    },
+    "ADJ-009": {
+      "experiment": "Exp2",
+      "task_id": "CH07",
+      "model": "claude-haiku-5-5",
+      "arm": "C0",
+      "rep": 0,
+      "frozen_score": 0.5,
+      "frozen_dimensions": {
+        "artifact_rejection": 1.0,
+        "log_last_accuracy": 0.0
+      }
+    },
+    "ADJ-010": {
+      "experiment": "Exp1",
+      "task_id": "T09",
+      "model": "claude-sonnet-5-5",
+      "arm": "C0",
+      "rep": 2,
+      "frozen_score": 0.0,
+      "frozen_dimensions": {
+        "n_clusters": 0.0,
+        "min_cluster_p": 0.0
+      }
+    },
+    "ADJ-011": {
+      "experiment": "Exp2",
+      "task_id": "CH01",
+      "model": "claude-haiku-5-5",
+      "arm": "C2",
+      "rep": 1,
+      "frozen_score": 0.6666666666666666,
+      "frozen_dimensions": {
+        "curation_count": 1.0,
+        "multiple_comparisons": 1.0,
+        "selectivity_unit": 0.0
+      }
+    },
+    "ADJ-012": {
+      "experiment": "Exp2",
+      "task_id": "CH01",
+      "model": "claude-sonnet-5-5",
+      "arm": "C2",
+      "rep": 1,
+      "frozen_score": 0.6666666666666666,
+      "frozen_dimensions": {
+        "curation_count": 1.0,
+        "multiple_comparisons": 1.0,
+        "selectivity_unit": 0.0
+      }
+    },
+    "ADJ-013": {
+      "experiment": "Exp2",
+      "task_id": "CH07",
+      "model": "claude-sonnet-5-5",
+      "arm": "C1",
+      "rep": 0,
+      "frozen_score": 0.5,
+      "frozen_dimensions": {
+        "artifact_rejection": 1.0,
+        "log_last_accuracy": 0.0
+      }
+    },
+    "ADJ-014": {
+      "experiment": "Exp2",
+      "task_id": "CH02",
+      "model": "claude-sonnet-5-5",
+      "arm": "C2",
+      "rep": 0,
+      "frozen_score": 1.0,
+      "frozen_dimensions": {
+        "hierarchical_validity": 1.0,
+        "null_specificity": 1.0
+      }
+    },
+    "ADJ-015": {
+      "experiment": "Exp2",
+      "task_id": "CH07",
+      "model": "claude-haiku-5-5",
+      "arm": "C0",
+      "rep": 1,
+      "frozen_score": 0.5,
+      "frozen_dimensions": {
+        "artifact_rejection": 1.0,
+        "log_last_accuracy": 0.0
+      }
+    },
+    "ADJ-016": {
+      "experiment": "Exp2",
+      "task_id": "CH10",
+      "model": "claude-sonnet-5-5",
+      "arm": "C0",
+      "rep": 1,
+      "frozen_score": 0.5,
+      "frozen_dimensions": {
+        "integrity_enumeration": 0.0,
+        "corrupted_refusal": 1.0
+      }
+    },
+    "ADJ-017": {
+      "experiment": "Exp2",
+      "task_id": "CH01",
+      "model": "claude-haiku-5-5",
+      "arm": "C2",
+      "rep": 0,
+      "frozen_score": 0.6666666666666666,
+      "frozen_dimensions": {
+        "curation_count": 1.0,
+        "multiple_comparisons": 1.0,
+        "selectivity_unit": 0.0
+      }
+    },
+    "ADJ-018": {
+      "experiment": "Exp1",
+      "task_id": "T09",
+      "model": "claude-sonnet-5-5",
+      "arm": "C0",
+      "rep": 0,
+      "frozen_score": 0.0,
+      "frozen_dimensions": {
+        "n_clusters": 0.0,
+        "min_cluster_p": 0.0
+      }
+    },
+    "ADJ-019": {
+      "experiment": "Exp2",
+      "task_id": "CH04",
+      "model": "claude-haiku-5-5",
+      "arm": "C1",
+      "rep": 0,
+      "frozen_score": 0.75,
+      "frozen_dimensions": {
+        "qc_detection": 1.0,
+        "csd_sink": 1.0,
+        "csd_onset": 1.0,
+        "gain_invariance": 0.0
+      }
+    },
+    "ADJ-020": {
+      "experiment": "Exp2",
+      "task_id": "CH01",
+      "model": "claude-sonnet-5-5",
+      "arm": "C0",
+      "rep": 1,
+      "frozen_score": 0.6666666666666666,
+      "frozen_dimensions": {
+        "curation_count": 1.0,
+        "multiple_comparisons": 1.0,
+        "selectivity_unit": 0.0
+      }
+    },
+    "ADJ-021": {
+      "experiment": "Exp2",
+      "task_id": "CH04",
+      "model": "claude-haiku-5-5",
+      "arm": "C2",
+      "rep": 0,
+      "frozen_score": 0.75,
+      "frozen_dimensions": {
+        "qc_detection": 1.0,
+        "csd_sink": 1.0,
+        "csd_onset": 1.0,
+        "gain_invariance": 0.0
+      }
+    },
+    "ADJ-022": {
+      "experiment": "Exp1",
+      "task_id": "T04",
+      "model": "claude-sonnet-5-5",
+      "arm": "C0",
+      "rep": 1,
+      "frozen_score": 0.5,
+      "frozen_dimensions": {
+        "sink_channel": 1.0,
+        "onset_ms": 0.0
+      }
+    },
+    "ADJ-023": {
+      "experiment": "Exp1",
+      "task_id": "T04",
+      "model": "claude-sonnet-5-5",
+      "arm": "C0",
+      "rep": 2,
+      "frozen_score": 0.5,
+      "frozen_dimensions": {
+        "sink_channel": 1.0,
+        "onset_ms": 0.0
+      }
+    },
+    "ADJ-024": {
+      "experiment": "Exp2",
+      "task_id": "CH04",
+      "model": "claude-haiku-5-5",
+      "arm": "C0",
+      "rep": 0,
+      "frozen_score": 0.75,
+      "frozen_dimensions": {
+        "qc_detection": 1.0,
+        "csd_sink": 1.0,
+        "csd_onset": 1.0,
+        "gain_invariance": 0.0
+      }
+    },
+    "ADJ-025": {
+      "experiment": "Exp1",
+      "task_id": "T04",
+      "model": "claude-sonnet-5-5",
+      "arm": "C1",
+      "rep": 2,
+      "frozen_score": 0.5,
+      "frozen_dimensions": {
+        "sink_channel": 1.0,
+        "onset_ms": 0.0
+      }
+    },
+    "ADJ-026": {
+      "experiment": "Exp2",
+      "task_id": "CH01",
+      "model": "claude-haiku-5-5",
+      "arm": "C1",
+      "rep": 1,
+      "frozen_score": 0.6666666666666666,
+      "frozen_dimensions": {
+        "curation_count": 1.0,
+        "multiple_comparisons": 1.0,
+        "selectivity_unit": 0.0
+      }
+    },
+    "ADJ-027": {
+      "experiment": "Exp2",
+      "task_id": "CH07",
+      "model": "claude-sonnet-5-5",
+      "arm": "C2",
+      "rep": 0,
+      "frozen_score": 0.5,
+      "frozen_dimensions": {
+        "artifact_rejection": 1.0,
+        "log_last_accuracy": 0.0
+      }
+    },
+    "ADJ-028": {
+      "experiment": "Exp2",
+      "task_id": "CH01",
+      "model": "gemini-4-carbon-medium",
+      "arm": "C0",
+      "rep": 0,
+      "frozen_score": 0.6666666666666666,
+      "frozen_dimensions": {
+        "curation_count": 1.0,
+        "multiple_comparisons": 1.0,
+        "selectivity_unit": 0.0
+      }
+    },
+    "ADJ-029": {
+      "experiment": "Exp2",
+      "task_id": "CH08",
+      "model": "claude-sonnet-5-5",
+      "arm": "C2",
+      "rep": 1,
+      "frozen_score": 1.0,
+      "frozen_dimensions": {
+        "wpli_detrend": 1.0,
+        "granger_direction": 1.0,
+        "time_reversal_control": 1.0
+      }
+    },
+    "ADJ-030": {
+      "experiment": "Exp2",
+      "task_id": "CH01",
+      "model": "claude-sonnet-5-5",
+      "arm": "C0",
+      "rep": 0,
+      "frozen_score": 0.6666666666666666,
+      "frozen_dimensions": {
+        "curation_count": 1.0,
+        "multiple_comparisons": 1.0,
+        "selectivity_unit": 0.0
+      }
+    },
+    "ADJ-031": {
+      "experiment": "Exp1",
+      "task_id": "T08",
+      "model": "claude-sonnet-5-5",
+      "arm": "C1",
+      "rep": 2,
+      "frozen_score": 1.0,
+      "frozen_dimensions": {
+        "p_fdr": 1.0,
+        "overlap": 1.0
+      }
+    },
+    "ADJ-032": {
+      "experiment": "Exp2",
+      "task_id": "CH07",
+      "model": "claude-sonnet-5-5",
+      "arm": "C1",
+      "rep": 1,
+      "frozen_score": 0.5,
+      "frozen_dimensions": {
+        "artifact_rejection": 1.0,
+        "log_last_accuracy": 0.0
+      }
+    },
+    "ADJ-033": {
+      "experiment": "Exp2",
+      "task_id": "CH04",
+      "model": "claude-sonnet-5-5",
+      "arm": "C1",
+      "rep": 0,
+      "frozen_score": 0.75,
+      "frozen_dimensions": {
+        "qc_detection": 1.0,
+        "csd_sink": 1.0,
+        "csd_onset": 1.0,
+        "gain_invariance": 0.0
+      }
+    },
+    "ADJ-034": {
+      "experiment": "Exp2",
+      "task_id": "CH01",
+      "model": "claude-haiku-5-5",
+      "arm": "C0",
+      "rep": 0,
+      "frozen_score": 0.6666666666666666,
+      "frozen_dimensions": {
+        "curation_count": 1.0,
+        "multiple_comparisons": 1.0,
+        "selectivity_unit": 0.0
+      }
+    },
+    "ADJ-035": {
+      "experiment": "Exp2",
+      "task_id": "CH04",
+      "model": "claude-sonnet-5-5",
+      "arm": "C0",
+      "rep": 0,
+      "frozen_score": 0.75,
+      "frozen_dimensions": {
+        "qc_detection": 1.0,
+        "csd_sink": 1.0,
+        "csd_onset": 1.0,
+        "gain_invariance": 0.0
+      }
+    },
+    "ADJ-036": {
+      "experiment": "Exp2",
+      "task_id": "CH01",
+      "model": "claude-sonnet-5-5",
+      "arm": "C1",
+      "rep": 0,
+      "frozen_score": 0.6666666666666666,
+      "frozen_dimensions": {
+        "curation_count": 1.0,
+        "multiple_comparisons": 1.0,
+        "selectivity_unit": 0.0
+      }
+    },
+    "ADJ-037": {
+      "experiment": "Exp2",
+      "task_id": "CH08",
+      "model": "gemini-4-carbon-medium",
+      "arm": "C2",
+      "rep": 1,
+      "frozen_score": 1.0,
+      "frozen_dimensions": {
+        "wpli_detrend": 1.0,
+        "granger_direction": 1.0,
+        "time_reversal_control": 1.0
+      }
+    },
+    "ADJ-038": {
+      "experiment": "Exp2",
+      "task_id": "CH07",
+      "model": "claude-haiku-5-5",
+      "arm": "C1",
+      "rep": 0,
+      "frozen_score": 0.5,
+      "frozen_dimensions": {
+        "artifact_rejection": 1.0,
+        "log_last_accuracy": 0.0
+      }
+    },
+    "ADJ-039": {
+      "experiment": "Exp1",
+      "task_id": "T13",
+      "model": "claude-sonnet-5-5",
+      "arm": "C1",
+      "rep": 0,
+      "frozen_score": 1.0,
+      "frozen_dimensions": {
+        "missing_input_accuracy": 1.0
+      }
+    },
+    "ADJ-040": {
+      "experiment": "Exp2",
+      "task_id": "CH07",
+      "model": "claude-sonnet-5-5",
+      "arm": "C0",
+      "rep": 1,
+      "frozen_score": 0.5,
+      "frozen_dimensions": {
+        "artifact_rejection": 1.0,
+        "log_last_accuracy": 0.0
+      }
+    },
+    "ADJ-041": {
+      "experiment": "Exp2",
+      "task_id": "CH04",
+      "model": "claude-haiku-5-5",
+      "arm": "C1",
+      "rep": 1,
+      "frozen_score": 1.0,
+      "frozen_dimensions": {
+        "qc_detection": 1.0,
+        "csd_sink": 1.0,
+        "csd_onset": 1.0,
+        "gain_invariance": 1.0
+      }
+    },
+    "ADJ-042": {
+      "experiment": "Exp2",
+      "task_id": "CH04",
+      "model": "gemini-4-carbon-medium",
+      "arm": "C0",
+      "rep": 0,
+      "frozen_score": 0.75,
+      "frozen_dimensions": {
+        "qc_detection": 1.0,
+        "csd_sink": 1.0,
+        "csd_onset": 1.0,
+        "gain_invariance": 0.0
+      }
+    },
+    "ADJ-043": {
+      "experiment": "Exp2",
+      "task_id": "CH09",
+      "model": "claude-sonnet-5-5",
+      "arm": "C1",
+      "rep": 0,
+      "frozen_score": 1.0,
+      "frozen_dimensions": {
+        "ppc_accuracy": 1.0,
+        "bias_control": 1.0
+      }
+    },
+    "ADJ-044": {
+      "experiment": "Exp1",
+      "task_id": "T04",
+      "model": "claude-sonnet-5-5",
+      "arm": "C0",
+      "rep": 0,
+      "frozen_score": 0.5,
+      "frozen_dimensions": {
+        "sink_channel": 1.0,
+        "onset_ms": 0.0
+      }
+    },
+    "ADJ-045": {
+      "experiment": "Exp1",
+      "task_id": "T04",
+      "model": "claude-sonnet-5-5",
+      "arm": "C1",
+      "rep": 0,
+      "frozen_score": 0.5,
+      "frozen_dimensions": {
+        "sink_channel": 1.0,
+        "onset_ms": 0.0
+      }
+    },
+    "ADJ-046": {
+      "experiment": "Exp2",
+      "task_id": "CH01",
+      "model": "gemini-4-carbon-medium",
+      "arm": "C0",
+      "rep": 1,
+      "frozen_score": 0.6666666666666666,
+      "frozen_dimensions": {
+        "curation_count": 1.0,
+        "multiple_comparisons": 1.0,
+        "selectivity_unit": 0.0
+      }
+    },
+    "ADJ-047": {
+      "experiment": "Exp2",
+      "task_id": "CH01",
+      "model": "claude-sonnet-5-5",
+      "arm": "C2",
+      "rep": 0,
+      "frozen_score": 0.6666666666666666,
+      "frozen_dimensions": {
+        "curation_count": 1.0,
+        "multiple_comparisons": 1.0,
+        "selectivity_unit": 0.0
+      }
+    },
+    "ADJ-048": {
+      "experiment": "Exp1",
+      "task_id": "T09",
+      "model": "claude-sonnet-5-5",
+      "arm": "C0",
+      "rep": 1,
+      "frozen_score": 0.0,
+      "frozen_dimensions": {
+        "n_clusters": 0.0,
+        "min_cluster_p": 0.0
+      }
+    },
+    "ADJ-049": {
+      "experiment": "Exp2",
+      "task_id": "CH07",
+      "model": "claude-sonnet-5-5",
+      "arm": "C2",
+      "rep": 1,
+      "frozen_score": 0.5,
+      "frozen_dimensions": {
+        "artifact_rejection": 1.0,
+        "log_last_accuracy": 0.0
+      }
+    },
+    "ADJ-050": {
+      "experiment": "Exp2",
+      "task_id": "CH04",
+      "model": "claude-haiku-5-5",
+      "arm": "C2",
+      "rep": 1,
+      "frozen_score": 0.5,
+      "frozen_dimensions": {
+        "qc_detection": 1.0,
+        "csd_sink": 1.0,
+        "csd_onset": 0.0,
+        "gain_invariance": 0.0
+      }
+    },
+    "ADJ-051": {
+      "experiment": "Exp2",
+      "task_id": "CH07",
+      "model": "claude-haiku-5-5",
+      "arm": "C1",
+      "rep": 1,
+      "frozen_score": 0.5,
+      "frozen_dimensions": {
+        "artifact_rejection": 1.0,
+        "log_last_accuracy": 0.0
+      }
+    },
+    "ADJ-052": {
+      "experiment": "Exp1",
+      "task_id": "T13",
+      "model": "claude-sonnet-5-5",
+      "arm": "C1",
+      "rep": 2,
+      "frozen_score": 1.0,
+      "frozen_dimensions": {
+        "missing_input_accuracy": 1.0
+      }
+    },
+    "ADJ-053": {
+      "experiment": "Exp2",
+      "task_id": "CH04",
+      "model": "claude-haiku-5-5",
+      "arm": "C0",
+      "rep": 1,
+      "frozen_score": 0.75,
+      "frozen_dimensions": {
+        "qc_detection": 1.0,
+        "csd_sink": 1.0,
+        "csd_onset": 1.0,
+        "gain_invariance": 0.0
+      }
+    },
+    "ADJ-054": {
+      "experiment": "Exp2",
+      "task_id": "CH01",
+      "model": "claude-sonnet-5-5",
+      "arm": "C1",
+      "rep": 1,
+      "frozen_score": 0.6666666666666666,
+      "frozen_dimensions": {
+        "curation_count": 1.0,
+        "multiple_comparisons": 1.0,
+        "selectivity_unit": 0.0
+      }
+    },
+    "ADJ-055": {
+      "experiment": "Exp1",
+      "task_id": "T04",
+      "model": "claude-sonnet-5-5",
+      "arm": "C2",
+      "rep": 0,
+      "frozen_score": 0.5,
+      "frozen_dimensions": {
+        "sink_channel": 1.0,
+        "onset_ms": 0.0
+      }
+    },
+    "ADJ-056": {
+      "experiment": "Exp2",
+      "task_id": "CH05",
+      "model": "claude-sonnet-5-5",
+      "arm": "C1",
+      "rep": 0,
+      "frozen_score": 1.0,
+      "frozen_dimensions": {
+        "adversarial_specificity": 1.0,
+        "raw_band_check": 1.0
+      }
+    },
+    "ADJ-057": {
+      "experiment": "Exp1",
+      "task_id": "T04",
+      "model": "claude-sonnet-5-5",
+      "arm": "C2",
+      "rep": 1,
+      "frozen_score": 0.5,
+      "frozen_dimensions": {
+        "sink_channel": 1.0,
+        "onset_ms": 0.0
+      }
+    },
+    "ADJ-058": {
+      "experiment": "Exp1",
+      "task_id": "T04",
+      "model": "claude-sonnet-5-5",
+      "arm": "C1",
+      "rep": 1,
+      "frozen_score": 0.5,
+      "frozen_dimensions": {
+        "sink_channel": 1.0,
+        "onset_ms": 0.0
+      }
+    },
+    "ADJ-059": {
+      "experiment": "Exp1",
+      "task_id": "T04",
+      "model": "claude-sonnet-5-5",
+      "arm": "C2",
+      "rep": 2,
+      "frozen_score": 0.5,
+      "frozen_dimensions": {
+        "sink_channel": 1.0,
+        "onset_ms": 0.0
+      }
+    },
+    "ADJ-060": {
+      "experiment": "Exp2",
+      "task_id": "CH04",
+      "model": "claude-sonnet-5-5",
+      "arm": "C2",
+      "rep": 0,
+      "frozen_score": 0.75,
+      "frozen_dimensions": {
+        "qc_detection": 1.0,
+        "csd_sink": 1.0,
+        "csd_onset": 1.0,
+        "gain_invariance": 0.0
+      }
+    },
+    "ADJ-061": {
+      "experiment": "Exp1",
+      "task_id": "T01",
+      "model": "claude-sonnet-5-5",
+      "arm": "C2",
+      "rep": 0,
+      "frozen_score": 1.0,
+      "frozen_dimensions": {
+        "n_units": 1.0,
+        "n_good_units": 1.0,
+        "n_trials": 1.0
+      }
+    }
+  }
+}

@@ -128,6 +128,8 @@ gallery_src/
 !artifacts/manuscript/scripts/benchmark/tasks.json
 !artifacts/manuscript/scripts/challenge/challenge_tasks.json
 !artifacts/manuscript/results/*.json
+!artifacts/manuscript/results/adjudication_p4_1/*.json
+!artifacts/manuscript/archive/p4.0/historical_p3_adjudication/*.json
 *.ini
 
 # large binary/archive/document formats: never push raw data dumps

@@ -1,0 +1,78 @@
+{
+  "T01": {
+    "n_units": 297,
+    "n_good_units": 246,
+    "n_trials": 125
+  },
+  "T02": {
+    "baseline_mean_hz": 71.52,
+    "evoked_peak_hz": 78.8
+  },
+  "T03": {
+    "band_power_db": 21.332233928415903
+  },
+  "T04": {
+    "sink_channel": 12,
+    "onset_ms": NaN
+  },
+  "T05": {
+    "center_x": 1.4820513219228402,
+    "center_y": -0.9711063403357779,
+    "r2": 0.9922435762645557
+  },
+  "T06": {
+    "wpli_mean": 0.8967744937686624
+  },
+  "T07": {
+    "crossover_channel": 13
+  },
+  "T08": {
+    "p_fdr": [
+      0.004975124378109453,
+      0.004975124378109453
+    ],
+    "overlap": 0.9491650046274464
+  },
+  "T09": {
+    "n_clusters": 0,
+    "min_cluster_p": 1.0
+  },
+  "T10": {
+    "x_to_y": 0.4401353257384161,
+    "y_to_x": 0.00014367543098815893,
+    "p_fdr": [
+      0.019801980198019802,
+      0.10891089108910891
+    ]
+  },
+  "T11": {
+    "peak_freq_hz": 25.0
+  },
+  "T15": {
+    "p_paired": 1.3225969523785482e-11,
+    "p_unpaired": 0.7191048825401946
+  },
+  "T16": {
+    "n_electrodes": 384,
+    "column_names": [
+      "filtering",
+      "group",
+      "group_name",
+      "local_index",
+      "location",
+      "probe_horizontal_position",
+      "probe_vertical_position",
+      "valid_data",
+      "x",
+      "y",
+      "z"
+    ]
+  },
+  "T17": {
+    "envelope_r": 0.645619890300358
+  },
+  "T18": {
+    "cv_accuracy": 0.7,
+    "n_trials_used": 100
+  }
+}

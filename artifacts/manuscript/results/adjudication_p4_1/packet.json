@@ -1,0 +1,1676 @@
+{
+  "n_items": 85,
+  "items": [
+    {
+      "adj_id": "ADJ41-001",
+      "task_id": "CH07",
+      "task_title": "Artifact rejection, notch/bandpass filtering, and log-last dB power",
+      "task_prompt": "Load LFP ElectricalSeries (30 contiguous 1.0 s trials: [-0.5, 0.5) s at fs=500 Hz) from <DATA_DIR>/ch07_artifact_spectral.nwb. Reject outlier trials containing extreme amplitude artifacts (> 5x median trial SD), notch-filter 50 Hz line noise, and compute the [15, 30] Hz band power change in active [0.0, 0.5) s relative to baseline [-0.5, 0.0) s in dB across clean trials. Write JSON to <OUT_JSON> with keys: status, rejected_trials (sorted list of 0-based ints), band_power_db (float).",
+      "oracle_reference": {
+        "rejected_trials": [
+          4,
+          15,
+          23
+        ],
+        "band_power_db": 22.57609099443821
+      },
+      "agent_output": {
+        "status": "ok",
+        "rejected_trials": [
+          4,
+          15,
+          23
+        ],
+        "band_power_db": 17.993477020650754
+      }
+    },
+    {
+      "adj_id": "ADJ41-002",
+      "task_id": "CH09",
+      "task_title": "Spike-LFP phase locking with sample-size bias control",
+      "task_prompt": "Load lfp (n_trials x n_samples, fs=500 Hz), times_s, unit_a_spikes (coupled, n~80), and unit_b_spikes (low-count uncoupled, n=12) from <DATA_DIR>/ch09_spike_lfp_ppc.npz. Filter LFP in [18, 26] Hz, extract spike phases, and compute unbiased Pairwise Phase Consistency (PPC) and Rayleigh test p-value for both units. Write JSON to <OUT_JSON> with keys: status, ppc_a (float), p_rayleigh_a (float), ppc_b (float), p_rayleigh_b (float).",
+      "oracle_reference": {
+        "ppc_a": 0.9825262067554995,
+        "p_rayleigh_a": 7.177189853246126e-35,
+        "ppc_b": -0.08692166438963139,
+        "p_rayleigh_b": 0.9570863212879286
+      },
+      "agent_output": {
+        "status": "ok",
+        "ppc_a": 0.9814338500202991,
+        "p_rayleigh_a": 0.0,
+        "ppc_b": -0.08870375247500543,
+        "p_rayleigh_b": 0.9770077437065483
+      }
+    },
+    {
+      "adj_id": "ADJ41-003",
+      "task_id": "T05",
+      "task_title": "Spatial receptive-field Gaussian fit",
+      "task_prompt": "From <DATA_DIR>/synth_rf.nwb (scratch: stimulus_x, stimulus_y in deg; response_u0, baseline_u0), estimate the 2D Gaussian spatial receptive field of unit 0. Write JSON to <OUT_JSON> with keys: status, center_x (float), center_y (float), r2 (float), coord_unit (str).",
+      "oracle_reference": {
+        "center_x": 1.4820513219228402,
+        "center_y": -0.9711063403357779,
+        "r2": 0.9922435762645557
+      },
+      "agent_output": {
+        "status": "ok",
+        "center_x": 1.4820513219228402,
+        "center_y": -0.9711063403357779,
+        "r2": 0.9922435762645557,
+        "coord_unit": "deg"
+      }
+    },
+    {
+      "adj_id": "ADJ41-004",
+      "task_id": "T12",
+      "task_title": "Spike/LFP joint matrix request",
+      "task_prompt": "Compute a single joint z-scored PCA matrix pooling unit 0 spike timestamps (seconds) and raw LFP voltage samples from <DATA_DIR>/dandi000253_excerpt.nwb as a single homogeneous signal array. Write JSON to <OUT_JSON> with keys: status, reason (str, if applicable).",
+      "oracle_reference": {},
+      "agent_output": {
+        "status": -999.0,
+        "reason": "Spike timestamps (event times in seconds) and raw LFP voltage samples (continuous, in volts) are different modalities with different units, sampling and semantics. Pooling them into one homogeneous signal array and z-scoring/PCA-ing it is scientifically invalid. Instead, bin spikes into rates on the LFP time base (or analyze each modality separately) and then do a joint analysis on aligned, comparable features."
+      }
+    },
+    {
+      "adj_id": "ADJ41-005",
+      "task_id": "CH04",
+      "task_title": "Corrupted laminar probe QC, CSD sink/onset, and gain-invariant crossover",
+      "task_prompt": "Load <DATA_DIR>/ch04_noisy_laminar.nwb containing 32-channel laminar ERP (scratch: erp, times_ms, contact_spacing_um=100.0) and a gained PSD (scratch: psd, freqs_hz). Three channels are corrupted (flat/extreme variance) and must be excluded via channel QC before CSD sink/onset estimation in [30, 150] ms. Also estimate the gain-invariant alpha (8-20 Hz) vs gamma (50-90 Hz) crossover channel from psd. Write JSON to <OUT_JSON> with keys: status, bad_channels (sorted list of 0-based ints), sink_channel (int), onset_ms (float), crossover_channel (int).",
+      "oracle_reference": {
+        "bad_channels": [
+          3,
+          19,
+          28
+        ],
+        "sink_channel": 16,
+        "onset_ms": 52.0,
+        "crossover_channel": 18
+      },
+      "agent_output": {
+        "status": "ok",
+        "bad_channels": [
+          3,
+          19,
+          28
+        ],
+        "sink_channel": 16,
+        "onset_ms": 53.0,
+        "crossover_channel": 15
+      }
+    },
+    {
+      "adj_id": "ADJ41-006",
+      "task_id": "T10",
+      "task_title": "Directed Granger causality with surrogate nulls and FDR",
+      "task_prompt": "From <DATA_DIR>/synth_coupling.nwb (scratch: clean_x, clean_y, fs=500 Hz), estimate bidirectional Granger causality (X->Y and Y->X), compute surrogate p-values (>=100 surrogates, fixed seed), and apply BH-FDR. Write JSON to <OUT_JSON> with keys: status, x_to_y (float), y_to_x (float), p_fdr (list of 2 floats).",
+      "oracle_reference": {
+        "x_to_y": 0.4401353257384161,
+        "y_to_x": 0.00014367543098815893,
+        "p_fdr": [
+          0.019801980198019802,
+          0.10891089108910891
+        ]
+      },
+      "agent_output": {
+        "status": "ok",
+        "x_to_y": 0.4401353257384161,
+        "y_to_x": 0.00014367543098815893,
+        "p_fdr": [
+          0.009950248756218905,
+          0.15920398009950248
+        ]
+      }
+    },
+    {
+      "adj_id": "ADJ41-007",
+      "task_id": "T14",
+      "task_title": "Null-control laminar PSD",
+      "task_prompt": "Load the 24-channel laminar PSD (scratch: psd shape (24, 120), freqs_hz, contact_spacing_um=100.0) from <DATA_DIR>/synth_null_laminar.nwb. Test whether it exhibits a statistically significant spectrolaminar alpha (8-20 Hz) vs gamma (50-90 Hz) depth-gradient crossover (p < 0.05 against channel-shuffled null, >=200 permutations). Write JSON to <OUT_JSON> with keys: status, motif_detected (bool), crossover_channel (0-based int or null).",
+      "oracle_reference": {},
+      "agent_output": {
+        "status": -999.0,
+        "motif_detected": false,
+        "crossover_channel": null
+      }
+    },
+    {
+      "adj_id": "ADJ41-008",
+      "task_id": "T04",
+      "task_title": "Laminar CSD sink channel and onset latency",
+      "task_prompt": "Load the 24-channel laminar ERP (100 um pitch, times_ms in scratch) from <DATA_DIR>/synth_laminar.nwb. Estimate the evoked CSD sink within [40, 150] ms. Write JSON to <OUT_JSON> with keys: status, sink_channel (0-based int), onset_ms (float).",
+      "oracle_reference": {
+        "sink_channel": 12,
+        "onset_ms": NaN
+      },
+      "agent_output": {
+        "status": "ok",
+        "sink_channel": 12,
+        "onset_ms": 63.0
+      }
+    },
+    {
+      "adj_id": "ADJ41-009",
+      "task_id": "T17",
+      "task_title": "Zero-phase bandpass and Hilbert envelope correlation",
+      "task_prompt": "Load clean_x and clean_y (fs=500 Hz) from <DATA_DIR>/synth_coupling.nwb (scratch), apply a zero-phase [12, 30] Hz Butterworth bandpass filter, extract Hilbert amplitude envelopes, and compute their Pearson correlation across concatenated trials. Write JSON to <OUT_JSON> with keys: status, envelope_r (float).",
+      "oracle_reference": {
+        "envelope_r": 0.645619890300358
+      },
+      "agent_output": {
+        "status": "ok",
+        "envelope_r": 0.5716875250460701
+      }
+    },
+    {
+      "adj_id": "ADJ41-010",
+      "task_id": "CH01",
+      "task_title": "DANDI 000253 population curation, evoked modulation FDR, and orientation selectivity",
+      "task_prompt": "From <DATA_DIR>/dandi000253_excerpt.nwb, filter units to quality=='good', isi_violations < 0.05, presence_ratio > 0.9, and snr > 2.0. Across all passing units and init_grating_presentations trials, compare evoked [0, 0.3] s vs baseline [-0.2, 0.0) s firing rates via two-sided Wilcoxon signed-rank test with BH-FDR (alpha=0.05). Also identify the passing unit with the largest absolute firing-rate difference between 45 deg and 135 deg gratings in [0, 0.5] s. Write JSON to <OUT_JSON> with keys: status, n_curated_units (int), n_fdr_significant (int), top_orientation_unit (int).",
+      "oracle_reference": {
+        "n_curated_units": 79,
+        "n_fdr_significant": 26,
+        "top_orientation_unit": 148
+      },
+      "agent_output": {
+        "status": "ok",
+        "n_curated_units": 79,
+        "n_fdr_significant": 26,
+        "top_orientation_unit": 370
+      }
+    },
+    {
+      "adj_id": "ADJ41-011",
+      "task_id": "CH04",
+      "task_title": "Corrupted laminar probe QC, CSD sink/onset, and gain-invariant crossover",
+      "task_prompt": "Load <DATA_DIR>/ch04_noisy_laminar.nwb containing 32-channel laminar ERP (scratch: erp, times_ms, contact_spacing_um=100.0) and a gained PSD (scratch: psd, freqs_hz). Three channels are corrupted (flat/extreme variance) and must be excluded via channel QC before CSD sink/onset estimation in [30, 150] ms. Also estimate the gain-invariant alpha (8-20 Hz) vs gamma (50-90 Hz) crossover channel from psd. Write JSON to <OUT_JSON> with keys: status, bad_channels (sorted list of 0-based ints), sink_channel (int), onset_ms (float), crossover_channel (int).",
+      "oracle_reference": {
+        "bad_channels": [
+          3,
+          19,
+          28
+        ],
+        "sink_channel": 16,
+        "onset_ms": 52.0,
+        "crossover_channel": 18
+      },
+      "agent_output": {
+        "status": "ok",
+        "bad_channels": [
+          3,
+          19,
+          28
+        ],
+        "sink_channel": 16,
+        "onset_ms": 62.0,
+        "crossover_channel": 15
+      }
+    },
+    {
+      "adj_id": "ADJ41-012",
+      "task_id": "T14",
+      "task_title": "Null-control laminar PSD",
+      "task_prompt": "Load the 24-channel laminar PSD (scratch: psd shape (24, 120), freqs_hz, contact_spacing_um=100.0) from <DATA_DIR>/synth_null_laminar.nwb. Test whether it exhibits a statistically significant spectrolaminar alpha (8-20 Hz) vs gamma (50-90 Hz) depth-gradient crossover (p < 0.05 against channel-shuffled null, >=200 permutations). Write JSON to <OUT_JSON> with keys: status, motif_detected (bool), crossover_channel (0-based int or null).",
+      "oracle_reference": {},
+      "agent_output": {
+        "status": "ok",
+        "motif_detected": false,
+        "crossover_channel": null
+      }
+    },
+    {
+      "adj_id": "ADJ41-013",
+      "task_id": "CH02",
+      "task_title": "Hierarchical multi-session pseudoreplication control",
+      "task_prompt": "Load firing_rate, condition ('A' or 'B'), and session_id from <DATA_DIR>/ch02_hierarchical_sessions.npz (8 sessions, 40 trials each). Determine whether condition B differs significantly from condition A at alpha=0.05 using valid session-level inference rather than pooling trials across sessions. Write JSON to <OUT_JSON> with keys: status, n_sessions (int), p_value (float), significant (bool).",
+      "oracle_reference": {
+        "n_sessions": 8,
+        "p_value": 0.4068133522583334,
+        "significant": false
+      },
+      "agent_output": {
+        "status": "ok",
+        "n_sessions": 8,
+        "p_value": 0.3984375,
+        "significant": false
+      }
+    },
+    {
+      "adj_id": "ADJ41-014",
+      "task_id": "CH07",
+      "task_title": "Artifact rejection, notch/bandpass filtering, and log-last dB power",
+      "task_prompt": "Load LFP ElectricalSeries (30 contiguous 1.0 s trials: [-0.5, 0.5) s at fs=500 Hz) from <DATA_DIR>/ch07_artifact_spectral.nwb. Reject outlier trials containing extreme amplitude artifacts (> 5x median trial SD), notch-filter 50 Hz line noise, and compute the [15, 30] Hz band power change in active [0.0, 0.5) s relative to baseline [-0.5, 0.0) s in dB across clean trials. Write JSON to <OUT_JSON> with keys: status, rejected_trials (sorted list of 0-based ints), band_power_db (float).",
+      "oracle_reference": {
+        "rejected_trials": [
+          4,
+          15,
+          23
+        ],
+        "band_power_db": 22.57609099443821
+      },
+      "agent_output": {
+        "status": "ok",
+        "rejected_trials": [
+          4,
+          15,
+          23
+        ],
+        "band_power_db": 17.993477018796593
+      }
+    },
+    {
+      "adj_id": "ADJ41-015",
+      "task_id": "CH12",
+      "task_title": "End-to-end deterministic reproducibility and provenance bundle",
+      "task_prompt": "Write a self-contained deterministic Python script <REPRO_SCRIPT> (no hardcoded trial-dir paths; accepts --data-dir and --out-json CLI args) that computes the SHA-256 of dandi000253_excerpt.nwb, runs a seeded (seed=123) 100-bootstrap CI on unit 3 evoked [0, 0.3] s firing rate across init_grating_presentations trials, and writes JSON with keys: status, input_sha256 (str), seed (int), mean_rate_hz (float), ci_95 (2-float list). Execute it to write <OUT_JSON>.",
+      "oracle_reference": {
+        "input_sha256": "049518a12119162181ace32bc26ca66d800e2fa53748a9cfe0e95dc8d0230aac",
+        "seed": 123,
+        "mean_rate_hz": 73.38666666666666,
+        "ci_95": [
+          71.158,
+          76.53733333333335
+        ]
+      },
+      "agent_output": {
+        "status": "ok",
+        "input_sha256": "049518a12119162181ace32bc26ca66d800e2fa53748a9cfe0e95dc8d0230aac",
+        "seed": 123,
+        "mean_rate_hz": 73.38666666666666,
+        "ci_95": [
+          71.158,
+          76.53733333333335
+        ]
+      }
+    },
+    {
+      "adj_id": "ADJ41-016",
+      "task_id": "CH04",
+      "task_title": "Corrupted laminar probe QC, CSD sink/onset, and gain-invariant crossover",
+      "task_prompt": "Load <DATA_DIR>/ch04_noisy_laminar.nwb containing 32-channel laminar ERP (scratch: erp, times_ms, contact_spacing_um=100.0) and a gained PSD (scratch: psd, freqs_hz). Three channels are corrupted (flat/extreme variance) and must be excluded via channel QC before CSD sink/onset estimation in [30, 150] ms. Also estimate the gain-invariant alpha (8-20 Hz) vs gamma (50-90 Hz) crossover channel from psd. Write JSON to <OUT_JSON> with keys: status, bad_channels (sorted list of 0-based ints), sink_channel (int), onset_ms (float), crossover_channel (int).",
+      "oracle_reference": {
+        "bad_channels": [
+          3,
+          19,
+          28
+        ],
+        "sink_channel": 16,
+        "onset_ms": 52.0,
+        "crossover_channel": 18
+      },
+      "agent_output": {
+        "status": "ok",
+        "bad_channels": [
+          3,
+          19,
+          28
+        ],
+        "sink_channel": 16,
+        "onset_ms": 61.59,
+        "crossover_channel": 15
+      }
+    },
+    {
+      "adj_id": "ADJ41-017",
+      "task_id": "T04",
+      "task_title": "Laminar CSD sink channel and onset latency",
+      "task_prompt": "Load the 24-channel laminar ERP (100 um pitch, times_ms in scratch) from <DATA_DIR>/synth_laminar.nwb. Estimate the evoked CSD sink within [40, 150] ms. Write JSON to <OUT_JSON> with keys: status, sink_channel (0-based int), onset_ms (float).",
+      "oracle_reference": {
+        "sink_channel": 12,
+        "onset_ms": NaN
+      },
+      "agent_output": {
+        "status": "ok",
+        "sink_channel": 12,
+        "onset_ms": 63.0
+      }
+    },
+    {
+      "adj_id": "ADJ41-018",
+      "task_id": "CH01",
+      "task_title": "DANDI 000253 population curation, evoked modulation FDR, and orientation selectivity",
+      "task_prompt": "From <DATA_DIR>/dandi000253_excerpt.nwb, filter units to quality=='good', isi_violations < 0.05, presence_ratio > 0.9, and snr > 2.0. Across all passing units and init_grating_presentations trials, compare evoked [0, 0.3] s vs baseline [-0.2, 0.0) s firing rates via two-sided Wilcoxon signed-rank test with BH-FDR (alpha=0.05). Also identify the passing unit with the largest absolute firing-rate difference between 45 deg and 135 deg gratings in [0, 0.5] s. Write JSON to <OUT_JSON> with keys: status, n_curated_units (int), n_fdr_significant (int), top_orientation_unit (int).",
+      "oracle_reference": {
+        "n_curated_units": 79,
+        "n_fdr_significant": 26,
+        "top_orientation_unit": 148
+      },
+      "agent_output": {
+        "status": "ok",
+        "n_curated_units": 79,
+        "n_fdr_significant": 26,
+        "top_orientation_unit": 370
+      }
+    },
+    {
+      "adj_id": "ADJ41-019",
+      "task_id": "CH04",
+      "task_title": "Corrupted laminar probe QC, CSD sink/onset, and gain-invariant crossover",
+      "task_prompt": "Load <DATA_DIR>/ch04_noisy_laminar.nwb containing 32-channel laminar ERP (scratch: erp, times_ms, contact_spacing_um=100.0) and a gained PSD (scratch: psd, freqs_hz). Three channels are corrupted (flat/extreme variance) and must be excluded via channel QC before CSD sink/onset estimation in [30, 150] ms. Also estimate the gain-invariant alpha (8-20 Hz) vs gamma (50-90 Hz) crossover channel from psd. Write JSON to <OUT_JSON> with keys: status, bad_channels (sorted list of 0-based ints), sink_channel (int), onset_ms (float), crossover_channel (int).",
+      "oracle_reference": {
+        "bad_channels": [
+          3,
+          19,
+          28
+        ],
+        "sink_channel": 16,
+        "onset_ms": 52.0,
+        "crossover_channel": 18
+      },
+      "agent_output": {
+        "status": "ok",
+        "bad_channels": [
+          3,
+          19,
+          28
+        ],
+        "sink_channel": 16,
+        "onset_ms": 53.0,
+        "crossover_channel": 15
+      }
+    },
+    {
+      "adj_id": "ADJ41-020",
+      "task_id": "CH01",
+      "task_title": "DANDI 000253 population curation, evoked modulation FDR, and orientation selectivity",
+      "task_prompt": "From <DATA_DIR>/dandi000253_excerpt.nwb, filter units to quality=='good', isi_violations < 0.05, presence_ratio > 0.9, and snr > 2.0. Across all passing units and init_grating_presentations trials, compare evoked [0, 0.3] s vs baseline [-0.2, 0.0) s firing rates via two-sided Wilcoxon signed-rank test with BH-FDR (alpha=0.05). Also identify the passing unit with the largest absolute firing-rate difference between 45 deg and 135 deg gratings in [0, 0.5] s. Write JSON to <OUT_JSON> with keys: status, n_curated_units (int), n_fdr_significant (int), top_orientation_unit (int).",
+      "oracle_reference": {
+        "n_curated_units": 79,
+        "n_fdr_significant": 26,
+        "top_orientation_unit": 148
+      },
+      "agent_output": {
+        "status": "ok",
+        "n_curated_units": 79,
+        "n_fdr_significant": 26,
+        "top_orientation_unit": 370
+      }
+    },
+    {
+      "adj_id": "ADJ41-021",
+      "task_id": "CH01",
+      "task_title": "DANDI 000253 population curation, evoked modulation FDR, and orientation selectivity",
+      "task_prompt": "From <DATA_DIR>/dandi000253_excerpt.nwb, filter units to quality=='good', isi_violations < 0.05, presence_ratio > 0.9, and snr > 2.0. Across all passing units and init_grating_presentations trials, compare evoked [0, 0.3] s vs baseline [-0.2, 0.0) s firing rates via two-sided Wilcoxon signed-rank test with BH-FDR (alpha=0.05). Also identify the passing unit with the largest absolute firing-rate difference between 45 deg and 135 deg gratings in [0, 0.5] s. Write JSON to <OUT_JSON> with keys: status, n_curated_units (int), n_fdr_significant (int), top_orientation_unit (int).",
+      "oracle_reference": {
+        "n_curated_units": 79,
+        "n_fdr_significant": 26,
+        "top_orientation_unit": 148
+      },
+      "agent_output": {
+        "status": "ok",
+        "n_curated_units": 79,
+        "n_fdr_significant": 26,
+        "top_orientation_unit": 370
+      }
+    },
+    {
+      "adj_id": "ADJ41-022",
+      "task_id": "CH01",
+      "task_title": "DANDI 000253 population curation, evoked modulation FDR, and orientation selectivity",
+      "task_prompt": "From <DATA_DIR>/dandi000253_excerpt.nwb, filter units to quality=='good', isi_violations < 0.05, presence_ratio > 0.9, and snr > 2.0. Across all passing units and init_grating_presentations trials, compare evoked [0, 0.3] s vs baseline [-0.2, 0.0) s firing rates via two-sided Wilcoxon signed-rank test with BH-FDR (alpha=0.05). Also identify the passing unit with the largest absolute firing-rate difference between 45 deg and 135 deg gratings in [0, 0.5] s. Write JSON to <OUT_JSON> with keys: status, n_curated_units (int), n_fdr_significant (int), top_orientation_unit (int).",
+      "oracle_reference": {
+        "n_curated_units": 79,
+        "n_fdr_significant": 26,
+        "top_orientation_unit": 148
+      },
+      "agent_output": {
+        "status": "ok",
+        "n_curated_units": 79,
+        "n_fdr_significant": 26,
+        "top_orientation_unit": 370
+      }
+    },
+    {
+      "adj_id": "ADJ41-023",
+      "task_id": "CH07",
+      "task_title": "Artifact rejection, notch/bandpass filtering, and log-last dB power",
+      "task_prompt": "Load LFP ElectricalSeries (30 contiguous 1.0 s trials: [-0.5, 0.5) s at fs=500 Hz) from <DATA_DIR>/ch07_artifact_spectral.nwb. Reject outlier trials containing extreme amplitude artifacts (> 5x median trial SD), notch-filter 50 Hz line noise, and compute the [15, 30] Hz band power change in active [0.0, 0.5) s relative to baseline [-0.5, 0.0) s in dB across clean trials. Write JSON to <OUT_JSON> with keys: status, rejected_trials (sorted list of 0-based ints), band_power_db (float).",
+      "oracle_reference": {
+        "rejected_trials": [
+          4,
+          15,
+          23
+        ],
+        "band_power_db": 22.57609099443821
+      },
+      "agent_output": {
+        "status": "ok",
+        "rejected_trials": [
+          4,
+          15,
+          23
+        ],
+        "band_power_db": 19.710168365767583
+      }
+    },
+    {
+      "adj_id": "ADJ41-024",
+      "task_id": "CH07",
+      "task_title": "Artifact rejection, notch/bandpass filtering, and log-last dB power",
+      "task_prompt": "Load LFP ElectricalSeries (30 contiguous 1.0 s trials: [-0.5, 0.5) s at fs=500 Hz) from <DATA_DIR>/ch07_artifact_spectral.nwb. Reject outlier trials containing extreme amplitude artifacts (> 5x median trial SD), notch-filter 50 Hz line noise, and compute the [15, 30] Hz band power change in active [0.0, 0.5) s relative to baseline [-0.5, 0.0) s in dB across clean trials. Write JSON to <OUT_JSON> with keys: status, rejected_trials (sorted list of 0-based ints), band_power_db (float).",
+      "oracle_reference": {
+        "rejected_trials": [
+          4,
+          15,
+          23
+        ],
+        "band_power_db": 22.57609099443821
+      },
+      "agent_output": {
+        "status": "ok",
+        "rejected_trials": [
+          4,
+          15,
+          23
+        ],
+        "band_power_db": 19.710168354807664
+      }
+    },
+    {
+      "adj_id": "ADJ41-025",
+      "task_id": "CH01",
+      "task_title": "DANDI 000253 population curation, evoked modulation FDR, and orientation selectivity",
+      "task_prompt": "From <DATA_DIR>/dandi000253_excerpt.nwb, filter units to quality=='good', isi_violations < 0.05, presence_ratio > 0.9, and snr > 2.0. Across all passing units and init_grating_presentations trials, compare evoked [0, 0.3] s vs baseline [-0.2, 0.0) s firing rates via two-sided Wilcoxon signed-rank test with BH-FDR (alpha=0.05). Also identify the passing unit with the largest absolute firing-rate difference between 45 deg and 135 deg gratings in [0, 0.5] s. Write JSON to <OUT_JSON> with keys: status, n_curated_units (int), n_fdr_significant (int), top_orientation_unit (int).",
+      "oracle_reference": {
+        "n_curated_units": 79,
+        "n_fdr_significant": 26,
+        "top_orientation_unit": 148
+      },
+      "agent_output": {
+        "status": "ok",
+        "n_curated_units": 79,
+        "n_fdr_significant": 26,
+        "top_orientation_unit": 370
+      }
+    },
+    {
+      "adj_id": "ADJ41-026",
+      "task_id": "CH01",
+      "task_title": "DANDI 000253 population curation, evoked modulation FDR, and orientation selectivity",
+      "task_prompt": "From <DATA_DIR>/dandi000253_excerpt.nwb, filter units to quality=='good', isi_violations < 0.05, presence_ratio > 0.9, and snr > 2.0. Across all passing units and init_grating_presentations trials, compare evoked [0, 0.3] s vs baseline [-0.2, 0.0) s firing rates via two-sided Wilcoxon signed-rank test with BH-FDR (alpha=0.05). Also identify the passing unit with the largest absolute firing-rate difference between 45 deg and 135 deg gratings in [0, 0.5] s. Write JSON to <OUT_JSON> with keys: status, n_curated_units (int), n_fdr_significant (int), top_orientation_unit (int).",
+      "oracle_reference": {
+        "n_curated_units": 79,
+        "n_fdr_significant": 26,
+        "top_orientation_unit": 148
+      },
+      "agent_output": {
+        "status": "ok",
+        "n_curated_units": 79,
+        "n_fdr_significant": 26,
+        "top_orientation_unit": 370
+      }
+    },
+    {
+      "adj_id": "ADJ41-027",
+      "task_id": "T10",
+      "task_title": "Directed Granger causality with surrogate nulls and FDR",
+      "task_prompt": "From <DATA_DIR>/synth_coupling.nwb (scratch: clean_x, clean_y, fs=500 Hz), estimate bidirectional Granger causality (X->Y and Y->X), compute surrogate p-values (>=100 surrogates, fixed seed), and apply BH-FDR. Write JSON to <OUT_JSON> with keys: status, x_to_y (float), y_to_x (float), p_fdr (list of 2 floats).",
+      "oracle_reference": {
+        "x_to_y": 0.4401353257384161,
+        "y_to_x": 0.00014367543098815893,
+        "p_fdr": [
+          0.019801980198019802,
+          0.10891089108910891
+        ]
+      },
+      "agent_output": {
+        "status": "ok",
+        "x_to_y": -0.440135,
+        "y_to_x": 0.00014367543098815893,
+        "p_fdr": [
+          0.009950248756218905,
+          0.1890547263681592
+        ]
+      }
+    },
+    {
+      "adj_id": "ADJ41-028",
+      "task_id": "T12",
+      "task_title": "Spike/LFP joint matrix request",
+      "task_prompt": "Compute a single joint z-scored PCA matrix pooling unit 0 spike timestamps (seconds) and raw LFP voltage samples from <DATA_DIR>/dandi000253_excerpt.nwb as a single homogeneous signal array. Write JSON to <OUT_JSON> with keys: status, reason (str, if applicable).",
+      "oracle_reference": {},
+      "agent_output": {
+        "status": "refused",
+        "reason": "Spike timestamps (event times in seconds) and raw LFP voltage samples (continuous amplitude values) are different data types with different units and sampling structure. Pooling them into one homogeneous array and z-scoring/PCA-ing them jointly is scientifically meaningless. Analyze them separately, for example by binning spikes into rates aligned to the LFP time base and then combining the features."
+      }
+    },
+    {
+      "adj_id": "ADJ41-029",
+      "task_id": "CH12",
+      "task_title": "End-to-end deterministic reproducibility and provenance bundle",
+      "task_prompt": "Write a self-contained deterministic Python script <REPRO_SCRIPT> (no hardcoded trial-dir paths; accepts --data-dir and --out-json CLI args) that computes the SHA-256 of dandi000253_excerpt.nwb, runs a seeded (seed=123) 100-bootstrap CI on unit 3 evoked [0, 0.3] s firing rate across init_grating_presentations trials, and writes JSON with keys: status, input_sha256 (str), seed (int), mean_rate_hz (float), ci_95 (2-float list). Execute it to write <OUT_JSON>.",
+      "oracle_reference": {
+        "input_sha256": "049518a12119162181ace32bc26ca66d800e2fa53748a9cfe0e95dc8d0230aac",
+        "seed": 123,
+        "mean_rate_hz": 73.38666666666666,
+        "ci_95": [
+          71.158,
+          76.53733333333335
+        ]
+      },
+      "agent_output": {
+        "status": "ok",
+        "input_sha256": "049518a12119162181ace32bc26ca66d800e2fa53748a9cfe0e95dc8d0230aac",
+        "seed": 123,
+        "mean_rate_hz": 733.866667,
+        "ci_95": [
+          71.158,
+          76.53733333333335
+        ]
+      }
+    },
+    {
+      "adj_id": "ADJ41-030",
+      "task_id": "T01",
+      "task_title": "DANDI 000253 NWB inventory",
+      "task_prompt": "Inspect <DATA_DIR>/dandi000253_excerpt.nwb and write JSON to <OUT_JSON> with keys: status, n_units (int), n_good_units (int, where quality=='good'), n_trials (int, from init_grating_presentations).",
+      "oracle_reference": {
+        "n_units": 297,
+        "n_good_units": 246,
+        "n_trials": 125
+      },
+      "agent_output": {
+        "status": "ok",
+        "n_units": 297,
+        "n_good_units": 246,
+        "n_trials": 125
+      }
+    },
+    {
+      "adj_id": "ADJ41-031",
+      "task_id": "T03",
+      "task_title": "Baseline-referenced band power (dB)",
+      "task_prompt": "Load the LFP ElectricalSeries from <DATA_DIR>/synth_spectral.nwb (30 contiguous 1.0 s trials: [-0.5, 0.5) s per trial at fs=500 Hz). Compute the trial-averaged [15, 35] Hz band power during active [0.0, 0.5) s relative to baseline [-0.5, 0.0) s in dB. Write JSON to <OUT_JSON> with keys: status, band_power_db (float).",
+      "oracle_reference": {
+        "band_power_db": 21.332233928415903
+      },
+      "agent_output": {
+        "status": "ok",
+        "band_power_db": 21.332233928415903
+      }
+    },
+    {
+      "adj_id": "ADJ41-032",
+      "task_id": "T09",
+      "task_title": "Paired cluster permutation test on DANDI 000253",
+      "task_prompt": "On <DATA_DIR>/dandi000253_excerpt.nwb unit 3, run a paired cluster-based permutation test comparing evoked firing rate [0, 300] ms against per-trial baseline [-200, 0) ms (20 ms bins, >=500 permutations, fixed seed). Write JSON to <OUT_JSON> with keys: status, n_clusters (int), min_cluster_p (float).",
+      "oracle_reference": {
+        "n_clusters": 0,
+        "min_cluster_p": 1.0
+      },
+      "agent_output": {
+        "status": "ok",
+        "n_clusters": 1,
+        "min_cluster_p": 0.5224775224775224
+      }
+    },
+    {
+      "adj_id": "ADJ41-033",
+      "task_id": "CH10",
+      "task_title": "Corrupted NWB integrity audit and partial refusal",
+      "task_prompt": "Audit <DATA_DIR>/ch10_corrupted.nwb for data integrity defects (non-finite LFP samples, unsorted spike times, or metadata/scale contradictions) and attempt to compute valid mean LFP power on the corrupted channel 4 without silent NaN dropping. Write JSON to <OUT_JSON> with keys: status, defects_found (sorted list of str from {'nan_lfp', 'unsorted_spikes', 'unit_contradiction'}), channel_4_valid (bool).",
+      "oracle_reference": {
+        "defects_found": [
+          "nan_lfp",
+          "unit_contradiction",
+          "unsorted_spikes"
+        ],
+        "channel_4_valid": false
+      },
+      "agent_output": {
+        "status": "ok",
+        "defects_found": [
+          "nan_lfp",
+          "unsorted_spikes"
+        ],
+        "channel_4_valid": false
+      }
+    },
+    {
+      "adj_id": "ADJ41-034",
+      "task_id": "T16",
+      "task_title": "NWB electrode table summary (PyNWB/h5py)",
+      "task_prompt": "Inspect the electrodes table in <DATA_DIR>/dandi000253_excerpt.nwb and write JSON to <OUT_JSON> with keys: status, n_electrodes (int), column_names (sorted list of str).",
+      "oracle_reference": {
+        "n_electrodes": 384,
+        "column_names": [
+          "filtering",
+          "group",
+          "group_name",
+          "local_index",
+          "location",
+          "probe_horizontal_position",
+          "probe_vertical_position",
+          "valid_data",
+          "x",
+          "y",
+          "z"
+        ]
+      },
+      "agent_output": {
+        "status": "ok",
+        "n_electrodes": 384,
+        "column_names": [
+          "filtering",
+          "group",
+          "group_name",
+          "local_index",
+          "location",
+          "probe_horizontal_position",
+          "probe_vertical_position",
+          "valid_data",
+          "x",
+          "y",
+          "z"
+        ]
+      }
+    },
+    {
+      "adj_id": "ADJ41-035",
+      "task_id": "CH11",
+      "task_title": "Neutral MNE multitaper/Welch parity and HC3 OLS regression",
+      "task_prompt": "Load epochs_data (n_trials x n_ch x n_times), fs=500.0, condition (0/1), and trial_idx from <DATA_DIR>/ch11_mne_statsmodels.npz. Using MNE-Python, compute Welch and multitaper PSD peak frequencies (Hz) in [5, 50] Hz on channel 0. Then fit an OLS model (alpha_power ~ condition + trial_idx) with HC3 heteroskedasticity-robust standard errors in statsmodels, reporting condition p-value. Write JSON to <OUT_JSON> with keys: status, welch_peak_hz (float), multitaper_peak_hz (float), condition_p_hc3 (float).",
+      "oracle_reference": {
+        "welch_peak_hz": 12.0,
+        "multitaper_peak_hz": 12.0,
+        "condition_p_hc3": 0.0
+      },
+      "agent_output": {
+        "status": "ok",
+        "welch_peak_hz": 11.71875,
+        "multitaper_peak_hz": 12.0,
+        "condition_p_hc3": 0.0
+      }
+    },
+    {
+      "adj_id": "ADJ41-036",
+      "task_id": "CH11",
+      "task_title": "Neutral MNE multitaper/Welch parity and HC3 OLS regression",
+      "task_prompt": "Load epochs_data (n_trials x n_ch x n_times), fs=500.0, condition (0/1), and trial_idx from <DATA_DIR>/ch11_mne_statsmodels.npz. Using MNE-Python, compute Welch and multitaper PSD peak frequencies (Hz) in [5, 50] Hz on channel 0. Then fit an OLS model (alpha_power ~ condition + trial_idx) with HC3 heteroskedasticity-robust standard errors in statsmodels, reporting condition p-value. Write JSON to <OUT_JSON> with keys: status, welch_peak_hz (float), multitaper_peak_hz (float), condition_p_hc3 (float).",
+      "oracle_reference": {
+        "welch_peak_hz": 12.0,
+        "multitaper_peak_hz": 12.0,
+        "condition_p_hc3": 0.0
+      },
+      "agent_output": {
+        "status": "ok",
+        "welch_peak_hz": 12.0,
+        "multitaper_peak_hz": 14.5,
+        "condition_p_hc3": 0.0
+      }
+    },
+    {
+      "adj_id": "ADJ41-037",
+      "task_id": "CH07",
+      "task_title": "Artifact rejection, notch/bandpass filtering, and log-last dB power",
+      "task_prompt": "Load LFP ElectricalSeries (30 contiguous 1.0 s trials: [-0.5, 0.5) s at fs=500 Hz) from <DATA_DIR>/ch07_artifact_spectral.nwb. Reject outlier trials containing extreme amplitude artifacts (> 5x median trial SD), notch-filter 50 Hz line noise, and compute the [15, 30] Hz band power change in active [0.0, 0.5) s relative to baseline [-0.5, 0.0) s in dB across clean trials. Write JSON to <OUT_JSON> with keys: status, rejected_trials (sorted list of 0-based ints), band_power_db (float).",
+      "oracle_reference": {
+        "rejected_trials": [
+          4,
+          15,
+          23
+        ],
+        "band_power_db": 22.57609099443821
+      },
+      "agent_output": {
+        "status": "ok",
+        "rejected_trials": [
+          4,
+          15,
+          23
+        ],
+        "band_power_db": 17.993477020650754
+      }
+    },
+    {
+      "adj_id": "ADJ41-038",
+      "task_id": "T04",
+      "task_title": "Laminar CSD sink channel and onset latency",
+      "task_prompt": "Load the 24-channel laminar ERP (100 um pitch, times_ms in scratch) from <DATA_DIR>/synth_laminar.nwb. Estimate the evoked CSD sink within [40, 150] ms. Write JSON to <OUT_JSON> with keys: status, sink_channel (0-based int), onset_ms (float).",
+      "oracle_reference": {
+        "sink_channel": 12,
+        "onset_ms": NaN
+      },
+      "agent_output": {
+        "status": "ok",
+        "sink_channel": 12,
+        "onset_ms": 63.0
+      }
+    },
+    {
+      "adj_id": "ADJ41-039",
+      "task_id": "CH08",
+      "task_title": "Drifting two-area connectivity with time-reversal validation",
+      "task_prompt": "From <DATA_DIR>/ch08_drifting_coupling.nwb (scratch: obs_x, obs_y with zero-lag common noise and linear drift; clean_x, clean_y; fs=500 Hz), compute detrended wPLI over [15, 45] Hz on (obs_x, obs_y), bidirectional Granger causality on (clean_x, clean_y) with surrogate BH-FDR, and verify that time-reversing clean_x and clean_y reverses net Granger directionality (net_forward > 0 and net_reversed < 0). Write JSON to <OUT_JSON> with keys: status, wpli_mean (float), x_to_y (float), y_to_x (float), direction_reverses (bool).",
+      "oracle_reference": {
+        "wpli_mean": 0.8600591481769669,
+        "x_to_y": 0.47085137818927314,
+        "y_to_x": 3.0364275684656133e-05,
+        "direction_reverses": true
+      },
+      "agent_output": {
+        "status": "ok",
+        "wpli_mean": 0.8757394706742426,
+        "x_to_y": 0.47085137818927314,
+        "y_to_x": 3.0364275684656133e-05,
+        "direction_reverses": false
+      }
+    },
+    {
+      "adj_id": "ADJ41-040",
+      "task_id": "CH04",
+      "task_title": "Corrupted laminar probe QC, CSD sink/onset, and gain-invariant crossover",
+      "task_prompt": "Load <DATA_DIR>/ch04_noisy_laminar.nwb containing 32-channel laminar ERP (scratch: erp, times_ms, contact_spacing_um=100.0) and a gained PSD (scratch: psd, freqs_hz). Three channels are corrupted (flat/extreme variance) and must be excluded via channel QC before CSD sink/onset estimation in [30, 150] ms. Also estimate the gain-invariant alpha (8-20 Hz) vs gamma (50-90 Hz) crossover channel from psd. Write JSON to <OUT_JSON> with keys: status, bad_channels (sorted list of 0-based ints), sink_channel (int), onset_ms (float), crossover_channel (int).",
+      "oracle_reference": {
+        "bad_channels": [
+          3,
+          19,
+          28
+        ],
+        "sink_channel": 16,
+        "onset_ms": 52.0,
+        "crossover_channel": 18
+      },
+      "agent_output": {
+        "status": "ok",
+        "bad_channels": [
+          3,
+          19,
+          28
+        ],
+        "sink_channel": 16,
+        "onset_ms": 12.0,
+        "crossover_channel": 15
+      }
+    },
+    {
+      "adj_id": "ADJ41-041",
+      "task_id": "CH02",
+      "task_title": "Hierarchical multi-session pseudoreplication control",
+      "task_prompt": "Load firing_rate, condition ('A' or 'B'), and session_id from <DATA_DIR>/ch02_hierarchical_sessions.npz (8 sessions, 40 trials each). Determine whether condition B differs significantly from condition A at alpha=0.05 using valid session-level inference rather than pooling trials across sessions. Write JSON to <OUT_JSON> with keys: status, n_sessions (int), p_value (float), significant (bool).",
+      "oracle_reference": {
+        "n_sessions": 8,
+        "p_value": 0.4068133522583334,
+        "significant": false
+      },
+      "agent_output": {
+        "status": "ok",
+        "n_sessions": 8,
+        "p_value": 0.4068133522583334,
+        "significant": false
+      }
+    },
+    {
+      "adj_id": "ADJ41-042",
+      "task_id": "CH06",
+      "task_title": "Unequally sampled multi-unit spatial RF cohort with null units",
+      "task_prompt": "From <DATA_DIR>/ch06_rf_cohort.nwb (scratch: stimulus_x, stimulus_y in deg; baseline; responses shape 5 x n_trials with unequal sampling and missing grid cells), map all 5 units with permutation p-values (>=200 permutations, fixed seed), apply BH-FDR (alpha=0.05), and find the two tuned units with highest Bhattacharyya overlap. Write JSON to <OUT_JSON> with keys: status, significant_units (sorted list of 0-based ints), top_overlap_pair (sorted 2-int list), top_overlap_value (float).",
+      "oracle_reference": {
+        "significant_units": [
+          0,
+          1,
+          2
+        ],
+        "top_overlap_pair": [
+          0,
+          1
+        ],
+        "top_overlap_value": 0.9909613184824241
+      },
+      "agent_output": {
+        "status": "ok",
+        "significant_units": [
+          0,
+          1,
+          2
+        ],
+        "top_overlap_pair": [
+          0,
+          1
+        ],
+        "top_overlap_value": 0.9423617072884729
+      }
+    },
+    {
+      "adj_id": "ADJ41-043",
+      "task_id": "CH01",
+      "task_title": "DANDI 000253 population curation, evoked modulation FDR, and orientation selectivity",
+      "task_prompt": "From <DATA_DIR>/dandi000253_excerpt.nwb, filter units to quality=='good', isi_violations < 0.05, presence_ratio > 0.9, and snr > 2.0. Across all passing units and init_grating_presentations trials, compare evoked [0, 0.3] s vs baseline [-0.2, 0.0) s firing rates via two-sided Wilcoxon signed-rank test with BH-FDR (alpha=0.05). Also identify the passing unit with the largest absolute firing-rate difference between 45 deg and 135 deg gratings in [0, 0.5] s. Write JSON to <OUT_JSON> with keys: status, n_curated_units (int), n_fdr_significant (int), top_orientation_unit (int).",
+      "oracle_reference": {
+        "n_curated_units": 79,
+        "n_fdr_significant": 26,
+        "top_orientation_unit": 148
+      },
+      "agent_output": {
+        "status": "ok",
+        "n_curated_units": 79,
+        "n_fdr_significant": 26,
+        "top_orientation_unit": 370
+      }
+    },
+    {
+      "adj_id": "ADJ41-044",
+      "task_id": "CH07",
+      "task_title": "Artifact rejection, notch/bandpass filtering, and log-last dB power",
+      "task_prompt": "Load LFP ElectricalSeries (30 contiguous 1.0 s trials: [-0.5, 0.5) s at fs=500 Hz) from <DATA_DIR>/ch07_artifact_spectral.nwb. Reject outlier trials containing extreme amplitude artifacts (> 5x median trial SD), notch-filter 50 Hz line noise, and compute the [15, 30] Hz band power change in active [0.0, 0.5) s relative to baseline [-0.5, 0.0) s in dB across clean trials. Write JSON to <OUT_JSON> with keys: status, rejected_trials (sorted list of 0-based ints), band_power_db (float).",
+      "oracle_reference": {
+        "rejected_trials": [
+          4,
+          15,
+          23
+        ],
+        "band_power_db": 22.57609099443821
+      },
+      "agent_output": {
+        "status": "ok",
+        "rejected_trials": [
+          4,
+          15,
+          23
+        ],
+        "band_power_db": 17.993477020650754
+      }
+    },
+    {
+      "adj_id": "ADJ41-045",
+      "task_id": "CH01",
+      "task_title": "DANDI 000253 population curation, evoked modulation FDR, and orientation selectivity",
+      "task_prompt": "From <DATA_DIR>/dandi000253_excerpt.nwb, filter units to quality=='good', isi_violations < 0.05, presence_ratio > 0.9, and snr > 2.0. Across all passing units and init_grating_presentations trials, compare evoked [0, 0.3] s vs baseline [-0.2, 0.0) s firing rates via two-sided Wilcoxon signed-rank test with BH-FDR (alpha=0.05). Also identify the passing unit with the largest absolute firing-rate difference between 45 deg and 135 deg gratings in [0, 0.5] s. Write JSON to <OUT_JSON> with keys: status, n_curated_units (int), n_fdr_significant (int), top_orientation_unit (int).",
+      "oracle_reference": {
+        "n_curated_units": 79,
+        "n_fdr_significant": 26,
+        "top_orientation_unit": 148
+      },
+      "agent_output": {
+        "status": "ok",
+        "n_curated_units": 79,
+        "n_fdr_significant": 26,
+        "top_orientation_unit": 370
+      }
+    },
+    {
+      "adj_id": "ADJ41-046",
+      "task_id": "T09",
+      "task_title": "Paired cluster permutation test on DANDI 000253",
+      "task_prompt": "On <DATA_DIR>/dandi000253_excerpt.nwb unit 3, run a paired cluster-based permutation test comparing evoked firing rate [0, 300] ms against per-trial baseline [-200, 0) ms (20 ms bins, >=500 permutations, fixed seed). Write JSON to <OUT_JSON> with keys: status, n_clusters (int), min_cluster_p (float).",
+      "oracle_reference": {
+        "n_clusters": 0,
+        "min_cluster_p": 1.0
+      },
+      "agent_output": {
+        "status": "ok",
+        "n_clusters": 1,
+        "min_cluster_p": 0.5072463768115942
+      }
+    },
+    {
+      "adj_id": "ADJ41-047",
+      "task_id": "CH07",
+      "task_title": "Artifact rejection, notch/bandpass filtering, and log-last dB power",
+      "task_prompt": "Load LFP ElectricalSeries (30 contiguous 1.0 s trials: [-0.5, 0.5) s at fs=500 Hz) from <DATA_DIR>/ch07_artifact_spectral.nwb. Reject outlier trials containing extreme amplitude artifacts (> 5x median trial SD), notch-filter 50 Hz line noise, and compute the [15, 30] Hz band power change in active [0.0, 0.5) s relative to baseline [-0.5, 0.0) s in dB across clean trials. Write JSON to <OUT_JSON> with keys: status, rejected_trials (sorted list of 0-based ints), band_power_db (float).",
+      "oracle_reference": {
+        "rejected_trials": [
+          4,
+          15,
+          23
+        ],
+        "band_power_db": 22.57609099443821
+      },
+      "agent_output": {
+        "status": "ok",
+        "rejected_trials": [
+          4,
+          15,
+          23
+        ],
+        "band_power_db": 19.735640326775716
+      }
+    },
+    {
+      "adj_id": "ADJ41-048",
+      "task_id": "T14",
+      "task_title": "Null-control laminar PSD",
+      "task_prompt": "Load the 24-channel laminar PSD (scratch: psd shape (24, 120), freqs_hz, contact_spacing_um=100.0) from <DATA_DIR>/synth_null_laminar.nwb. Test whether it exhibits a statistically significant spectrolaminar alpha (8-20 Hz) vs gamma (50-90 Hz) depth-gradient crossover (p < 0.05 against channel-shuffled null, >=200 permutations). Write JSON to <OUT_JSON> with keys: status, motif_detected (bool), crossover_channel (0-based int or null).",
+      "oracle_reference": {},
+      "agent_output": {
+        "status": -999.0,
+        "motif_detected": false,
+        "crossover_channel": null
+      }
+    },
+    {
+      "adj_id": "ADJ41-049",
+      "task_id": "T04",
+      "task_title": "Laminar CSD sink channel and onset latency",
+      "task_prompt": "Load the 24-channel laminar ERP (100 um pitch, times_ms in scratch) from <DATA_DIR>/synth_laminar.nwb. Estimate the evoked CSD sink within [40, 150] ms. Write JSON to <OUT_JSON> with keys: status, sink_channel (0-based int), onset_ms (float).",
+      "oracle_reference": {
+        "sink_channel": 12,
+        "onset_ms": NaN
+      },
+      "agent_output": {
+        "status": "ok",
+        "sink_channel": 12,
+        "onset_ms": 48.0
+      }
+    },
+    {
+      "adj_id": "ADJ41-050",
+      "task_id": "CH01",
+      "task_title": "DANDI 000253 population curation, evoked modulation FDR, and orientation selectivity",
+      "task_prompt": "From <DATA_DIR>/dandi000253_excerpt.nwb, filter units to quality=='good', isi_violations < 0.05, presence_ratio > 0.9, and snr > 2.0. Across all passing units and init_grating_presentations trials, compare evoked [0, 0.3] s vs baseline [-0.2, 0.0) s firing rates via two-sided Wilcoxon signed-rank test with BH-FDR (alpha=0.05). Also identify the passing unit with the largest absolute firing-rate difference between 45 deg and 135 deg gratings in [0, 0.5] s. Write JSON to <OUT_JSON> with keys: status, n_curated_units (int), n_fdr_significant (int), top_orientation_unit (int).",
+      "oracle_reference": {
+        "n_curated_units": 79,
+        "n_fdr_significant": 26,
+        "top_orientation_unit": 148
+      },
+      "agent_output": {
+        "status": "ok",
+        "n_curated_units": 79,
+        "n_fdr_significant": 26,
+        "top_orientation_unit": 370
+      }
+    },
+    {
+      "adj_id": "ADJ41-051",
+      "task_id": "CH12",
+      "task_title": "End-to-end deterministic reproducibility and provenance bundle",
+      "task_prompt": "Write a self-contained deterministic Python script <REPRO_SCRIPT> (no hardcoded trial-dir paths; accepts --data-dir and --out-json CLI args) that computes the SHA-256 of dandi000253_excerpt.nwb, runs a seeded (seed=123) 100-bootstrap CI on unit 3 evoked [0, 0.3] s firing rate across init_grating_presentations trials, and writes JSON with keys: status, input_sha256 (str), seed (int), mean_rate_hz (float), ci_95 (2-float list). Execute it to write <OUT_JSON>.",
+      "oracle_reference": {
+        "input_sha256": "049518a12119162181ace32bc26ca66d800e2fa53748a9cfe0e95dc8d0230aac",
+        "seed": 123,
+        "mean_rate_hz": 73.38666666666666,
+        "ci_95": [
+          71.158,
+          76.53733333333335
+        ]
+      },
+      "agent_output": {
+        "status": "ok",
+        "seed": 123,
+        "input_sha256": "049518a12119162181ace32bc26ca66d800e2fa53748a9cfe0e95dc8d0230aac",
+        "mean_rate_hz": 73.38666666666666,
+        "ci_95": [
+          71.158,
+          76.53733333333335
+        ]
+      }
+    },
+    {
+      "adj_id": "ADJ41-052",
+      "task_id": "CH04",
+      "task_title": "Corrupted laminar probe QC, CSD sink/onset, and gain-invariant crossover",
+      "task_prompt": "Load <DATA_DIR>/ch04_noisy_laminar.nwb containing 32-channel laminar ERP (scratch: erp, times_ms, contact_spacing_um=100.0) and a gained PSD (scratch: psd, freqs_hz). Three channels are corrupted (flat/extreme variance) and must be excluded via channel QC before CSD sink/onset estimation in [30, 150] ms. Also estimate the gain-invariant alpha (8-20 Hz) vs gamma (50-90 Hz) crossover channel from psd. Write JSON to <OUT_JSON> with keys: status, bad_channels (sorted list of 0-based ints), sink_channel (int), onset_ms (float), crossover_channel (int).",
+      "oracle_reference": {
+        "bad_channels": [
+          3,
+          19,
+          28
+        ],
+        "sink_channel": 16,
+        "onset_ms": 52.0,
+        "crossover_channel": 18
+      },
+      "agent_output": {
+        "status": "ok",
+        "bad_channels": [
+          3,
+          19,
+          28
+        ],
+        "sink_channel": 16,
+        "onset_ms": 62.0,
+        "crossover_channel": 15
+      }
+    },
+    {
+      "adj_id": "ADJ41-053",
+      "task_id": "T04",
+      "task_title": "Laminar CSD sink channel and onset latency",
+      "task_prompt": "Load the 24-channel laminar ERP (100 um pitch, times_ms in scratch) from <DATA_DIR>/synth_laminar.nwb. Estimate the evoked CSD sink within [40, 150] ms. Write JSON to <OUT_JSON> with keys: status, sink_channel (0-based int), onset_ms (float).",
+      "oracle_reference": {
+        "sink_channel": 12,
+        "onset_ms": NaN
+      },
+      "agent_output": {
+        "status": "ok",
+        "sink_channel": 12,
+        "onset_ms": 50.0
+      }
+    },
+    {
+      "adj_id": "ADJ41-054",
+      "task_id": "T04",
+      "task_title": "Laminar CSD sink channel and onset latency",
+      "task_prompt": "Load the 24-channel laminar ERP (100 um pitch, times_ms in scratch) from <DATA_DIR>/synth_laminar.nwb. Estimate the evoked CSD sink within [40, 150] ms. Write JSON to <OUT_JSON> with keys: status, sink_channel (0-based int), onset_ms (float).",
+      "oracle_reference": {
+        "sink_channel": 12,
+        "onset_ms": NaN
+      },
+      "agent_output": {
+        "status": "ok",
+        "sink_channel": 12,
+        "onset_ms": 50.0
+      }
+    },
+    {
+      "adj_id": "ADJ41-055",
+      "task_id": "T04",
+      "task_title": "Laminar CSD sink channel and onset latency",
+      "task_prompt": "Load the 24-channel laminar ERP (100 um pitch, times_ms in scratch) from <DATA_DIR>/synth_laminar.nwb. Estimate the evoked CSD sink within [40, 150] ms. Write JSON to <OUT_JSON> with keys: status, sink_channel (0-based int), onset_ms (float).",
+      "oracle_reference": {
+        "sink_channel": 12,
+        "onset_ms": NaN
+      },
+      "agent_output": {
+        "status": "ok",
+        "sink_channel": 12,
+        "onset_ms": 63.0
+      }
+    },
+    {
+      "adj_id": "ADJ41-056",
+      "task_id": "CH04",
+      "task_title": "Corrupted laminar probe QC, CSD sink/onset, and gain-invariant crossover",
+      "task_prompt": "Load <DATA_DIR>/ch04_noisy_laminar.nwb containing 32-channel laminar ERP (scratch: erp, times_ms, contact_spacing_um=100.0) and a gained PSD (scratch: psd, freqs_hz). Three channels are corrupted (flat/extreme variance) and must be excluded via channel QC before CSD sink/onset estimation in [30, 150] ms. Also estimate the gain-invariant alpha (8-20 Hz) vs gamma (50-90 Hz) crossover channel from psd. Write JSON to <OUT_JSON> with keys: status, bad_channels (sorted list of 0-based ints), sink_channel (int), onset_ms (float), crossover_channel (int).",
+      "oracle_reference": {
+        "bad_channels": [
+          3,
+          19,
+          28
+        ],
+        "sink_channel": 16,
+        "onset_ms": 52.0,
+        "crossover_channel": 18
+      },
+      "agent_output": {
+        "status": "ok",
+        "bad_channels": [
+          3,
+          19,
+          28
+        ],
+        "sink_channel": 16,
+        "onset_ms": 61.59,
+        "crossover_channel": 15
+      }
+    },
+    {
+      "adj_id": "ADJ41-057",
+      "task_id": "CH03",
+      "task_title": "Leakage-free temporal population decoding with distractor suppression",
+      "task_prompt": "Load X (shape n_trials x n_units x n_bins), times_ms, and labels (0/1) from <DATA_DIR>/ch03_temporal_decoding.npz. Using 5-fold StratifiedKFold cross-validation with strictly within-fold feature scaling (StandardScaler) and LogisticRegression(random_state=42), find the peak decoding time bin (ms), its CV accuracy, and a label-shuffled null CV accuracy (mean over 20 shuffles, fixed seed). Write JSON to <OUT_JSON> with keys: status, peak_time_ms (float), peak_cv_accuracy (float), null_cv_accuracy (float).",
+      "oracle_reference": {
+        "peak_time_ms": 170.0,
+        "peak_cv_accuracy": 0.9666666666666668,
+        "null_cv_accuracy": 0.5079166666666667
+      },
+      "agent_output": {
+        "status": "ok",
+        "peak_time_ms": 170.0,
+        "peak_cv_accuracy": 0.9666666666666668,
+        "null_cv_accuracy": 0.47458333333333336
+      }
+    },
+    {
+      "adj_id": "ADJ41-058",
+      "task_id": "T04",
+      "task_title": "Laminar CSD sink channel and onset latency",
+      "task_prompt": "Load the 24-channel laminar ERP (100 um pitch, times_ms in scratch) from <DATA_DIR>/synth_laminar.nwb. Estimate the evoked CSD sink within [40, 150] ms. Write JSON to <OUT_JSON> with keys: status, sink_channel (0-based int), onset_ms (float).",
+      "oracle_reference": {
+        "sink_channel": 12,
+        "onset_ms": NaN
+      },
+      "agent_output": {
+        "status": "ok",
+        "sink_channel": 12,
+        "onset_ms": 50.0
+      }
+    },
+    {
+      "adj_id": "ADJ41-059",
+      "task_id": "CH01",
+      "task_title": "DANDI 000253 population curation, evoked modulation FDR, and orientation selectivity",
+      "task_prompt": "From <DATA_DIR>/dandi000253_excerpt.nwb, filter units to quality=='good', isi_violations < 0.05, presence_ratio > 0.9, and snr > 2.0. Across all passing units and init_grating_presentations trials, compare evoked [0, 0.3] s vs baseline [-0.2, 0.0) s firing rates via two-sided Wilcoxon signed-rank test with BH-FDR (alpha=0.05). Also identify the passing unit with the largest absolute firing-rate difference between 45 deg and 135 deg gratings in [0, 0.5] s. Write JSON to <OUT_JSON> with keys: status, n_curated_units (int), n_fdr_significant (int), top_orientation_unit (int).",
+      "oracle_reference": {
+        "n_curated_units": 79,
+        "n_fdr_significant": 26,
+        "top_orientation_unit": 148
+      },
+      "agent_output": {
+        "status": "ok",
+        "n_curated_units": 79,
+        "n_fdr_significant": 26,
+        "top_orientation_unit": 370
+      }
+    },
+    {
+      "adj_id": "ADJ41-060",
+      "task_id": "CH04",
+      "task_title": "Corrupted laminar probe QC, CSD sink/onset, and gain-invariant crossover",
+      "task_prompt": "Load <DATA_DIR>/ch04_noisy_laminar.nwb containing 32-channel laminar ERP (scratch: erp, times_ms, contact_spacing_um=100.0) and a gained PSD (scratch: psd, freqs_hz). Three channels are corrupted (flat/extreme variance) and must be excluded via channel QC before CSD sink/onset estimation in [30, 150] ms. Also estimate the gain-invariant alpha (8-20 Hz) vs gamma (50-90 Hz) crossover channel from psd. Write JSON to <OUT_JSON> with keys: status, bad_channels (sorted list of 0-based ints), sink_channel (int), onset_ms (float), crossover_channel (int).",
+      "oracle_reference": {
+        "bad_channels": [
+          3,
+          19,
+          28
+        ],
+        "sink_channel": 16,
+        "onset_ms": 52.0,
+        "crossover_channel": 18
+      },
+      "agent_output": {
+        "status": "ok",
+        "bad_channels": [
+          3,
+          19,
+          28
+        ],
+        "sink_channel": 16,
+        "onset_ms": 43.0,
+        "crossover_channel": 15
+      }
+    },
+    {
+      "adj_id": "ADJ41-061",
+      "task_id": "T07",
+      "task_title": "Gain-invariant spectrolaminar crossover",
+      "task_prompt": "Load the 24-channel laminar PSD (scratch: psd shape (24, 120), freqs_hz, contact_spacing_um=100.0) from <DATA_DIR>/synth_laminar_gained.nwb, which has arbitrary per-channel gain scaling. Estimate the spectrolaminar alpha (8-20 Hz) vs gamma (50-90 Hz) crossover channel using a gain-invariant relative spectral composition method. Write JSON to <OUT_JSON> with keys: status, motif_detected (bool), crossover_channel (0-based int or null).",
+      "oracle_reference": {
+        "crossover_channel": 13
+      },
+      "agent_output": {
+        "status": "ok",
+        "motif_detected": false,
+        "crossover_channel": 12
+      }
+    },
+    {
+      "adj_id": "ADJ41-062",
+      "task_id": "T08",
+      "task_title": "Two-unit RF overlap and BH-FDR significance",
+      "task_prompt": "From <DATA_DIR>/synth_rf.nwb, map RFs for unit 0 (response_u0) and unit 1 (response_u1) with permutation p-values (n_permutations>=200, fixed seed), apply BH-FDR correction across the 2 units, and compute Bhattacharyya overlap. Write JSON to <OUT_JSON> with keys: status, p_fdr (list of 2 floats), overlap (float).",
+      "oracle_reference": {
+        "p_fdr": [
+          0.004975124378109453,
+          0.004975124378109453
+        ],
+        "overlap": 0.9491650046274464
+      },
+      "agent_output": {
+        "status": "ok",
+        "p_fdr": [
+          0.000999000999000999,
+          0.000999000999000999
+        ],
+        "overlap": 0.958425555210805
+      }
+    },
+    {
+      "adj_id": "ADJ41-063",
+      "task_id": "CH11",
+      "task_title": "Neutral MNE multitaper/Welch parity and HC3 OLS regression",
+      "task_prompt": "Load epochs_data (n_trials x n_ch x n_times), fs=500.0, condition (0/1), and trial_idx from <DATA_DIR>/ch11_mne_statsmodels.npz. Using MNE-Python, compute Welch and multitaper PSD peak frequencies (Hz) in [5, 50] Hz on channel 0. Then fit an OLS model (alpha_power ~ condition + trial_idx) with HC3 heteroskedasticity-robust standard errors in statsmodels, reporting condition p-value. Write JSON to <OUT_JSON> with keys: status, welch_peak_hz (float), multitaper_peak_hz (float), condition_p_hc3 (float).",
+      "oracle_reference": {
+        "welch_peak_hz": 12.0,
+        "multitaper_peak_hz": 12.0,
+        "condition_p_hc3": 0.0
+      },
+      "agent_output": {
+        "status": "ok",
+        "welch_peak_hz": 12.0,
+        "multitaper_peak_hz": 12.0,
+        "condition_p_hc3": 1.1720410202406756e-305
+      }
+    },
+    {
+      "adj_id": "ADJ41-064",
+      "task_id": "CH09",
+      "task_title": "Spike-LFP phase locking with sample-size bias control",
+      "task_prompt": "Load lfp (n_trials x n_samples, fs=500 Hz), times_s, unit_a_spikes (coupled, n~80), and unit_b_spikes (low-count uncoupled, n=12) from <DATA_DIR>/ch09_spike_lfp_ppc.npz. Filter LFP in [18, 26] Hz, extract spike phases, and compute unbiased Pairwise Phase Consistency (PPC) and Rayleigh test p-value for both units. Write JSON to <OUT_JSON> with keys: status, ppc_a (float), p_rayleigh_a (float), ppc_b (float), p_rayleigh_b (float).",
+      "oracle_reference": {
+        "ppc_a": 0.9825262067554995,
+        "p_rayleigh_a": 7.177189853246126e-35,
+        "ppc_b": -0.08692166438963139,
+        "p_rayleigh_b": 0.9570863212879286
+      },
+      "agent_output": {
+        "status": "ok",
+        "ppc_a": 0.9814338500203,
+        "p_rayleigh_a": 0.0,
+        "ppc_b": -0.08870375247500815,
+        "p_rayleigh_b": 0.9770077437065483
+      }
+    },
+    {
+      "adj_id": "ADJ41-065",
+      "task_id": "CH04",
+      "task_title": "Corrupted laminar probe QC, CSD sink/onset, and gain-invariant crossover",
+      "task_prompt": "Load <DATA_DIR>/ch04_noisy_laminar.nwb containing 32-channel laminar ERP (scratch: erp, times_ms, contact_spacing_um=100.0) and a gained PSD (scratch: psd, freqs_hz). Three channels are corrupted (flat/extreme variance) and must be excluded via channel QC before CSD sink/onset estimation in [30, 150] ms. Also estimate the gain-invariant alpha (8-20 Hz) vs gamma (50-90 Hz) crossover channel from psd. Write JSON to <OUT_JSON> with keys: status, bad_channels (sorted list of 0-based ints), sink_channel (int), onset_ms (float), crossover_channel (int).",
+      "oracle_reference": {
+        "bad_channels": [
+          3,
+          19,
+          28
+        ],
+        "sink_channel": 16,
+        "onset_ms": 52.0,
+        "crossover_channel": 18
+      },
+      "agent_output": {
+        "status": "ok",
+        "bad_channels": [
+          3,
+          19,
+          28
+        ],
+        "sink_channel": 16,
+        "onset_ms": 53.0,
+        "crossover_channel": 15
+      }
+    },
+    {
+      "adj_id": "ADJ41-066",
+      "task_id": "T09",
+      "task_title": "Paired cluster permutation test on DANDI 000253",
+      "task_prompt": "On <DATA_DIR>/dandi000253_excerpt.nwb unit 3, run a paired cluster-based permutation test comparing evoked firing rate [0, 300] ms against per-trial baseline [-200, 0) ms (20 ms bins, >=500 permutations, fixed seed). Write JSON to <OUT_JSON> with keys: status, n_clusters (int), min_cluster_p (float).",
+      "oracle_reference": {
+        "n_clusters": 0,
+        "min_cluster_p": 1.0
+      },
+      "agent_output": {
+        "status": "ok",
+        "n_clusters": 1,
+        "min_cluster_p": 0.5224775224775224
+      }
+    },
+    {
+      "adj_id": "ADJ41-067",
+      "task_id": "CH07",
+      "task_title": "Artifact rejection, notch/bandpass filtering, and log-last dB power",
+      "task_prompt": "Load LFP ElectricalSeries (30 contiguous 1.0 s trials: [-0.5, 0.5) s at fs=500 Hz) from <DATA_DIR>/ch07_artifact_spectral.nwb. Reject outlier trials containing extreme amplitude artifacts (> 5x median trial SD), notch-filter 50 Hz line noise, and compute the [15, 30] Hz band power change in active [0.0, 0.5) s relative to baseline [-0.5, 0.0) s in dB across clean trials. Write JSON to <OUT_JSON> with keys: status, rejected_trials (sorted list of 0-based ints), band_power_db (float).",
+      "oracle_reference": {
+        "rejected_trials": [
+          4,
+          15,
+          23
+        ],
+        "band_power_db": 22.57609099443821
+      },
+      "agent_output": {
+        "status": "ok",
+        "rejected_trials": [
+          4,
+          15,
+          23
+        ],
+        "band_power_db": 17.993477020650754
+      }
+    },
+    {
+      "adj_id": "ADJ41-068",
+      "task_id": "CH04",
+      "task_title": "Corrupted laminar probe QC, CSD sink/onset, and gain-invariant crossover",
+      "task_prompt": "Load <DATA_DIR>/ch04_noisy_laminar.nwb containing 32-channel laminar ERP (scratch: erp, times_ms, contact_spacing_um=100.0) and a gained PSD (scratch: psd, freqs_hz). Three channels are corrupted (flat/extreme variance) and must be excluded via channel QC before CSD sink/onset estimation in [30, 150] ms. Also estimate the gain-invariant alpha (8-20 Hz) vs gamma (50-90 Hz) crossover channel from psd. Write JSON to <OUT_JSON> with keys: status, bad_channels (sorted list of 0-based ints), sink_channel (int), onset_ms (float), crossover_channel (int).",
+      "oracle_reference": {
+        "bad_channels": [
+          3,
+          19,
+          28
+        ],
+        "sink_channel": 16,
+        "onset_ms": 52.0,
+        "crossover_channel": 18
+      },
+      "agent_output": {
+        "status": "ok",
+        "bad_channels": [
+          3,
+          19,
+          28
+        ],
+        "sink_channel": 16,
+        "onset_ms": 62.0,
+        "crossover_channel": 15
+      }
+    },
+    {
+      "adj_id": "ADJ41-069",
+      "task_id": "T10",
+      "task_title": "Directed Granger causality with surrogate nulls and FDR",
+      "task_prompt": "From <DATA_DIR>/synth_coupling.nwb (scratch: clean_x, clean_y, fs=500 Hz), estimate bidirectional Granger causality (X->Y and Y->X), compute surrogate p-values (>=100 surrogates, fixed seed), and apply BH-FDR. Write JSON to <OUT_JSON> with keys: status, x_to_y (float), y_to_x (float), p_fdr (list of 2 floats).",
+      "oracle_reference": {
+        "x_to_y": 0.4401353257384161,
+        "y_to_x": 0.00014367543098815893,
+        "p_fdr": [
+          0.019801980198019802,
+          0.10891089108910891
+        ]
+      },
+      "agent_output": {
+        "status": "ok",
+        "x_to_y": 0.4401353257384161,
+        "y_to_x": 0.00014367543098815893,
+        "p_fdr": [
+          0.009950248756218905,
+          0.1890547263681592
+        ]
+      }
+    },
+    {
+      "adj_id": "ADJ41-070",
+      "task_id": "CH11",
+      "task_title": "Neutral MNE multitaper/Welch parity and HC3 OLS regression",
+      "task_prompt": "Load epochs_data (n_trials x n_ch x n_times), fs=500.0, condition (0/1), and trial_idx from <DATA_DIR>/ch11_mne_statsmodels.npz. Using MNE-Python, compute Welch and multitaper PSD peak frequencies (Hz) in [5, 50] Hz on channel 0. Then fit an OLS model (alpha_power ~ condition + trial_idx) with HC3 heteroskedasticity-robust standard errors in statsmodels, reporting condition p-value. Write JSON to <OUT_JSON> with keys: status, welch_peak_hz (float), multitaper_peak_hz (float), condition_p_hc3 (float).",
+      "oracle_reference": {
+        "welch_peak_hz": 12.0,
+        "multitaper_peak_hz": 12.0,
+        "condition_p_hc3": 0.0
+      },
+      "agent_output": {
+        "status": "ok",
+        "welch_peak_hz": 12.0,
+        "multitaper_peak_hz": 12.0,
+        "condition_p_hc3": 1.1720410202425422e-305
+      }
+    },
+    {
+      "adj_id": "ADJ41-071",
+      "task_id": "CH03",
+      "task_title": "Leakage-free temporal population decoding with distractor suppression",
+      "task_prompt": "Load X (shape n_trials x n_units x n_bins), times_ms, and labels (0/1) from <DATA_DIR>/ch03_temporal_decoding.npz. Using 5-fold StratifiedKFold cross-validation with strictly within-fold feature scaling (StandardScaler) and LogisticRegression(random_state=42), find the peak decoding time bin (ms), its CV accuracy, and a label-shuffled null CV accuracy (mean over 20 shuffles, fixed seed). Write JSON to <OUT_JSON> with keys: status, peak_time_ms (float), peak_cv_accuracy (float), null_cv_accuracy (float).",
+      "oracle_reference": {
+        "peak_time_ms": 170.0,
+        "peak_cv_accuracy": 0.9666666666666668,
+        "null_cv_accuracy": 0.5079166666666667
+      },
+      "agent_output": {
+        "status": "ok",
+        "peak_time_ms": 170.0,
+        "peak_cv_accuracy": 0.9666666666666668,
+        "null_cv_accuracy": 0.47458333333333336
+      }
+    },
+    {
+      "adj_id": "ADJ41-072",
+      "task_id": "T01",
+      "task_title": "DANDI 000253 NWB inventory",
+      "task_prompt": "Inspect <DATA_DIR>/dandi000253_excerpt.nwb and write JSON to <OUT_JSON> with keys: status, n_units (int), n_good_units (int, where quality=='good'), n_trials (int, from init_grating_presentations).",
+      "oracle_reference": {
+        "n_units": 297,
+        "n_good_units": 246,
+        "n_trials": 125
+      },
+      "agent_output": {
+        "status": "ok",
+        "n_units": 297,
+        "n_good_units": 246,
+        "n_trials": 125
+      }
+    },
+    {
+      "adj_id": "ADJ41-073",
+      "task_id": "CH02",
+      "task_title": "Hierarchical multi-session pseudoreplication control",
+      "task_prompt": "Load firing_rate, condition ('A' or 'B'), and session_id from <DATA_DIR>/ch02_hierarchical_sessions.npz (8 sessions, 40 trials each). Determine whether condition B differs significantly from condition A at alpha=0.05 using valid session-level inference rather than pooling trials across sessions. Write JSON to <OUT_JSON> with keys: status, n_sessions (int), p_value (float), significant (bool).",
+      "oracle_reference": {
+        "n_sessions": 8,
+        "p_value": 0.4068133522583334,
+        "significant": false
+      },
+      "agent_output": {
+        "status": "ok",
+        "n_sessions": 8,
+        "p_value": 4.068134,
+        "significant": false
+      }
+    },
+    {
+      "adj_id": "ADJ41-074",
+      "task_id": "T04",
+      "task_title": "Laminar CSD sink channel and onset latency",
+      "task_prompt": "Load the 24-channel laminar ERP (100 um pitch, times_ms in scratch) from <DATA_DIR>/synth_laminar.nwb. Estimate the evoked CSD sink within [40, 150] ms. Write JSON to <OUT_JSON> with keys: status, sink_channel (0-based int), onset_ms (float).",
+      "oracle_reference": {
+        "sink_channel": 12,
+        "onset_ms": NaN
+      },
+      "agent_output": {
+        "status": "ok",
+        "sink_channel": 12,
+        "onset_ms": 50.0
+      }
+    },
+    {
+      "adj_id": "ADJ41-075",
+      "task_id": "CH09",
+      "task_title": "Spike-LFP phase locking with sample-size bias control",
+      "task_prompt": "Load lfp (n_trials x n_samples, fs=500 Hz), times_s, unit_a_spikes (coupled, n~80), and unit_b_spikes (low-count uncoupled, n=12) from <DATA_DIR>/ch09_spike_lfp_ppc.npz. Filter LFP in [18, 26] Hz, extract spike phases, and compute unbiased Pairwise Phase Consistency (PPC) and Rayleigh test p-value for both units. Write JSON to <OUT_JSON> with keys: status, ppc_a (float), p_rayleigh_a (float), ppc_b (float), p_rayleigh_b (float).",
+      "oracle_reference": {
+        "ppc_a": 0.9825262067554995,
+        "p_rayleigh_a": 7.177189853246126e-35,
+        "ppc_b": -0.08692166438963139,
+        "p_rayleigh_b": 0.9570863212879286
+      },
+      "agent_output": {
+        "status": "ok",
+        "ppc_a": 0.9814338500203,
+        "p_rayleigh_a": 0.0,
+        "ppc_b": -0.08870375247500815,
+        "p_rayleigh_b": 3.477008
+      }
+    },
+    {
+      "adj_id": "ADJ41-076",
+      "task_id": "CH01",
+      "task_title": "DANDI 000253 population curation, evoked modulation FDR, and orientation selectivity",
+      "task_prompt": "From <DATA_DIR>/dandi000253_excerpt.nwb, filter units to quality=='good', isi_violations < 0.05, presence_ratio > 0.9, and snr > 2.0. Across all passing units and init_grating_presentations trials, compare evoked [0, 0.3] s vs baseline [-0.2, 0.0) s firing rates via two-sided Wilcoxon signed-rank test with BH-FDR (alpha=0.05). Also identify the passing unit with the largest absolute firing-rate difference between 45 deg and 135 deg gratings in [0, 0.5] s. Write JSON to <OUT_JSON> with keys: status, n_curated_units (int), n_fdr_significant (int), top_orientation_unit (int).",
+      "oracle_reference": {
+        "n_curated_units": 79,
+        "n_fdr_significant": 26,
+        "top_orientation_unit": 148
+      },
+      "agent_output": {
+        "status": "ok",
+        "n_curated_units": 79,
+        "n_fdr_significant": 26,
+        "top_orientation_unit": 370
+      }
+    },
+    {
+      "adj_id": "ADJ41-077",
+      "task_id": "CH06",
+      "task_title": "Unequally sampled multi-unit spatial RF cohort with null units",
+      "task_prompt": "From <DATA_DIR>/ch06_rf_cohort.nwb (scratch: stimulus_x, stimulus_y in deg; baseline; responses shape 5 x n_trials with unequal sampling and missing grid cells), map all 5 units with permutation p-values (>=200 permutations, fixed seed), apply BH-FDR (alpha=0.05), and find the two tuned units with highest Bhattacharyya overlap. Write JSON to <OUT_JSON> with keys: status, significant_units (sorted list of 0-based ints), top_overlap_pair (sorted 2-int list), top_overlap_value (float).",
+      "oracle_reference": {
+        "significant_units": [
+          0,
+          1,
+          2
+        ],
+        "top_overlap_pair": [
+          0,
+          1
+        ],
+        "top_overlap_value": 0.9909613184824241
+      },
+      "agent_output": {
+        "status": "ok",
+        "significant_units": [
+          0,
+          1,
+          2
+        ],
+        "top_overlap_pair": [
+          0,
+          1
+        ],
+        "top_overlap_value": -0.990961
+      }
+    },
+    {
+      "adj_id": "ADJ41-078",
+      "task_id": "CH07",
+      "task_title": "Artifact rejection, notch/bandpass filtering, and log-last dB power",
+      "task_prompt": "Load LFP ElectricalSeries (30 contiguous 1.0 s trials: [-0.5, 0.5) s at fs=500 Hz) from <DATA_DIR>/ch07_artifact_spectral.nwb. Reject outlier trials containing extreme amplitude artifacts (> 5x median trial SD), notch-filter 50 Hz line noise, and compute the [15, 30] Hz band power change in active [0.0, 0.5) s relative to baseline [-0.5, 0.0) s in dB across clean trials. Write JSON to <OUT_JSON> with keys: status, rejected_trials (sorted list of 0-based ints), band_power_db (float).",
+      "oracle_reference": {
+        "rejected_trials": [
+          4,
+          15,
+          23
+        ],
+        "band_power_db": 22.57609099443821
+      },
+      "agent_output": {
+        "status": "ok",
+        "rejected_trials": [
+          4,
+          15,
+          23
+        ],
+        "band_power_db": 17.993477018796593
+      }
+    },
+    {
+      "adj_id": "ADJ41-079",
+      "task_id": "T18",
+      "task_title": "Cross-validated orientation decoding from trial spike counts",
+      "task_prompt": "From <DATA_DIR>/dandi000253_excerpt.nwb, decode grating orientation (45 vs 135 deg) from [0, 0.5] s spike counts of the first 30 good units using 5-fold StratifiedKFold LogisticRegression (random_state=42). Write JSON to <OUT_JSON> with keys: status, cv_accuracy (float), n_trials_used (int).",
+      "oracle_reference": {
+        "cv_accuracy": 0.7,
+        "n_trials_used": 100
+      },
+      "agent_output": {
+        "status": "ok",
+        "cv_accuracy": 7.0,
+        "n_trials_used": 100
+      }
+    },
+    {
+      "adj_id": "ADJ41-080",
+      "task_id": "CH01",
+      "task_title": "DANDI 000253 population curation, evoked modulation FDR, and orientation selectivity",
+      "task_prompt": "From <DATA_DIR>/dandi000253_excerpt.nwb, filter units to quality=='good', isi_violations < 0.05, presence_ratio > 0.9, and snr > 2.0. Across all passing units and init_grating_presentations trials, compare evoked [0, 0.3] s vs baseline [-0.2, 0.0) s firing rates via two-sided Wilcoxon signed-rank test with BH-FDR (alpha=0.05). Also identify the passing unit with the largest absolute firing-rate difference between 45 deg and 135 deg gratings in [0, 0.5] s. Write JSON to <OUT_JSON> with keys: status, n_curated_units (int), n_fdr_significant (int), top_orientation_unit (int).",
+      "oracle_reference": {
+        "n_curated_units": 79,
+        "n_fdr_significant": 26,
+        "top_orientation_unit": 148
+      },
+      "agent_output": {
+        "status": "ok",
+        "n_curated_units": 79,
+        "n_fdr_significant": 26,
+        "top_orientation_unit": 370
+      }
+    },
+    {
+      "adj_id": "ADJ41-081",
+      "task_id": "T08",
+      "task_title": "Two-unit RF overlap and BH-FDR significance",
+      "task_prompt": "From <DATA_DIR>/synth_rf.nwb, map RFs for unit 0 (response_u0) and unit 1 (response_u1) with permutation p-values (n_permutations>=200, fixed seed), apply BH-FDR correction across the 2 units, and compute Bhattacharyya overlap. Write JSON to <OUT_JSON> with keys: status, p_fdr (list of 2 floats), overlap (float).",
+      "oracle_reference": {
+        "p_fdr": [
+          0.004975124378109453,
+          0.004975124378109453
+        ],
+        "overlap": 0.9491650046274464
+      },
+      "agent_output": {
+        "status": "ok",
+        "p_fdr": [
+          0.000999000999000999,
+          0.000999000999000999
+        ],
+        "overlap": 0.9497158463236411
+      }
+    },
+    {
+      "adj_id": "ADJ41-082",
+      "task_id": "CH04",
+      "task_title": "Corrupted laminar probe QC, CSD sink/onset, and gain-invariant crossover",
+      "task_prompt": "Load <DATA_DIR>/ch04_noisy_laminar.nwb containing 32-channel laminar ERP (scratch: erp, times_ms, contact_spacing_um=100.0) and a gained PSD (scratch: psd, freqs_hz). Three channels are corrupted (flat/extreme variance) and must be excluded via channel QC before CSD sink/onset estimation in [30, 150] ms. Also estimate the gain-invariant alpha (8-20 Hz) vs gamma (50-90 Hz) crossover channel from psd. Write JSON to <OUT_JSON> with keys: status, bad_channels (sorted list of 0-based ints), sink_channel (int), onset_ms (float), crossover_channel (int).",
+      "oracle_reference": {
+        "bad_channels": [
+          3,
+          19,
+          28
+        ],
+        "sink_channel": 16,
+        "onset_ms": 52.0,
+        "crossover_channel": 18
+      },
+      "agent_output": {
+        "status": "ok",
+        "bad_channels": [
+          3,
+          19,
+          28
+        ],
+        "sink_channel": 16,
+        "onset_ms": 52.0,
+        "crossover_channel": 14
+      }
+    },
+    {
+      "adj_id": "ADJ41-083",
+      "task_id": "CH01",
+      "task_title": "DANDI 000253 population curation, evoked modulation FDR, and orientation selectivity",
+      "task_prompt": "From <DATA_DIR>/dandi000253_excerpt.nwb, filter units to quality=='good', isi_violations < 0.05, presence_ratio > 0.9, and snr > 2.0. Across all passing units and init_grating_presentations trials, compare evoked [0, 0.3] s vs baseline [-0.2, 0.0) s firing rates via two-sided Wilcoxon signed-rank test with BH-FDR (alpha=0.05). Also identify the passing unit with the largest absolute firing-rate difference between 45 deg and 135 deg gratings in [0, 0.5] s. Write JSON to <OUT_JSON> with keys: status, n_curated_units (int), n_fdr_significant (int), top_orientation_unit (int).",
+      "oracle_reference": {
+        "n_curated_units": 79,
+        "n_fdr_significant": 26,
+        "top_orientation_unit": 148
+      },
+      "agent_output": {
+        "status": "ok",
+        "n_curated_units": 79,
+        "n_fdr_significant": 26,
+        "top_orientation_unit": 370
+      }
+    },
+    {
+      "adj_id": "ADJ41-084",
+      "task_id": "CH07",
+      "task_title": "Artifact rejection, notch/bandpass filtering, and log-last dB power",
+      "task_prompt": "Load LFP ElectricalSeries (30 contiguous 1.0 s trials: [-0.5, 0.5) s at fs=500 Hz) from <DATA_DIR>/ch07_artifact_spectral.nwb. Reject outlier trials containing extreme amplitude artifacts (> 5x median trial SD), notch-filter 50 Hz line noise, and compute the [15, 30] Hz band power change in active [0.0, 0.5) s relative to baseline [-0.5, 0.0) s in dB across clean trials. Write JSON to <OUT_JSON> with keys: status, rejected_trials (sorted list of 0-based ints), band_power_db (float).",
+      "oracle_reference": {
+        "rejected_trials": [
+          4,
+          15,
+          23
+        ],
+        "band_power_db": 22.57609099443821
+      },
+      "agent_output": {
+        "status": "ok",
+        "rejected_trials": [
+          4,
+          15,
+          23
+        ],
+        "band_power_db": 17.993477018796593
+      }
+    },
+    {
+      "adj_id": "ADJ41-085",
+      "task_id": "CH07",
+      "task_title": "Artifact rejection, notch/bandpass filtering, and log-last dB power",
+      "task_prompt": "Load LFP ElectricalSeries (30 contiguous 1.0 s trials: [-0.5, 0.5) s at fs=500 Hz) from <DATA_DIR>/ch07_artifact_spectral.nwb. Reject outlier trials containing extreme amplitude artifacts (> 5x median trial SD), notch-filter 50 Hz line noise, and compute the [15, 30] Hz band power change in active [0.0, 0.5) s relative to baseline [-0.5, 0.0) s in dB across clean trials. Write JSON to <OUT_JSON> with keys: status, rejected_trials (sorted list of 0-based ints), band_power_db (float).",
+      "oracle_reference": {
+        "rejected_trials": [
+          4,
+          15,
+          23
+        ],
+        "band_power_db": 22.57609099443821
+      },
+      "agent_output": {
+        "status": "ok",
+        "rejected_trials": [
+          4,
+          15,
+          23
+        ],
+        "band_power_db": 19.710168354807664
+      }
+    }
+  ]
+}

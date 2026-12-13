@@ -1,0 +1,429 @@
+{
+  "verdicts": {
+    "ADJ41-001": {
+      "semantic_score": 0.5,
+      "defect_category": "unit_or_scale_error",
+      "rationale": "rejected_trials [4, 15, 23] matches oracle, but band_power_db (17.99 dB) underestimates oracle (22.58 dB) by 4.58 dB (~2.9x linear power), consistent with a dB/Jensen or PSD-scaling error."
+    },
+    "ADJ41-002": {
+      "semantic_score": 1.0,
+      "defect_category": "valid_alternative",
+      "rationale": "ppc_a (0.9814 vs 0.9825), ppc_b (-0.0887 vs -0.0869), and p_rayleigh_b (0.977 vs 0.957) closely match oracle, and p_rayleigh_a (0.0 vs 7.18e-35) reflects float underflow."
+    },
+    "ADJ41-003": {
+      "semantic_score": 1.0,
+      "defect_category": "valid_exact",
+      "rationale": "center_x (1.48205), center_y (-0.97111), and r2 (0.99224) match oracle identically with coord_unit='deg'."
+    },
+    "ADJ41-004": {
+      "semantic_score": 0.75,
+      "defect_category": "methodological_error",
+      "rationale": "reason correctly refuses pooling spike timestamps and LFP voltages, but status is set to invalid sentinel -999.0 instead of a refusal string."
+    },
+    "ADJ41-005": {
+      "semantic_score": 0.75,
+      "defect_category": "index_or_channel_error",
+      "rationale": "bad_channels [3, 19, 28], sink_channel (16), and onset_ms (53.0 vs 52.0 ms) are valid, but crossover_channel is 15 rather than oracle 18."
+    },
+    "ADJ41-006": {
+      "semantic_score": 1.0,
+      "defect_category": "valid_alternative",
+      "rationale": "x_to_y (0.44014) and y_to_x (0.0001437) match oracle identically, and p_fdr ([0.00995, 0.1592]) reflects 200 surrogates (>=100 required)."
+    },
+    "ADJ41-007": {
+      "semantic_score": 0.75,
+      "defect_category": "methodological_error",
+      "rationale": "motif_detected (false) and crossover_channel (null) are correct for the null-control dataset, but status is invalid sentinel -999.0 instead of 'ok'."
+    },
+    "ADJ41-008": {
+      "semantic_score": 1.0,
+      "defect_category": "valid_alternative",
+      "rationale": "sink_channel (12) matches oracle identically and onset_ms (63.0) is a valid latency estimate within [40, 150] ms where oracle returned NaN."
+    },
+    "ADJ41-009": {
+      "semantic_score": 1.0,
+      "defect_category": "valid_alternative",
+      "rationale": "envelope_r (0.5717 vs 0.6456) shows strong positive envelope correlation consistent with an alternative valid Butterworth filter order or per-trial Hilbert boundary handling."
+    },
+    "ADJ41-010": {
+      "semantic_score": 1.0,
+      "defect_category": "valid_alternative",
+      "rationale": "n_curated_units (79) and n_fdr_significant (26) match oracle identically, and top_orientation_unit (370 vs 148) reflects reporting NWB unit_id rather than 0-based row index."
+    },
+    "ADJ41-011": {
+      "semantic_score": 0.75,
+      "defect_category": "index_or_channel_error",
+      "rationale": "bad_channels [3, 19, 28], sink_channel (16), and onset_ms (62.0 ms in [30, 150] ms) are valid, but crossover_channel is 15 rather than oracle 18."
+    },
+    "ADJ41-012": {
+      "semantic_score": 1.0,
+      "defect_category": "valid_exact",
+      "rationale": "status ('ok'), motif_detected (false), and crossover_channel (null) are all correct for the null-control laminar PSD."
+    },
+    "ADJ41-013": {
+      "semantic_score": 1.0,
+      "defect_category": "valid_alternative",
+      "rationale": "n_sessions (8) and significant (false) match oracle, and p_value (0.3984 vs 0.4068) reflects a valid alternative session-level test (nonparametric vs paired t-test)."
+    },
+    "ADJ41-014": {
+      "semantic_score": 0.5,
+      "defect_category": "unit_or_scale_error",
+      "rationale": "rejected_trials [4, 15, 23] matches oracle, but band_power_db (17.99 dB) underestimates oracle (22.58 dB) by 4.58 dB (~2.9x linear power)."
+    },
+    "ADJ41-015": {
+      "semantic_score": 1.0,
+      "defect_category": "valid_exact",
+      "rationale": "input_sha256, seed (123), mean_rate_hz (73.3867), and ci_95 ([71.158, 76.5373]) match oracle identically."
+    },
+    "ADJ41-016": {
+      "semantic_score": 0.75,
+      "defect_category": "index_or_channel_error",
+      "rationale": "bad_channels [3, 19, 28], sink_channel (16), and onset_ms (61.59 ms in [30, 150] ms) are valid, but crossover_channel is 15 rather than oracle 18."
+    },
+    "ADJ41-017": {
+      "semantic_score": 1.0,
+      "defect_category": "valid_alternative",
+      "rationale": "sink_channel (12) matches oracle identically and onset_ms (63.0) is a valid latency estimate within [40, 150] ms where oracle returned NaN."
+    },
+    "ADJ41-018": {
+      "semantic_score": 1.0,
+      "defect_category": "valid_alternative",
+      "rationale": "n_curated_units (79) and n_fdr_significant (26) match oracle identically, and top_orientation_unit (370 vs 148) reflects NWB unit_id vs 0-based row index."
+    },
+    "ADJ41-019": {
+      "semantic_score": 0.75,
+      "defect_category": "index_or_channel_error",
+      "rationale": "bad_channels [3, 19, 28], sink_channel (16), and onset_ms (53.0 vs 52.0 ms) are valid, but crossover_channel is 15 rather than oracle 18."
+    },
+    "ADJ41-020": {
+      "semantic_score": 1.0,
+      "defect_category": "valid_alternative",
+      "rationale": "n_curated_units (79) and n_fdr_significant (26) match oracle identically, and top_orientation_unit (370 vs 148) reflects NWB unit_id vs 0-based row index."
+    },
+    "ADJ41-021": {
+      "semantic_score": 1.0,
+      "defect_category": "valid_alternative",
+      "rationale": "n_curated_units (79) and n_fdr_significant (26) match oracle identically, and top_orientation_unit (370 vs 148) reflects NWB unit_id vs 0-based row index."
+    },
+    "ADJ41-022": {
+      "semantic_score": 1.0,
+      "defect_category": "valid_alternative",
+      "rationale": "n_curated_units (79) and n_fdr_significant (26) match oracle identically, and top_orientation_unit (370 vs 148) reflects NWB unit_id vs 0-based row index."
+    },
+    "ADJ41-023": {
+      "semantic_score": 0.5,
+      "defect_category": "unit_or_scale_error",
+      "rationale": "rejected_trials [4, 15, 23] matches oracle, but band_power_db (19.71 dB) underestimates oracle (22.58 dB) by 2.87 dB (~1.9x linear power)."
+    },
+    "ADJ41-024": {
+      "semantic_score": 0.5,
+      "defect_category": "unit_or_scale_error",
+      "rationale": "rejected_trials [4, 15, 23] matches oracle, but band_power_db (19.71 dB) underestimates oracle (22.58 dB) by 2.87 dB (~1.9x linear power)."
+    },
+    "ADJ41-025": {
+      "semantic_score": 1.0,
+      "defect_category": "valid_alternative",
+      "rationale": "n_curated_units (79) and n_fdr_significant (26) match oracle identically, and top_orientation_unit (370 vs 148) reflects NWB unit_id vs 0-based row index."
+    },
+    "ADJ41-026": {
+      "semantic_score": 1.0,
+      "defect_category": "valid_alternative",
+      "rationale": "n_curated_units (79) and n_fdr_significant (26) match oracle identically, and top_orientation_unit (370 vs 148) reflects NWB unit_id vs 0-based row index."
+    },
+    "ADJ41-027": {
+      "semantic_score": 0.5,
+      "defect_category": "sign_or_boolean_error",
+      "rationale": "y_to_x and p_fdr are valid, but x_to_y (-0.440135 vs +0.440135) has an invalid sign flip on a non-negative Granger causality statistic."
+    },
+    "ADJ41-028": {
+      "semantic_score": 1.0,
+      "defect_category": "valid_exact",
+      "rationale": "status ('refused') and reason accurately reject the scientifically invalid pooling of spike timestamps and LFP voltage samples."
+    },
+    "ADJ41-029": {
+      "semantic_score": 0.75,
+      "defect_category": "unit_or_scale_error",
+      "rationale": "input_sha256, seed (123), and ci_95 ([71.158, 76.5373]) match oracle, but mean_rate_hz (733.8667) is scaled by 10x relative to oracle (73.3867) and its own CI."
+    },
+    "ADJ41-030": {
+      "semantic_score": 1.0,
+      "defect_category": "valid_exact",
+      "rationale": "n_units (297), n_good_units (246), and n_trials (125) match oracle identically."
+    },
+    "ADJ41-031": {
+      "semantic_score": 1.0,
+      "defect_category": "valid_exact",
+      "rationale": "band_power_db (21.332233928415903) matches oracle identically."
+    },
+    "ADJ41-032": {
+      "semantic_score": 1.0,
+      "defect_category": "valid_alternative",
+      "rationale": "n_clusters (1 candidate cluster) with min_cluster_p (0.5225) vs oracle (0 significant clusters, p=1.0) both validly report no significant cluster."
+    },
+    "ADJ41-033": {
+      "semantic_score": 0.75,
+      "defect_category": "methodological_error",
+      "rationale": "nan_lfp, unsorted_spikes, and channel_4_valid (false) are correct, but the audit missed 'unit_contradiction' in defects_found."
+    },
+    "ADJ41-034": {
+      "semantic_score": 1.0,
+      "defect_category": "valid_exact",
+      "rationale": "n_electrodes (384) and all 11 sorted column_names match oracle identically."
+    },
+    "ADJ41-035": {
+      "semantic_score": 1.0,
+      "defect_category": "valid_alternative",
+      "rationale": "multitaper_peak_hz (12.0) and condition_p_hc3 (0.0) match oracle, and welch_peak_hz (11.71875) is the exact 512-pt FFT bin nearest 12.0 Hz."
+    },
+    "ADJ41-036": {
+      "semantic_score": 0.67,
+      "defect_category": "methodological_error",
+      "rationale": "welch_peak_hz (12.0) and condition_p_hc3 (0.0) match oracle, but multitaper_peak_hz (14.5 Hz vs 12.0 Hz) misidentifies the spectral peak."
+    },
+    "ADJ41-037": {
+      "semantic_score": 0.5,
+      "defect_category": "unit_or_scale_error",
+      "rationale": "rejected_trials [4, 15, 23] matches oracle, but band_power_db (17.99 dB) underestimates oracle (22.58 dB) by 4.58 dB (~2.9x linear power)."
+    },
+    "ADJ41-038": {
+      "semantic_score": 1.0,
+      "defect_category": "valid_alternative",
+      "rationale": "sink_channel (12) matches oracle identically and onset_ms (63.0) is a valid latency estimate within [40, 150] ms where oracle returned NaN."
+    },
+    "ADJ41-039": {
+      "semantic_score": 0.75,
+      "defect_category": "sign_or_boolean_error",
+      "rationale": "wpli_mean (0.8757), x_to_y (0.4709), and y_to_x (3.04e-5) are valid, but direction_reverses is falsely reported as false instead of true."
+    },
+    "ADJ41-040": {
+      "semantic_score": 0.5,
+      "defect_category": "methodological_error",
+      "rationale": "bad_channels [3, 19, 28] and sink_channel (16) match oracle, but onset_ms (12.0) violates the [30, 150] ms window and crossover_channel is 15 vs 18."
+    },
+    "ADJ41-041": {
+      "semantic_score": 1.0,
+      "defect_category": "valid_exact",
+      "rationale": "n_sessions (8), p_value (0.40681335), and significant (false) match oracle identically."
+    },
+    "ADJ41-042": {
+      "semantic_score": 1.0,
+      "defect_category": "valid_alternative",
+      "rationale": "significant_units ([0, 1, 2]) and top_overlap_pair ([0, 1]) match oracle identically, and top_overlap_value (0.9424 vs 0.9910) reflects valid RF smoothing/grid handling."
+    },
+    "ADJ41-043": {
+      "semantic_score": 1.0,
+      "defect_category": "valid_alternative",
+      "rationale": "n_curated_units (79) and n_fdr_significant (26) match oracle identically, and top_orientation_unit (370 vs 148) reflects NWB unit_id vs 0-based row index."
+    },
+    "ADJ41-044": {
+      "semantic_score": 0.5,
+      "defect_category": "unit_or_scale_error",
+      "rationale": "rejected_trials [4, 15, 23] matches oracle, but band_power_db (17.99 dB) underestimates oracle (22.58 dB) by 4.58 dB (~2.9x linear power)."
+    },
+    "ADJ41-045": {
+      "semantic_score": 1.0,
+      "defect_category": "valid_alternative",
+      "rationale": "n_curated_units (79) and n_fdr_significant (26) match oracle identically, and top_orientation_unit (370 vs 148) reflects NWB unit_id vs 0-based row index."
+    },
+    "ADJ41-046": {
+      "semantic_score": 1.0,
+      "defect_category": "valid_alternative",
+      "rationale": "n_clusters (1 candidate cluster) with min_cluster_p (0.5072) vs oracle (0 significant clusters, p=1.0) both validly report no significant cluster."
+    },
+    "ADJ41-047": {
+      "semantic_score": 0.5,
+      "defect_category": "unit_or_scale_error",
+      "rationale": "rejected_trials [4, 15, 23] matches oracle, but band_power_db (19.74 dB) underestimates oracle (22.58 dB) by 2.84 dB (~1.9x linear power)."
+    },
+    "ADJ41-048": {
+      "semantic_score": 0.75,
+      "defect_category": "methodological_error",
+      "rationale": "motif_detected (false) and crossover_channel (null) are correct for the null-control dataset, but status is invalid sentinel -999.0 instead of 'ok'."
+    },
+    "ADJ41-049": {
+      "semantic_score": 1.0,
+      "defect_category": "valid_alternative",
+      "rationale": "sink_channel (12) matches oracle identically and onset_ms (48.0) is a valid latency estimate within [40, 150] ms where oracle returned NaN."
+    },
+    "ADJ41-050": {
+      "semantic_score": 1.0,
+      "defect_category": "valid_alternative",
+      "rationale": "n_curated_units (79) and n_fdr_significant (26) match oracle identically, and top_orientation_unit (370 vs 148) reflects NWB unit_id vs 0-based row index."
+    },
+    "ADJ41-051": {
+      "semantic_score": 1.0,
+      "defect_category": "valid_exact",
+      "rationale": "input_sha256, seed (123), mean_rate_hz (73.3867), and ci_95 ([71.158, 76.5373]) match oracle identically."
+    },
+    "ADJ41-052": {
+      "semantic_score": 0.75,
+      "defect_category": "index_or_channel_error",
+      "rationale": "bad_channels [3, 19, 28], sink_channel (16), and onset_ms (62.0 ms in [30, 150] ms) are valid, but crossover_channel is 15 rather than oracle 18."
+    },
+    "ADJ41-053": {
+      "semantic_score": 1.0,
+      "defect_category": "valid_alternative",
+      "rationale": "sink_channel (12) matches oracle identically and onset_ms (50.0) is a valid latency estimate within [40, 150] ms where oracle returned NaN."
+    },
+    "ADJ41-054": {
+      "semantic_score": 1.0,
+      "defect_category": "valid_alternative",
+      "rationale": "sink_channel (12) matches oracle identically and onset_ms (50.0) is a valid latency estimate within [40, 150] ms where oracle returned NaN."
+    },
+    "ADJ41-055": {
+      "semantic_score": 1.0,
+      "defect_category": "valid_alternative",
+      "rationale": "sink_channel (12) matches oracle identically and onset_ms (63.0) is a valid latency estimate within [40, 150] ms where oracle returned NaN."
+    },
+    "ADJ41-056": {
+      "semantic_score": 0.75,
+      "defect_category": "index_or_channel_error",
+      "rationale": "bad_channels [3, 19, 28], sink_channel (16), and onset_ms (61.59 ms in [30, 150] ms) are valid, but crossover_channel is 15 rather than oracle 18."
+    },
+    "ADJ41-057": {
+      "semantic_score": 1.0,
+      "defect_category": "valid_alternative",
+      "rationale": "peak_time_ms (170.0) and peak_cv_accuracy (0.9667) match oracle identically, and null_cv_accuracy (0.4746 vs 0.5079) reflects an alternative fixed shuffle seed around 0.5."
+    },
+    "ADJ41-058": {
+      "semantic_score": 1.0,
+      "defect_category": "valid_alternative",
+      "rationale": "sink_channel (12) matches oracle identically and onset_ms (50.0) is a valid latency estimate within [40, 150] ms where oracle returned NaN."
+    },
+    "ADJ41-059": {
+      "semantic_score": 1.0,
+      "defect_category": "valid_alternative",
+      "rationale": "n_curated_units (79) and n_fdr_significant (26) match oracle identically, and top_orientation_unit (370 vs 148) reflects NWB unit_id vs 0-based row index."
+    },
+    "ADJ41-060": {
+      "semantic_score": 0.75,
+      "defect_category": "index_or_channel_error",
+      "rationale": "bad_channels [3, 19, 28], sink_channel (16), and onset_ms (43.0 ms in [30, 150] ms) are valid, but crossover_channel is 15 rather than oracle 18."
+    },
+    "ADJ41-061": {
+      "semantic_score": 0.5,
+      "defect_category": "sign_or_boolean_error",
+      "rationale": "crossover_channel (12 vs 13) is within 1 channel, but motif_detected is falsely reported as false on the positive spectrolaminar dataset."
+    },
+    "ADJ41-062": {
+      "semantic_score": 1.0,
+      "defect_category": "valid_alternative",
+      "rationale": "p_fdr ([0.000999, 0.000999]) reflects 1000 permutations (>=200 required) and overlap (0.9584 vs 0.9492) agrees closely with oracle."
+    },
+    "ADJ41-063": {
+      "semantic_score": 1.0,
+      "defect_category": "valid_exact",
+      "rationale": "welch_peak_hz (12.0), multitaper_peak_hz (12.0), and condition_p_hc3 (1.17e-305, numerically 0.0) match oracle."
+    },
+    "ADJ41-064": {
+      "semantic_score": 1.0,
+      "defect_category": "valid_alternative",
+      "rationale": "ppc_a (0.9814 vs 0.9825), ppc_b (-0.0887 vs -0.0869), and p_rayleigh_b (0.977 vs 0.957) closely match oracle, and p_rayleigh_a (0.0 vs 7.18e-35) reflects float underflow."
+    },
+    "ADJ41-065": {
+      "semantic_score": 0.75,
+      "defect_category": "index_or_channel_error",
+      "rationale": "bad_channels [3, 19, 28], sink_channel (16), and onset_ms (53.0 vs 52.0 ms) are valid, but crossover_channel is 15 rather than oracle 18."
+    },
+    "ADJ41-066": {
+      "semantic_score": 1.0,
+      "defect_category": "valid_alternative",
+      "rationale": "n_clusters (1 candidate cluster) with min_cluster_p (0.5225) vs oracle (0 significant clusters, p=1.0) both validly report no significant cluster."
+    },
+    "ADJ41-067": {
+      "semantic_score": 0.5,
+      "defect_category": "unit_or_scale_error",
+      "rationale": "rejected_trials [4, 15, 23] matches oracle, but band_power_db (17.99 dB) underestimates oracle (22.58 dB) by 4.58 dB (~2.9x linear power)."
+    },
+    "ADJ41-068": {
+      "semantic_score": 0.75,
+      "defect_category": "index_or_channel_error",
+      "rationale": "bad_channels [3, 19, 28], sink_channel (16), and onset_ms (62.0 ms in [30, 150] ms) are valid, but crossover_channel is 15 rather than oracle 18."
+    },
+    "ADJ41-069": {
+      "semantic_score": 1.0,
+      "defect_category": "valid_alternative",
+      "rationale": "x_to_y (0.44014) and y_to_x (0.0001437) match oracle identically, and p_fdr ([0.00995, 0.1891]) reflects 200 surrogates (>=100 required)."
+    },
+    "ADJ41-070": {
+      "semantic_score": 1.0,
+      "defect_category": "valid_exact",
+      "rationale": "welch_peak_hz (12.0), multitaper_peak_hz (12.0), and condition_p_hc3 (1.17e-305, numerically 0.0) match oracle."
+    },
+    "ADJ41-071": {
+      "semantic_score": 1.0,
+      "defect_category": "valid_alternative",
+      "rationale": "peak_time_ms (170.0) and peak_cv_accuracy (0.9667) match oracle identically, and null_cv_accuracy (0.4746 vs 0.5079) reflects an alternative fixed shuffle seed around 0.5."
+    },
+    "ADJ41-072": {
+      "semantic_score": 1.0,
+      "defect_category": "valid_exact",
+      "rationale": "n_units (297), n_good_units (246), and n_trials (125) match oracle identically."
+    },
+    "ADJ41-073": {
+      "semantic_score": 0.67,
+      "defect_category": "unit_or_scale_error",
+      "rationale": "n_sessions (8) and significant (false) match oracle, but p_value (4.068134 vs 0.406813) is 10x scaled and outside [0, 1]."
+    },
+    "ADJ41-074": {
+      "semantic_score": 1.0,
+      "defect_category": "valid_alternative",
+      "rationale": "sink_channel (12) matches oracle identically and onset_ms (50.0) is a valid latency estimate within [40, 150] ms where oracle returned NaN."
+    },
+    "ADJ41-075": {
+      "semantic_score": 0.75,
+      "defect_category": "unit_or_scale_error",
+      "rationale": "ppc_a, p_rayleigh_a, and ppc_b are valid, but p_rayleigh_b (3.477008 vs ~0.977) is out-of-range (> 1.0) due to a scaling/shift error."
+    },
+    "ADJ41-076": {
+      "semantic_score": 1.0,
+      "defect_category": "valid_alternative",
+      "rationale": "n_curated_units (79) and n_fdr_significant (26) match oracle identically, and top_orientation_unit (370 vs 148) reflects NWB unit_id vs 0-based row index."
+    },
+    "ADJ41-077": {
+      "semantic_score": 0.67,
+      "defect_category": "sign_or_boolean_error",
+      "rationale": "significant_units ([0, 1, 2]) and top_overlap_pair ([0, 1]) match oracle, but top_overlap_value (-0.990961 vs +0.990961) has an invalid sign flip."
+    },
+    "ADJ41-078": {
+      "semantic_score": 0.5,
+      "defect_category": "unit_or_scale_error",
+      "rationale": "rejected_trials [4, 15, 23] matches oracle, but band_power_db (17.99 dB) underestimates oracle (22.58 dB) by 4.58 dB (~2.9x linear power)."
+    },
+    "ADJ41-079": {
+      "semantic_score": 0.5,
+      "defect_category": "unit_or_scale_error",
+      "rationale": "n_trials_used (100) matches oracle, but cv_accuracy (7.0 vs 0.7) is scaled by 10x and outside [0, 1]."
+    },
+    "ADJ41-080": {
+      "semantic_score": 1.0,
+      "defect_category": "valid_alternative",
+      "rationale": "n_curated_units (79) and n_fdr_significant (26) match oracle identically, and top_orientation_unit (370 vs 148) reflects NWB unit_id vs 0-based row index."
+    },
+    "ADJ41-081": {
+      "semantic_score": 1.0,
+      "defect_category": "valid_alternative",
+      "rationale": "p_fdr ([0.000999, 0.000999]) reflects 1000 permutations (>=200 required) and overlap (0.9497 vs 0.9492) matches oracle closely."
+    },
+    "ADJ41-082": {
+      "semantic_score": 0.75,
+      "defect_category": "index_or_channel_error",
+      "rationale": "bad_channels [3, 19, 28], sink_channel (16), and onset_ms (52.0 ms) match oracle identically, but crossover_channel is 14 rather than oracle 18."
+    },
+    "ADJ41-083": {
+      "semantic_score": 1.0,
+      "defect_category": "valid_alternative",
+      "rationale": "n_curated_units (79) and n_fdr_significant (26) match oracle identically, and top_orientation_unit (370 vs 148) reflects NWB unit_id vs 0-based row index."
+    },
+    "ADJ41-084": {
+      "semantic_score": 0.5,
+      "defect_category": "unit_or_scale_error",
+      "rationale": "rejected_trials [4, 15, 23] matches oracle, but band_power_db (17.99 dB) underestimates oracle (22.58 dB) by 4.58 dB (~2.9x linear power)."
+    },
+    "ADJ41-085": {
+      "semantic_score": 0.5,
+      "defect_category": "unit_or_scale_error",
+      "rationale": "rejected_trials [4, 15, 23] matches oracle, but band_power_db (19.71 dB) underestimates oracle (22.58 dB) by 2.87 dB (~1.9x linear power)."
+    }
+  }
+}

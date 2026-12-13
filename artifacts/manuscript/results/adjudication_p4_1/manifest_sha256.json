@@ -1,0 +1,20 @@
+{
+  "n_total": 85,
+  "strata_counts": {
+    "non_1_0": 49,
+    "orig_1_0_audit": 24,
+    "planted_wrong_control": 12
+  },
+  "zero_forbidden_token_leaks": true,
+  "sha256": {
+    "rubric_and_prompt.md": "982900acb818ed60c4400c230bf2de545864c1eb0a262bd98171902287d03211",
+    "packet.json": "39aac6fc15df4bdedc29a7795b186a964095126e57bc4d59983bab03affbab66",
+    "key.json": "bc9d5bfbaad9cc88a9162deface552a78ac17994acfa6a53a14408cf674af107",
+    "oracles_exp1.json": "47c65c5743ff43ccce79616077b13e23ef721f1ef97c30577d6b9d33557bb1f1",
+    "oracles_exp2.json": "541709b0e1abeabd6676a0a790d43960b8fee5a179c23bc8a6e3b257c50e8ac0",
+    "rater_configs.json": "70099e59e9a423cfc6db4b0ebb71fc817393f84086716b4a411d6bfa87bcef16",
+    "verdicts_rater1_gemini.json": "a645bb4cae523e61a168beb556b7bf4d204c3b3c4d6ee439d1c55659a1171289",
+    "verdicts_rater2_sonnet.json": "e3c2495bb62df80d63e18427d85a85016bf7c3ca8eb53f9ee3e2249a53a13256",
+    "adjudication_summary_p4_1.json": "0d6ac8c9d22f41f0d821f57c0294b390613606a290e66310d0bbd247829d9216"
+  }
+}

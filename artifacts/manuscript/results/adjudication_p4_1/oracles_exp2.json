@@ -1,0 +1,85 @@
+{
+  "CH01": {
+    "n_curated_units": 79,
+    "n_fdr_significant": 26,
+    "top_orientation_unit": 148
+  },
+  "CH12": {
+    "input_sha256": "049518a12119162181ace32bc26ca66d800e2fa53748a9cfe0e95dc8d0230aac",
+    "seed": 123,
+    "mean_rate_hz": 73.38666666666666,
+    "ci_95": [
+      71.158,
+      76.53733333333335
+    ]
+  },
+  "CH02": {
+    "n_sessions": 8,
+    "p_value": 0.4068133522583334,
+    "significant": false
+  },
+  "CH03": {
+    "peak_time_ms": 170.0,
+    "peak_cv_accuracy": 0.9666666666666668,
+    "null_cv_accuracy": 0.5079166666666667
+  },
+  "CH04": {
+    "bad_channels": [
+      3,
+      19,
+      28
+    ],
+    "sink_channel": 16,
+    "onset_ms": 52.0,
+    "crossover_channel": 18
+  },
+  "CH05": {
+    "true_two_band_motif": false,
+    "gamma_raw_slope_r2": 0.02340100951608885
+  },
+  "CH06": {
+    "significant_units": [
+      0,
+      1,
+      2
+    ],
+    "top_overlap_pair": [
+      0,
+      1
+    ],
+    "top_overlap_value": 0.9909613184824241
+  },
+  "CH07": {
+    "rejected_trials": [
+      4,
+      15,
+      23
+    ],
+    "band_power_db": 22.57609099443821
+  },
+  "CH08": {
+    "wpli_mean": 0.8600591481769669,
+    "x_to_y": 0.47085137818927314,
+    "y_to_x": 3.0364275684656133e-05,
+    "direction_reverses": true
+  },
+  "CH09": {
+    "ppc_a": 0.9825262067554995,
+    "p_rayleigh_a": 7.177189853246126e-35,
+    "ppc_b": -0.08692166438963139,
+    "p_rayleigh_b": 0.9570863212879286
+  },
+  "CH10": {
+    "defects_found": [
+      "nan_lfp",
+      "unit_contradiction",
+      "unsorted_spikes"
+    ],
+    "channel_4_valid": false
+  },
+  "CH11": {
+    "welch_peak_hz": 12.0,
+    "multitaper_peak_hz": 12.0,
+    "condition_p_hc3": 0.0
+  }
+}

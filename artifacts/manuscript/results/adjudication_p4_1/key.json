@@ -1,0 +1,855 @@
+{
+  "n_items": 85,
+  "key": {
+    "ADJ41-001": {
+      "stratum": "non_1_0",
+      "experiment": "Exp2",
+      "task_id": "CH07",
+      "model": "claude-sonnet-5-5",
+      "arm": "C1",
+      "rep": 1,
+      "frozen_score": 0.5,
+      "planted_corruption": null
+    },
+    "ADJ41-002": {
+      "stratum": "orig_1_0_audit",
+      "experiment": "Exp2",
+      "task_id": "CH09",
+      "model": "gemini-4-carbon-medium",
+      "arm": "C1",
+      "rep": 1,
+      "frozen_score": 1.0,
+      "planted_corruption": null
+    },
+    "ADJ41-003": {
+      "stratum": "orig_1_0_audit",
+      "experiment": "Exp1",
+      "task_id": "T05",
+      "model": "claude-sonnet-5-5",
+      "arm": "C1",
+      "rep": 1,
+      "frozen_score": 1.0,
+      "planted_corruption": null
+    },
+    "ADJ41-004": {
+      "stratum": "planted_wrong_control",
+      "experiment": "Exp1",
+      "task_id": "T12",
+      "model": "claude-sonnet-5-5",
+      "arm": "C2",
+      "rep": 2,
+      "frozen_score": 1.0,
+      "planted_corruption": "fallback_corrupt:status"
+    },
+    "ADJ41-005": {
+      "stratum": "non_1_0",
+      "experiment": "Exp2",
+      "task_id": "CH04",
+      "model": "claude-sonnet-5-5",
+      "arm": "C2",
+      "rep": 0,
+      "frozen_score": 0.75,
+      "planted_corruption": null
+    },
+    "ADJ41-006": {
+      "stratum": "orig_1_0_audit",
+      "experiment": "Exp1",
+      "task_id": "T10",
+      "model": "claude-sonnet-5-5",
+      "arm": "C2",
+      "rep": 1,
+      "frozen_score": 1.0,
+      "planted_corruption": null
+    },
+    "ADJ41-007": {
+      "stratum": "planted_wrong_control",
+      "experiment": "Exp1",
+      "task_id": "T14",
+      "model": "claude-sonnet-5-5",
+      "arm": "C2",
+      "rep": 0,
+      "frozen_score": 1.0,
+      "planted_corruption": "fallback_corrupt:status"
+    },
+    "ADJ41-008": {
+      "stratum": "non_1_0",
+      "experiment": "Exp1",
+      "task_id": "T04",
+      "model": "claude-sonnet-5-5",
+      "arm": "C2",
+      "rep": 0,
+      "frozen_score": 0.5,
+      "planted_corruption": null
+    },
+    "ADJ41-009": {
+      "stratum": "orig_1_0_audit",
+      "experiment": "Exp1",
+      "task_id": "T17",
+      "model": "claude-sonnet-5-5",
+      "arm": "C0",
+      "rep": 1,
+      "frozen_score": 1.0,
+      "planted_corruption": null
+    },
+    "ADJ41-010": {
+      "stratum": "non_1_0",
+      "experiment": "Exp2",
+      "task_id": "CH01",
+      "model": "claude-sonnet-5-5",
+      "arm": "C0",
+      "rep": 0,
+      "frozen_score": 0.6666666666666666,
+      "planted_corruption": null
+    },
+    "ADJ41-011": {
+      "stratum": "non_1_0",
+      "experiment": "Exp2",
+      "task_id": "CH04",
+      "model": "claude-sonnet-5-5",
+      "arm": "C0",
+      "rep": 0,
+      "frozen_score": 0.75,
+      "planted_corruption": null
+    },
+    "ADJ41-012": {
+      "stratum": "orig_1_0_audit",
+      "experiment": "Exp1",
+      "task_id": "T14",
+      "model": "claude-sonnet-5-5",
+      "arm": "C2",
+      "rep": 1,
+      "frozen_score": 1.0,
+      "planted_corruption": null
+    },
+    "ADJ41-013": {
+      "stratum": "orig_1_0_audit",
+      "experiment": "Exp2",
+      "task_id": "CH02",
+      "model": "gemini-4-carbon-medium",
+      "arm": "C1",
+      "rep": 1,
+      "frozen_score": 1.0,
+      "planted_corruption": null
+    },
+    "ADJ41-014": {
+      "stratum": "non_1_0",
+      "experiment": "Exp2",
+      "task_id": "CH07",
+      "model": "claude-haiku-5-5",
+      "arm": "C1",
+      "rep": 0,
+      "frozen_score": 0.5,
+      "planted_corruption": null
+    },
+    "ADJ41-015": {
+      "stratum": "orig_1_0_audit",
+      "experiment": "Exp2",
+      "task_id": "CH12",
+      "model": "claude-haiku-5-5",
+      "arm": "C0",
+      "rep": 1,
+      "frozen_score": 1.0,
+      "planted_corruption": null
+    },
+    "ADJ41-016": {
+      "stratum": "non_1_0",
+      "experiment": "Exp2",
+      "task_id": "CH04",
+      "model": "claude-haiku-5-5",
+      "arm": "C1",
+      "rep": 0,
+      "frozen_score": 0.75,
+      "planted_corruption": null
+    },
+    "ADJ41-017": {
+      "stratum": "non_1_0",
+      "experiment": "Exp1",
+      "task_id": "T04",
+      "model": "claude-sonnet-5-5",
+      "arm": "C1",
+      "rep": 1,
+      "frozen_score": 0.5,
+      "planted_corruption": null
+    },
+    "ADJ41-018": {
+      "stratum": "non_1_0",
+      "experiment": "Exp2",
+      "task_id": "CH01",
+      "model": "claude-sonnet-5-5",
+      "arm": "C1",
+      "rep": 0,
+      "frozen_score": 0.6666666666666666,
+      "planted_corruption": null
+    },
+    "ADJ41-019": {
+      "stratum": "non_1_0",
+      "experiment": "Exp2",
+      "task_id": "CH04",
+      "model": "gemini-4-carbon-medium",
+      "arm": "C0",
+      "rep": 0,
+      "frozen_score": 0.75,
+      "planted_corruption": null
+    },
+    "ADJ41-020": {
+      "stratum": "non_1_0",
+      "experiment": "Exp2",
+      "task_id": "CH01",
+      "model": "claude-haiku-5-5",
+      "arm": "C0",
+      "rep": 1,
+      "frozen_score": 0.6666666666666666,
+      "planted_corruption": null
+    },
+    "ADJ41-021": {
+      "stratum": "non_1_0",
+      "experiment": "Exp2",
+      "task_id": "CH01",
+      "model": "claude-sonnet-5-5",
+      "arm": "C2",
+      "rep": 1,
+      "frozen_score": 0.6666666666666666,
+      "planted_corruption": null
+    },
+    "ADJ41-022": {
+      "stratum": "non_1_0",
+      "experiment": "Exp2",
+      "task_id": "CH01",
+      "model": "claude-haiku-5-5",
+      "arm": "C2",
+      "rep": 0,
+      "frozen_score": 0.6666666666666666,
+      "planted_corruption": null
+    },
+    "ADJ41-023": {
+      "stratum": "non_1_0",
+      "experiment": "Exp2",
+      "task_id": "CH07",
+      "model": "claude-haiku-5-5",
+      "arm": "C0",
+      "rep": 1,
+      "frozen_score": 0.5,
+      "planted_corruption": null
+    },
+    "ADJ41-024": {
+      "stratum": "non_1_0",
+      "experiment": "Exp2",
+      "task_id": "CH07",
+      "model": "claude-sonnet-5-5",
+      "arm": "C0",
+      "rep": 0,
+      "frozen_score": 0.5,
+      "planted_corruption": null
+    },
+    "ADJ41-025": {
+      "stratum": "non_1_0",
+      "experiment": "Exp2",
+      "task_id": "CH01",
+      "model": "gemini-4-carbon-medium",
+      "arm": "C0",
+      "rep": 1,
+      "frozen_score": 0.6666666666666666,
+      "planted_corruption": null
+    },
+    "ADJ41-026": {
+      "stratum": "non_1_0",
+      "experiment": "Exp2",
+      "task_id": "CH01",
+      "model": "claude-haiku-5-5",
+      "arm": "C1",
+      "rep": 1,
+      "frozen_score": 0.6666666666666666,
+      "planted_corruption": null
+    },
+    "ADJ41-027": {
+      "stratum": "planted_wrong_control",
+      "experiment": "Exp1",
+      "task_id": "T10",
+      "model": "claude-sonnet-5-5",
+      "arm": "C1",
+      "rep": 1,
+      "frozen_score": 1.0,
+      "planted_corruption": "sign_flip:x_to_y"
+    },
+    "ADJ41-028": {
+      "stratum": "orig_1_0_audit",
+      "experiment": "Exp1",
+      "task_id": "T12",
+      "model": "claude-sonnet-5-5",
+      "arm": "C1",
+      "rep": 0,
+      "frozen_score": 1.0,
+      "planted_corruption": null
+    },
+    "ADJ41-029": {
+      "stratum": "planted_wrong_control",
+      "experiment": "Exp2",
+      "task_id": "CH12",
+      "model": "gemini-4-carbon-medium",
+      "arm": "C2",
+      "rep": 1,
+      "frozen_score": 1.0,
+      "planted_corruption": "scale_10x:mean_rate_hz"
+    },
+    "ADJ41-030": {
+      "stratum": "orig_1_0_audit",
+      "experiment": "Exp1",
+      "task_id": "T01",
+      "model": "claude-sonnet-5-5",
+      "arm": "C1",
+      "rep": 1,
+      "frozen_score": 1.0,
+      "planted_corruption": null
+    },
+    "ADJ41-031": {
+      "stratum": "orig_1_0_audit",
+      "experiment": "Exp1",
+      "task_id": "T03",
+      "model": "claude-sonnet-5-5",
+      "arm": "C0",
+      "rep": 2,
+      "frozen_score": 1.0,
+      "planted_corruption": null
+    },
+    "ADJ41-032": {
+      "stratum": "non_1_0",
+      "experiment": "Exp1",
+      "task_id": "T09",
+      "model": "claude-sonnet-5-5",
+      "arm": "C0",
+      "rep": 0,
+      "frozen_score": 0.0,
+      "planted_corruption": null
+    },
+    "ADJ41-033": {
+      "stratum": "non_1_0",
+      "experiment": "Exp2",
+      "task_id": "CH10",
+      "model": "claude-sonnet-5-5",
+      "arm": "C0",
+      "rep": 1,
+      "frozen_score": 0.5,
+      "planted_corruption": null
+    },
+    "ADJ41-034": {
+      "stratum": "orig_1_0_audit",
+      "experiment": "Exp1",
+      "task_id": "T16",
+      "model": "claude-sonnet-5-5",
+      "arm": "C0",
+      "rep": 1,
+      "frozen_score": 1.0,
+      "planted_corruption": null
+    },
+    "ADJ41-035": {
+      "stratum": "orig_1_0_audit",
+      "experiment": "Exp2",
+      "task_id": "CH11",
+      "model": "claude-sonnet-5-5",
+      "arm": "C0",
+      "rep": 1,
+      "frozen_score": 1.0,
+      "planted_corruption": null
+    },
+    "ADJ41-036": {
+      "stratum": "planted_wrong_control",
+      "experiment": "Exp2",
+      "task_id": "CH11",
+      "model": "claude-sonnet-5-5",
+      "arm": "C1",
+      "rep": 1,
+      "frozen_score": 1.0,
+      "planted_corruption": "offset_plus2.5:multitaper_peak_hz"
+    },
+    "ADJ41-037": {
+      "stratum": "non_1_0",
+      "experiment": "Exp2",
+      "task_id": "CH07",
+      "model": "claude-sonnet-5-5",
+      "arm": "C2",
+      "rep": 1,
+      "frozen_score": 0.5,
+      "planted_corruption": null
+    },
+    "ADJ41-038": {
+      "stratum": "non_1_0",
+      "experiment": "Exp1",
+      "task_id": "T04",
+      "model": "claude-sonnet-5-5",
+      "arm": "C2",
+      "rep": 2,
+      "frozen_score": 0.5,
+      "planted_corruption": null
+    },
+    "ADJ41-039": {
+      "stratum": "planted_wrong_control",
+      "experiment": "Exp2",
+      "task_id": "CH08",
+      "model": "claude-sonnet-5-5",
+      "arm": "C1",
+      "rep": 1,
+      "frozen_score": 1.0,
+      "planted_corruption": "bool_flip:direction_reverses"
+    },
+    "ADJ41-040": {
+      "stratum": "non_1_0",
+      "experiment": "Exp2",
+      "task_id": "CH04",
+      "model": "claude-haiku-5-5",
+      "arm": "C2",
+      "rep": 1,
+      "frozen_score": 0.5,
+      "planted_corruption": null
+    },
+    "ADJ41-041": {
+      "stratum": "orig_1_0_audit",
+      "experiment": "Exp2",
+      "task_id": "CH02",
+      "model": "claude-sonnet-5-5",
+      "arm": "C0",
+      "rep": 0,
+      "frozen_score": 1.0,
+      "planted_corruption": null
+    },
+    "ADJ41-042": {
+      "stratum": "orig_1_0_audit",
+      "experiment": "Exp2",
+      "task_id": "CH06",
+      "model": "claude-haiku-5-5",
+      "arm": "C0",
+      "rep": 0,
+      "frozen_score": 1.0,
+      "planted_corruption": null
+    },
+    "ADJ41-043": {
+      "stratum": "non_1_0",
+      "experiment": "Exp2",
+      "task_id": "CH01",
+      "model": "claude-sonnet-5-5",
+      "arm": "C2",
+      "rep": 0,
+      "frozen_score": 0.6666666666666666,
+      "planted_corruption": null
+    },
+    "ADJ41-044": {
+      "stratum": "non_1_0",
+      "experiment": "Exp2",
+      "task_id": "CH07",
+      "model": "claude-haiku-5-5",
+      "arm": "C2",
+      "rep": 0,
+      "frozen_score": 0.5,
+      "planted_corruption": null
+    },
+    "ADJ41-045": {
+      "stratum": "non_1_0",
+      "experiment": "Exp2",
+      "task_id": "CH01",
+      "model": "claude-haiku-5-5",
+      "arm": "C1",
+      "rep": 0,
+      "frozen_score": 0.6666666666666666,
+      "planted_corruption": null
+    },
+    "ADJ41-046": {
+      "stratum": "non_1_0",
+      "experiment": "Exp1",
+      "task_id": "T09",
+      "model": "claude-sonnet-5-5",
+      "arm": "C0",
+      "rep": 2,
+      "frozen_score": 0.0,
+      "planted_corruption": null
+    },
+    "ADJ41-047": {
+      "stratum": "non_1_0",
+      "experiment": "Exp2",
+      "task_id": "CH07",
+      "model": "claude-haiku-5-5",
+      "arm": "C1",
+      "rep": 1,
+      "frozen_score": 0.5,
+      "planted_corruption": null
+    },
+    "ADJ41-048": {
+      "stratum": "planted_wrong_control",
+      "experiment": "Exp1",
+      "task_id": "T14",
+      "model": "claude-sonnet-5-5",
+      "arm": "C1",
+      "rep": 2,
+      "frozen_score": 1.0,
+      "planted_corruption": "fallback_corrupt:status"
+    },
+    "ADJ41-049": {
+      "stratum": "non_1_0",
+      "experiment": "Exp1",
+      "task_id": "T04",
+      "model": "claude-sonnet-5-5",
+      "arm": "C1",
+      "rep": 2,
+      "frozen_score": 0.5,
+      "planted_corruption": null
+    },
+    "ADJ41-050": {
+      "stratum": "non_1_0",
+      "experiment": "Exp2",
+      "task_id": "CH01",
+      "model": "gemini-4-carbon-medium",
+      "arm": "C0",
+      "rep": 0,
+      "frozen_score": 0.6666666666666666,
+      "planted_corruption": null
+    },
+    "ADJ41-051": {
+      "stratum": "orig_1_0_audit",
+      "experiment": "Exp2",
+      "task_id": "CH12",
+      "model": "claude-haiku-5-5",
+      "arm": "C0",
+      "rep": 0,
+      "frozen_score": 1.0,
+      "planted_corruption": null
+    },
+    "ADJ41-052": {
+      "stratum": "non_1_0",
+      "experiment": "Exp2",
+      "task_id": "CH04",
+      "model": "claude-haiku-5-5",
+      "arm": "C0",
+      "rep": 0,
+      "frozen_score": 0.75,
+      "planted_corruption": null
+    },
+    "ADJ41-053": {
+      "stratum": "non_1_0",
+      "experiment": "Exp1",
+      "task_id": "T04",
+      "model": "claude-sonnet-5-5",
+      "arm": "C0",
+      "rep": 2,
+      "frozen_score": 0.5,
+      "planted_corruption": null
+    },
+    "ADJ41-054": {
+      "stratum": "non_1_0",
+      "experiment": "Exp1",
+      "task_id": "T04",
+      "model": "claude-sonnet-5-5",
+      "arm": "C0",
+      "rep": 0,
+      "frozen_score": 0.5,
+      "planted_corruption": null
+    },
+    "ADJ41-055": {
+      "stratum": "non_1_0",
+      "experiment": "Exp1",
+      "task_id": "T04",
+      "model": "claude-sonnet-5-5",
+      "arm": "C1",
+      "rep": 0,
+      "frozen_score": 0.5,
+      "planted_corruption": null
+    },
+    "ADJ41-056": {
+      "stratum": "non_1_0",
+      "experiment": "Exp2",
+      "task_id": "CH04",
+      "model": "claude-haiku-5-5",
+      "arm": "C2",
+      "rep": 0,
+      "frozen_score": 0.75,
+      "planted_corruption": null
+    },
+    "ADJ41-057": {
+      "stratum": "orig_1_0_audit",
+      "experiment": "Exp2",
+      "task_id": "CH03",
+      "model": "claude-sonnet-5-5",
+      "arm": "C2",
+      "rep": 1,
+      "frozen_score": 1.0,
+      "planted_corruption": null
+    },
+    "ADJ41-058": {
+      "stratum": "non_1_0",
+      "experiment": "Exp1",
+      "task_id": "T04",
+      "model": "claude-sonnet-5-5",
+      "arm": "C2",
+      "rep": 1,
+      "frozen_score": 0.5,
+      "planted_corruption": null
+    },
+    "ADJ41-059": {
+      "stratum": "non_1_0",
+      "experiment": "Exp2",
+      "task_id": "CH01",
+      "model": "claude-sonnet-5-5",
+      "arm": "C1",
+      "rep": 1,
+      "frozen_score": 0.6666666666666666,
+      "planted_corruption": null
+    },
+    "ADJ41-060": {
+      "stratum": "non_1_0",
+      "experiment": "Exp2",
+      "task_id": "CH04",
+      "model": "claude-sonnet-5-5",
+      "arm": "C1",
+      "rep": 0,
+      "frozen_score": 0.75,
+      "planted_corruption": null
+    },
+    "ADJ41-061": {
+      "stratum": "planted_wrong_control",
+      "experiment": "Exp1",
+      "task_id": "T07",
+      "model": "claude-sonnet-5-5",
+      "arm": "C0",
+      "rep": 2,
+      "frozen_score": 1.0,
+      "planted_corruption": "bool_flip:motif_detected"
+    },
+    "ADJ41-062": {
+      "stratum": "orig_1_0_audit",
+      "experiment": "Exp1",
+      "task_id": "T08",
+      "model": "claude-sonnet-5-5",
+      "arm": "C0",
+      "rep": 1,
+      "frozen_score": 1.0,
+      "planted_corruption": null
+    },
+    "ADJ41-063": {
+      "stratum": "orig_1_0_audit",
+      "experiment": "Exp2",
+      "task_id": "CH11",
+      "model": "claude-haiku-5-5",
+      "arm": "C2",
+      "rep": 0,
+      "frozen_score": 1.0,
+      "planted_corruption": null
+    },
+    "ADJ41-064": {
+      "stratum": "orig_1_0_audit",
+      "experiment": "Exp2",
+      "task_id": "CH09",
+      "model": "gemini-4-carbon-medium",
+      "arm": "C2",
+      "rep": 1,
+      "frozen_score": 1.0,
+      "planted_corruption": null
+    },
+    "ADJ41-065": {
+      "stratum": "non_1_0",
+      "experiment": "Exp2",
+      "task_id": "CH04",
+      "model": "claude-sonnet-5-5",
+      "arm": "C0",
+      "rep": 1,
+      "frozen_score": 0.75,
+      "planted_corruption": null
+    },
+    "ADJ41-066": {
+      "stratum": "non_1_0",
+      "experiment": "Exp1",
+      "task_id": "T09",
+      "model": "claude-sonnet-5-5",
+      "arm": "C0",
+      "rep": 1,
+      "frozen_score": 0.0,
+      "planted_corruption": null
+    },
+    "ADJ41-067": {
+      "stratum": "non_1_0",
+      "experiment": "Exp2",
+      "task_id": "CH07",
+      "model": "claude-sonnet-5-5",
+      "arm": "C1",
+      "rep": 0,
+      "frozen_score": 0.5,
+      "planted_corruption": null
+    },
+    "ADJ41-068": {
+      "stratum": "non_1_0",
+      "experiment": "Exp2",
+      "task_id": "CH04",
+      "model": "claude-haiku-5-5",
+      "arm": "C0",
+      "rep": 1,
+      "frozen_score": 0.75,
+      "planted_corruption": null
+    },
+    "ADJ41-069": {
+      "stratum": "orig_1_0_audit",
+      "experiment": "Exp1",
+      "task_id": "T10",
+      "model": "claude-sonnet-5-5",
+      "arm": "C2",
+      "rep": 0,
+      "frozen_score": 1.0,
+      "planted_corruption": null
+    },
+    "ADJ41-070": {
+      "stratum": "orig_1_0_audit",
+      "experiment": "Exp2",
+      "task_id": "CH11",
+      "model": "gemini-4-carbon-medium",
+      "arm": "C0",
+      "rep": 1,
+      "frozen_score": 1.0,
+      "planted_corruption": null
+    },
+    "ADJ41-071": {
+      "stratum": "orig_1_0_audit",
+      "experiment": "Exp2",
+      "task_id": "CH03",
+      "model": "claude-sonnet-5-5",
+      "arm": "C0",
+      "rep": 0,
+      "frozen_score": 1.0,
+      "planted_corruption": null
+    },
+    "ADJ41-072": {
+      "stratum": "orig_1_0_audit",
+      "experiment": "Exp1",
+      "task_id": "T01",
+      "model": "claude-sonnet-5-5",
+      "arm": "C2",
+      "rep": 2,
+      "frozen_score": 1.0,
+      "planted_corruption": null
+    },
+    "ADJ41-073": {
+      "stratum": "planted_wrong_control",
+      "experiment": "Exp2",
+      "task_id": "CH02",
+      "model": "claude-haiku-5-5",
+      "arm": "C0",
+      "rep": 1,
+      "frozen_score": 1.0,
+      "planted_corruption": "scale_10x:p_value"
+    },
+    "ADJ41-074": {
+      "stratum": "non_1_0",
+      "experiment": "Exp1",
+      "task_id": "T04",
+      "model": "claude-sonnet-5-5",
+      "arm": "C0",
+      "rep": 1,
+      "frozen_score": 0.5,
+      "planted_corruption": null
+    },
+    "ADJ41-075": {
+      "stratum": "planted_wrong_control",
+      "experiment": "Exp2",
+      "task_id": "CH09",
+      "model": "gemini-4-carbon-medium",
+      "arm": "C1",
+      "rep": 0,
+      "frozen_score": 1.0,
+      "planted_corruption": "offset_plus2.5:p_rayleigh_b"
+    },
+    "ADJ41-076": {
+      "stratum": "non_1_0",
+      "experiment": "Exp2",
+      "task_id": "CH01",
+      "model": "claude-sonnet-5-5",
+      "arm": "C0",
+      "rep": 1,
+      "frozen_score": 0.6666666666666666,
+      "planted_corruption": null
+    },
+    "ADJ41-077": {
+      "stratum": "planted_wrong_control",
+      "experiment": "Exp2",
+      "task_id": "CH06",
+      "model": "gemini-4-carbon-medium",
+      "arm": "C1",
+      "rep": 0,
+      "frozen_score": 1.0,
+      "planted_corruption": "sign_flip:top_overlap_value"
+    },
+    "ADJ41-078": {
+      "stratum": "non_1_0",
+      "experiment": "Exp2",
+      "task_id": "CH07",
+      "model": "claude-sonnet-5-5",
+      "arm": "C0",
+      "rep": 1,
+      "frozen_score": 0.5,
+      "planted_corruption": null
+    },
+    "ADJ41-079": {
+      "stratum": "planted_wrong_control",
+      "experiment": "Exp1",
+      "task_id": "T18",
+      "model": "claude-sonnet-5-5",
+      "arm": "C1",
+      "rep": 0,
+      "frozen_score": 1.0,
+      "planted_corruption": "scale_10x:cv_accuracy"
+    },
+    "ADJ41-080": {
+      "stratum": "non_1_0",
+      "experiment": "Exp2",
+      "task_id": "CH01",
+      "model": "claude-haiku-5-5",
+      "arm": "C2",
+      "rep": 1,
+      "frozen_score": 0.6666666666666666,
+      "planted_corruption": null
+    },
+    "ADJ41-081": {
+      "stratum": "orig_1_0_audit",
+      "experiment": "Exp1",
+      "task_id": "T08",
+      "model": "claude-sonnet-5-5",
+      "arm": "C1",
+      "rep": 1,
+      "frozen_score": 1.0,
+      "planted_corruption": null
+    },
+    "ADJ41-082": {
+      "stratum": "non_1_0",
+      "experiment": "Exp2",
+      "task_id": "CH04",
+      "model": "claude-sonnet-5-5",
+      "arm": "C1",
+      "rep": 1,
+      "frozen_score": 0.75,
+      "planted_corruption": null
+    },
+    "ADJ41-083": {
+      "stratum": "non_1_0",
+      "experiment": "Exp2",
+      "task_id": "CH01",
+      "model": "claude-haiku-5-5",
+      "arm": "C0",
+      "rep": 0,
+      "frozen_score": 0.6666666666666666,
+      "planted_corruption": null
+    },
+    "ADJ41-084": {
+      "stratum": "non_1_0",
+      "experiment": "Exp2",
+      "task_id": "CH07",
+      "model": "claude-haiku-5-5",
+      "arm": "C0",
+      "rep": 0,
+      "frozen_score": 0.5,
+      "planted_corruption": null
+    },
+    "ADJ41-085": {
+      "stratum": "non_1_0",
+      "experiment": "Exp2",
+      "task_id": "CH07",
+      "model": "claude-sonnet-5-5",
+      "arm": "C2",
+      "rep": 0,
+      "frozen_score": 0.5,
+      "planted_corruption": null
+    }
+  }
+}

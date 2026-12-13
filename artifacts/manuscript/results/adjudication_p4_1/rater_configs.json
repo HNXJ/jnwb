@@ -1,0 +1,25 @@
+{
+  "rater1": {
+    "family": "Google Gemini",
+    "role": "Blinded Adjudicator Rater 1 (Gemini)",
+    "model_id": "gemini-4-pro-preview (inherited host research session model)",
+    "effort": "default (read-only research sandbox, zero file-write tools)",
+    "isolation": "instructed to read only rubric_and_prompt.md and packet.json",
+    "n_verdicts": 85
+  },
+  "rater2": {
+    "family": "Anthropic Claude",
+    "requested_model": "claude-sonnet-5-5",
+    "resolved_models": ["claude-sonnet-5-5"],
+    "effort": "medium",
+    "mode": "isolated CLI (--permission-mode plan, --disallowedTools Edit,Write,NotebookEdit, cwd containing only rubric_and_prompt.md and packet.json)",
+    "wall_s": 54.92,
+    "cost_usd": 0.3605573,
+    "n_verdicts": 85
+  },
+  "blinding_and_oracle_visibility": {
+    "stripped_fields": ["experiment", "arm", "model", "rep", "frozen_score", "planted_corruption"],
+    "shown_fields": ["adj_id", "task_id", "task_title", "task_prompt", "oracle_reference", "agent_output"],
+    "oracle_visibility_rationale": "Oracle reference values were shown to both blinded raters so alternative valid implementations could be checked for numerical equivalence."
+  }
+}
