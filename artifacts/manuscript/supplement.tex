@@ -125,19 +125,19 @@ Figure~\ref{fig:s1}A and Table~\ref{tab:s2_vflip} summarize 5-lineage null speci
   \centering
   \caption{Exactly enumerated 126-multiset 5-trial bootstrap 95\% percentile interval coverage (top) and disjoint kept-vs-abstained $\pm 1$-contact recovery (bottom; $\mathrm{SNR}=4$ random gain, $n=200$).}
   \label{tab:s2b_boot}
-  \footnotesize\setlength{\tabcolsep}{4pt}
-  \begin{tabularx}{\textwidth}{@{}Xcccc@{}}
+  \scriptsize\setlength{\tabcolsep}{3pt}
+  \begin{tabular}{@{}p{0.29\textwidth}cccc@{}}
     \toprule
-    \textbf{A. 95\% Bootstrap Interval Coverage} & \textbf{Evaluated ($n$)} & \textbf{CI Cov.\ vs.\ MC Ref.\ $\tilde{z}_{\mathrm{pop},M}$} & \textbf{CI Cov.\ vs.\ Planted $z_0$} & --- \\
+    \textbf{A. 95\% Boot CI Coverage} & \textbf{Eval.\ ($n$)} & \textbf{CI Cov.\ vs.\ $\tilde{z}_{\mathrm{pop},M}$} & \textbf{CI Cov.\ vs.\ $z_0$} & --- \\
     \midrule
-    126-Multiset 95\% Boot CI Coverage & 1.000 (200) & 0.845 ([0.787, 0.892]) & 0.535 ([0.463, 0.606]) & --- \\
+    126-Multiset 95\% Boot CI Cov. & 1.000 (200) & 0.845 ([0.787, 0.892]) & 0.535 ([0.463, 0.606]) & --- \\
     \midrule
-    \textbf{B. Disjoint Abstention ($\pm 1$c Recovery)} & \textbf{Retained Frac.\ ($n_{\mathrm{kept}}/n_{\mathrm{abst}}$)} & \textbf{$\pm 1$c Rec.\ vs.\ $\tilde{z}_{\mathrm{pop},M}$} & \textbf{$\pm 1$c Rec.\ vs.\ $z_0$} & \textbf{Med.\ vs.\ $z_0$} \\
+    \textbf{B. Disjoint Abstention ($\pm 1$c)} & \textbf{Retained ($n_k/n_a$)} & \textbf{$\pm 1$c Rec.\ vs.\ $\tilde{z}_{\mathrm{pop},M}$} & \textbf{$\pm 1$c Rec.\ vs.\ $z_0$} & \textbf{Med.\ vs.\ $z_0$} \\
     \midrule
-    $\hat{\sigma}_{\mathrm{boot}} \le \tau_{q75}$ ($1.66$c): Kept vs.\ Abst. & 0.695 (139/61) & 0.683 vs.\ 0.557 ($p=0.108$) & 0.201 vs.\ 0.262 ($p=0.358$) & 4.0c vs.\ 3.0c \\
-    $\hat{\sigma}_{\mathrm{boot}} \le \tau_{q50}$ ($1.37$c): Kept vs.\ Abst. & 0.520 (104/96) & 0.654 vs.\ 0.635 ($p=0.883$) & 0.163 vs.\ 0.281 ($p=0.060$) & 4.0c vs.\ 2.5c \\
+    $\hat{\sigma}_{\mathrm{boot}} \le \tau_{q75}$ ($1.66$c): Kept/Abst. & 0.695 (139/61) & 0.683 vs.\ 0.557 ($p=0.108$) & 0.201 vs.\ 0.262 ($p=0.358$) & 4.0c vs.\ 3.0c \\
+    $\hat{\sigma}_{\mathrm{boot}} \le \tau_{q50}$ ($1.37$c): Kept/Abst. & 0.520 (104/96) & 0.654 vs.\ 0.635 ($p=0.883$) & 0.163 vs.\ 0.281 ($p=0.060$) & 4.0c vs.\ 2.5c \\
     \bottomrule
-  \end{tabularx}
+  \end{tabular}
 \end{table}
 
 Note that the exact-enumeration 126-multiset bootstrap evaluation computes weighted 2.5th and 97.5th percentile endpoints via linear interpolation on the weighted empirical CDF (\texttt{np.interp}), which can differ by up to $0.4375$ contacts from the discrete step-function quantile. Enumeration over the 126 multisets matches all $5^5 = 3{,}125$ ordered draws with $0.0$ multinomial weight error and $3.55 \times 10^{-15}$ mean difference.

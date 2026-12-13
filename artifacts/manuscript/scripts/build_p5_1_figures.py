@@ -366,11 +366,11 @@ def build_fig4_vflip_gi_identifiability() -> None:
     y_z0 = [decomp[f"snr{s}_random"]["gi_1c_vs_z0"] for s in snrs]
     y_pop = [decomp[f"snr{s}_random"]["gi_1c_vs_pop_estimand"] for s in snrs]
     y_or = [decomp[f"snr{s}_random"]["oracle_gi_1c_vs_z0"] for s in snrs]
-    ax.plot(snrs, y_pop, "o-", color="#1b8a5a", lw=2.0, label="vFLIP-GI vs. T_GI(E[P]) (med 1.0c)")
+    ax.plot(snrs, y_pop, "o-", color="#1b8a5a", lw=2.0, label=r"vFLIP-GI vs. $\tilde{z}_{\mathrm{pop},M}$ (med 1.0c)")
     ax.plot(snrs, y_z0, "s--", color="#245c8a", lw=1.8, label="vFLIP-GI vs. z₀ (med 3.0c)")
     ax.plot(snrs, y_or, "^:", color="#c95a00", lw=1.8, label="Oracle-GI vs. z₀ (med 2.0–3.0c)")
     ax.text(0.04, 0.65,
-            "Target discrepancy (T_GI(E[P]) − z₀):\nsigned 0..+2c, abs 2.5–3.0c\n(2-seed MC agreement: 84.4%)",
+            "Target discrepancy ($\\tilde{z}_{\\mathrm{pop},M} - z_0$):\nsigned 0..+2c, abs 2.5–3.0c\n(2-seed MC agreement: 84.4%)",
             transform=ax.transAxes, fontsize=7.5,
             bbox=dict(boxstyle="round,pad=0.25", fc="#f7f9fc", ec="#245c8a", lw=0.75))
     ax.set_xticks(snrs)
@@ -398,7 +398,7 @@ def build_fig4_vflip_gi_identifiability() -> None:
     ]
     x3 = np.arange(len(groups))
     w3 = 0.34
-    ax.bar(x3 - w3 / 2, loc_pop, w3, color="#1b8a5a", label="±1c vs. T_GI(E[P])")
+    ax.bar(x3 - w3 / 2, loc_pop, w3, color="#1b8a5a", label=r"±1c vs. $\tilde{z}_{\mathrm{pop},M}$")
     ax.bar(x3 + w3 / 2, loc_z0, w3, color="#245c8a", label="±1c vs. planted z₀")
     for xi, (vp, vz) in enumerate(zip(loc_pop, loc_z0)):
         ax.text(xi - w3 / 2, vp + 0.02, f"{vp:.2f}", ha="center", va="bottom", fontsize=7.4)
@@ -406,7 +406,7 @@ def build_fig4_vflip_gi_identifiability() -> None:
     ax.text(
         0.03, 0.84,
         f"126-multiset bootstrap 95% CI coverage:\n"
-        f"{ua['ci95_coverage_pop_estimand']*100:.1f}% (T_GI(E[P])) vs {ua['ci95_coverage_z0']*100:.1f}% (z₀)",
+        f"{ua['ci95_coverage_pop_estimand']*100:.1f}% ($\\tilde{{z}}_{{\\mathrm{{pop}},M}}$) vs {ua['ci95_coverage_z0']*100:.1f}% (z₀)",
         transform=ax.transAxes, fontsize=7.5,
         bbox=dict(boxstyle="round,pad=0.25", fc="#fff8eb", ec="#d9a441", lw=0.8),
     )
