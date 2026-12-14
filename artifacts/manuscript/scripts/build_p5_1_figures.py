@@ -1,4 +1,4 @@
-"""Build all 6 upgraded publication figures (Fig 1-5 + Fig S1) for JNWB p5.1."""
+"""Build all 6 publication figures (Fig 1-5 + Fig S1) for JNWB p5.2."""
 from __future__ import annotations
 
 import json
@@ -69,9 +69,9 @@ def _arrow(ax: plt.Axes, x1: float, y1: float, x2: float, y2: float, color: str 
 
 
 def build_fig1_architecture() -> None:
-    fig, ax = plt.subplots(figsize=(11.4, 4.8))
+    fig, ax = plt.subplots(figsize=(11.4, 4.95))
     ax.set_xlim(0.0, 1.0)
-    ax.set_ylim(0.0, 1.0)
+    ax.set_ylim(0.0, 1.03)
     ax.axis("off")
 
     # Top row: Data & Entry Workflows
@@ -80,17 +80,17 @@ def build_fig1_architecture() -> None:
     _box(ax, 0.36, 0.79, 0.29, 0.16, "Human Neuroscientist Workflow",
          "Python API · jnwb.inspect · jnwb.mne", fc="#edf7f1", ec="#1b8a5a", title_fs=8.8, sub_fs=7.5)
     _box(ax, 0.71, 0.79, 0.26, 0.16, "Agent-Assisted Workflow",
-         "JSON DECLARATIONS · Skills", fc="#fff6ea", ec="#c95a00", title_fs=8.8, sub_fs=7.5)
-    _arrow(ax, 0.30, 0.87, 0.355, 0.87)
+         "JSON DECLARATIONS · 14 Skills", fc="#fff6ea", ec="#c95a00", title_fs=8.8, sub_fs=7.5)
+    _arrow(ax, 0.305, 0.87, 0.355, 0.87)
     ax.annotate(
-        "", xy=(0.71, 0.94), xytext=(0.24, 0.94),
+        "", xy=(0.84, 0.96), xytext=(0.165, 0.96),
         arrowprops=dict(arrowstyle="-|>,head_width=0.35,head_length=0.5", color="#c95a00", lw=1.3,
-                        connectionstyle="arc3,rad=-0.11"),
+                        connectionstyle="arc3,rad=-0.07"),
     )
 
     # Middle: Scientific Analysis Workflows (foregrounding user capabilities)
     outer = FancyBboxPatch(
-        (0.03, 0.33), 0.94, 0.39, boxstyle="round,pad=0.015,rounding_size=0.02",
+        (0.03, 0.335), 0.94, 0.385, boxstyle="round,pad=0.015,rounding_size=0.02",
         facecolor="#fafbfd", edgecolor="#5c6b7a", linewidth=1.1, linestyle="--",
     )
     ax.add_patch(outer)
@@ -98,20 +98,20 @@ def build_fig1_architecture() -> None:
             ha="center", va="center", fontsize=9.0, fontweight="bold", color="#1f4e79")
 
     domains = [
-        ("Clock & NWB Inspection", "derive_tick_clock\nnwb_inspect · paths"),
+        ("Clock & NWB Inspect", "derive_tick_clock\nnwb_inspect · paths"),
         ("Spectral & Log-Order", "compute_psd · jnwb.mne\naggregate_to_db"),
         ("Laminar & CSD", "evoked_csd_sink\nvflip2 · vflip_gi"),
         ("RF & Spiking", "map_rf_grid · rf_overlap\nbin_spikes · raster_psth"),
         ("Coupling & Decoding", "wpli · granger\nCV decoding controls"),
         ("Permutation & FDR", "fdr_correct · seeded rng\ncluster_permutation_test"),
     ]
-    bw, gap = 0.142, 0.014
-    start_x = 0.05
+    bw, gap = 0.124, 0.030
+    start_x = 0.056
     for idx, (t, sub) in enumerate(domains):
-        _box(ax, start_x + idx * (bw + gap), 0.435, bw, 0.205, t, sub,
-             fc="#ffffff", ec="#245c8a", lw=1.0, title_fs=7.9, sub_fs=6.9)
+        _box(ax, start_x + idx * (bw + gap), 0.452, bw, 0.195, t, sub,
+             fc="#ffffff", ec="#245c8a", lw=1.0, title_fs=7.4, sub_fs=6.4)
 
-    _box(ax, 0.05, 0.35, 0.90, 0.062, "MNE-Python Interoperability (jnwb.mne) & Deterministic CPU/GPU Dispatch",
+    _box(ax, 0.052, 0.352, 0.896, 0.064, "MNE-Python Interoperability (jnwb.mne) & CPU/GPU Dispatch Architecture",
          "Continuous RawArray / Welch PSD parity alongside lazy-isolated optional adapters",
          fc="#eef6fc", ec="#2b6cb0", title_fs=7.9, sub_fs=7.0)
 
@@ -119,19 +119,19 @@ def build_fig1_architecture() -> None:
     _arrow(ax, 0.84, 0.785, 0.76, 0.73, color="#c95a00")
 
     # Bottom: 5-Layer Contract Boundaries grouped in 3 tiers
-    ax.text(0.50, 0.285, "Five-Layer Scientific Contract Boundaries (Three Enforcement Tiers)",
+    ax.text(0.50, 0.285, "Five-Layer Scientific Contract Boundaries (Three Operational Tiers)",
             ha="center", va="center", fontsize=8.8, fontweight="bold", color="#222222",
             bbox=dict(boxstyle="round,pad=0.18", fc="#ffffff", ec="none"))
-    _box(ax, 0.03, 0.03, 0.29, 0.18, "L1–L2: Static Metadata & Signatures",
-         "AST skill signature checks + passive\nDECLARATIONS (units, input class)", fc="#f3f5f8", ec="#6c757d", title_fs=8.1, sub_fs=7.1)
-    _box(ax, 0.355, 0.03, 0.29, 0.18, "L3–L4: Runtime Guards & Mutation",
-         "Rejects negative linear-power inputs,\nnon-monotonic clocks; 115 mutation checks", fc="#edf7f1", ec="#1b8a5a", title_fs=8.1, sub_fs=7.0)
-    _box(ax, 0.68, 0.03, 0.29, 0.18, "L5: Human-Guided Semantics",
-         "Exchangeability, schedule confounds,\nidentifiability & null-model validity", fc="#fff6ea", ec="#b22222", title_fs=8.1, sub_fs=7.1)
+    _box(ax, 0.03, 0.03, 0.29, 0.185, "L1–L2: Signatures & Metadata",
+         "AST skill signature checks + passive\nDECLARATIONS (units, input class)", fc="#f3f5f8", ec="#6c757d", title_fs=8.0, sub_fs=7.0)
+    _box(ax, 0.355, 0.03, 0.29, 0.185, "L3–L4: Guards & Mutation Tests",
+         "Rejects negative linear power, tracked\nviews; 115 mutation-tested funcs", fc="#edf7f1", ec="#1b8a5a", title_fs=8.0, sub_fs=7.0)
+    _box(ax, 0.68, 0.03, 0.29, 0.185, "L5: Human-Owned Assumptions",
+         "Exchangeability, schedule confounds,\nidentifiability & null-model validity", fc="#fff6ea", ec="#b22222", title_fs=8.0, sub_fs=7.0)
 
-    _arrow(ax, 0.175, 0.325, 0.175, 0.215)
-    _arrow(ax, 0.50, 0.255, 0.50, 0.215, color="#1b8a5a")
-    _arrow(ax, 0.825, 0.325, 0.825, 0.215, color="#b22222")
+    _arrow(ax, 0.175, 0.325, 0.175, 0.222)
+    _arrow(ax, 0.50, 0.258, 0.50, 0.222, color="#1b8a5a")
+    _arrow(ax, 0.825, 0.325, 0.825, 0.222, color="#b22222")
 
     _save(fig, "fig1_architecture")
 
@@ -200,14 +200,14 @@ def build_fig2_dandi_workflow() -> None:
     for b, v in zip(bars, ctrl_vals):
         ax.text(b.get_x() + b.get_width() / 2, v + 0.02, f"{v:.2f}", ha="center", va="bottom", fontsize=7.8)
     ax.axhline(0.5, color="#333333", ls=":", lw=1.2, label="Balanced chance (0.50)")
-    ax.text(0.03, 0.89, "Within-trial swap null: p ≤ 0.001 (cond. on exchangeability)",
+    ax.text(0.03, 0.88, "Within-trial swap null: p ≤ 0.001 (cond. on exchangeability)",
             transform=ax.transAxes, fontsize=7.2, bbox=dict(boxstyle="round,pad=0.25", fc="#eef6fc", ec="#245c8a", lw=0.8))
     ax.set_xticks(np.arange(len(ctrl_lbls)))
     ax.set_xticklabels(ctrl_lbls, fontsize=7.5)
-    ax.set_ylim(0, 1.32)
+    ax.set_ylim(0, 1.38)
     ax.set_ylabel("5-fold CV balanced accuracy")
     ax.set_title("C. Dual Schedule & Stimulus-Locked Controls")
-    ax.legend(frameon=False, loc="lower left")
+    ax.legend(frameon=False, loc="upper right", bbox_to_anchor=(1.0, 0.85), fontsize=7.2)
 
     # D: Concurrent VISpm LFP (M1 estimand sensitivity + S3 smoothing-dependent CSD)
     ax = axes[1, 1]
@@ -215,8 +215,8 @@ def build_fig2_dandi_workflow() -> None:
     ch = np.arange(len(st_d["gamma_db_log_last"]))
     mor = np.array(st_d["gamma_db_log_last"])
     nai = np.array(st_d["gamma_db_naive_mean"])
-    ax.plot(ch, mor, "o-", color="#1f4e78", lw=1.8, label="D_arith = 10 log10 E[R] (log-last)")
-    ax.plot(ch, nai, "s--", color="#d62728", lw=1.5, label="D_geom = 10 E[log10 R] (mean-of-logs)")
+    ax.plot(ch, mor, "o-", color="#1f4e78", lw=1.8, label=r"$D_{\mathrm{arith}} = 10\log_{10}\mathbb{E}[R]$ (log-last)")
+    ax.plot(ch, nai, "s--", color="#d62728", lw=1.5, label=r"$D_{\mathrm{geom}} = 10\mathbb{E}[\log_{10} R]$ (mean-of-logs)")
     ax.fill_between(ch, nai, mor, color="#ff9f43", alpha=0.25,
                     label=f"Estimand diff. (+{st_d['mean_jensen_bias_db']:.3f} dB mean)")
     c_sink = st_d["csd_strongest_contact"]
@@ -229,11 +229,11 @@ def build_fig2_dandi_workflow() -> None:
         bbox=dict(boxstyle="round,pad=0.22", fc="#f4fbf6", ec="#2e7d32", lw=0.7),
     )
     ax.set_xticks(ch)
-    ax.set_ylim(-0.62, 2.38)
-    ax.set_xlabel("VISpm LFP contact index (80 µm verified pitch)")
+    ax.set_ylim(-0.78, 2.45)
+    ax.set_xlabel("VISpm LFP contact index (80 µm pitch)")
     ax.set_ylabel("Gamma (30–80 Hz) power change (dB)")
     ax.set_title("D. VISpm LFP: Estimand Sensitivity & Smoothing-Dependent CSD")
-    ax.legend(frameon=False, loc="lower left", ncol=1, fontsize=7.0)
+    ax.legend(frameon=False, loc="lower right", ncol=1, fontsize=6.8)
 
     _save(fig, "fig2_dandi_workflow")
 
@@ -342,23 +342,22 @@ def build_fig4_vflip_gi_identifiability() -> None:
     # A: CLR Projection (H) Maximal Invariant witness
     ax = axes[0]
     contacts = np.arange(n_ch)
-    ax.plot(h1_n, contacts, "-", color="#d95f02", lw=2.0, label="B_H (60–90 Hz): Q^(1)")
-    ax.plot(h2_n, contacts, "o", color="#d95f02", ms=3.5, mfc="none", lw=1.0, label="B_H: Q^(2) (flat raw B_H)")
-    ax.plot(l1_n, contacts, "-", color="#7570b3", lw=2.0, label="B_L (10–30 Hz): Q^(1)")
-    ax.plot(l2_n, contacts, "s", color="#7570b3", ms=3.3, mfc="none", lw=1.0, label="B_L: Q^(2) (+2u_i)")
-    ax.axhline(wit["q1_crossover"], color="#111111", ls="--", lw=1.2,
-               label=f"Identical crossover z={wit['q1_crossover']} (Δω={wit['omega_abs_diff']:.1f})")
+    ax.plot(h1_n, contacts, "-", color="#d95f02", lw=2.0, label=r"$B_H$ (60–90 Hz): $Q^{(1)}$")
+    ax.plot(h2_n, contacts, "o", color="#d95f02", ms=3.5, mfc="none", lw=1.0, label=r"$B_H$: $Q^{(2)}$ (flat raw $B_H$)")
+    ax.plot(l1_n, contacts, "-", color="#7570b3", lw=2.0, label=r"$B_L$ (10–30 Hz): $Q^{(1)}$")
+    ax.plot(l2_n, contacts, "s", color="#7570b3", ms=3.3, mfc="none", lw=1.0, label=r"$B_L$: $Q^{(2)}$ ($+2u_i$)")
     ax.invert_yaxis()
+    ax.set_xlim(0.28, 1.04)
     ax.text(0.03, 0.03,
-            f"log P^GI = H x_i,  Q^(2) raw B_H spread = {wit['q2_high_band_log_spread']:.2e}\n"
-            f"max |P_GI^(1) - P_GI^(2)| = {wit['q2_algebraic_formula_max_err']:.2e}\n"
-            f"ω = {wit['q1_omega']:.2f}, R²_G = {wit['q1_goodness']:.4f}",
-            transform=ax.transAxes, fontsize=7.5,
+            f"$\\log P^{{\\mathrm{{GI}}}} = H x_i$,  $Q^{{(2)}}$ raw $B_H$ spread = {wit['q2_high_band_log_spread']:.2e}\n"
+            f"$\\max |P^{{\\mathrm{{GI}}}}_{(1)} - P^{{\\mathrm{{GI}}}}_{(2)}|$ = {wit['q2_algebraic_formula_max_err']:.2e}\n"
+            f"vflip_gi adaptive: z={wit['q1_crossover']}, $\\omega$={wit['q1_omega']:.2f}, $\\Delta\\omega$={wit['omega_abs_diff']:.1f}, $R^2_G$={wit['q1_goodness']:.4f}",
+            transform=ax.transAxes, fontsize=7.1,
             bbox=dict(boxstyle="round,pad=0.25", fc="#f7f9fc", ec="#245c8a", lw=0.75))
-    ax.set_xlabel("Max-normalized P^GI band power")
+    ax.set_xlabel(r"Max-normalized $P^{\mathrm{GI}}$ fixed-band power")
     ax.set_ylabel("Probe contact index")
     ax.set_title("A. CLR Projection (H) Maximal Invariant")
-    ax.legend(frameon=False, loc="upper right", fontsize=6.9)
+    ax.legend(frameon=False, loc="upper left", fontsize=6.8)
 
     # B: Target Discrepancy vs Finite-Sample Error (SNR=1..8 Random Gain)
     ax = axes[1]
@@ -367,18 +366,18 @@ def build_fig4_vflip_gi_identifiability() -> None:
     y_pop = [decomp[f"snr{s}_random"]["gi_1c_vs_pop_estimand"] for s in snrs]
     y_or = [decomp[f"snr{s}_random"]["oracle_gi_1c_vs_z0"] for s in snrs]
     ax.plot(snrs, y_pop, "o-", color="#1b8a5a", lw=2.0, label=r"vFLIP-GI vs. $\tilde{z}_{\mathrm{pop},M}$ (med 1.0c)")
-    ax.plot(snrs, y_z0, "s--", color="#245c8a", lw=1.8, label="vFLIP-GI vs. z₀ (med 3.0c)")
-    ax.plot(snrs, y_or, "^:", color="#c95a00", lw=1.8, label="Oracle-GI vs. z₀ (med 2.0–3.0c)")
-    ax.text(0.04, 0.65,
+    ax.plot(snrs, y_z0, "s--", color="#245c8a", lw=1.8, label="vFLIP-GI vs. $z_0$ (med 3.0c)")
+    ax.plot(snrs, y_or, "^:", color="#c95a00", lw=1.8, label="Known-band oracle (not GI) vs. $z_0$")
+    ax.text(0.04, 0.37,
             "Target discrepancy ($\\tilde{z}_{\\mathrm{pop},M} - z_0$):\nsigned 0..+2c, abs 2.5–3.0c\n(2-seed MC agreement: 84.4%)",
-            transform=ax.transAxes, fontsize=7.5,
+            transform=ax.transAxes, fontsize=7.3,
             bbox=dict(boxstyle="round,pad=0.25", fc="#f7f9fc", ec="#245c8a", lw=0.75))
     ax.set_xticks(snrs)
     ax.set_ylim(0, 0.96)
     ax.set_xlabel("Signal-to-noise ratio (SNR, random gain)")
     ax.set_ylabel("±1-contact recovery rate (n=200)")
     ax.set_title("B. Target Discrepancy vs. Finite-Sample Error")
-    ax.legend(frameon=False, loc="upper left", fontsize=7.2)
+    ax.legend(frameon=False, loc="upper left", fontsize=7.0)
 
     # C: Exact-Enumeration Bootstrap 95% CI & Abstention
     ax = axes[2]
@@ -530,11 +529,11 @@ def build_figS1_supplement() -> None:
 
     ax = fig.add_subplot(gs[0, 0])
     lineages = [
-        ("vflip", "vFLIP", "#7f8c8d"),
-        ("vflip2", "vFLIP2", "#34495e"),
-        ("vflip_gi", "vFLIP-GI", "#1b8a5a"),
-        ("gi_ols_detrend", "GI-OLS-Detrend", "#2b6cb0"),
-        ("gi_robust_dualband", "GI-Robust-DualBand", "#c95a00"),
+        ("vflip", "vFLIP", "#7f8c8d", ""),
+        ("vflip2", "vFLIP2", "#34495e", "//"),
+        ("vflip_gi", "vFLIP-GI", "#1b8a5a", ""),
+        ("gi_ols_detrend", "GI-OLS-Detrend", "#2b6cb0", ".."),
+        ("gi_robust_dualband", "GI-Robust-DualBand", "#c95a00", "xx"),
     ]
     null_specs = [
         ("snr0_ar1", "SNR=0\nAR(1)"),
@@ -542,21 +541,23 @@ def build_figS1_supplement() -> None:
         ("beta_only_ramp", "Beta\nramp"),
         ("aperiodic_1f_tilt", "1/f\ntilt"),
         ("impedance_tilt", "Impedance\ntilt"),
+        ("broadband_ramp", "Broadband\nramp"),
     ]
     x = np.arange(len(null_specs))
-    w = 0.155
-    for idx, (k, lbl, col) in enumerate(lineages):
+    w = 0.135
+    for idx, (k, lbl, col, hat) in enumerate(lineages):
         vals = [nulls[ns][k]["fpr"] for ns, _ in null_specs]
         lo = [nulls[ns][k]["fpr"] - nulls[ns][k]["ci_95"][0] for ns, _ in null_specs]
         hi = [nulls[ns][k]["ci_95"][1] - nulls[ns][k]["fpr"] for ns, _ in null_specs]
-        ax.bar(x + (idx - 2) * w, vals, w, yerr=[lo, hi], capsize=2.0, color=col, label=lbl, error_kw={"lw": 0.9})
+        ax.bar(x + (idx - 2) * w, vals, w, yerr=[lo, hi], capsize=1.8, color=col, hatch=hat,
+               edgecolor="#222222", linewidth=0.4, label=lbl, error_kw={"lw": 0.9})
     ax.axhline(0.05, color="#b22222", ls="--", lw=1.1, label="Nominal α=0.05")
     ax.set_xticks(x)
-    ax.set_xticklabels([lbl for _, lbl in null_specs])
+    ax.set_xticklabels([lbl for _, lbl in null_specs], fontsize=7.6)
     ax.set_ylim(0, 1.18)
-    ax.set_ylabel("False-positive rate (n=500, ±95% CP CI)")
-    ax.set_title("A. Null & Adversarial Specificity (5 Lineages)")
-    ax.legend(frameon=False, ncol=2, loc="upper left", fontsize=7.0)
+    ax.set_ylabel("False-positive rate (n=500, 95% Clopper–Pearson CI)")
+    ax.set_title("A. Null & Adversarial Specificity (5 Estimators)")
+    ax.legend(frameon=False, ncol=2, loc="upper left", fontsize=6.9)
 
     ax3 = fig.add_subplot(gs[0, 1])
     mat = np.zeros((len(tids), 9))
@@ -574,8 +575,8 @@ def build_figS1_supplement() -> None:
     for ri in range(len(tids)):
         for ci in range(9):
             val = mat[ri, ci]
-            txt = f"{val:.1f}" + ("*" * to_mat[ri, ci] if to_mat[ri, ci] > 0 else "")
-            ax3.text(ci, ri, txt, ha="center", va="center", fontsize=6.4,
+            txt = f"{val:.2f}" + ("*" * to_mat[ri, ci] if to_mat[ri, ci] > 0 else "")
+            ax3.text(ci, ri, txt, ha="center", va="center", fontsize=6.0,
                      color="white" if val > 0.6 else "#111111")
     ax3.set_xticks(range(9))
     ax3.set_xticklabels(col_lbls, fontsize=6.8)

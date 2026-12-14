@@ -1,4 +1,4 @@
-"""Executable worked-example verification for JNWB p5.0 on DANDI 000253 excerpt."""
+"""Executable worked-example verification for JNWB p5.2 on DANDI 000253 excerpt."""
 from __future__ import annotations
 
 import pathlib
@@ -84,8 +84,8 @@ def main() -> None:
 
     p_base_arr, p_evok_arr = np.stack(p_base, axis=0), np.stack(p_evok, axis=0)
     db_log_last = np.asarray(jnwb.aggregate_to_db(p_evok_arr, p_base_arr, how="mean_of_ratios", aggregate_over=0))
-    db_naive = np.mean(10.0 * np.log10(p_evok_arr / p_base_arr), axis=0)
-    jensen_diff_db = float(np.mean(db_log_last - db_naive))
+    db_geom = np.mean(10.0 * np.log10(p_evok_arr / p_base_arr), axis=0)
+    estimand_diff_db = float(np.mean(db_log_last - db_geom))
 
     erp_arr = np.mean(np.stack(erps, axis=0), axis=0)
     times_ms_lfp = np.linspace(-400.0, 400.0, erp_arr.shape[1])
@@ -94,7 +94,7 @@ def main() -> None:
 
     print(f"good_units={len(good_idx)} fdr_modulated={int(np.sum(sig_mask))} top_unit={top_uid}")
     print(f"top_cluster_p={min(c['p_value'] for c in cl_top['clusters']):.6f}")
-    print(f"fs_lfp_hz={fs_lfp:.4f} pitch_um={pitch_um:.1f} jensen_diff_db={jensen_diff_db:+.6f}")
+    print(f"fs_lfp_hz={fs_lfp:.4f} pitch_um={pitch_um:.1f} estimand_diff_db={estimand_diff_db:+.6f}")
     print(
         f"csd_contact={int(csd_res['strongest_contact'])} "
         f"z={float(csd_res['strongest_z']):.4f} onset_ms={float(csd_res['earliest_onset_ms']):.4f}"
