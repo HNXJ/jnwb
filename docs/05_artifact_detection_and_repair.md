@@ -163,7 +163,7 @@ Extends artifact repair into the time-frequency domain across canonical frequenc
 # freqs: (n_freqs,) exact frequency coordinates
 repaired_power, frac_by_band = jnwb.repair_band_artifacts(
     power,
-    freqs=freqs,
+    freqs_hz=freqs,
     z_thresh=5.0
 )
 ```
@@ -172,7 +172,7 @@ Channel-averaged power is accepted directly. Pass `(n_trials, n_freqs, n_times)`
 reduced shape comes back:
 
 ```python
-repaired_avg, frac_by_band = jnwb.repair_band_artifacts(power.mean(axis=1), freqs=freqs)
+repaired_avg, frac_by_band = jnwb.repair_band_artifacts(power.mean(axis=1), freqs_hz=freqs)
 ```
 
 Both forms agree by construction: detection runs on the channel-averaged trace either way, so

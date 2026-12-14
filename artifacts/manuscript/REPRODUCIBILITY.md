@@ -1,9 +1,10 @@
 # Reproducibility (`p5.2`)
 
 ## 1. Software & Environment
-- **Python:** `>=3.12`
-- **Install:** `pip install jnwb==0.3.0` (plus `pynwb scipy matplotlib` for the notebook)
+- **Software & Environment:** Python `>=3.12`; `pip install jnwb==0.3.0` (plus `pynwb scipy matplotlib scikit-learn jupyter` for the notebook and sensitivity checks)
 - **DANDI 000253 Excerpt:** `examples/data/dandi000253_excerpt.nwb` (`7,999,167` B, SHA-256 `049518a12119162181ace32bc26ca66d800e2fa53748a9cfe0e95dc8d0230aac`, CC-BY-4.0)
+
+> **Checkout Note:** Scripts under `artifacts/manuscript/scripts/` insert the repository root on `sys.path`; run them from tag `v0.3.0` (`9a9e2833`) or with `jnwb/` unchanged (verified identical to `v0.3.0` at `p5.2`).
 
 ## 2. Executable Worked Example, Sensitivity Checks & Companion Notebook (`jnwb==0.3.0`)
 ```bash
@@ -22,6 +23,9 @@ Expected verified output on `examples/data/dandi000253_excerpt.nwb` (`n = 125` p
 python artifacts/manuscript/scripts/build_p5_1_figures.py
 cd artifacts/manuscript && pdflatex main.tex && bibtex main && pdflatex main.tex && pdflatex main.tex
 cd artifacts/manuscript && pdflatex supplement.tex && pdflatex supplement.tex
+# Verify Table S1..S12 labels and citations match between main.pdf and supplement.pdf
+pdftotext supplement.pdf - | grep -oE "Table S[0-9]+:" | sort -uV
+pdftotext main.pdf - | grep -oE "Table[s]? S[0-9]+([--–][0-9]+| and S[0-9]+)?" | sort -u
 ```
 
 ## 4. Immutable Benchmark Protocol & Orchestrator SHA-256 Digests

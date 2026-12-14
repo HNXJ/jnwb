@@ -34,7 +34,7 @@ freqs_mt, psd_mt = jnwb.compute_multitaper_psd(lfp_trace, fs=1000.0, nw=3.0, k_t
 
 # Extract the scalar mean PSD over a frequency range (e.g. beta: 14-30 Hz)
 beta_power_val = jnwb.band_power(
-    lfp_trace, fs=1000.0, freq_range=(14.0, 30.0), normalize=False,
+    lfp_trace, fs=1000.0, freq_range_hz=(14.0, 30.0), normalize=False,
 )
 ```
 
@@ -136,13 +136,13 @@ the log-last rule forbids, and prints all three in dB so the gap is a number rat
 
 ```python
 # Log-log slope of the spectrum from a time series (negative for 1/f; see below)
-tilt_res = jnwb.spectral_tilt(lfp_trace, fs=1000.0, freq_range=(1.0, 100.0))
+tilt_res = jnwb.spectral_tilt(lfp_trace, fs=1000.0, freq_range_hz=(1.0, 100.0))
 slope = tilt_res["slope"]
 
 # Direct aperiodic fit on pre-computed spectrum (fixed or knee mode)
 # freqs: (n_freqs,) in Hz, strictly positive; psd: (..., n_freqs) in (U_in)^2/Hz
 keep = freqs > 0  # the 0 Hz bin from compute_psd is refused
-fit_res = jnwb.aperiodic_fit(freqs[keep], psd[..., keep], freq_range=(2.0, 40.0), mode="fixed")
+fit_res = jnwb.aperiodic_fit(freqs[keep], psd[..., keep], freq_range_hz=(2.0, 40.0), mode="fixed")
 # Returns jnwb.AperiodicFitResult with offset, exponent (positive for 1/f decay), knee, r_squared, accepted
 
 # Harmonic distortion analysis
@@ -188,7 +188,7 @@ Zero-phase (`zero_phase=True`, acausal forward-backward) and causal (`zero_phase
 
 ```python
 # Zero-phase Butterworth bandpass filter (14-30 Hz beta band)
-beta_lfp = jnwb.bandpass_filter(lfp_trace, fs=1000.0, low_cut=14.0, high_cut=30.0, order=4, zero_phase=True)
+beta_lfp = jnwb.bandpass_filter(lfp_trace, fs=1000.0, low_cut_hz=14.0, high_cut_hz=30.0, order=4, zero_phase=True)
 
 # 60 Hz line-noise notch filter
 clean_lfp = jnwb.notch_filter(lfp_trace, fs=1000.0, freq=60.0, q=30.0, zero_phase=True)

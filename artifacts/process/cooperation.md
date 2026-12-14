@@ -8,7 +8,7 @@ only shared truth; messages carry claims and handoffs, never state.
 
 | Role | Holder | Does | Never |
 |---|---|---|---|
-| Integrator | the local Claude Code session on this machine | the only writer on `C:/workspace/jnwb` and `dev`: creates lane worktrees, applies stack edits, integrates workers' changes, pushes, releases | certifies a worker's change without an independent verification |
+| Integrator | the local session on this machine | the only writer on `C:/workspace/jnwb` and `dev`: creates lane worktrees, applies stack edits, integrates workers' changes, pushes, releases | certifies a worker's change without an independent verification |
 | Worker | a subagent in a lane worktree the integrator made (`C:/workspace/jnwb-<lane>`), or another session in its own clone | executes one packet in its own tree, reviews read-only, proposes stack edits | writes to the integrator's tree or `.git`, commits, pushes; a lane worker also never runs `worktree add` or `prune` |
 | Hamm | the maintainer | owns goal and fact, rules decision points, approves PyPI | |
 
@@ -75,14 +75,14 @@ asked runs it in its next turn.
 The integrator routes each packet to an agent tier by what decides its claims, and the tier
 follows the evidence of what review keeps finding. Up to three lanes run at once, one worker
 each, when they share no file. Agent roles are defined in `artifacts/agents/<role>.md`
-(`actor`, `authority`, `critic`, `docs-harness`, `jnwb-developer`, `verifier`). The tiers below are host agents bound to those roles: `jnwb-actor`, `jnwb-actor-fast`, `jnwb-actor-haiku` and `worker` to `actor`; `jnwb-verifier` and `reviewer` to `verifier`; `jnwb-critic-sonnet` to `critic`. The integrator always reads the diff and
+(`actor`, `authority`, `critic`, `docs-harness`, `jnwb-developer`, `verifier`). The host agents bound to those roles are `worker` (Haiku 5.5 for PREE+GDSS execution) to `actor`, `reviewer` to `verifier`, and `Neon` (`gemini-4-neon-high`, read mode) to `critic` (per `AGENTS.md` §3 and `artifacts/rulings/standing.md`). The integrator always reads the diff and
 re-runs the acceptance command itself.
 
 | The packet's claims are decided by | Actor | Review |
 |---|---|---|
-| a gate or test alone: stack, rulings and pointer edits, docs a test reads | `worker` with `effort: medium` or `jnwb-actor-fast`, or the integrator inline | the gate; no verifier |
+| a gate or test alone: stack, rulings and pointer edits, docs a test reads | `worker` with `effort: medium`, or the integrator inline | the gate; no verifier |
 | a bounded code repair with a test, or a multi-step sweep | `worker` or `worker` with `effort: xhigh` in a lane | `reviewer`, with a mutant the integrator runs when the reviewer cannot |
-| scientific meaning, a public API, a rule-file rewrite, or a release step | the integrator or `jnwb-actor` | `jnwb-verifier` and `jnwb-critic-sonnet`, independently |
+| scientific meaning, a public API, a rule-file rewrite, or a release step | the integrator or `actor` | `reviewer` and `Neon` (`critic`), independently |
 
 - **A review names the class of each finding**, from `artifacts/process/defect_classes.md` or `new`; the
   integrator adds the instance there in the merge that resolves it.

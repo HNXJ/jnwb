@@ -6,7 +6,7 @@
 
 **Version {{ jnwb_version }}**
 
-Dataset-agnostic Python library for Neurodata Without Borders (NWB 2.0+) and MNE-Python (`jnwb.mne`) electrophysiology: addressing, spikes, LFP, spectral analysis, statistics, population methods, decoding, connectivity, laminar CSD, filtering, QC, and visualization.
+Dataset-agnostic Python library for Neurodata Without Borders (NWB 2.0+) and MNE-Python (`jnwb.mne`) electrophysiology: addressing, spikes, LFP, spectral analysis, statistics, population methods, decoding, connectivity, laminar CSD, receptive-field mapping, filtering, QC, and visualization.
 
 Researchers call `jnwb` operations directly in Python, and AI agents compose the same core operations through skills ([Analyzing with an Agent](agents.md)). Condition codes, task structure, and experimental hypotheses belong in project code; the library operates on NWB files, MNE objects, numeric arrays, and metadata tables.
 

@@ -15,7 +15,7 @@ coh_dict = jnwb.cross_area_coherence(
     lfp_area1,
     lfp_area2,
     fs=1000.0,
-    freq_bands=jnwb.CANONICAL_BANDS
+    freq_bands_hz=jnwb.CANONICAL_BANDS
 )
 # Returns dict containing:
 # - 'band_coherence': Dict[band_name -> float]
@@ -31,7 +31,7 @@ removed only when it is Z. A singular cross-spectral matrix raises, naming the f
 conditioner costs a degree of freedom, so with one conditioner the null mean is about 1/(K−1) for
 K segments.
 
-`coherence_bias_floor(signals, fs=..., freq_bands=...)` takes epochs shaped `(n_sites, n_epochs,
+`coherence_bias_floor(signals, fs=..., freq_bands_hz=...)` takes epochs shaped `(n_sites, n_epochs,
 n_times)` and gives, per band, the coherence that unrelated epochs reach by bias alone. Uniform
 derangements pair each epoch of one site with another epoch of the next, `n_draws` times; the mean
 over draws is taken per site pair, and the floor is the maximum of those means over the pairs
@@ -54,7 +54,7 @@ imag_coh = jnwb.imaginary_coherency(
     lfp_area1,
     lfp_area2,
     fs=1000.0,
-    freq_range=(15.0, 30.0),
+    freq_range_hz=(15.0, 30.0),
     signal_class="lfp",
 )
 
@@ -64,7 +64,7 @@ wpli_res = jnwb.wpli(
     lfp_area1,
     lfp_area2,
     fs=1000.0,
-    freq_range=(15.0, 30.0),
+    freq_range_hz=(15.0, 30.0),
 )
 ```
 
@@ -95,7 +95,7 @@ from jnwb.analyzers import TFRAnalyzer
 beta_power = TFRAnalyzer.extract_band(
     tfr_data,
     band="beta",
-    freqs=freqs,
+    freqs_hz=freqs,
     freq_axis=1
 )
 ```
@@ -119,7 +119,7 @@ freqs = np.linspace(10.0, 60.0, 11)  # 10 to 60 Hz in 5 Hz steps
 tfr_res = jnwb.complex_tfr(
     data=raw_lfp,
     fs=1000.0,
-    freqs=freqs,
+    freqs_hz=freqs,
     n_cycles=5.0,
     normalization="amplitude"  # unit cosine yields peak |z| = 1.0
 )

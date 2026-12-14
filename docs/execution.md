@@ -1,6 +1,6 @@
 # Execution, Acceleration, Benchmarks & Caching
 
-## Device routing and numerical precision
+## 1. Device routing and numerical precision
 
 Operations accepting `device=` default to `'cpu'` (except `jrsa`, which defaults to `'auto'`) and accept `'cuda'` or `'metal'`. Device resolution runs once per public entry point. When a requested GPU backend is unavailable, fails at runtime, or has no GPU implementation for that operation or argument combination (`granger` with `ridge > 0`, `band_power`, `relative_power`, `rdm`, `vflip`, `vflip_from_lfp`, `jrsa`), `jnwb` computes on the CPU and emits a `RuntimeWarning` naming the function. Results record the device that produced them (`.device` on `ComplexTFR`, `device_used` on dictionary/dataclass outputs).
 
@@ -9,7 +9,7 @@ Operations accepting `device=` default to `'cpu'` (except `jrsa`, which defaults
 - **Precision contract:** CPU paths default to `float64`/`complex128` (`rtol=1e-12` against reference implementations). JAX GPU convolutions enforce `jax.default_matmul_precision("highest")` to avoid TF32 drift, achieving `rel_err < 1e-5` against CPU `complex128` in `complex_tfr`.
 - **Parallel workers (`n_jobs`):** Independent tasks use `joblib` with per-item seeds spawned from `rng` before dispatch (`SeedSequence`), so `n_jobs` changes runtime and never numerical results. Raise `n_jobs > 1` only when serial work exceeds a few seconds.
 
-## Reproducible performance benchmarks
+## 2. Reproducible performance benchmarks
 
 Measured on 24 CPUs (`Linux x86_64`, `Python 3.14.4`, `OPENBLAS_NUM_THREADS=1 OMP_NUM_THREADS=1 MKL_NUM_THREADS=1`) and `NVIDIA RTX A4000` (16 GiB):
 
@@ -35,7 +35,7 @@ Cold GPU calls pay first-call CUDA kernel or XLA JIT compilation overhead; GPU a
 - `jnwb.open_hdf5_array(path, dataset_path, *, mmap=True)` maps contiguous uncompressed HDF5 datasets via read-only `np.memmap` (1.57x faster on `16 x 49k` slice reads) with automatic `h5py` fallback.
 - `jnwb.TFRAccumulator.write(..., m2_dtype="auto")` auto-selects `float64` when Volt-scale `M2` would underflow `float32`, and `TFRAccumulator.from_h5` restores saved accumulators.
 
-## Run records and the result cache
+## 3. Run records and the result cache
 
 `jnwb.ExecutionRecord(device, n_jobs)` names what ran where: the device string the backend resolved and the worker count the parallel loop ran with. Both fields are required; `n_jobs < 1` raises `ValueError` and a non-string device raises `TypeError`.
 

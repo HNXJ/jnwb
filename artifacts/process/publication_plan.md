@@ -1,8 +1,8 @@
-# JNWB: Enabling Agentic Analysis of Neurodata Without Borders
+# JNWB: A Python Toolbox for Reproducible and Agent-Assisted Electrophysiological Analysis
 
-- **Status:** Canonical single publication plan for JNWB (ruled 2026-12-11, `artifacts/rulings/2026-12-11.md`; `0.3.0` baseline `9a9e28338fd8f5762d6aa76c8d79eb6138848ff6` released and publication programme active per `artifacts/rulings/2026-12-12.md`; mapped to `30-03`, `30-04`, `30-06` in `artifacts/todo_stack.md`).
-- **Supersession:** Consolidates all prior publication tracks into **one publication**, superseding the earlier working title *From Recordings to Evidence: Validated Electrophysiological Analysis for Humans and AI Agents* (`artifacts/rulings/2026-12-09.md`) and the `0.2.19` dual-track JOSS/preprint fast-track notes (`artifacts/archive/0.2.19/joss_fast_track_2026-12-04.md`).
-- **Boundaries:** Package qualification and release (`30-05`) and manuscript submission (`30-06`) remain separate owner-authorized gates; unpublished downstream empirical outcomes remain protected by the `B1`/`B2` empirical firewall.
+- **Status:** Canonical single publication plan for JNWB (ruled 2026-12-11, `artifacts/rulings/2026-12-11.md`; `0.3.0` baseline `9a9e28338fd8f5762d6aa76c8d79eb6138848ff6` released 2026-12-12; title and `p5.0` neuroscience-first structure ruled 2026-12-13, `artifacts/rulings/2026-12-13.md`; mapped to `30-06` in `artifacts/todo_stack.md`, with `30-03` and `30-04` completed).
+- **Supersession:** Consolidates all prior publication tracks into **one publication**, superseding the earlier working titles *JNWB: Enabling Agentic Analysis of Neurodata Without Borders* (`artifacts/rulings/2026-12-11.md`), *From Recordings to Evidence: Validated Electrophysiological Analysis for Humans and AI Agents* (`artifacts/rulings/2026-12-09.md`), and the `0.2.19` dual-track JOSS/preprint notes (`artifacts/archive/0.2.19/joss_fast_track_2026-12-04.md`).
+- **Boundaries:** Package qualification and release (`30-05`, deferred to `0.4.0`) and manuscript submission (`30-06`, pinned to `jnwb==0.3.0`) remain separate owner-authorized gates; unpublished downstream empirical outcomes remain protected by the `B1`/`B2` empirical firewall.
 
 ## Manuscript objective
 
@@ -18,15 +18,15 @@ The central contribution is the organization of scientific analysis into a consi
 4. **Scientific validation:** Numerical verification, statistical calibration, synthetic recovery and reproducible analysis.
 5. **Research applications:** Worked examples demonstrating human-directed and agentic neurophysiological investigations.
 
-## Manuscript structure
+## Manuscript structure (`p5.0`–`p5.2` order)
 
-1. Introduction
-2. Toolbox architecture
-3. Worked examples
-4. Scientific validation
-5. Agentic analysis
-6. Discussion
-7. Code and data availability
+1. Introduction (neuroscience motivation, ecosystem comparison)
+2. Toolbox Architecture and Scientific Contracts (3-tier / 5-layer boundaries)
+3. End-to-End Neurophysiological Workflows (DANDI:000253 + synthetic RF/connectivity controls)
+4. Mathematical Identifiability and Uncertainty Limits of `vFLIP-GI`
+5. Agent-Assisted Analysis Benchmarks (Exp. 1, Exp. 2, Dual-LLM Adjudication)
+6. Discussion (limitations and human vs. software boundaries)
+7. Code, Data, and Provenance Availability
 
 ## Writing and presentation requirements
 

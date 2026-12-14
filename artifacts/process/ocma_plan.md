@@ -1,6 +1,6 @@
 # Ontology-constrained multi-agent analysis (OCMA): plan
 
-Status: ruled 2026-11-09 (decisions at the end). Executor: `jnwb-critic` on the host with the raw
+Status: dormant since 2026-11-09 (ruled; decisions at the end; uninitiated). Executor: `critic` (`jnwb-critic`) on the host with the raw
 omission corpus; this session plans and verifies. Source method: Nejat et al., Sci Rep 2026,
 doi:10.1038/s41598-026-77038-y; code `HNXJ/mllm-public` (glossary `src/ontology/glossary/HPC/hpc-36-reference.md`,
 prompt `src/ontology/instructions/hpc_eval_prompt.md`). Execution pattern: jaxfne's replication programme
@@ -79,13 +79,13 @@ pooled; a logarithm before the mean; a receipt not committed.
 
 | Role | Who | Decides |
 |---|---|---|
-| Executor | `jnwb-critic` (main model) on the corpus host | tasks, adjudication, verdicts; reruns every acceptance command |
+| Executor | `critic` (`jnwb-critic`, main model) on the corpus host | tasks, adjudication, verdicts; reruns every acceptance command |
 | Workers | Haiku 5.5 subagents, one task each | nothing: execute and report |
 | Scorers | every agent but the author; at least one from another model family (Muse, GLM or Gemini) for independence | scores only |
 | Integrator | this session (jnwb keeper) | merges, pushes `dev`, owns the stacks |
 | Hamm | owner | rubric weights, publication of omission results, any change to goal, fact or public API |
 
-## Round 1 candidates
+## Round 1 candidates (dormant; uninitiated since 2026-11-09)
 
 | Objective | Data | Blocker |
 |---|---|---|

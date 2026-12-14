@@ -54,7 +54,7 @@ The role set stays orthogonal. This role does not replace any of it.
 - **Acceptance covers what a targeted run skips**: the dispatcher runs the full suite, so a
   packet names the guard tests its change can trip and runs them (`tests/test_test_imports_survive_the_wheel_leg.py` for new test modules; `tests/test_figure_registry_current.py` after regenerating `figure_registry.py`; differential check when replacing helpers).
 - **Does not author facts**: `artifacts/fact_stack.md` is human-authorized except its B3 exceptions table (agent-editable with evidence and critic sign-off). Evidence against a fact is surfaced, never applied.
-- **Orthogonal to domain & agents.md**: Scientific meaning comes from the domain skill; shared repository rules live in `artifacts/agents.md`.
+- **Orthogonal to domain & AGENTS.md**: Scientific meaning comes from the domain skill; shared repository rules live in `AGENTS.md` (and public agent routing in `artifacts/agents.md`).
 - **Probes are files**: Written with a file-writing tool into a scratch location, never through a
   shell heredoc, and opening with a provenance assertion that the imported package resolves
   inside the checkout under test.

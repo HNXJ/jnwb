@@ -9,8 +9,11 @@
   - `artifacts/manuscript/figures/p5_1/*.{pdf,png}` (6 figures)
   - `artifacts/manuscript/notebooks/jnwb_paper_dandi000253.ipynb`
   - `artifacts/manuscript/scripts/verify_p5_code_example.py`
+  - `artifacts/manuscript/scripts/run_p5_2_sensitivity_checks.py`
+  - `artifacts/manuscript/results/p5_2_sensitivity_checks.json`
   - `artifacts/manuscript/scripts/build_p5_1_figures.py`
   - `artifacts/manuscript/p5_1_resolution_matrix.md`
+  - `artifacts/manuscript/01_literature_positioning.md`–`07_challenge_results.md` (historical pre-`p5.0` working notes, preserved for provenance)
   - `artifacts/manuscript/DECLARATIONS.md`
   - `artifacts/manuscript/REPRODUCIBILITY.md`
   - `artifacts/evidence/0.3.0/p5_2_targeted_verifier.md`

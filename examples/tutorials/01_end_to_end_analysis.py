@@ -51,11 +51,11 @@ def main() -> None:
         epochs_base, _ = jnwb.epoch_continuous(lfp, lfp_onsets, win_s=(-0.2, -0.05), fs=fs_hz)
 
         power_post = np.array([
-            jnwb.band_power(ep, fs=fs_hz, freq_range=jnwb.CANONICAL_BANDS["beta"], normalize=False)
+            jnwb.band_power(ep, fs=fs_hz, freq_range_hz=jnwb.CANONICAL_BANDS["beta"], normalize=False)
             for ep in epochs_post
         ])
         power_base = np.array([
-            jnwb.band_power(ep, fs=fs_hz, freq_range=jnwb.CANONICAL_BANDS["beta"], normalize=False)
+            jnwb.band_power(ep, fs=fs_hz, freq_range_hz=jnwb.CANONICAL_BANDS["beta"], normalize=False)
             for ep in epochs_base
         ])
         db_response = jnwb.aggregate_to_db(power_post, power_base, how="mean_of_ratios", aggregate_over=0)
@@ -70,8 +70,8 @@ def main() -> None:
         lag_s = 0.008
         sig_x = np.sin(2.0 * np.pi * 20.0 * t) + 0.15 * rng.normal(size=t.size)
         sig_y = np.sin(2.0 * np.pi * 20.0 * (t - lag_s)) + 0.15 * rng.normal(size=t.size)
-        wpli_res = jnwb.wpli(sig_x, sig_y, fs=fs, freq_range=(15.0, 25.0))
-        wpli_surr = jnwb.wpli(sig_x, rng.permutation(sig_y), fs=fs, freq_range=(15.0, 25.0))
+        wpli_res = jnwb.wpli(sig_x, sig_y, fs=fs, freq_range_hz=(15.0, 25.0))
+        wpli_surr = jnwb.wpli(sig_x, rng.permutation(sig_y), fs=fs, freq_range_hz=(15.0, 25.0))
         assert wpli_res["wpli"] > wpli_surr["wpli"], (wpli_res, wpli_surr)
         print(f"5. Connectivity: 20 Hz lagged wPLI={wpli_res['wpli']:.3f} > surrogate={wpli_surr['wpli']:.3f}")
 

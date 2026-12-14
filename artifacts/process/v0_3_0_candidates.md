@@ -1,17 +1,19 @@
-# JNWB `0.3.0` Public API & Deprecation Removal Ledger
+# JNWB `0.4.0` Public API & Deprecation Removal Ledger (formerly `0.3.0` candidates)
 
-Mechanical inventory of all **249** public exports in `jnwb.__all__`, active `DeprecationWarning`/`FutureWarning` parameters, and legacy aliases slated for `0.3.0` cleanup.
+> **Status:** Originally inventoried at `0.2.21` (**249** exports) and deferred past `0.3.0` to `0.4.0` (`30-01` in `artifacts/process/release_plan.json` / `artifacts/roadmap.md`). Updated with rows `250..260` for the 11 exports added in `0.3.0` (**260** total in `jnwb.__all__`).
+
+Mechanical inventory of all **249** `0.2.21` public exports (plus **11** `0.3.0` additions below = **260** total in `jnwb.__all__`), active `DeprecationWarning`/`FutureWarning` parameters, and legacy aliases slated for `0.4.0` cleanup.
 
 ## Summary Counts
 
-- Total `jnwb.__all__` exports: **249** (100% classified below)
-- `canonical-keep`: **192**
-- `has-param-deprecation` (keep symbol, remove deprecated parameters/warnings in `0.3.0`): **43**
-- `submodule-keep`: **9**
+- Total `jnwb.__all__` exports: **260** (100% classified below: 249 from `0.2.21` + 11 added in `0.3.0`)
+- `canonical-keep`: **202**
+- `has-param-deprecation` (keep symbol, remove deprecated parameters/warnings in `0.4.0`): **43**
+- `submodule-keep`: **10**
 - `optional-submodule`: **2**
 - `analyzer-wrapper-review`: **3**
 
-## Deprecated Parameters, Attributes & Metric Aliases (Remove in `0.3.0`)
+## Deprecated Parameters, Attributes & Metric Aliases (Remove in `0.4.0`)
 
 | Surface | Deprecated Form | Canonical Replacement | Warning Type |
 |---|---|---|---|
@@ -25,7 +27,7 @@ Mechanical inventory of all **249** public exports in `jnwb.__all__`, active `De
 | `jnwb.compression.recompress_nwb` (`jnwb/compression.py:648,1061`) | Legacy `nwb_path`/output positional path modes | `paths=` in-place or `src=`/`dst=` | `DeprecationWarning` |
 | `jnwb.spectral.compute_psd` (`jnwb/spectral/_common.py:97`) | Legacy frequency-axis kwargs | Canonical `fs=` / `freq_range_hz=` | `DeprecationWarning` |
 
-## Complete `jnwb.__all__` Export Classification (249 / 249)
+## Complete `jnwb.__all__` Export Classification (260 / 260)
 
 | # | Symbol | Module | Classification | `0.3.0` Disposition |
 |---|---|---|---|---|
@@ -278,3 +280,14 @@ Mechanical inventory of all **249** public exports in `jnwb.__all__`, active `De
 | 247 | `signal` | `jnwb.signal` | `submodule-keep` | Keep submodule namespace |
 | 248 | `spikes` | `jnwb.spikes` | `submodule-keep` | Keep submodule namespace |
 | 249 | `SKILLS_URL` | `jnwb` | `canonical-keep` | Keep canonical export in 0.3.0 |
+| 250 | `RFMapResult` | `rf` | `canonical-keep` | Added in 0.3.0; keep canonical export |
+| 251 | `VFlipGIResult` | `laminar` | `canonical-keep` | Added in 0.3.0; keep canonical export |
+| 252 | `fit_rf_gaussian_2d` | `rf` | `canonical-keep` | Added in 0.3.0; keep canonical export |
+| 253 | `gain_invariant_psd` | `laminar` | `canonical-keep` | Added in 0.3.0; keep canonical export |
+| 254 | `map_rf_continuous` | `rf` | `canonical-keep` | Added in 0.3.0; keep canonical export |
+| 255 | `map_rf_grid` | `rf` | `canonical-keep` | Added in 0.3.0; keep canonical export |
+| 256 | `map_rf_spikes` | `rf` | `canonical-keep` | Added in 0.3.0; keep canonical export |
+| 257 | `rf` | `jnwb.rf` | `submodule-keep` | Added in 0.3.0; keep submodule namespace |
+| 258 | `rf_overlap` | `rf` | `canonical-keep` | Added in 0.3.0; keep canonical export |
+| 259 | `vflip_gi` | `laminar` | `canonical-keep` | Added in 0.3.0; keep canonical export |
+| 260 | `vflip_gi_from_lfp` | `laminar` | `canonical-keep` | Added in 0.3.0; keep canonical export |

@@ -28,7 +28,7 @@ difference would be unexplained.
 A failed check is `ok=False` in the returned `MutationReport`; writers turn it into an
 error and leave the file for inspection.
 
-## Writing a caller-built file
+## 1. Writing a caller-built file
 
 `jnwb.write_nwb` writes a caller-built `NWBFile` to `dst` and reports the write. Its
 signature is `write_nwb(nwbfile, *, dst, overwrite=False, verify=True)`, and it returns
@@ -50,7 +50,7 @@ a `MutationReport`.
 | `UndeclaredUnitError` | `jnwb.devour.from_arrays`, `jnwb.devour.from_mat`, `jnwb.devour.from_mne`, `normalize_series_unit` | missing, unsupported, or non-volt unit |
 | `UnidentifiableRepairError` | `repair_nwb` | named repair precondition fails or changes nothing |
 
-## Copying a file with declared changes
+## 2. Copying a file with declared changes
 
 `jnwb.transform_nwb` copies a file with declared changes and reports the copy.
 Signature: `transform_nwb(src, *, dst, keep=None, drop=None, cast=None, compression=None, overwrite=False, verify=True)`; it returns a `MutationReport`.
@@ -81,7 +81,7 @@ changes values other than a declared `cast`. The source is never modified.
 
 The `dst` refusal and the post-write refusal are those of `write_nwb` above.
 
-## Making read repairs persistent
+## 3. Making read repairs persistent
 
 `jnwb.repair_nwb` makes the read path's in-memory repairs persistent and reports the
 repair. Signature: `repair_nwb(src, *, dst, repairs, overwrite=False, verify=True)`; it
@@ -131,7 +131,7 @@ assert report["verification"]["ok"] is True
 
 `jnwb.normalize_series_unit(src, *, dst, series_path, to_unit="volts", overwrite=False, verify=True)` scales a continuous series and any finite nonzero `offset` from its declared voltage unit to `to_unit` in a new NWB file and verifies the result with `verify_nwb`. Missing or unsupported stored units raise `UndeclaredUnitError` before anything is written.
 
-## Converting arrays to NWB (`jnwb.devour.from_arrays`)
+## 4. Converting arrays to NWB (`jnwb.devour.from_arrays`)
 
 `jnwb.devour.from_arrays` converts a 2-D electrophysiology array, channel metadata, and optional event intervals into an `NWBFile` (`ElectricalSeries` in `volts` plus `TimeIntervals`) and writes it solely through `jnwb.write_nwb`.
 
@@ -139,7 +139,7 @@ assert report["verification"]["ok"] is True
 - **Required metadata:** every channel record must carry non-empty `name` and `location`, and `session_start_time` must be timezone-aware (`ValueError` otherwise).
 - **Scope:** extracellular electrophysiology and iEEG only. Vendor formats (EDF, BrainVision, SpikeGLX, Suite2p) should be converted with `neuroconv` and passed to `jnwb.write_nwb`; 4D fMRI (`.nii`, `.nii.gz`) is declined with `NotImplementedError` pointing to BIDS.
 
-## Converting simulation views to NWB (`jnwb.jaxfne.write_simulation_view_nwb`)
+## 5. Converting simulation views to NWB (`jnwb.jaxfne.write_simulation_view_nwb`)
 
 `jnwb.jaxfne.write_simulation_view_nwb(view, *, dst, session_description="SYNTHETIC: simulation view", identifier=None, trials=None, session_start_time=None, overwrite=False, verify=True)` converts a duck-typed `SimulationViewLike` or `SimulationTrialsLike` object into an `NWBFile` and persists it solely through `jnwb.write_nwb`.
 
@@ -147,7 +147,7 @@ assert report["verification"]["ok"] is True
 - **Strict attribute validation & provenance:** unknown non-`None` view/trial attributes are refused with `ValueError` rather than silently dropped. Normalized `contact_depths`, representation, calibration, and simulation metadata are serialized as JSON in `nwb.notes`; `nwb.electrodes` is not created.
 - **Spikes and trials:** `spike_times_s` is written to `nwb.units` as finite sorted `float64` seconds. When trials are supplied, per-trial arrays are concatenated in time, spike times are shifted by `i * dur_s - trial.t0_s`, and a `trials` interval table (`trial_id`, `condition_label`) is added.
 
-## Converting MATLAB `.mat` and MNE `BaseRaw` to NWB
+## 6. Converting MATLAB MAT-files and MNE `BaseRaw` to NWB
 
 - **`jnwb.devour.from_mat`:** loads one or more `.mat` files (v5/v7 via `scipy.io.loadmat` or HDF5 v7.3 via `h5py`, transposing 2-D v7.3 datasets to undo MATLAB column-major storage), resolves flat or nested `data_key` paths (`"a/b"` or `"a.b"`), concatenates along time, and delegates to `jnwb.devour.from_arrays`. Both `.nii`/`.nii.gz` inputs and `dst` are declined with `NotImplementedError` naming `BIDS`.
 - **`jnwb.devour.from_mne`:** converts an MNE `BaseRaw` instance (`BaseEpochs` and `Evoked` raise `TypeError`) in Volts (`layout="channel_by_time"`). Requires `mne` (`pip install jnwb[devour]`), volt-based channel types (`UndeclaredUnitError` otherwise, unless narrowed with `picks`), explicit channel location metadata, and a timezone-aware `session_start_time` (or `raw.info["meas_date"]`). Supports `(n_events, 3)` integer event arrays with optional `event_id` labels.

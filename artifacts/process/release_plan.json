@@ -1,29 +1,26 @@
 {
-  "note": "Release plan past 0.3.0. 0.3.0 integrates vFLIP-GI and jnwb.rf (2026-12-11); JNWB: Enabling Agentic Analysis of Neurodata Without Borders (30-01..30-06) is planned for 0.4.0.",
+  "note": "Release plan past 0.3.0. 0.3.0 released 2026-12-12 (9a9e2833, vFLIP-GI and jnwb.rf); the single manuscript ('JNWB: A Python Toolbox for Reproducible and Agent-Assisted Electrophysiological Analysis', 30-06) is pinned to jnwb==0.3.0 with C0/C1/C2 benchmarks completed; 0.4.0 is scoped strictly to package cleanup and validation.",
   "releases": [
     {
       "version": "0.4.0",
       "status": "planned",
-      "theme": "JNWB: Enabling Agentic Analysis of Neurodata Without Borders (single publication)",
-      "goal": "Publish jnwb 0.4.0 alongside the single computational neuroscience toolbox manuscript: 'JNWB: Enabling Agentic Analysis of Neurodata Without Borders'.",
+      "theme": "0.4.0 API Cleanup, Declarative Contracts, and Package Release",
+      "goal": "Retire deprecated 0.2.x aliases and formalize declarative scientific contracts C_f = (D_f, P_f, Q_f, V_f) in jnwb 0.4.0 without adding runtime wrapper layers.",
       "scope": [
-        "Execute the deprecation-removal ledger finalized in 0.2.21 around canonical logical namespaces (nwb, mne, signal, spikes, spectral, laminar, connectivity, statistics, decoding, vis, jaxfne)",
-        "Formalize discoverable operations, explicit input-output contracts C_f = (D_f, P_f, Q_f, V_f), and structured results across declarations, typed invariants, and independently verified implementations with zero new runtime wrapper layers",
-        "Deliver worked examples across neuronal, population, spectral, spatial, and laminar analyses plus numerical verification, statistical calibration, synthetic/JaxFNE biophysical ground-truth recovery, and public-dataset replications",
-        "Substantiate agentic-analysis claims through representative workflows and matched-budget evaluation (A0, A0+, A1, A2, A3, plus contract-enforcement ablation)",
-        "Qualify and release jnwb 0.4.0 under a standalone package-release gate, then submit the single manuscript under a separate owner submission gate"
+        "Execute the deprecation-removal ledger (artifacts/process/v0_3_0_candidates.md) around canonical logical namespaces (nwb, mne, signal, spikes, spectral, laminar, connectivity, statistics, decoding, vis, jaxfne)",
+        "Formalize discoverable operations and explicit input-output contracts C_f = (D_f, P_f, Q_f, V_f) across declarations, typed invariants, and independently verified implementations with zero new runtime wrapper layers",
+        "Validate post-0.4.0 breaking API cleanup and declarative contracts across all canonical namespaces",
+        "Qualify and release jnwb 0.4.0 under a standalone package-release gate separate from manuscript submission"
       ],
       "needs": [
-        "0.3.0 release",
-        "0.4.0 scope and publication opening decision"
+        "0.4.0 opening ruling",
+        "Hamm package release authorization"
       ],
       "items": [
         "30-01",
         "30-02",
-        "30-03",
-        "30-04",
-        "30-05",
-        "30-06"
+        "30-09",
+        "30-05"
       ]
     }
   ]

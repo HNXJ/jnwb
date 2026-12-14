@@ -1,5 +1,7 @@
 # JNWB `p5.1` Referee Resolution Matrix (M1–M7 and S1–S10)
 
+> **Historical Status (`p5.2`):** Records the `p5.1` resolution of `M1–M7` and `S1–S10`. Subsequently in `p5.2`, **M2**'s equal-duration `200 ms` swap check was executed (`p5_2_sensitivity_checks.json`, Supplement Table S1), and **M7**'s SHA-256 table expanded to 10 digests in Supplement Table S12.
+
 | ID | Referee Finding | Resolution in `p5.1` | Target Location |
 |---|---|---|---|
 | **M1** | Log-last aggregation is an estimand choice ($D_{\mathrm{arith}}$ vs.\ $D_{\mathrm{geom}}$), not universal error | Formalized Eq. (1) ($D_{\mathrm{arith}} = 10\log_{10}\mathbb{E}[R]$, $D_{\mathrm{geom}} = 10\mathbb{E}[\log_{10} R]$, lognormal gap $\frac{5}{\ln 10}\operatorname{Var}(\ln R)$), justified linear-energy additivity, reframed $+0.505\text{ dB}$ as *estimand sensitivity* | `main.tex` Abstract, §3.1, Discussion; `fig2_dandi_workflow.pdf` Panel D |

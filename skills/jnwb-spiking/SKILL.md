@@ -1,13 +1,13 @@
 ---
 name: jnwb-spiking
 description: Spike extraction, PSTH binning, physiological latency estimation, causal
-  smoothing, and unit response classification.
+  smoothing, unit response classification, and receptive-field mapping.
 ---
 
 # `jnwb-spiking` — Spike Dynamics, PSTH & Latency Estimation
 
 ## 1. Trigger
-Spike rasters, PSTHs, causal firing-rate smoothing, onset latencies, or unit response significance.
+Spike rasters, PSTHs, causal firing-rate smoothing, onset latencies, unit response significance, or spatial receptive-field mapping.
 
 ## 2. Routing
 
@@ -26,6 +26,7 @@ Note: `peak_to_mean_contrast` (alias `pli`) is a histogram contrast with a sampl
 1b. **Filter delay belongs to threshold crossings**: Subtract the filter delay only from a latency read as a threshold crossing on the smoothed trace. `jnwb.fit_exponential_onset` is not a threshold crossing, so no filter delay is subtracted from its $t_0$. On a 1 ms unit step at $t_0=100$ ms, half-amplitude crossing delays scale with `tau_ms` (`tau_ms=10` +6 ms, `tau_ms=25` +16 ms, `tau_ms=50` +33 ms, `tau_ms=100` +68 ms), whereas fitted $t_0$ holds a $\tau$-invariant $-0.9$ ms bias tracking `bin_ms`. Hold `tau_ms` fixed across compared conditions (`docs/common_mistakes.md` §8).
 2. **Onset Bound Checking**: Check `fit['bound_status']`; mark `'lower'` or `'upper'` as censored, not interior physiological onset.
 3. **Time Base Units**: `st` and `onsets` are in seconds; `win_ms`, `bin_ms`, and `tau_ms` are in milliseconds.
+4. **Receptive-field mapping (`jnwb.rf`)**: Permutation `p_value` tests spatial selectivity only (`df_within == 0` yields `NaN`); `rf_overlap` requires converged fits (`fit_converged=True`), and callers should pass an explicit `rng`.
 
 ## 4. Minimal Workflow
 ```python
@@ -48,3 +49,4 @@ fit = jnwb.fit_exponential_onset(time_bins, smooth_hz, t0_bounds_ms=(0.0, 200.0)
 
 ## 6. Documentation
 - [`docs/06_spikes_psth_and_onset_dynamics.md`](../../docs/06_spikes_psth_and_onset_dynamics.md)
+- [`docs/rf.md`](../../docs/rf.md)

@@ -73,7 +73,7 @@ Frequency-resolved Granger with optional band summaries in `per_band`:
 spectral_res = jnwb.granger_spectral(
     X, Y,
     fs=1000.0,
-    bands=jnwb.CANONICAL_BANDS,
+    bands_hz=jnwb.CANONICAL_BANDS,
     n_freqs=256,
     n_surrogates=100,
     rng=0,
@@ -82,7 +82,7 @@ assert spectral_res.spectrum is not None
 print("Beta-band summary:", spectral_res.per_band.get("beta"))
 ```
 
-`granger_spectral` is parametric. `granger_nonparametric(X, Y, fs=..., bands=...)` factorizes the Welch
+`granger_spectral` is parametric. `granger_nonparametric(X, Y, fs=..., bands_hz=...)` factorizes the Welch
 cross-spectrum by Wilson's (1972) iteration and fits no VAR, so it takes no `order`; a factorization
 that does not converge raises. It is not the multitaper estimate of
 [Vezoli et al. (2021)](references.md#pitfalls), so its values are not directly comparable with
@@ -111,7 +111,7 @@ y_long[5:] = 0.6 * x_long[:-5] + rng.normal(size=3995)   # X leads Y by 5 sample
 psi_res = jnwb.phase_slope_index(
     x_long, y_long,
     fs=1000.0,
-    bands={"beta": (14.0, 30.0), "gamma": (32.0, 80.0)},
+    bands_hz={"beta": (14.0, 30.0), "gamma": (32.0, 80.0)},
     nperseg=250,          # 4 Hz resolution, 31 segments
     jackknife=True,
     n_surrogates=200,
@@ -192,15 +192,15 @@ spike_times2 = np.array([0.02, 0.06, 0.15, 0.25])
 # Binary occupancy MI (default) or spike-count MI via estimator=
 mi_bin = jnwb.spike_mutual_information(
     spike_times1, spike_times2,
-    time_window=(0.0, 0.5),
-    bin_size_ms=10.0,
+    time_window_s=(0.0, 0.5),
+    bin_ms=10.0,
     estimator="binary_occupancy",
 )
 
 mi_count = jnwb.spike_mutual_information(
     spike_times1, spike_times2,
-    time_window=(0.0, 0.5),
-    bin_size_ms=10.0,
+    time_window_s=(0.0, 0.5),
+    bin_ms=10.0,
     estimator="spike_count",
 )
 ```

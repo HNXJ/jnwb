@@ -29,16 +29,16 @@ def main() -> None:
     assert csd.shape == (n_channels - 2, n_samples)
     print(f"Computed 1D CSD: {csd.shape[0]} depth sites across {csd.shape[1]} samples")
 
-    # 3. vFLIP2 rejection path on unstratified white noise (W24)
+    # 3. vFLIP2 rejection path on unstratified white noise
     noise_lfp = rng.normal(size=(n_channels, n_samples))
-    vflip2_res = jnwb.vflip2_from_lfp(noise_lfp, fs=fs, contact_spacing=100.0)
+    vflip2_res = jnwb.vflip2_from_lfp(noise_lfp, fs=fs, contact_spacing_um=100.0)
     assert not vflip2_res.accepted, "unstratified white noise must be rejected by vFLIP2"
     print(f"vFLIP2 rejection path: accepted={vflip2_res.accepted}, omega={vflip2_res.omega}, omega_cut={vflip2_res.omega_cut}")
 
     # 4. zFLIP inter-contact traveling wave
     zflip_res = jnwb.zflip(
         lfp, fs=fs, orientation="superficial_to_deep", pitch_um=100.0,
-        freq_range=(15.0, 25.0), n_surrogates=20, rng=42,
+        freq_range_hz=(15.0, 25.0), n_surrogates=20, rng=42,
     )
     assert isinstance(zflip_res, jnwb.ZFlipResult)
     print(f"zFLIP: identifiable={zflip_res.delay_identifiable}, velocity={zflip_res.apparent_velocity_m_s}")

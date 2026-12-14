@@ -9,7 +9,7 @@ All RF functions are dataset-agnostic: read stimulus onsets and `(x, y)` coordin
 
 *Synthetic data: 2D spatial receptive-field map with fitted 1σ (dotted) and 2σ (solid) elliptical Gaussian contours (A) and fitted 2D Gaussian surface (B).*
 
-## Operations
+## 1. Operations
 
 | Function | Input | Key outputs |
 |---|---|---|
@@ -20,7 +20,7 @@ All RF functions are dataset-agnostic: read stimulus onsets and `(x, y)` coordin
 | `rf_overlap` | Two converged `RFMapResult`s (or one `RFMapResult` and a `(x, y)` point) | `bhattacharyya_coefficient` (RF-RF) or `normalized_density` (point), `mahalanobis_distance`, `euclidean_distance`, `within_n_sigma` |
 | `jnwb.vis.plot_rf_map` | `RFMapResult` on a `PlotlyPublicationCanvas` | Heatmap or bubble plot with $1\sigma$/$n\sigma$ fitted ellipses, `value_unit` colorbar, and optional `stimulus_pos` |
 
-## Mathematical & Statistical Contracts
+## 2. Mathematical & Statistical Contracts
 
 - **Gaussian model:** $g(x, y) = \text{offset} + \text{amplitude} \cdot \exp\left(-\frac{1}{2}\left[(x'/\sigma_x)^2 + (y'/\sigma_y)^2\right]\right)$, canonicalized with $\sigma_x \ge \sigma_y$ and $\theta \in [0, \pi)$. Unconverged fits return `NaN` parameters and `converged=False`.
 - **Uncertainty:** `fit_rf_gaussian_2d` computes the Gauss-Newton SVD covariance `param_cov` (`dof = n - 7`) and parameter standard errors (`center_se`, `sigma_se`, `angle_se`, `amplitude_se`, `offset_se`); `map_rf_*` also supports optional trial-level stratified bootstrap CIs (`n_bootstrap > 0`).
@@ -29,7 +29,7 @@ All RF functions are dataset-agnostic: read stimulus onsets and `(x, y)` coordin
 - **Multi-size stimuli:** When `sizes` is supplied, spatial permutations are stratified by `size` so pure size tuning without spatial selectivity does not inflate spatial `p_value`.
 - **Limitations:** `response_window_s` and `baseline_window_s` must not overlap; non-linear continuous summaries (`rms`, `abs_mean`, `power`) are sensitive to DC offsets unless high-pass filtered; single-presentation grids (`n_trials == n_cond`) have `df_within == 0` and yield `p_value = nan`.
 
-## Example
+## 3. Example
 
 ```python
 import numpy as np
@@ -61,7 +61,7 @@ print(f"center={rf.center}, se={rf.center_se}, r2={rf.r2:.3f}, p={rf.p_value:.4f
 
 See [examples/tutorials/04_rf_mapping.py](https://github.com/HNXJ/jnwb/blob/main/examples/tutorials/04_rf_mapping.py) for the complete NWB `trials` + `SpikeTrainsCSR.from_nwb` workflow.
 
-## Visualization
+## 4. Visualization
 
 With `pip install "jnwb[vis]"`:
 

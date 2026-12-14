@@ -59,7 +59,7 @@ assert delay.accepted and delay.directionality == "superficial_to_deep"
 
 Synthetic: the example's seeded motif probe. A: the band profiles of `jnwb.vflip` and the layers of `jnwb.label_layers`, with the crossover near the motif's contact 11.5. B: `jnwb.xflip` on two blocks of 8 and 16 contacts. C: `jnwb.zflip` on a wave that reaches each deeper contact 5 ms later.
 
-## 2. vFLIP and vFLIP2 (`jnwb.laminar`)
+## 2. vFLIP, vFLIP2 and vFLIP-GI (`jnwb.laminar`)
 
 ### `vflip` is not the published vFLIP
 
@@ -145,16 +145,15 @@ Scientific scope and limitations:
   the 95th-percentile `snr=0` null threshold across `(n_active_channels, contact_spacing_um)`
   (`jnwb.laminar.VFLIP_GI_OMEGA_CUT` is the 32-contact, 100 micrometers reference `7.06`). On held-out
   disjoint seeds (`n=500`), geometry-conditioned cuts hold null FPR to `0.036–0.076` across
-  `16–64` contacts and `100–200` micrometers spacing (versus `0.176–0.498` for a fixed 100 micrometers cut).
+  `16–64` contacts and `100–200` micrometers spacing (versus `0.014–0.498`, above `0.05` in 9 of 12 geometries, for a fixed 100 micrometers cut).
 - **Single-band and $1/f$ slope segregation:** Because normalized log power sums to zero per
   contact, a single-band depth gradient (e.g., gamma-only or beta-only) or a pure aperiodic
   $1/f^{\chi(i)}$ tilt manufactures an opposing gradient in the complementary band (`1.000`
   acceptance in synthetic sweeps). Cross-check against unnormalized `vflip2` when raw band-power
   gradients matter.
-- **Crossover localization and anatomical landmarks:** In 100 micrometers planted-motif sweeps, `vflip_gi`
-  recovers within 1 contact on `18–26%` of probes (`median_abs_err = 3.0` contacts) and can
-  diverge from `vflip2` and anatomical Layer 4 by hundreds of micrometers to millimeter scale when
-  low and high bands have unequal bandwidths. For downstream `xflip`/`zflip`, pass
+- **Crossover localization:** In 100 micrometers planted-motif sweeps, `vflip_gi`
+  recovers within 1 contact on `18–26%` of probes (`median_abs_err = 3.0` contacts, P90 `5–6` contacts) and can
+  diverge from `vflip2` when low and high bands have unequal bandwidths. For downstream `xflip`/`zflip`, pass
   `rows=(res.proximal_channel, res.distal_channel)`.
 
 ```python
