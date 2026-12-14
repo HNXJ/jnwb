@@ -8,15 +8,15 @@ only shared truth; messages carry claims and handoffs, never state.
 
 | Role | Holder | Does | Never |
 |---|---|---|---|
-| Integrator | the local session on this machine | the only writer on `C:/workspace/jnwb` and `dev`: creates lane worktrees, applies stack edits, integrates workers' changes, pushes, releases | certifies a worker's change without an independent verification |
-| Worker | a subagent in a lane worktree the integrator made (`C:/workspace/jnwb-<lane>`), or another session in its own clone | executes one packet in its own tree, reviews read-only, proposes stack edits | writes to the integrator's tree or `.git`, commits, pushes; a lane worker also never runs `worktree add` or `prune` |
+| Integrator | the local session on this machine | the only writer on `/mnt/e/repos/jnwb` and `dev`: creates lane worktrees, applies stack edits, integrates workers' changes, pushes, releases | certifies a worker's change without an independent verification |
+| Worker | a subagent in a lane worktree the integrator made (`/mnt/e/repos/_jnwb_<lane>`), or another session in its own clone | executes one packet in its own tree, reviews read-only, proposes stack edits | writes to the integrator's tree or `.git`, commits, pushes; a lane worker also never runs `worktree add` or `prune` |
 | Hamm | the maintainer | owns goal and fact, rules decision points, approves PyPI | |
 
 ## The shared files
 
 | File | Writer | Everyone else |
 |---|---|---|
-| `artifacts/goal.md` | Hamm | reads |
+| `artifacts/goal_stack.md` | Hamm | reads |
 | `artifacts/fact_stack.md` | Hamm; holder cells by an item that makes a fact hold | reads; challenges it with evidence in its report or in chat |
 | `artifacts/todo_stack.md` | integrator | proposes edits in its report |
 | `artifacts/open_stack.md` | integrator | proposes rows and triage in its report |

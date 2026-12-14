@@ -31,7 +31,7 @@ PROCESS_SKILL = REPO_ROOT / "artifacts" / "skills" / "jnwb-fact-action" / "SKILL
 REVIEW_POINTER = "artifacts/skills/jnwb-review"
 
 #: The files `AGENTS.md` section 3 loads after itself. Two in one block is an order written out.
-AUTHORITY_FILES = ("direction.md", "goal.md", "fact_stack.md", "state.md",
+AUTHORITY_FILES = ("direction.md", "goal_stack.md", "fact_stack.md", "state.md",
                    "open_stack.md", "todo_stack.md")
 SKILL_POINTER = re.compile(r"artifacts/skills/([\w-]+)")
 
@@ -112,7 +112,7 @@ PLANTED = {
     "fenced packet": "```text\nGOAL: <x>\n\nTODO ITEM: <x>\n\nBASELINE COMMIT: <x>\n```\n",
     "one field per bullet": "- `GOAL`\n- `TODO ITEM`\n- `ALLOWED SCOPE`\n",
     "numbered loading order": ("1. `AGENTS.md`\n2. `artifacts/direction.md`\n"
-                               "3. `artifacts/goal.md`\n"),
+                               "3. `artifacts/goal_stack.md`\n"),
     "unbackticked inline list": "Expects a packet specifying GOAL, TODO ITEM and ACCEPTANCE.\n",
     "restated return contract": "Returns `RESULT: PASS | DEFECT | BLOCKED`, `CLAIMS` and `UNRESOLVED`.\n",
 }

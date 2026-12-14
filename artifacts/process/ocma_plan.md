@@ -10,7 +10,7 @@ one lane per worker, the orchestrator reruns every acceptance command.
 ## Aim
 
 Populate the dashboard (https://hnxj.github.io/jnwb/) with replications and validations, each carrying a receipt, and
-raise each one's score round by round. Goal row G3 of `artifacts/goal.md` ("the dashboard holds the HTML outputs and
+raise each one's score round by round. Goal row G3 of `artifacts/goal_stack.md` ("the dashboard holds the HTML outputs and
 every validation with its receipt") is the goal this serves.
 
 ## The paper's pipeline, mapped

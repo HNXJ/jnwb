@@ -145,7 +145,7 @@ Scientific scope and limitations:
   the 95th-percentile `snr=0` null threshold across `(n_active_channels, contact_spacing_um)`
   (`jnwb.laminar.VFLIP_GI_OMEGA_CUT` is the 32-contact, 100 micrometers reference `7.06`). On held-out
   disjoint seeds (`n=500`), geometry-conditioned cuts hold null FPR to `0.036–0.076` across
-  `16–64` contacts and `100–200` micrometers spacing (versus `0.014–0.498`, above `0.05` in 9 of 12 geometries, for a fixed 100 micrometers cut).
+  `16–64` contacts and `100–200` micrometers spacing (versus `0.014–0.498`, above `0.05` in 9 of 12 geometries, for a fixed 100 micrometers cut); at `64` contacts with `50` or `100` micrometers spacing, FPR reaches `0.076` (`38/500`, exact 95% Clopper-Pearson CI `[0.054, 0.103]`), above nominal `0.05`.
 - **Single-band and $1/f$ slope segregation:** Because normalized log power sums to zero per
   contact, a single-band depth gradient (e.g., gamma-only or beta-only) or a pure aperiodic
   $1/f^{\chi(i)}$ tilt manufactures an opposing gradient in the complementary band (`1.000`

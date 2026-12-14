@@ -36,7 +36,7 @@ reply. *Nature Neuroscience* 29(2), 284-286.
 its MATLAB code, vFLIP2.m (Mendoza-Halliday, D., et al., Dryad
 [doi:10.5061/dryad.9w0vt4bnp](https://doi.org/10.5061/dryad.9w0vt4bnp), version 8, CC0), and
 returns its omega and acceptance. `VFlipResult.support_score` is jnwb's own score, not vFLIP2's
-omega, so vFLIP2's acceptance tiers do not apply to it.
+omega, so vFLIP2's acceptance tiers do not apply to it. Major et al. (2025) replies to Mackey et al. (2025, [doi:10.1038/s41593-025-02167-y](https://doi.org/10.1038/s41593-025-02167-y)), which contests the motif's ubiquity across cortex.
 
 ## Coherence and phase
 

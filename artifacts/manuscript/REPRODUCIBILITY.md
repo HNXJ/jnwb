@@ -19,6 +19,7 @@ Expected verified output on `examples/data/dandi000253_excerpt.nwb` (`n = 125` p
 - `csd_contact=2 z=7.9923 onset_ms=68.4685` (`smooth_um=50.0`; shifts from `contact=7` at `smooth_um=0.0`)
 
 ## 3. Publication Figures & LaTeX Build
+`artifacts/manuscript/figures/` is git-ignored in favor of reproducible generation via `build_p5_1_figures.py`, while the exact submitted figures are preserved inside `jnwb_p5.2_submission_bundle.zip`.
 ```bash
 python artifacts/manuscript/scripts/build_p5_1_figures.py
 cd artifacts/manuscript && pdflatex main.tex && bibtex main && pdflatex main.tex && pdflatex main.tex

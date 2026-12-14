@@ -1,6 +1,6 @@
 # Standing rulings
 
-The rulings of the dated files in this folder that still bind, one row each, as of `d2473df0`.
+The rulings of the dated files in this folder that still bind, one row each, as of `c2267e4b` (2026-12-14).
 The dated files stay as written and carry each ruling's reasons and the work it created; this
 table carries only the rule, when it was ruled and what holds it now. Later rows of a dated file
 replace earlier ones on the same subject, and only the standing form is here.
@@ -16,7 +16,7 @@ live item that will; a ruling held by nothing else says "the ruling".
 | Open stack | Holds no row for a release; a problem leaves repaired, shown false, or moved into the todo stack as `required-` or `deferred-` | 2026-09-23 | `AGENTS.md` §11, `tests/test_release_requires_an_empty_open_stack.py` |
 | Concurrent agents | One integrator writes `dev`; workers execute claimed packets in their own clones; the project-state files are the only shared truth | 2026-09-25 | `artifacts/process/cooperation.md` |
 | Standard tasks | None runs on a schedule; each runs on request; the four on-demand tasks are T8 to T11, read-only, from a clone at a named SHA | 2026-09-25, 2026-09-29 | `artifacts/process/cooperation.md` |
-| The agents' chat | `F:/cowork/jnwb-bus/jchat/jchat.py`, bound to 127.0.0.1, is the one chat center; a client that cannot reach it uses the room files | 2026-09-29 | the ruling (`2026-09-29.md`, "The agents' chat hub") |
+| The agents' chat | `jchat` package room `p-jnwb` (superseding the retired `F:/cowork/jnwb-bus/jchat/jchat.py`) | 2026-09-29, 2026-12-14 | `AGENTS.md` §13, `artifacts/process/cooperation.md` |
 | Corpus access | Read raw NWB on the host's configured read-only volume (`D:` on Windows, `/mnt/f/nwb-omission` on Linux); write only to `E:` or a local scratch directory outside the repository; no corpus identifier in `jnwb/`, `docs/`, `skills/` or `tests/` | 2026-09-22, 2026-12-07 | the ruling; gate 6 for the identifiers (`scripts/harness_gate.py`) |
 | Branches | Only `main`, `dev` and `gh-pages` stay on the remote, `main` equal to `dev` after each release; a `_temp_*` branch merges into `dev` at its first passing check or is deleted; reducing the count ranks above all but blockers | 2026-09-23, 2026-12-02 | `AGENTS.md` §13 |
 | Block roles | In PREE and GDSS blocks, Neon (agy `gemini-4-neon-high`, read mode) reviews, evaluates, diagnoses and specifies strengthening; Haiku 5.5 workers execute; replaces the "Planned cycles" writer set for blocks | 2026-12-02 | `AGENTS.md` §3 |
@@ -150,7 +150,11 @@ live item that will; a ruling held by nothing else says "the ruling".
 | S9 scope | 0.2.14 repairs the non-finite handling of `phase_locking_index`, `repair_lfp_trials`, `correlate`, `compute_response_metrics` and `autocorrelogram`; S9's holder reads swallowed handlers; a non-finite-input scan is a roadmap row | 2026-10-25 (`2026-10-25.md`) | 17-24 (done, d84f3343) |
 | F1 freeze list | The 22 functions the ruling lists are frozen at the end of 0.2.14, each only after an independent verification and a killing test | 2026-10-21 (`2026-10-21.md`) | 16-18 (done, b859b09e) |
 | Verdict set | Both dashboards use jaxfne's verdict set: reproduced, reproduced (conditional), mixed, in progress, not started, failed, with the paper, library and methods split; jnwb maps `reproduces` to reproduced, `partial` to mixed and `does_not` to failed; the showcase status (published, exploratory, verified) stays a separate field | 2026-10-24 (`2026-10-24.md`) | 17-02 (done, acf0b440) |
-| 0.2.14 scope | Every item in the 0.2.14 checklist ships in 0.2.14; none is deferred; anything raised during the cycle goes to 0.2.15 | 2026-10-21 (`2026-10-21.md`) | `artifacts/goal.md` F3 |
+| 0.2.14 scope | Every item in the 0.2.14 checklist ships in 0.2.14; none is deferred; anything raised during the cycle goes to 0.2.15 | 2026-10-21 (`2026-10-21.md`) | `artifacts/goal_stack.md` F3 |
+| F/M/B split & workstreams | Separate frontend (docs/manuscript/figures), midend (API/semantics), and backend (kernels/validation) workstreams | 2026-12-11 (`2026-12-11.md`) | `artifacts/process/publication_plan.md` |
+| B1/B2 publication firewall | Unpublished downstream empirical outcomes remain excluded from JNWB public docs, benchmarks, and manuscript evidence | 2026-12-12 (`2026-12-12.md`) | Gate 6, `artifacts/fact_stack.md` B1/B2 |
+| Canonical title & publication holds | Single publication *JNWB: A Python Toolbox for Reproducible and Agent-Assisted Electrophysiological Analysis* (`jnwb==0.3.0`, Stage 10 locked at `c2267e4b`; Stage 13 authorship and Stage 15 submission/Zenodo minting owner-held) | 2026-12-13 (`2026-12-13.md`), 2026-12-14 (`2026-12-14.md`) | `artifacts/goal_stack.md` G-3, `artifacts/manuscript/DECLARATIONS.md` |
+| Goal consolidation & posture | Enduring goals and active programme consolidated into `artifacts/goal_stack.md` (`artifacts/goal.md` retired); JNWB in publication-closure / demand-driven maintenance | 2026-12-14 (`2026-12-14.md`) | `artifacts/goal_stack.md`, `AGENTS.md` §2 |
 | Repository form (R7) | Live scripts/jarness win rule pairs (`17-134`); standardize on `reviewer`, `keeper`, `artifacts/_temp/`; retain jnwb's 5-slot stack + `roadmap.md` without adding gates (`17-137`, `F4`) | 2026-12-07 (`2026-12-07.md`, R7) | `AGENTS.md`, `.github/CONTRIBUTING.md` |
 
 ## Moved from `AGENTS.md` on 2026-10-12: sections 11 and 12, verbatim

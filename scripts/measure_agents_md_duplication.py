@@ -42,7 +42,7 @@ if not TRACKED:
     sys.exit("git ls-files listed nothing; the corpus cannot be read")
 
 NAMED = [
-    "artifacts/goal.md",
+    "artifacts/goal_stack.md",
     "artifacts/fact_stack.md",
     "artifacts/open_stack.md",
     "artifacts/todo_stack.md",

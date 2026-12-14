@@ -771,7 +771,7 @@ class TestHarnessResetContracts:
         # not proof that state satisfies the goal, so the goal is read first.
         expected = [
             "AGENTS.md",
-            "artifacts/goal.md",
+            "artifacts/goal_stack.md",
             "artifacts/fact_stack.md",
             "artifacts/state.md",
             "artifacts/open_stack.md",
@@ -807,7 +807,7 @@ class TestHarnessResetContracts:
         """
         prepare = self._prepare_block()
         direction = prepare.find("artifacts/direction.md")
-        goal = prepare.find("artifacts/goal.md")
+        goal = prepare.find("artifacts/goal_stack.md")
         assert direction >= 0, (
             "AGENTS.md §3 Prepare does not load artifacts/direction.md, which artifacts/goal.md "
             "declares itself subject to. That is the gap: the sole loading-order authority omits a "
