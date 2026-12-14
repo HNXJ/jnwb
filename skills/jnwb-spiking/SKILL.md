@@ -7,7 +7,8 @@ description: Spike extraction, PSTH binning, physiological latency estimation, c
 # `jnwb-spiking` — Spike Dynamics, PSTH & Latency Estimation
 
 ## 1. Trigger
-Spike rasters, PSTHs, causal firing-rate smoothing, onset latencies, unit response significance, or spatial receptive-field mapping.
+Spike rasters, PSTHs, causal firing-rate smoothing, onset latencies, or unit response significance.
+Also applies to spatial receptive-field mapping (`jnwb.rf`).
 
 ## 2. Routing
 
