@@ -5,9 +5,10 @@
 - **Install:** `pip install jnwb==0.3.0` (plus `pynwb scipy matplotlib` for the notebook)
 - **DANDI 000253 Excerpt:** `examples/data/dandi000253_excerpt.nwb` (`7,999,167` B, SHA-256 `049518a12119162181ace32bc26ca66d800e2fa53748a9cfe0e95dc8d0230aac`, CC-BY-4.0)
 
-## 2. Executable Worked Example & Companion Notebook (`jnwb==0.3.0`)
+## 2. Executable Worked Example, Sensitivity Checks & Companion Notebook (`jnwb==0.3.0`)
 ```bash
 python artifacts/manuscript/scripts/verify_p5_code_example.py
+python artifacts/manuscript/scripts/run_p5_2_sensitivity_checks.py
 jupyter nbconvert --to notebook --execute --inplace artifacts/manuscript/notebooks/jnwb_paper_dandi000253.ipynb
 ```
 Expected verified output on `examples/data/dandi000253_excerpt.nwb` (`n = 125` presentation rows):

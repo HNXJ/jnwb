@@ -39,7 +39,7 @@ All real-data analyses execute deterministically on \texttt{examples/data/\allow
   \caption{DANDI~000253 dual schedule controls, matched-convention MNE Welch comparison, and $80~\mu\text{m}$ CSD smoothing grid.}
   \label{tab:s1_dandi}
   \footnotesize\setlength{\tabcolsep}{4pt}
-  \begin{tabularx}{\textwidth}{@{}p{0.34\textwidth}p{0.30\textwidth}X@{}}
+  \begin{tabularx}{\textwidth}{@{}p{0.33\textwidth}p{0.33\textwidth}X@{}}
     \toprule
     Control / Audit Check & Measured Result & Methodological Interpretation \\
     \midrule
@@ -49,7 +49,8 @@ All real-data analyses execute deterministically on \texttt{examples/data/\allow
     Poststimulus evoked ($[0, 300]$~ms) & $0.980$ shuf.\ / $0.980$ seq. & Matches baseline-subtracted increment ($0.980$) \\
     Matched history (\texttt{prev\_ori} $= 45^\circ$, $n=75$) & $0.580$ pre vs.\ $0.980$ evoked & $135^\circ \to 135^\circ = 0$ (oddball context coupled) \\
     Within-trial swap null ($1{,}000$ perms) & $\Delta = +0.373$, $p \le 0.001$ ($1/1001$ floor) & Conditional on unverified exchangeability ($200$ vs.\ $300$~ms) \\
-    \texttt{jnwb} vs.\ \texttt{mne.time\_\allowbreak frequency.\allowbreak psd\_array\_welch} & $\Delta f = 0.0$~Hz, max rel.\ diff.\ $9.40 \times 10^{-16}$ & Matched SciPy Welch (Hann, $256/128$, \texttt{remove\_dc=\allowbreak True}, MNE 1.13.2) \\
+    Equal-duration swap ($[-200,0)$ vs.\ $[0,200)$~ms) & $\Delta = +0.373$, $p \le 0.001$ ($0.980$ evk.\ / inc.) & Preserved under matched $10$-bin ($200$~ms) windows \\
+    \texttt{jnwb} vs.\ MNE \texttt{psd\_array\_welch} & $\Delta f = 0.0$~Hz, max rel.\ diff.\ $9.40 \times 10^{-16}$ & Matched SciPy Welch (Hann, $256/128$, DC removed, MNE 1.13.2) \\
     CSD $z$ ($\sigma = \texttt{smooth}/\texttt{pitch} = 1.25$) & $z = 5.734$ at $40$ and $80~\mu\text{m}$ ($0.0$ diff) & $5.73 \to 7.99$ comes purely from $\sigma: 1.25 \to 0.625$ \\
     CSD $80~\mu\text{m}$ grid ($\sigma \in \{0, 0.5, 0.625, 1.0, 1.25, 1.5\}$) & $z = \{7.457, 7.230, 7.992, 7.240, 5.734, 4.877\}$ & Peak ch~7 ($\sigma=0$), ch~2 ($\sigma \ge 0.5$); identical for default win. \\
     \bottomrule
@@ -102,6 +103,27 @@ Figure~\ref{fig:s1}A and Table~\ref{tab:s2_vflip} summarize 5-estimator null spe
     $\mathrm{SNR}=4$ (Random)  & 0.220 (3.00c) & 0.645 (1.00c) & 0.275 (2.56c) & $(+1.0, 3.0)$c / $(-1.5, 1.5)$c \\
     $\mathrm{SNR}=8$ (Uniform) & 0.275 (3.00c) & 0.635 (1.00c) & 0.425 (1.64c) & --- \\
     $\mathrm{SNR}=8$ (Random)  & 0.245 (3.00c) & 0.625 (1.00c) & 0.285 (2.01c) & $(+2.0, 3.0)$c / $(-2.5, 2.5)$c \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+\begin{table}[htbp]
+  \centering
+  \caption{True gain-invariant known-band oracles ($0.0$ gain diff.) and \texttt{vFLIP2} uniform- vs.\ random-gain recovery ($n=200$ per cell, exact replay of Table~\ref{tab:s2a_ident} seeds; \texttt{p5\_2\_sensitivity\_checks.json}).}
+  \label{tab:s2a_truegi}
+  \scriptsize\setlength{\tabcolsep}{3pt}
+  \begin{tabular}{@{}p{0.18\textwidth}p{0.19\textwidth}p{0.19\textwidth}p{0.16\textwidth}p{0.20\textwidth}@{}}
+    \toprule
+    Condition (Gain) & True-GI MaxNorm $\pm 1\text{c}$ (Med.) & Log-Contrast $\Lambda_i$ $\pm 1\text{c}$ (Med.) & \texttt{vFLIP2} Accept Rate & \texttt{vFLIP2} $\pm 1\text{c}$ Uncond.\ (Med.) \\
+    \midrule
+    $\mathrm{SNR}=1$ (Uniform) & 0.195 (4.00c) & 0.000 (9.80c) & 1.000 & 0.395 (2.00c) \\
+    $\mathrm{SNR}=1$ (Random)  & 0.150 (4.00c) & 0.000 (9.39c) & 0.430 & 0.090 (3.50c) \\
+    $\mathrm{SNR}=2$ (Uniform) & 0.180 (4.00c) & 0.000 (8.33c) & 1.000 & 0.320 (2.00c) \\
+    $\mathrm{SNR}=2$ (Random)  & 0.175 (4.00c) & 0.000 (8.06c) & 0.455 & 0.135 (3.00c) \\
+    $\mathrm{SNR}=4$ (Uniform) & 0.155 (4.23c) & 0.000 (8.00c) & 1.000 & 0.325 (2.00c) \\
+    $\mathrm{SNR}=4$ (Random)  & 0.160 (4.20c) & 0.000 (7.75c) & 0.500 & 0.110 (3.50c) \\
+    $\mathrm{SNR}=8$ (Uniform) & 0.180 (4.91c) & 0.000 (7.40c) & 1.000 & 0.315 (2.00c) \\
+    $\mathrm{SNR}=8$ (Random)  & 0.195 (4.32c) & 0.000 (7.86c) & 0.475 & 0.145 (2.00c) \\
     \bottomrule
   \end{tabular}
 \end{table}
