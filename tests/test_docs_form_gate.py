@@ -50,7 +50,7 @@ CONTRACT = """# Documentation form
 
 | Kind | Ceiling | Why this number |
 |---|---|---|
-| Concept (`02`–`09`, `architecture`, `reading_nwb`, `repairing_nwb`, `coherence_and_tfr`, `laminar`, `mne`, `vis`) | 1200 words | fixture |
+| Concept (`02`–`09`, `architecture`, `reading_nwb`, `writing_nwb`, `repairing_nwb`, `coherence_and_tfr`, `laminar`, `mne`, `rf`, `execution`, `vis`) | 1200 words | fixture |
 
 Prose after the table.
 """
@@ -101,14 +101,14 @@ graph TD
 ```
 """
 
-#: The fifteen concept pages of the contract's Length table, the Concept row, by file name.
+#: The eighteen concept pages of the contract's Length table, the Concept row, by file name.
 CONCEPT_NAMES = (
     "02_paths_addressing_metadata.md", "03_representational_similarity_jrsa.md",
     "04_spectral_analysis_and_tfr.md", "05_artifact_detection_and_repair.md",
     "06_spikes_psth_and_onset_dynamics.md", "07_statistical_inference_and_nulls.md",
     "08_directed_connectivity_and_information.md", "09_decoding_and_visual_qc.md",
-    "architecture.md", "reading_nwb.md", "repairing_nwb.md", "coherence_and_tfr.md",
-    "laminar.md", "mne.md", "vis.md",
+    "architecture.md", "reading_nwb.md", "writing_nwb.md", "repairing_nwb.md",
+    "coherence_and_tfr.md", "laminar.md", "mne.md", "rf.md", "execution.md", "vis.md",
 )
 
 CONCEPT = """# Concept
