@@ -311,7 +311,10 @@ class TestRepairDoesNotSubstituteAwayTheEvokedResponse:
 
 
 def test_the_per_trial_robust_z_is_the_floored_owner_call():
-    assert "_floored_robust_z(segments, med_t)" in inspect.getsource(repair_lfp_trials)
+    from jnwb.artifact_repair import _repair_lfp_trials_block
+
+    assert "_floored_robust_z(segments, med_t)" in inspect.getsource(_repair_lfp_trials_block)
+    assert "_repair_lfp_trials_block(" in inspect.getsource(repair_lfp_trials)
 
 
 def test_the_band_robust_z_is_the_pooled_owner_call():

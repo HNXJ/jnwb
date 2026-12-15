@@ -530,7 +530,7 @@ def __dir__():
 DETECTION_TAILS = ("upper", "both")
 
 
-def detect_band_outliers(band_trace, z_thresh=TFR_Z_THRESH, sided="upper"):
+def detect_band_outliers(band_trace, z_thresh=TFR_Z_THRESH, sided="upper", *, donor_mask=None):
     """Flag (trial, time) cells whose power departs from the cross-trial trend.
 
     Split out of :func:`repair_band_artifacts` so the detection *rule* can be reused
@@ -549,6 +549,8 @@ def detect_band_outliers(band_trace, z_thresh=TFR_Z_THRESH, sided="upper"):
         band_trace: (n_trials, n_times) array, already reduced to one value per (trial, time).
         z_thresh: robust-z threshold.
         sided: ``"upper"`` (default) flags increases only. ``"both"`` also flags decreases.
+        donor_mask: Optional 1-D boolean mask of length ``n_trials`` restricting the
+            cross-trial median trend and pooled MAD scale to donor rows only.
 
     Returns:
         (flagged, scale) -- a bool (n_trials, n_times) mask and the pooled robust scale. A
@@ -584,15 +586,28 @@ def detect_band_outliers(band_trace, z_thresh=TFR_Z_THRESH, sided="upper"):
     if not np.all(np.isfinite(band_trace)):
         # A NaN made the pooled scale NaN, so nothing anywhere could be flagged.
         raise ValueError("band_trace contains NaN or Inf; repair or drop those cells first")
-    trend = np.median(band_trace, axis=0)
-    resid = band_trace - trend[None, :]
-    scale = np.median(np.abs(resid))
+    if donor_mask is not None:
+        donor_arr = np.asarray(donor_mask)
+        if donor_arr.dtype != bool or donor_arr.ndim != 1 or donor_arr.shape[0] != band_trace.shape[0]:
+            raise ValueError(
+                f"detect_band_outliers: donor_mask must be 1-D bool of length {band_trace.shape[0]}, "
+                f"got shape {donor_arr.shape}, dtype {donor_arr.dtype}"
+            )
+        if not np.any(donor_arr):
+            raise ValueError("detect_band_outliers: donor_mask must contain at least one True entry")
+        ref = band_trace[donor_arr]
+    else:
+        ref = band_trace
+    trend = np.median(ref, axis=0)
+    resid_ref = ref - trend[None, :]
+    scale = np.median(np.abs(resid_ref))
     # Degenerate only when the residual scale is round-off relative to the data. The absolute
     # 1e-12 cutoff this replaces flagged nothing in power expressed at small amplitude.
-    if scale <= np.finfo(float).eps * np.max(np.abs(band_trace)):
+    if scale <= np.finfo(float).eps * np.max(np.abs(ref)):
         return np.zeros(band_trace.shape, dtype=bool), 0.0
+    resid = band_trace - trend[None, :]
     z = _pooled_robust_z(resid, scale)
-    flagged = np.abs(z) > z_thresh if sided == "both" else z > z_thresh
+    flagged = np.abs(z) > z_val if sided == "both" else z > z_val
     return flagged, float(scale)
 
 
@@ -737,21 +752,12 @@ def repair_band_artifacts(
             n_sub = sub_power.shape[0]
             band_trace = np.median(sub_power[:, :, sel, :], axis=1).mean(axis=1)
             eligible_base = np.ones(n_sub, dtype=bool) if donor_arr is None else donor_arr[idx]
-            if donor_arr is None:
-                flagged, scale = detect_band_outliers(band_trace, z_thresh=z_thresh, sided=sided)
-            else:
-                donor_trace = band_trace[eligible_base]
-                if not np.all(np.isfinite(band_trace)):
-                    raise ValueError("band_trace contains NaN or Inf; repair or drop those cells first")
-                trend = np.median(donor_trace, axis=0)
-                resid_donor = donor_trace - trend[None, :]
-                scale = float(np.median(np.abs(resid_donor)))
-                if scale <= np.finfo(float).eps * np.max(np.abs(donor_trace)):
-                    flagged = np.zeros(band_trace.shape, dtype=bool)
-                    scale = 0.0
-                else:
-                    z = _pooled_robust_z(band_trace - trend[None, :], scale)
-                    flagged = np.abs(z) > z_thresh if sided == "both" else z > z_thresh
+            flagged, scale = detect_band_outliers(
+                band_trace,
+                z_thresh=z_thresh,
+                sided=sided,
+                donor_mask=None if donor_arr is None else donor_arr[idx],
+            )
             total_cells += int(flagged.size)
             if scale == 0.0:
                 continue

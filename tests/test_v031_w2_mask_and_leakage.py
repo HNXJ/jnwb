@@ -174,6 +174,8 @@ def test_vflip_gi_mask_aware_and_mne_cmr() -> None:
     res_gap = jnwb.vflip_gi_from_lfp(lfp_gap, rec.fs, contact_spacing_um=100.0, bad_channel_mask=bad_gap)
     assert res_gap.bad_channel_mask is not None and bool(res_gap.bad_channel_mask[9])
     assert res_gap.n_bad_channels == 1
+    if res_gap.proximal_channel is not None and res_gap.distal_channel is not None:
+        assert not (res_gap.proximal_channel <= 9 <= res_gap.distal_channel)
 
     mne = pytest.importorskip("mne")
     info = mne.create_info(ch_names=[f"ch{i}" for i in range(8)], sfreq=500.0, ch_types="seeg")

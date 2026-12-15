@@ -30,9 +30,9 @@ def test_vflip_aperiodic_receipt_is_current_and_passes_controls() -> None:
         "neuropixels_null",
     ):
         assert by_family[primary]["fpr"] <= 0.08, f"{primary} FPR too high: {by_family[primary]}"
-    assert "smooth_random_profiles" in by_family
+    assert by_family["smooth_random_profiles"]["fpr"] <= 0.25
 
     for row in raw["planted_rows"]:
-        min_tpr = 0.50 if row["frac_depth"] <= 0.2 else 0.80
+        min_tpr = 0.65 if row["frac_depth"] <= 0.2 else 0.90
         assert row["ap_tpr"] >= min_tpr, f"low TPR at depth {row['frac_depth']}: {row}"
         assert row["max_invariance_diff"] < 1e-9

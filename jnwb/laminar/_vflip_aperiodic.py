@@ -15,7 +15,8 @@ Invariance group:
 References:
     Berger, R. L. (1982). Multiparameter hypothesis testing and acceptance sampling.
     Technometrics 24(4), 295-300 -- Intersection-Union Test (IUT) bounding composite-null
-    Type I error at ``alpha`` via ``max(p_low, p_high)``.
+    Type I error at ``alpha`` via ``max(p_low, p_high)`` (assuming contacts are
+    conditionally exchangeable given the aperiodic baseline).
     Koenker, R., & Bassett, G. (1978). Regression quantiles. Econometrica 46(1), 33-50
     -- asymmetric quantile-L1 warm start for per-contact aperiodic baseline subtraction.
     Beaton, A. E., & Tukey, J. W. (1974). The fitting of power series, meaning
@@ -52,6 +53,11 @@ class VFlipAperiodicResult(DictAccessMixin):
     periodic excesses above the per-contact robust aperiodic fit) from sub-contact
     crossover localization (``crossover_contact``) and reports the depth trend of
     the aperiodic exponent itself (``aperiodic_slope_rho``, ``aperiodic_slope_p``).
+    ``crossover_contact``, ``low_peak_contact``, ``high_peak_contact``, ``low_profile``,
+    ``high_profile``, and ``contrast_profile`` all share ``index_space``
+    (``"shaft_rank"`` when ``probe_geometry`` is provided, else ``"channel"``);
+    ``aperiodic_exponents``, ``aperiodic_offsets``, and ``bad_channel_mask`` remain
+    in input channel order.
     """
 
     accepted: bool
@@ -82,6 +88,7 @@ class VFlipAperiodicResult(DictAccessMixin):
     bad_channel_mask: Optional[np.ndarray]
     rejection_reason: Optional[str]
     surrogate_seed_entropy: Optional[int] = None
+    index_space: str = "channel"
     invariance_group: str = "gain_and_powerlaw_tilt"
     observable: str = "aperiodic_excess_log_psd"
     method: str = "vflip_aperiodic_gi"
@@ -142,16 +149,24 @@ def _robust_log_line(
             break
         dtheta = dtheta_new
 
-    # Stage 2: asymmetric Tukey biweight refit using continuous half-normal negative-tail moment ratio
-    half_norm_c = float(np.sqrt(2.0 / np.pi))
+    # Stage 2: asymmetric Tukey biweight refit with smooth 50%-breakdown negative-tail M-scale.
+    # Consistency factor 1.065 accounts for Tukey c_neg=4.685 weighting (0.8785) and the
+    # +0.21*sigma positive clean-residual shift of the asymmetric (c_pos=1.5, c_neg=4.685) fixed point.
     c_pos = tukey_pos_c
     c_neg = 4.685
+    tukey_neg_k = 1.065
     for _ in range(max_iter):
         resid = y0 - X_c @ dtheta
+        med_s = float(np.median(resid))
+        s_mad = float(np.median(np.abs(resid - med_s))) * 1.4826
+        if s_mad <= 1e-12:
+            break
         neg = np.maximum(-resid, 0.0)
-        denom = float(np.sum(neg))
-        scale_lo = half_norm_c * float(np.sum(neg * neg)) / denom if denom > 1e-12 else 0.0
-        scale = scale_lo if scale_lo > 1e-12 else float(np.median(np.abs(resid))) * 1.4826
+        u_neg = np.minimum(neg / (c_neg * s_mad), 1.0)
+        w_neg = (1.0 - u_neg * u_neg) ** 2
+        denom = float(np.sum(w_neg * neg))
+        scale_lo = tukey_neg_k * float(np.sum(w_neg * neg * neg)) / denom if denom > 1e-12 else 0.0
+        scale = scale_lo if scale_lo > 1e-12 else s_mad
         if scale <= 1e-12:
             break
         u = np.abs(resid) / scale
@@ -396,6 +411,7 @@ def vflip_aperiodic_gi(
         low_prof[c] = float(np.mean(excess[c, low_mask]))
         high_prof[c] = float(np.mean(excess[c, high_mask]))
 
+    idx_space = "shaft_rank" if probe_geometry is not None else "channel"
     n_good = int(good_idx.size)
     n_bad = int(np.sum(bad))
     if n_good < 6:
@@ -411,8 +427,8 @@ def vflip_aperiodic_gi(
             crossover_depth_um=None,
             low_peak_contact=None,
             high_peak_contact=None,
-            low_profile=low_prof,
-            high_profile=high_prof,
+            low_profile=low_prof[order],
+            high_profile=high_prof[order],
             contrast_profile=np.full(n_ch, np.nan, dtype=np.float64),
             aperiodic_exponents=exponents,
             aperiodic_offsets=offsets,
@@ -428,6 +444,7 @@ def vflip_aperiodic_gi(
             bad_channel_mask=bad.copy() if bad_channel_mask is not None else None,
             rejection_reason="insufficient_channels",
             surrogate_seed_entropy=None,
+            index_space=idx_space,
         )
 
     L = low_prof[good_idx]
@@ -503,15 +520,11 @@ def vflip_aperiodic_gi(
         contrast_good = L_u - H_u
     else:
         contrast_good = H_u - L_u
-    contrast_full = np.full(n_ch, np.nan, dtype=np.float64)
-    contrast_full[good_idx] = contrast_good
     contrast_ordered = np.full(n_ch, np.nan, dtype=np.float64)
     contrast_ordered[good_ranks.astype(int)] = contrast_good
 
     low_pk_good = int(np.argmax(L))
     high_pk_good = int(np.argmax(H))
-    low_pk_abs = int(good_idx[low_pk_good])
-    high_pk_abs = int(good_idx[high_pk_good])
     low_pk_rank = int(good_ranks[low_pk_good])
     high_pk_rank = int(good_ranks[high_pk_good])
 
@@ -521,7 +534,11 @@ def vflip_aperiodic_gi(
         c_sup = min(low_pk_rank, high_pk_rank)
         c_deep = max(low_pk_rank, high_pk_rank)
         cross_rank = _crossover_contact(contrast_ordered, c_sup, c_deep)
-        if cross_rank is None:
+        peaks_inverted = (
+            (resolved_orient == "superficial_to_deep" and high_pk_rank >= low_pk_rank)
+            or (resolved_orient == "deep_to_superficial" and low_pk_rank >= high_pk_rank)
+        )
+        if cross_rank is None and peaks_inverted:
             cross_rank = _crossover_contact(contrast_ordered, 0, n_ch - 1)
         if cross_rank is not None:
             cross_abs = float(cross_rank)
@@ -551,11 +568,11 @@ def vflip_aperiodic_gi(
         orientation=resolved_orient if accepted else None,
         crossover_contact=cross_abs,
         crossover_depth_um=cross_depth,
-        low_peak_contact=low_pk_abs,
-        high_peak_contact=high_pk_abs,
-        low_profile=low_prof,
-        high_profile=high_prof,
-        contrast_profile=contrast_full,
+        low_peak_contact=low_pk_rank,
+        high_peak_contact=high_pk_rank,
+        low_profile=low_prof[order],
+        high_profile=high_prof[order],
+        contrast_profile=contrast_ordered,
         aperiodic_exponents=exponents,
         aperiodic_offsets=offsets,
         aperiodic_slope_rho=ap_rho,
@@ -570,6 +587,7 @@ def vflip_aperiodic_gi(
         bad_channel_mask=bad.copy() if bad_channel_mask is not None else None,
         rejection_reason=rej,
         surrogate_seed_entropy=seed_entropy,
+        index_space=idx_space,
     )
 
 

@@ -167,17 +167,40 @@ def test_vflip_aperiodic_gi_noisy_invariance_permuted_order_interior_gap_and_nyq
         rng=19,
     )
     assert r_perm.accepted
+    assert r_perm.index_space == "shaft_rank"
+    assert r1.index_space == "channel"
+    assert r_perm.low_peak_contact == r1.low_peak_contact
+    assert r_perm.high_peak_contact == r1.high_peak_contact
+    np.testing.assert_allclose(r_perm.contrast_profile, r1.contrast_profile, atol=1e-9)
     np.testing.assert_allclose(r_perm.crossover_contact, r1.crossover_contact, atol=1e-9)
     np.testing.assert_allclose(r_perm.crossover_depth_um, r1.crossover_depth_um, atol=1e-9)
 
-    # 3. Interior masked gap does not bridge across the masked contact
+    # 3. Interior masked gap: masking the entire transition zone yields None (no gap bridging),
+    # while masking away from the crossover (contact 5) preserves recovery without bridging.
     bad_gap = np.zeros(n_ch, dtype=bool)
-    bad_gap[10] = True
+    bad_gap[9:15] = True
     r_gap = vflip_aperiodic_gi(psd, freqs, contact_spacing_um=100.0, bad_channel_mask=bad_gap, n_permutations=400, rng=19)
-    assert r_gap.n_bad_channels == 1
-    assert np.isnan(r_gap.contrast_profile[10])
+    assert r_gap.n_bad_channels == int(bad_gap.sum())
+    assert np.all(np.isnan(r_gap.contrast_profile[9:15]))
+    assert r_gap.crossover_contact is None
 
-    # 4. Nyquist / fs < 300 Hz refusal
+    bad_away = np.zeros(n_ch, dtype=bool)
+    bad_away[5] = True
+    r_away = vflip_aperiodic_gi(psd, freqs, contact_spacing_um=100.0, bad_channel_mask=bad_away, n_permutations=400, rng=19)
+    assert r_away.accepted
+    assert np.isnan(r_away.contrast_profile[5])
+    assert r_away.crossover_contact is not None
+    assert abs(r_away.crossover_contact - r1.crossover_contact) < 1.5
+
+    # 4. Deep spectral notch (e.g. 60 Hz line-noise notch) does not inflate Stage-2 noise scale
+    psd_notch = psd.copy()
+    psd_notch[:, 58:62] *= np.exp(-3.0)
+    r_notch = vflip_aperiodic_gi(psd_notch, freqs, contact_spacing_um=100.0, n_permutations=400, rng=19)
+    assert r_notch.accepted
+    assert r_notch.crossover_contact is not None
+    assert abs(r_notch.crossover_contact - r1.crossover_contact) < 1.5
+
+    # 5. Nyquist / fs < 300 Hz refusal
     with pytest.raises(ValueError, match="Nyquist"):
         vflip_aperiodic_gi_from_lfp(rng.normal(size=(12, 1000)), fs=250.0, n_permutations=99, rng=1)
     with pytest.raises(ValueError, match="exceeds maximum frequency"):
