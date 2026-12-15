@@ -4,16 +4,16 @@
   "heldout_seed_sequence_excluded": "0x31A9E2",
   "estimator_modified": false,
   "estimator_sha256": {
-    "vflip_aperiodic_gi_from_lfp": "2211e2a917553693efeb3ee4f9ef1c216e5fa2fc566ab06f5f98b68d3a7bf70b",
+    "vflip_aperiodic_gi_from_lfp": "63efb0a59e4435563d7d2d3ccb5354ee85779e6d88546c324dfc4c80176edd7f",
     "vflip_gi": "1a3404649779882fc8fbb0709961236e43fdf9407e5edc3ff797a1ba760cbba1"
   },
   "environment": {
-    "jnwb": "0.3.0",
+    "jnwb": "0.3.1",
     "numpy": "2.5.5",
     "scipy": "1.18.1",
     "python": "3.14.4"
   },
-  "elapsed_s": 80.81,
+  "elapsed_s": 77.93,
   "mechanism_a_spatial_smoothing": [
     {
       "sigma": 0.0,

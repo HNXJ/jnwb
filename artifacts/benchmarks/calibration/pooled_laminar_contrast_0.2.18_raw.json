@@ -1,16 +1,16 @@
 {
   "release": "0.2.18",
-  "declared_version": "0.3.0",
-  "head": "d0f246aa8a2b9410d32fd0fbe00166ba7bdb9eb4",
+  "declared_version": "0.3.1",
+  "head": "bdf4da34337ef2e8dc45dc0c70dd2a161814aa45",
   "estimator_sha256": {
     "pooled_laminar_contrast": "7f896142fbbd3716f622e3ff8f4644ddcf5e6c6453945104da9d9a6f91786985",
     "resample_to_crossover_grid": "558c5985d6887ae6aa236f04cbbda956dcbe0ae778bafbc8e5d4a6ba9180739d"
   },
   "script_sha256": "e4137a97aee37ef4e688bc097c93ec3e2806f0ad68d35ddc2f0c7a593ef3fec8",
   "jnwb": {
-    "version": "0.3.0",
-    "files": 117,
-    "sha256": "d9a415a9a0720e83b6a0dbbdd2461ce28de4b24aee3fc035aa8bdf08e8292a60"
+    "version": "0.3.1",
+    "files": 119,
+    "sha256": "1a8e27d939a0d6a5c4a14a70882d86ab43d6ec4d4fa5f94b9d6a2753ad420ca4"
   },
   "environment": {
     "python": "3.14.4",
@@ -319,5 +319,5 @@
     }
   ],
   "verdict": "pass",
-  "seconds": 2570
+  "seconds": 1319
 }
