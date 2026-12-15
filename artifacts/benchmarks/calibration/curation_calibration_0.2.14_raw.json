@@ -1,6 +1,6 @@
 {
  "release": "0.2.14",
- "declared_version": "0.3.0",
+ "declared_version": "0.3.1",
  "estimator": "curate_and_label",
  "estimator_sha256": "b3745b1ab499bed57490a03b212241e29db1406ee95013a8dd358262b0b3f17d",
  "estimator_functions": [
@@ -67609,7 +67609,7 @@
   }
  ],
  "environment": {
-  "jnwb": "0.3.0",
+  "jnwb": "0.3.1",
   "numpy": "2.5.5",
   "scipy": "1.18.1",
   "python": "3.14.4",

@@ -4,6 +4,11 @@ Release-by-release index of changes that alter numerical outputs, generated from
 
 | Version | Symbol or file | Numerical change | Seed kind |
 |---|---|---|---|
+| `0.3.1` | `info["bads"]` (`jnwb/mne/_analysis.py`) | Exclude `info["bads"]` by default in MNE `rereference` & QC (`jnwb/mne/_analysis.py`) | `deterministic` |
+| `0.3.1` | `<50%` (`jnwb/artifact_repair.py`) | Apply zero-MAD fallback to `<50%` minority channels (`jnwb/artifact_repair.py`) | `deterministic` |
+| `0.3.1` | `max_trial_fraction` (`jnwb/artifact_repair.py`) | Use unflagged donors & median/`max_trial_fraction` (`jnwb/artifact_repair.py`) | `deterministic` |
+| `0.3.1` | `curate_and_label` (`jnwb/laminar_curation.py`) | Fix `curate_and_label` edge zone & skip `vflip2` on gaps (`jnwb/laminar_curation.py`) | `deterministic` |
+| `0.3.1` | `vflip` (`jnwb/laminar/_vflip.py`) | Exclude masked bad edges from `vflip` peak selection (`jnwb/laminar/_vflip.py`) | `deterministic` |
 | `0.2.21` | `repair_lfp_trials` (`jnwb/artifact_repair.py`) | `repair_lfp_trials` per-channel MAD & checks (`jnwb/artifact_repair.py`) | `deterministic` |
 | `0.2.21` | `SpikeTrainsCSR` (`jnwb/connectivity/_trials.py`) | `SpikeTrainsCSR` refuses non-finite/corrupt inputs (`jnwb/connectivity/_trials.py`) | `deterministic` |
 | `0.2.20` | `evoked_csd_sink` (`jnwb/laminar_curation.py`) | `evoked_csd_sink` defaults to C1+C2+C3 with legacy flags | `deterministic` |
