@@ -1268,11 +1268,11 @@
     {
       "file": "jnwb/artifact_repair.py",
       "qualname": "detect_band_outliers",
-      "sha256": "7aeb848b7366cb53372da42f197a79e4a781f835caa399d0990ff3fc6f72f784",
-      "verified_at": "e33786026c21adaa302cf8d19049239d514db77a",
+      "sha256": "00b4982e988dce655564956b4d96abe989e869a2088f6e7634b40b25de679ce6",
+      "verified_at": "27c30fae85f7065676c85b27e8789098fae2a4c6",
       "killed_by": [
-        "tests/test_artifact_repair.py::TestDetectBandOutliers::test_donor_mask_validation_and_isolation",
-        "tests/test_v031_w2_mask_and_leakage.py::test_repair_band_artifacts_groups_donor_mask_and_mask_action"
+        "tests/test_v031_w2_mask_and_leakage.py::test_repair_band_artifacts_groups_donor_mask_and_mask_action",
+        "tests/test_v031_w5_artifacts_and_diag.py::test_band_outliers_and_repair_log10_transform"
       ],
       "serves": [
         "detect_band_outliers"
@@ -1281,13 +1281,95 @@
     {
       "file": "jnwb/artifact_repair.py",
       "qualname": "repair_band_artifacts",
-      "sha256": "036cc69cc5688fe273f9c930689bbde6090d947b08e91c60c1f7f991e3412a21",
-      "verified_at": "e33786026c21adaa302cf8d19049239d514db77a",
+      "sha256": "be1f01cc8c01d880c1c96c59bbb7966114379e79746eb8f87c6b38a32fdd385f",
+      "verified_at": "27c30fae85f7065676c85b27e8789098fae2a4c6",
       "killed_by": [
-        "tests/test_v031_w2_mask_and_leakage.py::test_repair_band_artifacts_groups_donor_mask_and_mask_action"
+        "tests/test_v031_w2_mask_and_leakage.py::test_repair_band_artifacts_groups_donor_mask_and_mask_action",
+        "tests/test_v031_w5_artifacts_and_diag.py::test_band_outliers_and_repair_log10_transform"
       ],
       "serves": [
         "repair_band_artifacts"
+      ]
+    },
+    {
+      "file": "jnwb/channel_qc.py",
+      "qualname": "assess_channel_quality",
+      "sha256": "2a3743e646ec0fa6749b43fa8c60312b2c39dcdd15501d06fbd406c37c64803a",
+      "verified_at": "27c30fae85f7065676c85b27e8789098fae2a4c6",
+      "killed_by": [
+        "tests/test_channel_qc.py::test_assess_channel_quality_detects_all_six_criteria_without_contamination"
+      ]
+    },
+    {
+      "file": "jnwb/spectral/_reference.py",
+      "qualname": "common_average_reference",
+      "sha256": "bee31a114eb0003de296b46ec9dc937f43dcee1127c0e5d57f1d7694c96c8b24",
+      "verified_at": "27c30fae85f7065676c85b27e8789098fae2a4c6",
+      "killed_by": [
+        "tests/test_v031_w2_mask_and_leakage.py::test_mask_aware_referencing_csd_and_evoked_csd_sink"
+      ]
+    },
+    {
+      "file": "jnwb/spectral/_reference.py",
+      "qualname": "common_median_reference",
+      "sha256": "9962b72dd4e78afa7168d9ad9e8cecb08e0a238df5378b99e23822591c8418d9",
+      "verified_at": "27c30fae85f7065676c85b27e8789098fae2a4c6",
+      "killed_by": [
+        "tests/test_v031_w2_mask_and_leakage.py::test_mask_aware_referencing_csd_and_evoked_csd_sink"
+      ]
+    },
+    {
+      "file": "jnwb/laminar/_vflip_aperiodic.py",
+      "qualname": "aperiodic_excess_psd",
+      "sha256": "6a077a96f515de5cbc0f5c09e557f10945aa77dbc334bbe6351ad1b7f2cfcc83",
+      "verified_at": "27c30fae85f7065676c85b27e8789098fae2a4c6",
+      "killed_by": [
+        "tests/test_vflip_aperiodic.py::test_aperiodic_excess_psd_exact_gain_and_powerlaw_invariance"
+      ]
+    },
+    {
+      "file": "jnwb/laminar/_vflip_aperiodic.py",
+      "qualname": "vflip_aperiodic_gi",
+      "sha256": "2304e284b05be9eb530fe5dcd15b6a5513388893779b8641b431755ba09e8fc7",
+      "verified_at": "27c30fae85f7065676c85b27e8789098fae2a4c6",
+      "killed_by": [
+        "tests/test_vflip_aperiodic.py::test_vflip_aperiodic_gi_recovers_crossovers_bad_mask_and_neuropixels_from_lfp"
+      ]
+    },
+    {
+      "file": "jnwb/laminar/_vflip_aperiodic.py",
+      "qualname": "vflip_aperiodic_gi_from_lfp",
+      "sha256": "5f1a3ef98fbcb2fb6a3a9531dabeb79993b46c119b1fd2ef922ada8b984509b2",
+      "verified_at": "27c30fae85f7065676c85b27e8789098fae2a4c6",
+      "killed_by": [
+        "tests/test_vflip_aperiodic.py::test_vflip_aperiodic_gi_noisy_invariance_permuted_order_interior_gap_and_nyquist"
+      ]
+    },
+    {
+      "file": "jnwb/filtering.py",
+      "qualname": "notch_harmonics",
+      "sha256": "1b7edc710c656cc54c8809e7012d36261bdd162815e46a08870f253e5d801a8c",
+      "verified_at": "27c30fae85f7065676c85b27e8789098fae2a4c6",
+      "killed_by": [
+        "tests/test_v031_w5_artifacts_and_diag.py::test_notch_harmonics_attenuates_harmonics_preserves_signal_and_masks_bad"
+      ]
+    },
+    {
+      "file": "jnwb/artifact_detection.py",
+      "qualname": "detect_continuous_artifacts",
+      "sha256": "bf1e03da99969e096045cf494c32e62878df1254cca9a9e09508942e7938ad78",
+      "verified_at": "27c30fae85f7065676c85b27e8789098fae2a4c6",
+      "killed_by": [
+        "tests/test_v031_w5_artifacts_and_diag.py::test_detect_continuous_artifacts_derivative_and_errors"
+      ]
+    },
+    {
+      "file": "jnwb/laminar/_vflip_gi.py",
+      "qualname": "diagnose_vflip_gi",
+      "sha256": "e4d4fe955eb59485cbf399442f5e34e3f2fc4d9ca239dc00f8341bfe9db59dc9",
+      "verified_at": "27c30fae85f7065676c85b27e8789098fae2a4c6",
+      "killed_by": [
+        "tests/test_v031_w5_artifacts_and_diag.py::test_diagnose_vflip_gi_domain_tilt_and_single_band"
       ]
     }
   ]
