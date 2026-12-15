@@ -76,6 +76,7 @@ class VFlipAperiodicResult(DictAccessMixin):
     n_bad_channels: int
     bad_channel_mask: Optional[np.ndarray]
     rejection_reason: Optional[str]
+    surrogate_seed_entropy: Optional[int] = None
     invariance_group: str = "gain_and_powerlaw_tilt"
     observable: str = "aperiodic_excess_log_psd"
     method: str = "vflip_aperiodic_gi"
@@ -117,10 +118,11 @@ def _robust_log_line(
         tau_w = np.where(resid > 0.0, quantile_tau, 1.0 - quantile_tau)
         w = freq_weights * tau_w / np.maximum(np.abs(resid), 0.05 * scale)
         Xw = X * w[:, None]
-        try:
-            theta_new = np.linalg.solve(Xw.T @ X, Xw.T @ log_p)
-        except np.linalg.LinAlgError:
+        A = Xw.T @ X
+        det = float(A[0, 0] * A[1, 1] - A[0, 1] * A[1, 0])
+        if not np.isfinite(det) or abs(det) <= 1e-18:
             break
+        theta_new = np.linalg.solve(A, Xw.T @ log_p)
         if float(np.max(np.abs(theta_new - theta))) <= tol:
             theta = theta_new
             break
@@ -142,10 +144,11 @@ def _robust_log_line(
         if int(np.sum(w > 0.0)) < 4:
             break
         Xw = X * w[:, None]
-        try:
-            theta_new = np.linalg.solve(Xw.T @ X, Xw.T @ log_p)
-        except np.linalg.LinAlgError:
+        A = Xw.T @ X
+        det = float(A[0, 0] * A[1, 1] - A[0, 1] * A[1, 0])
+        if not np.isfinite(det) or abs(det) <= 1e-18:
             break
+        theta_new = np.linalg.solve(A, Xw.T @ log_p)
         if float(np.max(np.abs(theta_new - theta))) <= tol:
             theta = theta_new
             break
@@ -168,6 +171,9 @@ def aperiodic_excess_psd(
 
     Exact-invariant to arbitrary contact-wise scalar gains :math:`g_i^2` and
     power-law :math:`1/f^{\\delta_i}` tilts :math:`P_i(f) \\mapsto g_i^2 f^{-\\delta_i} P_i(f)`.
+
+    References:
+        Donoghue et al. (2020), *Nature Neuroscience*, doi:10.1038/s41593-020-00744-x.
 
     Args:
         psd: ``(n_channels, n_freqs)`` power spectral density.
@@ -277,10 +283,14 @@ def vflip_aperiodic_gi(
     fit_band_hz: Tuple[float, float] = (4.0, 150.0),
     orientation: str = "auto",
     alpha: float = 0.05,
-    n_permutations: int = 2000,
+    n_permutations: int,
     rng: RNGLike = 42,
 ) -> VFlipAperiodicResult:
     """Detect and localize spectrolaminar motifs using aperiodic-excess log-PSD and Berger IUT.
+
+    References:
+        Donoghue et al. (2020), *Nature Neuroscience*, doi:10.1038/s41593-020-00744-x.
+        Mendoza-Halliday et al. (2024), *Nature Neuroscience*, doi:10.1038/s41593-023-01554-7.
 
     Args:
         psd: ``(n_channels, n_freqs)`` power spectral density along the shaft.
@@ -293,7 +303,7 @@ def vflip_aperiodic_gi(
         fit_band_hz: Frequency band for Huber aperiodic fitting (default ``(4.0, 150.0)``).
         orientation: ``"auto"`` (default), ``"superficial_to_deep"``, or ``"deep_to_superficial"``.
         alpha: Family-wise significance level for Berger's IUT (default ``0.05``).
-        n_permutations: Number of depth permutations for marginal p-values (default ``2000``).
+        n_permutations: Number of depth permutations for marginal p-values.
         rng: Explicit seed or ``numpy.random.Generator`` (default ``42``).
 
     Returns:
@@ -387,6 +397,7 @@ def vflip_aperiodic_gi(
             n_bad_channels=n_bad,
             bad_channel_mask=bad.copy() if bad_channel_mask is not None else None,
             rejection_reason="insufficient_channels",
+            surrogate_seed_entropy=None,
         )
 
     good_idx = np.asarray(good_ordered, dtype=int)
@@ -407,7 +418,7 @@ def vflip_aperiodic_gi(
     r_high = float(Hn @ zn)
 
     n_perm = int(n_permutations)
-    gen, _ = surrogate_rng(rng, "vflip_aperiodic_gi")
+    gen, seed_entropy = surrogate_rng(rng, "vflip_aperiodic_gi")
     perms = np.argsort(gen.random((n_perm, n_good)), axis=1)
     zn_perm = zn[perms]
     r_low_perm = zn_perm @ Ln
@@ -518,6 +529,7 @@ def vflip_aperiodic_gi(
         n_bad_channels=n_bad,
         bad_channel_mask=bad.copy() if bad_channel_mask is not None else None,
         rejection_reason=rej,
+        surrogate_seed_entropy=seed_entropy,
     )
 
 
@@ -533,11 +545,15 @@ def vflip_aperiodic_gi_from_lfp(
     fit_band_hz: Tuple[float, float] = (4.0, 150.0),
     orientation: str = "auto",
     alpha: float = 0.05,
-    n_permutations: int = 2000,
+    n_permutations: int,
     nperseg: Optional[int] = None,
     rng: RNGLike = 42,
 ) -> VFlipAperiodicResult:
     """Compute Welch PSD on good contacts and run :func:`vflip_aperiodic_gi`.
+
+    References:
+        Donoghue et al. (2020), *Nature Neuroscience*, doi:10.1038/s41593-020-00744-x.
+        Mendoza-Halliday et al. (2024), *Nature Neuroscience*, doi:10.1038/s41593-023-01554-7.
 
     Args:
         lfp: ``(n_channels, n_samples)`` or ``(n_channels, n_samples, n_trials)`` LFP.

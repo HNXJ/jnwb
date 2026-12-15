@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "estimator_sha256": "75de3fd50cf3561bb7e52345f051ca9bd6db7d1133fad7d6a3f9db506114c8a7",
+  "estimator_sha256": "bcbe9f12a80bb8056f0ae96dfd54239347888526b7d284128bedfb64a91216e0",
   "environment": {
     "jnwb": "0.3.0",
     "numpy": "2.5.5",
@@ -9,7 +9,7 @@
   },
   "n_null": 200,
   "n_planted": 100,
-  "elapsed_s": 486.72,
+  "elapsed_s": 221.9,
   "null_rows": [
     {
       "family": "white_noise",

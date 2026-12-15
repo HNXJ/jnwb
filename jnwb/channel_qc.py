@@ -245,6 +245,10 @@ def assess_channel_quality(
         ValueError: On invalid array shape, fewer than 3 channels, invalid ``fs``, invalid
             ``line_freq_hz`` or ``power_band_hz``, invalid ``bad_channel_mask`` shape, or
             non-positive thresholds.
+
+    References:
+        Bigdely-Shamlo et al. (2015), *Front. Neuroinform.*, doi:10.3389/fninf.2015.00016.
+        Leys et al. (2013), *J. Exp. Soc. Psychol.*, doi:10.1016/j.jesp.2013.03.013.
     """
     fs_val = require_positive_fs(fs, "assess_channel_quality")
     arr = np.asarray(data, dtype=float)
@@ -360,8 +364,8 @@ def assess_channel_quality(
         band_sel = (freqs_w >= p_lo) & (freqs_w <= p_hi)
         if np.any(band_sel):
             mean_p = np.mean(pxx[:, band_sel], axis=1)
-            for idx_k, ch_idx in enumerate(psd_cand):
-                log_power[ch_idx] = float(np.log10(mean_p[idx_k])) if mean_p[idx_k] > 0.0 else -np.inf
+            for idx_k, ch_psd in enumerate(psd_cand):
+                log_power[ch_psd] = float(np.log10(mean_p[idx_k])) if mean_p[idx_k] > 0.0 else -np.inf
         if lf is not None:
             in_line = (freqs_w >= max(0.0, lf - 1.5)) & (freqs_w <= min(0.5 * fs_val, lf + 1.5))
             flank = (

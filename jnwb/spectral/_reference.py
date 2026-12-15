@@ -86,6 +86,9 @@ def common_average_reference(
     sample from every channel. When ``bad_channel_mask`` is provided and
     ``mask_bad_output`` is ``True`` (default), bad output rows are set to ``NaN``.
 
+    References:
+        Ludwig et al. (2009), *J. Neurophysiol.*, doi:10.1152/jn.90989.2008.
+
     Args:
         channel_data: ``(n_channels, n_samples)`` LFP array, at least 2 channels.
         bad_channel_mask: Optional ``(n_channels,)`` bool mask of bad contacts to
@@ -127,6 +130,9 @@ def common_median_reference(
     Subtracts the median across good (``~bad_channel_mask``) channels at each time
     sample from every channel, providing robustness against residual unflagged
     single-channel outliers.
+
+    References:
+        Ludwig et al. (2009), *J. Neurophysiol.*, doi:10.1152/jn.90989.2008.
 
     Args:
         channel_data: ``(n_channels, n_samples)`` LFP array, at least 2 channels.
