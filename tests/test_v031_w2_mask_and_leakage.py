@@ -34,6 +34,19 @@ def test_repair_lfp_trials_prevents_cross_condition_and_cv_leakage_and_supports_
     np.testing.assert_array_equal(rep_cv1[:6], rep_cv2[:6])  # zero leakage from held-out into train
     np.testing.assert_array_equal(rep_cv1[8, :, 20], rep_cv2[8, :, 20])  # substituted from train donors only
 
+    # Donor-mask boundary test: 10 trials, 5 donors (0..4); 1 donor flagged at sample 15 (0.2 <= 0.5),
+    # while all 5 held-out trials (5..9) are perturbed at sample 15 (6/10 > 0.5 total).
+    # Detection time-locked protection must use donors only, so donor trial 0 is still repaired.
+    seg_bnd = rng.normal(0.0, 0.2, size=(10, 8, 40))
+    seg_bnd[0, :, 15] = 500.0
+    donor_half = np.array([True] * 5 + [False] * 5)
+    rep_b1, _, _ = repair_lfp_trials(seg_bnd, z_thresh=5.0, donor_mask=donor_half, max_trial_fraction=0.5)
+    seg_bnd_pert = seg_bnd.copy()
+    seg_bnd_pert[5:, :, 15] = 400.0
+    rep_b2, _, _ = repair_lfp_trials(seg_bnd_pert, z_thresh=5.0, donor_mask=donor_half, max_trial_fraction=0.5)
+    np.testing.assert_array_equal(rep_b1[:5], rep_b2[:5])
+    assert abs(float(np.median(rep_b2[0, :, 15]))) < 2.0
+
     # action='mask' writes NaN without fabricating cross-trial values
     rep_mask, frac_m, diag_m = repair_lfp_trials(seg_cv, z_thresh=5.0, action="mask")
     assert frac_m > 0.0
@@ -67,6 +80,24 @@ def test_repair_band_artifacts_groups_donor_mask_and_mask_action() -> None:
         power_pert, freqs, band_ranges_hz={"gamma": (40.0, 65.0)}, z_thresh=5.0, donor_mask=donor_mask[:10]
     )
     np.testing.assert_array_equal(p1[:6], p2[:6])
+
+    # Donor-mask boundary test for repair_band_artifacts (5 donors, 5 held-out all perturbed at t=10)
+    p_bnd = power[:10].copy()
+    p_bnd[:, :, :, :] = rng.uniform(0.5, 1.5, size=(10, 4, 100, 30))
+    p_bnd[0, :, 40:60, 10] = 500.0
+    donor_half = np.array([True] * 5 + [False] * 5)
+    pb1, _ = repair_band_artifacts(
+        p_bnd, freqs, band_ranges_hz={"gamma": (40.0, 65.0)}, z_thresh=5.0,
+        donor_mask=donor_half, max_trial_fraction=0.5,
+    )
+    p_bnd_pert = p_bnd.copy()
+    p_bnd_pert[5:, :, 40:60, 10] = 500.0
+    pb2, _ = repair_band_artifacts(
+        p_bnd_pert, freqs, band_ranges_hz={"gamma": (40.0, 65.0)}, z_thresh=5.0,
+        donor_mask=donor_half, max_trial_fraction=0.5,
+    )
+    np.testing.assert_array_equal(pb1[:5], pb2[:5])
+    assert np.all(pb2[0, :, 40:60, 10] < 5.0)
 
     p_mask, _ = repair_band_artifacts(
         power[:6], freqs, band_ranges_hz={"gamma": (40.0, 65.0)}, z_thresh=5.0, action="mask"
@@ -135,11 +166,20 @@ def test_vflip_gi_mask_aware_and_mne_cmr() -> None:
     assert res.bad_channel_mask is not None and bool(res.bad_channel_mask[0])
     assert res.n_bad_channels == 1
 
+    # Interior-gap test for vflip_gi: masking an interior contact preserves contiguous runs without bridging
+    lfp_gap = rec.lfp.copy()
+    lfp_gap[9, :] = 0.0
+    bad_gap = np.zeros(18, dtype=bool)
+    bad_gap[9] = True
+    res_gap = jnwb.vflip_gi_from_lfp(lfp_gap, rec.fs, contact_spacing_um=100.0, bad_channel_mask=bad_gap)
+    assert res_gap.bad_channel_mask is not None and bool(res_gap.bad_channel_mask[9])
+    assert res_gap.n_bad_channels == 1
+
     mne = pytest.importorskip("mne")
     info = mne.create_info(ch_names=[f"ch{i}" for i in range(8)], sfreq=500.0, ch_types="seeg")
     raw_arr = np.random.default_rng(8).normal(0.0, 1e-5, size=(8, 500))
-    raw_arr[4, :] = 10.0
+    raw_arr[4:, :] = 10.0  # 4 of 8 contacts bad: ignoring bads would shift median to ~5.0
     raw = mne.io.RawArray(raw_arr, info, verbose=False)
-    raw.info["bads"] = ["ch4"]
+    raw.info["bads"] = ["ch4", "ch5", "ch6", "ch7"]
     cmr_view = jnwb.mne.rereference(raw, method="cmr")
     assert np.max(np.abs(cmr_view.data[0])) < 1e-3

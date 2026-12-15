@@ -3,8 +3,9 @@
 Unlike :func:`vflip_gi` (which applies centered log-ratio normalization and therefore
 conflates a pure :math:`1/f` aperiodic slope gradient or single-band ramp with an
 opposing spectrolaminar motif), ``vflip_aperiodic_gi`` removes a per-contact robust
-(IRLS Huber) log-log aperiodic baseline before testing for opposing low- and high-band
-periodic excesses via Berger's Intersection-Union Test (IUT).
+(octave-weighted smooth asymmetric quantile-L1 + Tukey biweight) log-log aperiodic
+baseline before testing for opposing low- and high-band periodic excesses via Berger's
+Intersection-Union Test (IUT).
 
 Invariance group:
     Exact-invariant to arbitrary positive contact-wise scalar gains :math:`g_i^2` AND
@@ -15,8 +16,11 @@ References:
     Berger, R. L. (1982). Multiparameter hypothesis testing and acceptance sampling.
     Technometrics 24(4), 295-300 -- Intersection-Union Test (IUT) bounding composite-null
     Type I error at ``alpha`` via ``max(p_low, p_high)``.
-    Huber, P. J. (1964). Robust estimation of a location parameter. Ann. Math. Stat.
-    35(1), 73-101 -- IRLS M-estimation for per-contact aperiodic baseline subtraction.
+    Koenker, R., & Bassett, G. (1978). Regression quantiles. Econometrica 46(1), 33-50
+    -- asymmetric quantile-L1 warm start for per-contact aperiodic baseline subtraction.
+    Beaton, A. E., & Tukey, J. W. (1974). The fitting of power series, meaning
+    polynomials, illustrated on band-spectroscopic data. Technometrics 16(2), 147-185
+    -- asymmetric Tukey biweight refit.
     Donoghue, T., et al. (2020). Parameterizing neural power spectra into periodic and
     aperiodic components. Nature Neuroscience. doi:10.1038/s41593-020-00744-x.
     Mendoza-Halliday, D., et al. (2024). A ubiquitous spectrolaminar motif of local field
@@ -34,7 +38,8 @@ from scipy import signal, stats
 from .._dictlike import DictAccessMixin
 from .._rng import RNGLike, surrogate_rng
 from .._units import require_positive_fs
-from ._vflip import _crossover_contact, _unit_range
+from ..spectral._reference import _require_channel_permutation
+from ._vflip import _crossover_contact, _crossover_depth_z, _unit_range
 
 _APERIODIC_ORIENTATIONS = ("auto", "superficial_to_deep", "deep_to_superficial")
 
@@ -44,7 +49,7 @@ class VFlipAperiodicResult(DictAccessMixin):
     """Result of :func:`vflip_aperiodic_gi` / :func:`vflip_aperiodic_gi_from_lfp`.
 
     Separates statistical motif detection (Berger IUT ``p_value`` on opposing
-    periodic excesses above the per-contact Huber aperiodic fit) from sub-contact
+    periodic excesses above the per-contact robust aperiodic fit) from sub-contact
     crossover localization (``crossover_contact``) and reports the depth trend of
     the aperiodic exponent itself (``aperiodic_slope_rho``, ``aperiodic_slope_p``).
     """
@@ -105,35 +110,47 @@ def _robust_log_line(
     tol: float,
 ) -> Tuple[float, float]:
     """Scale-equivariant octave-weighted quantile-L1 + Tukey biweight fit of ``log_p = a + beta * (-log_f)``."""
-    X = np.column_stack((np.ones_like(neg_log_f), neg_log_f))
-    Xw0 = X * freq_weights[:, None]
-    theta = np.linalg.solve(Xw0.T @ X, Xw0.T @ log_p)
-    # Stage 1: octave-weighted asymmetric quantile-L1 warm start (resists large positive bumps)
+    w_sum = float(np.sum(freq_weights))
+    x_bar = float(np.sum(freq_weights * neg_log_f) / w_sum)
+    x_c = neg_log_f - x_bar
+    X_c = np.column_stack((np.ones_like(x_c), x_c))
+    Xw0 = X_c * freq_weights[:, None]
+    theta_ols = np.linalg.solve(Xw0.T @ X_c, Xw0.T @ log_p)
+    # Orthogonalize against (1, -log f) so gains/tilts cancel identically before IRLS
+    y0 = log_p - X_c @ theta_ols
+    dtheta = np.zeros(2, dtype=np.float64)
+
+    # Stage 1: smooth continuous asymmetric quantile-L1 warm start
     for _ in range(max_iter):
-        resid = log_p - X @ theta
+        resid = y0 - X_c @ dtheta
         med_r = float(np.median(resid))
         scale = float(np.median(np.abs(resid - med_r))) * 1.4826
         if scale <= 1e-12:
-            return float(theta[0]), float(theta[1])
-        tau_w = np.where(resid > 0.0, quantile_tau, 1.0 - quantile_tau)
-        w = freq_weights * tau_w / np.maximum(np.abs(resid), 0.05 * scale)
-        Xw = X * w[:, None]
-        A = Xw.T @ X
+            theta_c = theta_ols + dtheta
+            return float(theta_c[0] - theta_c[1] * x_bar), float(theta_c[1])
+        delta = 0.05 * scale
+        tau_eff = 0.5 + (quantile_tau - 0.5) * np.clip(resid / delta, -1.0, 1.0)
+        w = freq_weights * tau_eff / np.maximum(np.abs(resid), delta)
+        Xw = X_c * w[:, None]
+        A = Xw.T @ X_c
         det = float(A[0, 0] * A[1, 1] - A[0, 1] * A[1, 0])
         if not np.isfinite(det) or abs(det) <= 1e-18:
             break
-        theta_new = np.linalg.solve(A, Xw.T @ log_p)
-        if float(np.max(np.abs(theta_new - theta))) <= tol:
-            theta = theta_new
+        dtheta_new = np.linalg.solve(A, Xw.T @ y0)
+        if float(np.max(np.abs(dtheta_new - dtheta))) <= tol:
+            dtheta = dtheta_new
             break
-        theta = theta_new
-    # Stage 2: asymmetric Tukey biweight refit using lower-half residual scale
+        dtheta = dtheta_new
+
+    # Stage 2: asymmetric Tukey biweight refit using continuous half-normal negative-tail moment ratio
+    half_norm_c = float(np.sqrt(2.0 / np.pi))
     c_pos = tukey_pos_c
     c_neg = 4.685
     for _ in range(max_iter):
-        resid = log_p - X @ theta
-        lower = resid[resid <= 0.0]
-        scale_lo = float(np.median(np.abs(lower))) * 1.4826 if lower.size >= 2 else 0.0
+        resid = y0 - X_c @ dtheta
+        neg = np.maximum(-resid, 0.0)
+        denom = float(np.sum(neg))
+        scale_lo = half_norm_c * float(np.sum(neg * neg)) / denom if denom > 1e-12 else 0.0
         scale = scale_lo if scale_lo > 1e-12 else float(np.median(np.abs(resid))) * 1.4826
         if scale <= 1e-12:
             break
@@ -143,17 +160,19 @@ def _robust_log_line(
         w = freq_weights * (1.0 - ratio * ratio) ** 2
         if int(np.sum(w > 0.0)) < 4:
             break
-        Xw = X * w[:, None]
-        A = Xw.T @ X
+        Xw = X_c * w[:, None]
+        A = Xw.T @ X_c
         det = float(A[0, 0] * A[1, 1] - A[0, 1] * A[1, 0])
         if not np.isfinite(det) or abs(det) <= 1e-18:
             break
-        theta_new = np.linalg.solve(A, Xw.T @ log_p)
-        if float(np.max(np.abs(theta_new - theta))) <= tol:
-            theta = theta_new
+        dtheta_new = np.linalg.solve(A, Xw.T @ y0)
+        if float(np.max(np.abs(dtheta_new - dtheta))) <= tol:
+            dtheta = dtheta_new
             break
-        theta = theta_new
-    return float(theta[0]), float(theta[1])
+        dtheta = dtheta_new
+
+    theta_c = theta_ols + dtheta
+    return float(theta_c[0] - theta_c[1] * x_bar), float(theta_c[1])
 
 
 def aperiodic_excess_psd(
@@ -288,6 +307,10 @@ def vflip_aperiodic_gi(
 ) -> VFlipAperiodicResult:
     """Detect and localize spectrolaminar motifs using aperiodic-excess log-PSD and Berger IUT.
 
+    The depth-permutation Berger IUT assumes contacts are conditionally exchangeable
+    given the per-contact aperiodic baseline; unmodeled spatially smooth random band
+    fluctuations without a true laminar motif can yield anti-conservative p-values.
+
     References:
         Donoghue et al. (2020), *Nature Neuroscience*, doi:10.1038/s41593-020-00744-x.
         Mendoza-Halliday et al. (2024), *Nature Neuroscience*, doi:10.1038/s41593-023-01554-7.
@@ -300,7 +323,7 @@ def vflip_aperiodic_gi(
         bad_channel_mask: Optional ``(n_channels,)`` boolean mask of bad contacts.
         low_band_hz: Low-frequency periodic band in Hz (default ``(8.0, 30.0)``).
         high_band_hz: High-frequency periodic band in Hz (default ``(50.0, 150.0)``).
-        fit_band_hz: Frequency band for Huber aperiodic fitting (default ``(4.0, 150.0)``).
+        fit_band_hz: Frequency band for robust aperiodic fitting (default ``(4.0, 150.0)``).
         orientation: ``"auto"`` (default), ``"superficial_to_deep"``, or ``"deep_to_superficial"``.
         alpha: Family-wise significance level for Berger's IUT (default ``0.05``).
         n_permutations: Number of depth permutations for marginal p-values.
@@ -339,6 +362,11 @@ def vflip_aperiodic_gi(
     )
     freqs_arr = np.asarray(freqs_hz, dtype=np.float64)
     n_ch = excess.shape[0]
+    if freqs_arr.size > 0 and max(lo_b[1], hi_b[1], fit_b[1]) > float(freqs_arr[-1]) + 1e-9:
+        raise ValueError(
+            f"vflip_aperiodic_gi: band upper edge ({max(lo_b[1], hi_b[1], fit_b[1]):g} Hz) "
+            f"exceeds maximum frequency in freqs_hz ({float(freqs_arr[-1]):g} Hz)."
+        )
     bad = np.all(np.isnan(excess), axis=1) if bad_channel_mask is None else np.asarray(bad_channel_mask, dtype=bool)
 
     low_mask = (freqs_arr >= lo_b[0]) & (freqs_arr <= lo_b[1])
@@ -349,7 +377,7 @@ def vflip_aperiodic_gi(
         )
 
     order = (
-        np.asarray(probe_geometry.linear_order, dtype=int)
+        _require_channel_permutation(probe_geometry.linear_order, n_ch, "vflip_aperiodic_gi")
         if probe_geometry is not None
         else np.arange(n_ch, dtype=int)
     )
@@ -361,12 +389,14 @@ def vflip_aperiodic_gi(
 
     low_prof = np.full(n_ch, np.nan, dtype=np.float64)
     high_prof = np.full(n_ch, np.nan, dtype=np.float64)
-    good_ordered = [int(c) for c in order if not bad[int(c)]]
-    for c in good_ordered:
+    good_pairs = [(rank, int(c)) for rank, c in enumerate(order) if not bad[int(c)]]
+    good_ranks = np.asarray([rank for rank, _ in good_pairs], dtype=np.float64)
+    good_idx = np.asarray([c for _, c in good_pairs], dtype=int)
+    for c in good_idx:
         low_prof[c] = float(np.mean(excess[c, low_mask]))
         high_prof[c] = float(np.mean(excess[c, high_mask]))
 
-    n_good = len(good_ordered)
+    n_good = int(good_idx.size)
     n_bad = int(np.sum(bad))
     if n_good < 6:
         return VFlipAperiodicResult(
@@ -400,10 +430,9 @@ def vflip_aperiodic_gi(
             surrogate_seed_entropy=None,
         )
 
-    good_idx = np.asarray(good_ordered, dtype=int)
     L = low_prof[good_idx]
     H = high_prof[good_idx]
-    z = np.arange(n_good, dtype=np.float64)
+    z = good_ranks
     zc = z - np.mean(z)
     zn = zc / np.linalg.norm(zc)
 
@@ -476,22 +505,33 @@ def vflip_aperiodic_gi(
         contrast_good = H_u - L_u
     contrast_full = np.full(n_ch, np.nan, dtype=np.float64)
     contrast_full[good_idx] = contrast_good
+    contrast_ordered = np.full(n_ch, np.nan, dtype=np.float64)
+    contrast_ordered[good_ranks.astype(int)] = contrast_good
 
     low_pk_good = int(np.argmax(L))
     high_pk_good = int(np.argmax(H))
     low_pk_abs = int(good_idx[low_pk_good])
     high_pk_abs = int(good_idx[high_pk_good])
+    low_pk_rank = int(good_ranks[low_pk_good])
+    high_pk_rank = int(good_ranks[high_pk_good])
 
     cross_abs: Optional[float] = None
     cross_depth: Optional[float] = None
     if accepted:
-        c_sup = min(low_pk_good, high_pk_good)
-        c_deep = max(low_pk_good, high_pk_good)
-        cross_good = _crossover_contact(contrast_good, c_sup, c_deep)
-        if cross_good is not None:
-            cross_abs = float(np.interp(cross_good, np.arange(n_good, dtype=float), good_idx.astype(float)))
-            if eff_spacing is not None:
-                cross_depth = float(cross_abs * eff_spacing)
+        c_sup = min(low_pk_rank, high_pk_rank)
+        c_deep = max(low_pk_rank, high_pk_rank)
+        cross_rank = _crossover_contact(contrast_ordered, c_sup, c_deep)
+        if cross_rank is None:
+            cross_rank = _crossover_contact(contrast_ordered, 0, n_ch - 1)
+        if cross_rank is not None:
+            cross_abs = float(cross_rank)
+            cross_depth, _ = _crossover_depth_z(
+                cross_abs,
+                eff_spacing,
+                probe_geometry,
+                order if probe_geometry is not None else None,
+                n_ch,
+            )
 
     exp_good = exponents[good_idx]
     if float(np.ptp(exp_good)) <= 1e-12:
@@ -578,6 +618,15 @@ def vflip_aperiodic_gi_from_lfp(
         TypeError: If ``rng`` is invalid.
     """
     fs_val = require_positive_fs(fs, "vflip_aperiodic_gi_from_lfp")
+    lo_b = _validate_band_pair(low_band_hz, "low_band_hz", "vflip_aperiodic_gi_from_lfp")
+    hi_b = _validate_band_pair(high_band_hz, "high_band_hz", "vflip_aperiodic_gi_from_lfp")
+    fit_b = _validate_band_pair(fit_band_hz, "fit_band_hz", "vflip_aperiodic_gi_from_lfp")
+    max_band_hz = max(lo_b[1], hi_b[1], fit_b[1])
+    if max_band_hz > 0.5 * fs_val + 1e-9:
+        raise ValueError(
+            f"vflip_aperiodic_gi_from_lfp: band upper edge ({max_band_hz:g} Hz) "
+            f"exceeds Nyquist ({0.5 * fs_val:g} Hz) for fs={fs_val:g} Hz."
+        )
     arr = np.asarray(lfp, dtype=np.float64)
     if arr.ndim not in (2, 3):
         raise ValueError(

@@ -1011,7 +1011,7 @@
     {
       "file": "jnwb/artifact_repair.py",
       "qualname": "repair_band_artifacts",
-      "sha256": "8a0e170093787733e60136bf5972536dcb725875bad16daed81160c42f237c9d",
+      "sha256": "e204d9b3362083e54454e0e2c12b1d1bd292543ab3d8a46f091a6998321069c6",
       "verified_at": "a04a4c36884fd8f752f3991ec597e2a4d1de7957",
       "killed_by": [
         "tests/test_artifact_repair.py::TestRepairBandArtifacts::test_band_confined_spike_is_flagged_and_substituted",

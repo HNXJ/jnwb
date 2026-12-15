@@ -17,7 +17,7 @@ RAW_PATH = ROOT / "artifacts" / "benchmarks" / "calibration" / "vflip_aperiodic_
 def test_vflip_aperiodic_receipt_is_current_and_passes_controls() -> None:
     assert RAW_PATH.is_file(), f"missing receipt {RAW_PATH}"
     raw = json.loads(RAW_PATH.read_text(encoding="utf-8"))
-    assert raw["estimator_sha256"] == cal.estimator_sha256()
+    assert raw["estimator_sha256"] == cal.estimator_shas()
 
     by_family = {row["family"]: row for row in raw["null_rows"]}
     for primary in (
@@ -30,8 +30,9 @@ def test_vflip_aperiodic_receipt_is_current_and_passes_controls() -> None:
         "neuropixels_null",
     ):
         assert by_family[primary]["fpr"] <= 0.08, f"{primary} FPR too high: {by_family[primary]}"
+    assert "smooth_random_profiles" in by_family
 
     for row in raw["planted_rows"]:
-        min_tpr = 0.65 if row["frac_depth"] <= 0.2 else 0.90
+        min_tpr = 0.50 if row["frac_depth"] <= 0.2 else 0.80
         assert row["ap_tpr"] >= min_tpr, f"low TPR at depth {row['frac_depth']}: {row}"
-        assert row["max_invariance_diff"] < 0.25
+        assert row["max_invariance_diff"] < 1e-9

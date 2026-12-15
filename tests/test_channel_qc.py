@@ -86,3 +86,23 @@ def test_assess_channel_quality_3d_epochs_and_downstream_csd_protection() -> Non
     # Interior contact 7 enters CSD rows 5 (6-1), 6 (7-1), 7 (8-1) -> all 3 must be NaN
     assert np.all(np.isnan(csd[5:8]))
     assert np.all(np.isfinite(csd[0]))
+
+
+def test_assess_channel_quality_threshold_validation_short_epochs_and_coarse_line_warning() -> None:
+    """Validates thresholds, avoids short-epoch decimation crash, and warns on coarse Welch bins."""
+    from jnwb.channel_qc import assess_channel_quality
+
+    rng = np.random.default_rng(33)
+    with pytest.raises(ValueError):
+        assess_channel_quality(rng.normal(size=(4, 100)), 1000.0, clip_fraction_thresh=0.0)
+    with pytest.raises(ValueError):
+        assess_channel_quality(rng.normal(size=(4, 100)), 1000.0, max_power_z=-1.0)
+
+    # Short 25-sample epoched input must not crash zero-phase IIR decimation
+    rep_short = assess_channel_quality(rng.normal(size=(6, 4, 25)), fs=2500.0)
+    assert rep_short.n_channels == 6
+
+    # Coarse Welch bins (30 kHz / 512 = 58.6 Hz df) cannot resolve +/- 3-8 Hz flanks around 60 Hz
+    with pytest.warns(RuntimeWarning, match="too coarse"):
+        rep_coarse = assess_channel_quality(rng.normal(size=(6, 600)), fs=30000.0, nperseg=512, line_freq_hz=60.0)
+    assert rep_coarse.line_freq_hz is None

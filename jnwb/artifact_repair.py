@@ -240,7 +240,8 @@ def _repair_lfp_trials_block(
         reward_excluded = int((flagged & in_excluded_window[None, :]).sum())
         flagged = flagged & ~in_excluded_window[None, :]
 
-    per_sample_fraction = flagged.mean(axis=0)
+    eligible_base = np.ones(n_trials, dtype=bool) if donor_arr is None else donor_arr
+    per_sample_fraction = flagged[eligible_base].mean(axis=0)
     max_sample_frac = float(per_sample_fraction.max()) if per_sample_fraction.size else 0.0
     n_protected = 0
     block_warnings: list[str] = []
@@ -257,7 +258,6 @@ def _repair_lfp_trials_block(
             for ti in np.flatnonzero(flagged.any(axis=0)):
                 repaired[flagged[:, ti], :, ti] = np.nan
         else:
-            eligible_base = np.ones(n_trials, dtype=bool) if donor_arr is None else donor_arr
             for ti in np.flatnonzero(flagged.any(axis=0)):
                 bad_tr = flagged[:, ti]
                 donor_tr = eligible_base & ~bad_tr
@@ -325,17 +325,27 @@ def repair_lfp_trials(segments, times_ms=None, z_thresh=Z_THRESH,
         once more than half the trials are flagged at a sample, the "clean" median is drawn
         mostly from the flagged population and cannot be removing a rare contaminant.
         `exclude_window_ms` remains the way to protect a known response window explicitly.
+    groups : array-like of shape (n_trials,), optional
+        Condition/block labels so detection and donor substitution run separately
+        per block.
+    donor_mask : array-like of bool of shape (n_trials,), optional
+        Boolean mask of eligible donor trials (e.g., training fold). When provided,
+        time-locked protection and substitution medians are computed from donor
+        trials only, preventing held-out trial leakage.
+    action : {'substitute', 'mask'}, default 'substitute'
+        ``'substitute'`` replaces flagged cells with the clean donor median;
+        ``'mask'`` sets flagged cells to ``NaN`` without imputation.
 
     Returns
     -------
     repaired : ndarray, same shape as segments
     frac_flagged : float
-        Fraction of (trial, time) cells flagged and substituted.
+        Fraction of (trial, time) cells flagged and repaired (substituted or masked).
     diagnostics : dict
         n_trials, n_channels, n_times, n_flagged_cells, reward_excluded_cells,
         synchrony_z_max, z_thresh, exclude_window_ms, reward_window_ms,
         max_trial_fraction, n_time_locked_samples_protected,
-        max_fraction_trials_flagged_at_a_sample, warnings.
+        max_fraction_trials_flagged_at_a_sample, action, repaired_mask, warnings.
 
     Raises
     ------
@@ -630,6 +640,13 @@ def repair_band_artifacts(
         sided: ``"upper"`` (default) or ``"both"``.
         freqs: Deprecated alias for ``freqs_hz`` (in Hz).
         band_ranges: Deprecated alias for ``band_ranges_hz`` (in Hz).
+        groups: Optional ``(n_trials,)`` condition/block labels so detection and
+            donor substitution run separately per block.
+        donor_mask: Optional ``(n_trials,)`` boolean mask of eligible donor trials.
+            When provided, trend, pooled scale, time-locked protection, and
+            substitution medians use donor trials only.
+        action: ``"substitute"`` (default, cross-trial donor median) or ``"mask"``
+            (sets flagged cells to ``NaN``).
 
     Returns:
         (repaired, frac_flagged_by_band).
@@ -719,12 +736,27 @@ def repair_band_artifacts(
             sub_power = power[idx]
             n_sub = sub_power.shape[0]
             band_trace = np.median(sub_power[:, :, sel, :], axis=1).mean(axis=1)
-            flagged, scale = detect_band_outliers(band_trace, z_thresh=z_thresh, sided=sided)
+            eligible_base = np.ones(n_sub, dtype=bool) if donor_arr is None else donor_arr[idx]
+            if donor_arr is None:
+                flagged, scale = detect_band_outliers(band_trace, z_thresh=z_thresh, sided=sided)
+            else:
+                donor_trace = band_trace[eligible_base]
+                if not np.all(np.isfinite(band_trace)):
+                    raise ValueError("band_trace contains NaN or Inf; repair or drop those cells first")
+                trend = np.median(donor_trace, axis=0)
+                resid_donor = donor_trace - trend[None, :]
+                scale = float(np.median(np.abs(resid_donor)))
+                if scale <= np.finfo(float).eps * np.max(np.abs(donor_trace)):
+                    flagged = np.zeros(band_trace.shape, dtype=bool)
+                    scale = 0.0
+                else:
+                    z = _pooled_robust_z(band_trace - trend[None, :], scale)
+                    flagged = np.abs(z) > z_thresh if sided == "both" else z > z_thresh
             total_cells += int(flagged.size)
             if scale == 0.0:
                 continue
             if max_trial_fraction is not None:
-                time_locked = flagged.mean(axis=0) > float(max_trial_fraction)
+                time_locked = flagged[eligible_base].mean(axis=0) > float(max_trial_fraction)
                 if time_locked.any():
                     flagged = flagged & ~time_locked[None, :]
             total_flagged_cells += int(flagged.sum())
@@ -736,7 +768,6 @@ def repair_band_artifacts(
                     for b in np.flatnonzero(flagged[:, ti]):
                         repaired[idx[b]][:, freq_idx, ti] = np.nan
             else:
-                eligible_base = np.ones(n_sub, dtype=bool) if donor_arr is None else donor_arr[idx]
                 for ti in np.flatnonzero(flagged.any(axis=0)):
                     bad_tr = flagged[:, ti]
                     donor_tr = eligible_base & ~bad_tr

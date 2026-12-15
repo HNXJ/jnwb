@@ -110,3 +110,75 @@ def test_vflip_aperiodic_gi_recovers_crossovers_bad_mask_and_neuropixels_from_lf
     )
     assert res_lfp.accepted
     assert res_lfp.crossover_contact is not None
+    assert res_lfp.surrogate_seed_entropy is not None
+
+
+def test_vflip_aperiodic_gi_noisy_invariance_permuted_order_interior_gap_and_nyquist() -> None:
+    """Covers noisy gain+tilt invariance (<1e-9), permuted linear_order, interior gaps, and Nyquist refusal."""
+    from jnwb import ProbeGeometry
+    from jnwb.laminar import aperiodic_excess_psd, vflip_aperiodic_gi, vflip_aperiodic_gi_from_lfp
+
+    rng = np.random.default_rng(305)
+    freqs = np.arange(1.0, 151.0, 1.0)
+    n_ch = 24
+    depth = np.linspace(0.0, 1.0, n_ch)
+    z_cross = 0.45
+    low_prof = np.clip((depth - z_cross) / (1.0 - z_cross), 0.0, 1.0)[:, None]
+    high_prof = np.clip((z_cross - depth) / z_cross, 0.0, 1.0)[:, None]
+    noise = np.exp(rng.normal(0.0, 0.12, size=(n_ch, freqs.size)))
+    psd = (freqs[None, :] ** -1.5) * np.exp(
+        0.9 * np.exp(-0.5 * ((freqs[None, :] - 18.0) / 4.0) ** 2) * low_prof
+        + 0.9 * np.exp(-0.5 * ((freqs[None, :] - 80.0) / 15.0) ** 2) * high_prof
+    ) * noise
+
+    # 1. Exact gain + tilt invariance on noisy PSD (< 1e-9)
+    gains = rng.uniform(0.2, 10.0, size=n_ch)
+    deltas = rng.uniform(-1.0, 1.0, size=n_ch)
+    psd_t = (gains[:, None] ** 2) * (freqs[None, :] ** (-deltas[:, None])) * psd
+    ex1, _, _ = aperiodic_excess_psd(psd, freqs)
+    ex2, _, _ = aperiodic_excess_psd(psd_t, freqs)
+    np.testing.assert_allclose(ex1, ex2, atol=1e-9, rtol=1e-9)
+    r1 = vflip_aperiodic_gi(psd, freqs, contact_spacing_um=100.0, n_permutations=400, rng=19)
+    r2 = vflip_aperiodic_gi(psd_t, freqs, contact_spacing_um=100.0, n_permutations=400, rng=19)
+    assert r1.accepted and r2.accepted
+    assert abs(r1.crossover_contact - r2.crossover_contact) < 1e-9
+    assert abs(r1.p_value - r2.p_value) < 1e-12
+
+    # 2. Permuted ProbeGeometry.linear_order recovers identical shaft crossover & depth
+    perm = rng.permutation(n_ch)
+    inv_perm = np.argsort(perm)
+    positions_ordered = np.column_stack((np.zeros(n_ch), np.zeros(n_ch), np.arange(n_ch) * 100.0))
+    geom_perm = ProbeGeometry(
+        contact_positions=positions_ordered[inv_perm],
+        channel_ids=np.arange(n_ch),
+        nominal_pitch=100.0,
+        pitch_tolerance=0.25,
+        is_linear=True,
+        is_uniform=True,
+        linear_order=inv_perm,
+        orientation=np.array([0.0, 0.0, 1.0]),
+        probe_name="perm_test",
+    )
+    r_perm = vflip_aperiodic_gi(
+        psd[perm],
+        freqs,
+        probe_geometry=geom_perm,
+        n_permutations=400,
+        rng=19,
+    )
+    assert r_perm.accepted
+    np.testing.assert_allclose(r_perm.crossover_contact, r1.crossover_contact, atol=1e-9)
+    np.testing.assert_allclose(r_perm.crossover_depth_um, r1.crossover_depth_um, atol=1e-9)
+
+    # 3. Interior masked gap does not bridge across the masked contact
+    bad_gap = np.zeros(n_ch, dtype=bool)
+    bad_gap[10] = True
+    r_gap = vflip_aperiodic_gi(psd, freqs, contact_spacing_um=100.0, bad_channel_mask=bad_gap, n_permutations=400, rng=19)
+    assert r_gap.n_bad_channels == 1
+    assert np.isnan(r_gap.contrast_profile[10])
+
+    # 4. Nyquist / fs < 300 Hz refusal
+    with pytest.raises(ValueError, match="Nyquist"):
+        vflip_aperiodic_gi_from_lfp(rng.normal(size=(12, 1000)), fs=250.0, n_permutations=99, rng=1)
+    with pytest.raises(ValueError, match="exceeds maximum frequency"):
+        vflip_aperiodic_gi(psd[:, :120], freqs[:120], n_permutations=99, rng=1)

@@ -23,6 +23,7 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 from typing import Any, Dict, List, Optional, Tuple
+import warnings
 
 import numpy as np
 from scipy import signal
@@ -155,7 +156,7 @@ def _rail_clip_fraction(trace: np.ndarray, min_run_samples: int = 3) -> float:
 def _decimate_for_corr(traces: np.ndarray, fs: float, target_fs: float) -> np.ndarray:
     """Cascade IIR decimation down to ``target_fs`` when ``fs > target_fs``."""
     q = max(1, int(round(fs / target_fs)))
-    if q <= 1 or traces.shape[-1] < 24:
+    if q <= 1 or traces.shape[-1] <= 27:
         return traces
     cur = traces
     rem = q
@@ -166,7 +167,7 @@ def _decimate_for_corr(traces: np.ndarray, fs: float, target_fs: float) -> np.nd
                 if rem % cand == 0:
                     step = cand
                     break
-        if cur.shape[-1] <= 3 * step:
+        if cur.shape[-1] <= max(27, 3 * step):
             break
         cur = signal.decimate(cur, step, axis=-1, ftype="iir", zero_phase=True)
         rem //= step
@@ -273,6 +274,34 @@ def assess_channel_quality(
         raise ValueError(
             f"assess_channel_quality: correlation_fs_hz must be finite and positive, got {correlation_fs_hz!r}."
         )
+    if isinstance(flatline_run_s, bool) or not (np.isfinite(flatline_run_s) and flatline_run_s > 0.0):
+        raise ValueError(
+            f"assess_channel_quality: flatline_run_s must be finite and > 0, got {flatline_run_s!r}."
+        )
+    if isinstance(clip_fraction_thresh, bool) or not (np.isfinite(clip_fraction_thresh) and clip_fraction_thresh > 0.0):
+        raise ValueError(
+            f"assess_channel_quality: clip_fraction_thresh must be finite and > 0, got {clip_fraction_thresh!r}."
+        )
+    if isinstance(bridged_corr_thresh, bool) or not (np.isfinite(bridged_corr_thresh) and 0.0 < bridged_corr_thresh <= 1.0):
+        raise ValueError(
+            f"assess_channel_quality: bridged_corr_thresh must be finite in (0, 1], got {bridged_corr_thresh!r}."
+        )
+    if isinstance(bridged_diff_ratio, bool) or not (np.isfinite(bridged_diff_ratio) and bridged_diff_ratio > 0.0):
+        raise ValueError(
+            f"assess_channel_quality: bridged_diff_ratio must be finite and > 0, got {bridged_diff_ratio!r}."
+        )
+    if isinstance(line_noise_ratio_thresh, bool) or not (np.isfinite(line_noise_ratio_thresh) and line_noise_ratio_thresh > 0.0):
+        raise ValueError(
+            f"assess_channel_quality: line_noise_ratio_thresh must be finite and > 0, got {line_noise_ratio_thresh!r}."
+        )
+    if isinstance(min_neighbor_corr_z, bool) or not np.isfinite(min_neighbor_corr_z):
+        raise ValueError(
+            f"assess_channel_quality: min_neighbor_corr_z must be finite, got {min_neighbor_corr_z!r}."
+        )
+    if isinstance(max_power_z, bool) or not (np.isfinite(max_power_z) and max_power_z > 0.0):
+        raise ValueError(
+            f"assess_channel_quality: max_power_z must be finite and > 0, got {max_power_z!r}."
+        )
     if line_freq_hz is not None:
         lf = float(line_freq_hz)
         if not np.isfinite(lf) or lf <= 0.0 or lf >= 0.5 * fs_val:
@@ -354,6 +383,7 @@ def assess_channel_quality(
     line_mask = np.zeros(n_ch, dtype=bool)
     log_power = np.full(n_ch, np.nan, dtype=float)
 
+    reported_lf = lf
     psd_cand = np.flatnonzero(~(nonfinite | flatline))
     if psd_cand.size > 0:
         freqs_w, pxx = signal.welch(
@@ -380,15 +410,27 @@ def assess_channel_quality(
                     line_ratio[ch_idx] = ratio
                     if ratio >= line_noise_ratio_thresh:
                         line_mask[ch_idx] = True
+            else:
+                warnings.warn(
+                    f"assess_channel_quality: Welch resolution (df={fs_val / nseg:.2f} Hz) is too coarse "
+                    f"to resolve flanking bands around line_freq_hz={lf:g} Hz; skipping line-noise check.",
+                    RuntimeWarning,
+                    stacklevel=2,
+                )
+                reported_lf = None
 
-    # 6. Neighbor correlation on decimated traces (excluding known_bad/nonfinite/flatline/clipped)
+    ref_exclude = known_bad | nonfinite | flatline | clipped | bridged | line_mask
+    power_z = _leave_bad_out_robust_z(log_power, ref_exclude)
+    power_mask = np.isfinite(power_z) & (np.abs(power_z) > max_power_z)
+
+    # 6. Neighbor correlation on decimated traces (excluding all previously flagged bad contacts)
     nbr_corr = np.full(n_ch, np.nan, dtype=float)
     corr_cand = ~(nonfinite | flatline)
+    exclude_nbr = ref_exclude | power_mask
     if np.any(corr_cand):
         dec = _decimate_for_corr(arr, fs_val, correlation_fs_hz).reshape(n_ch, -1)
         with np.errstate(divide="ignore", invalid="ignore"):
             full_cmat = np.corrcoef(dec)
-        exclude_nbr = nonfinite | flatline | clipped | known_bad
         inv_pos = np.empty(n_ch, dtype=int)
         inv_pos[order] = np.arange(n_ch)
         for ch_idx in range(n_ch):
@@ -406,14 +448,10 @@ def assess_channel_quality(
                 vals = full_cmat[ch_idx, nbr_indices]
                 vals = vals[np.isfinite(vals)]
                 if vals.size > 0:
-                    nbr_corr[ch_idx] = float(np.mean(vals))
+                    nbr_corr[ch_idx] = float(np.median(vals))
 
-    ref_exclude = known_bad | nonfinite | flatline | clipped | bridged | line_mask
-    nbr_z = _leave_bad_out_robust_z(nbr_corr, ref_exclude)
-    power_z = _leave_bad_out_robust_z(log_power, ref_exclude)
-
+    nbr_z = _leave_bad_out_robust_z(nbr_corr, exclude_nbr)
     nbr_mask = np.isfinite(nbr_z) & (nbr_z < min_neighbor_corr_z)
-    power_mask = np.isfinite(power_z) & (np.abs(power_z) > max_power_z)
 
     bad_mask = (
         known_bad
@@ -471,5 +509,5 @@ def assess_channel_quality(
         n_channels=n_ch,
         n_bad=int(bad_mask.sum()),
         fs=fs_val,
-        line_freq_hz=lf,
+        line_freq_hz=reported_lf,
     )

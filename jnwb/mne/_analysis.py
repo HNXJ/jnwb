@@ -779,7 +779,7 @@ def rereference(
     allow_unapplied_projs: bool = False,
     **kwargs: Any,
 ) -> Any:
-    """Re-reference MNE signals (CAR, bipolar, or Laplacian) via ``jnwb.spectral._reference``."""
+    """Re-reference MNE signals (CAR, CMR, bipolar, or Laplacian) via ``jnwb.spectral._reference``."""
     if exclude_bads and method in ("bipolar", "laplacian") and "channel_order" not in kwargs:
         _check_interior_bad_gap(obj, picks, _import_mne())
     view = get_data(
