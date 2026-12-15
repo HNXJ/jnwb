@@ -1330,28 +1330,31 @@
     {
       "file": "jnwb/laminar/_vflip_aperiodic.py",
       "qualname": "vflip_aperiodic_gi",
-      "sha256": "2304e284b05be9eb530fe5dcd15b6a5513388893779b8641b431755ba09e8fc7",
-      "verified_at": "27c30fae85f7065676c85b27e8789098fae2a4c6",
+      "sha256": "d42b29c5a6ef955f284bce9ee23c956535114762e223fdf6abca5663f87e4fb5",
+      "verified_at": "19f50311b2550a5d1ba34f10819b96a737f138bf",
       "killed_by": [
-        "tests/test_vflip_aperiodic.py::test_vflip_aperiodic_gi_recovers_crossovers_bad_mask_and_neuropixels_from_lfp"
+        "tests/test_vflip_aperiodic.py::test_vflip_aperiodic_gi_recovers_crossovers_bad_mask_and_neuropixels_from_lfp",
+        "tests/test_vflip_aperiodic.py::test_vflip_aperiodic_gi_opt_in_phase_randomization_null"
       ]
     },
     {
       "file": "jnwb/laminar/_vflip_aperiodic.py",
       "qualname": "vflip_aperiodic_gi_from_lfp",
-      "sha256": "5f1a3ef98fbcb2fb6a3a9531dabeb79993b46c119b1fd2ef922ada8b984509b2",
-      "verified_at": "27c30fae85f7065676c85b27e8789098fae2a4c6",
+      "sha256": "a29180833b15f10dac8cc35920ff87acf576a64b9dae1809ad0beb1cd3cd5cdf",
+      "verified_at": "19f50311b2550a5d1ba34f10819b96a737f138bf",
       "killed_by": [
-        "tests/test_vflip_aperiodic.py::test_vflip_aperiodic_gi_noisy_invariance_permuted_order_interior_gap_and_nyquist"
+        "tests/test_vflip_aperiodic.py::test_vflip_aperiodic_gi_noisy_invariance_permuted_order_interior_gap_and_nyquist",
+        "tests/test_vflip_aperiodic.py::test_vflip_aperiodic_gi_opt_in_phase_randomization_null"
       ]
     },
     {
       "file": "jnwb/filtering.py",
       "qualname": "notch_harmonics",
-      "sha256": "1b7edc710c656cc54c8809e7012d36261bdd162815e46a08870f253e5d801a8c",
-      "verified_at": "27c30fae85f7065676c85b27e8789098fae2a4c6",
+      "sha256": "f7517966b57e8096f8e4241919fcf0316a89d6a079bb5734e1a233ed2c91871e",
+      "verified_at": "19f50311b2550a5d1ba34f10819b96a737f138bf",
       "killed_by": [
-        "tests/test_v031_w5_artifacts_and_diag.py::test_notch_harmonics_attenuates_harmonics_preserves_signal_and_masks_bad"
+        "tests/test_v031_w5_artifacts_and_diag.py::test_notch_harmonics_attenuates_harmonics_preserves_signal_and_masks_bad",
+        "tests/test_v031_w5_artifacts_and_diag.py::test_notch_harmonics_validation"
       ]
     },
     {
