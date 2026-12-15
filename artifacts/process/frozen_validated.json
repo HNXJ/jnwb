@@ -1205,6 +1205,90 @@
       "serves": [
         "spectral_tilt"
       ]
+    },
+    {
+      "file": "jnwb/spectral/_reference.py",
+      "qualname": "bipolar_reference",
+      "sha256": "ccde448bb4ecbdf3391837df42acf8916cdb887955d2e6220a6b592883e84595",
+      "verified_at": "e33786026c21adaa302cf8d19049239d514db77a",
+      "killed_by": [
+        "tests/test_estimand_choices.py::test_bipolar_rows_follow_channel_order",
+        "tests/test_estimator_discrimination.py::TestBipolarReferenceHasAPinnedSign::test_subtracts_the_shallower_channel_from_the_deeper",
+        "tests/test_v031_w2_mask_and_leakage.py::test_bipolar_and_laplacian_mask_finite_bad_contact"
+      ]
+    },
+    {
+      "file": "jnwb/spectral/_reference.py",
+      "qualname": "laplacian_reference",
+      "sha256": "a4a1d165b0ce829802ca558e8f8aa100934c2a26af37b372047306db1399695d",
+      "verified_at": "e33786026c21adaa302cf8d19049239d514db77a",
+      "killed_by": [
+        "tests/test_estimand_choices.py::test_laplacian_places_each_contact_at_its_input_row",
+        "tests/test_estimator_values_are_pinned.py::TestLaplacianReferenceSubtractsTheNeighbourMeanOnce::test_a_quadratic_profile_gives_exactly_minus_one",
+        "tests/test_v031_w2_mask_and_leakage.py::test_bipolar_and_laplacian_mask_finite_bad_contact"
+      ]
+    },
+    {
+      "file": "jnwb/spectral/_reference.py",
+      "qualname": "voltage_curvature_1d",
+      "sha256": "fd911b66c352c509d29ffe56620cff70eae4778b28e2494455d49ee104559fcb",
+      "verified_at": "e33786026c21adaa302cf8d19049239d514db77a",
+      "killed_by": [
+        "tests/test_channel_qc.py::test_assess_channel_quality_3d_epochs_and_downstream_csd_protection"
+      ]
+    },
+    {
+      "file": "jnwb/spectral/_reference.py",
+      "qualname": "current_source_density_1d",
+      "sha256": "a23956cfc861608d308b21482846b756c2eb4463a2adca3cdfd4917e7302710c",
+      "verified_at": "e33786026c21adaa302cf8d19049239d514db77a",
+      "killed_by": [
+        "tests/test_channel_qc.py::test_assess_channel_quality_3d_epochs_and_downstream_csd_protection"
+      ]
+    },
+    {
+      "file": "jnwb/laminar_curation.py",
+      "qualname": "evoked_csd_sink",
+      "sha256": "c4a2c7f617dba35aa353ec5d14fc36d2548ac7c64a32008f9ed8475e3988cd15",
+      "verified_at": "e33786026c21adaa302cf8d19049239d514db77a",
+      "killed_by": [
+        "tests/test_v031_w2_mask_and_leakage.py::test_mask_aware_referencing_csd_and_evoked_csd_sink"
+      ]
+    },
+    {
+      "file": "jnwb/artifact_repair.py",
+      "qualname": "repair_lfp_trials",
+      "sha256": "93fca9c781860762f7ac6d6a13db7a8dfaa7398996a310748e878fdd4fd5129c",
+      "verified_at": "e33786026c21adaa302cf8d19049239d514db77a",
+      "killed_by": [
+        "tests/test_v031_w2_mask_and_leakage.py::test_repair_lfp_trials_prevents_cross_condition_and_cv_leakage_and_supports_mask",
+        "tests/test_v031_w2_mask_and_leakage.py::test_repair_lfp_trials_groups_and_donor_mask_combined"
+      ]
+    },
+    {
+      "file": "jnwb/artifact_repair.py",
+      "qualname": "detect_band_outliers",
+      "sha256": "7aeb848b7366cb53372da42f197a79e4a781f835caa399d0990ff3fc6f72f784",
+      "verified_at": "e33786026c21adaa302cf8d19049239d514db77a",
+      "killed_by": [
+        "tests/test_artifact_repair.py::TestDetectBandOutliers::test_donor_mask_validation_and_isolation",
+        "tests/test_v031_w2_mask_and_leakage.py::test_repair_band_artifacts_groups_donor_mask_and_mask_action"
+      ],
+      "serves": [
+        "detect_band_outliers"
+      ]
+    },
+    {
+      "file": "jnwb/artifact_repair.py",
+      "qualname": "repair_band_artifacts",
+      "sha256": "036cc69cc5688fe273f9c930689bbde6090d947b08e91c60c1f7f991e3412a21",
+      "verified_at": "e33786026c21adaa302cf8d19049239d514db77a",
+      "killed_by": [
+        "tests/test_v031_w2_mask_and_leakage.py::test_repair_band_artifacts_groups_donor_mask_and_mask_action"
+      ],
+      "serves": [
+        "repair_band_artifacts"
+      ]
     }
   ]
 }
