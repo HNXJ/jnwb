@@ -519,7 +519,7 @@ DECLARATIONS: Dict[str, Declaration] = {
     ),
     "jnwb.artifact_repair.repair_lfp_trials": Declaration(
         input_class=frozenset({"lfp"}),
-        estimator="cross-channel synchrony detection + donor-only substitution or NaN masking",
+        estimator="cross-channel transient detection + donor-only substitution or NaN masking",
         estimand="repaired or masked trial-segmented LFP",
         unit="input-units",
         base="samples, 0-based",

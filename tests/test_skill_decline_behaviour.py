@@ -747,6 +747,7 @@ def _():
     assert _public(record.provenance) == {
         "software_version", "backend", "timestamp", "random_seed", "git_commit", "parameters",
         "environment", "jnwb_version", "jnwb_path", "to_dict", "version_claim_matches_execution",
+        "repair_provenance", "mask_summary",
     }
     assert _public(record.lineage) == {"source_type", "source_id", "parents", "operation", "to_dict"}
     assert set(record.to_dict()) == {"question", "statistics", "provenance", "lineage"}

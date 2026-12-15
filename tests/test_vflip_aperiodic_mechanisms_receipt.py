@@ -15,6 +15,7 @@ RAW_PATH = ROOT / "artifacts" / "evidence" / "0.3.0" / "vflip_aperiodic_mechanis
 
 
 def test_vflip_aperiodic_mechanisms_receipt_is_current_and_disjoint() -> None:
+    assert (ROOT / "scripts" / "diagnose_vflip_aperiodic_mechanisms.py").is_file()
     assert RAW_PATH.is_file(), f"missing receipt {RAW_PATH}"
     raw = json.loads(RAW_PATH.read_text(encoding="utf-8"))
     assert raw["diagnostic_seed_sequence"] == "0xD1A601"
