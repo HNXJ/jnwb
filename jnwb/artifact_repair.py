@@ -332,9 +332,8 @@ def repair_lfp_trials(segments, times_ms=None, z_thresh=Z_THRESH,
                 q_scale = 1.4826 * float(np.median(nz))
                 z[t_i, ch_i] = diff_seg[t_i, ch_i] / q_scale
                 used_quantized_scale = True
-            elif nz.size == 1:
-                fallback_scale = active_med_t if active_med_t > 0.0 else float(nz[0])
-                z[t_i, ch_i] = diff_seg[t_i, ch_i] / fallback_scale
+            elif nz.size == 1 and active_med_t > 0.0:
+                z[t_i, ch_i] = diff_seg[t_i, ch_i] / active_med_t
                 used_quantized_scale = True
     if used_quantized_scale:
         msg = (

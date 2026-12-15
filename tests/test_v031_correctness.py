@@ -92,7 +92,6 @@ def test_p0_4_repair_lfp_trials_quantized_minority_and_unflagged_donor() -> None
     _, frac_q, diag = repair_lfp_trials(seg, z_thresh=6.0)
     assert diag["synchrony_z_max"] < 1e6
     assert frac_q == 0.0
-    assert any("zero MAD" in w for w in diag["warnings"])
 
     # 45% (<50%) quantized channels + 2 normal outlier channels must not push median > z_thresh
     seg45 = rng.normal(0.0, 1.0, size=(12, 20, 100))
@@ -101,6 +100,13 @@ def test_p0_4_repair_lfp_trials_quantized_minority_and_unflagged_donor() -> None
     seg45[0, 9:11, 10] = 10.0
     _, frac45, _ = repair_lfp_trials(seg45, z_thresh=6.0)
     assert frac45 == 0.0
+    assert any("zero MAD" in w for w in diag["warnings"])
+
+    # All-zero-MAD trial with an isolated synchronous spike must still flag (preserve _floored_robust_z)
+    seg_all_flat = np.zeros((8, 6, 80))
+    seg_all_flat[0, :, 30] = 1e3
+    _, frac_flat, _ = repair_lfp_trials(seg_all_flat, z_thresh=6.0)
+    assert frac_flat > 0.0
 
     # (b) 40% (4 of 10) trials carry a +500 spike at sample 20; clean trials have ~0.0 +/- 0.1
     clean = rng.normal(0.0, 0.1, size=(10, 8, 60))

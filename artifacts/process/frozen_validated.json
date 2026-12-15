@@ -465,7 +465,7 @@
     {
       "file": "jnwb/artifact_repair.py",
       "qualname": "repair_lfp_trials",
-      "sha256": "c6ce7e93ed1bfb73f687b379166854c663f4eeb0760989ee142c45e15aed8dad",
+      "sha256": "45ef7b6271e80b4b2b7715cb4e0eda44d4b1b2b4a1aebd719e525ce37aa1e62f",
       "verified_at": "e9cd16cb06911de5e4815f0869e9da56858a88cf",
       "killed_by": [
         "tests/test_artifact_repair.py::test_repair_lfp_trials_quantized_per_channel_and_param_validation",
