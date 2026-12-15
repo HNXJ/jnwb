@@ -190,6 +190,7 @@ def voltage_curvature_1d(
             f"voltage_curvature_1d: pitch_um must be finite and strictly positive (um); got {pitch_um!r}."
         )
     arr = np.asarray(lfp_matrix, dtype=float)
+    refuse_nonfinite_times(arr, "voltage_curvature_1d", "lfp_matrix")
     # Before the count is read as a contact count, check it can be one. `bandpass_filter`
     # defaults axis=-1 and this function defaults axis=0, so the obvious two-call chain hands
     # the second derivative a time axis and neither call raised.

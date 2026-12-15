@@ -14,4 +14,5 @@ Historical release checklists, decision packets, and closed stack logs preserved
 | `artifacts/archive/0.2.19/release_checklist.md` | `0.2.19` | `0.2.19` release checklist |
 | `artifacts/archive/0.2.20/release_checklist.md` | `0.2.20` | `0.2.20` release checklist |
 | `artifacts/archive/0.2.20/open_stack_closed_history.md` | `0.2.15–0.2.20` | Closed 2026-10/11 open-stack prose flushed from `artifacts/open_stack.md` |
+| `artifacts/archive/0.3.0/release_checklist.md` | `0.3.0` | Closed `0.3.0` release checklist (archived from `artifacts/process/`) |
 | `artifacts/archive/changelog_archive.md` | `<= 0.2.15` | Pre-fragment historical changelog entries |

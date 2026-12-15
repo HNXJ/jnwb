@@ -14,6 +14,8 @@ from ._vflip2 import (
     _FREQ_GRID_RTOL,
     _HIGH_BAND_HZ,
     _LOW_BAND_HZ,
+    _MIN_HIGH_BAND_BINS,
+    _MIN_LOW_BAND_BINS,
     _ORIENTATIONS,
     LAYER4_THICKNESS_MM,
     _freqbands_idx,
@@ -295,8 +297,10 @@ def gain_invariant_psd(
             zero power, or if out-of-band normalization overflows float64.
 
     References:
-        Major et al. (2025), *Nature Neuroscience*, ``doi:10.1038/s41593-025-02168-x``
-        (vFLIP-GI extends vFLIP2 with per-contact compositional log-ratio normalization).
+        Major et al. (2025), *Nature Neuroscience*, ``doi:10.1038/s41593-025-02168-x``;
+        Mendoza-Halliday et al. (2024), *Nature Neuroscience*, ``doi:10.1038/s41593-023-01554-7``;
+        Aitchison, J. (1986), *The Statistical Analysis of Compositional Data*.
+        (``vFLIP-GI`` is a JNWB-original extension with no external peer-reviewed source.)
     """
     psd_arr, freqs_arr, startrow, endrow = _validate_psd_and_freqs(
         psd, freqs_hz, require_uniform=False, caller="gain_invariant_psd"
@@ -358,17 +362,15 @@ def vflip_gi(
            landmark requiring independent CSD or histological confirmation.
         3. **Bin-width sensitivity:** Inherited from ``vflip2``, ``omega`` includes
            ``log(n_low * n_high * df^2)`` and uses 5-bin ``movmean`` smoothing.
-        4. **Interop:** Pass ``rows=(res.proximal_channel, res.distal_channel)`` to
-           :func:`xflip` or :func:`zflip` rather than passing ``VFlipGIResult`` directly.
+        4. **Interop:** Pass ``res`` directly or ``rows=(res.proximal_channel, res.distal_channel)``
+           to :func:`xflip` or :func:`zflip`.
 
     Args:
         psd: ``(n_channels, n_freqs)`` power spectral density ordered along the shaft.
             Leading/trailing all-NaN rows are excluded; active rows must be finite,
             non-negative, and strictly positive across ``norm_band_hz``.
         freqs_hz: ``(n_freqs,)`` uniformly spaced increasing frequencies in Hz.
-            (``freqs`` is a deprecated keyword-only alias.)
         contact_spacing_um: Inter-contact spacing in micrometers (``0 < spacing <= 200``).
-            (``contact_spacing`` is a deprecated keyword-only alias.)
         orientation: ``"both"`` (default), ``"upright"``, or ``"inverted"``.
         layer4_thickness_mm: Minimum window span in mm (default ``LAYER4_THICKNESS_MM``).
         omega_cut: Finite numeric threshold or ``"geometry"`` (default, uses
@@ -385,8 +387,10 @@ def vflip_gi(
         ValueError: If inputs are non-finite, negative, out of range, or invalid.
 
     References:
-        Major et al. (2025), *Nature Neuroscience*, ``doi:10.1038/s41593-025-02168-x``
-        (vFLIP-GI extends vFLIP2 with per-contact compositional log-ratio normalization).
+        Major et al. (2025), *Nature Neuroscience*, ``doi:10.1038/s41593-025-02168-x``;
+        Mendoza-Halliday et al. (2024), *Nature Neuroscience*, ``doi:10.1038/s41593-023-01554-7``;
+        Aitchison, J. (1986), *The Statistical Analysis of Compositional Data*.
+        (``vFLIP-GI`` is a JNWB-original extension with no external peer-reviewed source.)
     """
     psd_arr, freqs_arr, startrow, endrow = _validate_psd_and_freqs(
         psd, freqs_hz, require_uniform=True, caller="vflip_gi"
@@ -426,6 +430,11 @@ def vflip_gi(
     best_omega, best = -np.inf, None
     low_mask = (freqs_arr > _LOW_BAND_HZ[0]) & (freqs_arr < _LOW_BAND_HZ[1])
     high_mask = (freqs_arr > _HIGH_BAND_HZ[0]) & (freqs_arr < _HIGH_BAND_HZ[1])
+    if int(np.sum(low_mask)) < _MIN_LOW_BAND_BINS or int(np.sum(high_mask)) < _MIN_HIGH_BAND_BINS:
+        raise ValueError(
+            f"vflip_gi: freqs_hz ({freqs_arr[0]:g}..{freqs_arr[-1]:g} Hz) lacks enough bins in "
+            f"low {_LOW_BAND_HZ} or high {_HIGH_BAND_HZ} search bands."
+        )
     proximals = range(startrow, endrow - minrange + 2, step) if step > 0 else range(0)
 
     for proximal in proximals:
@@ -438,8 +447,10 @@ def vflip_gi(
                 s1 = s2 = np.full(freqs_arr.size, np.nan)
             else:
                 with np.errstate(divide="ignore", invalid="ignore"):
-                    s1 = _movmean5(window[:half].mean(axis=0) / w_max)
-                    s2 = _movmean5(window[-half:].mean(axis=0) / w_max)
+                    r1 = np.where(w_max > 0.0, window[:half].mean(axis=0) / w_max, 0.0)
+                    r2 = np.where(w_max > 0.0, window[-half:].mean(axis=0) / w_max, 0.0)
+                    s1 = _movmean5(r1)
+                    s2 = _movmean5(r2)
             deep_idx, sup_idx, orient = _freqbands_idx(freqs_arr, s1, s2, low_mask, high_mask)
             if deep_idx.size == 0 or sup_idx.size == 0:
                 continue

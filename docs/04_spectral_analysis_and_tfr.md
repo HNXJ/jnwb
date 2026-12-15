@@ -191,7 +191,7 @@ Zero-phase (`zero_phase=True`, acausal forward-backward) and causal (`zero_phase
 beta_lfp = jnwb.bandpass_filter(lfp_trace, fs=1000.0, low_cut_hz=14.0, high_cut_hz=30.0, order=4, zero_phase=True)
 
 # 60 Hz line-noise notch filter
-clean_lfp = jnwb.notch_filter(lfp_trace, fs=1000.0, freq=60.0, q=30.0, zero_phase=True)
+clean_lfp = jnwb.notch_filter(lfp_trace, fs=1000.0, freq_hz=60.0, q=30.0, zero_phase=True)
 ```
 
 The methods on this page are cited in [References](references.md).

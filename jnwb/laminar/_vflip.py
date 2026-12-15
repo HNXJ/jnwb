@@ -795,8 +795,14 @@ def vflip(
     low_located = _unit_range(low_profile)
     high_located = _unit_range(high_profile)
 
-    low_peak = int(np.argmax(low_profile))
-    high_peak = int(np.argmax(high_profile))
+    if np.any(bad_mask):
+        low_search = np.where(bad_mask, -np.inf, low_profile)
+        high_search = np.where(bad_mask, -np.inf, high_profile)
+        low_peak = int(np.argmax(low_search))
+        high_peak = int(np.argmax(high_search))
+    else:
+        low_peak = int(np.argmax(low_profile))
+        high_peak = int(np.argmax(high_profile))
 
     # 5. Orientation resolution
     resolved_orientation, signed_profile, located_profile = _resolve_orientation(

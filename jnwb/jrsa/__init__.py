@@ -446,7 +446,7 @@ def jrsa(
     )
     if align != "none":
         warnings.warn(
-            "`jrsa(..., align=...)` alignment modes are deprecated and will be removed in 0.3.0; "
+            "`jrsa(..., align=...)` alignment modes are deprecated and will be removed in 0.4.0; "
             "align arrays before calling `jrsa`.",
             DeprecationWarning,
             stacklevel=2,

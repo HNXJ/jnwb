@@ -20,4 +20,4 @@
 - `jnwb.map_rf_continuous(signal, fs, onsets_s, x, y, *, response_window_s, baseline_window_s, coord_unit, signal_class, n_permutations, summary="mean", start_s=0.0, ...)` → `RFMapResult`: Continuous LFP/MUAe RF mapping delegating slicing to `epoch_continuous` with multi-channel BH/BY FDR; 2D `(n_channels, n_times)` inputs with `grand_average=False` return a `list` of `RFMapResult` objects.
 - `jnwb.fit_rf_gaussian_2d(rf_map, grid_x, grid_y, *, weights=None, polarity="auto")` → `dict`: Rotated 2D elliptical Gaussian fit (`>= 7` non-collinear points) with Gauss-Newton SVD `param_cov`, SEs, and `bound_status`; sets parameter fields to NaN when unconverged.
 - `jnwb.rf_overlap(rf_a, rf_b, *, metric="bhattacharyya", n_sigma=2.0)` → `dict`: Analytical Bhattacharyya coefficient / Mahalanobis / Euclidean overlap between two converged RFs or normalized density for a point target.
-- Class-based wrapper for `raster_psth`, `autocorrelogram`, and `phase_locking_index`: `jnwb.UnitAnalyzer()`.
+- Class-based single-unit helper (`raster`, `psth`, `autocorrelogram`, `quality_metrics`): `jnwb.UnitAnalyzer()`.

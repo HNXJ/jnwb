@@ -15,6 +15,7 @@ areas/layers, or running metadata censuses.
 - Per-file discovery, events, clocks, and `units_table`: [`references/per_file_discovery_and_events.md`](references/per_file_discovery_and_events.md)
 - Repository path roots: [`references/repository_path_roots.md`](references/repository_path_roots.md)
 - Addressing, metadata, gaze/edge timing, and `units_table`: [`references/addressing_and_metadata.md`](references/addressing_and_metadata.md)
+- Contiguous read-only HDF5 dataset view (`np.memmap` fast path): `jnwb.open_hdf5_array`
 
 ## 3. Invariants & Safeguards
 1. **Discovery before selection:** call `inspect` to see interval table names and code columns;

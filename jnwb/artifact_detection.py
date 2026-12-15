@@ -94,12 +94,16 @@ def channel_correlation_matrix(data_ch_by_time: np.ndarray) -> np.ndarray:
         screening criteria are not this function.
     """
     arr = np.asarray(data_ch_by_time, dtype=float)
-    refuse_nonfinite_times(arr, "channel_correlation_matrix", "data_ch_by_time")
-    if arr.ndim == 2:
-        require_channel_major(
-            arr, 0, "channel_correlation_matrix", argument="data_ch_by_time"
+    if arr.ndim != 2:
+        raise ValueError(
+            f"channel_correlation_matrix: data_ch_by_time must be 2-D (n_channels, n_samples), got shape {arr.shape}."
         )
-    return _pearson_rows(arr)
+    refuse_nonfinite_times(arr, "channel_correlation_matrix", "data_ch_by_time")
+    require_channel_major(
+        arr, 0, "channel_correlation_matrix", argument="data_ch_by_time"
+    )
+    with np.errstate(divide="ignore", invalid="ignore"):
+        return _pearson_rows(arr)
 
 
 def _offdiag_median_z(corr: np.ndarray) -> Tuple[np.ndarray, np.ndarray, np.ndarray]:
@@ -152,10 +156,10 @@ def bad_channels_from_correlation(corr: np.ndarray, z_thresh: float = 5.0) -> Tu
             f"bad_channels_from_correlation: corr must be 2-D square, got shape {corr_arr.shape}."
         )
     refuse_infinite(corr_arr, "bad_channels_from_correlation", "corr")
-    n = corr.shape[0]
+    n = corr_arr.shape[0]
     if n < 2:
         return np.zeros(n, dtype=bool), np.full(n, np.nan), np.full(n, np.nan)
-    summary, z, unconnected = _offdiag_median_z(corr)
+    summary, z, unconnected = _offdiag_median_z(corr_arr)
     bad = (z < -z_thresh) | unconnected
     return bad, summary, z
 

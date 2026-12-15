@@ -56,8 +56,8 @@ MOTIF_BAND_HIGH_HZ: Tuple[float, float] = (75.0, 150.0)
 #: 1 Hz, finer than the 10-19 Hz motif band is wide. A working value.
 WELCH_NPERSEG: int = 512
 
-#: Default rate, Hz, the neighbor correlations are taken at: it keeps the motif bands
-#: below Nyquist while the decimation cuts the cost. A working value.
+#: Default rate, Hz, the neighbor correlations are taken at: downsampling cuts cost
+#: while preserving low-frequency LFP synchrony. A working value.
 CORRELATION_FS_HZ: float = 100.0
 
 #: Default band, Hz, of the power criterion of bad-contact detection: the motif bands'
@@ -81,19 +81,22 @@ def _robust_z_std_fallback(values: np.ndarray) -> np.ndarray:
     finite = np.isfinite(values)
     if not np.any(finite):
         return np.full_like(values, np.nan)
-    med = np.nanmedian(values)
-    magnitude = np.finfo(float).eps * float(np.max(np.abs(values[finite])))
-    mad = np.nanmedian(np.abs(values - med)) * 1.4826
+    vals = values[finite]
+    med = float(np.median(vals))
+    magnitude = np.finfo(float).eps * float(np.max(np.abs(vals)))
+    mad = float(np.median(np.abs(vals - med))) * 1.4826
     if mad > magnitude:
         scale = mad
     else:
-        sd = np.nanstd(values)
+        sd = float(np.std(vals))
         if sd <= magnitude:
             out = np.zeros_like(values)
             out[~finite] = np.nan
             return out
         scale = sd
-    return (values - med) / scale
+    out = np.full_like(values, np.nan)
+    out[finite] = (vals - med) / scale
+    return out
 
 
 def _runs(mask: np.ndarray) -> List[Tuple[int, int]]:
@@ -222,8 +225,9 @@ def detect_bad_channels(
         max_power_z: Robust z above which the absolute log power flags a contact.
         power_band_hz: ``(low, high)`` band of the power criterion, Hz; ``high`` must be
             below ``fs / 2``.
-        correlation_fs_hz: Target rate for the correlation, Hz; the integer decimation
-            factor is ``round(fs / correlation_fs_hz)``, at least 1.
+        correlation_fs_hz: Target rate for the correlation, Hz; the target decimation
+            ratio is ``max(1, round(fs / correlation_fs_hz))`` (applied via cascaded
+            ``scipy.signal.decimate`` stages when > 8).
         max_iterations: Most refinement passes.
         nperseg: Welch segment length, samples; capped at the epoch length.
 
@@ -708,8 +712,30 @@ def fuse_laminar_anchors(
 
 def _decimated_for_correlation(x: np.ndarray, fs: float, correlation_fs_hz: float) -> np.ndarray:
     """``x`` decimated along its last axis to about ``correlation_fs_hz``; unchanged if already there."""
-    q = max(1, int(round(fs / float(correlation_fs_hz))))
-    return signal.decimate(x, q, axis=-1) if q > 1 else x
+    if isinstance(correlation_fs_hz, (bool, np.bool_)) or not (
+        np.isfinite(correlation_fs_hz) and float(correlation_fs_hz) > 0.0
+    ):
+        raise ValueError(
+            f"correlation_fs_hz must be finite and positive, got {correlation_fs_hz!r}"
+        )
+    q = max(1, int(round(float(fs) / float(correlation_fs_hz))))
+    if q <= 1:
+        return x
+    out = x
+    rem = q
+    while rem > 1:
+        # Factor large ratios into <= 8 stages to avoid 8th-order IIR Chebyshev instability.
+        step = rem
+        if rem > 8:
+            for d in (8, 6, 5, 4, 3, 2):
+                if rem % d == 0:
+                    step = d
+                    break
+            else:
+                step = 8
+        out = signal.decimate(out, step, axis=-1)
+        rem = rem // step if rem % step == 0 else max(1, int(round(rem / step)))
+    return out
 
 
 def _band_profiles(psd: np.ndarray, freqs: np.ndarray, use: np.ndarray,
@@ -1137,7 +1163,9 @@ def curate_and_label(
         det = detect_bad_channels(x, fs, **det_kwargs)
         freqs = epoch_psd = reduced_3d = None
     bad = det["bad_mask"]
-    dens = np.convolve(bad, np.ones(bad_zone_contacts) / bad_zone_contacts, "same")
+    kernel = np.ones(bad_zone_contacts, dtype=float)
+    valid_win = np.convolve(np.ones(n, dtype=float), kernel, "same")
+    dens = np.convolve(bad.astype(float), kernel, "same") / np.maximum(valid_win, 1.0)
     unusable = np.zeros(n, dtype=bool)
     for a, b in _runs(dens >= bad_zone_fraction):
         if b - a >= bad_zone_contacts:
@@ -1169,6 +1197,12 @@ def curate_and_label(
     # The rows are every contact in the order given, so the crossover row is a contact index
     # in that order, as vFLIP's crossover is. Only the report reads it; the anchor does not.
     v2_reasons = _vflip2_unmet_bounds(float(fs), x.shape[2], pitch)
+    use_idx = np.flatnonzero(~unusable)
+    has_interior_unusable = bool(
+        use_idx.size == 0 or np.any(unusable[use_idx[0] : use_idx[-1] + 1])
+    )
+    if has_interior_unusable:
+        v2_reasons.append("unresolved interior unusable contacts")
     v2_skipped = "; ".join(v2_reasons) if v2_reasons else None
     v2 = None if v2_skipped else vflip2_from_lfp(x.transpose(0, 2, 1), float(fs), contact_spacing_um=pitch)
 

@@ -29,7 +29,7 @@ import jnwb.testing
 
 rng = np.random.default_rng(7)
 probe = jnwb.testing.synth_vflip2_crossover(32, 5000, 1000.0, z0=12, snr=4.0, rng=rng)
-fit = jnwb.vflip2_from_lfp(probe.lfp, probe.fs, contact_spacing=100.0)
+fit = jnwb.vflip2_from_lfp(probe.lfp, probe.fs, contact_spacing_um=100.0)
 print(fit.accepted, fit.crossover_channel, probe.z0)
 ```
 

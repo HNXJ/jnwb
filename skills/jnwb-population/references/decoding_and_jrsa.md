@@ -8,7 +8,7 @@
 - `jnwb.build_representation_ladder(raster, *, modality="SPK", spatial_axis_metadata=None)`: `X_rate`, `X_vec`, `X_structured`, and `contract` from `(n_trials, n_space, n_time)`. `modality="LFP"` requires `spatial_axis_metadata`.
 - `jnwb.build_time_resolved_matrix(session, area, epochs_df, time_window_ms=..., bin_ms=20.0, *, label="center")` → `(X, unit_ids, bin_centers_ms)`: Spike counts `(n_trials, n_units, n_bins)` (`label="right"` uses `(t - w, t]`); non-integer bin span raises `ValueError`.
 - `jnwb.compute_population_trajectory(session, area, epochs_df, time_window_ms=..., bin_ms=20.0, n_components=3, quality=None, device="cpu", *, label="center")`: Correlation PCA over time bins returning `trajectory`, `explained_variance_ratio`, `explained_variance_per_component` (`explained_variance` aliases it), `unit_ids`, and `bin_centers`.
-- Class-based wrapper for `build_time_resolved_matrix` and `compute_population_trajectory`: `jnwb.PopulationAnalyzer()`.
+- Class-based population helper (`population_psth`, `compare_conditions`, `population_trajectory`, `compare_criteria`, `network_connectivity`): `jnwb.PopulationAnalyzer()`. Note: `PopulationAnalyzer.population_trajectory` runs **unstandardized covariance PCA** and is not a substitute for `compute_population_trajectory` (correlation PCA).
 
 ### Representational similarity
 - `jnwb.rdm(X, metric="correlation", condensed=True)`: Representational dissimilarity matrix.

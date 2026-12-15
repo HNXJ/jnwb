@@ -23,7 +23,7 @@ Detailed parameter and diagnostic contracts live in [`references/directed_and_co
 4. **Coupling vs direction vs delay**: Unsigned coupling magnitude ([wPLI](../../docs/references.md#coherence-and-phase)) does not determine propagation direction. Direction needs signed phase/slope; delay ($d\phi/df = -2\pi\Delta\tau$) and velocity ($v = \Delta z/\Delta\tau$) require verified linear phase and identifiability criteria.
 5. **Volume conduction**: **No volume-conduction immunity** in [`skills/jnwb/SKILL.md`](../jnwb/SKILL.md) §4 binds every operation here.
 6. **Filtering**: band-pass filtering distorts VAR lag selection (`order="auto"` moves to the `max_lag` ceiling); no tested band-pass filter recovers a `granger_spectral` band value, so read `per_band` of `granger_spectral` instead.
-7. **Estimator**: `granger` and `granger_spectral` fit parametric VAR; the nonparametric multitaper estimate of Bastos et al. (2020) and Vezoli et al. (2021) is not implemented, so decline to match their values.
+7. **Estimator**: `granger` and `granger_spectral` fit parametric VAR, and `granger_nonparametric` computes Welch + Wilson spectral factorization; the nonparametric multitaper estimate of Bastos et al. (2020) and Vezoli et al. (2021) is not implemented, so decline to match their values.
 8. **Distance**: normalize coherence graphs by mean off-pair coherence at the same contact separation before thresholding ([Pitfalls](../../docs/references.md#pitfalls)).
 
 ## 4. Minimal Workflow

@@ -316,13 +316,13 @@ def repair_lfp_trials(segments, times_ms=None, z_thresh=Z_THRESH,
 
     # ---- per-trial, per-channel robust z over time -------------------------------------------
     med_t = np.median(segments, axis=2, keepdims=True)                       # (trials, ch, 1)
-    z = _floored_robust_z(segments, med_t)                                  # (trials, ch, times)
     diff_seg = segments - med_t
     mad_seg = np.median(np.abs(diff_seg), axis=2, keepdims=True) * 1.4826
-    zero_mad_mask = mad_seg == 0.0
-    majority_zero_trials = zero_mad_mask.mean(axis=1)[:, 0] >= 0.5
+    z = _floored_robust_z(segments, med_t)                                  # (trials, ch, times)
+    eps = np.finfo(float).eps
+    zero_mad_mask = mad_seg <= eps * np.maximum(np.max(np.abs(diff_seg), axis=2, keepdims=True), 0.0)
     used_quantized_scale = False
-    for t_i in np.flatnonzero(majority_zero_trials):
+    for t_i in np.flatnonzero(zero_mad_mask.any(axis=1)[:, 0]):
         active_mads = mad_seg[t_i, ~zero_mad_mask[t_i, :, 0], 0]
         active_med_t = float(np.median(active_mads)) if active_mads.size else 0.0
         for ch_i in np.flatnonzero(zero_mad_mask[t_i, :, 0]):
@@ -332,12 +332,13 @@ def repair_lfp_trials(segments, times_ms=None, z_thresh=Z_THRESH,
                 q_scale = 1.4826 * float(np.median(nz))
                 z[t_i, ch_i] = diff_seg[t_i, ch_i] / q_scale
                 used_quantized_scale = True
-            elif nz.size == 1 and active_med_t > 0.0:
-                z[t_i, ch_i] = diff_seg[t_i, ch_i] / active_med_t
+            elif nz.size == 1:
+                fallback_scale = active_med_t if active_med_t > 0.0 else float(nz[0])
+                z[t_i, ch_i] = diff_seg[t_i, ch_i] / fallback_scale
                 used_quantized_scale = True
     if used_quantized_scale:
         msg = (
-            "repair_lfp_trials: >=50% of channels in a trial have zero MAD "
+            "repair_lfp_trials: channel(s) in a trial have zero MAD "
             "(quantized/clipped trace); using per-channel non-zero step scale to prevent "
             "1-LSB z-score inflation."
         )
@@ -374,12 +375,13 @@ def repair_lfp_trials(segments, times_ms=None, z_thresh=Z_THRESH,
     if not flagged.any():
         return segments.copy(), frac_flagged, diagnostics
 
-    # ---- cross-trial median substitution (repair_band_artifacts pattern) ---------------------
-    flagged_t = np.flatnonzero(flagged.any(axis=0))
-    cross_trial_median_sub = np.median(segments[:, :, flagged_t], axis=0)   # (channels, flagged_t)
+    # ---- cross-trial median substitution (unflagged trials preferred as donor) ----------------
     repaired = segments.copy()
-    tri_idx, sub_t_idx = np.nonzero(flagged[:, flagged_t])
-    repaired[tri_idx, :, flagged_t[sub_t_idx]] = cross_trial_median_sub[:, sub_t_idx].T
+    for ti in np.flatnonzero(flagged.any(axis=0)):
+        bad_tr = flagged[:, ti]
+        donor_tr = ~bad_tr if np.any(~bad_tr) else np.ones(n_trials, dtype=bool)
+        donor_med = np.median(segments[donor_tr, :, ti], axis=0)
+        repaired[bad_tr, :, ti] = donor_med
 
     return repaired, frac_flagged, diagnostics
 
@@ -457,6 +459,11 @@ def detect_band_outliers(band_trace, z_thresh=TFR_Z_THRESH, sided="upper"):
     """
     if sided not in DETECTION_TAILS:
         raise ValueError(f"sided must be one of {list(DETECTION_TAILS)}; got {sided!r}")
+    if isinstance(z_thresh, (bool, np.bool_)):
+        raise TypeError(f"z_thresh must be a positive real number, got {z_thresh!r}")
+    z_val = float(z_thresh)
+    if not (np.isfinite(z_val) and z_val > 0.0):
+        raise ValueError(f"z_thresh must be finite and positive, got {z_thresh!r}")
     band_trace = np.asarray(band_trace, dtype=float)
     if band_trace.ndim != 2:
         raise ValueError(f"band_trace must be 2-D (n_trials, n_times), got shape {band_trace.shape}")
@@ -481,6 +488,7 @@ def repair_band_artifacts(
     band_ranges_hz=Default(None),
     z_thresh=TFR_Z_THRESH,
     sided="upper",
+    max_trial_fraction=None,
     *,
     freqs=Default(REQUIRED),
     band_ranges=Default(None),
@@ -574,6 +582,12 @@ def repair_band_artifacts(
             f"got shape {freqs.shape}"
         )
 
+    if max_trial_fraction is not None:
+        if isinstance(max_trial_fraction, (bool, np.bool_)) or not (
+            np.isfinite(max_trial_fraction) and 0.0 < float(max_trial_fraction) <= 1.0
+        ):
+            raise ValueError(f"max_trial_fraction must be in (0, 1], got {max_trial_fraction!r}")
+
     repaired = power.astype(float, copy=True)
     frac_flagged = {}
 
@@ -583,20 +597,25 @@ def repair_band_artifacts(
         if freq_idx.size == 0:
             continue
 
-        band_trace = power[:, :, sel, :].mean(axis=(1, 2))        # (trials, times)
+        band_trace = np.median(power[:, :, sel, :], axis=1).mean(axis=1)  # (trials, times)
         flagged, scale = detect_band_outliers(band_trace, z_thresh=z_thresh, sided=sided)
         if scale == 0.0:
             frac_flagged[name] = 0.0
             continue
+        if max_trial_fraction is not None:
+            time_locked = flagged.mean(axis=0) > float(max_trial_fraction)
+            if time_locked.any():
+                flagged = flagged & ~time_locked[None, :]
         frac_flagged[name] = float(flagged.mean())
         if not flagged.any():
             continue
 
-        band_median = np.median(power[:, :, sel, :], axis=0)       # (channels, n_band_freqs, times)
-        for ti in range(power.shape[-1]):
-            bad_trials = np.where(flagged[:, ti])[0]
-            for b in bad_trials:
-                repaired[b][:, freq_idx, ti] = band_median[:, :, ti]
+        for ti in np.flatnonzero(flagged.any(axis=0)):
+            bad_tr = flagged[:, ti]
+            donor_tr = ~bad_tr if np.any(~bad_tr) else np.ones(n_trials, dtype=bool)
+            band_median = np.median(power[donor_tr][:, :, sel, ti], axis=0)
+            for b in np.flatnonzero(bad_tr):
+                repaired[b][:, freq_idx, ti] = band_median
 
     if channel_axis_added:
         repaired = repaired[:, 0]

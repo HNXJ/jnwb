@@ -12,12 +12,12 @@ Electrophysiology analysis in general: NWB processing, spike dynamics, time-freq
 
 | Task | Skill |
 |---|---|
-| NWB inspection, event onsets, paths, metadata, electrode addressing, census (`jnwb.nwb`) | `jnwb-nwb-data` |
-| NWB writing, transform, repair, integrity, validation, compression, fingerprint | `jnwb-nwb-io` |
+| NWB inspection, event onsets, paths, metadata, electrode addressing, census, MCP (`jnwb.nwb`) | `jnwb-nwb-data` |
+| NWB writing, conversion (`jnwb.devour`, `jnwb.jaxfne`), transform, repair, integrity, validation, compression | `jnwb-nwb-io` |
 | Experiment structure, interval tables, events, epochs, cycles, condition metadata | `jnwb-paradigm` |
 | Spike trains, binning, raster/PSTH, onset latency, response tests, RF mapping, locking, smoothing (`jnwb.spikes`, `jnwb.rf`) | `jnwb-spiking` |
 | LFP filtering, band power, Morlet TFR, accumulation, artifact detection/repair (`jnwb.signal`) | `jnwb-lfp-spectral` |
-| Laminar depth: crossover, xFLIP, zFLIP, CSD, layer labels, curation, probe geometry | `jnwb-laminar` (and `jnwb-nwb-data` for electrodes) |
+| Laminar depth: vFLIP, vFLIP2, vFLIP-GI, xFLIP, zFLIP, CSD, layer labels, curation, probe geometry | `jnwb-laminar` (and `jnwb-nwb-data` for electrodes) |
 | Bootstrap, permutations, FDR, RNG | `jnwb-statistics` |
 | Linear SVM decoding, trajectories, jRSA, population geometry | `jnwb-population` |
 | Directed coupling (Granger, PSI, transfer entropy) | `jnwb-connectivity` |

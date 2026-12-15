@@ -59,7 +59,7 @@ All 260 core functions, classes, and constants exported in the top-level jnwb na
 | Symbol | Type | Signature / Description |
 |---|---|---|
 | jnwb.detect_band_outliers | function | `(band_trace, z_thresh = 6.0, sided = 'upper')`<br>*Flag (trial, time) cells whose power departs from the cross-trial trend.* |
-| jnwb.repair_band_artifacts | function | `(power, freqs_hz = <required>, band_ranges_hz = None, z_thresh = 6.0, sided = 'upper', *, freqs = <required>, band_ranges = None)`<br>*Per-band, cross-trial-median substitution of sparse single-trial TFR power spikes.* |
+| jnwb.repair_band_artifacts | function | `(power, freqs_hz = <required>, band_ranges_hz = None, z_thresh = 6.0, sided = 'upper', max_trial_fraction = None, *, freqs = <required>, band_ranges = None)`<br>*Per-band, cross-trial-median substitution of sparse single-trial TFR power spikes.* |
 | jnwb.repair_lfp_trials | function | `(segments, times_ms = None, z_thresh = 6.0, exclude_window_ms = None, reward_window_ms = None, min_trials = 5, max_trial_fraction = 0.5)`<br>*Cross-channel-synchrony detection + cross-trial-median substitution.* |
 
 ## Module: jnwb.compression

@@ -514,6 +514,15 @@ def _dispatch_laminar(
         if ordered.ndim == 3:
             ordered = np.transpose(ordered, (1, 2, 0))
         return _vflip2(ordered, fs=fs_hz, contact_spacing_um=p_um, **kwargs)
+    if method == "vflip_gi":
+        from jnwb.laminar._vflip_gi import vflip_gi_from_lfp as _vflip_gi
+
+        p_um = _require_pitch(geometry, pitch_um, method)
+        ch_axis = 1 if data.ndim == 3 else 0
+        ordered = _apply_geometry_order(data, geometry, ch_axis)
+        if ordered.ndim == 3:
+            ordered = np.transpose(ordered, (1, 2, 0))
+        return _vflip_gi(ordered, fs=fs_hz, contact_spacing_um=p_um, **kwargs)
     if method == "xflip":
         from jnwb.laminar._xflip import xflip as _xflip
 
@@ -582,12 +591,12 @@ def laminar(
     allow_unapplied_projs: bool = False,
     **kwargs: Any,
 ) -> Any:
-    """Run laminar depth estimation (vFLIP, vFLIP2, xFLIP, zFLIP, CSD, curation) on MNE data."""
+    """Run laminar depth estimation (vFLIP, vFLIP2, vFLIP-GI, xFLIP, zFLIP, CSD, curation) on MNE data."""
     if method == "csd" and unit != "V":
         raise UndeclaredUnitError(
             f"laminar(method='csd') requires Volt-scaled input (unit='V'), got unit={unit!r}"
         )
-    if exclude_bads and geometry is None and method in ("csd", "curate", "zflip", "vflip2"):
+    if exclude_bads and geometry is None and method in ("csd", "curate", "zflip", "vflip2", "vflip_gi"):
         _check_interior_bad_gap(obj, picks, _import_mne())
     view = get_data(
         obj,
@@ -598,7 +607,12 @@ def laminar(
         exclude_bads=exclude_bads,
         allow_unapplied_projs=allow_unapplied_projs,
     )
-    return _dispatch_laminar(view.data, view.fs_hz, method, geometry, pitch_um, view.kind, kwargs)
+    disp_kwargs = dict(kwargs)
+    if method == "vflip" and not exclude_bads and "bad_channel_mask" not in disp_kwargs:
+        bads = set(str(b) for b in (obj.info.get("bads", []) if hasattr(obj, "info") else ()))
+        if bads:
+            disp_kwargs["bad_channel_mask"] = np.array([name in bads for name in view.ch_names], dtype=bool)
+    return _dispatch_laminar(view.data, view.fs_hz, method, geometry, pitch_um, view.kind, disp_kwargs)
 
 
 def _dispatch_artifacts(data: np.ndarray, kind: str, scope: str, kwargs: dict[str, Any]) -> Any:
@@ -643,18 +657,19 @@ def detect_artifacts(
     start_s: float | None = None,
     stop_s: float | None = None,
     unit: str = "V",
-    exclude_bads: bool = False,
+    exclude_bads: bool | None = None,
     allow_unapplied_projs: bool = False,
     **kwargs: Any,
 ) -> Any:
     """Detect bad channels or consensus bad trials on an MNE object via ``jnwb.artifact_detection``."""
+    eff_exclude_bads = (scope == "trials") if exclude_bads is None else bool(exclude_bads)
     view = get_data(
         obj,
         picks=picks,
         start_s=start_s,
         stop_s=stop_s,
         unit=unit,
-        exclude_bads=exclude_bads,
+        exclude_bads=eff_exclude_bads,
         allow_unapplied_projs=allow_unapplied_projs,
     )
     return _dispatch_artifacts(view.data, view.kind, scope, kwargs)
@@ -746,11 +761,13 @@ def rereference(
     start_s: float | None = None,
     stop_s: float | None = None,
     unit: str = "V",
-    exclude_bads: bool = False,
+    exclude_bads: bool = True,
     allow_unapplied_projs: bool = False,
     **kwargs: Any,
 ) -> Any:
     """Re-reference MNE signals (CAR, bipolar, or Laplacian) via ``jnwb.spectral._reference``."""
+    if exclude_bads and method in ("bipolar", "laplacian") and "channel_order" not in kwargs:
+        _check_interior_bad_gap(obj, picks, _import_mne())
     view = get_data(
         obj,
         picks=picks,

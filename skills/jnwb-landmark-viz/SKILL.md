@@ -22,6 +22,7 @@ Panel signatures, rendering, and layout details live in [`references/panel_funct
 | Spectral modulation matrix, Granger spectra | `spectral` |
 | Hierarchy regression | `hierarchy` |
 | WaveMAP embedding and cluster means | `wavemap` |
+| Spatial receptive-field maps and Gaussian contours | `rf` |
 | Publication theme and axis configuration | `theme` |
 
 ## 3. Invariants & Safeguards

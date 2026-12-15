@@ -10,7 +10,7 @@ with jnwb has to meet, and this page says where to start.
 | You want to | Read |
 |---|---|
 | Analyse data with jnwb | [`skills/jnwb/SKILL.md`](../skills/jnwb/SKILL.md), the router. It sends each task to the domain skill that covers it |
-| Look up an operation | [`docs/api.md`](../docs/api.md) lists every public symbol; [`docs/common_mistakes.md`](../docs/common_mistakes.md) lists the failures jnwb guards against |
+| Look up an operation | [`docs/api.md`](../docs/api.md) lists every public symbol; [`docs/common_mistakes.md`](../docs/common_mistakes.md) lists the failures jnwb guards against; [`docs/agents.md`](../docs/agents.md) documents `jnwb.mcp_server` |
 | Build a skill or an agent on jnwb | The "Skill rule" section of [`CONTRIBUTING.md`](../.github/CONTRIBUTING.md): when a skill is created, what it contains, and what checks it |
 | Change jnwb itself | [`AGENTS.md`](../AGENTS.md) for the repository's working rules, then [`CONTRIBUTING.md`](../.github/CONTRIBUTING.md) |
 

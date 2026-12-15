@@ -24,7 +24,7 @@ Apply every row touched by the diff; mark untouched rows `N/A`.
 | Citation | DOI shape and docstring agreement (`test_references_resolve.py`); primary source locator verified |
 
 ## 3. Reporting & Verification
-Failed checks return `DEFECT` in `artifacts/skills/jnwb-fact-action` §4 format. Machine checks:
+Failed checks return `DEFECT` in `artifacts/skills/jnwb-fact-action` §5 format. Machine checks:
 
 ```bash
 python -m pytest tests/test_figure_form.py tests/test_references_resolve.py tests/test_test_imports_survive_the_wheel_leg.py tests/test_figure_registry_current.py -q

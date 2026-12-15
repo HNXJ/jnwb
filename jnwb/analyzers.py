@@ -5,8 +5,8 @@ Changes vs. previous version:
   - Unified 7-band BANDS table (deprecated alias for CANONICAL_BANDS)
   - TFRAnalyzer.compare_conditions: vectorized ttest_ind (no per-location Python loop)
   - TFRAnalyzer.average_across_channels: hard error on channel-count mismatch (was silent wrong)
-  - UnitAnalyzer._acg_pearson: vectorized via np.searchsorted (O(N log N), was O(N²))
   - UnitAnalyzer.quality_metrics: np.histogram Fano factor (was Python window loop)
+  - Legacy private ACG helper removed.
   - All public method signatures preserved.
 """
 
@@ -626,9 +626,6 @@ class UnitAnalyzer:
         # Positive-lag half only (the ACG is symmetric); index n_bins is the zero-lag bin.
         lag_times = bin_size * np.arange(1, n_bins + 1)
         return acg[n_bins + 1:], lag_times
-
-    # Keep old name as alias for any existing call sites
-    _acg_pearson = _acg_vectorized
 
     @staticmethod
     def quality_metrics(spike_times: np.ndarray, waveform_duration_us: float,

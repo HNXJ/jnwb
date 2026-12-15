@@ -81,7 +81,7 @@ Synthetic. Two channels share two rhythms in the alpha and beta bands, and both 
 
 - `TFRAnalyzer`: Time-frequency analysis and coordinate-explicit band extraction.
 - `UnitAnalyzer`: Single-unit spike train autocorrelation and quality metrics.
-- `PopulationAnalyzer`: Multi-unit population PSTH and cross-condition comparisons.
+- `PopulationAnalyzer`: Multi-unit population PSTH, cross-condition comparisons, and unstandardized covariance PCA.
 
 ### Coordinate-Explicit Band Extraction (`TFRAnalyzer.extract_band`)
 

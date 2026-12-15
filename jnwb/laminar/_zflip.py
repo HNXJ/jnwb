@@ -187,7 +187,7 @@ def _window_rows(window: Any, n_channels: int) -> Tuple[int, int]:
         min_contacts=3,
         caller="zflip",
         bad_type_msg=(
-            f"window must be an accepted VFlip2Result or a (proximal, distal) pair of integer "
+            f"window must be an accepted VFlip2Result or VFlipGIResult, or a (proximal, distal) pair of integer "
             f"probe rows; got {window!r}."
         ),
     )

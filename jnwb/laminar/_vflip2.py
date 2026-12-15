@@ -94,13 +94,16 @@ def _resolve_window_rows(
     caller: str = "window",
     bad_type_msg: Optional[str] = None,
 ) -> Tuple[int, int]:
-    """Validate and resolve inclusive ascending ``(first, last)`` rows from a ``VFlip2Result`` or pair."""
-    if isinstance(window, VFlip2Result):
+    """Validate and resolve inclusive ascending ``(first, last)`` rows from a ``VFlip2Result``/``VFlipGIResult`` or pair."""
+    from jnwb.laminar._vflip_gi import VFlipGIResult
+
+    if isinstance(window, (VFlip2Result, VFlipGIResult)):
+        cls_name = type(window).__name__
         if window.proximal_channel is None or window.distal_channel is None:
-            raise ValueError("window: the VFlip2Result holds no window; vflip2 found none.")
+            raise ValueError(f"window: the {cls_name} holds no window; no window was found.")
         if not window.accepted:
             raise ValueError(
-                f"window: the VFlip2Result is rejected (omega {window.omega} <= omega_cut "
+                f"window: the {cls_name} is rejected (omega {window.omega} <= omega_cut "
                 f"{window.omega_cut}); pass its (proximal_channel, distal_channel) as a pair "
                 "to use its window anyway."
             )

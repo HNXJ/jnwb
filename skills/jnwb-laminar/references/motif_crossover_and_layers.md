@@ -3,7 +3,7 @@
   - For finite input, `vflip_from_lfp(lfp, fs)` equals `vflip(psd, freqs)` with `freqs, psd = compute_psd(lfp, fs, axis=-1)`. Note the reversed order and the `axis`.
   - For NaN or Inf input, `compute_psd` raises; `vflip_from_lfp` marks each non-finite contact a bad channel and fits the rest, so `accepted=False` follows only when fewer than `min_channels` (8) finite contacts remain or the fit fails its tests. Screen non-finite contacts first if they should refuse the probe.
   - Returns `VFlipResult`. Below the support threshold it returns `accepted=False` and `crossover_contact=None`.
-  - `crossover_depth_um` is `crossover_contact` times the contact spacing, the frame `label_layers(depth_range_um=)` uses. With a `probe_geometry`, a `contact_spacing` that disagrees with its `nominal_pitch` raises.
+  - `crossover_depth_um` is `crossover_contact` times the contact spacing, the frame `label_layers(depth_range_um=)` uses. With a `probe_geometry`, a `contact_spacing_um` that disagrees with its `nominal_pitch` raises.
   - `crossover_z_um` is the geometry's absolute z. It is `None` without a geometry whose z varies along the shaft.
   - Without `depth_axis`, depth runs from the table's first row (`depth_anchor="row_order"`). Declare `depth_axis="z"` and `shallow_end="min"` or `"max"` to measure it from the shallow contact whatever the row order (`depth_anchor="shallowest"`).
   - A motif that puts the deep layers at the declared shallow end rejects the fit. The reason reads `rejection_reason="declaration_contradicted"` only when the fit passes every other acceptance test; a weaker fit reports its own reason.
@@ -28,7 +28,7 @@
   - `jnwb.interpolate_channel_runs(data, bad_mask)`;
   - `jnwb.evoked_csd_sink(erp, times_ms, *, pitch_um)`; the `erp` must be aligned to the stimulus itself;
   - `jnwb.fuse_laminar_anchors()`, which grades an anchor from per-window estimates; `vflip2_um` (um from row 0,
-    an accepted `VFlip2Result`'s `crossover_channel * contact_spacing`) anchors before `vflip_um`; the order is a preference, not a ranking by validation; an accepted fit is a candidate crossover, not by itself evidence of one: `omega_cut` 6 accepts 24 of 100 noise-only probes (95% CI 0.16 to 0.34, matched SNR 0, target at most 5, missed) and recovers 29 of 100 planted crossovers (target at least 90, missed). Agreement
+    an accepted `VFlip2Result`'s `crossover_channel * contact_spacing_um`) anchors before `vflip_um`; the order is a preference, not a ranking by validation; an accepted fit is a candidate crossover, not by itself evidence of one: `omega_cut` 6 accepts 24 of 100 noise-only probes (95% CI 0.16 to 0.34, matched SNR 0, target at most 5, missed) and recovers 29 of 100 planted crossovers (target at least 90, missed). Agreement
     reads `'agree'` when the two crossovers are at most 22.8 contact spacings (the calibrated agreement threshold)
     apart, `'disagree'` above that, and `'unresolved'` when either is absent or no `contact_spacing_um` is
     given. With both crossovers present, an `'A'` grade is capped at `'B'` unless agreement is `'agree'`. `contact_spacing_um` reads their separation in contact spacings.

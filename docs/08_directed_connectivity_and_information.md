@@ -42,6 +42,7 @@ Y[1:] = 0.6 * X[:-1] + 0.2 * rng.normal(size=499)
 result = jnwb.granger(
     X, Y,
     order="auto",
+    signal_class="lfp",
     max_lag=20,
     criterion="bic",
     n_surrogates=200,
@@ -73,6 +74,7 @@ Frequency-resolved Granger with optional band summaries in `per_band`:
 spectral_res = jnwb.granger_spectral(
     X, Y,
     fs=1000.0,
+    signal_class="lfp",
     bands_hz=jnwb.CANONICAL_BANDS,
     n_freqs=256,
     n_surrogates=100,
@@ -111,6 +113,7 @@ y_long[5:] = 0.6 * x_long[:-5] + rng.normal(size=3995)   # X leads Y by 5 sample
 psi_res = jnwb.phase_slope_index(
     x_long, y_long,
     fs=1000.0,
+    signal_class="lfp",
     bands_hz={"beta": (14.0, 30.0), "gamma": (32.0, 80.0)},
     nperseg=250,          # 4 Hz resolution, 31 segments
     jackknife=True,
@@ -153,6 +156,7 @@ $$T_{X \to Y} = H(Y_t | Y_{t-1:t-k}) - H(Y_t | Y_{t-1:t-k}, X_{t-u:t-u-l+1})$$
 te_res = jnwb.transfer_entropy(
     X, Y,
     k=1, l=1, delay=1,
+    signal_class="lfp",
     estimator="quantile",   # quantile | uniform | discrete
     bins=4,
     n_surrogates=200,
@@ -251,8 +255,8 @@ x_drv, y_drv = np.zeros(2000), np.zeros(2000)
 x_drv[1:] = 0.6 * z[:-1] + rng.normal(size=1999)
 y_drv[3:] = 0.6 * z[:-3] + rng.normal(size=1997)
 
-pairwise = jnwb.granger(x_drv, y_drv, order="auto", max_lag=20)
-given_z = jnwb.granger(x_drv, y_drv, order="auto", max_lag=20, Z=z)
+pairwise = jnwb.granger(x_drv, y_drv, order="auto", max_lag=20, signal_class="lfp")
+given_z = jnwb.granger(x_drv, y_drv, order="auto", max_lag=20, Z=z, signal_class="lfp")
 print(f"X -> Y p: {pairwise.p_x_to_y:.2g} alone, {given_z.p_x_to_y:.2g} given Z")
 ```
 

@@ -22,6 +22,7 @@
   `TypeError` before the file opens; write with `pynwb.NWBHDF5IO`.
 - `jnwb.as_trials(X, time_axis=-1, name="X", allow_ragged=True)`: Normalizes any supported container to a `(n_trials, n_times)` float array. Use it before any operation that documents that shape, rather than reshaping by hand.
 - `jnwb.stream_npz_array(file_path, key, slice_tuple=(slice(None, None, None),))`: Memory-bounded slice out of an NPZ archive, compressed or not, without materializing the array.
+- `jnwb.open_hdf5_array(path, dataset_path, *, mmap=True)`: Read-only `HDF5ArrayView` supporting `np.memmap` zero-copy slicing on uncompressed contiguous HDF5 datasets with transparent `h5py` fallback.
 
 Choosing an interval table, event rows, epochs around events, recording structure and what a
 condition code means are routed by `jnwb-paradigm`.
