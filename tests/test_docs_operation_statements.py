@@ -799,7 +799,7 @@ def test_the_zflip_row_lists_only_raises_the_code_has():
         assert absent not in cell, f"the zflip row still claims a raise for {absent}"
     for phrase in ("fewer than 3 channels", "NaN or Inf", "fewer than 2 segments",
                    "`TypeError` when `orientation` is omitted",
-                   "Fewer than 3 frequency bins in `freq_range` returns `accepted=False`."):
+                   "Fewer than 3 frequency bins in `freq_range_hz` returns `accepted=False`."):
         assert phrase in cell, phrase
     with pytest.raises(TypeError):
         jnwb.zflip(_zflip_input(), fs=1000.0)
