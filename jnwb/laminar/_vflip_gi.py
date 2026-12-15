@@ -699,3 +699,178 @@ def vflip_gi_from_lfp(
         norm_band_hz=norm_band_hz,
         bad_channel_mask=bad_mask,
     )
+
+
+@dataclass
+class VFlipGIDiagnosis(DictAccessMixin):
+    """Diagnostic summary accompanying a :func:`vflip_gi` run."""
+
+    result: VFlipGIResult
+    in_calibration_domain: bool
+    domain_warnings: Tuple[str, ...]
+    aperiodic_tilt_flag: bool
+    aperiodic_exponent_range: float
+    aperiodic_excess_result: Optional[Any]
+    single_band_flag: bool
+    low_band_r: float
+    high_band_r: float
+    vflip2_concordant: Optional[bool]
+    notes: Tuple[str, ...]
+
+
+def diagnose_vflip_gi(
+    psd: np.ndarray,
+    freqs_hz: np.ndarray,
+    *,
+    contact_spacing_um: float,
+    orientation: str = "both",
+    layer4_thickness_mm: Optional[float] = None,
+    omega_cut: Union[float, str] = "geometry",
+    norm_band_hz: Optional[Tuple[float, float]] = None,
+    bad_channel_mask: Optional[np.ndarray] = None,
+    compare_vflip2: bool = False,
+) -> VFlipGIDiagnosis:
+    """Run :func:`vflip_gi` unmodified and check calibration domain, 1/f tilt, and single-band confounds.
+
+    Args:
+        psd: ``(n_channels, n_freqs)`` positive power spectral density on good contacts.
+        freqs_hz: Uniform 1-D frequency grid in Hz.
+        contact_spacing_um: Inter-contact spacing in micrometers (``0 < spacing <= 200``).
+        orientation: ``"both"`` (default), ``"upright"``, or ``"inverted"``.
+        layer4_thickness_mm: Minimum window span in mm (default ``LAYER4_THICKNESS_MM``).
+        omega_cut: Finite numeric threshold or ``"geometry"`` (default).
+        norm_band_hz: Optional closed ``(lo_hz, hi_hz)`` normalization band.
+        bad_channel_mask: Optional 1-D boolean mask of bad contacts.
+        compare_vflip2: When ``True``, also run :func:`vflip2` to report concordance.
+
+    Returns:
+        :class:`VFlipGIDiagnosis`.
+
+    Raises:
+        TypeError: If ``contact_spacing_um`` or another required argument has a wrong type.
+        ValueError: Propagated from :func:`vflip_gi` or :func:`aperiodic_excess_psd` on
+            invalid inputs.
+    """
+    from scipy.stats import spearmanr
+    from ._vflip2 import vflip2
+    from ._vflip_aperiodic import aperiodic_excess_psd
+
+    res = vflip_gi(
+        psd,
+        freqs_hz,
+        contact_spacing_um=contact_spacing_um,
+        orientation=orientation,
+        layer4_thickness_mm=layer4_thickness_mm,
+        omega_cut=omega_cut,
+        norm_band_hz=norm_band_hz,
+        bad_channel_mask=bad_channel_mask,
+    )
+    freqs = np.asarray(freqs_hz, dtype=float)
+    n_ch = int(np.asarray(psd).shape[0])
+    n_active = n_ch - int(res.n_bad_channels)
+    sp = float(contact_spacing_um)
+    df = float(freqs[1] - freqs[0]) if freqs.size >= 2 else float("nan")
+
+    domain_warnings: list[str] = []
+    in_domain = True
+    if n_active < 16 or n_active > 64:
+        in_domain = False
+        domain_warnings.append(
+            f"n_active_channels={n_active} is outside calibrated [16, 64] channel range"
+        )
+    if sp < 25.0 or sp > 200.0:
+        in_domain = False
+        domain_warnings.append(
+            f"contact_spacing_um={sp:g} is outside calibrated [25, 200] um range"
+        )
+    if not (np.isfinite(df) and abs(df - 1.0) <= 0.1):
+        in_domain = False
+        domain_warnings.append(
+            f"frequency spacing df={df:g} Hz differs from calibrated 1.0 Hz grid"
+        )
+    if freqs.size == 0 or freqs[-1] > 155.0:
+        in_domain = False
+        domain_warnings.append(
+            f"frequency ceiling {float(freqs[-1]) if freqs.size else 0.0:g} Hz exceeds calibrated 150 Hz range"
+        )
+    if 56 <= n_active <= 64 and 45.0 <= sp <= 110.0:
+        domain_warnings.append(
+            "near (64, 50)/(64, 100) um boundary where held-out null FPR reached 0.076 (CI [0.054, 0.103])"
+        )
+
+    excess_res: Optional[Any] = None
+    exponent_range = float("nan")
+    low_r = float("nan")
+    high_r = float("nan")
+    tilt_flag = False
+    single_band_flag = False
+    notes: list[str] = []
+
+    try:
+        excess_res = aperiodic_excess_psd(psd, freqs, bad_channel_mask=bad_channel_mask)
+        excess_log, exponents, _ = excess_res
+        good_mask = np.ones(n_ch, dtype=bool) if res.bad_channel_mask is None else ~res.bad_channel_mask
+        good_exp = exponents[good_mask]
+        exponent_range = float(np.ptp(good_exp)) if good_exp.size else 0.0
+
+        low_sel = (freqs >= 8.0) & (freqs <= 30.0)
+        high_sel = (freqs >= 50.0) & (freqs <= 150.0)
+        if np.any(low_sel) and np.any(high_sel) and int(np.sum(good_mask)) >= 4:
+            depth = np.arange(int(np.sum(good_mask)), dtype=float)
+            low_prof = np.mean(excess_log[good_mask][:, low_sel], axis=1)
+            high_prof = np.mean(excess_log[good_mask][:, high_sel], axis=1)
+            low_r = float(spearmanr(depth, low_prof).statistic) if np.ptp(low_prof) > 1e-10 else 0.0
+            high_r = float(spearmanr(depth, high_prof).statistic) if np.ptp(high_prof) > 1e-10 else 0.0
+            if not np.isfinite(low_r):
+                low_r = 0.0
+            if not np.isfinite(high_r):
+                high_r = 0.0
+            opposing_excess = (low_r * high_r < 0.0) and (abs(low_r) >= 0.3) and (abs(high_r) >= 0.3)
+            if res.accepted and not opposing_excess and exponent_range >= 0.3:
+                tilt_flag = True
+                notes.append(
+                    f"accepted vflip_gi motif without opposing aperiodic-excess gradients "
+                    f"(exponent_range={exponent_range:.2f}, low_r={low_r:.2f}, high_r={high_r:.2f})"
+                )
+            if res.accepted and ((abs(low_r) >= 0.5) != (abs(high_r) >= 0.5) or (
+                max(abs(low_r), abs(high_r)) >= 0.5 and min(abs(low_r), abs(high_r)) < 0.3
+            )):
+                single_band_flag = True
+                notes.append(
+                    f"dominant single-band excess gradient (low_r={low_r:.2f}, high_r={high_r:.2f})"
+                )
+    except ValueError as exc:
+        notes.append(f"aperiodic diagnostic skipped: {exc}")
+
+    concordant: Optional[bool] = None
+    if compare_vflip2:
+        if res.n_bad_channels > 0:
+            notes.append("vflip2 comparison skipped: bad_channel_mask present")
+        else:
+            try:
+                v2 = vflip2(
+                    psd,
+                    freqs,
+                    contact_spacing_um=contact_spacing_um,
+                    orientation=orientation,
+                    layer4_thickness_mm=layer4_thickness_mm,
+                )
+                concordant = bool(v2.accepted == res.accepted and (
+                    not res.accepted or abs(int(v2.crossover_channel) - int(res.crossover_channel)) <= 2
+                ))
+            except ValueError as exc:
+                notes.append(f"vflip2 comparison skipped: {exc}")
+
+    return VFlipGIDiagnosis(
+        result=res,
+        in_calibration_domain=in_domain,
+        domain_warnings=tuple(domain_warnings),
+        aperiodic_tilt_flag=tilt_flag,
+        aperiodic_exponent_range=exponent_range,
+        aperiodic_excess_result=excess_res,
+        single_band_flag=single_band_flag,
+        low_band_r=low_r,
+        high_band_r=high_r,
+        vflip2_concordant=concordant,
+        notes=tuple(notes),
+    )

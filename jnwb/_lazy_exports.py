@@ -180,6 +180,8 @@ EXPORT_MODULES: dict[str, str] = {
     "gain_invariant_psd": "laminar",
     "vflip_gi": "laminar",
     "vflip_gi_from_lfp": "laminar",
+    "diagnose_vflip_gi": "laminar",
+    "VFlipGIDiagnosis": "laminar",
     "VFlipGIResult": "laminar",
     "aperiodic_excess_psd": "laminar",
     "vflip_aperiodic_gi": "laminar",
@@ -250,10 +252,12 @@ EXPORT_MODULES: dict[str, str] = {
     "trial_correlation_matrix": "artifact_detection",
     "bad_trials_single_channel": "artifact_detection",
     "consensus_bad_trials": "artifact_detection",
+    "detect_continuous_artifacts": "artifact_detection",
     # filtering
     "bandpass_filter": "filtering",
     "causal_band_envelope": "filtering",
     "notch_filter": "filtering",
+    "notch_harmonics": "filtering",
     # spectral
     "to_db": "spectral",
     "aggregate_to_db": "spectral",

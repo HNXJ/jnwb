@@ -947,6 +947,7 @@ algorithm column still describes the replaced code for both rows.
 | `visual_qc` | module | Module-valued export: a namespace, not a callable. Nothing to scale. |
 | `VFlipGIResult` | result container | Dataclass holding vFLIP-GI window, omega, goodness, and geometry-conditioned cut; no heavy `__post_init__`. |
 | `VFlipAperiodicResult` | result container | Frozen dataclass holding aperiodic-aware vFLIP-GI acceptance, Berger IUT p-values, crossover, and aperiodic exponents; no `__post_init__`. |
+| `VFlipGIDiagnosis` | result container | Dataclass holding `vflip_gi` result alongside calibration-domain, aperiodic-tilt, and single-band diagnostic flags; no `__post_init__`. |
 | `ChannelQualityReport` | result container | Frozen dataclass holding per-channel QC masks, metrics, and reasons; no `__post_init__`. |
 | `WaveMAPResult` | result container | frozen dataclass, no __post_init__; binds the arrays and graph `wavemap` built. |
 
@@ -984,6 +985,9 @@ algorithm column still describes the replaced code for both rows.
 | `vflip_gi` | Cost is `O(C^2 * F)` window search over `C` channels and `F` frequencies, matching `vflip2` plus `O(C * F)` geometric-mean normalization. Not measured: the order is derived from the code. |
 | `vflip_gi_from_lfp` | Cost is `O(N log L + C^2 * F)` for `N`-sample Hanning PSD estimation followed by `vflip_gi`. Not measured: the order is derived from the code. |
 | `assess_channel_quality` | Cost is `O(C^2 + C * T)` for pairwise bridging, Welch PSD, and neighbor correlation across `C` channels and `T` samples. Not measured: the order is derived from the code. |
+| `notch_harmonics` | Cost is `O(K * C * T)` for `K` sequential SOS IIR notch stages across `C` channels and `T` samples. Not measured: the order is derived from the code. |
+| `detect_continuous_artifacts` | Cost is `O(C * T)` for per-channel robust z-scoring and cross-channel median interval detection over `C` channels and `T` samples. Not measured: the order is derived from the code. |
+| `diagnose_vflip_gi` | Cost is `O(C * F * log F + W * C)` combining `vflip_gi` window search with per-contact aperiodic regression over `C` channels and `F` frequency bins. Not measured: the order is derived from the code. |
 | `common_average_reference` | Cost is `O(C * T)` mean and subtraction across `C` channels and `T` samples. Not measured: the order is derived from the code. |
 | `common_median_reference` | Cost is `O(C * T)` median and subtraction across `C` channels and `T` samples. Not measured: the order is derived from the code. |
 | `aperiodic_excess_psd` | Cost is `O(C * F * I)` for `I <= 100` two-stage IRLS iterations across `C` channels and `F` frequencies. Not measured: the order is derived from the code. |

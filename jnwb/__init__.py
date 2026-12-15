@@ -220,6 +220,8 @@ __all__ = [
     'gain_invariant_psd',
     'vflip_gi',
     'vflip_gi_from_lfp',
+    'diagnose_vflip_gi',
+    'VFlipGIDiagnosis',
     'VFlipGIResult',
     'aperiodic_excess_psd',
     'vflip_aperiodic_gi',
@@ -286,6 +288,7 @@ __all__ = [
     'trial_correlation_matrix',
     'bad_trials_single_channel',
     'consensus_bad_trials',
+    'detect_continuous_artifacts',
 
     # Onset-latency fitting
     'causal_exp_smooth',
@@ -330,6 +333,7 @@ __all__ = [
     'bandpass_filter',
     'causal_band_envelope',
     'notch_filter',
+    'notch_harmonics',
 
     # Spectral analysis
     'to_db',

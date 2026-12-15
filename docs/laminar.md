@@ -163,7 +163,10 @@ import jnwb.testing
 rec = jnwb.testing.synth_vflip2_crossover(32, 5000, 1000.0, z0=15, snr=4.0, rng=0)
 res_gi = jnwb.vflip_gi_from_lfp(rec.lfp, 1000.0, contact_spacing_um=100.0)
 assert res_gi.accepted and res_gi.observable == "relative_spectral_composition"
+diag_gi = jnwb.diagnose_vflip_gi(psd, freqs, contact_spacing_um=100.0)
 ```
+
+Use `jnwb.diagnose_vflip_gi` (returning `VFlipGIDiagnosis`) to run `vflip_gi` unmodified while checking calibration-domain bounds (`in_calibration_domain`, `domain_warnings`), aperiodic $1/f$ tilt confounds (`aperiodic_tilt_flag`), single-band dominance (`single_band_flag`), and optional `vflip2` concordance (`compare_vflip2=True`).
 
 ### `vflip_aperiodic_gi`, aperiodic-aware gain- and tilt-invariant estimation
 

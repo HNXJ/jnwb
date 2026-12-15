@@ -26,7 +26,7 @@ that channel is itself imperfectly screened, not that the trial is bad).
 """
 from __future__ import annotations
 
-from typing import Tuple
+from typing import Any, Dict, Optional, Tuple
 
 import numpy as np
 
@@ -181,7 +181,12 @@ def trial_correlation_matrix(trial_waveforms: np.ndarray) -> np.ndarray:
 
 
 def bad_trials_single_channel(
-    trial_waveforms: np.ndarray, corr_z_thresh: float = 5.0, amp_z_thresh: float = 5.0
+    trial_waveforms: np.ndarray,
+    corr_z_thresh: float = 5.0,
+    amp_z_thresh: float = 5.0,
+    *,
+    mode: str = "correlation",
+    demean: bool = False,
 ) -> Tuple[np.ndarray, np.ndarray, np.ndarray]:
     """trial_waveforms: (n_trials, n_times), single GOOD channel.
 
@@ -193,10 +198,13 @@ def bad_trials_single_channel(
     ``bad_channels_from_correlation`` above returns the summary *and* its z, so the two are not
     the same shape of return.
 
-    A trial is flagged if its median correlation to all other trials on this channel is a low
-    robust-z outlier, OR its own max |amplitude| is a high robust-z outlier (either is
-    sufficient on a single channel; cross-channel consensus below is what actually decides
-    exclusion).
+    When ``mode="correlation"`` (default), a trial is flagged if its median correlation to all
+    other trials on this channel is a low robust-z outlier, OR its own max |amplitude| is a high
+    robust-z outlier. When ``mode="amplitude_rms"`` (phase-invariant for spontaneous or
+    induced activity), the second element is the robust z-score of per-trial RMS instead of
+    cross-trial correlation, and a trial is flagged if ``rms_z > corr_z_thresh`` OR
+    ``amp_z > amp_z_thresh``. Setting ``demean=True`` subtracts each trial's finite mean before
+    computing ``max |amplitude|`` and RMS.
 
     References:
         Bigdely-Shamlo, N., et al. (2015). The PREP pipeline: standardized
@@ -214,21 +222,38 @@ def bad_trials_single_channel(
     An infinite sample is refused with a ``ValueError`` naming ``trial_waveforms``.
 
     Raises:
-        ValueError: If ``trial_waveforms`` contains any infinite sample.
+        ValueError: If ``trial_waveforms`` contains any infinite sample or ``mode`` is invalid.
     """
+    if mode not in ("correlation", "amplitude_rms"):
+        raise ValueError(f"mode must be 'correlation' or 'amplitude_rms'; got {mode!r}")
     trial_waveforms = np.asarray(trial_waveforms, dtype=float)
     refuse_infinite(trial_waveforms, "bad_trials_single_channel", "trial_waveforms")
     n = trial_waveforms.shape[0]
     if n < 2:
         return np.zeros(n, dtype=bool), np.full(n, np.nan), np.full(n, np.nan)
-    corr = trial_correlation_matrix(trial_waveforms)
-    _, corr_z, unconnected = _offdiag_median_z(corr)
-    abs_w = np.abs(trial_waveforms)
+    work = trial_waveforms
+    if demean:
+        finite = np.isfinite(work)
+        has_fin = np.any(finite, axis=1)
+        means = np.zeros((n, 1), dtype=float)
+        if np.any(has_fin):
+            means[has_fin, 0] = np.nanmean(work[has_fin], axis=1)
+        work = work - means
+    abs_w = np.abs(work)
     has_finite = np.any(np.isfinite(abs_w), axis=1)
     max_amp = np.full(n, np.nan, dtype=float)
     if np.any(has_finite):
         max_amp[has_finite] = np.nanmax(abs_w[has_finite], axis=1)
     amp_z = _robust_z_zero_fallback(max_amp)
+    if mode == "amplitude_rms":
+        rms = np.full(n, np.nan, dtype=float)
+        if np.any(has_finite):
+            rms[has_finite] = np.sqrt(np.nanmean(work[has_finite] ** 2, axis=1))
+        rms_z = _robust_z_zero_fallback(rms)
+        flag = (rms_z > corr_z_thresh) | (amp_z > amp_z_thresh)
+        return flag, rms_z, amp_z
+    corr = trial_correlation_matrix(trial_waveforms)
+    _, corr_z, unconnected = _offdiag_median_z(corr)
     flag = (corr_z < -corr_z_thresh) | (amp_z > amp_z_thresh) | unconnected
     return flag, corr_z, amp_z
 
@@ -252,3 +277,112 @@ def consensus_bad_trials(per_channel_flags: np.ndarray, min_frac_channels: float
         return np.zeros(n_trials, dtype=bool), np.zeros(n_trials)
     frac = per_channel_flags.mean(axis=0)
     return frac >= min_frac_channels, frac
+
+
+def detect_continuous_artifacts(
+    data: np.ndarray,
+    fs: float,
+    *,
+    bad_channel_mask: Optional[np.ndarray] = None,
+    z_thresh: float = 6.0,
+    pad_ms: float = 40.0,
+    merge_gap_ms: float = 100.0,
+    use_derivative: bool = False,
+) -> Dict[str, Any]:
+    """Detect cross-channel transient artifacts on continuous ``(n_channels, n_samples)`` LFP.
+
+    Computes per-channel robust z-scores over time (or first temporal differences when
+    ``use_derivative=True``) on good channels only, takes the cross-channel median of ``|z|``
+    at each sample, and converts threshold crossings into padded, merged sample intervals.
+
+    Args:
+        data: Continuous 2-D array ``(n_channels, n_samples)``.
+        fs: Sampling rate in Hz; strictly positive.
+        bad_channel_mask: Optional 1-D boolean mask of length ``n_channels``; bad channels
+            are excluded before scoring.
+        z_thresh: Positive robust-z threshold on the cross-channel median ``|z|`` (default ``6.0``).
+        pad_ms: Padding around each flagged run in milliseconds (default ``40.0``).
+        merge_gap_ms: Maximum gap in milliseconds to merge adjacent intervals (default ``100.0``).
+        use_derivative: When ``True``, score first temporal differences instead of raw voltage
+            to emphasize step jumps and high-frequency bursts.
+
+    Returns:
+        Dictionary with keys ``sample_mask``, ``intervals``, ``intervals_s``, ``score``,
+        ``n_bad_channels``, ``z_thresh``, ``fs``, and ``flagged_fraction``.
+
+    Raises:
+        TypeError: If ``z_thresh`` is a boolean.
+        ValueError: If ``data`` is not 2-D, ``fs <= 0`` or non-finite, ``z_thresh <= 0``,
+            ``pad_ms < 0``, ``merge_gap_ms < 0``, ``bad_channel_mask`` is invalid or leaves
+            zero good channels, or good channels contain NaN or Inf.
+
+    References:
+        Leys, C., et al. (2013). Detecting outliers: do not use standard deviation around the
+        mean, use absolute deviation around the median. J. Exp. Soc. Psychol.
+        doi:10.1016/j.jesp.2013.03.013 -- robust median/MAD z-scoring per channel.
+    """
+    from ._units import require_positive_fs
+    from .artifact_repair import _floored_robust_z, flagged_to_intervals
+
+    fs_val = require_positive_fs(fs, "detect_continuous_artifacts")
+    if isinstance(z_thresh, (bool, np.bool_)):
+        raise TypeError(f"z_thresh must be a positive real number, got {z_thresh!r}")
+    z_val = float(z_thresh)
+    if not (np.isfinite(z_val) and z_val > 0.0):
+        raise ValueError(f"z_thresh must be finite and positive, got {z_thresh!r}")
+    if not np.isfinite(pad_ms) or float(pad_ms) < 0.0:
+        raise ValueError(f"pad_ms must be finite and non-negative, got {pad_ms!r}")
+    if not np.isfinite(merge_gap_ms) or float(merge_gap_ms) < 0.0:
+        raise ValueError(f"merge_gap_ms must be finite and non-negative, got {merge_gap_ms!r}")
+
+    arr = np.asarray(data, dtype=float)
+    if arr.ndim != 2 or arr.shape[0] < 1 or arr.shape[1] < 2:
+        raise ValueError(
+            f"detect_continuous_artifacts: data must be 2-D (n_channels, n_samples) with "
+            f"n_channels >= 1 and n_samples >= 2, got shape {arr.shape}"
+        )
+    n_ch, n_t = arr.shape
+    if bad_channel_mask is not None:
+        bad = np.asarray(bad_channel_mask, dtype=bool)
+        if bad.ndim != 1 or bad.shape[0] != n_ch:
+            raise ValueError(
+                f"bad_channel_mask must be 1-D with length {n_ch}, got shape {bad.shape}"
+            )
+        if np.all(bad):
+            raise ValueError("detect_continuous_artifacts: bad_channel_mask leaves zero good channels")
+        good = arr[~bad]
+        n_bad = int(np.sum(bad))
+    else:
+        good = arr
+        n_bad = 0
+
+    refuse_nonfinite_times(good, "detect_continuous_artifacts", "data")
+    if use_derivative:
+        if n_t < 3:
+            raise ValueError("use_derivative=True requires n_samples >= 3")
+        signal_mat = np.concatenate([np.zeros((good.shape[0], 1), dtype=float), np.diff(good, axis=1)], axis=1)
+    else:
+        signal_mat = good
+
+    centre = np.median(signal_mat, axis=1, keepdims=True)
+    z = _floored_robust_z(signal_mat[None, :, :], centre[None, :, :])[0]
+    score = np.median(np.abs(z), axis=0)
+    raw_flagged = score > z_val
+    intervals = flagged_to_intervals(raw_flagged, fs_val, pad_ms=float(pad_ms), merge_gap_ms=float(merge_gap_ms))
+    sample_mask = np.zeros(n_t, dtype=bool)
+    for s, e in intervals:
+        s_clip = max(0, int(s))
+        e_clip = min(n_t, int(e))
+        if e_clip > s_clip:
+            sample_mask[s_clip:e_clip] = True
+    intervals_s = [(float(s) / fs_val, float(e) / fs_val) for s, e in intervals]
+    return {
+        "sample_mask": sample_mask,
+        "intervals": intervals,
+        "intervals_s": intervals_s,
+        "score": score,
+        "n_bad_channels": n_bad,
+        "z_thresh": z_val,
+        "fs": fs_val,
+        "flagged_fraction": float(np.mean(sample_mask)),
+    }

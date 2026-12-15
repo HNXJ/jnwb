@@ -98,6 +98,7 @@ RETURNED_BY = {
     "RFMapResult": ["map_rf_grid"],
     "VFlip2Result": ["vflip2"],
     "VFlipAperiodicResult": ["vflip_aperiodic_gi", "vflip_aperiodic_gi_from_lfp"],
+    "VFlipGIDiagnosis": ["diagnose_vflip_gi"],
     "VFlipGIResult": ["vflip_gi", "vflip_gi_from_lfp"],
     "VFlipResult": ["vflip", "vflip_from_lfp"],
     "WaveformBlockReport": ["check_waveform_blocks"],

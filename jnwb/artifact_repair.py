@@ -88,36 +88,60 @@ def flagged_to_intervals(flagged, fs, pad_ms=40.0, merge_gap_ms=100.0):
     return merged
 
 
-def interpolate_intervals(seg, intervals):
-    """Repair a (samples x channels) segment: per-channel linear interpolation across each
-    (start_idx, end_idx) interval (indices local to ``seg``), using the single sample
-    immediately before/after as the two anchors. Intervals partly or fully outside the segment
-    are clipped and skipped if degenerate.
+def interpolate_intervals(seg, intervals, *, axis: int = 0, method: str = "linear"):
+    """Repair or mask a 2-D segment across ``(start_idx, end_idx)`` intervals.
 
-    See :func:`flagged_to_intervals` docstring -- same promotion, same "distinct from
-    repair_lfp_trials" caveat.
+    Overlapping or touching intervals are sorted and merged before interpolation so internal
+    artifact samples are never used as anchors.
+
+    Args:
+        seg: 2-D array; by default ``(n_samples, n_channels)`` with ``axis=0``. Pass
+            ``axis=-1`` or ``axis=1`` for ``(n_channels, n_samples)``.
+        intervals: Sequence of ``(start_idx, end_idx)`` half-open sample intervals.
+        axis: Sample axis along which intervals are indexed (``0``, ``1``, ``-1``, or ``-2``).
+        method: ``"linear"`` (default, per-channel linear interpolation from adjacent clean
+            samples) or ``"mask"`` (sets flagged intervals to ``NaN``).
+
+    Returns:
+        Repaired or masked 2-D float array matching ``seg`` shape.
+
+    Raises:
+        ValueError: If ``seg`` is not 2-D, ``axis`` is invalid, or ``method`` is not
+            ``"linear"`` or ``"mask"``.
     """
-    out = seg.copy()
-    n = seg.shape[0]
+    if method not in ("linear", "mask"):
+        raise ValueError(f"method must be 'linear' or 'mask'; got {method!r}")
+    arr = np.asarray(seg, dtype=float)
+    if arr.ndim != 2:
+        raise ValueError(f"interpolate_intervals requires a 2-D array, got shape {arr.shape}")
+    if axis not in (0, 1, -1, -2):
+        raise ValueError(f"axis must be 0, 1, -1, or -2 for 2-D seg; got {axis!r}")
+    norm_axis = axis % 2
+    out = np.moveaxis(arr, norm_axis, 0).copy()
+    n = out.shape[0]
+
+    clipped = []
     for s, e in intervals:
         s_req, e_req = int(s), int(e)
-        # Skip only what covers no sample of the segment. Clipping to [1, n - 1] before this
-        # test dropped a one-sample interval on either edge sample without a word.
         if e_req <= s_req or e_req <= 0 or s_req >= n:
             continue
-        s = max(s_req, 0)
-        e = min(e_req, n)
-        # The anchors are the samples just outside the interval. Clamping used to pull them
-        # *inside* it whenever the interval touched an edge, so the artifact became its own
-        # repair reference: [100, 0, 0, 100, 100, 100, 0, 0, 0, 100] with the interval
-        # (0, 10) came back as ten copies of 100. An edge-touching interval is
-        # extrapolated from the one good side instead.
+        clipped.append((s_req, e_req, max(s_req, 0), min(e_req, n)))
+    clipped.sort(key=lambda item: (item[2], item[3]))
+    merged = []
+    for s_req, e_req, s, e in clipped:
+        if merged and s <= merged[-1][3]:
+            prev_s_req, prev_e_req, prev_s, prev_e = merged[-1]
+            merged[-1] = (min(prev_s_req, s_req), max(prev_e_req, e_req), prev_s, max(prev_e, e))
+        else:
+            merged.append((s_req, e_req, s, e))
+
+    for s_req, e_req, s, e in merged:
+        if method == "mask":
+            out[s:e, :] = np.nan
+            continue
         left_available = s_req >= 1
         right_available = e_req <= n - 1
         if not left_available and not right_available:
-            # Nothing outside the interval to anchor to. The segment is left untouched --
-            # and said so, because silently returning unrepaired data is the same class of
-            # defect as silently returning fabricated data.
             warnings.warn(
                 f"interpolate_intervals: interval ({s_req}, {e_req}) spans the whole "
                 f"segment of {n} samples, so there is no clean sample to interpolate from. "
@@ -132,12 +156,10 @@ def interpolate_intervals(seg, intervals):
             ramp = np.linspace(0, 1, e - s + 2)[1:-1][:, None]
             out[s:e, :] = left[None, :] + ramp * (right - left)[None, :]
         elif right_available:
-            # Interval runs off the left edge: hold the first good sample.
             out[0:e, :] = out[e, :][None, :]
         else:
-            # Interval runs off the right edge: hold the last good sample.
             out[s:n, :] = out[s - 1, :][None, :]
-    return out
+    return np.moveaxis(out, 0, norm_axis)
 
 
 def _floored_robust_z(values, centre):
@@ -537,7 +559,14 @@ def __dir__():
 DETECTION_TAILS = ("upper", "both")
 
 
-def detect_band_outliers(band_trace, z_thresh=TFR_Z_THRESH, sided="upper", *, donor_mask=None):
+def detect_band_outliers(
+    band_trace,
+    z_thresh=TFR_Z_THRESH,
+    sided="upper",
+    *,
+    donor_mask=None,
+    transform: str = "linear",
+):
     """Flag (trial, time) cells whose power departs from the cross-trial trend.
 
     Split out of :func:`repair_band_artifacts` so the detection *rule* can be reused
@@ -558,6 +587,8 @@ def detect_band_outliers(band_trace, z_thresh=TFR_Z_THRESH, sided="upper", *, do
         sided: ``"upper"`` (default) flags increases only. ``"both"`` also flags decreases.
         donor_mask: Optional 1-D boolean mask of length ``n_trials`` restricting the
             cross-trial median trend and pooled MAD scale to donor rows only.
+        transform: ``"linear"`` (default) or ``"log10"`` (scores log10-transformed trace for
+            multiplicative / heteroscedastic power; requires strictly positive values).
 
     Returns:
         (flagged, scale) -- a bool (n_trials, n_times) mask and the pooled robust scale. A
@@ -565,7 +596,8 @@ def detect_band_outliers(band_trace, z_thresh=TFR_Z_THRESH, sided="upper", *, do
 
     Raises:
         TypeError: If ``z_thresh`` is a boolean.
-        ValueError: If ``band_trace`` is not 2-D or contains NaN or Inf.
+        ValueError: If ``band_trace`` is not 2-D, contains NaN or Inf, ``transform`` is
+            invalid, or ``transform="log10"`` receives non-positive values.
 
     References:
         Leys, C., et al. (2013). Detecting outliers: do not use standard
@@ -582,6 +614,8 @@ def detect_band_outliers(band_trace, z_thresh=TFR_Z_THRESH, sided="upper", *, do
     """
     if sided not in DETECTION_TAILS:
         raise ValueError(f"sided must be one of {list(DETECTION_TAILS)}; got {sided!r}")
+    if transform not in ("linear", "log10"):
+        raise ValueError(f"transform must be 'linear' or 'log10'; got {transform!r}")
     if isinstance(z_thresh, (bool, np.bool_)):
         raise TypeError(f"z_thresh must be a positive real number, got {z_thresh!r}")
     z_val = float(z_thresh)
@@ -593,6 +627,10 @@ def detect_band_outliers(band_trace, z_thresh=TFR_Z_THRESH, sided="upper", *, do
     if not np.all(np.isfinite(band_trace)):
         # A NaN made the pooled scale NaN, so nothing anywhere could be flagged.
         raise ValueError("band_trace contains NaN or Inf; repair or drop those cells first")
+    if transform == "log10":
+        if not np.all(band_trace > 0.0):
+            raise ValueError("detect_band_outliers: transform='log10' requires strictly positive band_trace")
+        band_trace = np.log10(band_trace)
     if donor_mask is not None:
         donor_arr = _validate_donor_mask(donor_mask, band_trace.shape[0], "detect_band_outliers")
         ref = band_trace[donor_arr]
@@ -624,6 +662,7 @@ def repair_band_artifacts(
     groups=None,
     donor_mask=None,
     action="substitute",
+    transform: str = "linear",
 ):
     """Per-band, cross-trial-median substitution of sparse single-trial TFR power spikes.
 
@@ -662,6 +701,9 @@ def repair_band_artifacts(
             substitution medians use donor trials only.
         action: ``"substitute"`` (default, cross-trial donor median) or ``"mask"``
             (sets flagged cells to ``NaN``).
+        transform: ``"linear"`` (default) or ``"log10"`` (passed to
+            :func:`detect_band_outliers` for multiplicative power scaling; substitution/masking
+            still operates on the input ``power``).
 
     Returns:
         (repaired, frac_flagged_by_band).
@@ -757,6 +799,7 @@ def repair_band_artifacts(
                 z_thresh=z_thresh,
                 sided=sided,
                 donor_mask=None if donor_arr is None else donor_arr[idx],
+                transform=transform,
             )
             total_cells += int(flagged.size)
             if scale == 0.0:

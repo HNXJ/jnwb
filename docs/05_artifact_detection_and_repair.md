@@ -178,7 +178,9 @@ repaired_avg, frac_by_band = jnwb.repair_band_artifacts(power.mean(axis=1), freq
 
 Both forms agree by construction: detection runs on the channel-averaged trace either way, so
 the 3-D path is the 4-D path with a length-1 channel axis, not a second implementation. Pass
-`sided="both"` only after reading the warning above.
+`sided="both"` only after reading the warning above. Pass `transform="log10"` to score multiplicative or heteroscedastic power in log-space while still substituting or masking the original linear power.
+
+For continuous recordings `(n_channels, n_samples)`, `jnwb.notch_harmonics` sequentially attenuates line-noise harmonics while masking bad channels, `jnwb.detect_continuous_artifacts` flags cross-channel transients (optionally on first temporal differences via `use_derivative=True`), and `jnwb.artifact_repair.interpolate_intervals` merges overlapping intervals and repairs or NaN-masks along `axis=0` or `axis=-1`. For spontaneous or induced trials, `jnwb.bad_trials_single_channel(..., mode="amplitude_rms", demean=True)` avoids phase-locked correlation false rejections.
 
 ---
 
@@ -188,8 +190,10 @@ the 3-D path is the 4-D path with a length-1 channel axis, not a second implemen
 |----------|---------------|---------|---------|
 | `channel_correlation_matrix` | $(C \times T)$ | $(C \times C)$ | Inter-channel correlation |
 | `bad_channels_from_correlation` | $(C \times C)$ | `(bad_mask, median_corr, z_scores)` | Outlier channel detection |
+| `detect_continuous_artifacts` | $(C \times T)$ | `dict` (`sample_mask`, `intervals`, ...) | Continuous transient detection |
 | `trial_correlation_matrix` | $(N \times T)$ | $(N \times N)$ | Inter-trial waveform correlation |
 | `bad_trials_single_channel` | $(N \times T)$ | `(bad_mask, corr_z, amp_z)` | Per-channel bad trial detection |
 | `consensus_bad_trials` | $(C \times N)$ | `(consensus_mask, frac_channels)` | Multi-channel consensus voting |
+| `notch_harmonics` | $(C \times T)$ | $(C \times T)$ | Harmonic line-noise notch filter |
 | `repair_lfp_trials` | $(N \times C \times T)$ | `(repaired_lfp, frac_flagged, diag)` | Median substitution on raw LFP |
 | `repair_band_artifacts` | $(N \times C \times F \times T)$ | `(repaired_power, frac_by_band)` | Median substitution on TFR |

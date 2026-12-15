@@ -1,6 +1,6 @@
 # Complete API Reference
 
-All 268 core functions, classes, and constants exported in the top-level jnwb namespace.
+All 272 core functions, classes, and constants exported in the top-level jnwb namespace.
 
 > Generated from `jnwb.__all__`, `inspect.signature`, and runtime docstrings. Do not edit by hand — run `python scripts/generate_api_md.py --write`.
 
@@ -49,17 +49,18 @@ All 268 core functions, classes, and constants exported in the top-level jnwb na
 | Symbol | Type | Signature / Description |
 |---|---|---|
 | jnwb.bad_channels_from_correlation | function | `(corr: np.ndarray, z_thresh: float = 5.0) -> Tuple[np.ndarray, np.ndarray, np.ndarray]`<br>*corr: (n_ch, n_ch). Returns (bad_mask, summary_per_channel, z_per_channel).* |
-| jnwb.bad_trials_single_channel | function | `(trial_waveforms: np.ndarray, corr_z_thresh: float = 5.0, amp_z_thresh: float = 5.0) -> Tuple[np.ndarray, np.ndarray, np.ndarray]`<br>*trial_waveforms: (n_trials, n_times), single GOOD channel.* |
+| jnwb.bad_trials_single_channel | function | `(trial_waveforms: np.ndarray, corr_z_thresh: float = 5.0, amp_z_thresh: float = 5.0, *, mode: str = 'correlation', demean: bool = False) -> Tuple[np.ndarray, np.ndarray, np.ndarray]`<br>*trial_waveforms: (n_trials, n_times), single GOOD channel.* |
 | jnwb.channel_correlation_matrix | function | `(data_ch_by_time: np.ndarray) -> np.ndarray`<br>*data_ch_by_time: (n_channels, n_samples). Returns (n_channels, n_channels) Pearson corr.* |
 | jnwb.consensus_bad_trials | function | `(per_channel_flags: np.ndarray, min_frac_channels: float = 0.5) -> Tuple[np.ndarray, np.ndarray]`<br>*per_channel_flags: (n_good_channels, n_trials) bool. A trial is excluded only if flagged on at least `min_frac_channels` of the good channels independently -- the cross-channel- consensus requirement (real artifacts are shared events, not one channel's quirk).* |
+| jnwb.detect_continuous_artifacts | function | `(data: np.ndarray, fs: float, *, bad_channel_mask: Optional[np.ndarray] = None, z_thresh: float = 6.0, pad_ms: float = 40.0, merge_gap_ms: float = 100.0, use_derivative: bool = False) -> Dict[str, Any]`<br>*Detect cross-channel transient artifacts on continuous ``(n_channels, n_samples)`` LFP.* |
 | jnwb.trial_correlation_matrix | function | `(trial_waveforms: np.ndarray) -> np.ndarray`<br>*trial_waveforms: (n_trials, n_times), single channel. Returns (n_trials, n_trials) corr.* |
 
 ## Module: jnwb.artifact_repair
 
 | Symbol | Type | Signature / Description |
 |---|---|---|
-| jnwb.detect_band_outliers | function | `(band_trace, z_thresh = 6.0, sided = 'upper', *, donor_mask = None)`<br>*Flag (trial, time) cells whose power departs from the cross-trial trend.* |
-| jnwb.repair_band_artifacts | function | `(power, freqs_hz = <required>, band_ranges_hz = None, z_thresh = 6.0, sided = 'upper', max_trial_fraction = None, *, freqs = <required>, band_ranges = None, groups = None, donor_mask = None, action = 'substitute')`<br>*Per-band, cross-trial-median substitution of sparse single-trial TFR power spikes.* |
+| jnwb.detect_band_outliers | function | `(band_trace, z_thresh = 6.0, sided = 'upper', *, donor_mask = None, transform: str = 'linear')`<br>*Flag (trial, time) cells whose power departs from the cross-trial trend.* |
+| jnwb.repair_band_artifacts | function | `(power, freqs_hz = <required>, band_ranges_hz = None, z_thresh = 6.0, sided = 'upper', max_trial_fraction = None, *, freqs = <required>, band_ranges = None, groups = None, donor_mask = None, action = 'substitute', transform: str = 'linear')`<br>*Per-band, cross-trial-median substitution of sparse single-trial TFR power spikes.* |
 | jnwb.repair_lfp_trials | function | `(segments, times_ms = None, z_thresh = 6.0, exclude_window_ms = None, reward_window_ms = None, min_trials = 5, max_trial_fraction = 0.5, *, groups = None, donor_mask = None, action = 'substitute')`<br>*Cross-channel-synchrony detection + cross-trial-median substitution.* |
 
 ## Module: jnwb.channel_qc
@@ -132,6 +133,7 @@ All 268 core functions, classes, and constants exported in the top-level jnwb na
 | jnwb.bandpass_filter | function | `(data: np.ndarray, fs: float, low_cut_hz: float = <required>, high_cut_hz: float = <required>, order: int = 4, zero_phase: bool = True, axis: int = -1, *, low_cut: float = <required>, high_cut: float = <required>) -> np.ndarray`<br>*Apply a Butterworth bandpass filter using Second-Order Sections (SOS).* |
 | jnwb.causal_band_envelope | function | `(x: np.ndarray, fs: float, band_hz: Tuple[float, float], *, smooth_ms: float, axis: int = -1, order: int = 4) -> Tuple[np.ndarray, float]`<br>*Compute a strictly causal bandpass-rectified-smoothed amplitude envelope and its group delay.* |
 | jnwb.notch_filter | function | `(data: np.ndarray, fs: float, freq_hz: float = 60.0, q: float = 30.0, zero_phase: bool = True, axis: int = -1, *, freq: float = 60.0) -> np.ndarray`<br>*Apply an IIR notch filter using Second-Order Sections (SOS) conversion.* |
+| jnwb.notch_harmonics | function | `(data: np.ndarray, fs: float, line_freq_hz: float = 60.0, n_harmonics: Optional[int] = None, q: float = 30.0, zero_phase: bool = True, axis: int = -1, *, bad_channel_mask: Optional[np.ndarray] = None) -> np.ndarray`<br>*Apply sequential IIR notch filters at a line frequency and its harmonics.* |
 
 ## Module: jnwb.io
 
@@ -153,11 +155,13 @@ All 268 core functions, classes, and constants exported in the top-level jnwb na
 | jnwb.PooledLaminarContrastResult | class | *Per-bin results of :func:`pooled_laminar_contrast`.* |
 | jnwb.VFlip2Result | class | *The best channel window vFLIP2 found, and whether its omega clears the cut.* |
 | jnwb.VFlipAperiodicResult | class | *Result of :func:`vflip_aperiodic_gi` / :func:`vflip_aperiodic_gi_from_lfp`.* |
+| jnwb.VFlipGIDiagnosis | class | *Diagnostic summary accompanying a :func:`vflip_gi` run.* |
 | jnwb.VFlipGIResult | class | *Best channel window found by vFLIP-GI, and whether its omega clears ``omega_cut``.* |
 | jnwb.VFlipResult | class | *Container for Vectorized Frequency-based Laminar Identity Profile (vFLIP) results.* |
 | jnwb.XFlipResult | class | *Container for Cross-Channel Laminar Correlation Profile (xFLIP) results.* |
 | jnwb.ZFlipResult | class | *Container for zFLIP Cortical Depth Phase-Gradient & Delay Estimation results.* |
 | jnwb.aperiodic_excess_psd | function | `(psd: np.ndarray, freqs_hz: np.ndarray, *, fit_band_hz: Tuple[float, float] = (4.0, 150.0), bad_channel_mask: Optional[np.ndarray] = None, quantile_tau: float = 0.3, tukey_pos_c: float = 1.5, max_iter: int = 50, tol: float = 1e-10) -> Tuple[np.ndarray, np.ndarray, np.ndarray]`<br>*Subtract per-contact octave-weighted quantile-L1 + Tukey biweight log-log aperiodic baseline.* |
+| jnwb.diagnose_vflip_gi | function | `(psd: np.ndarray, freqs_hz: np.ndarray, *, contact_spacing_um: float, orientation: str = 'both', layer4_thickness_mm: Optional[float] = None, omega_cut: Union[float, str] = 'geometry', norm_band_hz: Optional[Tuple[float, float]] = None, bad_channel_mask: Optional[np.ndarray] = None, compare_vflip2: bool = False) -> VFlipGIDiagnosis`<br>*Run :func:`vflip_gi` unmodified and check calibration domain, 1/f tilt, and single-band confounds.* |
 | jnwb.gain_invariant_psd | function | `(psd: np.ndarray, freqs_hz: np.ndarray, *, norm_band_hz: Optional[Tuple[float, float]] = None, bad_channel_mask: Optional[np.ndarray] = None) -> np.ndarray`<br>*Normalize each contact's PSD by its geometric mean over ``norm_band_hz``.* |
 | jnwb.label_layers | function | `(vflip_result: VFlipResult, probe_geometry: Any, *, granular_thickness_um: float = 400.0, bad_channel_mask: Optional[np.ndarray] = None, depth_range_um: Optional[Tuple[float, float]] = None, contact_range: Optional[Tuple[float, float]] = None, depth_axis: Optional[str] = None, shallow_end: Optional[str] = None) -> Dict[Any, str]`<br>*Assign cortical layer labels (superficial, input, deep) to probe contacts.* |
 | jnwb.pooled_laminar_contrast | function | `(a: Sequence[Any], b: Sequence[Any], probe_ids: Sequence[Any], n_shuffles: int, rng: RNGLike, unit_ids: Optional[Sequence[Any]] = None, null: str = 'units') -> PooledLaminarContrastResult`<br>*Pool a two-condition laminar contrast across probes, with per-bin tests.* |

@@ -6,7 +6,7 @@ doubled effective filter order) and causal forward-only filtering (preserves fil
 '''
 from __future__ import annotations
 
-from typing import Tuple
+from typing import Optional, Tuple
 
 import numpy as np
 from scipy import signal
@@ -295,3 +295,99 @@ def causal_band_envelope(
     ma_delay_samples = (m - 1) / 2.0
     group_delay_ms = float((sos_delay_samples + ma_delay_samples) * 1000.0 / fs_val)
     return envelope, group_delay_ms
+
+
+def notch_harmonics(
+    data: np.ndarray,
+    fs: float,
+    line_freq_hz: float = 60.0,
+    n_harmonics: Optional[int] = None,
+    q: float = 30.0,
+    zero_phase: bool = True,
+    axis: int = -1,
+    *,
+    bad_channel_mask: Optional[np.ndarray] = None,
+) -> np.ndarray:
+    '''Apply sequential IIR notch filters at a line frequency and its harmonics.
+
+    Args:
+        data: Samples, any units, of any float-convertible dtype; filtered along ``axis``.
+        fs: Sampling rate in Hz; strictly positive.
+        line_freq_hz: Fundamental line-noise frequency in Hz (default ``60.0``), strictly
+            positive and below Nyquist ``fs / 2``.
+        n_harmonics: Number of harmonics ``1..n_harmonics`` to notch. ``None`` (default)
+            selects all harmonics strictly below Nyquist.
+        q: Quality factor for each notch (dimensionless, strictly positive, default ``30.0``).
+        zero_phase: ``True`` for acausal forward-backward filtering, ``False`` for causal.
+        axis: Sample axis of ``data`` (default ``-1``).
+        bad_channel_mask: Optional 1-D boolean mask for 2-D ``data`` flagging bad channels
+            along the non-sample axis; bad channels are skipped and returned as ``NaN``.
+
+    Returns:
+        Filtered array matching ``data`` shape.
+
+    Raises:
+        TypeError: If ``n_harmonics`` is boolean or non-integer.
+        ValueError: If ``fs``, ``line_freq_hz``, ``q``, or ``n_harmonics`` is invalid, if
+            any requested harmonic reaches or exceeds Nyquist, if ``bad_channel_mask`` is
+            invalid or leaves zero good channels, or if good data contains NaN or Inf.
+
+    References:
+        Virtanen, P., et al. (2020). SciPy 1.0: fundamental algorithms for
+        scientific computing in Python. Nat. Methods. doi:10.1038/s41592-019-0686-2
+        -- delegates each harmonic stage to :func:`notch_filter`.
+    '''
+    require_positive_fs(fs, "notch_harmonics")
+    fs_val = float(fs)
+    nyquist = fs_val / 2.0
+    if isinstance(line_freq_hz, (bool, np.bool_)) or not np.isfinite(line_freq_hz) or float(line_freq_hz) <= 0.0:
+        raise ValueError(f"line_freq_hz must be finite and strictly positive; got {line_freq_hz!r}")
+    f0 = float(line_freq_hz)
+    if f0 >= nyquist:
+        raise ValueError(f"line_freq_hz ({f0} Hz) must be less than Nyquist frequency ({nyquist} Hz).")
+
+    if n_harmonics is None:
+        k_max = int(np.floor((nyquist - 1e-9) / f0))
+        if k_max < 1:
+            raise ValueError(f"No harmonics of {f0} Hz lie strictly below Nyquist ({nyquist} Hz).")
+    else:
+        if isinstance(n_harmonics, (bool, np.bool_)) or not isinstance(n_harmonics, (int, np.integer)):
+            raise TypeError(f"n_harmonics must be an integer or None; got {type(n_harmonics).__name__}")
+        k_max = int(n_harmonics)
+        if k_max < 1:
+            raise ValueError(f"n_harmonics must be >= 1; got {k_max}")
+        if k_max * f0 >= nyquist:
+            raise ValueError(
+                f"Harmonic {k_max} * {f0} = {k_max * f0} Hz reaches or exceeds Nyquist ({nyquist} Hz)."
+            )
+
+    arr = np.asarray(data, dtype=float)
+    if bad_channel_mask is None:
+        out = arr.copy()
+        for k in range(1, k_max + 1):
+            out = notch_filter(out, fs_val, freq_hz=k * f0, q=q, zero_phase=zero_phase, axis=axis)
+        return out
+
+    if arr.ndim != 2:
+        raise ValueError(f"bad_channel_mask requires 2-D data, got shape {arr.shape}")
+    norm_axis = axis % 2
+    ch_axis = 1 - norm_axis
+    bad = np.asarray(bad_channel_mask, dtype=bool)
+    if bad.ndim != 1 or bad.shape[0] != arr.shape[ch_axis]:
+        raise ValueError(
+            f"bad_channel_mask must be 1-D with length {arr.shape[ch_axis]}, got shape {bad.shape}"
+        )
+    if np.all(bad):
+        raise ValueError("notch_harmonics: bad_channel_mask leaves zero good channels")
+
+    good_idx = ~bad
+    good_work = arr[good_idx, :] if ch_axis == 0 else arr[:, good_idx]
+    for k in range(1, k_max + 1):
+        good_work = notch_filter(good_work, fs_val, freq_hz=k * f0, q=q, zero_phase=zero_phase, axis=norm_axis)
+
+    out = np.full(arr.shape, np.nan, dtype=float)
+    if ch_axis == 0:
+        out[good_idx, :] = good_work
+    else:
+        out[:, good_idx] = good_work
+    return out

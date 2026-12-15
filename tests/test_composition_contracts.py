@@ -89,6 +89,10 @@ def test_declared_provenance_fields_exist_on_live_results() -> None:
         ),
         "jnwb.laminar_curation.evoked_csd_sink": jnwb.evoked_csd_sink(erp, times_ms, pitch_um=100.0),
         "jnwb.artifact_repair.repair_lfp_trials": jnwb.repair_lfp_trials(seg, z_thresh=5.0)[2],
+        "jnwb.artifact_detection.detect_continuous_artifacts": jnwb.detect_continuous_artifacts(lfp, fs=1000.0),
+        "jnwb.laminar._vflip_gi.diagnose_vflip_gi": jnwb.diagnose_vflip_gi(
+            psd, freqs, contact_spacing_um=100.0
+        ),
     }
     declared_with_prov = {k for k, d in _declarations.DECLARATIONS.items() if d.provenance_fields}
     assert set(live_results) == declared_with_prov

@@ -624,7 +624,9 @@ def laminar(
     return _dispatch_laminar(view.data, view.fs_hz, method, geometry, pitch_um, view.kind, disp_kwargs)
 
 
-def _dispatch_artifacts(data: np.ndarray, kind: str, scope: str, kwargs: dict[str, Any]) -> Any:
+def _dispatch_artifacts(
+    data: np.ndarray, kind: str, scope: str, kwargs: dict[str, Any], *, fs_hz: float | None = None
+) -> Any:
     if scope == "channels":
         from jnwb.artifact_detection import (
             bad_channels_from_correlation,
@@ -655,7 +657,24 @@ def _dispatch_artifacts(data: np.ndarray, kind: str, scope: str, kwargs: dict[st
             axis=0,
         )
         return consensus_bad_trials(flags, **cons_kwargs)
-    raise ValueError(f"unknown artifact scope {scope!r}; expected 'channels' or 'trials'")
+    if scope == "continuous":
+        if kind != "raw":
+            raise ValueError("detect_artifacts(scope='continuous') requires BaseRaw input")
+        from jnwb.artifact_detection import detect_continuous_artifacts
+
+        res = detect_continuous_artifacts(data, float(fs_hz), **kwargs)
+        mne = _import_mne()
+        onsets = [s for s, _ in res["intervals_s"]]
+        durations = [e - s for s, e in res["intervals_s"]]
+        res["annotations"] = mne.Annotations(
+            onset=onsets,
+            duration=durations,
+            description=["BAD_artifact"] * len(onsets),
+        )
+        return res
+    raise ValueError(
+        f"unknown artifact scope {scope!r}; expected 'channels', 'trials', or 'continuous'"
+    )
 
 
 def detect_artifacts(
@@ -670,8 +689,8 @@ def detect_artifacts(
     allow_unapplied_projs: bool = False,
     **kwargs: Any,
 ) -> Any:
-    """Detect bad channels or consensus bad trials on an MNE object via ``jnwb.artifact_detection``."""
-    eff_exclude_bads = (scope == "trials") if exclude_bads is None else bool(exclude_bads)
+    """Detect bad channels, consensus bad trials, or continuous artifacts on an MNE object."""
+    eff_exclude_bads = (scope in ("trials", "continuous")) if exclude_bads is None else bool(exclude_bads)
     view = get_data(
         obj,
         picks=picks,
@@ -681,7 +700,7 @@ def detect_artifacts(
         exclude_bads=eff_exclude_bads,
         allow_unapplied_projs=allow_unapplied_projs,
     )
-    return _dispatch_artifacts(view.data, view.kind, scope, kwargs)
+    return _dispatch_artifacts(view.data, view.kind, scope, kwargs, fs_hz=view.fs_hz)
 
 
 def filter(

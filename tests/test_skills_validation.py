@@ -672,6 +672,16 @@ def _probe_vflip_gi():
                          contact_spacing_um=100.0)
 
 
+def _probe_diagnose_vflip_gi():
+    rng = np.random.default_rng(7)
+    freqs = np.arange(1.0, 151.0)
+    psd = np.ones((24, 150), dtype=float)
+    psd[:12, 7:25] = 4.0
+    psd[12:, 55:95] = 4.0
+    return jnwb.diagnose_vflip_gi(psd * rng.lognormal(0.0, 0.05, size=psd.shape), freqs,
+                                  contact_spacing_um=100.0)
+
+
 def _probe_vflip_aperiodic_gi():
     rng = np.random.default_rng(17)
     freqs = np.arange(1.0, 151.0)
@@ -820,6 +830,7 @@ _RETURN_CONTENT_PROBES = {
     "vflip2": _probe_vflip2,
     "vflip_aperiodic_gi": _probe_vflip_aperiodic_gi,
     "vflip_gi": _probe_vflip_gi,
+    "diagnose_vflip_gi": _probe_diagnose_vflip_gi,
     "xflip": _probe_xflip,
     "aperiodic_fit": _probe_aperiodic_fit,
     "directed_connectivity": _probe_directed_connectivity,
