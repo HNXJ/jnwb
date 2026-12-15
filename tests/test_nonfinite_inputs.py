@@ -150,7 +150,9 @@ LEAF = {
     'derive_tick_clock': 'spike_times',
     'detect_bad_channels': 'data',
     'detect_band_outliers': 'band_trace',
+    'detect_continuous_artifacts': 'data',
     'detect_trial_cycles': 'epochs_df[start_time]',
+    'diagnose_vflip_gi': 'psd',
     'directed_connectivity': 'X',
     'directed_network': 'signals',
     'effective_rate': 'data',
@@ -188,6 +190,7 @@ LEAF = {
     'network_topology': 'adjacency_matrix',
     'noise_correlation': 'min_trials',
     'notch_filter': 'data',
+    'notch_harmonics': 'data',
     'onset_model': 't',
     'paired_fire_prob_test': 'fires_null',
     'partial_coherence': 'fs',
@@ -581,6 +584,16 @@ def _overrides(rng):
             "fs": 500.0},
         "common_average_reference": {
             "channel_data": rng.standard_normal((6, 200))},
+        "notch_harmonics": {
+            "data": rng.standard_normal((4, 500)),
+            "fs": 500.0},
+        "detect_continuous_artifacts": {
+            "data": rng.standard_normal((4, 500)),
+            "fs": 500.0},
+        "diagnose_vflip_gi": {
+            "psd": np.abs(rng.standard_normal((16, 150))) + 1.0,
+            "freqs_hz": np.arange(1.0, 151.0),
+            "contact_spacing_um": 100.0},
         "common_median_reference": {
             "channel_data": rng.standard_normal((6, 200))},
         "fit_rf_gaussian_2d": {
@@ -738,7 +751,7 @@ def _plain_functions():
 
 def test_examined_set_covers_every_plain_function():
     names = _plain_functions()
-    assert len(names) == 187, f"expected 187 plain functions, saw {len(names)}"
+    assert len(names) == 190, f"expected 190 plain functions, saw {len(names)}"
     assert set(EXEMPT) | set(LEAF) | set(NAN_PROPAGATES) == set(names)
     assert set(LEAF) & set(EXEMPT) == set()
     assert set(LEAF) & set(NAN_PROPAGATES) == set()

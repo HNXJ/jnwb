@@ -717,6 +717,10 @@ class VFlipGIDiagnosis(DictAccessMixin):
     vflip2_concordant: Optional[bool]
     notes: Tuple[str, ...]
 
+    def to_dict(self) -> dict[str, Any]:
+        """Convert diagnosis container to dictionary for serialization."""
+        return {name: getattr(self, name) for name in self.__dataclass_fields__}
+
 
 def diagnose_vflip_gi(
     psd: np.ndarray,
@@ -757,6 +761,11 @@ def diagnose_vflip_gi(
         TypeError: If ``contact_spacing_um`` or another required argument has a wrong type.
         ValueError: Propagated from :func:`vflip_gi` or :func:`aperiodic_excess_psd` on
             invalid inputs.
+
+    References:
+        Major, A. J., et al. (2025). A. J. Major et al. reply. *Nature Neuroscience* 29(2),
+        284-286. doi:10.1038/s41593-025-02168-x -- vFLIP2 and its gain-invariant
+        ``vflip_gi`` extension whose domain and confounds this diagnostic summarizes.
     """
     from scipy.stats import spearmanr
     from ._vflip2 import vflip2
