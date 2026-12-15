@@ -1,4 +1,4 @@
-"""Receipt checks for the Wave 4 vFLIP-Aperiodic-GI mechanistic diagnosis."""
+"""Receipt checks for the vFLIP-Aperiodic-GI mechanistic diagnosis."""
 from __future__ import annotations
 
 import json

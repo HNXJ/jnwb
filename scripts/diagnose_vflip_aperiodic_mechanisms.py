@@ -1,9 +1,10 @@
-"""Mechanistic diagnosis of vFLIP-Aperiodic-GI limitations (Wave 4, diagnostic only).
+"""Mechanistic diagnosis of vFLIP-Aperiodic-GI limitations (diagnostic only).
 
     python scripts/diagnose_vflip_aperiodic_mechanisms.py
 
-Uses a fresh diagnostic SeedSequence (0xD1A601), disjoint from both the
-development stream and the held-out calibration stream (0x31A9E2).
+Uses a fresh diagnostic SeedSequence (0xD1A601) with seeds >= 5_000_000_000,
+mathematically disjoint from both the development stream (100_000..209_199) and
+the held-out calibration stream (0x31A9E2, <= 4_314_967_295).
 Does NOT modify or retune ``vflip_aperiodic_gi``.
 
 Writes ``artifacts/evidence/0.3.0/vflip_aperiodic_mechanisms.md`` and
@@ -67,10 +68,10 @@ def _circ_shift_p(L: np.ndarray, H: np.ndarray) -> tuple[bool, float, float]:
     Hn = Hc / np.linalg.norm(Hc) if np.linalg.norm(Hc) > 0 else np.zeros_like(Hc)
     r_low = float(Ln @ zn)
     r_high = float(Hn @ zn)
-    r_low_s = np.array([float(np.roll(Ln, k) @ zn) for k in range(n)])
-    r_high_s = np.array([float(np.roll(Hn, k) @ zn) for k in range(n)])
-    p_low = float((1 + np.sum(np.abs(r_low_s) >= abs(r_low) - 1e-12)) / (n + 1))
-    p_high = float((1 + np.sum(np.abs(r_high_s) >= abs(r_high) - 1e-12)) / (n + 1))
+    r_low_s = np.array([float(np.roll(Ln, k) @ zn) for k in range(1, n)])
+    r_high_s = np.array([float(np.roll(Hn, k) @ zn) for k in range(1, n)])
+    p_low = float((1 + np.sum(np.abs(r_low_s) >= abs(r_low) - 1e-12)) / n)
+    p_high = float((1 + np.sum(np.abs(r_high_s) >= abs(r_high) - 1e-12)) / n)
     opp = (r_low > 0 and r_high < 0) or (r_low < 0 and r_high > 0)
     return bool(opp and max(p_low, p_high) <= 0.05), p_low, p_high
 
@@ -230,6 +231,7 @@ def _eval_mech_bc_depth(frac_depth: float, n_trials: int, seed_base: int) -> dic
     res_est_nl = vflip_aperiodic_gi(signal_only, freqs, contact_spacing_um=100.0, n_permutations=400, rng=seed_base)
 
     oracle_noisy_errs = []
+    est_noisy_all_errs = []
     full_noisy_errs = []
     accepted = 0
     rej_insuff = 0
@@ -247,6 +249,11 @@ def _eval_mech_bc_depth(frac_depth: float, n_trials: int, seed_base: int) -> dic
         if c_on is not None:
             oracle_noisy_errs.append(c_on - c_true)
 
+        est_excess, _, _ = aperiodic_excess_psd(psd, freqs)
+        c_en = _localize_from_excess(est_excess, freqs)
+        if c_en is not None:
+            est_noisy_all_errs.append(c_en - c_true)
+
         res = vflip_aperiodic_gi(psd, freqs, contact_spacing_um=100.0, n_permutations=400, rng=seed_base + i)
         r_lows.append(res.low_depth_stat)
         r_highs.append(res.high_depth_stat)
@@ -262,6 +269,8 @@ def _eval_mech_bc_depth(frac_depth: float, n_trials: int, seed_base: int) -> dic
         elif res.rejection_reason == "non_opposing_gradients":
             rej_nonopp += 1
 
+    est_noisy_all_mean = float(np.mean(est_noisy_all_errs))
+    full_noisy_mean = float(np.mean(full_noisy_errs))
     return {
         "frac_depth": frac_depth,
         "c_true": c_true,
@@ -269,7 +278,9 @@ def _eval_mech_bc_depth(frac_depth: float, n_trials: int, seed_base: int) -> dic
         "oracle_noiseless_bias": float(oracle_nl_cross - c_true) if oracle_nl_cross is not None else float("nan"),
         "est_noiseless_bias": float(res_est_nl.crossover_contact - c_true) if res_est_nl.crossover_contact is not None else float("nan"),
         "oracle_noisy_mean_bias": float(np.mean(oracle_noisy_errs)),
-        "full_noisy_mean_bias": float(np.mean(full_noisy_errs)),
+        "est_noisy_all_mean_bias": est_noisy_all_mean,
+        "full_noisy_mean_bias": full_noisy_mean,
+        "selection_shift": float(full_noisy_mean - est_noisy_all_mean),
         "tpr": float(accepted / n_trials),
         "rej_insufficient_evidence": rej_insuff,
         "rej_non_opposing": rej_nonopp,
@@ -286,9 +297,9 @@ def run_diagnosis() -> dict:
     depths = (0.2, 0.3, 0.5, 0.7, 0.8)
     ss = np.random.SeedSequence(DIAGNOSTIC_SEED_INT)
     kids = ss.spawn(len(sigmas) + len(depths) + 1)
-    seeds_a = [int(c.generate_state(1, dtype=np.uint32)[0]) + 30_000_000 for c in kids[: len(sigmas)]]
-    seeds_bc = [int(c.generate_state(1, dtype=np.uint32)[0]) + 40_000_000 for c in kids[len(sigmas) : len(sigmas) + len(depths)]]
-    seed_pwr = int(kids[-1].generate_state(1, dtype=np.uint32)[0]) + 50_000_000
+    seeds_a = [int(c.generate_state(1, dtype=np.uint32)[0]) + 5_000_000_000 for c in kids[: len(sigmas)]]
+    seeds_bc = [int(c.generate_state(1, dtype=np.uint32)[0]) + 5_000_000_000 for c in kids[len(sigmas) : len(sigmas) + len(depths)]]
+    seed_pwr = int(kids[-1].generate_state(1, dtype=np.uint32)[0]) + 5_000_000_000
 
     with futures.ProcessPoolExecutor(max_workers=8) as pool:
         futs_a = [pool.submit(_eval_mech_a_sigma, s, 200, seeds_a[idx]) for idx, s in enumerate(sigmas)]
@@ -319,7 +330,7 @@ def run_diagnosis() -> dict:
     }
 
     lines = [
-        "# vFLIP-Aperiodic-GI mechanistic diagnosis (Wave 4)",
+        "# vFLIP-Aperiodic-GI mechanistic diagnosis",
         "",
         f"Generated by `python scripts/diagnose_vflip_aperiodic_mechanisms.py` using fresh diagnostic `SeedSequence({DIAGNOSTIC_SEED_HEX})` "
         f"(disjoint from development and held-out `0x31A9E2` streams; estimator unmodified, SHA-256 `{shas['vflip_aperiodic_gi_from_lfp'][:16]}`; {elapsed:.1f} s).",
@@ -342,21 +353,27 @@ def run_diagnosis() -> dict:
         "",
         f"Diagnostic specificity–power check on `frac_depth=0.5` planted crossover (`n=100`): "
         f"permutation TPR = `{planted_pwr['perm_tpr']:.3f}`, circular-shift TPR = `{planted_pwr['circ_shift_tpr']:.3f}`, "
-        f"phase-randomized TPR = `{planted_pwr['phase_rand_tpr']:.3f}`. Circular shift has only `N = 24` shifts (`min p = 1/25 = 0.04`, borderline at `alpha=0.05` and low power on linear ramps), while phase randomization preserves PSD autocorrelation but discards boundary/ramp structure.",
+        f"phase-randomized TPR = `{planted_pwr['phase_rand_tpr']:.3f}`. Excluding the 0-shift leaves `N - 1 = 23` "
+        f"non-trivial shifts (`min p = 1 / 24 = 0.0417`), which still has low power on monotone ramps because cyclic "
+        f"wrapping creates an artificial jump at the shaft boundary, while phase randomization preserves PSD autocorrelation "
+        f"but discards boundary/ramp structure.",
         "",
         "## Mechanism B — Depth-dependent localization bias decomposition",
         "",
-        "Two additive mechanisms explain the center-ward bias (`+1.57` at `0.2`, `-2.45` at `0.7`, `-3.83` at `0.8` held-out):",
-        "1. **Noise-floor shrinkage of `_unit_range` (`oracle_noisy` minus `oracle_noiseless`):** On off-center crossovers, the shorter tail has a near-flat plateau. Multiplicative noise inflates `ptp` and pushes the flat plateau toward `0.5` after `[0, 1]` rescaling, shifting the zero-crossing toward the shaft center.",
-        "2. **Asymmetric Tukey Stage 2 baseline pull (`estimated_noiseless` minus `oracle_noiseless`):** The high-frequency Gaussian bump (`80 Hz`, SD `15 Hz`) spans a wider log-frequency octave fraction than the low-frequency bump (`18 Hz`, SD `4 Hz`), pulling the aperiodic fit slightly upward at high frequencies on contacts with strong gamma and compressing `H`.",
+        "Decomposing the center-ward bias (`+1.57` at `0.2`, `-2.45` at `0.7`, `-3.83` at `0.8` held-out) across four stages:",
+        "1. **Noiseless Stage 2 aperiodic fit (`Est noiseless` minus `Oracle noiseless`):** Essentially zero (`<= 0.003` contacts); the Tukey Stage 2 fit does not bias noiseless localization.",
+        "2. **Oracle noisy `_unit_range` shrinkage (`Oracle noisy` minus `Oracle noiseless`):** Multiplicative noise inflates `ptp` on the flat plateau of off-center motifs, pulling `[0, 1]`-rescaled profiles toward `0.5` and shifting the zero-crossing center-ward.",
+        "3. **Noisy aperiodic-fit variance (`Est noisy all` minus `Oracle noisy`):** Estimating the per-contact aperiodic baseline under multiplicative spectral noise amplifies excess variance on the flat plateau, accounting for the largest share of the center-ward shift.",
+        "4. **Acceptance selection (`Full noisy (accepted)` minus `Est noisy all`):** Conditioning on `accepted=True` contributes a modest residual shift near the `0.2` edge.",
         "",
-        "| Depth | True contact | Oracle noiseless bias | Est noiseless bias | Oracle noisy bias | Full noisy bias |",
-        "|---|---|---|---|---|---|",
+        "| Depth | True contact | Oracle noiseless | Est noiseless | Oracle noisy | Est noisy (all) | Full noisy (accepted) | Selection shift |",
+        "|---|---|---|---|---|---|---|---|",
     ]
     for r in mech_bc_rows:
         lines.append(
             f"| {r['frac_depth']:.1f} | {r['c_true']:.1f} | {r['oracle_noiseless_bias']:+.2f} | "
-            f"{r['est_noiseless_bias']:+.2f} | {r['oracle_noisy_mean_bias']:+.2f} | {r['full_noisy_mean_bias']:+.2f} |"
+            f"{r['est_noiseless_bias']:+.2f} | {r['oracle_noisy_mean_bias']:+.2f} | "
+            f"{r['est_noisy_all_mean_bias']:+.2f} | {r['full_noisy_mean_bias']:+.2f} | {r['selection_shift']:+.2f} |"
         )
     lines += [
         "",

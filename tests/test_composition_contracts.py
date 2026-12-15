@@ -1,4 +1,4 @@
-"""Red-first tests for Wave 4 scientific composition contracts in _declarations and ontology."""
+"""Tests for scientific composition contracts in _declarations and ontology."""
 from __future__ import annotations
 
 import inspect
@@ -57,6 +57,47 @@ def test_declarations_carry_composition_contract_fields_and_match_live_signature
         if decl.grouping_param:
             for p in [x.strip() for x in decl.grouping_param.split(",")]:
                 assert p in sig.parameters, f"{key} declares missing grouping_param {p!r}"
+
+
+def test_declared_provenance_fields_exist_on_live_results() -> None:
+    """Every declared provenance_fields entry exists on the live result or diagnostics object."""
+    import jnwb
+    from jnwb import _declarations
+
+    rng = np.random.default_rng(201)
+    lfp = rng.normal(0.0, 1e-4, size=(12, 2000))
+    freqs = np.linspace(1.0, 200.0, 200)
+    psd = np.abs(rng.normal(1.0, 0.1, size=(12, 200))) + 0.1
+    erp = rng.normal(0.0, 1.0, size=(12, 200))
+    times_ms = np.arange(200) - 50.0
+    seg = rng.normal(0.0, 0.2, size=(8, 6, 40))
+
+    live_results = {
+        "jnwb.channel_qc.assess_channel_quality": jnwb.assess_channel_quality(lfp, fs=1000.0),
+        "jnwb.laminar._vflip.vflip_from_lfp": jnwb.vflip_from_lfp(lfp, fs=1000.0),
+        "jnwb.laminar._vflip2.vflip2_from_lfp": jnwb.vflip2_from_lfp(lfp, fs=1000.0, contact_spacing_um=100.0),
+        "jnwb.laminar._vflip_gi.vflip_gi_from_lfp": jnwb.vflip_gi_from_lfp(lfp, fs=1000.0, contact_spacing_um=100.0),
+        "jnwb.laminar._zflip.zflip": jnwb.zflip(lfp, fs=1000.0, orientation="superficial_to_deep", n_surrogates=0),
+        "jnwb.laminar_curation.curate_and_label": jnwb.curate_and_label(
+            rng.normal(0.0, 1.0, size=(12, 4, 600)), fs=500.0, pitch_um=25.0, compute_xflip=False, rng=201
+        ),
+        "jnwb.laminar._vflip_aperiodic.vflip_aperiodic_gi": jnwb.vflip_aperiodic_gi(
+            psd, freqs, n_permutations=19, rng=201
+        ),
+        "jnwb.laminar._vflip_aperiodic.vflip_aperiodic_gi_from_lfp": jnwb.vflip_aperiodic_gi_from_lfp(
+            lfp, fs=1000.0, n_permutations=19, rng=201
+        ),
+        "jnwb.laminar_curation.evoked_csd_sink": jnwb.evoked_csd_sink(erp, times_ms, pitch_um=100.0),
+        "jnwb.artifact_repair.repair_lfp_trials": jnwb.repair_lfp_trials(seg, z_thresh=5.0)[2],
+    }
+    declared_with_prov = {k for k, d in _declarations.DECLARATIONS.items() if d.provenance_fields}
+    assert set(live_results) == declared_with_prov
+    for key, obj in live_results.items():
+        for field_name in _declarations.DECLARATIONS[key].provenance_fields:
+            if isinstance(obj, dict):
+                assert field_name in obj, f"{key} missing provenance field {field_name!r}"
+            else:
+                assert hasattr(obj, field_name), f"{key} missing provenance attr {field_name!r}"
 
 
 def test_question_and_provenance_composition_fields_round_trip_and_type_check() -> None:

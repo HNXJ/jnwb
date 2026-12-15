@@ -267,7 +267,7 @@ DECLARATIONS: Dict[str, Declaration] = {
         unit="labels, grade and um",
         base="samples at fs Hz",
         axes="(n_channels, n_epochs, n_samples)",
-        provenance_fields=("grade", "anchor_source", "xflip_surrogate_seed_entropy"),
+        provenance_fields=("grade", "anchor_source", "anchor_um", "parameters"),
     ),
     # "Welch power spectral density of a plain LFP array"; fs in Hz.
     "jnwb.spectral._psd.compute_psd": Declaration(
