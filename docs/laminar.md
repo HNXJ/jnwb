@@ -166,7 +166,7 @@ assert res_gi.accepted and res_gi.observable == "relative_spectral_composition"
 diag_gi = jnwb.diagnose_vflip_gi(psd, freqs, contact_spacing_um=100.0)
 ```
 
-Use `jnwb.diagnose_vflip_gi` (returning `VFlipGIDiagnosis`) to run `vflip_gi` unmodified while checking calibration-domain bounds (`in_calibration_domain`, `domain_warnings`), aperiodic $1/f$ tilt confounds (`aperiodic_tilt_flag`), single-band dominance (`single_band_flag`), and optional `vflip2` concordance (`compare_vflip2=True`).
+Use `jnwb.diagnose_vflip_gi` (returning `VFlipGIDiagnosis`) to run `vflip_gi` unmodified alongside heuristic calibration-domain bounds (`in_calibration_domain`, `domain_warnings`), heuristic $1/f$ tilt and single-band gradient flags (`aperiodic_tilt_flag`, `single_band_flag`), and optional `vflip2` concordance (`compare_vflip2=True`).
 
 ### `vflip_aperiodic_gi`, aperiodic-aware gain- and tilt-invariant estimation
 

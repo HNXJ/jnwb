@@ -155,7 +155,7 @@ Fifteen pages sit over their ceiling, and each owes the one sentence the rule as
 | `07_statistical_inference_and_nulls` | 1703 | the cluster-permutation figure and its caption add 114 words; the section's limit on what a significant cluster licenses applies to the cluster the figure outlines; §6 on `effective_sample_size` (lag-by-lag truncation and AR(2) overestimate) adds 95 words; §7 on the pooled laminar contrast (its nulls, exchangeability and limits, which `laminar` points to) adds 244 words |
 | `08_directed_connectivity_and_information` | 1449 | the spectral Granger figure and its caption add 72 words, showing one directional estimate on a synthetic pair |
 | `09_decoding_and_visual_qc` | 1487 | combines population decoding, unit-quality plots, vector graphics standards, and the merged unit-quality notebook example with its waveform figure |
-| `laminar` | 2783 | holds vFLIP, vFLIP2, vFLIP-GI, `vflip_aperiodic_gi`, xFLIP, `curate_and_label`, `zflip`, and §7 evoked CSD |
+| `laminar` | 2784 | holds vFLIP, vFLIP2, vFLIP-GI, `vflip_aperiodic_gi`, xFLIP, `curate_and_label`, `zflip`, and §7 evoked CSD |
 | `repairing_nwb` | 1260 | documents ragged-index repair, waveform-block checks, `unit_waveforms`, `validate_nwb`, and their refusal/error tables |
 | `writing_nwb` | 1447 | documents NWB container writing, `write_nwb`, `transform_nwb`, `repair_nwb`, `verify_nwb`, and round-trip provenance checks |
 | `architecture` | 1947 | two pages merged: the module map is a reference table linking to the API, and the prose states the boundary, the invariants and the claim table once each |

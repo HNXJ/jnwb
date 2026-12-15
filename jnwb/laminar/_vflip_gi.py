@@ -730,7 +730,14 @@ def diagnose_vflip_gi(
     bad_channel_mask: Optional[np.ndarray] = None,
     compare_vflip2: bool = False,
 ) -> VFlipGIDiagnosis:
-    """Run :func:`vflip_gi` unmodified and check calibration domain, 1/f tilt, and single-band confounds.
+    """Run :func:`vflip_gi` unmodified with heuristic domain, 1/f-tilt, and single-band checks.
+
+    Reports calibration-domain bounds (``[16, 64]`` channels, ``[25, 200]`` um spacing,
+    ``1.0`` Hz grid, ``<= 150`` Hz ceiling), heuristic aperiodic-excess gradient flags
+    (``exponent_range >= 0.3`` without opposing ``|r| >= 0.3`` bands; single-band ``|r| >= 0.5``
+    with weak complementary band ``|r| < 0.3``), and optional ``vflip2`` concordance
+    (within 2 contacts). These diagnostic thresholds are heuristic indicators, not
+    independently calibrated classifiers.
 
     Args:
         psd: ``(n_channels, n_freqs)`` positive power spectral density on good contacts.
@@ -788,7 +795,7 @@ def diagnose_vflip_gi(
         domain_warnings.append(
             f"frequency spacing df={df:g} Hz differs from calibrated 1.0 Hz grid"
         )
-    if freqs.size == 0 or freqs[-1] > 155.0:
+    if freqs.size == 0 or freqs[-1] > 150.0:
         in_domain = False
         domain_warnings.append(
             f"frequency ceiling {float(freqs[-1]) if freqs.size else 0.0:g} Hz exceeds calibrated 150 Hz range"

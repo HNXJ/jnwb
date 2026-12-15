@@ -625,7 +625,13 @@ def laminar(
 
 
 def _dispatch_artifacts(
-    data: np.ndarray, kind: str, scope: str, kwargs: dict[str, Any], *, fs_hz: float | None = None
+    data: np.ndarray,
+    kind: str,
+    scope: str,
+    kwargs: dict[str, Any],
+    *,
+    fs_hz: float | None = None,
+    start_offset_s: float = 0.0,
 ) -> Any:
     if scope == "channels":
         from jnwb.artifact_detection import (
@@ -664,7 +670,7 @@ def _dispatch_artifacts(
 
         res = detect_continuous_artifacts(data, float(fs_hz), **kwargs)
         mne = _import_mne()
-        onsets = [s for s, _ in res["intervals_s"]]
+        onsets = [s + float(start_offset_s) for s, _ in res["intervals_s"]]
         durations = [e - s for s, e in res["intervals_s"]]
         res["annotations"] = mne.Annotations(
             onset=onsets,
@@ -700,7 +706,14 @@ def detect_artifacts(
         exclude_bads=eff_exclude_bads,
         allow_unapplied_projs=allow_unapplied_projs,
     )
-    return _dispatch_artifacts(view.data, view.kind, scope, kwargs, fs_hz=view.fs_hz)
+    return _dispatch_artifacts(
+        view.data,
+        view.kind,
+        scope,
+        kwargs,
+        fs_hz=view.fs_hz,
+        start_offset_s=float(view.times_s[0]) if view.times_s.size else 0.0,
+    )
 
 
 def filter(

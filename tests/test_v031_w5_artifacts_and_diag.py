@@ -48,6 +48,9 @@ def test_notch_harmonics_validation() -> None:
         jnwb.notch_harmonics(x, 1000.0, line_freq_hz=60.0, n_harmonics=0)
     with pytest.raises(ValueError):
         jnwb.notch_harmonics(x, -1000.0, line_freq_hz=60.0)
+    bad_mask = np.array([False, True], dtype=bool)
+    with pytest.raises(ValueError, match="axis"):
+        jnwb.notch_harmonics(x, 1000.0, axis=2, bad_channel_mask=bad_mask)
 
 
 # ---------------------------------------------------------------------------
@@ -230,6 +233,11 @@ def test_mne_detect_artifacts_scope_continuous() -> None:
     # Input Raw was not mutated
     assert len(raw.annotations) == 0
 
+    # Cropped view (start_s > 0) shifts annotation onsets by view.times_s[0]
+    res_crop = jnwb.mne.detect_artifacts(raw, scope="continuous", start_s=1.0, z_thresh=6.0)
+    assert len(res_crop["annotations"]) == 1
+    assert 1.15 <= float(res_crop["annotations"].onset[0]) <= 1.25
+
 
 # ---------------------------------------------------------------------------
 # 7. diagnose_vflip_gi & VFlipGIDiagnosis
@@ -270,3 +278,19 @@ def test_diagnose_vflip_gi_domain_tilt_and_single_band() -> None:
     )
     assert diag_masked.vflip2_concordant is None
     assert any("bad_channel_mask present" in n for n in diag_masked.notes)
+
+    # 4. In-domain true planted crossover -> in_calibration_domain=True, flags False, concordant=True
+    from jnwb.testing import synth_vflip2_crossover
+    rec_true = synth_vflip2_crossover(32, 5000, 1000.0, z0=15, snr=4.0, rng=0)
+    lfp_true = rec_true.lfp
+    n_tr = lfp_true.shape[1] // 1000
+    trials_true = lfp_true[:, : n_tr * 1000].reshape(32, n_tr, 1000)
+    win = np.hanning(1000)[None, None, :]
+    spec = np.fft.rfft(trials_true * win, axis=2)[:, :, 1:151]
+    psd_true = np.mean(np.abs(spec) ** 2, axis=1)
+    diag_true = jnwb.diagnose_vflip_gi(psd_true, freqs, contact_spacing_um=100.0, compare_vflip2=True)
+    assert diag_true.in_calibration_domain
+    assert not diag_true.domain_warnings
+    assert not diag_true.aperiodic_tilt_flag
+    assert not diag_true.single_band_flag
+    assert diag_true.vflip2_concordant is True
