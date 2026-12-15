@@ -203,3 +203,54 @@ def test_vflip_gi_mask_aware_and_mne_cmr() -> None:
     raw.info["bads"] = ["ch4", "ch5", "ch6", "ch7"]
     cmr_view = jnwb.mne.rereference(raw, method="cmr")
     assert np.max(np.abs(cmr_view.data[0])) < 1e-3
+
+
+def test_bipolar_and_laplacian_mask_finite_bad_contact() -> None:
+    """Finite bad contacts must be masked to NaN in bipolar/laplacian without affecting good neighbors."""
+    import jnwb
+
+    rng = np.random.default_rng(103)
+    data = rng.normal(0.0, 1.0, size=(8, 40))
+    data[3, :] = 1e4  # finite bad value, zero NaNs in input
+    bad = np.array([False, False, False, True, False, False, False, False])
+
+    bip = jnwb.bipolar_reference(data, bad_channel_mask=bad)
+    assert np.all(np.isnan(bip[2])) and np.all(np.isnan(bip[3]))
+    np.testing.assert_allclose(bip[0], data[1] - data[0])
+    np.testing.assert_allclose(bip[1], data[2] - data[1])
+    np.testing.assert_allclose(bip[4], data[5] - data[4])
+    np.testing.assert_allclose(bip[5], data[6] - data[5])
+    np.testing.assert_allclose(bip[6], data[7] - data[6])
+
+    lap = jnwb.laplacian_reference(data, bad_channel_mask=bad)
+    assert np.all(np.isnan(lap[2:5]))
+    np.testing.assert_allclose(lap[1], data[1] - 0.5 * (data[0] + data[2]))
+    np.testing.assert_allclose(lap[5], data[5] - 0.5 * (data[4] + data[6]))
+    np.testing.assert_allclose(lap[6], data[6] - 0.5 * (data[5] + data[7]))
+
+
+def test_repair_lfp_trials_groups_and_donor_mask_combined() -> None:
+    """Combining groups= and donor_mask= enforces per-group donor-only detection and substitution."""
+    from jnwb.artifact_repair import repair_lfp_trials
+
+    rng = np.random.default_rng(104)
+    seg = rng.normal(0.0, 0.2, size=(16, 6, 40))
+    seg[8:, :, :] += 50.0
+    seg[0, :, 15] = 500.0
+    seg[8, :, 15] = 550.0
+    groups = np.array([0] * 8 + [1] * 8)
+    donor_mask = np.array([True] * 5 + [False] * 3 + [True] * 5 + [False] * 3)
+
+    rep1, _, _ = repair_lfp_trials(
+        seg, z_thresh=5.0, groups=groups, donor_mask=donor_mask, max_trial_fraction=0.4
+    )
+    seg_pert = seg.copy()
+    seg_pert[5:8, :, 15] = 400.0
+    seg_pert[13:16, :, 15] = 450.0
+    rep2, _, _ = repair_lfp_trials(
+        seg_pert, z_thresh=5.0, groups=groups, donor_mask=donor_mask, max_trial_fraction=0.4
+    )
+    np.testing.assert_array_equal(rep1[:5], rep2[:5])
+    np.testing.assert_array_equal(rep1[8:13], rep2[8:13])
+    assert abs(float(np.median(rep2[0, :, 15]))) < 2.0
+    assert abs(float(np.median(rep2[8, :, 15])) - 50.0) < 2.0
