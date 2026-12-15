@@ -395,7 +395,7 @@ def test_every_script_a_test_imports_accepts_the_installed_copy(tmp_path: Path) 
         import jnwb
         site = pathlib.Path({str(site)!r}).resolve()
         assert site in pathlib.Path(jnwb.__file__).resolve().parents, jnwb.__file__
-        sys.path.append({str(ROOT)!r})  # needed: child process has no pythonpath
+        sys.path.insert(1, {str(ROOT)!r})  # needed: child process has no pythonpath and must beat site-packages .pth
         failed = []
         for name in {names!r}:
             try:

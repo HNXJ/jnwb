@@ -392,6 +392,10 @@ def _rng_probes():
             np.sort(g.uniform(0.0, 12.0, 300)), np.arange(1.0, 11.0), 10, window_ms=(-100, 200),
             rng=r),
         "xflip": lambda r: jnwb.xflip(x6, n_surrogates=5, rng=r),
+        "vflip_aperiodic_gi": lambda r: jnwb.vflip_aperiodic_gi(
+            np.abs(x6) + 0.1, np.linspace(1.0, 200.0, 200), n_permutations=19, rng=r),
+        "vflip_aperiodic_gi_from_lfp": lambda r: jnwb.vflip_aperiodic_gi_from_lfp(
+            g.normal(size=(6, 2000)), fs=1000.0, n_permutations=19, rng=r),
         "zflip": lambda r: jnwb.zflip(z4, 1000.0, orientation="superficial_to_deep",
                                       n_surrogates=5, rng=r),
         "shuffle_pvalue_paired": lambda r: jnwb.shuffle_pvalue_paired(a, b, 20, r),
