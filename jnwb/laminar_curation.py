@@ -369,6 +369,40 @@ def _csd(
     return c, idx, sd
 
 
+def _validate_evoked_csd_inputs(
+    erp: np.ndarray,
+    times_ms: np.ndarray,
+    pitch_um: float,
+    usable_mask: Optional[np.ndarray],
+    interpolated_mask: Optional[np.ndarray],
+    baseline_shrinkage: float,
+    fwer_correction: str,
+) -> Tuple[np.ndarray, np.ndarray, float, np.ndarray]:
+    """Validate inputs for :func:`evoked_csd_sink` and return normalized arrays."""
+    if isinstance(baseline_shrinkage, (bool, np.bool_)) or not np.isfinite(baseline_shrinkage) or not (0.0 <= float(baseline_shrinkage) <= 1.0):
+        raise ValueError(f"baseline_shrinkage must be finite in [0.0, 1.0], got {baseline_shrinkage!r}")
+    if fwer_correction not in ("none", "bonferroni", "baseline_max"):
+        raise ValueError(f"fwer_correction must be 'none', 'bonferroni', or 'baseline_max', got {fwer_correction!r}")
+    pitch = _check_pitch(pitch_um)
+    e = _check_channels_first(erp, "erp", (2,))
+    t = np.asarray(times_ms, dtype=float)
+    if t.shape != (e.shape[1],):
+        raise ValueError(f"times_ms must have shape ({e.shape[1]},), got {t.shape}")
+    if not (t < 0).any():
+        raise ValueError("times_ms needs samples before 0 ms for the baseline")
+    usable = np.ones(e.shape[0], dtype=bool) if usable_mask is None else np.asarray(usable_mask, dtype=bool)
+    if usable.shape != (e.shape[0],):
+        raise ValueError(f"usable_mask must have shape ({e.shape[0]},), got {usable.shape}")
+    if interpolated_mask is not None:
+        interp_arr = np.asarray(interpolated_mask, dtype=bool)
+        if interp_arr.shape != (e.shape[0],):
+            raise ValueError(
+                f"interpolated_mask must have shape ({e.shape[0]},), got {interp_arr.shape}"
+            )
+        usable = usable & ~interp_arr
+    return e, t, pitch, usable
+
+
 def evoked_csd_sink(
     erp: np.ndarray,
     times_ms: np.ndarray,
@@ -449,27 +483,15 @@ def evoked_csd_sink(
         cortex: investigation of evoked potentials and EEG phenomena. Physiological Reviews
         65(1), 37-100. doi:10.1152/physrev.1985.65.1.37
     """
-    if isinstance(baseline_shrinkage, (bool, np.bool_)) or not np.isfinite(baseline_shrinkage) or not (0.0 <= float(baseline_shrinkage) <= 1.0):
-        raise ValueError(f"baseline_shrinkage must be finite in [0.0, 1.0], got {baseline_shrinkage!r}")
-    if fwer_correction not in ("none", "bonferroni", "baseline_max"):
-        raise ValueError(f"fwer_correction must be 'none', 'bonferroni', or 'baseline_max', got {fwer_correction!r}")
-    pitch = _check_pitch(pitch_um)
-    e = _check_channels_first(erp, "erp", (2,))
-    t = np.asarray(times_ms, dtype=float)
-    if t.shape != (e.shape[1],):
-        raise ValueError(f"times_ms must have shape ({e.shape[1]},), got {t.shape}")
-    if not (t < 0).any():
-        raise ValueError("times_ms needs samples before 0 ms for the baseline")
-    usable = np.ones(e.shape[0], dtype=bool) if usable_mask is None else np.asarray(usable_mask, dtype=bool)
-    if usable.shape != (e.shape[0],):
-        raise ValueError(f"usable_mask must have shape ({e.shape[0]},), got {usable.shape}")
-    if interpolated_mask is not None:
-        interp_arr = np.asarray(interpolated_mask, dtype=bool)
-        if interp_arr.shape != (e.shape[0],):
-            raise ValueError(
-                f"interpolated_mask must have shape ({e.shape[0]},), got {interp_arr.shape}"
-            )
-        usable = usable & ~interp_arr
+    e, t, pitch, usable = _validate_evoked_csd_inputs(
+        erp=erp,
+        times_ms=times_ms,
+        pitch_um=pitch_um,
+        usable_mask=usable_mask,
+        interpolated_mask=interpolated_mask,
+        baseline_shrinkage=baseline_shrinkage,
+        fwer_correction=fwer_correction,
+    )
     nan = float("nan")
     out = {
         "strongest_contact": nan, "strongest_z": nan, "strongest_position_um": nan,

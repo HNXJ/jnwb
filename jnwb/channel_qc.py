@@ -193,6 +193,258 @@ def _resolve_order(
     return np.arange(n_channels, dtype=int)
 
 
+def _validate_qc_inputs(
+    data: np.ndarray,
+    fs: float,
+    probe_geometry: Any,
+    channel_order: Optional[np.ndarray],
+    bad_channel_mask: Optional[np.ndarray],
+    line_freq_hz: Optional[float],
+    flatline_run_s: float,
+    clip_fraction_thresh: float,
+    bridged_corr_thresh: float,
+    bridged_diff_ratio: float,
+    line_noise_ratio_thresh: float,
+    neighbor_contacts: int,
+    min_neighbor_corr_z: float,
+    max_power_z: float,
+    power_band_hz: Optional[Tuple[float, float]],
+    correlation_fs_hz: float,
+) -> Tuple[float, np.ndarray, int, Optional[float], float, float, np.ndarray, np.ndarray]:
+    """Validate inputs and thresholds for :func:`assess_channel_quality`."""
+    fs_val = require_positive_fs(fs, "assess_channel_quality")
+    arr = np.asarray(data, dtype=float)
+    if arr.ndim not in (2, 3):
+        raise ValueError(
+            f"assess_channel_quality: data must be 2-D (C, T) or 3-D (C, E, T), got shape {arr.shape}."
+        )
+    require_channel_major(arr, 0, "assess_channel_quality", argument="data")
+    n_ch = arr.shape[0]
+    if n_ch < 3:
+        raise ValueError(f"assess_channel_quality requires at least 3 channels, got {n_ch}.")
+    if arr.shape[-1] < 4:
+        raise ValueError(
+            f"assess_channel_quality requires at least 4 time samples, got {arr.shape[-1]}."
+        )
+    if isinstance(neighbor_contacts, bool) or int(neighbor_contacts) < 1:
+        raise ValueError(
+            f"assess_channel_quality: neighbor_contacts must be >= 1, got {neighbor_contacts!r}."
+        )
+    n_nbr = int(neighbor_contacts)
+    _check_positive_finite_qc_scalars(
+        correlation_fs_hz=correlation_fs_hz,
+        flatline_run_s=flatline_run_s,
+        clip_fraction_thresh=clip_fraction_thresh,
+        bridged_diff_ratio=bridged_diff_ratio,
+        line_noise_ratio_thresh=line_noise_ratio_thresh,
+        max_power_z=max_power_z,
+    )
+    if isinstance(bridged_corr_thresh, bool) or not (np.isfinite(bridged_corr_thresh) and 0.0 < bridged_corr_thresh <= 1.0):
+        raise ValueError(
+            f"assess_channel_quality: bridged_corr_thresh must be finite in (0, 1], got {bridged_corr_thresh!r}."
+        )
+    if isinstance(min_neighbor_corr_z, bool) or not np.isfinite(min_neighbor_corr_z):
+        raise ValueError(
+            f"assess_channel_quality: min_neighbor_corr_z must be finite, got {min_neighbor_corr_z!r}."
+        )
+    lf: Optional[float] = None
+    if line_freq_hz is not None:
+        lf = float(line_freq_hz)
+        if not np.isfinite(lf) or lf <= 0.0 or lf >= 0.5 * fs_val:
+            raise ValueError(
+                f"assess_channel_quality: line_freq_hz must be in (0, fs/2), got {line_freq_hz!r} for fs={fs_val}."
+            )
+    if power_band_hz is None:
+        p_lo, p_hi = min(50.0, 0.2 * fs_val), min(150.0, 0.45 * fs_val)
+    else:
+        p_lo, p_hi = float(power_band_hz[0]), float(power_band_hz[1])
+        if not (np.isfinite(p_lo) and np.isfinite(p_hi)) or p_lo <= 0.0 or p_lo >= p_hi or p_hi >= 0.5 * fs_val:
+            raise ValueError(
+                f"assess_channel_quality: power_band_hz must satisfy 0 < lo < hi < fs/2, got {power_band_hz!r}."
+            )
+    if bad_channel_mask is None:
+        known_bad = np.zeros(n_ch, dtype=bool)
+    else:
+        known_bad = np.asarray(bad_channel_mask, dtype=bool)
+        if known_bad.shape != (n_ch,):
+            raise ValueError(
+                f"assess_channel_quality: bad_channel_mask must have shape ({n_ch},), got {known_bad.shape}."
+            )
+    order = _resolve_order(n_ch, probe_geometry, channel_order)
+    return fs_val, arr, n_nbr, lf, p_lo, p_hi, known_bad, order
+
+
+def _check_positive_finite_qc_scalars(**scalars: float) -> None:
+    """Validate that scalar QC thresholds are non-bool, finite, and strictly positive."""
+    for name, val in scalars.items():
+        if isinstance(val, bool) or not (np.isfinite(val) and val > 0.0):
+            raise ValueError(
+                f"assess_channel_quality: {name} must be finite and > 0, got {val!r}."
+            )
+
+
+def _detect_flatline_and_clipped(
+    flat_2d: np.ndarray,
+    nonfinite: np.ndarray,
+    fs_val: float,
+    flatline_run_s: float,
+    clip_fraction_thresh: float,
+) -> Tuple[np.ndarray, np.ndarray, np.ndarray, np.ndarray]:
+    """Detect flatline/stuck-sample and rail-clipped channels."""
+    n_ch = flat_2d.shape[0]
+    min_run = max(2, int(round(float(flatline_run_s) * fs_val)))
+    flatline_frac = np.zeros(n_ch, dtype=float)
+    flatline = np.zeros(n_ch, dtype=bool)
+    clip_frac = np.zeros(n_ch, dtype=float)
+    clipped = np.zeros(n_ch, dtype=bool)
+    for c in range(n_ch):
+        if nonfinite[c]:
+            continue
+        frac = _constant_run_fraction(flat_2d[c], min_run)
+        flatline_frac[c] = frac
+        if float(np.ptp(flat_2d[c])) == 0.0 or frac >= 0.5:
+            flatline[c] = True
+            continue
+        cf = _rail_clip_fraction(flat_2d[c], min_run_samples=3)
+        clip_frac[c] = cf
+        if cf >= clip_fraction_thresh:
+            clipped[c] = True
+    return flatline_frac, flatline, clip_frac, clipped
+
+
+def _detect_bridged_pairs(
+    flat_2d: np.ndarray,
+    exclude: np.ndarray,
+    bridged_corr_thresh: float,
+    bridged_diff_ratio: float,
+) -> Tuple[np.ndarray, List[Tuple[int, int]]]:
+    """Detect bridged / shorted channel pairs among non-excluded channels."""
+    n_ch = flat_2d.shape[0]
+    bridged = np.zeros(n_ch, dtype=bool)
+    bridged_pairs: List[Tuple[int, int]] = []
+    cand = np.flatnonzero(~exclude)
+    if cand.size < 2:
+        return bridged, bridged_pairs
+    sub = flat_2d[cand]
+    sds = np.std(sub, axis=1)
+    with np.errstate(divide="ignore", invalid="ignore"):
+        cmat = np.corrcoef(sub)
+    for ii in range(cand.size):
+        for jj in range(ii + 1, cand.size):
+            if cmat[ii, jj] < bridged_corr_thresh:
+                continue
+            max_sd = max(float(sds[ii]), float(sds[jj]))
+            diff_sd = float(np.std(sub[ii] - sub[jj]))
+            if max_sd > 0.0 and (diff_sd / max_sd) <= bridged_diff_ratio:
+                ci, cj = int(cand[ii]), int(cand[jj])
+                bridged[ci] = True
+                bridged[cj] = True
+                bridged_pairs.append((ci, cj))
+    return bridged, bridged_pairs
+
+
+def _compute_qc_psd_metrics(
+    arr: np.ndarray,
+    psd_cand: np.ndarray,
+    fs_val: float,
+    nperseg: Optional[int],
+    p_lo: float,
+    p_hi: float,
+    lf: Optional[float],
+    line_noise_ratio_thresh: float,
+) -> Tuple[np.ndarray, np.ndarray, np.ndarray, Optional[float]]:
+    """Compute Welch band log-power and line-noise ratio metrics."""
+    n_ch = arr.shape[0]
+    nseg = max(4, int(min(arr.shape[-1], 512 if nperseg is None else int(nperseg))))
+    line_ratio = np.full(n_ch, np.nan, dtype=float)
+    line_mask = np.zeros(n_ch, dtype=bool)
+    log_power = np.full(n_ch, np.nan, dtype=float)
+    reported_lf = lf
+    if psd_cand.size == 0:
+        return log_power, line_ratio, line_mask, reported_lf
+
+    freqs_w, pxx = signal.welch(arr[psd_cand], fs=fs_val, nperseg=nseg, axis=-1)
+    if pxx.ndim == 3:
+        pxx = np.mean(pxx, axis=1)
+    band_sel = (freqs_w >= p_lo) & (freqs_w <= p_hi)
+    if np.any(band_sel):
+        mean_p = np.mean(pxx[:, band_sel], axis=1)
+        for idx_k, ch_psd in enumerate(psd_cand):
+            log_power[ch_psd] = float(np.log10(mean_p[idx_k])) if mean_p[idx_k] > 0.0 else -np.inf
+    if lf is not None:
+        in_line = (freqs_w >= max(0.0, lf - 1.5)) & (freqs_w <= min(0.5 * fs_val, lf + 1.5))
+        flank = (
+            ((freqs_w >= max(0.0, lf - 8.0)) & (freqs_w <= max(0.0, lf - 3.0)))
+            | ((freqs_w >= min(0.5 * fs_val, lf + 3.0)) & (freqs_w <= min(0.5 * fs_val, lf + 8.0)))
+        )
+        if np.any(in_line) and np.any(flank):
+            for idx_k, ch_idx in enumerate(psd_cand):
+                bg = float(np.median(pxx[idx_k, flank]))
+                pk = float(np.max(pxx[idx_k, in_line]))
+                ratio = pk / bg if bg > 0.0 else (np.inf if pk > 0.0 else 1.0)
+                line_ratio[ch_idx] = ratio
+                if ratio >= line_noise_ratio_thresh:
+                    line_mask[ch_idx] = True
+        else:
+            warnings.warn(
+                f"assess_channel_quality: Welch resolution (df={fs_val / nseg:.2f} Hz) is too coarse "
+                f"to resolve flanking bands around line_freq_hz={lf:g} Hz; skipping line-noise check.",
+                RuntimeWarning,
+                stacklevel=3,
+            )
+            reported_lf = None
+    return log_power, line_ratio, line_mask, reported_lf
+
+
+def _compute_neighbor_corr(
+    arr: np.ndarray,
+    fs_val: float,
+    correlation_fs_hz: float,
+    order: np.ndarray,
+    n_nbr: int,
+    corr_cand: np.ndarray,
+    exclude_nbr: np.ndarray,
+) -> np.ndarray:
+    """Compute median Pearson correlation to non-excluded neighboring contacts."""
+    n_ch = arr.shape[0]
+    nbr_corr = np.full(n_ch, np.nan, dtype=float)
+    if not np.any(corr_cand):
+        return nbr_corr
+    dec = _decimate_for_corr(arr, fs_val, correlation_fs_hz).reshape(n_ch, -1)
+    with np.errstate(divide="ignore", invalid="ignore"):
+        full_cmat = np.corrcoef(dec)
+    inv_pos = np.empty(n_ch, dtype=int)
+    inv_pos[order] = np.arange(n_ch)
+    for ch_idx in range(n_ch):
+        if not corr_cand[ch_idx]:
+            continue
+        pos = inv_pos[ch_idx]
+        lo_p = max(0, pos - n_nbr)
+        hi_p = min(n_ch, pos + n_nbr + 1)
+        nbr_indices = [
+            int(order[p])
+            for p in range(lo_p, hi_p)
+            if p != pos and not exclude_nbr[int(order[p])]
+        ]
+        if nbr_indices:
+            vals = full_cmat[ch_idx, nbr_indices]
+            vals = vals[np.isfinite(vals)]
+            if vals.size > 0:
+                nbr_corr[ch_idx] = float(np.median(vals))
+    return nbr_corr
+
+
+def _build_qc_reasons(
+    n_ch: int,
+    masks: Sequence[Tuple[str, np.ndarray]],
+) -> Tuple[Tuple[str, ...], ...]:
+    """Assemble ordered per-channel failure reason tuples from boolean criterion masks."""
+    reasons: List[Tuple[str, ...]] = []
+    for c in range(n_ch):
+        reasons.append(tuple(name for name, mask in masks if mask[c]))
+    return tuple(reasons)
+
+
 def assess_channel_quality(
     data: np.ndarray,
     fs: float,
@@ -251,240 +503,71 @@ def assess_channel_quality(
         Bigdely-Shamlo et al. (2015), *Front. Neuroinform.*, doi:10.3389/fninf.2015.00016.
         Leys et al. (2013), *J. Exp. Soc. Psychol.*, doi:10.1016/j.jesp.2013.03.013.
     """
-    fs_val = require_positive_fs(fs, "assess_channel_quality")
-    arr = np.asarray(data, dtype=float)
-    if arr.ndim not in (2, 3):
-        raise ValueError(
-            f"assess_channel_quality: data must be 2-D (C, T) or 3-D (C, E, T), got shape {arr.shape}."
-        )
-    require_channel_major(arr, 0, "assess_channel_quality", argument="data")
+    fs_val, arr, n_nbr, lf, p_lo, p_hi, known_bad, order = _validate_qc_inputs(
+        data=data,
+        fs=fs,
+        probe_geometry=probe_geometry,
+        channel_order=channel_order,
+        bad_channel_mask=bad_channel_mask,
+        line_freq_hz=line_freq_hz,
+        flatline_run_s=flatline_run_s,
+        clip_fraction_thresh=clip_fraction_thresh,
+        bridged_corr_thresh=bridged_corr_thresh,
+        bridged_diff_ratio=bridged_diff_ratio,
+        line_noise_ratio_thresh=line_noise_ratio_thresh,
+        neighbor_contacts=neighbor_contacts,
+        min_neighbor_corr_z=min_neighbor_corr_z,
+        max_power_z=max_power_z,
+        power_band_hz=power_band_hz,
+        correlation_fs_hz=correlation_fs_hz,
+    )
     n_ch = arr.shape[0]
-    if n_ch < 3:
-        raise ValueError(f"assess_channel_quality requires at least 3 channels, got {n_ch}.")
-    if arr.shape[-1] < 4:
-        raise ValueError(
-            f"assess_channel_quality requires at least 4 time samples, got {arr.shape[-1]}."
-        )
-    if isinstance(neighbor_contacts, bool) or int(neighbor_contacts) < 1:
-        raise ValueError(
-            f"assess_channel_quality: neighbor_contacts must be >= 1, got {neighbor_contacts!r}."
-        )
-    n_nbr = int(neighbor_contacts)
-    if not (np.isfinite(correlation_fs_hz) and correlation_fs_hz > 0.0):
-        raise ValueError(
-            f"assess_channel_quality: correlation_fs_hz must be finite and positive, got {correlation_fs_hz!r}."
-        )
-    if isinstance(flatline_run_s, bool) or not (np.isfinite(flatline_run_s) and flatline_run_s > 0.0):
-        raise ValueError(
-            f"assess_channel_quality: flatline_run_s must be finite and > 0, got {flatline_run_s!r}."
-        )
-    if isinstance(clip_fraction_thresh, bool) or not (np.isfinite(clip_fraction_thresh) and clip_fraction_thresh > 0.0):
-        raise ValueError(
-            f"assess_channel_quality: clip_fraction_thresh must be finite and > 0, got {clip_fraction_thresh!r}."
-        )
-    if isinstance(bridged_corr_thresh, bool) or not (np.isfinite(bridged_corr_thresh) and 0.0 < bridged_corr_thresh <= 1.0):
-        raise ValueError(
-            f"assess_channel_quality: bridged_corr_thresh must be finite in (0, 1], got {bridged_corr_thresh!r}."
-        )
-    if isinstance(bridged_diff_ratio, bool) or not (np.isfinite(bridged_diff_ratio) and bridged_diff_ratio > 0.0):
-        raise ValueError(
-            f"assess_channel_quality: bridged_diff_ratio must be finite and > 0, got {bridged_diff_ratio!r}."
-        )
-    if isinstance(line_noise_ratio_thresh, bool) or not (np.isfinite(line_noise_ratio_thresh) and line_noise_ratio_thresh > 0.0):
-        raise ValueError(
-            f"assess_channel_quality: line_noise_ratio_thresh must be finite and > 0, got {line_noise_ratio_thresh!r}."
-        )
-    if isinstance(min_neighbor_corr_z, bool) or not np.isfinite(min_neighbor_corr_z):
-        raise ValueError(
-            f"assess_channel_quality: min_neighbor_corr_z must be finite, got {min_neighbor_corr_z!r}."
-        )
-    if isinstance(max_power_z, bool) or not (np.isfinite(max_power_z) and max_power_z > 0.0):
-        raise ValueError(
-            f"assess_channel_quality: max_power_z must be finite and > 0, got {max_power_z!r}."
-        )
-    if line_freq_hz is not None:
-        lf = float(line_freq_hz)
-        if not np.isfinite(lf) or lf <= 0.0 or lf >= 0.5 * fs_val:
-            raise ValueError(
-                f"assess_channel_quality: line_freq_hz must be in (0, fs/2), got {line_freq_hz!r} for fs={fs_val}."
-            )
-    else:
-        lf = None
-
-    if power_band_hz is None:
-        p_lo, p_hi = min(50.0, 0.2 * fs_val), min(150.0, 0.45 * fs_val)
-    else:
-        p_lo, p_hi = float(power_band_hz[0]), float(power_band_hz[1])
-        if not (np.isfinite(p_lo) and np.isfinite(p_hi)) or p_lo <= 0.0 or p_lo >= p_hi or p_hi >= 0.5 * fs_val:
-            raise ValueError(
-                f"assess_channel_quality: power_band_hz must satisfy 0 < lo < hi < fs/2, got {power_band_hz!r}."
-            )
-
-    if bad_channel_mask is None:
-        known_bad = np.zeros(n_ch, dtype=bool)
-    else:
-        known_bad = np.asarray(bad_channel_mask, dtype=bool)
-        if known_bad.shape != (n_ch,):
-            raise ValueError(
-                f"assess_channel_quality: bad_channel_mask must have shape ({n_ch},), got {known_bad.shape}."
-            )
-
-    order = _resolve_order(n_ch, probe_geometry, channel_order)
     flat_2d = arr.reshape(n_ch, -1)
 
     # 1. Non-finite
     nonfinite = ~np.all(np.isfinite(flat_2d), axis=1)
 
-    # 2. Flatline / stuck-sample
-    min_run = max(2, int(round(float(flatline_run_s) * fs_val)))
-    flatline_frac = np.zeros(n_ch, dtype=float)
-    flatline = np.zeros(n_ch, dtype=bool)
-    for c in range(n_ch):
-        if not nonfinite[c]:
-            frac = _constant_run_fraction(flat_2d[c], min_run)
-            flatline_frac[c] = frac
-            if float(np.ptp(flat_2d[c])) == 0.0 or frac >= 0.5:
-                flatline[c] = True
-
-    # 3. Rail clipping
-    clip_frac = np.zeros(n_ch, dtype=float)
-    clipped = np.zeros(n_ch, dtype=bool)
-    for c in range(n_ch):
-        if not nonfinite[c] and not flatline[c]:
-            cf = _rail_clip_fraction(flat_2d[c], min_run_samples=3)
-            clip_frac[c] = cf
-            if cf >= clip_fraction_thresh:
-                clipped[c] = True
+    # 2–3. Flatline / stuck-sample and rail clipping
+    flatline_frac, flatline, clip_frac, clipped = _detect_flatline_and_clipped(
+        flat_2d, nonfinite, fs_val, flatline_run_s, clip_fraction_thresh
+    )
 
     # 4. Bridged / shorted pairs
-    bridged = np.zeros(n_ch, dtype=bool)
-    bridged_pairs: List[Tuple[int, int]] = []
-    cand = np.flatnonzero(~(nonfinite | flatline | clipped))
-    if cand.size >= 2:
-        sub = flat_2d[cand]
-        sds = np.std(sub, axis=1)
-        with np.errstate(divide="ignore", invalid="ignore"):
-            cmat = np.corrcoef(sub)
-        for ii in range(cand.size):
-            for jj in range(ii + 1, cand.size):
-                if cmat[ii, jj] >= bridged_corr_thresh:
-                    max_sd = max(float(sds[ii]), float(sds[jj]))
-                    diff_sd = float(np.std(sub[ii] - sub[jj]))
-                    if max_sd > 0.0 and (diff_sd / max_sd) <= bridged_diff_ratio:
-                        ci, cj = int(cand[ii]), int(cand[jj])
-                        bridged[ci] = True
-                        bridged[cj] = True
-                        bridged_pairs.append((ci, cj))
+    bridged, bridged_pairs = _detect_bridged_pairs(
+        flat_2d, nonfinite | flatline | clipped, bridged_corr_thresh, bridged_diff_ratio
+    )
 
     # 5. Welch PSD for line noise and band power
-    nseg = int(min(arr.shape[-1], 512 if nperseg is None else int(nperseg)))
-    nseg = max(4, nseg)
-    line_ratio = np.full(n_ch, np.nan, dtype=float)
-    line_mask = np.zeros(n_ch, dtype=bool)
-    log_power = np.full(n_ch, np.nan, dtype=float)
-
-    reported_lf = lf
-    psd_cand = np.flatnonzero(~(nonfinite | flatline))
-    if psd_cand.size > 0:
-        freqs_w, pxx = signal.welch(
-            arr[psd_cand], fs=fs_val, nperseg=nseg, axis=-1
-        )
-        if pxx.ndim == 3:
-            pxx = np.mean(pxx, axis=1)
-        band_sel = (freqs_w >= p_lo) & (freqs_w <= p_hi)
-        if np.any(band_sel):
-            mean_p = np.mean(pxx[:, band_sel], axis=1)
-            for idx_k, ch_psd in enumerate(psd_cand):
-                log_power[ch_psd] = float(np.log10(mean_p[idx_k])) if mean_p[idx_k] > 0.0 else -np.inf
-        if lf is not None:
-            in_line = (freqs_w >= max(0.0, lf - 1.5)) & (freqs_w <= min(0.5 * fs_val, lf + 1.5))
-            flank = (
-                ((freqs_w >= max(0.0, lf - 8.0)) & (freqs_w <= max(0.0, lf - 3.0)))
-                | ((freqs_w >= min(0.5 * fs_val, lf + 3.0)) & (freqs_w <= min(0.5 * fs_val, lf + 8.0)))
-            )
-            if np.any(in_line) and np.any(flank):
-                for idx_k, ch_idx in enumerate(psd_cand):
-                    bg = float(np.median(pxx[idx_k, flank]))
-                    pk = float(np.max(pxx[idx_k, in_line]))
-                    ratio = pk / bg if bg > 0.0 else (np.inf if pk > 0.0 else 1.0)
-                    line_ratio[ch_idx] = ratio
-                    if ratio >= line_noise_ratio_thresh:
-                        line_mask[ch_idx] = True
-            else:
-                warnings.warn(
-                    f"assess_channel_quality: Welch resolution (df={fs_val / nseg:.2f} Hz) is too coarse "
-                    f"to resolve flanking bands around line_freq_hz={lf:g} Hz; skipping line-noise check.",
-                    RuntimeWarning,
-                    stacklevel=2,
-                )
-                reported_lf = None
-
+    log_power, line_ratio, line_mask, reported_lf = _compute_qc_psd_metrics(
+        arr, np.flatnonzero(~(nonfinite | flatline)), fs_val, nperseg, p_lo, p_hi, lf, line_noise_ratio_thresh
+    )
     ref_exclude = known_bad | nonfinite | flatline | clipped | bridged | line_mask
     power_z = _leave_bad_out_robust_z(log_power, ref_exclude)
     power_mask = np.isfinite(power_z) & (np.abs(power_z) > max_power_z)
 
     # 6. Neighbor correlation on decimated traces (excluding all previously flagged bad contacts)
-    nbr_corr = np.full(n_ch, np.nan, dtype=float)
-    corr_cand = ~(nonfinite | flatline)
     exclude_nbr = ref_exclude | power_mask
-    if np.any(corr_cand):
-        dec = _decimate_for_corr(arr, fs_val, correlation_fs_hz).reshape(n_ch, -1)
-        with np.errstate(divide="ignore", invalid="ignore"):
-            full_cmat = np.corrcoef(dec)
-        inv_pos = np.empty(n_ch, dtype=int)
-        inv_pos[order] = np.arange(n_ch)
-        for ch_idx in range(n_ch):
-            if not corr_cand[ch_idx]:
-                continue
-            pos = inv_pos[ch_idx]
-            lo_p = max(0, pos - n_nbr)
-            hi_p = min(n_ch, pos + n_nbr + 1)
-            nbr_indices = [
-                int(order[p])
-                for p in range(lo_p, hi_p)
-                if p != pos and not exclude_nbr[int(order[p])]
-            ]
-            if nbr_indices:
-                vals = full_cmat[ch_idx, nbr_indices]
-                vals = vals[np.isfinite(vals)]
-                if vals.size > 0:
-                    nbr_corr[ch_idx] = float(np.median(vals))
-
+    nbr_corr = _compute_neighbor_corr(
+        arr, fs_val, correlation_fs_hz, order, n_nbr, ~(nonfinite | flatline), exclude_nbr
+    )
     nbr_z = _leave_bad_out_robust_z(nbr_corr, exclude_nbr)
     nbr_mask = np.isfinite(nbr_z) & (nbr_z < min_neighbor_corr_z)
 
-    bad_mask = (
-        known_bad
-        | nonfinite
-        | flatline
-        | clipped
-        | bridged
-        | line_mask
-        | nbr_mask
-        | power_mask
-    )
+    bad_mask = exclude_nbr | nbr_mask
     usable_mask = ~bad_mask
-
-    reasons: List[Tuple[str, ...]] = []
-    for c in range(n_ch):
-        ch_reasons: List[str] = []
-        if known_bad[c]:
-            ch_reasons.append("known_bad")
-        if nonfinite[c]:
-            ch_reasons.append("nonfinite")
-        if flatline[c]:
-            ch_reasons.append("flatline")
-        if clipped[c]:
-            ch_reasons.append("clipped")
-        if bridged[c]:
-            ch_reasons.append("bridged")
-        if line_mask[c]:
-            ch_reasons.append("line_noise")
-        if nbr_mask[c]:
-            ch_reasons.append("neighbor_corr")
-        if power_mask[c]:
-            ch_reasons.append("power_outlier")
-        reasons.append(tuple(ch_reasons))
+    reasons = _build_qc_reasons(
+        n_ch,
+        (
+            ("known_bad", known_bad),
+            ("nonfinite", nonfinite),
+            ("flatline", flatline),
+            ("clipped", clipped),
+            ("bridged", bridged),
+            ("line_noise", line_mask),
+            ("neighbor_corr", nbr_mask),
+            ("power_outlier", power_mask),
+        ),
+    )
 
     return ChannelQualityReport(
         bad_mask=bad_mask,

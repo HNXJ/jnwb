@@ -2,7 +2,7 @@
  "release": "0.2.14",
  "declared_version": "0.3.0",
  "estimator": "curate_and_label",
- "estimator_sha256": "8ef4d138885279f5b0e4bb099d77e2704f62f5f677c1a2325770737d21b9e2a2",
+ "estimator_sha256": "b3745b1ab499bed57490a03b212241e29db1406ee95013a8dd358262b0b3f17d",
  "estimator_functions": [
   "CORRELATION_FS_HZ",
   "LaminarCurationResult",
@@ -26,6 +26,7 @@
   "_robust_z_std_fallback",
   "_runs",
   "_strip_silent_ends",
+  "_validate_evoked_csd_inputs",
   "_vflip2_unmet_bounds",
   "_vflip_on",
   "curate_and_label",
