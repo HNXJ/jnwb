@@ -18,7 +18,7 @@ out instead of guessed.
 from __future__ import annotations
 
 from dataclasses import dataclass
-from typing import Dict, FrozenSet
+from typing import Dict, FrozenSet, Tuple
 
 __all__ = [
     "DECLARATIONS",
@@ -43,6 +43,10 @@ class Declaration:
     unit: str
     base: str
     category: str = ""
+    axes: str = ""
+    mask_param: str = ""
+    provenance_fields: Tuple[str, ...] = ()
+    grouping_param: str = ""
 
 
 #: The declared operations, keyed by ``module.qualname``. A domain callable with no
@@ -96,6 +100,8 @@ DECLARATIONS: Dict[str, Declaration] = {
         estimand="current source density",
         unit="A/m^3",
         base="samples, 0-based",
+        axes="(n_channels, n_times)",
+        mask_param="bad_channel_mask",
     ),
     # "Fano factor per unit"; variance over mean; window_s in seconds.
     "jnwb.spiking.fano_factor": Declaration(
@@ -168,6 +174,8 @@ DECLARATIONS: Dict[str, Declaration] = {
         estimand="spatial voltage curvature",
         unit="V/m^2",
         base="samples, 0-based",
+        axes="(n_channels, n_times)",
+        mask_param="bad_channel_mask",
     ),
     # "Input class: the unit's individual spike waveforms"; "The SNR as a float".
     "jnwb.unit_quality.waveform_snr": Declaration(
@@ -216,6 +224,9 @@ DECLARATIONS: Dict[str, Declaration] = {
         estimand="laminar crossover contact",
         unit="contact index and um",
         base="samples at fs Hz",
+        axes="(n_channels, n_times)",
+        mask_param="bad_channel_mask",
+        provenance_fields=("accepted", "crossover_contact", "rejection_reason"),
     ),
     # (n_channels, n_samples) continuous voltage at fs Hz; Hanning PSD, then vflip2.
     "jnwb.laminar._vflip2.vflip2_from_lfp": Declaration(
@@ -224,6 +235,8 @@ DECLARATIONS: Dict[str, Declaration] = {
         estimand="laminar crossover depth",
         unit="mm and contact index",
         base="samples at fs Hz",
+        axes="(n_channels, n_samples) or (n_channels, n_samples, n_trials)",
+        provenance_fields=("accepted", "crossover_channel", "omega"),
     ),
     # (n_channels, n_samples) continuous voltage at fs Hz; Hanning PSD, geometric-mean GI, then vflip_gi.
     "jnwb.laminar._vflip_gi.vflip_gi_from_lfp": Declaration(
@@ -232,6 +245,9 @@ DECLARATIONS: Dict[str, Declaration] = {
         estimand="laminar crossover depth of relative spectral composition",
         unit="mm and contact index",
         base="samples at fs Hz",
+        axes="(n_channels, n_samples) or (n_channels, n_samples, n_trials)",
+        mask_param="bad_channel_mask",
+        provenance_fields=("accepted", "crossover_channel", "n_bad_channels", "bad_channel_mask"),
     ),
     # (n_channels, n_times) LFP at fs Hz; phase slopes across ordered contacts.
     "jnwb.laminar._zflip.zflip": Declaration(
@@ -240,6 +256,8 @@ DECLARATIONS: Dict[str, Declaration] = {
         estimand="depth phase gradient and apparent delay",
         unit="radians/Hz, s and m/s",
         base="samples at fs Hz",
+        axes="(n_channels, n_samples)",
+        provenance_fields=("accepted", "directionality", "surrogate_seed_entropy"),
     ),
     # Laminar LFP at fs Hz; bad contacts, anchor and compartment labels.
     "jnwb.laminar_curation.curate_and_label": Declaration(
@@ -248,6 +266,8 @@ DECLARATIONS: Dict[str, Declaration] = {
         estimand="per-contact cortical compartment labels",
         unit="labels, grade and um",
         base="samples at fs Hz",
+        axes="(n_channels, n_epochs, n_samples)",
+        provenance_fields=("grade", "anchor_source", "xflip_surrogate_seed_entropy"),
     ),
     # "Welch power spectral density of a plain LFP array"; fs in Hz.
     "jnwb.spectral._psd.compute_psd": Declaration(
@@ -434,5 +454,175 @@ DECLARATIONS: Dict[str, Declaration] = {
         estimand="spectrolaminar motif acceptance and sub-contact crossover",
         unit="contact index / um",
         base="samples at fs Hz",
+        axes="(n_channels, n_samples) or (n_channels, n_samples, n_trials)",
+        mask_param="bad_channel_mask",
+        provenance_fields=(
+            "accepted",
+            "index_space",
+            "n_bad_channels",
+            "bad_channel_mask",
+            "surrogate_seed_entropy",
+            "rejection_reason",
+        ),
+    ),
+    # Composition-contract operations (category="composition contract" keeps signal/effect scans scoped cleanly).
+    "jnwb.channel_qc.assess_channel_quality": Declaration(
+        input_class=frozenset({"lfp"}),
+        estimator="six-criterion multichannel LFP quality assessment",
+        estimand="per-channel quality masks, bridged pairs, and robust z-scores",
+        unit="boolean masks and z-scores",
+        base="samples at fs Hz",
+        category="composition contract",
+        axes="(n_channels, n_samples) or (n_channels, n_epochs, n_samples)",
+        mask_param="bad_channel_mask",
+        provenance_fields=("bad_mask", "usable_mask", "n_bad", "reasons", "bridged_pairs"),
+    ),
+    "jnwb.spectral._reference.common_average_reference": Declaration(
+        input_class=frozenset({"lfp"}),
+        estimator="leave-bad-out common average reference",
+        estimand="re-referenced LFP",
+        unit="input-units",
+        base="samples, 0-based",
+        category="composition contract",
+        axes="(n_channels, n_samples) or (n_channels, n_epochs, n_samples)",
+        mask_param="bad_channel_mask",
+    ),
+    "jnwb.spectral._reference.common_median_reference": Declaration(
+        input_class=frozenset({"lfp"}),
+        estimator="leave-bad-out common median reference",
+        estimand="re-referenced LFP",
+        unit="input-units",
+        base="samples, 0-based",
+        category="composition contract",
+        axes="(n_channels, n_samples) or (n_channels, n_epochs, n_samples)",
+        mask_param="bad_channel_mask",
+    ),
+    "jnwb.spectral._reference.bipolar_reference": Declaration(
+        input_class=frozenset({"lfp"}),
+        estimator="adjacent-contact difference",
+        estimand="bipolar re-referenced LFP",
+        unit="input-units",
+        base="samples, 0-based",
+        category="composition contract",
+        axes="(n_channels, n_samples)",
+        mask_param="bad_channel_mask",
+    ),
+    "jnwb.spectral._reference.laplacian_reference": Declaration(
+        input_class=frozenset({"lfp"}),
+        estimator="1-D spatial Laplacian reference",
+        estimand="Laplacian re-referenced LFP",
+        unit="input-units",
+        base="samples, 0-based",
+        category="composition contract",
+        axes="(n_channels, n_samples)",
+        mask_param="bad_channel_mask",
+    ),
+    "jnwb.artifact_repair.repair_lfp_trials": Declaration(
+        input_class=frozenset({"lfp"}),
+        estimator="cross-channel synchrony detection + donor-only substitution or NaN masking",
+        estimand="repaired or masked trial-segmented LFP",
+        unit="input-units",
+        base="samples, 0-based",
+        category="composition contract",
+        axes="(n_trials, n_channels, n_times)",
+        mask_param="donor_mask",
+        provenance_fields=(
+            "action",
+            "n_flagged_cells",
+            "repaired_mask",
+            "n_time_locked_samples_protected",
+        ),
+        grouping_param="groups, donor_mask",
+    ),
+    "jnwb.artifact_repair.detect_band_outliers": Declaration(
+        input_class=frozenset({"lfp"}),
+        estimator="pooled cross-trial MAD outlier detector",
+        estimand="outlier mask and pooled robust scale",
+        unit="boolean mask and input-units",
+        base="samples, 0-based",
+        category="composition contract",
+        axes="(n_trials, n_times)",
+        mask_param="donor_mask",
+        grouping_param="donor_mask",
+    ),
+    "jnwb.artifact_repair.repair_band_artifacts": Declaration(
+        input_class=frozenset({"lfp"}),
+        estimator="band-wise cross-channel median detection + donor-only substitution or NaN masking",
+        estimand="repaired or masked TFR power",
+        unit="input-units^2",
+        base="samples, 0-based",
+        category="composition contract",
+        axes="(n_trials, n_channels, n_freqs, n_times) or (n_trials, n_freqs, n_times)",
+        mask_param="donor_mask",
+        grouping_param="groups, donor_mask",
+    ),
+    "jnwb.laminar_curation.evoked_csd_sink": Declaration(
+        input_class=frozenset({"lfp"}),
+        estimator="smoothed interior-only evoked CSD sink localization",
+        estimand="strongest and earliest evoked sink contact, z-score, and magnitude",
+        unit="A/m^3, z-score, um, and ms",
+        base="ms",
+        category="composition contract",
+        axes="(n_channels, n_times)",
+        mask_param="usable_mask, interpolated_mask",
+        provenance_fields=("strongest_contact", "strongest_z", "strongest_csd_magnitude"),
+    ),
+    "jnwb.laminar._vflip_aperiodic.vflip_aperiodic_gi": Declaration(
+        input_class=frozenset({"lfp"}),
+        estimator="aperiodic-excess depth-permutation Berger IUT",
+        estimand="spectrolaminar motif acceptance and sub-contact crossover",
+        unit="contact index / um",
+        base="frequencies in Hz",
+        category="composition contract",
+        axes="(n_channels, n_freqs)",
+        mask_param="bad_channel_mask",
+        provenance_fields=(
+            "accepted",
+            "index_space",
+            "n_bad_channels",
+            "bad_channel_mask",
+            "surrogate_seed_entropy",
+            "rejection_reason",
+        ),
+    ),
+    "jnwb.statistics._laminar_contrast.pooled_laminar_contrast": Declaration(
+        input_class=frozenset({"lfp"}),
+        estimator="cluster-preserving two-condition laminar contrast",
+        estimand="contrast map, prevalence, and Holm-adjusted p-values",
+        unit="input-units and p-values",
+        base="samples, 0-based",
+        category="composition contract",
+        axes="(n_probes, n_depth_bins, n_times)",
+        grouping_param="probe_ids, unit_ids, null",
+    ),
+    "jnwb.permutation.trial_block_permutation": Declaration(
+        input_class=frozenset({"lfp", "spikes"}),
+        estimator="block-preserving label permutation",
+        estimand="permuted labels respecting block/session structure",
+        unit="labels",
+        base="trials",
+        category="composition contract",
+        axes="(n_trials,)",
+        grouping_param="blocks, groups",
+    ),
+    "jnwb.permutation.build_permutation_plan": Declaration(
+        input_class=frozenset({"lfp", "spikes"}),
+        estimator="reproducible hierarchical permutation schedule",
+        estimand="seeded permutation index plan",
+        unit="indices",
+        base="trials",
+        category="composition contract",
+        axes="(n_trials,)",
+        grouping_param="groups, blocks",
+    ),
+    "jnwb.permutation.permute_labels": Declaration(
+        input_class=frozenset({"lfp", "spikes"}),
+        estimator="grouped or global label permutation",
+        estimand="permuted trial labels",
+        unit="labels",
+        base="trials",
+        category="composition contract",
+        axes="(n_trials,)",
+        grouping_param="groups, scheme",
     ),
 }

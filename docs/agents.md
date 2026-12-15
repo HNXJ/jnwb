@@ -87,13 +87,13 @@ the skill that covers it:
 | NWB writing, conversion (`jnwb.devour`, `jnwb.jaxfne`), transform, repair, integrity, validation, compression | `jnwb-nwb-io` |
 | Experiment structure, interval tables, events, epochs, cycles, condition metadata | `jnwb-paradigm` |
 | Spike trains, binning, raster/PSTH, onset latency, response tests, RF mapping, locking, smoothing (`jnwb.spikes`, `jnwb.rf`) | `jnwb-spiking` |
-| LFP filtering, band power, Morlet TFR, accumulation, artifact detection/repair (`jnwb.signal`) | `jnwb-lfp-spectral` |
-| Laminar depth: vFLIP, vFLIP2, vFLIP-GI, xFLIP, zFLIP, CSD, layer labels, curation, probe geometry | `jnwb-laminar` (and `jnwb-nwb-data` for electrodes) |
+| LFP filtering, CAR/CMR referencing, band power, Morlet TFR, accumulation, artifact detection/repair (`jnwb.signal`) | `jnwb-lfp-spectral` |
+| Laminar depth: vFLIP, vFLIP2, vFLIP-GI, vFLIP-Aperiodic-GI, xFLIP, zFLIP, CSD, layer labels, curation, probe geometry | `jnwb-laminar` (and `jnwb-nwb-data` for electrodes) |
 | Bootstrap, permutations, FDR, RNG | `jnwb-statistics` |
 | Linear SVM decoding, trajectories, jRSA, population geometry | `jnwb-population` |
 | Directed coupling (Granger, PSI, transfer entropy) | `jnwb-connectivity` |
 | Matplotlib figures, equal-trial rasters, vector export | `jnwb-figures` |
-| Quality control: unit metrics/classes, WaveMAP, table audits, visual QC, result records | `jnwb-qc` |
+| Quality control: channel QC (`assess_channel_quality`), unit metrics/classes, WaveMAP, table audits, visual QC, result records | `jnwb-qc` |
 | Plotly multi-panel figures, SVG/PNG/HTML export, sidecar (`vis` extra) | `jnwb-landmark-viz` |
 | MNE-Python inspection, bidirectional NWB conversion, direct analysis (`mne` extra) | `jnwb-mne` |
 

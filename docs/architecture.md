@@ -41,6 +41,12 @@ sit outside that relation and act on it. A skill names an operation and quotes i
 signature; the documentation defines it, and a test checks every quoted signature against the
 code, so a skill carries no second copy of the operation's scientific interface.
 
+Across the package, responsibilities separate into three layers:
+
+- **Frontend (human-facing):** Public documentation, worked tutorials, publication figures, and the dashboard.
+- **Midend (scientific semantics & composition):** Public API namespaces (`jnwb.*`), typed results, `Question`/`Preflight`/`Provenance` ontology contracts, operation declarations, and skill routing.
+- **Backend (computational engines):** Verified numerical kernels, CPU/GPU execution backends, storage readers, and calibration receipts.
+
 ## 3. Routing outcomes
 
 Every task a skill receives ends in one of four outcomes:

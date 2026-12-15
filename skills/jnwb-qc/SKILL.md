@@ -6,16 +6,13 @@ description: Quality control of unit and electrode tables and of results -- unit
 # `jnwb-qc` — Table Audits, Unit-Quality Plots & Result Records
 
 ## 1. Trigger
-Measuring or classifying unit quality, checking a session's unit and electrode tables before
-analysis, or drawing unit-quality plots to inspect a sorting. Also covers recording and
-checking result provenance: the jnwb version, parameters, seed, and input paths. Reading the
-tables routes to `jnwb-nwb-data`; publication figures route to `jnwb-figures`.
+Measuring or classifying unit quality, assessing multichannel LFP channel quality (`assess_channel_quality`, `ChannelQualityReport`), checking a session's unit and electrode tables before analysis, or drawing unit-quality plots to inspect a sorting. Also covers recording and checking result provenance: the jnwb version, parameters, seed, and input paths. Reading the tables routes to `jnwb-nwb-data`; publication figures route to `jnwb-figures`.
 
 ## 2. Routing
 
 - Unit-quality measures, classes, tiers, and diagnostic plots: [`references/unit_quality.md`](references/unit_quality.md)
 - Waveform clustering (WaveMAP): [`references/waveform_clustering.md`](references/waveform_clustering.md)
-- Table audits and provenance/result records (`Result`, `Provenance`, `Lineage`, `ExecutionRecord`, `cache_*`): [`references/audits_and_records.md`](references/audits_and_records.md)
+- Channel QC, table audits, and provenance/result records (`assess_channel_quality`, `ChannelQualityReport`, `Result`, `Provenance`, `Lineage`, `ExecutionRecord`, `cache_*`): [`references/audits_and_records.md`](references/audits_and_records.md)
 
 ## 3. Invariants & Safeguards
 1. **An audit counts; it does not certify**: state the caller-passed cut-offs wherever a count is reported.

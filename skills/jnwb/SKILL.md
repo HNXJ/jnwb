@@ -16,13 +16,13 @@ Electrophysiology analysis in general: NWB processing, spike dynamics, time-freq
 | NWB writing, conversion (`jnwb.devour`, `jnwb.jaxfne`), transform, repair, integrity, validation, compression | `jnwb-nwb-io` |
 | Experiment structure, interval tables, events, epochs, cycles, condition metadata | `jnwb-paradigm` |
 | Spike trains, binning, raster/PSTH, onset latency, response tests, RF mapping, locking, smoothing (`jnwb.spikes`, `jnwb.rf`) | `jnwb-spiking` |
-| LFP filtering, band power, Morlet TFR, accumulation, artifact detection/repair (`jnwb.signal`) | `jnwb-lfp-spectral` |
-| Laminar depth: vFLIP, vFLIP2, vFLIP-GI, xFLIP, zFLIP, CSD, layer labels, curation, probe geometry | `jnwb-laminar` (and `jnwb-nwb-data` for electrodes) |
+| LFP filtering, CAR/CMR referencing, band power, Morlet TFR, accumulation, artifact detection/repair (`jnwb.signal`) | `jnwb-lfp-spectral` |
+| Laminar depth: vFLIP, vFLIP2, vFLIP-GI, vFLIP-Aperiodic-GI, xFLIP, zFLIP, CSD, layer labels, curation, probe geometry | `jnwb-laminar` (and `jnwb-nwb-data` for electrodes) |
 | Bootstrap, permutations, FDR, RNG | `jnwb-statistics` |
 | Linear SVM decoding, trajectories, jRSA, population geometry | `jnwb-population` |
 | Directed coupling (Granger, PSI, transfer entropy) | `jnwb-connectivity` |
 | Matplotlib figures, equal-trial rasters, vector export | `jnwb-figures` |
-| Quality control: unit metrics/classes, WaveMAP, table audits, visual QC, result records | `jnwb-qc` |
+| Quality control: channel QC (`assess_channel_quality`), unit metrics/classes, WaveMAP, table audits, visual QC, result records | `jnwb-qc` |
 | Plotly multi-panel figures, SVG/PNG/HTML export, sidecar (`vis` extra) | `jnwb-landmark-viz` |
 | MNE-Python inspection, bidirectional NWB conversion, direct analysis (`mne` extra) | `jnwb-mne` |
 
@@ -44,7 +44,7 @@ Device routing (`cuda`, `metal`, CPU fallbacks, `granger` `ridge > 0` CPU fallba
 1. **Signal classes**: spikes (SUA/MUA) and LFP are distinct observables; never pool across them.
 2. **Association $\ne$ directionality $\ne$ causality**: Granger/PSI measure temporal-lag asymmetry, not anatomical or physical causality.
 3. **Logarithm last**: average raw power across trials, divide by baseline, then apply $10\log_{10}$ once.
-4. **Boundaries and leakage**: mask edges with `coi_mask`; use `causal_exp_smooth` to prevent future leakage.
+4. **Boundaries and leakage**: mask edges with `coi_mask`; use `causal_exp_smooth` to prevent future leakage; isolate repair donors with `groups=` and `donor_mask=` (prefer `action="mask"`); propagate `bad_channel_mask` and `interpolated_mask` downstream.
 5. **RNG**: pass an explicit `numpy.random.Generator`; never call `np.random.seed()`.
 6. **Dataset-agnostic**: experiment codes and layouts stay in user scripts, never in `jnwb`.
 7. **Coupling vs direction vs delay**: defined in [`skills/jnwb-connectivity/SKILL.md`](../jnwb-connectivity/SKILL.md) §3.

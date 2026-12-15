@@ -6,7 +6,7 @@ description: Laminar alignment of linear-probe LFP by the spectrolaminar motif. 
 # `jnwb-laminar` — laminar alignment by the spectrolaminar motif
 
 ## 1. Trigger
-Laminar alignment of linear-probe LFP by the spectrolaminar motif (Mendoza-Halliday et al. 2024; Major et al. 2025 for vFLIP2; jnwb's `vflip_gi` extension for gain-invariant spectral composition), xFLIP, zFLIP, and stimulus-evoked CSD.
+Laminar alignment of linear-probe LFP by the spectrolaminar motif (Mendoza-Halliday et al. 2024; Major et al. 2025 for vFLIP2; jnwb's `vflip_gi` and `vflip_aperiodic_gi` extensions), xFLIP, zFLIP, and stimulus-evoked CSD.
 
 ## 2. Routing
 
@@ -22,6 +22,7 @@ Laminar alignment of linear-probe LFP by the spectrolaminar motif (Mendoza-Halli
 5. **Crossover != layer 4.** Calling a crossover layer 4 is an inference tested by step 6's earliest-sink check.
 6. **Align to stimulus, not code.** Measure any code-to-stimulus delay before epoching.
 7. **`vflip_gi` composition caveats.** `vflip_gi` measures relative spectral composition, not raw power gradients, and produces `1.000` false acceptance on single-band ramps and $1/f$ tilts; cross-check against `vflip2`, and remember a crossover is not layer 4.
+8. **`vflip_aperiodic_gi` operating limits.** Held-out false acceptance (`0.125` on smooth random profiles), edge localization bias, conditional sensitivity, and `index_space` ordering are documented in [`references/laminar_depth.md`](references/laminar_depth.md); pass `bad_channel_mask` rather than interpolating gaps.
 
 ## 4. Minimal Workflow
 ```python

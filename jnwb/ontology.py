@@ -77,6 +77,8 @@ class Provenance:
                               default_factory=lambda: _running_jnwb()["version"])
     jnwb_path: str = field(init=False,
                            default_factory=lambda: _running_jnwb()["path"])
+    repair_provenance: Dict[str, Any] = field(default_factory=dict)
+    mask_summary: Dict[str, Any] = field(default_factory=dict)
 
     @property
     def version_claim_matches_execution(self) -> bool:
@@ -94,6 +96,8 @@ class Provenance:
             'environment': self.environment,
             'jnwb_version': self.jnwb_version,
             'jnwb_path': self.jnwb_path,
+            'repair_provenance': self.repair_provenance,
+            'mask_summary': self.mask_summary,
         }
 
 
@@ -337,6 +341,9 @@ class Question:
     verification_plan: str = ""
     unsupported_inference: str = ""
     non_identifiable: str = ""
+    channel_mask_policy: str = ""
+    repair_policy: str = ""
+    grouping_structure: str = ""
 
     def __hash__(self):
         """Enable Question as cache key."""
@@ -363,6 +370,9 @@ class Question:
             'verification_plan': self.verification_plan,
             'unsupported_inference': self.unsupported_inference,
             'non_identifiable': self.non_identifiable,
+            'channel_mask_policy': self.channel_mask_policy,
+            'repair_policy': self.repair_policy,
+            'grouping_structure': self.grouping_structure,
         }
 
 
@@ -500,7 +510,13 @@ def preflight(question: Question, input_path: Union[str, os.PathLike, None] = No
         )
     if isinstance(question.signals, str):
         raise TypeError(f"signals is a list of signal names, e.g. ['lfp']; got the string {question.signals!r}")
-    for name in ("unsupported_inference", "non_identifiable"):
+    for name in (
+        "unsupported_inference",
+        "non_identifiable",
+        "channel_mask_policy",
+        "repair_policy",
+        "grouping_structure",
+    ):
         if not isinstance(getattr(question, name), str):
             raise TypeError(f"{name} is a string; got {type(getattr(question, name)).__name__}")
     for signal, unit in question.signal_units.items():
