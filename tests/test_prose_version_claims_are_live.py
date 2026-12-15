@@ -115,6 +115,10 @@ SOURCE_FORWARD_MENTIONS: dict[tuple[str, str], str] = {
         "jnwb/analyzers.py",
         "TFRAnalyzer.BANDS is deprecated and will be removed in 0.4.0",
     ): "0.4.0",
+    (
+        "jnwb/jrsa/__init__.py",
+        "will be removed in 0.4.0",
+    ): "0.4.0",
 }
 SOURCE_UNRELEASED_RECORDS: dict[tuple[str, str], str] = {}
 

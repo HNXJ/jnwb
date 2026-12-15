@@ -168,7 +168,7 @@ def test_repair_lfp_trials_and_bins_and_pli_and_mi_parity():
     segs[5, :, 99] -= 40.0
     repaired, frac, diag = repair_lfp_trials(segs, z_thresh=4.0)
     assert diag["n_flagged_cells"] >= 2 and frac > 0.0
-    np.testing.assert_allclose(repaired[2, :, 17], np.median(segs[:, :, 17], axis=0), rtol=1e-12)
+    np.testing.assert_allclose(repaired[2, :, 17], np.median(np.delete(segs[:, :, 17], 2, axis=0), axis=0), rtol=1e-12)
 
     st = np.sort(rng.uniform(0.0, 5.0, size=300))
     onsets = np.array([0.5, 1.5, 2.5, 3.5])

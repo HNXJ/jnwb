@@ -441,6 +441,7 @@ def detect_band_outliers(band_trace, z_thresh=TFR_Z_THRESH, sided="upper"):
         scale of 0.0 means the trend was matched to round-off and nothing is flagged.
 
     Raises:
+        TypeError: If ``z_thresh`` is a boolean.
         ValueError: If ``band_trace`` is not 2-D or contains NaN or Inf.
 
     References:
