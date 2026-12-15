@@ -156,6 +156,19 @@ def _pooled_robust_z(resid, scale):
     return resid / (1.4826 * scale)
 
 
+def _validate_donor_mask(donor_mask: Any, n_trials: int, caller: str) -> np.ndarray:
+    """Validate that ``donor_mask`` is a 1-D boolean mask of length ``n_trials`` with >=1 True."""
+    donor_arr = np.asarray(donor_mask)
+    if donor_arr.dtype != bool or donor_arr.ndim != 1 or donor_arr.shape[0] != n_trials:
+        raise ValueError(
+            f"{caller}: donor_mask must be 1-D bool of length {n_trials}; "
+            f"got shape {donor_arr.shape}, dtype {donor_arr.dtype}."
+        )
+    if not np.any(donor_arr):
+        raise ValueError(f"{caller}: donor_mask must contain at least one True donor trial.")
+    return donor_arr
+
+
 def _validate_repair_controls(
     n_trials: int,
     min_trials: int,
@@ -176,13 +189,7 @@ def _validate_repair_controls(
             )
     donor_arr = None
     if donor_mask is not None:
-        donor_arr = np.asarray(donor_mask, dtype=bool)
-        if donor_arr.ndim != 1 or donor_arr.shape[0] != n_trials:
-            raise ValueError(
-                f"{caller}: donor_mask must be 1-D bool with length {n_trials}; got shape {donor_arr.shape}."
-            )
-        if not np.any(donor_arr):
-            raise ValueError(f"{caller}: donor_mask must contain at least one True donor trial.")
+        donor_arr = _validate_donor_mask(donor_mask, n_trials, caller)
     if groups_arr is not None:
         for g in np.unique(groups_arr):
             g_mask = groups_arr == g
@@ -587,14 +594,7 @@ def detect_band_outliers(band_trace, z_thresh=TFR_Z_THRESH, sided="upper", *, do
         # A NaN made the pooled scale NaN, so nothing anywhere could be flagged.
         raise ValueError("band_trace contains NaN or Inf; repair or drop those cells first")
     if donor_mask is not None:
-        donor_arr = np.asarray(donor_mask)
-        if donor_arr.dtype != bool or donor_arr.ndim != 1 or donor_arr.shape[0] != band_trace.shape[0]:
-            raise ValueError(
-                f"detect_band_outliers: donor_mask must be 1-D bool of length {band_trace.shape[0]}, "
-                f"got shape {donor_arr.shape}, dtype {donor_arr.dtype}"
-            )
-        if not np.any(donor_arr):
-            raise ValueError("detect_band_outliers: donor_mask must contain at least one True entry")
+        donor_arr = _validate_donor_mask(donor_mask, band_trace.shape[0], "detect_band_outliers")
         ref = band_trace[donor_arr]
     else:
         ref = band_trace

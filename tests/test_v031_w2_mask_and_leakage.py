@@ -104,6 +104,24 @@ def test_repair_band_artifacts_groups_donor_mask_and_mask_action() -> None:
     )
     assert np.all(np.isnan(p_mask[0, :, 40:60, 10]))
 
+    # Non-bool donor_mask (e.g. 0/1 ints or floats) must be rejected uniformly across repair_*
+    from jnwb.artifact_repair import repair_lfp_trials
+    seg_small = rng.normal(0.0, 0.2, size=(6, 4, 20))
+    int_mask = np.array([1, 1, 1, 1, 0, 0])
+    float_mask = np.array([1.0, 1.0, 1.0, 1.0, 0.0, 0.0])
+    with pytest.raises(ValueError, match="donor_mask must be 1-D bool"):
+        repair_lfp_trials(seg_small, donor_mask=int_mask)
+    with pytest.raises(ValueError, match="donor_mask must be 1-D bool"):
+        repair_lfp_trials(seg_small, donor_mask=float_mask)
+    with pytest.raises(ValueError, match="donor_mask must be 1-D bool"):
+        repair_band_artifacts(
+            power[:6], freqs, band_ranges_hz={"gamma": (40.0, 65.0)}, donor_mask=int_mask
+        )
+    with pytest.raises(ValueError, match="donor_mask must be 1-D bool"):
+        repair_band_artifacts(
+            power[:6], freqs, band_ranges_hz={"gamma": (40.0, 65.0)}, donor_mask=float_mask
+        )
+
 
 def test_mask_aware_referencing_csd_and_evoked_csd_sink() -> None:
     """CAR/CMR, bipolar, Laplacian, curvature, CSD, and evoked_csd_sink honor bad/interpolated masks."""

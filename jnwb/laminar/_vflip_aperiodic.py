@@ -150,8 +150,8 @@ def _robust_log_line(
         dtheta = dtheta_new
 
     # Stage 2: asymmetric Tukey biweight refit with smooth 50%-breakdown negative-tail M-scale.
-    # Consistency factor 1.065 accounts for Tukey c_neg=4.685 weighting (0.8785) and the
-    # +0.21*sigma positive clean-residual shift of the asymmetric (c_pos=1.5, c_neg=4.685) fixed point.
+    # Consistency factor 1.065 accounts for Tukey c_neg=4.685 weighting (scale_lo=1.007*sigma) and the
+    # +0.62*sigma positive clean-residual shift of the asymmetric (c_pos=1.5, c_neg=4.685) fixed point.
     c_pos = tukey_pos_c
     c_neg = 4.685
     tukey_neg_k = 1.065

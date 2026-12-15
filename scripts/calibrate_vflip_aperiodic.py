@@ -209,6 +209,16 @@ def run_calibration(n_null: int = 200, n_planted: int = 100, out_dir: pathlib.Pa
         "smooth_random_profiles",
     )
     planted_depths = (0.2, 0.3, 0.5, 0.7, 0.8)
+    heldout_ss = np.random.SeedSequence(0x31A9E2)
+    heldout_children = heldout_ss.spawn(len(null_families) + len(planted_depths))
+    heldout_null_seeds = [
+        int(c.generate_state(1, dtype=np.uint32)[0]) + 10_000_000
+        for c in heldout_children[: len(null_families)]
+    ]
+    heldout_planted_seeds = [
+        int(c.generate_state(1, dtype=np.uint32)[0]) + 20_000_000
+        for c in heldout_children[len(null_families) :]
+    ]
     with futures.ProcessPoolExecutor(max_workers=8) as pool:
         null_futs = [
             pool.submit(_eval_null_family, fam, n_null, 100000 + idx * 1000)
@@ -218,13 +228,23 @@ def run_calibration(n_null: int = 200, n_planted: int = 100, out_dir: pathlib.Pa
             pool.submit(_eval_planted_depth, d, n_planted, 200000 + idx * 1000)
             for idx, d in enumerate(planted_depths)
         ]
+        ho_null_futs = [
+            pool.submit(_eval_null_family, fam, n_null, heldout_null_seeds[idx])
+            for idx, fam in enumerate(null_families)
+        ]
+        ho_planted_futs = [
+            pool.submit(_eval_planted_depth, d, n_planted, heldout_planted_seeds[idx])
+            for idx, d in enumerate(planted_depths)
+        ]
         null_rows = [f.result() for f in null_futs]
         planted_rows = [f.result() for f in planted_futs]
+        heldout_null_rows = [f.result() for f in ho_null_futs]
+        heldout_planted_rows = [f.result() for f in ho_planted_futs]
     elapsed = time.perf_counter() - t0
     shas = estimator_shas()
 
     raw = {
-        "schema_version": 1,
+        "schema_version": 2,
         "estimator_sha256": shas,
         "environment": {
             "jnwb": jnwb.__version__,
@@ -234,9 +254,12 @@ def run_calibration(n_null: int = 200, n_planted: int = 100, out_dir: pathlib.Pa
         },
         "n_null": n_null,
         "n_planted": n_planted,
+        "heldout_seed_sequence": "0x31A9E2",
         "elapsed_s": round(elapsed, 2),
         "null_rows": null_rows,
         "planted_rows": planted_rows,
+        "heldout_null_rows": heldout_null_rows,
+        "heldout_planted_rows": heldout_planted_rows,
     }
 
     lines = [
@@ -247,7 +270,7 @@ def run_calibration(n_null: int = 200, n_planted: int = 100, out_dir: pathlib.Pa
         f"{elapsed:.1f} s; jnwb {jnwb.__version__}, numpy {np.__version__}, scipy {scipy.__version__}, "
         f"Python {platform.python_version()}).",
         "",
-        "## Null and stress controls",
+        "## Null and stress controls (development / in-sample stream)",
         "",
         "| Family | Trials | Accepted | FPR |",
         "|---|---|---|---|",
@@ -256,12 +279,35 @@ def run_calibration(n_null: int = 200, n_planted: int = 100, out_dir: pathlib.Pa
         lines.append(f"| `{r['family']}` | {r['n_trials']} | {r['accepted']} | {r['fpr']:.3f} |")
     lines += [
         "",
-        "## Planted crossover localization (`vflip_aperiodic_gi` vs `vflip_gi`)",
+        "## Planted crossover localization (development / in-sample stream: `vflip_aperiodic_gi` vs `vflip_gi`)",
         "",
         "| Depth | True contact | Aperiodic TPR | Aperiodic med err | Aperiodic signed bias | GI TPR | GI med err | GI signed bias | Max invariance diff |",
         "|---|---|---|---|---|---|---|---|---|",
     ]
     for r in planted_rows:
+        lines.append(
+            f"| {r['frac_depth']:.1f} | {r['c_true']:.1f} | {r['ap_tpr']:.3f} | "
+            f"{r['ap_med_abs_err']:.2f} | {r['ap_mean_signed_bias']:+.2f} | "
+            f"{r['gi_tpr']:.3f} | {r['gi_med_abs_err']:.2f} | {r['gi_mean_signed_bias']:+.2f} | "
+            f"{r['max_invariance_diff']:.2e} |"
+        )
+    lines += [
+        "",
+        "## Null and stress controls (disjoint held-out stream, `SeedSequence(0x31A9E2)`)",
+        "",
+        "| Family | Trials | Accepted | FPR |",
+        "|---|---|---|---|",
+    ]
+    for r in heldout_null_rows:
+        lines.append(f"| `{r['family']}` | {r['n_trials']} | {r['accepted']} | {r['fpr']:.3f} |")
+    lines += [
+        "",
+        "## Planted crossover localization (disjoint held-out stream, `SeedSequence(0x31A9E2)`)",
+        "",
+        "| Depth | True contact | Aperiodic TPR | Aperiodic med err | Aperiodic signed bias | GI TPR | GI med err | GI signed bias | Max invariance diff |",
+        "|---|---|---|---|---|---|---|---|---|",
+    ]
+    for r in heldout_planted_rows:
         lines.append(
             f"| {r['frac_depth']:.1f} | {r['c_true']:.1f} | {r['ap_tpr']:.3f} | "
             f"{r['ap_med_abs_err']:.2f} | {r['ap_mean_signed_bias']:+.2f} | "

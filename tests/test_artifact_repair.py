@@ -204,6 +204,26 @@ class TestDetectBandOutliers:
     def test_tails_constant_is_documented_pair(self):
         assert DETECTION_TAILS == ("upper", "both")
 
+    def test_donor_mask_validation_and_isolation(self):
+        trace = self._trace(n_trials=10, n_times=20)
+        trace[0, 5] += 5.0
+        donor = np.array([True] * 6 + [False] * 4)
+        f1, s1 = detect_band_outliers(trace, donor_mask=donor)
+        trace_pert = trace.copy()
+        trace_pert[6:, 5] += 100.0
+        f2, s2 = detect_band_outliers(trace_pert, donor_mask=donor)
+        assert s1 == s2
+        np.testing.assert_array_equal(f1[:6], f2[:6])
+
+        with pytest.raises(ValueError, match="donor_mask must be 1-D bool"):
+            detect_band_outliers(trace, donor_mask=np.array([1, 1, 1, 1, 1, 1, 0, 0, 0, 0]))
+        with pytest.raises(ValueError, match="donor_mask must be 1-D bool"):
+            detect_band_outliers(trace, donor_mask=np.array([True, False]))
+        with pytest.raises(ValueError, match="donor_mask must be 1-D bool"):
+            detect_band_outliers(trace, donor_mask=np.ones((2, 5), dtype=bool))
+        with pytest.raises(ValueError, match="donor_mask must contain at least one True"):
+            detect_band_outliers(trace, donor_mask=np.zeros(10, dtype=bool))
+
 
 class TestRepairBandArtifactsShapeContract:
     """3-D (channel-averaged) input is accepted so nobody has to fork the rule to use it."""
