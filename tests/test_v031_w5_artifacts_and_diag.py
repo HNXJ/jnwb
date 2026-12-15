@@ -200,7 +200,8 @@ def test_band_outliers_and_repair_log10_transform() -> None:
         power, freqs_hz=freqs, band_ranges_hz={"gamma": (55.0, 80.0)}, z_thresh=5.0, transform="log10"
     )
     assert rep.shape == power.shape
-    assert frac["gamma"] > 0.0
+    assert np.isclose(frac["gamma"], 1.0 / (n_trials * n_times))
+    assert np.allclose(rep[:, :, :, 20], power[:, :, :, 20])
     assert rep[3, 0, 0, 5] < power[3, 0, 0, 5] * 0.2
 
     # Non-positive refused under log10

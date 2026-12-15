@@ -169,6 +169,16 @@ def test_mask_aware_referencing_csd_and_evoked_csd_sink() -> None:
     res_interp = evoked_csd_sink(erp, times_ms, pitch_um=100.0, interpolated_mask=interp)
     assert res_interp["strongest_contact"] != 5
 
+    # Unflagged single-channel outlier pulls CAR but leaves CMR unaffected
+    clean_mat = rng.normal(0.0, 0.5, size=(6, 40))
+    spiked_mat = clean_mat.copy()
+    spiked_mat[0, :] += 1000.0
+    car_spiked = jnwb.common_average_reference(spiked_mat)
+    cmr_clean = jnwb.common_median_reference(clean_mat)
+    cmr_spiked = jnwb.common_median_reference(spiked_mat)
+    assert np.all(np.abs(car_spiked[1:] - clean_mat[1:]) > 50.0)
+    assert np.max(np.abs(cmr_spiked[1:] - cmr_clean[1:])) < 1.0
+
 
 def test_vflip_gi_mask_aware_and_mne_cmr() -> None:
     """vflip_gi handles dead/white-noise bad contacts via bad_channel_mask; MNE supports method='cmr'."""

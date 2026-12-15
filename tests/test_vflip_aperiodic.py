@@ -112,6 +112,14 @@ def test_vflip_aperiodic_gi_recovers_crossovers_bad_mask_and_neuropixels_from_lf
     assert res_lfp.crossover_contact is not None
     assert res_lfp.surrogate_seed_entropy is not None
 
+    few_bad = np.ones(n_ch, dtype=bool)
+    few_bad[:5] = False
+    res_few = vflip_aperiodic_gi(
+        psd_npx, freqs, contact_spacing_um=20.0, bad_channel_mask=few_bad, n_permutations=40, rng=5
+    )
+    assert not res_few.accepted
+    assert res_few.rejection_reason == "insufficient_channels"
+
 
 def test_vflip_aperiodic_gi_noisy_invariance_permuted_order_interior_gap_and_nyquist() -> None:
     """Covers noisy gain+tilt invariance (<1e-9), permuted linear_order, interior gaps, and Nyquist refusal."""
