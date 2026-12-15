@@ -86,6 +86,10 @@ CLAIMS = [
      jnwb.vflip_gi, "omega_cut", "geometry"),
     ("jnwb-laminar", "geometry-conditioned `omega_cut` by default",
      jnwb.vflip_gi_from_lfp, "omega_cut", "geometry"),
+    ("jnwb-laminar", 'Default `null_method="permutation"`',
+     jnwb.vflip_aperiodic_gi, "null_method", "permutation"),
+    ("jnwb-laminar", 'Default `null_method="permutation"`',
+     jnwb.vflip_aperiodic_gi_from_lfp, "null_method", "permutation"),
 ]
 
 _MENTION = re.compile(r"\bdefaults?\b|\bby default\b", re.IGNORECASE)
