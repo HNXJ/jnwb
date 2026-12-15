@@ -13,7 +13,7 @@
     "scipy": "1.18.1",
     "python": "3.14.4"
   },
-  "elapsed_s": 127.42,
+  "elapsed_s": 80.81,
   "mechanism_a_spatial_smoothing": [
     {
       "sigma": 0.0,

@@ -108,8 +108,8 @@ integer base seed, which the plan returns as `seed`.
 - Synthetic generators are test infrastructure and are never presented as empirical observations.
 
 ### 9. Scientific Composition Contracts
-- **Axis identity & units:** Operations declare their tensor axes, physical units, and time/index bases (`Question.axes`, `Question.signal_units`); `require_channel_major` and `require_trial_length` refuse transposed inputs rather than guessing orientation.
-- **Channel masks & repair provenance:** Bad contacts (`ChannelQualityReport.bad_mask`) propagate through `bad_channel_mask` on referencing, curvature, CSD, `vflip_gi`, and `vflip_aperiodic_gi`, and through `interpolated_mask` on `evoked_csd_sink`. Trial/band repair records `action`, `n_flagged_cells`, and `repaired_mask` (captured in `Provenance.repair_provenance` and `Provenance.mask_summary`).
+- **Axis identity & units:** Operations declare their tensor axes, physical units, and time/index bases (`Question.axes`, `Question.signal_units`); layout-guarded operations refuse transposed inputs rather than guessing orientation.
+- **Channel masks & repair provenance:** Bad contacts (`ChannelQualityReport.bad_mask`) propagate through `bad_channel_mask` on referencing, curvature, CSD, `vflip_gi`, and `vflip_aperiodic_gi`, and through `interpolated_mask` on `evoked_csd_sink`. `repair_lfp_trials` diagnostics record `action`, `n_flagged_cells`, and `repaired_mask` (`repair_band_artifacts` returns `(repaired, frac_flagged_by_band)`), which callers record in `Provenance.repair_provenance` and `Provenance.mask_summary`.
 - **Inferential grouping:** Hierarchical trial structure (`Question.grouping_structure`) constrains donor pools (`groups=`, `donor_mask=`) and permutation schemes (`trial_block_permutation`, `build_permutation_plan`, `permute_labels`) to prevent cross-condition or cross-validation leakage.
 
 ---
