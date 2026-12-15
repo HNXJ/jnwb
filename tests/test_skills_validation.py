@@ -672,6 +672,23 @@ def _probe_vflip_gi():
                          contact_spacing_um=100.0)
 
 
+def _probe_vflip_aperiodic_gi():
+    rng = np.random.default_rng(17)
+    freqs = np.arange(1.0, 151.0)
+    depth = np.arange(24.0)[:, None]
+    aperiodic = 1.0 / freqs
+    low_bump = np.exp(-((depth - 4.0) ** 2) / 18.0) * 3.0 * np.exp(-((freqs - 20.0) ** 2) / 50.0)
+    high_bump = np.exp(-((depth - 19.0) ** 2) / 18.0) * 3.0 * np.exp(-((freqs - 85.0) ** 2) / 300.0)
+    psd = aperiodic * (1.0 + low_bump + high_bump) * rng.lognormal(0.0, 0.03, size=(24, 150))
+    return jnwb.vflip_aperiodic_gi(psd, freqs, contact_spacing_um=100.0, n_permutations=99, rng=17)
+
+
+def _probe_assess_channel_quality():
+    rng = np.random.default_rng(19)
+    lfp = rng.normal(size=(8, 1000))
+    return jnwb.assess_channel_quality(lfp, fs=1000.0)
+
+
 def _probe_xflip():
     rng = np.random.default_rng(3)
     a, b = rng.normal(size=300), rng.normal(size=300)
@@ -797,9 +814,11 @@ def _probe_rdm_similarity():
 #: second claim about the same thing, and `-> ComplexTFR` on a function that returns a
 #: dict reads identically to one that does not.
 _RETURN_CONTENT_PROBES = {
+    "assess_channel_quality": _probe_assess_channel_quality,
     "complex_tfr": _probe_complex_tfr,
     "vflip": _probe_vflip,
     "vflip2": _probe_vflip2,
+    "vflip_aperiodic_gi": _probe_vflip_aperiodic_gi,
     "vflip_gi": _probe_vflip_gi,
     "xflip": _probe_xflip,
     "aperiodic_fit": _probe_aperiodic_fit,

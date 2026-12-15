@@ -196,12 +196,28 @@ class TestGainInvariantPsd:
         assert out.shape == (7, 150)
 
 
+class TestAperiodicAndReferenceShapes:
+    def test_aperiodic_excess_psd_shape(self):
+        assert ("n_channels", "n_freqs") in declared_shapes(jnwb.aperiodic_excess_psd)
+        freqs = np.arange(1.0, 151.0)
+        psd = np.ones((7, 150), dtype=float)
+        ex, exp, off = jnwb.aperiodic_excess_psd(psd, freqs)
+        assert ex.shape == (7, 150) and exp.shape == (7,) and off.shape == (7,)
+
+    def test_common_reference_shapes(self):
+        for fn in (jnwb.common_average_reference, jnwb.common_median_reference):
+            assert ("n_channels", "n_samples") in declared_shapes(fn)
+            out = fn(np.ones((5, 40), dtype=float))
+            assert out.shape == (5, 40)
+
+
 class TestTheListOfDeclaringFunctionsIsComplete:
     def test_every_function_declaring_a_return_shape_is_accounted_for(self):
         """A new declaration must be covered or named, not silently join the gap."""
         covered = {"bin_spikes", "detect_band_outliers", "laplacian_reference",
                    "spike_count_correlation", "noise_correlation", "fano_factor", "normalize_waveforms",
                    "wavemap_resolution_sweep", "resample_to_crossover_grid", "gain_invariant_psd",
+                   "aperiodic_excess_psd", "common_average_reference", "common_median_reference",
                    *NEEDS_A_SESSION}
         declaring = declaring_functions()
         assert declaring <= covered, (

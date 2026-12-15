@@ -62,6 +62,12 @@ from ._vflip_gi import (
     vflip_gi,
     vflip_gi_from_lfp,
 )
+from ._vflip_aperiodic import (
+    VFlipAperiodicResult,
+    aperiodic_excess_psd,
+    vflip_aperiodic_gi,
+    vflip_aperiodic_gi_from_lfp,
+)
 from ._labels import (
     LAYER_BOUNDARY_TOL_CONTACTS,
     label_layers,
@@ -95,7 +101,7 @@ from ._pooled import (
 log = logging.getLogger(__name__)
 
 # Public classes report the package path, so pickles and reprs survive a private-module move.
-for _cls in (VFlipResult, VFlip2Result, VFlipGIResult, XFlipResult, ZFlipResult, PooledLaminarContrastResult):
+for _cls in (VFlipResult, VFlip2Result, VFlipGIResult, VFlipAperiodicResult, XFlipResult, ZFlipResult, PooledLaminarContrastResult):
     _cls.__module__ = __name__
 del _cls
 

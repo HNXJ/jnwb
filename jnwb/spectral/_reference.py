@@ -39,7 +39,131 @@ def _require_channel_permutation(
     return order
 
 
-def bipolar_reference(channel_data: np.ndarray, channel_order: Optional[np.ndarray] = None) -> np.ndarray:
+def _validate_bad_channel_mask(
+    bad_channel_mask: Optional[np.ndarray],
+    n_channels: int,
+    func_name: str,
+) -> Optional[np.ndarray]:
+    """Validate optional 1-D boolean ``bad_channel_mask`` of length ``n_channels``."""
+    if bad_channel_mask is None:
+        return None
+    mask = np.asarray(bad_channel_mask, dtype=bool)
+    if mask.ndim != 1 or mask.shape[0] != n_channels:
+        raise ValueError(
+            f"{func_name}: bad_channel_mask must be 1-D with length {n_channels}, got shape {mask.shape}."
+        )
+    return mask
+
+
+def _refuse_nonfinite_good_channels(
+    arr: np.ndarray,
+    bad_mask: Optional[np.ndarray],
+    axis: int,
+    func_name: str,
+    arg_name: str,
+) -> None:
+    """Refuse non-finite samples globally when unmasked, or on ``~bad_mask`` when masked."""
+    if bad_mask is None:
+        refuse_nonfinite_times(arr, func_name, arg_name)
+        return
+    good = ~bad_mask
+    if not np.any(good):
+        raise ValueError(f"{func_name}: all channels are marked bad in bad_channel_mask.")
+    sl = [slice(None)] * arr.ndim
+    sl[axis] = good
+    refuse_nonfinite_times(arr[tuple(sl)], func_name, arg_name)
+
+
+def common_average_reference(
+    channel_data: np.ndarray,
+    *,
+    bad_channel_mask: Optional[np.ndarray] = None,
+    mask_bad_output: bool = True,
+) -> np.ndarray:
+    """Common Average Reference (CAR) excluding masked bad contacts.
+
+    Subtracts the mean across good (``~bad_channel_mask``) channels at each time
+    sample from every channel. When ``bad_channel_mask`` is provided and
+    ``mask_bad_output`` is ``True`` (default), bad output rows are set to ``NaN``.
+
+    Args:
+        channel_data: ``(n_channels, n_samples)`` LFP array, at least 2 channels.
+        bad_channel_mask: Optional ``(n_channels,)`` bool mask of bad contacts to
+            exclude from the common average.
+        mask_bad_output: When ``True`` (default) and ``bad_channel_mask`` is given,
+            set bad rows in the returned array to ``NaN``.
+
+    Returns:
+        ``(n_channels, n_samples)`` CAR-referenced array.
+
+    Raises:
+        ValueError: If ``channel_data`` is not 2-D, has fewer than 2 channels,
+            ``bad_channel_mask`` is invalid or masks all channels, or good contacts
+            contain non-finite values.
+    """
+    arr = np.asarray(channel_data, dtype=float)
+    if arr.ndim != 2:
+        raise ValueError(f"channel_data must be 2D (n_channels, n_samples), got shape {arr.shape}")
+    if arr.shape[0] < 2:
+        raise ValueError(f"common_average_reference needs at least 2 channels, got {arr.shape[0]}")
+    bad = _validate_bad_channel_mask(bad_channel_mask, arr.shape[0], "common_average_reference")
+    _refuse_nonfinite_good_channels(arr, bad, 0, "common_average_reference", "channel_data")
+    good = slice(None) if bad is None else ~bad
+    ref = np.mean(arr[good], axis=0, keepdims=True)
+    out = arr - ref
+    if bad is not None and mask_bad_output:
+        out[bad, :] = np.nan
+    return out
+
+
+def common_median_reference(
+    channel_data: np.ndarray,
+    *,
+    bad_channel_mask: Optional[np.ndarray] = None,
+    mask_bad_output: bool = True,
+) -> np.ndarray:
+    """Common Median Reference (CMR) excluding masked bad contacts.
+
+    Subtracts the median across good (``~bad_channel_mask``) channels at each time
+    sample from every channel, providing robustness against residual unflagged
+    single-channel outliers.
+
+    Args:
+        channel_data: ``(n_channels, n_samples)`` LFP array, at least 2 channels.
+        bad_channel_mask: Optional ``(n_channels,)`` bool mask of bad contacts to
+            exclude from the common median.
+        mask_bad_output: When ``True`` (default) and ``bad_channel_mask`` is given,
+            set bad rows in the returned array to ``NaN``.
+
+    Returns:
+        ``(n_channels, n_samples)`` CMR-referenced array.
+
+    Raises:
+        ValueError: If ``channel_data`` is not 2-D, has fewer than 2 channels,
+            ``bad_channel_mask`` is invalid or masks all channels, or good contacts
+            contain non-finite values.
+    """
+    arr = np.asarray(channel_data, dtype=float)
+    if arr.ndim != 2:
+        raise ValueError(f"channel_data must be 2D (n_channels, n_samples), got shape {arr.shape}")
+    if arr.shape[0] < 2:
+        raise ValueError(f"common_median_reference needs at least 2 channels, got {arr.shape[0]}")
+    bad = _validate_bad_channel_mask(bad_channel_mask, arr.shape[0], "common_median_reference")
+    _refuse_nonfinite_good_channels(arr, bad, 0, "common_median_reference", "channel_data")
+    good = slice(None) if bad is None else ~bad
+    ref = np.median(arr[good], axis=0, keepdims=True)
+    out = arr - ref
+    if bad is not None and mask_bad_output:
+        out[bad, :] = np.nan
+    return out
+
+
+def bipolar_reference(
+    channel_data: np.ndarray,
+    channel_order: Optional[np.ndarray] = None,
+    *,
+    bad_channel_mask: Optional[np.ndarray] = None,
+) -> np.ndarray:
     """
     Bipolar (adjacent-channel difference) re-reference along a probe's depth order.
 
@@ -69,11 +193,12 @@ def bipolar_reference(channel_data: np.ndarray, channel_order: Optional[np.ndarr
         function subtracts adjacent contacts.
     """
     channel_data = np.asarray(channel_data, dtype=float)
-    refuse_nonfinite_times(channel_data, "bipolar_reference", "channel_data")
     if channel_data.ndim != 2:
         raise ValueError(f"channel_data must be 2D (n_channels, n_samples), got shape {channel_data.shape}")
     if channel_data.shape[0] < 2:
         raise ValueError(f"bipolar_reference needs at least 2 channels, got {channel_data.shape[0]}")
+    bad = _validate_bad_channel_mask(bad_channel_mask, channel_data.shape[0], "bipolar_reference")
+    _refuse_nonfinite_good_channels(channel_data, bad, 0, "bipolar_reference", "channel_data")
     order = (
         np.arange(channel_data.shape[0])
         if channel_order is None
@@ -82,10 +207,20 @@ def bipolar_reference(channel_data: np.ndarray, channel_order: Optional[np.ndarr
         )
     )
     ordered = channel_data[order]
-    return ordered[1:] - ordered[:-1]
+    out = ordered[1:] - ordered[:-1]
+    if bad is not None:
+        bad_ord = bad[order]
+        bad_pair = bad_ord[1:] | bad_ord[:-1]
+        out[bad_pair, :] = np.nan
+    return out
 
 
-def laplacian_reference(channel_data: np.ndarray, channel_order: Optional[np.ndarray] = None) -> np.ndarray:
+def laplacian_reference(
+    channel_data: np.ndarray,
+    channel_order: Optional[np.ndarray] = None,
+    *,
+    bad_channel_mask: Optional[np.ndarray] = None,
+) -> np.ndarray:
     """
     1D nearest-neighbor Laplacian re-reference along a probe's depth order.
 
@@ -121,9 +256,10 @@ def laplacian_reference(channel_data: np.ndarray, channel_order: Optional[np.nda
         neighbor, a first difference, and the output keeps every channel.
     """
     channel_data = np.asarray(channel_data, dtype=float)
-    refuse_nonfinite_times(channel_data, "laplacian_reference", "channel_data")
     if channel_data.ndim != 2:
         raise ValueError(f"channel_data must be 2D (n_channels, n_samples), got shape {channel_data.shape}")
+    bad = _validate_bad_channel_mask(bad_channel_mask, channel_data.shape[0], "laplacian_reference")
+    _refuse_nonfinite_good_channels(channel_data, bad, 0, "laplacian_reference", "channel_data")
     order = (
         np.arange(channel_data.shape[0])
         if channel_order is None
@@ -137,12 +273,22 @@ def laplacian_reference(channel_data: np.ndarray, channel_order: Optional[np.nda
         # A single contact has no neighbour; this returned the channel minus itself (zeros).
         raise ValueError(f"laplacian_reference needs at least 2 channels, got {n_ch}")
     out = np.empty_like(ordered)
+    bad_ord = None if bad is None else bad[order]
     for i in range(n_ch):
         if i == 0:
+            if bad_ord is not None and (bad_ord[0] or bad_ord[1]):
+                out[i] = np.nan
+                continue
             neighbor_mean = ordered[1] if n_ch > 1 else ordered[0]
         elif i == n_ch - 1:
+            if bad_ord is not None and (bad_ord[i] or bad_ord[i - 1]):
+                out[i] = np.nan
+                continue
             neighbor_mean = ordered[i - 1]
         else:
+            if bad_ord is not None and (bad_ord[i] or bad_ord[i - 1] or bad_ord[i + 1]):
+                out[i] = np.nan
+                continue
             neighbor_mean = 0.5 * (ordered[i - 1] + ordered[i + 1])
         out[i] = ordered[i] - neighbor_mean
     # Result is in `order` order; un-permute back to original channel positions.
@@ -155,6 +301,8 @@ def voltage_curvature_1d(
     lfp_matrix: np.ndarray,
     pitch_um: float,
     axis: int = 0,
+    *,
+    bad_channel_mask: Optional[np.ndarray] = None,
 ) -> np.ndarray:
     """Compute the discrete second spatial derivative of extracellular potential along a laminar probe.
 
@@ -190,7 +338,6 @@ def voltage_curvature_1d(
             f"voltage_curvature_1d: pitch_um must be finite and strictly positive (um); got {pitch_um!r}."
         )
     arr = np.asarray(lfp_matrix, dtype=float)
-    refuse_nonfinite_times(arr, "voltage_curvature_1d", "lfp_matrix")
     # Before the count is read as a contact count, check it can be one. `bandpass_filter`
     # defaults axis=-1 and this function defaults axis=0, so the obvious two-call chain hands
     # the second derivative a time axis and neither call raised.
@@ -200,6 +347,8 @@ def voltage_curvature_1d(
     n_ch = arr.shape[axis]
     if n_ch < 3:
         raise ValueError(f"Voltage curvature requires at least 3 channels along spatial axis; got {n_ch}.")
+    bad = _validate_bad_channel_mask(bad_channel_mask, n_ch, "voltage_curvature_1d")
+    _refuse_nonfinite_good_channels(arr, bad, axis, "voltage_curvature_1d", "lfp_matrix")
 
     pitch_m = pitch_um * 1e-6
     delta_z2 = pitch_m ** 2
@@ -214,6 +363,11 @@ def voltage_curvature_1d(
     sl_next[axis] = slice(2, n_ch)
 
     d2v = (arr[tuple(sl_next)] - 2.0 * arr[tuple(sl_curr)] + arr[tuple(sl_prev)]) / delta_z2
+    if bad is not None:
+        bad_triplet = bad[:-2] | bad[1:-1] | bad[2:]
+        sl_out = [slice(None)] * d2v.ndim
+        sl_out[axis] = bad_triplet
+        d2v[tuple(sl_out)] = np.nan
     return d2v
 
 
@@ -222,6 +376,8 @@ def current_source_density_1d(
     pitch_um: float,
     conductivity_s_per_m: float,
     axis: int = 0,
+    *,
+    bad_channel_mask: Optional[np.ndarray] = None,
 ) -> np.ndarray:
     """Compute physical 1D Current Source Density (CSD) along a laminar electrode array.
 
@@ -268,5 +424,7 @@ def current_source_density_1d(
             f"(S/m); got {conductivity_s_per_m!r}. "
             "CSD is physically undefined without positive conductivity."
         )
-    curvature = voltage_curvature_1d(lfp_matrix, pitch_um=pitch_um, axis=axis)
+    curvature = voltage_curvature_1d(
+        lfp_matrix, pitch_um=pitch_um, axis=axis, bad_channel_mask=bad_channel_mask
+    )
     return -conductivity_s_per_m * curvature

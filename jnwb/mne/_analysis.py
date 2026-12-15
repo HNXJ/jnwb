@@ -523,6 +523,15 @@ def _dispatch_laminar(
         if ordered.ndim == 3:
             ordered = np.transpose(ordered, (1, 2, 0))
         return _vflip_gi(ordered, fs=fs_hz, contact_spacing_um=p_um, **kwargs)
+    if method == "vflip_aperiodic_gi":
+        from jnwb.laminar._vflip_aperiodic import vflip_aperiodic_gi_from_lfp as _vflip_ap
+
+        p_um = _require_pitch(geometry, pitch_um, method)
+        ch_axis = 1 if data.ndim == 3 else 0
+        ordered = _apply_geometry_order(data, geometry, ch_axis)
+        if ordered.ndim == 3:
+            ordered = np.transpose(ordered, (1, 2, 0))
+        return _vflip_ap(ordered, fs=fs_hz, contact_spacing_um=p_um, **kwargs)
     if method == "xflip":
         from jnwb.laminar._xflip import xflip as _xflip
 
@@ -738,10 +747,13 @@ def filter(
 
 def _rereference_2d(mat: np.ndarray, method: str, kwargs: dict[str, Any]) -> np.ndarray:
     if method == "car":
-        arr = np.asarray(mat, dtype=np.float64)
-        if not np.all(np.isfinite(arr)):
-            raise ValueError("rereference(method='car'): data contains non-finite values")
-        return arr - np.mean(arr, axis=0, keepdims=True)
+        from jnwb.spectral._reference import common_average_reference
+
+        return common_average_reference(mat, **kwargs)
+    if method == "cmr":
+        from jnwb.spectral._reference import common_median_reference
+
+        return common_median_reference(mat, **kwargs)
     if method == "bipolar":
         from jnwb.spectral._reference import bipolar_reference
 
@@ -750,7 +762,9 @@ def _rereference_2d(mat: np.ndarray, method: str, kwargs: dict[str, Any]) -> np.
         from jnwb.spectral._reference import laplacian_reference
 
         return laplacian_reference(mat, **kwargs)
-    raise ValueError(f"unknown rereference method {method!r}; expected 'car', 'bipolar', or 'laplacian'")
+    raise ValueError(
+        f"unknown rereference method {method!r}; expected 'car', 'cmr', 'bipolar', or 'laplacian'"
+    )
 
 
 def rereference(

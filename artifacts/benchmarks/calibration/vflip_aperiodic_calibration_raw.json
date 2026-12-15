@@ -1,0 +1,131 @@
+{
+  "schema_version": 1,
+  "estimator_sha256": "75de3fd50cf3561bb7e52345f051ca9bd6db7d1133fad7d6a3f9db506114c8a7",
+  "environment": {
+    "jnwb": "0.3.0",
+    "numpy": "2.5.5",
+    "scipy": "1.18.1",
+    "python": "3.14.4"
+  },
+  "n_null": 200,
+  "n_planted": 100,
+  "elapsed_s": 486.72,
+  "null_rows": [
+    {
+      "family": "white_noise",
+      "n_trials": 200,
+      "accepted": 0,
+      "fpr": 0.0
+    },
+    {
+      "family": "ar_background",
+      "n_trials": 200,
+      "accepted": 0,
+      "fpr": 0.0
+    },
+    {
+      "family": "gain_and_tilt_null",
+      "n_trials": 200,
+      "accepted": 0,
+      "fpr": 0.0
+    },
+    {
+      "family": "gamma_only_ramp",
+      "n_trials": 200,
+      "accepted": 7,
+      "fpr": 0.035
+    },
+    {
+      "family": "beta_only_ramp",
+      "n_trials": 200,
+      "accepted": 8,
+      "fpr": 0.04
+    },
+    {
+      "family": "parallel_bands",
+      "n_trials": 200,
+      "accepted": 0,
+      "fpr": 0.0
+    },
+    {
+      "family": "neuropixels_null",
+      "n_trials": 200,
+      "accepted": 0,
+      "fpr": 0.0
+    },
+    {
+      "family": "curved_knee_gradient",
+      "n_trials": 200,
+      "accepted": 0,
+      "fpr": 0.0
+    },
+    {
+      "family": "spatially_correlated_ar",
+      "n_trials": 200,
+      "accepted": 0,
+      "fpr": 0.0
+    }
+  ],
+  "planted_rows": [
+    {
+      "frac_depth": 0.2,
+      "c_true": 4.6000000000000005,
+      "n_trials": 100,
+      "ap_tpr": 0.72,
+      "ap_med_abs_err": 2.9757169860587607,
+      "ap_mean_signed_bias": 3.2683642342947166,
+      "gi_tpr": 1.0,
+      "gi_med_abs_err": 1.3999999999999995,
+      "gi_mean_signed_bias": -0.09000000000000054,
+      "max_invariance_diff": 0.007359553400732466
+    },
+    {
+      "frac_depth": 0.3,
+      "c_true": 6.8999999999999995,
+      "n_trials": 100,
+      "ap_tpr": 0.91,
+      "ap_med_abs_err": 1.4046654291200023,
+      "ap_mean_signed_bias": 1.5125909898666139,
+      "gi_tpr": 1.0,
+      "gi_med_abs_err": 1.0,
+      "gi_mean_signed_bias": -1.3899999999999995,
+      "max_invariance_diff": 0.19622969997349582
+    },
+    {
+      "frac_depth": 0.5,
+      "c_true": 11.5,
+      "n_trials": 100,
+      "ap_tpr": 0.98,
+      "ap_med_abs_err": 1.9274564738649351,
+      "ap_mean_signed_bias": -0.6207580417285306,
+      "gi_tpr": 1.0,
+      "gi_med_abs_err": 3.5,
+      "gi_mean_signed_bias": -3.22,
+      "max_invariance_diff": 0.0045631797409804165
+    },
+    {
+      "frac_depth": 0.7,
+      "c_true": 16.099999999999998,
+      "n_trials": 100,
+      "ap_tpr": 1.0,
+      "ap_med_abs_err": 2.2409985369178447,
+      "ap_mean_signed_bias": -2.8292253098099214,
+      "gi_tpr": 1.0,
+      "gi_med_abs_err": 6.099999999999998,
+      "gi_mean_signed_bias": -5.719999999999998,
+      "max_invariance_diff": 0.028765521572598374
+    },
+    {
+      "frac_depth": 0.8,
+      "c_true": 18.400000000000002,
+      "n_trials": 100,
+      "ap_tpr": 1.0,
+      "ap_med_abs_err": 2.342273988168219,
+      "ap_mean_signed_bias": -2.9464218996549274,
+      "gi_tpr": 1.0,
+      "gi_med_abs_err": 7.400000000000002,
+      "gi_mean_signed_bias": -7.2100000000000035,
+      "max_invariance_diff": 0.04730837376385999
+    }
+  ]
+}

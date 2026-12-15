@@ -106,7 +106,9 @@ NONFINITE_IS_MISSING = frozenset({
 LEAF = {
     'align_waveforms': 'fs',
     'amplitude_cutoff': 'amplitudes',
+    'aperiodic_excess_psd': 'freqs_hz',
     'aperiodic_fit': 'freqs_hz',
+    'assess_channel_quality': 'fs',
     'as_trials': 'X',
     'assign_outer_folds': 'trials[start_time]',
     'assign_quality_tier': 'snr',
@@ -132,6 +134,8 @@ LEAF = {
     'classify_unit_quality': 'units_df[firing_rate]',
     'clopper_pearson': 'k',
     'cluster_permutation_test': 'X',
+    'common_average_reference': 'channel_data',
+    'common_median_reference': 'channel_data',
     'coherence_bias_floor': 'signals',
     'complex_tfr': 'data',
     'compute_multitaper_psd': 'data',
@@ -224,6 +228,8 @@ LEAF = {
     'vflip2_from_lfp': 'contact_spacing_um',
     'vflip_gi': 'freqs_hz',
     'vflip_gi_from_lfp': 'lfp',
+    'vflip_aperiodic_gi': 'freqs_hz',
+    'vflip_aperiodic_gi_from_lfp': 'lfp',
     'vflip_from_lfp': 'fs',
     'voltage_curvature_1d': 'pitch_um',
     'waveform_features': 'waveform',
@@ -559,6 +565,24 @@ def _overrides(rng):
         "gain_invariant_psd": {
             "psd": np.abs(rng.standard_normal((8, 150))) + 1.0,
             "freqs_hz": np.arange(1.0, 151.0)},
+        "aperiodic_excess_psd": {
+            "psd": np.abs(rng.standard_normal((8, 150))) + 1.0,
+            "freqs_hz": np.arange(1.0, 151.0)},
+        "vflip_aperiodic_gi": {
+            "psd": np.abs(rng.standard_normal((8, 150))) + 1.0,
+            "freqs_hz": np.arange(1.0, 151.0),
+            "n_permutations": 25},
+        "vflip_aperiodic_gi_from_lfp": {
+            "lfp": rng.standard_normal((8, 1000)) + 5.0,
+            "fs": 500.0,
+            "n_permutations": 25},
+        "assess_channel_quality": {
+            "data": rng.standard_normal((6, 500)),
+            "fs": 500.0},
+        "common_average_reference": {
+            "channel_data": rng.standard_normal((6, 200))},
+        "common_median_reference": {
+            "channel_data": rng.standard_normal((6, 200))},
         "fit_rf_gaussian_2d": {
             "rf_map": np.exp(-0.5 * ((np.linspace(-2, 2, 5)[None, :] ** 2) + (np.linspace(-2, 2, 5)[:, None] ** 2))),
             "grid_x": np.linspace(-2.0, 2.0, 5),
@@ -714,7 +738,7 @@ def _plain_functions():
 
 def test_examined_set_covers_every_plain_function():
     names = _plain_functions()
-    assert len(names) == 181, f"expected 181 plain functions, saw {len(names)}"
+    assert len(names) == 187, f"expected 187 plain functions, saw {len(names)}"
     assert set(EXEMPT) | set(LEAF) | set(NAN_PROPAGATES) == set(names)
     assert set(LEAF) & set(EXEMPT) == set()
     assert set(LEAF) & set(NAN_PROPAGATES) == set()

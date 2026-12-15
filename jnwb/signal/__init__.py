@@ -31,6 +31,8 @@ _EXPORT_MODULES: dict[str, str] = {
     "detect_band_outliers": "artifact_repair",
     "DETECTION_TAILS": "artifact_repair",
     # spectral._reference
+    "common_average_reference": "spectral",
+    "common_median_reference": "spectral",
     "bipolar_reference": "spectral",
     "laplacian_reference": "spectral",
 }

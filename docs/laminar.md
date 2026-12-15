@@ -165,6 +165,10 @@ res_gi = jnwb.vflip_gi_from_lfp(rec.lfp, 1000.0, contact_spacing_um=100.0)
 assert res_gi.accepted and res_gi.observable == "relative_spectral_composition"
 ```
 
+### `vflip_aperiodic_gi`, aperiodic-aware gain- and tilt-invariant estimation
+
+`vflip_aperiodic_gi` and `vflip_aperiodic_gi_from_lfp` (returning `VFlipAperiodicResult`) form a distinct lineage from `vflip_gi`. First, `aperiodic_excess_psd` subtracts a per-contact log-log aperiodic baseline using octave-weighted quantile-L1 + asymmetric Tukey biweight regression, making the excess spectrum exact-invariant to contact-wise scalar gains and $1/f^{\delta_i}$ power-law tilts. Next, `vflip_aperiodic_gi` tests opposing low- and high-band depth gradients with Berger's Intersection-Union Test (`p_value = max(p_low, p_high)` across depth permutations). On synthetic controls (`n=200`), false-positive rate is `0.000` on `1/f` exponent depth gradients, parallel bands, and 128-channel Neuropixels nulls, and `0.035`–`0.040` on single-band ramps; detection power is `0.910`–`1.000` for interior crossovers (`0.3`–`0.8` shaft depth), falling to `0.720` near the `0.2` shaft edge where one band spans few contacts. Pass `bad_channel_mask` to mask unusable contacts without distorting the fit or bridging gaps.
+
 ## 3. Declaring the shallow end
 
 Without a declaration, depth runs from the first row of the probe's shaft order, which can be

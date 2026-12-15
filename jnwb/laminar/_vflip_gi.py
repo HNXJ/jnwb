@@ -140,6 +140,8 @@ class VFlipGIResult(DictAccessMixin):
     observable: str = "relative_spectral_composition"
     method: str = "vflip_gi"
     omega_cut_source: str = "geometry"
+    bad_channel_mask: Optional[np.ndarray] = None
+    n_bad_channels: int = 0
 
     def to_dict(self) -> dict[str, Any]:
         """Convert result container to dictionary for serialization."""
@@ -182,12 +184,42 @@ def _resolve_norm_band(
     return mask, (lo, hi)
 
 
+def _validate_bad_mask_1d(
+    bad_channel_mask: Optional[np.ndarray],
+    n_channels: int,
+    caller: str,
+) -> Optional[np.ndarray]:
+    """Validate optional ``(n_channels,)`` boolean ``bad_channel_mask``."""
+    if bad_channel_mask is None:
+        return None
+    mask = np.asarray(bad_channel_mask, dtype=bool)
+    if mask.ndim != 1 or mask.shape[0] != n_channels:
+        raise ValueError(
+            f"{caller}: bad_channel_mask must be 1-D bool of length {n_channels}, got {mask.shape}"
+        )
+    if np.all(mask):
+        raise ValueError(f"{caller}: all channels are masked bad")
+    return mask
+
+
+def _contiguous_good_runs(startrow: int, endrow: int, bad_mask: Optional[np.ndarray]) -> list[Tuple[int, int]]:
+    """Return 1-based inclusive ``(run_start, run_end)`` intervals of non-bad rows."""
+    if bad_mask is None:
+        return [(startrow, endrow)]
+    good = ~bad_mask[startrow - 1:endrow]
+    d = np.diff(np.r_[0, good.astype(int), 0])
+    starts = np.flatnonzero(d == 1)
+    stops = np.flatnonzero(d == -1)
+    return [(startrow + int(s), startrow + int(e) - 1) for s, e in zip(starts, stops)]
+
+
 def _validate_psd_and_freqs(
     psd: Any,
     freqs_hz: Any,
     *,
     require_uniform: bool,
     caller: str,
+    bad_mask: Optional[np.ndarray] = None,
 ) -> Tuple[np.ndarray, np.ndarray, int, int]:
     """Validate PSD and frequency grid; return ``(psd_arr, freqs_arr, startrow, endrow)``."""
     psd_arr = np.asarray(psd, dtype=np.float64)
@@ -210,13 +242,22 @@ def _validate_psd_and_freqs(
         if not np.allclose(diffs, binsize, rtol=_FREQ_GRID_RTOL, atol=0.0):
             raise ValueError(f"{caller}: freqs_hz must be uniformly spaced and increasing")
 
-    present = np.flatnonzero(~np.all(np.isnan(psd_arr), axis=1))
-    if present.size == 0:
-        raise ValueError(f"{caller}: psd has no non-NaN rows")
-    startrow, endrow = int(present[0]) + 1, int(present[-1]) + 1
-    if present.size != endrow - startrow + 1:
-        raise ValueError(f"{caller}: psd has a NaN row between its first and last non-NaN rows")
-    body = psd_arr[startrow - 1:endrow]
+    if bad_mask is None:
+        present = np.flatnonzero(~np.all(np.isnan(psd_arr), axis=1))
+        if present.size == 0:
+            raise ValueError(f"{caller}: psd has no non-NaN rows")
+        startrow, endrow = int(present[0]) + 1, int(present[-1]) + 1
+        if present.size != endrow - startrow + 1:
+            raise ValueError(f"{caller}: psd has a NaN row between its first and last non-NaN rows")
+        body = psd_arr[startrow - 1:endrow]
+    else:
+        good = ~bad_mask
+        present = np.flatnonzero(good & ~np.all(np.isnan(psd_arr), axis=1))
+        if present.size == 0:
+            raise ValueError(f"{caller}: psd has no non-NaN good rows")
+        startrow, endrow = int(present[0]) + 1, int(present[-1]) + 1
+        body = psd_arr[good]
+
     if not np.all(np.isfinite(body)):
         raise ValueError(f"{caller}: psd rows must be finite")
     if np.any(body < 0):
@@ -229,12 +270,17 @@ def _gain_invariant_psd_validated(
     startrow: int,
     endrow: int,
     norm_mask: np.ndarray,
+    bad_mask: Optional[np.ndarray] = None,
 ) -> np.ndarray:
     """Compute geometric-mean normalized PSD on already-validated arrays."""
-    body = psd_arr[startrow - 1:endrow]
+    if bad_mask is None:
+        rows = np.arange(startrow - 1, endrow)
+    else:
+        rows = np.flatnonzero(~bad_mask)
+    body = psd_arr[rows]
     zero_in_band = np.any(body[:, norm_mask] <= 0.0, axis=1)
     if np.any(zero_in_band):
-        bad_rows = [int(startrow - 1 + idx) for idx in np.flatnonzero(zero_in_band)]
+        bad_rows = [int(rows[idx]) for idx in np.flatnonzero(zero_in_band)]
         raise ValueError(
             f"gain_invariant_psd: zero power inside norm_band_hz on row(s) {bad_rows}; "
             "geometric-mean normalization requires strictly positive power in the band."
@@ -254,7 +300,7 @@ def _gain_invariant_psd_validated(
         )
 
     out = np.full_like(psd_arr, np.nan, dtype=np.float64)
-    out[startrow - 1:endrow] = out_body
+    out[rows] = out_body
     return out
 
 
@@ -263,6 +309,7 @@ def gain_invariant_psd(
     freqs_hz: np.ndarray,
     *,
     norm_band_hz: Optional[Tuple[float, float]] = None,
+    bad_channel_mask: Optional[np.ndarray] = None,
 ) -> np.ndarray:
     """Normalize each contact's PSD by its geometric mean over ``norm_band_hz``.
 
@@ -302,11 +349,13 @@ def gain_invariant_psd(
         Aitchison, J. (1986), *The Statistical Analysis of Compositional Data*.
         (``vFLIP-GI`` is a JNWB-original extension with no external peer-reviewed source.)
     """
+    psd_arr = np.asarray(psd, dtype=np.float64)
+    bad_mask = _validate_bad_mask_1d(bad_channel_mask, psd_arr.shape[0], "gain_invariant_psd") if psd_arr.ndim == 2 else None
     psd_arr, freqs_arr, startrow, endrow = _validate_psd_and_freqs(
-        psd, freqs_hz, require_uniform=False, caller="gain_invariant_psd"
+        psd_arr, freqs_hz, require_uniform=False, caller="gain_invariant_psd", bad_mask=bad_mask
     )
     norm_mask, _ = _resolve_norm_band(freqs_arr, norm_band_hz)
-    return _gain_invariant_psd_validated(psd_arr, startrow, endrow, norm_mask)
+    return _gain_invariant_psd_validated(psd_arr, startrow, endrow, norm_mask, bad_mask=bad_mask)
 
 
 def _resolve_omega_cut(
@@ -338,6 +387,7 @@ def vflip_gi(
     layer4_thickness_mm: Optional[float] = None,
     omega_cut: Union[float, str] = "geometry",
     norm_band_hz: Optional[Tuple[float, float]] = None,
+    bad_channel_mask: Optional[np.ndarray] = None,
 ) -> VFlipGIResult:
     """Gain-invariant vFLIP (vFLIP-GI) on a precomputed PSD matrix.
 
@@ -392,8 +442,10 @@ def vflip_gi(
         Aitchison, J. (1986), *The Statistical Analysis of Compositional Data*.
         (``vFLIP-GI`` is a JNWB-original extension with no external peer-reviewed source.)
     """
+    psd_raw = np.asarray(psd, dtype=np.float64)
+    bad_mask = _validate_bad_mask_1d(bad_channel_mask, psd_raw.shape[0], "vflip_gi") if psd_raw.ndim == 2 else None
     psd_arr, freqs_arr, startrow, endrow = _validate_psd_and_freqs(
-        psd, freqs_hz, require_uniform=True, caller="vflip_gi"
+        psd_raw, freqs_hz, require_uniform=True, caller="vflip_gi", bad_mask=bad_mask
     )
     if isinstance(contact_spacing_um, (bool, np.bool_)) or not (
         np.isfinite(contact_spacing_um) and contact_spacing_um > 0
@@ -416,10 +468,10 @@ def vflip_gi(
     if orientation not in _ORIENTATIONS:
         raise ValueError(f"orientation must be one of {sorted(_ORIENTATIONS)}, got {orientation!r}")
 
-    n_active = endrow - startrow + 1
+    n_active = (endrow - startrow + 1) if bad_mask is None else int(np.sum(~bad_mask[startrow - 1:endrow]))
     cut_val, cut_source = _resolve_omega_cut(omega_cut, n_active, float(contact_spacing_um))
     norm_mask, norm_band_used = _resolve_norm_band(freqs_arr, norm_band_hz)
-    psd_gi = _gain_invariant_psd_validated(psd_arr, startrow, endrow, norm_mask)
+    psd_gi = _gain_invariant_psd_validated(psd_arr, startrow, endrow, norm_mask, bad_mask=bad_mask)
 
     binsize = float(freqs_arr[1] - freqs_arr[0])
     intdist = float(contact_spacing_um) / 1000.0
@@ -435,51 +487,53 @@ def vflip_gi(
             f"vflip_gi: freqs_hz ({freqs_arr[0]:g}..{freqs_arr[-1]:g} Hz) lacks enough bins in "
             f"low {_LOW_BAND_HZ} or high {_HIGH_BAND_HZ} search bands."
         )
-    proximals = range(startrow, endrow - minrange + 2, step) if step > 0 else range(0)
-
-    for proximal in proximals:
-        running_max = np.maximum.accumulate(psd_gi[proximal - 1:endrow], axis=0)
-        for distal in range(proximal + minrange, endrow + 1, step):
-            window = psd_gi[proximal - 1:distal]
-            w_max = running_max[distal - proximal]
-            half = (distal - proximal) // 2
-            if half == 0:
-                s1 = s2 = np.full(freqs_arr.size, np.nan)
-            else:
+    good_runs = _contiguous_good_runs(startrow, endrow, bad_mask)
+    for run_start, run_end in good_runs:
+        proximals = range(run_start, run_end - minrange + 2, step) if step > 0 else range(0)
+        for proximal in proximals:
+            running_max = np.maximum.accumulate(psd_gi[proximal - 1:run_end], axis=0)
+            for distal in range(proximal + minrange, run_end + 1, step):
+                window = psd_gi[proximal - 1:distal]
+                w_max = running_max[distal - proximal]
+                half = (distal - proximal) // 2
+                if half == 0:
+                    s1 = s2 = np.full(freqs_arr.size, np.nan)
+                else:
+                    with np.errstate(divide="ignore", invalid="ignore"):
+                        r1 = np.where(w_max > 0.0, window[:half].mean(axis=0) / w_max, 0.0)
+                        r2 = np.where(w_max > 0.0, window[-half:].mean(axis=0) / w_max, 0.0)
+                        s1 = _movmean5(r1)
+                        s2 = _movmean5(r2)
+                deep_idx, sup_idx, orient = _freqbands_idx(freqs_arr, s1, s2, low_mask, high_mask)
+                if deep_idx.size == 0 or sup_idx.size == 0:
+                    continue
                 with np.errstate(divide="ignore", invalid="ignore"):
-                    r1 = np.where(w_max > 0.0, window[:half].mean(axis=0) / w_max, 0.0)
-                    r2 = np.where(w_max > 0.0, window[-half:].mean(axis=0) / w_max, 0.0)
-                    s1 = _movmean5(r1)
-                    s2 = _movmean5(r2)
-            deep_idx, sup_idx, orient = _freqbands_idx(freqs_arr, s1, s2, low_mask, high_mask)
-            if deep_idx.size == 0 or sup_idx.size == 0:
-                continue
-            with np.errstate(divide="ignore", invalid="ignore"):
-                lowband = (window[:, deep_idx] / w_max[deep_idx]).mean(axis=1)
-                highband = (window[:, sup_idx] / w_max[sup_idx]).mean(axis=1)
-            geom = _window_peaks_and_cross(
-                lowband, highband, proximal, distal, startrow, endrow, half, minrange, orient
-            )
-            if geom is None:
-                continue
-            low_peak, high_peak, cross = geom
-            ps_dist = float(np.sqrt(np.sum((s1 - s2) ** 2)))
-            band_dist = float(np.sqrt(np.sum((lowband - highband) ** 2)))
-            goodness = _goodness(lowband, highband)
-            if (want == -1 and goodness > 0) or (want == 1 and goodness < 0):
-                goodness = 0.0
-            ch_span = abs(proximal - distal) * (intdist / 0.1)
-            f_span = deep_idx.size * sup_idx.size * binsize ** 2
-            with np.errstate(divide="ignore", invalid="ignore"):
-                omega = float(np.log(ps_dist * band_dist * abs(goodness) * ch_span * f_span))
-            if omega != 0 and omega > best_omega:
-                best_omega = omega
-                best = (
-                    goodness, freqs_arr[deep_idx[0]], freqs_arr[deep_idx[-1]],
-                    freqs_arr[sup_idx[0]], freqs_arr[sup_idx[-1]], proximal, distal,
-                    low_peak, high_peak, int(cross), omega, orient,
+                    lowband = (window[:, deep_idx] / w_max[deep_idx]).mean(axis=1)
+                    highband = (window[:, sup_idx] / w_max[sup_idx]).mean(axis=1)
+                geom = _window_peaks_and_cross(
+                    lowband, highband, proximal, distal, run_start, run_end, half, minrange, orient
                 )
+                if geom is None:
+                    continue
+                low_peak, high_peak, cross = geom
+                ps_dist = float(np.sqrt(np.sum((s1 - s2) ** 2)))
+                band_dist = float(np.sqrt(np.sum((lowband - highband) ** 2)))
+                goodness = _goodness(lowband, highband)
+                if (want == -1 and goodness > 0) or (want == 1 and goodness < 0):
+                    goodness = 0.0
+                ch_span = abs(proximal - distal) * (intdist / 0.1)
+                f_span = deep_idx.size * sup_idx.size * binsize ** 2
+                with np.errstate(divide="ignore", invalid="ignore"):
+                    omega = float(np.log(ps_dist * band_dist * abs(goodness) * ch_span * f_span))
+                if omega != 0 and omega > best_omega:
+                    best_omega = omega
+                    best = (
+                        goodness, freqs_arr[deep_idx[0]], freqs_arr[deep_idx[-1]],
+                        freqs_arr[sup_idx[0]], freqs_arr[sup_idx[-1]], proximal, distal,
+                        low_peak, high_peak, int(cross), omega, orient,
+                    )
 
+    n_bad = int(np.sum(bad_mask)) if bad_mask is not None else 0
     if best is None:
         return VFlipGIResult(
             accepted=False,
@@ -496,6 +550,8 @@ def vflip_gi(
             omega_cut=float(cut_val),
             norm_band_hz=norm_band_used,
             omega_cut_source=cut_source,
+            bad_channel_mask=bad_mask,
+            n_bad_channels=n_bad,
         )
 
     goodness, lo0, lo1, hi0, hi1, proximal, distal, low_peak, high_peak, cross, omega, orient = best
@@ -514,6 +570,8 @@ def vflip_gi(
         omega_cut=float(cut_val),
         norm_band_hz=norm_band_used,
         omega_cut_source=cut_source,
+        bad_channel_mask=bad_mask,
+        n_bad_channels=n_bad,
     )
 
 
@@ -526,6 +584,7 @@ def vflip_gi_from_lfp(
     layer4_thickness_mm: Optional[float] = None,
     omega_cut: Union[float, str] = "geometry",
     norm_band_hz: Optional[Tuple[float, float]] = None,
+    bad_channel_mask: Optional[np.ndarray] = None,
 ) -> VFlipGIResult:
     """Gain-invariant vFLIP (vFLIP-GI) from LFP time series.
 
@@ -564,23 +623,31 @@ def vflip_gi_from_lfp(
             f"vflip_gi_from_lfp: fs must be at least 300 Hz, so that the Nyquist frequency fs / 2 "
             f"reaches the 150 Hz band edge; got fs={fs:g}"
         )
+    bad_mask: Optional[np.ndarray] = None
     if isinstance(lfp, (list, tuple)):
         trials = [np.asarray(t, dtype=float) for t in lfp]
         if not trials or any(t.ndim != 2 for t in trials):
             raise ValueError("a list lfp must hold one or more (n_channels, n_samples) trials")
         if len({t.shape[0] for t in trials}) != 1 or min(t.shape[1] for t in trials) < 1:
             raise ValueError("every trial must have the same channel count and a sample")
+        n_ch = trials[0].shape[0]
+        bad_mask = _validate_bad_mask_1d(bad_channel_mask, n_ch, "vflip_gi_from_lfp")
+        good_sel = slice(None) if bad_mask is None else ~bad_mask
         for t in trials:
-            if not np.all(np.isfinite(t)):
+            if not np.all(np.isfinite(t[good_sel])):
                 raise ValueError("vflip_gi_from_lfp: lfp must be finite")
+        trials_good = trials if bad_mask is None else [t[good_sel] for t in trials]
     else:
         lfp_arr = np.asarray(lfp, dtype=float)
-        if not np.all(np.isfinite(lfp_arr)):
-            raise ValueError("vflip_gi_from_lfp: lfp must be finite")
         if lfp_arr.ndim == 3:
             if min(lfp_arr.shape) < 1:
                 raise ValueError(f"lfp has an empty axis, shape {lfp_arr.shape}")
-            trials = lfp_arr
+            n_ch = lfp_arr.shape[0]
+            bad_mask = _validate_bad_mask_1d(bad_channel_mask, n_ch, "vflip_gi_from_lfp")
+            good_sel = slice(None) if bad_mask is None else ~bad_mask
+            if not np.all(np.isfinite(lfp_arr[good_sel])):
+                raise ValueError("vflip_gi_from_lfp: lfp must be finite")
+            trials_good = lfp_arr[good_sel]
         elif lfp_arr.ndim == 2:
             if not fs.is_integer():
                 raise ValueError(
@@ -594,22 +661,33 @@ def vflip_gi_from_lfp(
                     f"continuous lfp needs at least one {per_trial}-sample trial, got shape "
                     f"{lfp_arr.shape}"
                 )
-            trials = lfp_arr[:, :n_trials * per_trial].reshape(
-                lfp_arr.shape[0], n_trials, per_trial
+            n_ch = lfp_arr.shape[0]
+            bad_mask = _validate_bad_mask_1d(bad_channel_mask, n_ch, "vflip_gi_from_lfp")
+            good_sel = slice(None) if bad_mask is None else ~bad_mask
+            if not np.all(np.isfinite(lfp_arr[good_sel])):
+                raise ValueError("vflip_gi_from_lfp: lfp must be finite")
+            lfp_sub = lfp_arr[good_sel]
+            trials_good = lfp_sub[:, :n_trials * per_trial].reshape(
+                lfp_sub.shape[0], n_trials, per_trial
             )
-            trials = trials.transpose(0, 2, 1)
+            trials_good = trials_good.transpose(0, 2, 1)
         else:
             raise ValueError(
                 "lfp must be (n_channels, n_samples) or (n_channels, n_samples, n_trials), "
                 f"got shape {lfp_arr.shape}"
             )
     try:
-        psd = _psd_hanning(trials, fs)
+        psd_good = _psd_hanning(trials_good, fs)
     except ValueError as exc:
         msg = str(exc)
         if msg.startswith("vflip2_from_lfp:"):
             msg = "vflip_gi_from_lfp:" + msg[len("vflip2_from_lfp:"):]
         raise ValueError(msg) from exc
+    if bad_mask is None:
+        psd = psd_good
+    else:
+        psd = np.full((n_ch, psd_good.shape[1]), np.nan, dtype=np.float64)
+        psd[~bad_mask] = psd_good
     freqs = np.arange(1, psd.shape[1] + 1, dtype=float)
     return vflip_gi(
         psd,
@@ -619,4 +697,5 @@ def vflip_gi_from_lfp(
         layer4_thickness_mm=layer4_thickness_mm,
         omega_cut=omega_cut,
         norm_band_hz=norm_band_hz,
+        bad_channel_mask=bad_mask,
     )

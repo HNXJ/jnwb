@@ -81,6 +81,7 @@ ONTOLOGY = [
 # mapping below is checked against the live return annotation.
 RETURNED_BY = {
     "AperiodicFitResult": ["aperiodic_fit"],
+    "ChannelQualityReport": ["assess_channel_quality"],
     "TickClock": ["derive_tick_clock"],
     "EffectiveRate": ["effective_rate"],
     "ComplexTFR": ["complex_tfr"],
@@ -96,6 +97,7 @@ RETURNED_BY = {
     "PooledLaminarContrastResult": ["pooled_laminar_contrast"],
     "RFMapResult": ["map_rf_grid"],
     "VFlip2Result": ["vflip2"],
+    "VFlipAperiodicResult": ["vflip_aperiodic_gi", "vflip_aperiodic_gi_from_lfp"],
     "VFlipGIResult": ["vflip_gi", "vflip_gi_from_lfp"],
     "VFlipResult": ["vflip", "vflip_from_lfp"],
     "WaveformBlockReport": ["check_waveform_blocks"],

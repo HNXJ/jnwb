@@ -70,6 +70,8 @@ from ._coupling import (
 )
 from ._reference import (
     _require_channel_permutation,
+    common_average_reference,
+    common_median_reference,
     bipolar_reference,
     laplacian_reference,
     voltage_curvature_1d,

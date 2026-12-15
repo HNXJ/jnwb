@@ -2,7 +2,7 @@
  "release": "0.2.14",
  "declared_version": "0.3.0",
  "estimator": "curate_and_label",
- "estimator_sha256": "59e99e01f80ac69df609d216a05d4308b6f682802249dbe45c873dcaff359097",
+ "estimator_sha256": "8ef4d138885279f5b0e4bb099d77e2704f62f5f677c1a2325770737d21b9e2a2",
  "estimator_functions": [
   "CORRELATION_FS_HZ",
   "LaminarCurationResult",
@@ -178,6 +178,8 @@
   "jnwb.permutation._count_at_least_as_extreme",
   "jnwb.permutation._count_each_at_least_as_extreme",
   "jnwb.permutation._tie_width",
+  "jnwb.spectral._reference._refuse_nonfinite_good_channels",
+  "jnwb.spectral._reference._validate_bad_channel_mask",
   "jnwb.spectral._reference.voltage_curvature_1d"
  ],
  "n_seeds": 24,

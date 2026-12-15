@@ -177,42 +177,46 @@
     {
       "file": "jnwb/spectral/_reference.py",
       "qualname": "bipolar_reference",
-      "sha256": "19a8b27474a499cba9946752d270d37082753743ebbf186dcb2d6c3d392e5dbe",
+      "sha256": "ccde448bb4ecbdf3391837df42acf8916cdb887955d2e6220a6b592883e84595",
       "verified_at": "b7c2951fe06080a0832a1000aa193bc06265141d",
       "killed_by": [
         "tests/test_estimator_discrimination.py::TestBipolarReferenceHasAPinnedSign::test_subtracts_the_shallower_channel_from_the_deeper",
         "tests/test_nonfinite_inputs.py::test_nan_and_inf_in_poisoned_leaf_are_refused_by_name[bipolar_reference]",
-        "tests/test_spectral.py::test_bipolar_reference_refuses_one_channel_by_name"
+        "tests/test_spectral.py::test_bipolar_reference_refuses_one_channel_by_name",
+        "tests/test_v031_w2_mask_and_leakage.py::test_mask_aware_referencing_csd_and_evoked_csd_sink"
       ]
     },
     {
       "file": "jnwb/spectral/_reference.py",
       "qualname": "laplacian_reference",
-      "sha256": "8ed74b1ddbecc352af6f5a1f919dc84bf9a6261b96d1011d076b470ba5b3393b",
+      "sha256": "a4a1d165b0ce829802ca558e8f8aa100934c2a26af37b372047306db1399695d",
       "verified_at": "896d6159ff57a4457fa2738af23489ea44c98101",
       "killed_by": [
         "tests/test_estimator_values_are_pinned.py::TestLaplacianReferenceSubtractsTheNeighbourMeanOnce::test_a_quadratic_profile_gives_exactly_minus_one",
         "tests/test_estimator_values_are_pinned.py::TestLaplacianReferenceSubtractsTheNeighbourMeanOnce::test_a_linear_ramp_is_flattened_to_zero_in_the_interior",
-        "tests/test_nonfinite_inputs.py::test_nan_and_inf_in_poisoned_leaf_are_refused_by_name[laplacian_reference]"
+        "tests/test_nonfinite_inputs.py::test_nan_and_inf_in_poisoned_leaf_are_refused_by_name[laplacian_reference]",
+        "tests/test_v031_w2_mask_and_leakage.py::test_mask_aware_referencing_csd_and_evoked_csd_sink"
       ]
     },
     {
       "file": "jnwb/spectral/_reference.py",
       "qualname": "current_source_density_1d",
-      "sha256": "dbda7b03bade5916bf87a4a285d6aece1e166aaca010f5d90afbe8b80219cc61",
+      "sha256": "a23956cfc861608d308b21482846b756c2eb4463a2adca3cdfd4917e7302710c",
       "verified_at": "34e9768e5033249d372127e7d3add1c18c98ab26",
       "killed_by": [
-        "tests/test_spectral.py::TestVoltageCurvatureAndCSD::test_known_quadratic_potential_curvature"
+        "tests/test_spectral.py::TestVoltageCurvatureAndCSD::test_known_quadratic_potential_curvature",
+        "tests/test_channel_qc.py::test_assess_channel_quality_3d_epochs_and_downstream_csd_protection"
       ]
     },
     {
       "file": "jnwb/spectral/_reference.py",
       "qualname": "voltage_curvature_1d",
-      "sha256": "dc2ca01e29eaaea46053170c4b92ef817dfde4465509eeca0477c8d99cf4877d",
+      "sha256": "fd911b66c352c509d29ffe56620cff70eae4778b28e2494455d49ee104559fcb",
       "verified_at": "a04a4c36884fd8f752f3991ec597e2a4d1de7957",
       "killed_by": [
         "tests/test_spectral.py::TestVoltageCurvatureAndCSD::test_known_quadratic_potential_curvature",
-        "tests/test_v031_correctness.py::test_p0_6_voltage_curvature_and_csd_refuse_nonfinite"
+        "tests/test_v031_correctness.py::test_p0_6_voltage_curvature_and_csd_refuse_nonfinite",
+        "tests/test_v031_w2_mask_and_leakage.py::test_mask_aware_referencing_csd_and_evoked_csd_sink"
       ]
     },
     {
@@ -309,10 +313,11 @@
     {
       "file": "jnwb/laminar_curation.py",
       "qualname": "evoked_csd_sink",
-      "sha256": "6ac7add1c1eea8229acfee4ced52320e8311c9778b4ed05cf3e7ff8f220c2539",
+      "sha256": "abc1b2099321d0c8e7a233e5de20ced2dc51f59f8c77ebe4b5b758054cf03606",
       "verified_at": "6244e7e0b04b1faa3cf0dd98196cbd4914db3c3d",
       "killed_by": [
-        "tests/test_laminar_curation.py::test_evoked_csd_sink_provenance_nonuniform_dt_shrinkage_and_fwer"
+        "tests/test_laminar_curation.py::test_evoked_csd_sink_provenance_nonuniform_dt_shrinkage_and_fwer",
+        "tests/test_v031_w2_mask_and_leakage.py::test_mask_aware_referencing_csd_and_evoked_csd_sink"
       ]
     },
     {
@@ -465,11 +470,12 @@
     {
       "file": "jnwb/artifact_repair.py",
       "qualname": "repair_lfp_trials",
-      "sha256": "45ef7b6271e80b4b2b7715cb4e0eda44d4b1b2b4a1aebd719e525ce37aa1e62f",
+      "sha256": "93fca9c781860762f7ac6d6a13db7a8dfaa7398996a310748e878fdd4fd5129c",
       "verified_at": "a04a4c36884fd8f752f3991ec597e2a4d1de7957",
       "killed_by": [
         "tests/test_artifact_repair.py::test_repair_lfp_trials_quantized_per_channel_and_param_validation",
-        "tests/test_v031_correctness.py::test_p0_4_repair_lfp_trials_quantized_minority_and_unflagged_donor"
+        "tests/test_v031_correctness.py::test_p0_4_repair_lfp_trials_quantized_minority_and_unflagged_donor",
+        "tests/test_v031_w2_mask_and_leakage.py::test_repair_lfp_trials_prevents_cross_condition_and_cv_leakage_and_supports_mask"
       ]
     },
     {
@@ -1005,11 +1011,12 @@
     {
       "file": "jnwb/artifact_repair.py",
       "qualname": "repair_band_artifacts",
-      "sha256": "b334e61bee75ec99e167ef588a8d11e84557af89e86dbac7993cdaad1a009269",
+      "sha256": "8a0e170093787733e60136bf5972536dcb725875bad16daed81160c42f237c9d",
       "verified_at": "a04a4c36884fd8f752f3991ec597e2a4d1de7957",
       "killed_by": [
         "tests/test_artifact_repair.py::TestRepairBandArtifacts::test_band_confined_spike_is_flagged_and_substituted",
-        "tests/test_v031_correctness.py::test_p0_5_band_outliers_and_repair_guards"
+        "tests/test_v031_correctness.py::test_p0_5_band_outliers_and_repair_guards",
+        "tests/test_v031_w2_mask_and_leakage.py::test_repair_band_artifacts_groups_donor_mask_and_mask_action"
       ],
       "serves": [
         "repair_band_artifacts"

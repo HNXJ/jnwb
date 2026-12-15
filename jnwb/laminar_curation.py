@@ -375,6 +375,7 @@ def evoked_csd_sink(
     *,
     pitch_um: float,
     usable_mask: Optional[np.ndarray] = None,
+    interpolated_mask: Optional[np.ndarray] = None,
     smooth_um: float = 50.0,
     sink_window_ms: Tuple[float, float] = (40.0, 150.0),
     min_sink_z: float = 3.0,
@@ -462,6 +463,13 @@ def evoked_csd_sink(
     usable = np.ones(e.shape[0], dtype=bool) if usable_mask is None else np.asarray(usable_mask, dtype=bool)
     if usable.shape != (e.shape[0],):
         raise ValueError(f"usable_mask must have shape ({e.shape[0]},), got {usable.shape}")
+    if interpolated_mask is not None:
+        interp_arr = np.asarray(interpolated_mask, dtype=bool)
+        if interp_arr.shape != (e.shape[0],):
+            raise ValueError(
+                f"interpolated_mask must have shape ({e.shape[0]},), got {interp_arr.shape}"
+            )
+        usable = usable & ~interp_arr
     nan = float("nan")
     out = {
         "strongest_contact": nan, "strongest_z": nan, "strongest_position_um": nan,

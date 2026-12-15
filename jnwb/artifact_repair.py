@@ -156,9 +156,131 @@ def _pooled_robust_z(resid, scale):
     return resid / (1.4826 * scale)
 
 
+def _validate_repair_controls(
+    n_trials: int,
+    min_trials: int,
+    groups: Any,
+    donor_mask: Any,
+    action: str,
+    caller: str,
+) -> tuple[Any, Any]:
+    """Validate ``groups``, ``donor_mask``, and ``action`` for trial/band repair."""
+    if action not in ("substitute", "mask"):
+        raise ValueError(f"{caller}: action must be 'substitute' or 'mask'; got {action!r}.")
+    groups_arr = None
+    if groups is not None:
+        groups_arr = np.asarray(groups)
+        if groups_arr.ndim != 1 or groups_arr.shape[0] != n_trials:
+            raise ValueError(
+                f"{caller}: groups must be 1-D with length {n_trials}; got shape {groups_arr.shape}."
+            )
+    donor_arr = None
+    if donor_mask is not None:
+        donor_arr = np.asarray(donor_mask, dtype=bool)
+        if donor_arr.ndim != 1 or donor_arr.shape[0] != n_trials:
+            raise ValueError(
+                f"{caller}: donor_mask must be 1-D bool with length {n_trials}; got shape {donor_arr.shape}."
+            )
+        if not np.any(donor_arr):
+            raise ValueError(f"{caller}: donor_mask must contain at least one True donor trial.")
+    if groups_arr is not None:
+        for g in np.unique(groups_arr):
+            g_mask = groups_arr == g
+            g_count = int(np.sum(g_mask))
+            if g_count < min_trials:
+                raise ValueError(
+                    f"{caller}: group {g!r} has {g_count} trials, fewer than min_trials={min_trials}."
+                )
+            if donor_arr is not None and not np.any(donor_arr & g_mask):
+                raise ValueError(
+                    f"{caller}: group {g!r} has no True entry in donor_mask."
+                )
+    return groups_arr, donor_arr
+
+
+def _repair_lfp_trials_block(
+    segments: np.ndarray,
+    times_arr: Any,
+    z_thresh: float,
+    effective_exclude: Any,
+    max_trial_fraction: Any,
+    donor_arr: Any,
+    action: str,
+) -> tuple[np.ndarray, np.ndarray, dict[str, Any]]:
+    """Run synchrony detection and substitution/masking on one homogeneous trial block."""
+    n_trials = segments.shape[0]
+    med_t = np.median(segments, axis=2, keepdims=True)
+    diff_seg = segments - med_t
+    mad_seg = np.median(np.abs(diff_seg), axis=2, keepdims=True) * 1.4826
+    z = _floored_robust_z(segments, med_t)
+    eps = np.finfo(float).eps
+    zero_mad_mask = mad_seg <= eps * np.maximum(np.max(np.abs(diff_seg), axis=2, keepdims=True), 0.0)
+    used_quantized_scale = False
+    for t_i in np.flatnonzero(zero_mad_mask.any(axis=1)[:, 0]):
+        active_mads = mad_seg[t_i, ~zero_mad_mask[t_i, :, 0], 0]
+        active_med_t = float(np.median(active_mads)) if active_mads.size else 0.0
+        for ch_i in np.flatnonzero(zero_mad_mask[t_i, :, 0]):
+            abs_d = np.abs(diff_seg[t_i, ch_i])
+            nz = abs_d[abs_d > 0.0]
+            if nz.size >= 2:
+                q_scale = 1.4826 * float(np.median(nz))
+                z[t_i, ch_i] = diff_seg[t_i, ch_i] / q_scale
+                used_quantized_scale = True
+            elif nz.size == 1 and active_med_t > 0.0:
+                z[t_i, ch_i] = diff_seg[t_i, ch_i] / active_med_t
+                used_quantized_scale = True
+
+    synchrony = np.median(np.abs(z), axis=1)
+    sync_max = float(np.max(synchrony)) if synchrony.size else 0.0
+    flagged = synchrony > z_thresh
+
+    reward_excluded = 0
+    if effective_exclude is not None and times_arr is not None:
+        in_excluded_window = (times_arr >= effective_exclude[0]) & (times_arr < effective_exclude[1])
+        reward_excluded = int((flagged & in_excluded_window[None, :]).sum())
+        flagged = flagged & ~in_excluded_window[None, :]
+
+    per_sample_fraction = flagged.mean(axis=0)
+    max_sample_frac = float(per_sample_fraction.max()) if per_sample_fraction.size else 0.0
+    n_protected = 0
+    block_warnings: list[str] = []
+    if max_trial_fraction is not None:
+        time_locked = per_sample_fraction > float(max_trial_fraction)
+        n_protected = int(time_locked.sum())
+        if time_locked.any():
+            block_warnings.append(f"time_locked_samples_not_repaired_{n_protected}_samples")
+            flagged = flagged & ~time_locked[None, :]
+
+    repaired = segments.copy()
+    if flagged.any():
+        if action == "mask":
+            for ti in np.flatnonzero(flagged.any(axis=0)):
+                repaired[flagged[:, ti], :, ti] = np.nan
+        else:
+            eligible_base = np.ones(n_trials, dtype=bool) if donor_arr is None else donor_arr
+            for ti in np.flatnonzero(flagged.any(axis=0)):
+                bad_tr = flagged[:, ti]
+                donor_tr = eligible_base & ~bad_tr
+                if not np.any(donor_tr):
+                    donor_tr = eligible_base
+                donor_med = np.median(segments[donor_tr, :, ti], axis=0)
+                repaired[bad_tr, :, ti] = donor_med
+
+    meta = {
+        "used_quantized_scale": used_quantized_scale,
+        "synchrony_z_max": sync_max,
+        "reward_excluded_cells": reward_excluded,
+        "max_fraction_trials_flagged_at_a_sample": max_sample_frac,
+        "n_time_locked_samples_protected": n_protected,
+        "warnings": block_warnings,
+    }
+    return repaired, flagged, meta
+
+
 def repair_lfp_trials(segments, times_ms=None, z_thresh=Z_THRESH,
                       exclude_window_ms=None, reward_window_ms=None, min_trials=5,
-                      max_trial_fraction=0.5):
+                      max_trial_fraction=0.5, *,
+                      groups=None, donor_mask=None, action="substitute"):
     """Cross-channel-synchrony detection + cross-trial-median substitution.
 
     Parameters
@@ -278,8 +400,13 @@ def repair_lfp_trials(segments, times_ms=None, z_thresh=Z_THRESH,
         "max_trial_fraction": max_trial_fraction,
         "n_time_locked_samples_protected": 0,
         "max_fraction_trials_flagged_at_a_sample": 0.0,
+        "action": action,
+        "repaired_mask": np.zeros((n_trials, n_times), dtype=bool),
         "warnings": [],
     }
+    groups_arr, donor_arr = _validate_repair_controls(
+        n_trials, min_trials, groups, donor_mask, action, "repair_lfp_trials"
+    )
     if times_ms is not None:
         times_arr = np.asarray(times_ms, dtype=float)
         if times_arr.ndim != 1 or times_arr.shape[0] != segments.shape[2]:
@@ -314,27 +441,39 @@ def repair_lfp_trials(segments, times_ms=None, z_thresh=Z_THRESH,
             f"median; got {n_trials}"
         )
 
-    # ---- per-trial, per-channel robust z over time -------------------------------------------
-    med_t = np.median(segments, axis=2, keepdims=True)                       # (trials, ch, 1)
-    diff_seg = segments - med_t
-    mad_seg = np.median(np.abs(diff_seg), axis=2, keepdims=True) * 1.4826
-    z = _floored_robust_z(segments, med_t)                                  # (trials, ch, times)
-    eps = np.finfo(float).eps
-    zero_mad_mask = mad_seg <= eps * np.maximum(np.max(np.abs(diff_seg), axis=2, keepdims=True), 0.0)
-    used_quantized_scale = False
-    for t_i in np.flatnonzero(zero_mad_mask.any(axis=1)[:, 0]):
-        active_mads = mad_seg[t_i, ~zero_mad_mask[t_i, :, 0], 0]
-        active_med_t = float(np.median(active_mads)) if active_mads.size else 0.0
-        for ch_i in np.flatnonzero(zero_mad_mask[t_i, :, 0]):
-            abs_d = np.abs(diff_seg[t_i, ch_i])
-            nz = abs_d[abs_d > 0.0]
-            if nz.size >= 2:
-                q_scale = 1.4826 * float(np.median(nz))
-                z[t_i, ch_i] = diff_seg[t_i, ch_i] / q_scale
-                used_quantized_scale = True
-            elif nz.size == 1 and active_med_t > 0.0:
-                z[t_i, ch_i] = diff_seg[t_i, ch_i] / active_med_t
-                used_quantized_scale = True
+    # ---- cross-channel synchrony + substitution/masking (per group when given) ----------------
+    if groups_arr is None:
+        repaired, flagged, meta = _repair_lfp_trials_block(
+            segments, times_arr, z_thresh, effective_exclude, max_trial_fraction, donor_arr, action
+        )
+        diagnostics["synchrony_z_max"] = meta["synchrony_z_max"]
+        diagnostics["reward_excluded_cells"] = meta["reward_excluded_cells"]
+        diagnostics["max_fraction_trials_flagged_at_a_sample"] = meta["max_fraction_trials_flagged_at_a_sample"]
+        diagnostics["n_time_locked_samples_protected"] = meta["n_time_locked_samples_protected"]
+        diagnostics["warnings"].extend(meta["warnings"])
+        used_quantized_scale = meta["used_quantized_scale"]
+    else:
+        repaired = segments.copy()
+        flagged = np.zeros((n_trials, n_times), dtype=bool)
+        used_quantized_scale = False
+        for g in np.unique(groups_arr):
+            idx = np.flatnonzero(groups_arr == g)
+            g_donor = None if donor_arr is None else donor_arr[idx]
+            g_rep, g_flag, meta = _repair_lfp_trials_block(
+                segments[idx], times_arr, z_thresh, effective_exclude, max_trial_fraction, g_donor, action
+            )
+            repaired[idx] = g_rep
+            flagged[idx] = g_flag
+            diagnostics["synchrony_z_max"] = max(diagnostics["synchrony_z_max"], meta["synchrony_z_max"])
+            diagnostics["reward_excluded_cells"] += meta["reward_excluded_cells"]
+            diagnostics["max_fraction_trials_flagged_at_a_sample"] = max(
+                diagnostics["max_fraction_trials_flagged_at_a_sample"],
+                meta["max_fraction_trials_flagged_at_a_sample"],
+            )
+            diagnostics["n_time_locked_samples_protected"] += meta["n_time_locked_samples_protected"]
+            diagnostics["warnings"].extend(meta["warnings"])
+            used_quantized_scale = used_quantized_scale or meta["used_quantized_scale"]
+
     if used_quantized_scale:
         msg = (
             "repair_lfp_trials: channel(s) in a trial have zero MAD "
@@ -344,44 +483,9 @@ def repair_lfp_trials(segments, times_ms=None, z_thresh=Z_THRESH,
         diagnostics["warnings"].append(msg)
         warnings.warn(msg, RuntimeWarning, stacklevel=2)
 
-    # ---- cross-channel synchrony statistic per (trial, time) ---------------------------------
-    synchrony = np.median(np.abs(z), axis=1)                                # (trials, times)
-    diagnostics["synchrony_z_max"] = float(np.max(synchrony)) if synchrony.size else 0.0
-
-    flagged = synchrony > z_thresh                                         # (trials, times)
-
-    if effective_exclude is not None and times_arr is not None:
-        in_excluded_window = (times_arr >= effective_exclude[0]) & (times_arr < effective_exclude[1])
-        diagnostics["reward_excluded_cells"] = int((flagged & in_excluded_window[None, :]).sum())
-        flagged = flagged & ~in_excluded_window[None, :]
-
-    # A sample flagged on most trials is time-locked across trials, which is what signal
-    # looks like and what an artifact does not. See max_trial_fraction in the docstring.
-    per_sample_fraction = flagged.mean(axis=0)
-    diagnostics["max_fraction_trials_flagged_at_a_sample"] = float(
-        per_sample_fraction.max()) if per_sample_fraction.size else 0.0
-    if max_trial_fraction is not None:
-        time_locked = per_sample_fraction > float(max_trial_fraction)
-        diagnostics["n_time_locked_samples_protected"] = int(time_locked.sum())
-        if time_locked.any():
-            diagnostics["warnings"].append(
-                f"time_locked_samples_not_repaired_{int(time_locked.sum())}_samples"
-            )
-            flagged = flagged & ~time_locked[None, :]
-
     diagnostics["n_flagged_cells"] = int(flagged.sum())
+    diagnostics["repaired_mask"] = flagged.copy()
     frac_flagged = float(flagged.mean())
-    if not flagged.any():
-        return segments.copy(), frac_flagged, diagnostics
-
-    # ---- cross-trial median substitution (unflagged trials preferred as donor) ----------------
-    repaired = segments.copy()
-    for ti in np.flatnonzero(flagged.any(axis=0)):
-        bad_tr = flagged[:, ti]
-        donor_tr = ~bad_tr if np.any(~bad_tr) else np.ones(n_trials, dtype=bool)
-        donor_med = np.median(segments[donor_tr, :, ti], axis=0)
-        repaired[bad_tr, :, ti] = donor_med
-
     return repaired, frac_flagged, diagnostics
 
 
@@ -492,6 +596,9 @@ def repair_band_artifacts(
     *,
     freqs=Default(REQUIRED),
     band_ranges=Default(None),
+    groups=None,
+    donor_mask=None,
+    action="substitute",
 ):
     """Per-band, cross-trial-median substitution of sparse single-trial TFR power spikes.
 
@@ -587,9 +694,18 @@ def repair_band_artifacts(
             np.isfinite(max_trial_fraction) and 0.0 < float(max_trial_fraction) <= 1.0
         ):
             raise ValueError(f"max_trial_fraction must be in (0, 1], got {max_trial_fraction!r}")
+    groups_arr, donor_arr = _validate_repair_controls(
+        n_trials, 5, groups, donor_mask, action, "repair_band_artifacts"
+    )
 
     repaired = power.astype(float, copy=True)
     frac_flagged = {}
+
+    block_indices = (
+        [np.arange(n_trials)]
+        if groups_arr is None
+        else [np.flatnonzero(groups_arr == g) for g in np.unique(groups_arr)]
+    )
 
     for name, (lo, hi) in band_ranges.items():
         sel = (freqs >= lo) & (freqs < hi)
@@ -597,25 +713,39 @@ def repair_band_artifacts(
         if freq_idx.size == 0:
             continue
 
-        band_trace = np.median(power[:, :, sel, :], axis=1).mean(axis=1)  # (trials, times)
-        flagged, scale = detect_band_outliers(band_trace, z_thresh=z_thresh, sided=sided)
-        if scale == 0.0:
-            frac_flagged[name] = 0.0
-            continue
-        if max_trial_fraction is not None:
-            time_locked = flagged.mean(axis=0) > float(max_trial_fraction)
-            if time_locked.any():
-                flagged = flagged & ~time_locked[None, :]
-        frac_flagged[name] = float(flagged.mean())
-        if not flagged.any():
-            continue
+        total_flagged_cells = 0
+        total_cells = 0
+        for idx in block_indices:
+            sub_power = power[idx]
+            n_sub = sub_power.shape[0]
+            band_trace = np.median(sub_power[:, :, sel, :], axis=1).mean(axis=1)
+            flagged, scale = detect_band_outliers(band_trace, z_thresh=z_thresh, sided=sided)
+            total_cells += int(flagged.size)
+            if scale == 0.0:
+                continue
+            if max_trial_fraction is not None:
+                time_locked = flagged.mean(axis=0) > float(max_trial_fraction)
+                if time_locked.any():
+                    flagged = flagged & ~time_locked[None, :]
+            total_flagged_cells += int(flagged.sum())
+            if not flagged.any():
+                continue
 
-        for ti in np.flatnonzero(flagged.any(axis=0)):
-            bad_tr = flagged[:, ti]
-            donor_tr = ~bad_tr if np.any(~bad_tr) else np.ones(n_trials, dtype=bool)
-            band_median = np.median(power[donor_tr][:, :, sel, ti], axis=0)
-            for b in np.flatnonzero(bad_tr):
-                repaired[b][:, freq_idx, ti] = band_median
+            if action == "mask":
+                for ti in np.flatnonzero(flagged.any(axis=0)):
+                    for b in np.flatnonzero(flagged[:, ti]):
+                        repaired[idx[b]][:, freq_idx, ti] = np.nan
+            else:
+                eligible_base = np.ones(n_sub, dtype=bool) if donor_arr is None else donor_arr[idx]
+                for ti in np.flatnonzero(flagged.any(axis=0)):
+                    bad_tr = flagged[:, ti]
+                    donor_tr = eligible_base & ~bad_tr
+                    if not np.any(donor_tr):
+                        donor_tr = eligible_base
+                    band_median = np.median(sub_power[donor_tr][:, :, sel, ti], axis=0)
+                    for b in np.flatnonzero(bad_tr):
+                        repaired[idx[b]][:, freq_idx, ti] = band_median
+        frac_flagged[name] = float(total_flagged_cells / max(1, total_cells))
 
     if channel_axis_added:
         repaired = repaired[:, 0]

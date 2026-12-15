@@ -427,4 +427,52 @@ DECLARATIONS: Dict[str, Declaration] = {
         unit="spikes/s",
         base="seconds",
     ),
+    # Channel QC report; multichannel LFP screening across 6 ordered criteria.
+    "jnwb.channel_qc.assess_channel_quality": Declaration(
+        input_class=frozenset({"lfp"}),
+        estimator="six-criterion robust channel QC",
+        estimand="per-channel quality flags and usable contact mask",
+        unit="unitless",
+        base="samples at fs Hz",
+    ),
+    # Common Average Reference (CAR) over unmasked contacts; LFP in input units.
+    "jnwb.spectral._reference.common_average_reference": Declaration(
+        input_class=frozenset({"lfp"}),
+        estimator="common average reference",
+        estimand="re-referenced LFP",
+        unit="same as input",
+        base="samples, 0-based",
+    ),
+    # Common Median Reference (CMR) over unmasked contacts; LFP in input units.
+    "jnwb.spectral._reference.common_median_reference": Declaration(
+        input_class=frozenset({"lfp"}),
+        estimator="common median reference",
+        estimand="re-referenced LFP",
+        unit="same as input",
+        base="samples, 0-based",
+    ),
+    # Per-contact robust log-log aperiodic baseline subtraction; log-PSD excess.
+    "jnwb.laminar._vflip_aperiodic.aperiodic_excess_psd": Declaration(
+        input_class=frozenset({"lfp"}),
+        estimator="octave-weighted quantile-L1 and Tukey biweight aperiodic fit",
+        estimand="aperiodic-excess log-PSD, exponents, and offsets",
+        unit="log-ratio",
+        base="samples, 0-based",
+    ),
+    # Aperiodic-aware gain- and tilt-invariant spectrolaminar motif detector from PSD.
+    "jnwb.laminar._vflip_aperiodic.vflip_aperiodic_gi": Declaration(
+        input_class=frozenset({"lfp"}),
+        estimator="aperiodic-excess depth-permutation Berger IUT",
+        estimand="spectrolaminar motif acceptance and sub-contact crossover",
+        unit="contact index / um",
+        base="samples, 0-based",
+    ),
+    # Aperiodic-aware gain- and tilt-invariant spectrolaminar motif detector from LFP.
+    "jnwb.laminar._vflip_aperiodic.vflip_aperiodic_gi_from_lfp": Declaration(
+        input_class=frozenset({"lfp"}),
+        estimator="Welch PSD + aperiodic-excess depth-permutation Berger IUT",
+        estimand="spectrolaminar motif acceptance and sub-contact crossover",
+        unit="contact index / um",
+        base="samples at fs Hz",
+    ),
 }

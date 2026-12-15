@@ -11,9 +11,10 @@ High-channel-count probes (e.g. Neuropixels, multi-shank arrays) carry two kinds
 - **Electrode Pop & Drift**: single bad channels showing near-zero correlation or large amplitude spikes.
 - **Chewing / Movement / Optical Transients**: synchronous, high-amplitude excursions spanning many or all channels on specific trials.
 
-`jnwb` handles them in two stages:
+`jnwb` handles them in three stages:
+- **Multichannel QC (`jnwb.channel_qc`)**: `assess_channel_quality` screens `(C, T)` or `(C, E, T)` LFP across six ordered criteria (non-finite, flatline, rail clipping, bridged pairs, narrowband line noise, and leave-bad-out neighbor correlation / band power outliers), returning `ChannelQualityReport`.
 - **Detection (`jnwb.artifact_detection`)**: Statistical identification of bad channels and trials via cross-correlation and amplitude z-scores.
-- **Repair (`jnwb.artifact_repair`)**: Substitution of artifact-corrupted samples with cross-trial medians to preserve array geometry without discarding entire trials.
+- **Repair & Masking (`jnwb.artifact_repair`, `jnwb.spectral`)**: `repair_lfp_trials` and `repair_band_artifacts` accept `groups=` (preventing cross-condition leakage), `donor_mask=` (preventing cross-validation leakage), and `action='mask'` (writing `NaN` instead of cross-trial medians). Downstream referencing (`common_average_reference`, `common_median_reference`, `bipolar_reference`, `laplacian_reference`, `voltage_curvature_1d`, `current_source_density_1d`) accepts `bad_channel_mask` to exclude bad contacts and mask affected stencils.
 
 The diagram below is where the geometry is preserved: a mask enters the repair step and a tensor
 of the same shape leaves it.

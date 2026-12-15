@@ -52,7 +52,7 @@
   },
   "estimator_sha256": {
     "vflip2_from_lfp": "f04ea84eaf95c5b342b8ba1a188c1f03351f844d24ea090f205f8ed7fa226540",
-    "vflip_gi_from_lfp": "5ecd60c8ab2830964b038825964239fc7d4ab7ffa99998505ccff3f343ae110b"
+    "vflip_gi_from_lfp": "c0ad53308463b99bf28ab163df9972530199fbb2c13b78c4a768056b3b3867a4"
   },
   "geometry_eval": {
     "16x25": {

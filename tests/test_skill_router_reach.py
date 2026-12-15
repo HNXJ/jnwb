@@ -105,7 +105,7 @@ def test_the_paradigm_rows_live_in_one_skill() -> None:
 #: `jnwb-nwb-data`, the plots from `jnwb-figures`, the unit-quality measures, and the result
 #: records, which no skill routed before.
 QC_ROUTES = (
-    "jnwb.assign_quality_tier", "jnwb.audit_electrodes", "jnwb.audit_units",
+    "jnwb.assign_quality_tier", "jnwb.assess_channel_quality", "jnwb.audit_electrodes", "jnwb.audit_units",
     "jnwb.cache_clear", "jnwb.cache_key", "jnwb.cache_load", "jnwb.cache_store",
     "jnwb.classify_unit_quality", "jnwb.enrich_units_dataframe", "jnwb.ExecutionRecord",
     "jnwb.get_snr_analysis", "jnwb.isi_cv", "jnwb.Lineage", "jnwb.presence_ratio",
