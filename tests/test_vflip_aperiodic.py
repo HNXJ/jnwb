@@ -213,3 +213,75 @@ def test_vflip_aperiodic_gi_noisy_invariance_permuted_order_interior_gap_and_nyq
         vflip_aperiodic_gi_from_lfp(rng.normal(size=(12, 1000)), fs=250.0, n_permutations=99, rng=1)
     with pytest.raises(ValueError, match="exceeds maximum frequency"):
         vflip_aperiodic_gi(psd[:, :120], freqs[:120], n_permutations=99, rng=1)
+
+
+def test_vflip_aperiodic_gi_opt_in_phase_randomization_null() -> None:
+    from jnwb import vflip_aperiodic_gi, vflip_aperiodic_gi_from_lfp
+    from jnwb.testing import synth_vflip2_crossover
+
+    rng = np.random.default_rng(314)
+    freqs = np.arange(1.0, 151.0)
+    n_ch = 24
+
+    # 1. Planted true crossover: default == permutation bit-for-bit; phase_randomization accepts & reproduces
+    rec = synth_vflip2_crossover(n_channels=n_ch, z0=12, snr=6.0, rng=9)
+    lfp = rec.lfp
+    n_tr = lfp.shape[1] // 1000
+    trials = lfp[:, : n_tr * 1000].reshape(n_ch, n_tr, 1000)
+    win = np.hanning(1000)[None, None, :]
+    spec = np.fft.rfft(trials * win, axis=2)[:, :, 1:151]
+    psd_true = np.mean(np.abs(spec) ** 2, axis=1)
+
+    r_def = vflip_aperiodic_gi(psd_true, freqs, contact_spacing_um=100.0, n_permutations=199, rng=11)
+    r_perm = vflip_aperiodic_gi(
+        psd_true, freqs, contact_spacing_um=100.0, n_permutations=199, rng=11, null_method="permutation"
+    )
+    assert r_def.null_method == "permutation"
+    assert r_perm.null_method == "permutation"
+    assert r_def.p_value == r_perm.p_value
+    assert r_def.surrogate_seed_entropy == r_perm.surrogate_seed_entropy
+
+    r_phase = vflip_aperiodic_gi(
+        psd_true, freqs, contact_spacing_um=100.0, n_permutations=199, rng=11, null_method="phase_randomization"
+    )
+    assert r_phase.null_method == "phase_randomization"
+    assert r_phase.accepted
+    r_phase_rep = vflip_aperiodic_gi(
+        psd_true,
+        freqs,
+        contact_spacing_um=100.0,
+        n_permutations=199,
+        rng=r_phase.surrogate_seed_entropy,
+        null_method="phase_randomization",
+    )
+    assert r_phase_rep.p_value == r_phase.p_value
+
+    r_lfp = vflip_aperiodic_gi_from_lfp(
+        lfp, rec.fs, contact_spacing_um=100.0, n_permutations=199, rng=11, null_method="phase_randomization"
+    )
+    assert r_lfp.null_method == "phase_randomization"
+    assert r_lfp.accepted
+
+    with pytest.raises(ValueError, match="null_method"):
+        vflip_aperiodic_gi(psd_true, freqs, n_permutations=99, rng=1, null_method="circular_shift")
+
+    # 2. Smooth random profile (sigma=3.0): permutation is anti-conservative, phase_randomization controls it
+    from scipy.ndimage import gaussian_filter1d
+
+    found_discordant = False
+    for seed in range(5000, 5040):
+        srng = np.random.default_rng(seed)
+        low_p = gaussian_filter1d(srng.normal(size=n_ch), sigma=3.0)
+        high_p = gaussian_filter1d(srng.normal(size=n_ch), sigma=3.0)
+        low_p -= low_p.min()
+        high_p -= high_p.min()
+        psd_sm = (freqs[None, :] ** -1.5) * np.exp(
+            0.7 * np.exp(-0.5 * ((freqs[None, :] - 18.0) / 4.0) ** 2) * low_p[:, None]
+            + 0.7 * np.exp(-0.5 * ((freqs[None, :] - 80.0) / 15.0) ** 2) * high_p[:, None]
+        ) * np.exp(srng.normal(0.0, 0.08, size=(n_ch, freqs.size)))
+        rp = vflip_aperiodic_gi(psd_sm, freqs, n_permutations=199, rng=seed, null_method="permutation")
+        rph = vflip_aperiodic_gi(psd_sm, freqs, n_permutations=199, rng=seed, null_method="phase_randomization")
+        if rp.accepted and not rph.accepted:
+            found_discordant = True
+            break
+    assert found_discordant

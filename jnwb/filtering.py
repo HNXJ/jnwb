@@ -370,7 +370,7 @@ def notch_harmonics(
 
     if arr.ndim != 2:
         raise ValueError(f"bad_channel_mask requires 2-D data, got shape {arr.shape}")
-    if isinstance(axis, (bool, np.bool_)) or axis not in (0, 1, -1, -2):
+    if isinstance(axis, (bool, np.bool_)) or not isinstance(axis, (int, np.integer)) or axis not in (0, 1, -1, -2):
         raise ValueError(f"axis must be 0, 1, -1, or -2 for 2-D data; got {axis!r}")
     norm_axis = axis % 2
     ch_axis = 1 - norm_axis

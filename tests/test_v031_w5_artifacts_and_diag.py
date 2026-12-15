@@ -51,6 +51,8 @@ def test_notch_harmonics_validation() -> None:
     bad_mask = np.array([False, True], dtype=bool)
     with pytest.raises(ValueError, match="axis"):
         jnwb.notch_harmonics(x, 1000.0, axis=2, bad_channel_mask=bad_mask)
+    with pytest.raises(ValueError, match="axis"):
+        jnwb.notch_harmonics(x, 1000.0, axis=1.0, bad_channel_mask=bad_mask)
 
 
 # ---------------------------------------------------------------------------

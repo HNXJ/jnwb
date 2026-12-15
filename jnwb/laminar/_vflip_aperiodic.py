@@ -43,6 +43,7 @@ from ..spectral._reference import _require_channel_permutation
 from ._vflip import _crossover_contact, _crossover_depth_z, _unit_range
 
 _APERIODIC_ORIENTATIONS = ("auto", "superficial_to_deep", "deep_to_superficial")
+_NULL_METHODS = ("permutation", "phase_randomization")
 
 
 @dataclass(frozen=True)
@@ -89,6 +90,7 @@ class VFlipAperiodicResult(DictAccessMixin):
     rejection_reason: Optional[str]
     surrogate_seed_entropy: Optional[int] = None
     index_space: str = "channel"
+    null_method: str = "permutation"
     invariance_group: str = "gain_and_powerlaw_tilt"
     observable: str = "aperiodic_excess_log_psd"
     method: str = "vflip_aperiodic_gi"
@@ -318,6 +320,7 @@ def vflip_aperiodic_gi(
     orientation: str = "auto",
     alpha: float = 0.05,
     n_permutations: int,
+    null_method: str = "permutation",
     rng: RNGLike = 42,
 ) -> VFlipAperiodicResult:
     """Detect and localize spectrolaminar motifs using aperiodic-excess log-PSD and Berger IUT.
@@ -341,7 +344,10 @@ def vflip_aperiodic_gi(
         fit_band_hz: Frequency band for robust aperiodic fitting (default ``(4.0, 150.0)``).
         orientation: ``"auto"`` (default), ``"superficial_to_deep"``, or ``"deep_to_superficial"``.
         alpha: Family-wise significance level for Berger's IUT (default ``0.05``).
-        n_permutations: Number of depth permutations for marginal p-values.
+        n_permutations: Number of surrogates/permutations for marginal p-values.
+        null_method: ``"permutation"`` (default, i.i.d. depth permutation) or
+            ``"phase_randomization"`` (Fourier phase randomization preserving per-band
+            spatial autocorrelation).
         rng: Explicit seed or ``numpy.random.Generator`` (default ``42``).
 
     Returns:
@@ -354,6 +360,10 @@ def vflip_aperiodic_gi(
     if orientation not in _APERIODIC_ORIENTATIONS:
         raise ValueError(
             f"vflip_aperiodic_gi: orientation must be one of {_APERIODIC_ORIENTATIONS}, got {orientation!r}"
+        )
+    if null_method not in _NULL_METHODS:
+        raise ValueError(
+            f"vflip_aperiodic_gi: null_method must be one of {_NULL_METHODS}, got {null_method!r}"
         )
     if isinstance(alpha, (bool, np.bool_)) or not (0.0 < float(alpha) < 1.0):
         raise ValueError(f"vflip_aperiodic_gi: alpha must be in (0, 1), got {alpha!r}")
@@ -445,6 +455,7 @@ def vflip_aperiodic_gi(
             rejection_reason="insufficient_channels",
             surrogate_seed_entropy=None,
             index_space=idx_space,
+            null_method=null_method,
         )
 
     L = low_prof[good_idx]
@@ -465,10 +476,26 @@ def vflip_aperiodic_gi(
 
     n_perm = int(n_permutations)
     gen, seed_entropy = surrogate_rng(rng, "vflip_aperiodic_gi")
-    perms = np.argsort(gen.random((n_perm, n_good)), axis=1)
-    zn_perm = zn[perms]
-    r_low_perm = zn_perm @ Ln
-    r_high_perm = zn_perm @ Hn
+    if null_method == "permutation":
+        perms = np.argsort(gen.random((n_perm, n_good)), axis=1)
+        zn_perm = zn[perms]
+        r_low_perm = zn_perm @ Ln
+        r_high_perm = zn_perm @ Hn
+    else:
+        fl = np.fft.rfft(Ln)
+        fh = np.fft.rfft(Hn)
+        n_pos = fl.size - 2 if n_good % 2 == 0 else fl.size - 1
+        fl_surr = np.broadcast_to(fl, (n_perm, fl.size)).copy()
+        fh_surr = np.broadcast_to(fh, (n_perm, fh.size)).copy()
+        if n_pos > 0:
+            ph_l = np.exp(1j * gen.uniform(0.0, 2.0 * np.pi, size=(n_perm, n_pos)))
+            ph_h = np.exp(1j * gen.uniform(0.0, 2.0 * np.pi, size=(n_perm, n_pos)))
+            fl_surr[:, 1 : 1 + n_pos] *= ph_l
+            fh_surr[:, 1 : 1 + n_pos] *= ph_h
+        sl = np.fft.irfft(fl_surr, n=n_good, axis=1)
+        sh = np.fft.irfft(fh_surr, n=n_good, axis=1)
+        r_low_perm = sl @ zn
+        r_high_perm = sh @ zn
 
     eps_tie = 1e-12
     if orientation == "auto":
@@ -588,6 +615,7 @@ def vflip_aperiodic_gi(
         rejection_reason=rej,
         surrogate_seed_entropy=seed_entropy,
         index_space=idx_space,
+        null_method=null_method,
     )
 
 
@@ -604,6 +632,7 @@ def vflip_aperiodic_gi_from_lfp(
     orientation: str = "auto",
     alpha: float = 0.05,
     n_permutations: int,
+    null_method: str = "permutation",
     nperseg: Optional[int] = None,
     rng: RNGLike = 42,
 ) -> VFlipAperiodicResult:
@@ -624,7 +653,8 @@ def vflip_aperiodic_gi_from_lfp(
         fit_band_hz: Aperiodic fitting band in Hz.
         orientation: ``"auto"``, ``"superficial_to_deep"``, or ``"deep_to_superficial"``.
         alpha: Significance level for Berger's IUT.
-        n_permutations: Number of depth permutations.
+        n_permutations: Number of surrogates/permutations.
+        null_method: ``"permutation"`` (default) or ``"phase_randomization"``.
         nperseg: Optional Welch segment length in samples.
         rng: Explicit seed or ``numpy.random.Generator``.
 
@@ -686,5 +716,6 @@ def vflip_aperiodic_gi_from_lfp(
         orientation=orientation,
         alpha=alpha,
         n_permutations=n_permutations,
+        null_method=null_method,
         rng=rng,
     )

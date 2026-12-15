@@ -44,7 +44,9 @@ def estimator_shas() -> dict[str, str]:
     }
 
 
-def _eval_null_family(family: str, n_trials: int, seed_base: int) -> dict:
+def _eval_null_family(
+    family: str, n_trials: int, seed_base: int, null_method: str = "permutation"
+) -> dict:
     freqs = np.arange(1.0, 151.0, 1.0)
     accepted_count = 0
     for i in range(n_trials):
@@ -52,33 +54,39 @@ def _eval_null_family(family: str, n_trials: int, seed_base: int) -> dict:
         if family == "white_noise":
             lfp = synth_white_noise((24, N_SAMPLES), rng=rng)
             res = vflip_aperiodic_gi_from_lfp(
-                lfp, FS, contact_spacing_um=100.0, n_permutations=400, rng=seed_base + i
+                lfp, FS, contact_spacing_um=100.0, n_permutations=400, null_method=null_method, rng=seed_base + i
             )
         elif family == "ar_background":
             lfp = synth_ar_noise(N_SAMPLES, n_channels=24, tau_s=0.03, fs=FS, rng=rng)
             res = vflip_aperiodic_gi_from_lfp(
-                lfp, FS, contact_spacing_um=100.0, n_permutations=400, rng=seed_base + i
+                lfp, FS, contact_spacing_um=100.0, n_permutations=400, null_method=null_method, rng=seed_base + i
             )
         elif family == "gain_and_tilt_null":
             noise = np.exp(rng.normal(0.0, 0.12, size=(24, freqs.size)))
             gains = rng.uniform(0.2, 10.0, size=24)
             exponents = np.linspace(1.0, 2.5, 24)
             psd = (gains[:, None] ** 2) * (freqs[None, :] ** (-exponents[:, None])) * noise
-            res = vflip_aperiodic_gi(psd, freqs, contact_spacing_um=100.0, n_permutations=400, rng=seed_base + i)
+            res = vflip_aperiodic_gi(
+                psd, freqs, contact_spacing_um=100.0, n_permutations=400, null_method=null_method, rng=seed_base + i
+            )
         elif family == "gamma_only_ramp":
             noise = np.exp(rng.normal(0.0, 0.12, size=(24, freqs.size)))
             psd = (freqs[None, :] ** -1.5) * np.exp(
                 1.0 * np.exp(-0.5 * ((freqs[None, :] - 80.0) / 15.0) ** 2)
                 * np.linspace(1.0, 0.0, 24)[:, None]
             ) * noise
-            res = vflip_aperiodic_gi(psd, freqs, contact_spacing_um=100.0, n_permutations=400, rng=seed_base + i)
+            res = vflip_aperiodic_gi(
+                psd, freqs, contact_spacing_um=100.0, n_permutations=400, null_method=null_method, rng=seed_base + i
+            )
         elif family == "beta_only_ramp":
             noise = np.exp(rng.normal(0.0, 0.12, size=(24, freqs.size)))
             psd = (freqs[None, :] ** -1.5) * np.exp(
                 1.0 * np.exp(-0.5 * ((freqs[None, :] - 18.0) / 4.0) ** 2)
                 * np.linspace(0.0, 1.0, 24)[:, None]
             ) * noise
-            res = vflip_aperiodic_gi(psd, freqs, contact_spacing_um=100.0, n_permutations=400, rng=seed_base + i)
+            res = vflip_aperiodic_gi(
+                psd, freqs, contact_spacing_um=100.0, n_permutations=400, null_method=null_method, rng=seed_base + i
+            )
         elif family == "parallel_bands":
             noise = np.exp(rng.normal(0.0, 0.12, size=(24, freqs.size)))
             ramp = np.linspace(0.0, 1.0, 24)[:, None]
@@ -86,26 +94,32 @@ def _eval_null_family(family: str, n_trials: int, seed_base: int) -> dict:
                 1.0 * np.exp(-0.5 * ((freqs[None, :] - 18.0) / 4.0) ** 2) * ramp
                 + 1.0 * np.exp(-0.5 * ((freqs[None, :] - 80.0) / 15.0) ** 2) * ramp
             ) * noise
-            res = vflip_aperiodic_gi(psd, freqs, contact_spacing_um=100.0, n_permutations=400, rng=seed_base + i)
+            res = vflip_aperiodic_gi(
+                psd, freqs, contact_spacing_um=100.0, n_permutations=400, null_method=null_method, rng=seed_base + i
+            )
         elif family == "neuropixels_null":
             noise = np.exp(rng.normal(0.0, 0.12, size=(128, freqs.size)))
             gains = rng.uniform(0.2, 10.0, size=128)
             exponents = np.linspace(1.0, 2.2, 128)
             psd = (gains[:, None] ** 2) * (freqs[None, :] ** (-exponents[:, None])) * noise
-            res = vflip_aperiodic_gi(psd, freqs, contact_spacing_um=20.0, n_permutations=400, rng=seed_base + i)
+            res = vflip_aperiodic_gi(
+                psd, freqs, contact_spacing_um=20.0, n_permutations=400, null_method=null_method, rng=seed_base + i
+            )
         elif family == "curved_knee_gradient":
             # Stress control: depth-varying Lorentzian knee (violates linear log-log background)
             noise = np.exp(rng.normal(0.0, 0.08, size=(24, freqs.size)))
             knees = np.linspace(2.0, 40.0, 24)[:, None]
             psd = (1.0 / ((knees ** 2) + (freqs[None, :] ** 2))) * noise
-            res = vflip_aperiodic_gi(psd, freqs, contact_spacing_um=100.0, n_permutations=400, rng=seed_base + i)
+            res = vflip_aperiodic_gi(
+                psd, freqs, contact_spacing_um=100.0, n_permutations=400, null_method=null_method, rng=seed_base + i
+            )
         elif family == "spatially_correlated_ar":
             # Stress control: strong shared common-mode AR(1) across contacts
             lfp_ar = synth_ar_noise(N_SAMPLES, n_channels=24, tau_s=0.03, fs=FS, rng=rng)
             common = rng.normal(0.0, 1.0, size=N_SAMPLES)
             lfp = lfp_ar + 2.0 * common[None, :]
             res = vflip_aperiodic_gi_from_lfp(
-                lfp, FS, contact_spacing_um=100.0, n_permutations=400, rng=seed_base + i
+                lfp, FS, contact_spacing_um=100.0, n_permutations=400, null_method=null_method, rng=seed_base + i
             )
         elif family == "smooth_random_profiles":
             # Stress control: independent spatially smooth random low/high profiles (no true trend)
@@ -118,7 +132,9 @@ def _eval_null_family(family: str, n_trials: int, seed_base: int) -> dict:
                 0.7 * np.exp(-0.5 * ((freqs[None, :] - 18.0) / 4.0) ** 2) * low_p
                 + 0.7 * np.exp(-0.5 * ((freqs[None, :] - 80.0) / 15.0) ** 2) * high_p
             ) * noise
-            res = vflip_aperiodic_gi(psd, freqs, contact_spacing_um=100.0, n_permutations=400, rng=seed_base + i)
+            res = vflip_aperiodic_gi(
+                psd, freqs, contact_spacing_um=100.0, n_permutations=400, null_method=null_method, rng=seed_base + i
+            )
         else:
             raise ValueError(f"unknown family {family!r}")
         if res.accepted:
@@ -131,7 +147,9 @@ def _eval_null_family(family: str, n_trials: int, seed_base: int) -> dict:
     }
 
 
-def _eval_planted_depth(frac_depth: float, n_trials: int, seed_base: int) -> dict:
+def _eval_planted_depth(
+    frac_depth: float, n_trials: int, seed_base: int, null_method: str = "permutation"
+) -> dict:
     freqs = np.arange(1.0, 151.0, 1.0)
     n_ch = 24
     depth = np.linspace(0.0, 1.0, n_ch)
@@ -155,7 +173,7 @@ def _eval_planted_depth(frac_depth: float, n_trials: int, seed_base: int) -> dic
             + 0.9 * np.exp(-0.5 * ((freqs[None, :] - 80.0) / 15.0) ** 2) * high_prof
         ) * noise
         res_ap = vflip_aperiodic_gi(
-            psd, freqs, contact_spacing_um=100.0, n_permutations=400, rng=seed_base + i
+            psd, freqs, contact_spacing_um=100.0, n_permutations=400, null_method=null_method, rng=seed_base + i
         )
         if res_ap.accepted and res_ap.crossover_contact is not None:
             ap_acc += 1
@@ -168,7 +186,7 @@ def _eval_planted_depth(frac_depth: float, n_trials: int, seed_base: int) -> dic
             deltas = rng.uniform(-1.0, 1.0, size=n_ch)
             psd_t = (gains[:, None] ** 2) * (freqs[None, :] ** (-deltas[:, None])) * psd
             res_t = vflip_aperiodic_gi(
-                psd_t, freqs, contact_spacing_um=100.0, n_permutations=400, rng=seed_base + i
+                psd_t, freqs, contact_spacing_um=100.0, n_permutations=400, null_method=null_method, rng=seed_base + i
             )
             if res_ap.crossover_contact is not None and res_t.crossover_contact is not None:
                 max_inv_diff = max(max_inv_diff, abs(res_ap.crossover_contact - res_t.crossover_contact))
@@ -219,6 +237,24 @@ def run_calibration(n_null: int = 200, n_planted: int = 100, out_dir: pathlib.Pa
         int(c.generate_state(1, dtype=np.uint32)[0]) + 20_000_000
         for c in heldout_children[len(null_families) :]
     ]
+    phase_null_families = (
+        "white_noise",
+        "gain_and_tilt_null",
+        "gamma_only_ramp",
+        "beta_only_ramp",
+        "neuropixels_null",
+        "smooth_random_profiles",
+    )
+    phase_ss = np.random.SeedSequence(0x5A7E01)
+    phase_children = phase_ss.spawn(len(phase_null_families) + len(planted_depths))
+    phase_null_seeds = [
+        int(c.generate_state(1, dtype=np.uint32)[0]) + 30_000_000
+        for c in phase_children[: len(phase_null_families)]
+    ]
+    phase_planted_seeds = [
+        int(c.generate_state(1, dtype=np.uint32)[0]) + 40_000_000
+        for c in phase_children[len(phase_null_families) :]
+    ]
     with futures.ProcessPoolExecutor(max_workers=8) as pool:
         null_futs = [
             pool.submit(_eval_null_family, fam, n_null, 100000 + idx * 1000)
@@ -236,10 +272,20 @@ def run_calibration(n_null: int = 200, n_planted: int = 100, out_dir: pathlib.Pa
             pool.submit(_eval_planted_depth, d, n_planted, heldout_planted_seeds[idx])
             for idx, d in enumerate(planted_depths)
         ]
+        ph_null_futs = [
+            pool.submit(_eval_null_family, fam, n_null, phase_null_seeds[idx], "phase_randomization")
+            for idx, fam in enumerate(phase_null_families)
+        ]
+        ph_planted_futs = [
+            pool.submit(_eval_planted_depth, d, n_planted, phase_planted_seeds[idx], "phase_randomization")
+            for idx, d in enumerate(planted_depths)
+        ]
         null_rows = [f.result() for f in null_futs]
         planted_rows = [f.result() for f in planted_futs]
         heldout_null_rows = [f.result() for f in ho_null_futs]
         heldout_planted_rows = [f.result() for f in ho_planted_futs]
+        phase_rand_null_rows = [f.result() for f in ph_null_futs]
+        phase_rand_planted_rows = [f.result() for f in ph_planted_futs]
     elapsed = time.perf_counter() - t0
     shas = estimator_shas()
 
@@ -255,11 +301,14 @@ def run_calibration(n_null: int = 200, n_planted: int = 100, out_dir: pathlib.Pa
         "n_null": n_null,
         "n_planted": n_planted,
         "heldout_seed_sequence": "0x31A9E2",
+        "phase_rand_seed_sequence": "0x5A7E01",
         "elapsed_s": round(elapsed, 2),
         "null_rows": null_rows,
         "planted_rows": planted_rows,
         "heldout_null_rows": heldout_null_rows,
         "heldout_planted_rows": heldout_planted_rows,
+        "phase_rand_null_rows": phase_rand_null_rows,
+        "phase_rand_planted_rows": phase_rand_planted_rows,
     }
 
     lines = [
@@ -312,6 +361,26 @@ def run_calibration(n_null: int = 200, n_planted: int = 100, out_dir: pathlib.Pa
             f"| {r['frac_depth']:.1f} | {r['c_true']:.1f} | {r['ap_tpr']:.3f} | "
             f"{r['ap_med_abs_err']:.2f} | {r['ap_mean_signed_bias']:+.2f} | "
             f"{r['gi_tpr']:.3f} | {r['gi_med_abs_err']:.2f} | {r['gi_mean_signed_bias']:+.2f} | "
+            f"{r['max_invariance_diff']:.2e} |"
+        )
+    lines += [
+        "",
+        "## Opt-in `null_method=\"phase_randomization\"` (unseen stream, `SeedSequence(0x5A7E01)`)",
+        "",
+        "| Family | Trials | Accepted | FPR |",
+        "|---|---|---|---|",
+    ]
+    for r in phase_rand_null_rows:
+        lines.append(f"| `{r['family']}` | {r['n_trials']} | {r['accepted']} | {r['fpr']:.3f} |")
+    lines += [
+        "",
+        "| Depth | True contact | Aperiodic TPR | Aperiodic med err | Aperiodic signed bias | Max invariance diff |",
+        "|---|---|---|---|---|---|",
+    ]
+    for r in phase_rand_planted_rows:
+        lines.append(
+            f"| {r['frac_depth']:.1f} | {r['c_true']:.1f} | {r['ap_tpr']:.3f} | "
+            f"{r['ap_med_abs_err']:.2f} | {r['ap_mean_signed_bias']:+.2f} | "
             f"{r['max_invariance_diff']:.2e} |"
         )
     lines.append("")
