@@ -625,6 +625,81 @@ class TestPathsRecompressionPreservesDtypeAndValues:
             src, dst, verify=True, overwrite=True, select=[LFP], paths=[_TEST_CONV_PATH]
         )
         assert stats["recompressed_paths"] == ["/" + _TEST_CONV_PATH]
+
+
+class TestCompressionV032BoundsAndCleanup:
+    """Red-first checks for 32-03: temp-file cleanup, bounded timestamp/cast reads, annotation."""
+
+    def test_convert_removes_bloated_tmp_on_exception(self, tmp_path, monkeypatch):
+        from jnwb import compression
+
+        src = _lfp_only_file(tmp_path / "src.nwb", (64, 4))
+        dst = tmp_path / "dst.nwb"
+
+        def _boom(*_args, **_kwargs):
+            raise RuntimeError("injected compaction failure")
+
+        monkeypatch.setattr(compression, "compact", _boom)
+        with pytest.raises(RuntimeError, match="injected compaction failure"):
+            jnwb.compress_fp32(src, dst, verify=False, select=[LFP], paths=[])
+        leftovers = list(tmp_path.glob("*.bloated.tmp*"))
+        assert leftovers == [], f"leaked bloated temp files: {leftovers}"
+
+    def test_structural_copy_return_annotation_is_int(self):
+        import typing
+        from jnwb import compression
+
+        hints = typing.get_type_hints(compression._structural_copy)
+        assert hints["return"] is int
+
+    def test_collapse_regular_timestamps_does_not_read_full_array(self, tmp_path, monkeypatch):
+        from jnwb import compression
+
+        src = tmp_path / "ts.nwb"
+        dst = tmp_path / "ts_out.nwb"
+        n = 4096
+        with h5py.File(src, "w") as f:
+            grp = f.create_group("acquisition/s")
+            grp.create_dataset("data", data=np.zeros((n, 2), dtype=np.float64))
+            grp.create_dataset("timestamps", data=np.arange(n, dtype=np.float64) * 0.001)
+
+        orig_getitem = h5py.Dataset.__getitem__
+        full_reads: list[str] = []
+
+        def _guarded_getitem(ds, key):
+            if ds.name.endswith("/timestamps") and isinstance(key, slice) and key == slice(None):
+                full_reads.append(ds.name)
+            return orig_getitem(ds, key)
+
+        monkeypatch.setattr(h5py.Dataset, "__getitem__", _guarded_getitem)
+        stats = jnwb.compress_fp32(src, dst, verify=False, select=[], paths=[])
+        assert stats["timestamps_collapsed"]
+        assert full_reads == [], f"full timestamps slice read occurred: {full_reads}"
+
+    def test_cast_selected_datasets_scales_block_by_row_width(self, tmp_path, monkeypatch):
+        from jnwb import compression
+
+        src = tmp_path / "wide.nwb"
+        dst = tmp_path / "wide_out.nwb"
+        n_rows, n_cols = 5000, 500
+        with h5py.File(src, "w") as f:
+            grp = f.create_group("acquisition/probe_0_lfp")
+            grp.create_dataset("data", data=np.zeros((n_rows, n_cols), dtype=np.float64))
+            grp.create_dataset("timestamps", data=np.arange(n_rows, dtype=np.float64) * 0.001)
+
+        orig_getitem = h5py.Dataset.__getitem__
+        max_slice_elems = [0]
+
+        def _track_getitem(ds, key):
+            res = orig_getitem(ds, key)
+            if ds.name == "/acquisition/probe_0_lfp/data" and isinstance(key, slice):
+                max_slice_elems[0] = max(max_slice_elems[0], int(np.asarray(res).size))
+            return res
+
+        monkeypatch.setattr(h5py.Dataset, "__getitem__", _track_getitem)
+        jnwb.compress_fp32(src, dst, verify=False, select=[LFP], paths=[])
+        assert max_slice_elems[0] <= 1_000_000, f"unbounded slice elements: {max_slice_elems[0]}"
+
         assert stats["verification"]["ok"] is True
 
         with h5py.File(src, "r") as s, h5py.File(dst, "r") as d:
@@ -1769,3 +1844,78 @@ class TestPathsValidationAndDropConvolvedDeprecation:
             assert _TEST_CONV_PATH in d
             assert "conversion_kept_convolved_spike_train" not in d.attrs
         assert stats["recompressed_paths"] == ["/" + _TEST_CONV_PATH]
+
+
+class TestCompressionV032BoundsAndCleanup:
+    """Red-first checks for 32-03: temp-file cleanup, bounded timestamp/cast reads, annotation."""
+
+    def test_convert_removes_bloated_tmp_on_exception(self, tmp_path, monkeypatch):
+        from jnwb import compression
+
+        src = _lfp_only_file(tmp_path / "src.nwb", (64, 4))
+        dst = tmp_path / "dst.nwb"
+
+        def _boom(*_args, **_kwargs):
+            raise RuntimeError("injected compaction failure")
+
+        monkeypatch.setattr(compression, "compact", _boom)
+        with pytest.raises(RuntimeError, match="injected compaction failure"):
+            jnwb.compress_fp32(src, dst, verify=False, select=[LFP], paths=[])
+        leftovers = list(tmp_path.glob("*.bloated.tmp*"))
+        assert leftovers == [], f"leaked bloated temp files: {leftovers}"
+
+    def test_structural_copy_return_annotation_is_int(self):
+        import typing
+        from jnwb import compression
+
+        hints = typing.get_type_hints(compression._structural_copy)
+        assert hints["return"] is int
+
+    def test_collapse_regular_timestamps_does_not_read_full_array(self, tmp_path, monkeypatch):
+        from jnwb import compression
+
+        src = tmp_path / "ts.nwb"
+        dst = tmp_path / "ts_out.nwb"
+        n = 4096
+        with h5py.File(src, "w") as f:
+            grp = f.create_group("acquisition/s")
+            grp.create_dataset("data", data=np.zeros((n, 2), dtype=np.float64))
+            grp.create_dataset("timestamps", data=np.arange(n, dtype=np.float64) * 0.001)
+
+        orig_getitem = h5py.Dataset.__getitem__
+        full_reads: list[str] = []
+
+        def _guarded_getitem(ds, key):
+            if ds.name.endswith("/timestamps") and isinstance(key, slice) and key == slice(None):
+                full_reads.append(ds.name)
+            return orig_getitem(ds, key)
+
+        monkeypatch.setattr(h5py.Dataset, "__getitem__", _guarded_getitem)
+        stats = jnwb.compress_fp32(src, dst, verify=False, select=[], paths=[])
+        assert stats["timestamps_collapsed"]
+        assert full_reads == [], f"full timestamps slice read occurred: {full_reads}"
+
+    def test_cast_selected_datasets_scales_block_by_row_width(self, tmp_path, monkeypatch):
+        from jnwb import compression
+
+        src = tmp_path / "wide.nwb"
+        dst = tmp_path / "wide_out.nwb"
+        n_rows, n_cols = 5000, 500
+        with h5py.File(src, "w") as f:
+            grp = f.create_group("acquisition/probe_0_lfp")
+            grp.create_dataset("data", data=np.zeros((n_rows, n_cols), dtype=np.float64))
+            grp.create_dataset("timestamps", data=np.arange(n_rows, dtype=np.float64) * 0.001)
+
+        orig_getitem = h5py.Dataset.__getitem__
+        max_slice_elems = [0]
+
+        def _track_getitem(ds, key):
+            res = orig_getitem(ds, key)
+            if ds.name == "/acquisition/probe_0_lfp/data" and isinstance(key, slice):
+                max_slice_elems[0] = max(max_slice_elems[0], int(np.asarray(res).size))
+            return res
+
+        monkeypatch.setattr(h5py.Dataset, "__getitem__", _track_getitem)
+        jnwb.compress_fp32(src, dst, verify=False, select=[LFP], paths=[])
+        assert max_slice_elems[0] <= 1_000_000, f"unbounded slice elements: {max_slice_elems[0]}"
+

@@ -17,13 +17,6 @@ Role: jnwb-developer. AUTONOMY: max. Skill: jnwb-lfp-spectral. Blocked by: none.
 Writes: `jnwb/filtering.py`, `jnwb/spectral/_psd.py`, `artifacts/process/frozen_validated.json`, `tests/test_v032_axis_and_psd.py`.
 - 32-02: `notch_harmonics(bad_channel_mask=None, axis=1.0)` raises `TypeError` and copies per harmonic; `compute_psd`/`compute_multitaper_psd` accept `bool`/`float` `axis` and `compute_psd` copies when no row is constant (P-301, P-302, P-326, P-329; frozen). Check: `tests/test_v032_axis_and_psd.py` + `mutation_harness.py` (`0` survived).
 
-### 32-03 Compression memory bounds, temp-file cleanup, and return annotation
-
-Release: deferred-0.3.2.
-Role: jnwb-developer. AUTONOMY: max. Skill: jnwb-nwb-io. Blocked by: none.
-Writes: `jnwb/compression.py`, `tests/test_compression.py`.
-- 32-03: `_collapse_regular_timestamps` loads full `timestamps` (`compression.py:749`), `_convert` leaks `*.bloated.tmp.nwb` on exception (`:800`), `_cast_selected_datasets` allocates 1M-row float64 diffs (`:692`), `_structural_copy` annotates `-> None` (`:578`) (P-305–P-308). Check: `pytest tests/test_compression.py -q` passes bounded-RAM & failure-cleanup tests.
-
 ### 32-04 Physical scaling finiteness and MNE channel_conversion validation
 
 Release: deferred-0.3.2.

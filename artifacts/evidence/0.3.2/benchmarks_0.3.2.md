@@ -1,0 +1,7 @@
+# JNWB 0.3.2 Benchmarks (Measured Before / After)
+
+All measurements run in `/mnt/e/repos/_jnwb_w1` with `/home/hamm/.venvs/jnwb/bin/python`.
+
+| Packet | Workload | Before | After | Delta |
+|---|---|---|---|---|
+| `32-03` | `compress_fp32` wide cast (`5000 x 500`) + regular `timestamps` collapse (`n=4096`) | 2,500,000 elems/slice; full `timestamps[:]` read; `*.bloated.tmp.nwb` leaked on error | <=1,000,000 elems/slice; chunked `1<<20` reads; `0` leaked tmp files | -60% max cast slice; 0 full `timestamps[:]` reads |
