@@ -455,6 +455,12 @@ class UnitAnalyzer:
         trial_psths = trial_counts / bin_sec
         mean_psth = np.mean(trial_psths, axis=0)
         sem_psth  = stats.sem(trial_psths, axis=0)
+        trial_means = np.mean(trial_psths, axis=1)
+        ci = (
+            StatisticalAnalysis.bootstrap_ci(trial_means, rng=rng)
+            if int(np.sum(np.isfinite(trial_means))) >= 2
+            else (float("nan"), float("nan"))
+        )
 
         return {
             'psth':          mean_psth,
@@ -463,8 +469,7 @@ class UnitAnalyzer:
             'label':         label,
             'bin_size_ms':   bin_ms,
             'n_trials':      len(trial_onsets),
-            'bootstrap_ci':  StatisticalAnalysis.bootstrap_ci(np.mean(trial_psths, axis=1),
-                                                             rng=rng),
+            'bootstrap_ci':  ci,
         }
 
     @staticmethod
@@ -978,10 +983,10 @@ class PopulationAnalyzer:
                 last_exc = e
                 log.warning(f"GPU trajectory SVD via cupy failed: {e}. Trying PyTorch...")
                 try:
-                    from jnwb.trajectory import _svd_torch_cuda
+                    from jnwb.trajectory import _svd_torch_gpu
 
                     if torch_cuda_available():
-                        s_np, vt_np = _svd_torch_cuda(X_centered)
+                        s_np, vt_np = _svd_torch_gpu(X_centered)
                         return _result(s_np, vt_np, CUDA)
                 except Exception as e2:
                     last_exc = e2

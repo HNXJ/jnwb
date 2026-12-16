@@ -113,9 +113,11 @@ def test_get_event_codes_with_the_tutorials_code_column_returns_the_tutorials_ev
                                rtol=1e-12, atol=0)
     np.testing.assert_allclose([r["stop_time"] for r in res["events"]], direct.stop_times,
                                rtol=1e-12, atol=0)
-    # Blank gratings store orientation NaN, so the codes compare with NaN equal to NaN.
-    np.testing.assert_array_equal([float(r["code"]) for r in res["events"]],
-                                  [float(c) for c in direct.codes])
+    # Blank gratings store orientation NaN (serialized as JSON null/None), so NaN compares equal to NaN.
+    np.testing.assert_array_equal(
+        [float("nan") if r["code"] is None else float(r["code"]) for r in res["events"]],
+        [float(c) for c in direct.codes],
+    )
 
     refused = get_event_codes_and_timings(str(EXCERPT), event_group_path=table_path)
     assert refused.get("error_type") == "ParseError", refused

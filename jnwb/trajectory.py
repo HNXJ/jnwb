@@ -231,7 +231,7 @@ def compute_population_trajectory(
     # Run SVD
     if resolved == CUDA:
         try:
-            proj_np, V_np, S_np = _svd_torch_cuda(X_scaled, n_components=actual_components)
+            proj_np, V_np, S_np = _svd_torch_gpu(X_scaled, n_components=actual_components)
         except Exception as e:
             warn_device_fallback("compute_population_trajectory", e, stacklevel=3)
             log.warning(f"PyTorch SVD failed: {e}. Falling back to NumPy SVD.")
@@ -351,7 +351,7 @@ def pin_component_signs(
     return components * signs[:, None], projections * signs[None, :]
 
 
-def _svd_torch_cuda(
+def _svd_torch_gpu(
     matrix: np.ndarray, n_components: Optional[int] = None
 ) -> Tuple[Any, ...]:
     """Run SVD on CUDA via PyTorch, returning (proj, V_top, S) or (S, Vt)."""

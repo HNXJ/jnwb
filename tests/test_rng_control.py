@@ -980,12 +980,10 @@ def test_every_resolved_parameter_is_annotated_with_what_the_resolver_accepts():
 #: does not reach them, each with where its value comes from. A new one fails the test below
 #: until it is traced here.
 UNWALKED = {
-    ("connectivity/_network.py", "directed_network", "kwargs['rng']"):
-        "the estimator's rng, forwarded through **kwargs; its annotation is checked below",
-    ("connectivity/_network.py", "directed_network", "kwargs['seed']"):
+    ("connectivity/_network.py", "_resolve_network_pair_seeds", "kwargs['seed']"):
         "the estimator's seed, forwarded through **kwargs",
-    ("connectivity/_network.py", "directed_network", "given"):
-        "kwargs['rng'] or kwargs['seed'], the two rows above",
+    ("connectivity/_network.py", "_resolve_network_pair_seeds", "given"):
+        "rng or kwargs['seed'], resolved in _resolve_network_pair_seeds",
     ("jrsa/__init__.py", "jrsa", "Default(None)"):
         "the alias slot of resolve_seed_alias(rng, ...), whose rng is walked",
     ("jrsa/__init__.py", "jrsa", "kwargs.pop(_alias)"):
