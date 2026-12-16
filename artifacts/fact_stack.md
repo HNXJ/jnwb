@@ -188,7 +188,7 @@ evidence and a critic's sign-off.
 | `jnwb.connectivity._granger.granger_time_reversed` | `n_surrogates` | `0` | default 0, no p-values | `jnwb.connectivity._granger.granger_time_reversed(n_surrogates)` |
 | `jnwb.connectivity._psi.phase_slope_index` | `n_surrogates` | `0` | no coupling-surrogate test; the lead test is the jackknife | `jnwb.connectivity._psi.phase_slope_index(n_surrogates)` |
 | `jnwb.connectivity._transfer_entropy.transfer_entropy` | `n_surrogates` | `200` | 200 draws form the null the p-value and the bias correction use; 0 only when calibrating elsewhere | `jnwb.connectivity._transfer_entropy.transfer_entropy(n_surrogates)` |
-| `jnwb.laminar._xflip.xflip` | `n_surrogates` | `200` | 200 Monte Carlo draws; with 0 no p is computed (NaN) and the result is never accepted | `jnwb/laminar/_xflip.py:992`; `:1130-1140`, `:845` |
+| `jnwb.laminar._xflip.xflip` | `n_surrogates` | `200` | 200 Monte Carlo draws; with 0 no p is computed (NaN) and the result is never accepted | `jnwb/laminar/_xflip.py:989`; `:1130-1140`, `:845` |
 | `jnwb.laminar._zflip.zflip` | `n_surrogates` | `50` | per-pair phase-randomised draws, p = (1 + k) / (1 + 50); with 0 no pair is identifiable | `jnwb/laminar/_zflip.py:467`; `:502-512` |
 | `jnwb.spectral._coupling.cross_area_coherence` | `n_surrogates` | `50` | 50 circular-shift surrogates per band; the smallest attainable p is 1/51 | `jnwb/spectral/_coupling.py:325`; `:348-358` |
 | `jnwb.spectral._coupling.partial_coherence` | `n_surrogates` | `50` | as above; below 1 is refused | `jnwb/spectral/_coupling.py:665`; `:686-690`, `:723-728` |
@@ -198,7 +198,7 @@ evidence and a critic's sign-off.
 | `jnwb.statistics._regression.shuffle_r2_ci` | `n_shuffle` | `200` | 200 label shuffles form the null CI and p | `jnwb.statistics._regression.shuffle_r2_ci(n_shuffle)` |
 | `jnwb.connectivity._network.directed_connectivity` | `method` | `'granger'` | the default of the three estimators (`granger`/`psi`/`te`) | `jnwb.connectivity._network.directed_connectivity(method)` |
 | `jnwb.connectivity._network.directed_network` | `method` | `'granger'` | as above | `jnwb/connectivity/_network.py:227`; `jnwb.connectivity._network.directed_network(method)` |
-| `jnwb.laminar._xflip.xflip` | `method` | `'pearson'` | the default correlation for raw time series | `jnwb/laminar/_xflip.py:988`; `:1040-1046` |
+| `jnwb.laminar._xflip.xflip` | `method` | `'pearson'` | the default correlation for raw time series | `jnwb/laminar/_xflip.py:985`; `:1040-1046` |
 | `jnwb.statistics._analysis.StatisticalAnalysis.correlate` | `method` | `'both'` | both Pearson and Spearman run; naming one computes one and spends one test | `jnwb.statistics._analysis.StatisticalAnalysis.correlate(method)` |
 | `jnwb.statistics._analysis.StatisticalAnalysis.exploratory_correlate` | `method` | `'both'` | dual Pearson + Spearman report; every p raw | `jnwb.statistics._analysis.StatisticalAnalysis.exploratory_correlate(method)` |
 | `jnwb.statistics._analysis.StatisticalAnalysis.fdr_correct` | `method` | `'bh'` | the Benjamini-Hochberg step-up (Benjamini & Hochberg 1995) | `jnwb.statistics._analysis.StatisticalAnalysis.fdr_correct(method)` |
