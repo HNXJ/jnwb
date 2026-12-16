@@ -1896,3 +1896,22 @@ def test_cluster_alpha_calibrates_threshold_to_df():
         cluster_permutation_test(X5, Y5, paired=True, threshold=2.5, cluster_alpha=0.05, n_permutations=19, rng=0)
     with pytest.raises(ValueError, match="cluster_alpha"):
         cluster_permutation_test(X5, Y5, paired=True, threshold=None, cluster_alpha=None, n_permutations=19, rng=0)
+
+
+class TestStatisticsGuardsV032:
+    """Red-first checks for 32-11: bootstrap_ci ValueError on empty/n<2 and compare_conditions float64 mean_diff."""
+
+    @pytest.mark.parametrize("bad", [[], [np.nan, np.inf], [1.0]])
+    def test_bootstrap_ci_raises_value_error_on_empty_or_single_sample(self, bad):
+        with pytest.raises(ValueError, match="bootstrap_ci"):
+            StatisticalAnalysis.bootstrap_ci(bad, n_bootstrap=50, rng=0)
+
+    def test_compare_conditions_mean_diff_avoids_float32_sum_overflow_nan(self):
+        from jnwb.analyzers import TFRAnalyzer
+
+        tfr1 = np.full((1, 1, 1, 10000), 1e35, dtype=np.float32)
+        tfr2 = np.full((1, 1, 1, 10000), 1e35, dtype=np.float32)
+        res = TFRAnalyzer.compare_conditions(tfr1, tfr2)
+        assert np.isfinite(res["mean_diff"])
+        assert res["mean_diff"] == 0.0
+

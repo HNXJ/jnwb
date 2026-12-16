@@ -596,7 +596,8 @@ class StatisticalAnalysis:
 
         Raises:
             TypeError: If ``rng`` is not an int seed, a ``numpy.random.Generator``, or ``None``.
-            ValueError: If ``n_bootstrap < 1`` (or non-finite/bool).
+            ValueError: If ``n_bootstrap < 1`` (or non-finite/bool), or if fewer than
+                2 finite samples remain in ``data``.
         """
         _require_draws(n_bootstrap, "bootstrap_ci", "n_bootstrap")
         rng, seed_entropy = surrogate_rng(rng, "bootstrap_ci")
@@ -610,6 +611,10 @@ class StatisticalAnalysis:
                 "is on the remaining samples.",
                 RuntimeWarning,
                 stacklevel=2,
+            )
+        if len(data) < 2:
+            raise ValueError(
+                f"bootstrap_ci: need at least 2 finite samples for CI; got {len(data)}."
             )
 
         mean = np.mean(data)

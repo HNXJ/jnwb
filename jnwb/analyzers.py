@@ -247,12 +247,17 @@ class TFRAnalyzer:
         q_val[tested] = StatisticalAnalysis.fdr_correct(p_val[tested])
         n_fdr = int((q_val < 0.05).sum())
 
+        mean_diff = (
+            float(np.mean(tfr1, dtype=np.float64) - np.mean(tfr2, dtype=np.float64))
+            if tfr1.size > 0 and tfr2.size > 0
+            else float('nan')
+        )
         return {
             'n_tests':             n_total,
             'n_significant_uncorrected': n_sig,
             'fraction_significant_uncorrected': n_sig / n_total if n_total > 0 else float('nan'),
             'n_significant_fdr':   n_fdr,
-            'mean_diff':           float(np.mean(tfr1) - np.mean(tfr2)),
+            'mean_diff':           mean_diff,
             'p_values':            p_val,          # (space,) array
             'q_values':            q_val,
             't_statistics':        t_stat,
