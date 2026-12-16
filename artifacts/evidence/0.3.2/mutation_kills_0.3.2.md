@@ -57,3 +57,9 @@ rejected:          0  (never reached a verdict)
 - **Verified at:** `9356f85fdd4f06142536d4fc248c4f819e2ba5da`
 - **Command:** `PYTHONPATH=/home/hamm/.cache/claude-tmp/_jnwb_mut_w3c PATH="/home/hamm/.venvs/jnwb/bin:$PATH" python /home/hamm/.cache/claude-tmp/_jnwb_mut_w3c/scripts/mutation_harness.py /home/hamm/.cache/claude-tmp/v032_w3_coupling_mut.json --worktree /home/hamm/.cache/claude-tmp/_jnwb_mut_w3c`
 - **Result:** `killed: 1, survived: 0, expected survivor: 0, unexpected kill: 0, rejected: 0` (exit `0`), mutating `max_nperseg = 0` in `_require_identifiable_segmentation` (killed by `tests/test_spectral.py::test_too_short_advice_gives_two_segments_with_an_explicit_noverlap`).
+
+### Closure Fix (`compute_population_trajectory` `_svd_torch_gpu` rename at `dbca886e`)
+
+- **Verified at:** `dbca886e1a3676ed27db18045304e49e4b951b8c`
+- **Command:** `PYTHONPATH=/home/hamm/.cache/claude-tmp/_jnwb_mut_w4t PATH="/home/hamm/.venvs/jnwb/bin:$PATH" python /home/hamm/.cache/claude-tmp/_jnwb_mut_w4t/scripts/mutation_harness.py /home/hamm/.cache/claude-tmp/v032_w3_traj_mut.json --worktree /home/hamm/.cache/claude-tmp/_jnwb_mut_w4t`
+- **Result:** `killed: 1, survived: 0, expected survivor: 0, unexpected kill: 0, rejected: 0` (exit `0`), zeroing `proj_np` in `compute_population_trajectory` (killed by `tests/test_trajectory.py::test_a_population_with_variance_keeps_its_trajectory[float64]`).

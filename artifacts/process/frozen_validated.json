@@ -1088,8 +1088,8 @@
     {
       "file": "jnwb/trajectory.py",
       "qualname": "compute_population_trajectory",
-      "sha256": "66f3d652504f5fbbaa30dc68d5b07f387c3d1fd63ebcbc91e38da2de61b43374",
-      "verified_at": "a2f75df9666ca63e49cd89f069c507cee6e013e0",
+      "sha256": "7986b2a0d3a2b1a0c9f83ca5bc14ae2b1ec2315f44ec24e3587dd2d417c7d71d",
+      "verified_at": "dbca886e1a3676ed27db18045304e49e4b951b8c",
       "killed_by": [
         "tests/test_trajectory.py::test_a_population_with_variance_keeps_its_trajectory[float64]"
       ],
