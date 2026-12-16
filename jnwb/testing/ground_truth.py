@@ -214,23 +214,18 @@ def _add_electrodes_and_series(
     channel_layers: Tuple[str, ...],
     lfp_data: np.ndarray,
 ) -> str:
-    device = nwb.create_device(name="synthetic_probe_device")
-    eg = nwb.create_electrode_group(
-        name="synthetic_shank",
-        description="synthetic linear probe",
-        location="synthetic",
-        device=device,
+    from jnwb.testing.nwb_fixtures import add_linear_electrodes
+
+    add_linear_electrodes(
+        nwb,
+        spec.n_channels,
+        device_name="synthetic_probe_device",
+        group_name="synthetic_shank",
+        group_description="synthetic linear probe",
+        group_location="synthetic",
+        pitch_um=spec.pitch_um,
+        location_fn=lambda ch: channel_layers[ch],
     )
-    for ch in range(spec.n_channels):
-        nwb.add_electrode(
-            x=0.0,
-            y=0.0,
-            z=float(ch * spec.pitch_um),
-            imp=1.0,
-            location=channel_layers[ch],
-            filtering="none",
-            group=eg,
-        )
     if spec.lfp_amplitude_v is None:
         ts = TimeSeries(
             name="lfp",

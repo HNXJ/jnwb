@@ -883,23 +883,17 @@ def build_canonical_tutorial_nwb(
         session_start_time=datetime(2026, 1, 1, 12, 0, 0, tzinfo=tzutc()),
     )
 
-    device = nwb.create_device(name="tutorial_probe_device")
-    eg = nwb.create_electrode_group(
-        name="linear_shank",
-        description="24-channel linear probe",
-        location="cortex",
-        device=device,
+    from jnwb.testing.nwb_fixtures import add_linear_electrodes
+
+    add_linear_electrodes(
+        nwb,
+        n_channels,
+        device_name="tutorial_probe_device",
+        group_name="linear_shank",
+        group_description="24-channel linear probe",
+        group_location="cortex",
+        pitch_um=pitch_um,
     )
-    for ch in range(n_channels):
-        nwb.add_electrode(
-            x=0.0,
-            y=0.0,
-            z=float(ch * pitch_um),
-            imp=1.0,
-            location="cortex",
-            filtering="none",
-            group=eg,
-        )
 
     laminar_res = synth_laminar_motif(
         n_channels=n_channels,

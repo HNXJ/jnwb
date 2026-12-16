@@ -231,16 +231,7 @@ def compute_population_trajectory(
     # Run SVD
     if resolved == CUDA:
         try:
-            import torch
-            X_tensor = torch.as_tensor(X_scaled, device="cuda")
-            if not X_tensor.is_floating_point():
-                X_tensor = X_tensor.to(torch.float64)
-            U, S, V = torch.linalg.svd(X_tensor, full_matrices=False)
-            V_top = V[:actual_components, :]  # (actual_components, n_units)
-            proj = X_tensor @ V_top.t()
-            proj_np = proj.cpu().numpy()
-            S_np = S.cpu().numpy()
-            V_np = V_top.cpu().numpy()
+            proj_np, V_np, S_np = _svd_torch_cuda(X_scaled, n_components=actual_components)
         except Exception as e:
             warn_device_fallback("compute_population_trajectory", e, stacklevel=3)
             log.warning(f"PyTorch SVD failed: {e}. Falling back to NumPy SVD.")
@@ -358,6 +349,23 @@ def pin_component_signs(
     signs = np.sign(components[np.arange(components.shape[0]), pivot])
     signs[signs == 0.0] = 1.0
     return components * signs[:, None], projections * signs[None, :]
+
+
+def _svd_torch_cuda(
+    matrix: np.ndarray, n_components: Optional[int] = None
+) -> Tuple[Any, ...]:
+    """Run SVD on CUDA via PyTorch, returning (proj, V_top, S) or (S, Vt)."""
+    import torch
+
+    X_tensor = torch.as_tensor(matrix, device="cuda")
+    if not X_tensor.is_floating_point():
+        X_tensor = X_tensor.to(torch.float64)
+    _, S, V = torch.linalg.svd(X_tensor, full_matrices=False)
+    if n_components is None:
+        return S.cpu().numpy(), V.cpu().numpy()
+    V_top = V[:n_components, :]
+    proj = X_tensor @ V_top.t()
+    return proj.cpu().numpy(), V_top.cpu().numpy(), S.cpu().numpy()
 
 
 def _svd_numpy(matrix: np.ndarray, n_components: int) -> Tuple[np.ndarray, np.ndarray, np.ndarray]:

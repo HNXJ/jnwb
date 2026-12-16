@@ -978,13 +978,11 @@ class PopulationAnalyzer:
                 last_exc = e
                 log.warning(f"GPU trajectory SVD via cupy failed: {e}. Trying PyTorch...")
                 try:
-                    import torch
+                    from jnwb.trajectory import _svd_torch_cuda
+
                     if torch_cuda_available():
-                        X_gpu = torch.as_tensor(X_centered, device='cuda')
-                        if not X_gpu.is_floating_point():
-                            X_gpu = X_gpu.to(torch.float64)
-                        u, s, vt = torch.linalg.svd(X_gpu, full_matrices=False)
-                        return _result(s.cpu().numpy(), vt.cpu().numpy(), CUDA)
+                        s_np, vt_np = _svd_torch_cuda(X_centered)
+                        return _result(s_np, vt_np, CUDA)
                 except Exception as e2:
                     last_exc = e2
                     log.warning(f"GPU trajectory SVD via PyTorch failed: {e2}. Falling back to CPU SVD.")
