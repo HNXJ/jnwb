@@ -1,0 +1,4 @@
+- [results change] Compute `mean_diff` in `float64` in `TFRAnalyzer.compare_conditions` (`jnwb/analyzers.py`, deterministic).
+- Vectorize lag sweep, Welch cross-spectra, and laminar interp (`jnwb/statistics/_regression.py`, `jnwb/connectivity/_granger.py`, `jnwb/laminar/_vflip.py`).
+- Reduce `TFRAccumulator` buffers and repair slicing copies (`jnwb/tfr_accumulator.py`, `jnwb/artifact_repair.py`).
+- Align docs, skills, tutorials, and figure test caching (`docs/`, `skills/`, `scripts/jnwb_suite.sh`, `tests/test_figure_form.py`).

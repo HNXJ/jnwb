@@ -4,6 +4,9 @@ Release-by-release index of changes that alter numerical outputs, generated from
 
 | Version | Symbol or file | Numerical change | Seed kind |
 |---|---|---|---|
+| `0.3.2` | `compare_conditions` (`jnwb/analyzers.py`) | compute `mean_diff` in `float64` instead of `float32` (`jnwb/analyzers.py`) | `deterministic` |
+| `0.3.2` | `bootstrap_ci` (`jnwb/statistics/_analysis.py`) | refuse `< 2` finite samples with `ValueError` (`jnwb/statistics/_analysis.py`) | `deterministic` |
+| `0.3.2` | `notch_harmonics`, `compute_psd`, `compute_multitaper_psd` | refuse `bool`/float `axis` and `bool` `q` (`jnwb/filtering.py`, `jnwb/spectral/_psd.py`) | `deterministic` |
 | `0.3.1` | `info["bads"]` (`jnwb/mne/_analysis.py`) | Exclude `info["bads"]` by default in MNE `rereference` & QC (`jnwb/mne/_analysis.py`) | `deterministic` |
 | `0.3.1` | `<50%` (`jnwb/artifact_repair.py`) | Apply zero-MAD fallback to `<50%` minority channels (`jnwb/artifact_repair.py`) | `deterministic` |
 | `0.3.1` | `max_trial_fraction` (`jnwb/artifact_repair.py`) | Use unflagged donors & median/`max_trial_fraction` (`jnwb/artifact_repair.py`) | `deterministic` |

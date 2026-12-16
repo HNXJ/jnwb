@@ -182,7 +182,7 @@ print(f"Y -> X log variance ratio: {gc.y_to_x:.4f} (p = {gc.p_y_to_x:.4f})")
 Interpreting a near-zero Phase Slope Index ($|z| < 2$) on a pure sinusoid or very narrowband signal as evidence of no directional lead:
 
 ```python
-# TRAP (receipt: 2000 samples at 1 kHz, seed=42, n_surrogates=50): a 20 Hz sinusoid
+# TRAP (2000 samples at 1 kHz, seed=42, n_surrogates=50): a 20 Hz sinusoid
 # with 10 ms delay in an 18–24 Hz band gives net PSI = nan and band z = nan
 # (one 5.26 Hz bin at the default nperseg of 190). The same delay on 15–30 Hz broadband noise gives
 # net ≈ 0.64 and band z ≈ 7.9.

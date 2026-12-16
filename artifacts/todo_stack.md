@@ -10,13 +10,6 @@ Item fields: `Release`, `Role`, `AUTONOMY`, `Skill`, `Blocked by`, `Writes`, the
 `ID: defect with numbers. Check: a predicate naming the file and the asserted value.`
 At most eight lines per item.
 
-### 32-16 Documentation, numerical-changes, and skill alignment
-
-Release: deferred-0.3.2.
-Role: jnwb-developer. AUTONOMY: max. Skill: jnwb-laminar. Blocked by: none.
-Writes: `jnwb/laminar/_vflip_gi.py`, `artifacts/changelog.d/v032_docs.changed.md`, `docs/numerical_changes.md`, `docs/laminar.md`, `docs/10_operation_specifications.md`, `docs/common_mistakes.md`, `skills/jnwb-laminar/references/laminar_depth.md`, `skills/jnwb-lfp-spectral/references/power_and_decibels.md`, `skills/jnwb-lfp-spectral/references/artifacts.md`, `skills/jnwb-mne/references/mne_api.md`, `skills/jnwb-connectivity/SKILL.md`.
-- 32-16: Add `w_max` guard comment & `[Unreleased]`/`numerical_changes.md` note; remove `0x5A7E01` & `"receipt"` leaks; fix `diagnose_vflip_gi` `0.3.0` claim, `rows=res` omission, `lfp-spectral` invariant numbering & `reward_window_ms`; condense `mne_api.md` & tiny refs (P-344, P-353, P-354, P-357–P-360). Check: `python scripts/harness_gate.py`, `python scripts/docs_build.py`, `pytest tests/test_skills_validation.py -q`.
-
 ### 30-06 Single manuscript and supplement assembly
 
 Release: deferred-0.3.2.

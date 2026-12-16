@@ -1,0 +1,4 @@
+- Resolve `F821` typing names and `B904` exception chains (`jnwb/unit_quality.py`, `jnwb/wavemap.py`, `jnwb/_bins.py`).
+- Refuse `bool`/`float` `axis` and `bool` `q` (`jnwb/filtering.py`, `jnwb/spectral/_psd.py`) and `<2` finite `bootstrap_ci` (`jnwb/statistics/_analysis.py`).
+- Clean temporary files and bound chunked NWB/HDF5 reads (`jnwb/compression.py`, `jnwb/nwb_inspect.py`, `jnwb/nwb_events.py`, `jnwb/nwb_io.py`).
+- Validate finite `t0_s`/`dt_ms`, event codes, and channel conversions (`jnwb/jaxfne.py`, `jnwb/mcp_server/event_tools.py`, `jnwb/_nwb_common.py`).
