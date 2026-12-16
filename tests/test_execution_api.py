@@ -293,3 +293,27 @@ def test_two_stores_of_one_key_write_distinct_temporary_files(tmp_path, monkeypa
     assert sources[0] != sources[1]
     assert jnwb.cache_load(tmp_path, key) == 2
     assert [p.name for p in tmp_path.iterdir() if p.name.endswith(".tmp")] == []
+
+
+def test_cache_key_streams_array_sha256_with_bounded_memory_and_order_parity():
+    """Red-first check for 32-07: streaming array hash bounds RAM and matches C/F/strided views."""
+    import tracemalloc
+
+    c_arr = np.arange(120, dtype=np.float64).reshape(10, 12)
+    f_arr = np.asfortranarray(c_arr)
+    strided = np.arange(240, dtype=np.float64).reshape(10, 24)[:, ::2]
+
+    k_c = jnwb.cache_key("op", c_arr, {})
+    k_f = jnwb.cache_key("op", f_arr, {})
+    k_s = jnwb.cache_key("op", np.broadcast_to(c_arr, c_arr.shape), {})
+    assert k_c == k_f == k_s
+    assert jnwb.cache_key("op", strided, {}) == jnwb.cache_key("op", strided.copy(), {})
+
+    big = np.ones((3000, 1000), dtype=np.float64)  # 24 MB
+    tracemalloc.start()
+    k_big = jnwb.cache_key("op", big, {})
+    _, peak = tracemalloc.get_traced_memory()
+    tracemalloc.stop()
+    assert len(k_big) == 64
+    assert peak < 4 * 1024 * 1024, f"streaming hash allocated {peak / (1024 * 1024):.2f} MiB"
+

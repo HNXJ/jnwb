@@ -17,13 +17,6 @@ Role: jnwb-developer. AUTONOMY: max. Skill: jnwb-lfp-spectral. Blocked by: none.
 Writes: `jnwb/filtering.py`, `jnwb/spectral/_psd.py`, `artifacts/process/frozen_validated.json`, `tests/test_v032_axis_and_psd.py`.
 - 32-02: `notch_harmonics(bad_channel_mask=None, axis=1.0)` raises `TypeError` and copies per harmonic; `compute_psd`/`compute_multitaper_psd` accept `bool`/`float` `axis` and `compute_psd` copies when no row is constant (P-301, P-302, P-326, P-329; frozen). Check: `tests/test_v032_axis_and_psd.py` + `mutation_harness.py` (`0` survived).
 
-### 32-07 Streaming execution cache key and parallel worker threadpoolctl lookup
-
-Release: deferred-0.3.2.
-Role: jnwb-developer. AUTONOMY: max. Skill: jnwb. Blocked by: none.
-Writes: `jnwb/execution.py`, `jnwb/_parallel.py`, `tests/test_execution.py`, `tests/test_execution_switch.py`.
-- 32-07: `execution._canonical` serializes full arrays via `.tobytes().hex()` (>2x RAM); `parallel_map._run_chunk` calls `find_spec("threadpoolctl")` per chunk (P-309, P-310). Check: `pytest tests/test_execution.py tests/test_execution_switch.py -q` passes streaming-SHA memory test.
-
 ### 32-08 TFRAccumulator bounded-memory chunking and float32 range checks
 
 Release: deferred-0.3.2.
