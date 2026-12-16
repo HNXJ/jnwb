@@ -1,4 +1,4 @@
 - Resolve `F821` names and `B904` chains (`jnwb/unit_quality.py`, `jnwb/wavemap.py`, `jnwb/_bins.py`).
-- [results change: deterministic] Refuse invalid `axis`/`q` and `<2` `bootstrap_ci` (`jnwb/filtering.py`, `jnwb/spectral/_psd.py`, `jnwb/statistics/_analysis.py`).
-- Clean temp files and bound chunked reads (`jnwb/compression.py`, `jnwb/nwb_inspect.py`, `jnwb/nwb_io.py`).
-- Validate `t0_s`/`dt_ms`, event codes, and conversions (`jnwb/jaxfne.py`, `jnwb/mcp_server/event_tools.py`, `jnwb/_nwb_common.py`).
+- [results change: deterministic] Refuse bad `axis`/`q` and `<2` `bootstrap_ci` (`jnwb/filtering.py`).
+- Clean temp files and bound reads (`jnwb/compression.py`, `jnwb/nwb_inspect.py`, `jnwb/nwb_io.py`).
+- Validate `t0_s`/`dt_ms`, events, and conversions (`jnwb/jaxfne.py`, `jnwb/mcp_server/event_tools.py`).
