@@ -62,8 +62,8 @@
     {
       "file": "jnwb/spectral/_psd.py",
       "qualname": "compute_psd",
-      "sha256": "9d29ddc24f04a0ef426b881fdca930f4b824797d566faecae597c913c243cec1",
-      "verified_at": "34e9768e5033249d372127e7d3add1c18c98ab26",
+      "sha256": "11b3f34cef18a986adde496440fa20901c2d6b1ad2a157f38a0d82896f496dac",
+      "verified_at": "cdbfac39e0c7e2816d0853ee32320d841953bf0d",
       "killed_by": [
         "tests/test_estimator_values_are_pinned.py::TestComputePsdReturnsADensity::test_it_integrates_to_the_variance_of_the_signal",
         "tests/test_estimator_values_are_pinned.py::TestComputePsdReturnsADensity::test_a_sinusoid_puts_its_variance_at_its_own_frequency"
@@ -156,8 +156,8 @@
     {
       "file": "jnwb/spectral/_coupling.py",
       "qualname": "cross_area_coherence",
-      "sha256": "3b7e214354f274f99c6a79896a5b0fefddd4ce708931155406c7fb70c781cc4a",
-      "verified_at": "a0dbe5678bd18a50c7bd75da23305f9ab5059ab2",
+      "sha256": "85cc5a698d48f258e43f9a3b67400b470b62bef89bbea663ced683eba2f926d3",
+      "verified_at": "cdbfac39e0c7e2816d0853ee32320d841953bf0d",
       "killed_by": [
         "tests/test_spectral.py::TestCrossAreaCoherence::test_identical_signals_have_high_coherence",
         "tests/test_spectral.py::test_too_short_advice_gives_two_segments_with_an_explicit_noverlap"
@@ -286,8 +286,8 @@
     {
       "file": "jnwb/spectral/_coupling.py",
       "qualname": "partial_coherence",
-      "sha256": "2b6c125bc5c3d44633bbaabdf993e1117c9b106c199869b709864ac725e50a17",
-      "verified_at": "6244e7e0b04b1faa3cf0dd98196cbd4914db3c3d",
+      "sha256": "79c612925deb633bbc4425bcdd8c8380d2f54a5bb59df0aeecc205a3fcbcef40",
+      "verified_at": "cdbfac39e0c7e2816d0853ee32320d841953bf0d",
       "killed_by": [
         "tests/test_wave9_optimizations.py::test_partial_coherence_3x3_cofactor_matches_linalg_inv"
       ]
@@ -295,8 +295,8 @@
     {
       "file": "jnwb/connectivity/_network.py",
       "qualname": "directed_network",
-      "sha256": "17a28839bc5c97c69d3f726dabc1a5e99a7e6fc812d75a2fbb85a528d3f9f4d5",
-      "verified_at": "6244e7e0b04b1faa3cf0dd98196cbd4914db3c3d",
+      "sha256": "c9f580a45f2930b92417060acffec39355c64e28d53c91422b7b8bda96b8946d",
+      "verified_at": "cdbfac39e0c7e2816d0853ee32320d841953bf0d",
       "killed_by": [
         "tests/test_connectivity.py::test_directed_network_corrects_its_family_through_the_fdr_owner"
       ]
@@ -304,8 +304,8 @@
     {
       "file": "jnwb/laminar/_pooled.py",
       "qualname": "pooled_laminar_contrast",
-      "sha256": "f0eff7f2ac35129b0d6387a7dc676093f6c707bf31caeb738afce604a06ed0c5",
-      "verified_at": "6244e7e0b04b1faa3cf0dd98196cbd4914db3c3d",
+      "sha256": "d71d95c5286ca8f47b1fad6ca8f0964e49b6706db88a9188c0352dd2e3f92c2d",
+      "verified_at": "cdbfac39e0c7e2816d0853ee32320d841953bf0d",
       "killed_by": [
         "tests/test_pooled_laminar_contrast.py::test_unequal_trials_within_unit_refused_under_trials_only"
       ]
@@ -397,8 +397,8 @@
     {
       "file": "jnwb/spectral/_psd.py",
       "qualname": "compute_multitaper_psd",
-      "sha256": "9bf06ed70412061a21e2db946ddc96bb3c3264d6f25f70d845ffd76328301942",
-      "verified_at": "6244e7e0b04b1faa3cf0dd98196cbd4914db3c3d",
+      "sha256": "6425e5badb0c671ca81b87119a22d13585d86239f43c56a63dd2c79e7ab8f77c",
+      "verified_at": "cdbfac39e0c7e2816d0853ee32320d841953bf0d",
       "killed_by": [
         "tests/test_spectral.py::TestComputeMultitaperPsd::test_parseval_power_recovery_white_noise"
       ]
@@ -860,8 +860,8 @@
     {
       "file": "jnwb/spectral/_coupling.py",
       "qualname": "coherence_bias_floor",
-      "sha256": "c1de0655b038076952e7f7fb4ee2a17ee8e394c3edce5897f930d70a665b4c31",
-      "verified_at": "a92cc105b13b5cd4ef1bdb5475d794e59fc75131",
+      "sha256": "5bdb89e2c6a691b5f06525bddb8e7c9a8c3539e4a4ed2cdaf45e1179ca4485ab",
+      "verified_at": "cdbfac39e0c7e2816d0853ee32320d841953bf0d",
       "killed_by": [
         "tests/test_coherence_pitfall_estimators.py::test_a_pairing_other_than_random_pairs_is_refused"
       ],
@@ -992,8 +992,8 @@
     {
       "file": "jnwb/statistics/_regression.py",
       "qualname": "cross_modal_comparison",
-      "sha256": "52126ed9274074095963a0f456908f7b65a20f2675a71519e26aa76f9af693ba",
-      "verified_at": "a92cc105b13b5cd4ef1bdb5475d794e59fc75131",
+      "sha256": "a8f1b4df61f65dc34d365d299ae30de09a57b58bcee4e12ec4910c06f61fe25f",
+      "verified_at": "cdbfac39e0c7e2816d0853ee32320d841953bf0d",
       "killed_by": [
         "tests/test_connectivity.py::TestCrossModalLagSearchPaysForItself::test_the_corrected_p_is_not_the_uncorrected_one"
       ],
@@ -1112,8 +1112,8 @@
     {
       "file": "jnwb/laminar/_xflip.py",
       "qualname": "xflip",
-      "sha256": "71cd3eb11b6a107ef42830a4cba2b6cda4923d8cce79476ac47970539fd76f61",
-      "verified_at": "a92cc105b13b5cd4ef1bdb5475d794e59fc75131",
+      "sha256": "c4de54447b738414951eb4b0b637c40a53e7be164e2acefebf2b2d6cf664398f",
+      "verified_at": "cdbfac39e0c7e2816d0853ee32320d841953bf0d",
       "killed_by": [
         "tests/test_xflip.py::TestXFlipContiguousPartitioning::test_two_block_exact_recovery"
       ],
@@ -1281,8 +1281,8 @@
     {
       "file": "jnwb/artifact_repair.py",
       "qualname": "repair_band_artifacts",
-      "sha256": "be1f01cc8c01d880c1c96c59bbb7966114379e79746eb8f87c6b38a32fdd385f",
-      "verified_at": "27c30fae85f7065676c85b27e8789098fae2a4c6",
+      "sha256": "cd38a46946184b49f44607a01872e4c55f705729809d908619c0ab0b2d21d075",
+      "verified_at": "cdbfac39e0c7e2816d0853ee32320d841953bf0d",
       "killed_by": [
         "tests/test_v031_w2_mask_and_leakage.py::test_repair_band_artifacts_groups_donor_mask_and_mask_action",
         "tests/test_v031_w5_artifacts_and_diag.py::test_band_outliers_and_repair_log10_transform"
@@ -1330,8 +1330,8 @@
     {
       "file": "jnwb/laminar/_vflip_aperiodic.py",
       "qualname": "vflip_aperiodic_gi",
-      "sha256": "d42b29c5a6ef955f284bce9ee23c956535114762e223fdf6abca5663f87e4fb5",
-      "verified_at": "19f50311b2550a5d1ba34f10819b96a737f138bf",
+      "sha256": "af6283bcce1e4654eb29c3632b8b25ee2ac1cbd09358fa349fe90e261b82d907",
+      "verified_at": "cdbfac39e0c7e2816d0853ee32320d841953bf0d",
       "killed_by": [
         "tests/test_vflip_aperiodic.py::test_vflip_aperiodic_gi_recovers_crossovers_bad_mask_and_neuropixels_from_lfp",
         "tests/test_vflip_aperiodic.py::test_vflip_aperiodic_gi_opt_in_phase_randomization_null"
@@ -1350,8 +1350,8 @@
     {
       "file": "jnwb/filtering.py",
       "qualname": "notch_harmonics",
-      "sha256": "f7517966b57e8096f8e4241919fcf0316a89d6a079bb5734e1a233ed2c91871e",
-      "verified_at": "19f50311b2550a5d1ba34f10819b96a737f138bf",
+      "sha256": "ecd2fc91d361e306b6a33c63a228aa22303a150dcd8c64a2c284001d69a6d279",
+      "verified_at": "cdbfac39e0c7e2816d0853ee32320d841953bf0d",
       "killed_by": [
         "tests/test_v031_w5_artifacts_and_diag.py::test_notch_harmonics_attenuates_harmonics_preserves_signal_and_masks_bad",
         "tests/test_v031_w5_artifacts_and_diag.py::test_notch_harmonics_validation"
