@@ -112,14 +112,14 @@ def directed_connectivity(X, Y, method: str = "granger", **kwargs) -> DirectedRe
 
 
 def _resolve_network_pair_seeds(
-    n_pairs: int, kwargs: dict
+    n_pairs: int, kwargs: dict, *, rng: Any = _OMITTED
 ) -> tuple[List[Optional[int]], dict]:
-    if "rng" in kwargs and "seed" in kwargs:
+    if rng is not _OMITTED and "seed" in kwargs:
         resolve_seed_alias(
-            kwargs["rng"], kwargs["seed"], alias_name="seed", func_name="directed_network"
+            rng, kwargs["seed"], alias_name="seed", func_name="directed_network"
         )
-    rng_name = "rng" if "rng" in kwargs else "seed" if "seed" in kwargs else None
-    given = kwargs[rng_name] if rng_name else 0
+    rng_name = "rng" if rng is not _OMITTED else "seed" if "seed" in kwargs else None
+    given = rng if rng is not _OMITTED else kwargs["seed"] if "seed" in kwargs else 0
     if given is None:
         pair_seeds: List[Optional[int]] = [None] * n_pairs
     else:
@@ -336,7 +336,9 @@ def directed_network(
             )
 
     pairs = [(i, j) for i in range(n) for j in range(i + 1, n)]
-    pair_seeds, base = _resolve_network_pair_seeds(len(pairs), kwargs)
+    pair_seeds, base = _resolve_network_pair_seeds(
+        len(pairs), kwargs, rng=kwargs.get("rng", _OMITTED)
+    )
     pair_kwargs = []
     for (i, j), s in zip(pairs, pair_seeds):
         kw = {**base, "rng": s, "signal_class": signal_class}
