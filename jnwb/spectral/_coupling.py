@@ -265,6 +265,19 @@ def _random_derangement(n: int, rng: np.random.Generator) -> np.ndarray:
     return random_derangement(n, rng)
 
 
+def _resolve_freq_bands_arg(freq_bands: Any, func_name: str) -> Dict[str, Tuple[float, float]]:
+    if freq_bands is None:
+        raise ValueError(
+            f"{func_name} needs freq_bands: a {{name: (fmin, fmax)}} dict, or "
+            "'canonical' for CANONICAL_BANDS"
+        )
+    if isinstance(freq_bands, str):
+        if freq_bands != "canonical":
+            raise ValueError(f"freq_bands string must be 'canonical'; got {freq_bands!r}")
+        return dict(CANONICAL_BANDS)
+    return freq_bands
+
+
 def _resolve_segment_params(
     n_samples: int,
     nperseg: Optional[int],
@@ -444,15 +457,7 @@ def cross_area_coherence(
     # INTENTIONAL BREAK (0.1.4). None used to mean CANONICAL_BANDS, so the band
     # taxonomy -- which decides every band_coherence and p-value -- was chosen for the
     # caller. The caller now names it, as phase_slope_index already requires.
-    if freq_bands is None:
-        raise ValueError(
-            "cross_area_coherence needs freq_bands: a {name: (fmin, fmax)} dict, or "
-            "'canonical' for CANONICAL_BANDS"
-        )
-    if isinstance(freq_bands, str):
-        if freq_bands != "canonical":
-            raise ValueError(f"freq_bands string must be 'canonical'; got {freq_bands!r}")
-        freq_bands = dict(CANONICAL_BANDS)
+    freq_bands = _resolve_freq_bands_arg(freq_bands, "cross_area_coherence")
 
     if n_surrogates < 1:
         raise ValueError(f"n_surrogates must be >= 1, got {n_surrogates}")
@@ -515,32 +520,10 @@ def cross_area_coherence(
         )
 
     n_samples = int(len(lfp_area1))
-    if nperseg is None:
-        nperseg = min(max(n_samples // 8, MIN_COHERENCE_NPERSEG), 4096)
-    nperseg = int(nperseg)
-    if nperseg < 2:
-        raise ValueError(f"nperseg must be >= 2, got {nperseg}")
-    if noverlap is None:
-        noverlap = nperseg // 2
-    noverlap = int(noverlap)
-    if not (0 <= noverlap < nperseg):
-        raise ValueError(
-            f"noverlap must satisfy 0 <= noverlap < nperseg, got noverlap={noverlap} "
-            f"with nperseg={nperseg}"
-        )
-
-    n_segments = welch_segment_count(n_samples, nperseg, noverlap)
-    if n_segments < MIN_IDENTIFIABLE_SEGMENTS:
-        raise ValueError(
-            f"coherence is not identifiable from {n_segments} Welch segment(s): "
-            f"{n_samples} samples with nperseg={nperseg}, noverlap={noverlap}. "
-            "With a single segment the cross-spectrum is the exact geometric mean of "
-            "the auto-spectra, so magnitude-squared coherence is identically 1.0 at "
-            "every frequency for ANY two signals, coupled or independent. Supply a "
-            f"smaller nperseg (<= {max(2, (n_samples + noverlap) // 2)} keeps at least "
-            f"{MIN_IDENTIFIABLE_SEGMENTS} segments here), a smaller noverlap, or a "
-            "longer recording."
-        )
+    nperseg, noverlap = _resolve_segment_params(n_samples, nperseg, noverlap, default_max=4096)
+    n_segments = _require_identifiable_segmentation(
+        n_samples, nperseg, noverlap, "cross_area_coherence", "coherence"
+    )
     result['nperseg'] = nperseg
     result['noverlap'] = noverlap
     result['n_segments_used'] = n_segments
@@ -745,15 +728,7 @@ def partial_coherence(
         alias_name="freq_bands",
         func_name="partial_coherence",
     )
-    if freq_bands is None:
-        raise ValueError(
-            "partial_coherence needs freq_bands: a {name: (fmin, fmax)} dict, or "
-            "'canonical' for CANONICAL_BANDS"
-        )
-    if isinstance(freq_bands, str):
-        if freq_bands != "canonical":
-            raise ValueError(f"freq_bands string must be 'canonical'; got {freq_bands!r}")
-        freq_bands = dict(CANONICAL_BANDS)
+    freq_bands = _resolve_freq_bands_arg(freq_bands, "partial_coherence")
     if n_surrogates < 1:
         raise ValueError(f"n_surrogates must be >= 1, got {n_surrogates}")
 
@@ -860,9 +835,10 @@ def partial_coherence(
         list(shifts),
         n_jobs=n_jobs,
     )
+    null_mat = np.asarray(null_spectra, dtype=np.float64)
     significance = {}
     for name, mask in masks.items():
-        null_band = np.array([float(np.mean(s[mask])) for s in null_spectra])
+        null_band = np.mean(null_mat[:, mask], axis=1)
         k = _count_at_least_as_extreme(null_band, observed[name], "greater")
         significance[name] = float((k + 1) / (int(n_surrogates) + 1))
 
@@ -962,15 +938,7 @@ def coherence_bias_floor(
     )
     if isinstance(rng, Default):
         rng = rng.value
-    if freq_bands is None:
-        raise ValueError(
-            "coherence_bias_floor needs freq_bands: a {name: (fmin, fmax)} dict, or "
-            "'canonical' for CANONICAL_BANDS"
-        )
-    if isinstance(freq_bands, str):
-        if freq_bands != "canonical":
-            raise ValueError(f"freq_bands string must be 'canonical'; got {freq_bands!r}")
-        freq_bands = dict(CANONICAL_BANDS)
+    freq_bands = _resolve_freq_bands_arg(freq_bands, "coherence_bias_floor")
     if pairing != "random_pairs":
         raise ValueError(f"pairing must be 'random_pairs', the only scheme built; got {pairing!r}")
     if int(n_draws) < 1:
@@ -990,19 +958,7 @@ def coherence_bias_floor(
     if not np.all(np.isfinite(arr)):
         raise ValueError("coherence_bias_floor: signals must be finite; repair NaN or Inf samples first.")
 
-    if nperseg is None:
-        nperseg = min(max(n_times // 8, MIN_COHERENCE_NPERSEG), 4096)
-    nperseg = int(nperseg)
-    if nperseg < 2:
-        raise ValueError(f"nperseg must be >= 2, got {nperseg}")
-    if noverlap is None:
-        noverlap = nperseg // 2
-    noverlap = int(noverlap)
-    if not (0 <= noverlap < nperseg):
-        raise ValueError(
-            f"noverlap must satisfy 0 <= noverlap < nperseg, got noverlap={noverlap} "
-            f"with nperseg={nperseg}"
-        )
+    nperseg, noverlap = _resolve_segment_params(n_times, nperseg, noverlap, default_max=4096)
     n_segments = welch_segment_count(n_times, nperseg, noverlap)
     if n_epochs * n_segments < MIN_IDENTIFIABLE_SEGMENTS:
         raise ValueError(

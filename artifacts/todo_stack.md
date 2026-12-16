@@ -10,13 +10,6 @@ Item fields: `Release`, `Role`, `AUTONOMY`, `Skill`, `Blocked by`, `Writes`, the
 `ID: defect with numbers. Check: a predicate naming the file and the asserted value.`
 At most eight lines per item.
 
-### 32-10 Spectral coupling stacking, helper delegation, and complexity reduction
-
-Release: deferred-0.3.2.
-Role: jnwb-developer. AUTONOMY: max. Skill: jnwb-lfp-spectral. Blocked by: none.
-Writes: `jnwb/spectral/_coupling.py`, `artifacts/process/frozen_validated.json`, `tests/test_coherence_pitfall_estimators.py`.
-- 32-10: `partial_coherence` loops over `null_spectra` per band; `cross_area_coherence` (`C901=23`) and `coherence_bias_floor` inline-duplicate `_resolve_segment_params`/`_require_identifiable_segmentation` (P-330, P-331, P-342; frozen). Check: `ruff C901 <= 20`, `pytest tests/test_wave9_optimizations.py tests/test_coherence_pitfall_estimators.py -q`, `mutation_harness.py` (`0` survived).
-
 ### 32-11 Statistics edge guards, NaN safety, and sweep vectorization
 
 Release: deferred-0.3.2.
