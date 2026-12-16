@@ -84,7 +84,7 @@ def panel_band_power(ax) -> str:
     boost = base + 3.0 * np.sin(2 * np.pi * injected_hz * t)     # a real beta increase
     names = list(jnwb.CANONICAL_BANDS)
     db = [
-        jnwb.band_power(boost, fs=FS, freq_range=jnwb.CANONICAL_BANDS[b], baseline=base)
+        jnwb.band_power(boost, fs=FS, freq_range_hz=jnwb.CANONICAL_BANDS[b], baseline=base)
         for b in names
     ]
     ax.bar(range(len(names)), db, color=style.SERIES[0], width=0.62)
@@ -175,7 +175,7 @@ def panel_connectivity(ax) -> str:
     for i in range(2, n):                              # x drives y with a 2-sample delay
         x[i] = 0.55 * x[i - 1] + rng.normal(0, 1)
         y[i] = 0.35 * y[i - 1] + 0.60 * x[i - 2] + rng.normal(0, 1)
-    r = jnwb.granger(x, y, order="auto")
+    r = jnwb.granger(x, y, order="auto", signal_class="lfp")
     ax.bar([0, 1], [r.x_to_y, r.y_to_x], color=list(style.SERIES[:2]), width=0.55)
     ax.set_xticks([0, 1])
     ax.set_xticklabels(["X $\\rightarrow$ Y\n(true direction)", "Y $\\rightarrow$ X"])

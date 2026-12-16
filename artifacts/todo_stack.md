@@ -10,13 +10,6 @@ Item fields: `Release`, `Role`, `AUTONOMY`, `Skill`, `Blocked by`, `Writes`, the
 `ID: defect with numbers. Check: a predicate naming the file and the asserted value.`
 At most eight lines per item.
 
-### 32-15 Suite, tutorial, and lint warning cleanup
-
-Release: deferred-0.3.2.
-Role: jnwb-developer. AUTONOMY: max. Skill: jnwb. Blocked by: none.
-Writes: `tests/test_figure_form.py`, `scripts/figures/_figs_quickstart.py`, `scripts/figures/_figs_connectivity.py`, `scripts/figures/_figs_qc_io.py`, `scripts/vflip2_physiology_receipt.py`, `examples/tutorials/01_end_to_end_analysis.py`, `examples/tutorials/10_wavemap.py`, `jnwb/unit_quality.py`, `jnwb/wavemap.py`.
-- 32-15: Deprecated kwargs in `test_figure_form`/`_figs_quickstart`/`vflip2_physiology_receipt`/`_figs_qc_io`, unguarded 1-trial PSI warning in `_figs_connectivity`, cancellation `RuntimeWarning` in `01_end_to_end_analysis`, 3 warnings in `10_wavemap`, and 2 `B904` chains (P-343, P-349, P-355, P-356). Check: `ruff B904 == 0` and `-W error::DeprecationWarning` passes on cleaned tutorials/scripts.
-
 ### 32-16 Documentation, numerical-changes, and skill alignment
 
 Release: deferred-0.3.2.

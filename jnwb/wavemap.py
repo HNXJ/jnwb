@@ -86,8 +86,8 @@ def _waveform_matrix(waveforms, func_name: str, *, min_rows: int = 1) -> np.ndar
 def _resolution(value, func_name: str) -> float:
     try:
         r = float(value)
-    except (TypeError, ValueError):
-        raise ValueError(f"{func_name}: resolution must be a finite positive number; got {value!r}.")
+    except (TypeError, ValueError) as err:
+        raise ValueError(f"{func_name}: resolution must be a finite positive number; got {value!r}.") from err
     if not (np.isfinite(r) and r > 0):
         raise ValueError(f"{func_name}: resolution must be a finite positive number; got {value!r}.")
     return r
@@ -265,7 +265,7 @@ def _umap_embed(x: np.ndarray, n_neighbors: int, min_dist: float, metric: str, s
     import umap
 
     return umap.UMAP(n_neighbors=n_neighbors, min_dist=min_dist, metric=metric,
-                     random_state=seed).fit(x)
+                     n_jobs=1, random_state=seed).fit(x)
 
 
 def wavemap(waveforms, *, resolution: float, n_neighbors: int = 20, min_dist: float = 0.1,

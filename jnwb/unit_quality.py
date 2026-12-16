@@ -55,8 +55,8 @@ def _mean_waveform(waveform, func_name: str) -> np.ndarray:
 def _positive_finite(value, name: str, func_name: str) -> float:
     try:
         v = float(value)
-    except (TypeError, ValueError):
-        raise ValueError(f"{func_name}: {name} must be a finite positive number; got {value!r}.")
+    except (TypeError, ValueError) as err:
+        raise ValueError(f"{func_name}: {name} must be a finite positive number; got {value!r}.") from err
     if not (np.isfinite(v) and v > 0):
         raise ValueError(f"{func_name}: {name} must be a finite positive number; got {value!r}.")
     return v

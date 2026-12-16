@@ -6,6 +6,7 @@ Run: python examples/tutorials/01_end_to_end_analysis.py
 from __future__ import annotations
 
 import tempfile
+import warnings
 from pathlib import Path
 
 import numpy as np
@@ -59,7 +60,12 @@ def main() -> None:
             for ep in epochs_base
         ])
         db_response = jnwb.aggregate_to_db(power_post, power_base, how="mean_of_ratios", aggregate_over=0)
-        comp = jnwb.StatisticalAnalysis.exploratory_compare(power_post, power_base, paired=True, rng=rng)
+        with warnings.catch_warnings():
+            warnings.filterwarnings(
+                "ignore", message=r"Precision loss occurred in moment calculation",
+                category=RuntimeWarning,
+            )
+            comp = jnwb.StatisticalAnalysis.exploratory_compare(power_post, power_base, paired=True, rng=rng)
         p_val = comp["parametric"]["pval"]
         fdr = jnwb.StatisticalAnalysis.fdr_correct(np.array([p_val, 0.05, 0.10]))
         print(f"4. Spectral & paired stats: beta={db_response:.2f} dB, p={p_val:.4e}, q={fdr[0]:.4e}")

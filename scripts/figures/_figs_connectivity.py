@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import matplotlib.pyplot as plt
 import numpy as np
+import warnings
 from matplotlib.lines import Line2D
 from matplotlib.patches import Patch
 
@@ -252,8 +253,12 @@ def fig18_psi_narrowband_trap(ctx: FigureContext | None = None):
     lag = int(round(FIG18_DELAY_MS * FIG18_FS / 1000.0))
     y = np.roll(x, lag) + FIG18_NOISE * rng.normal(size=FIG18_N)
     ctx.record_seed(0)
-    narrow = ctx.jnwb.phase_slope_index(x, y, fs=FIG18_FS, bands_hz=FIG18_NARROW_HZ, signal_class="lfp")
-    broad = ctx.jnwb.phase_slope_index(x, y, fs=FIG18_FS, bands_hz=FIG18_BROAD_HZ, signal_class="lfp")
+    with warnings.catch_warnings():
+        warnings.filterwarnings(
+            "ignore", message=r"phase_slope_index: 1 trial\(s\)", category=RuntimeWarning
+        )
+        narrow = ctx.jnwb.phase_slope_index(x, y, fs=FIG18_FS, bands_hz=FIG18_NARROW_HZ, signal_class="lfp")
+        broad = ctx.jnwb.phase_slope_index(x, y, fs=FIG18_FS, bands_hz=FIG18_BROAD_HZ, signal_class="lfp")
     assert narrow.per_band["band"]["n_freq_bins"] == 1, "fig18's narrow band must hold one bin"
 
     # One vertical scale for both panels, read from the two drawn spectra, so the bands compare by eye.
