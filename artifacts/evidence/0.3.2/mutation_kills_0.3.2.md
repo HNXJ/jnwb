@@ -45,3 +45,9 @@ rejected:          0  (never reached a verdict)
 - **Verified at:** `e6e6587ef9495e3fe134e140b891fee966a396cf`
 - **Command:** `PYTHONPATH=/home/hamm/.cache/claude-tmp/_jnwb_mut_w2cm PATH="/home/hamm/.venvs/jnwb/bin:$PATH" python /home/hamm/.cache/claude-tmp/_jnwb_mut_w2cm/scripts/mutation_harness.py /home/hamm/.cache/claude-tmp/v032_w2_cm_mut.json --worktree /home/hamm/.cache/claude-tmp/_jnwb_mut_w2cm`
 - **Result:** `killed: 1, survived: 0, expected survivor: 0, unexpected kill: 0, rejected: 0` (exit `0`), mutating `if len(xs) < 3 or np.all(xs == xs[0]):` to `if len(xs) < 3:` (killed by `test_cross_modal_constant_tfr_window_not_inflated`).
+
+## Wave 3 (`compute_population_trajectory` at `a2f75df9`)
+
+- **Verified at:** `a2f75df9666ca63e49cd89f069c507cee6e013e0`
+- **Command:** `PYTHONPATH=/home/hamm/.cache/claude-tmp/_jnwb_mut_w3t PATH="/home/hamm/.venvs/jnwb/bin:$PATH" python /home/hamm/.cache/claude-tmp/_jnwb_mut_w3t/scripts/mutation_harness.py /home/hamm/.cache/claude-tmp/v032_w3_traj_mut.json --worktree /home/hamm/.cache/claude-tmp/_jnwb_mut_w3t`
+- **Result:** `killed: 1, survived: 0, expected survivor: 0, unexpected kill: 0, rejected: 0` (exit `0`), zeroing `proj_np` in `compute_population_trajectory` (killed by `tests/test_trajectory.py::test_a_population_with_variance_keeps_its_trajectory[float64]`).

@@ -10,13 +10,6 @@ Item fields: `Release`, `Role`, `AUTONOMY`, `Skill`, `Blocked by`, `Writes`, the
 `ID: defect with numbers. Check: a predicate naming the file and the asserted value.`
 At most eight lines per item.
 
-### 32-13 Cross-module deduplication and spectral/__init__.py import cleanup
-
-Release: deferred-0.3.2.
-Role: jnwb-developer. AUTONOMY: max. Skill: jnwb. Blocked by: none.
-Writes: `jnwb/testing/nwb_fixtures.py`, `jnwb/testing/ground_truth.py`, `jnwb/testing/synth.py`, `jnwb/devour/_mne.py`, `jnwb/trajectory.py`, `jnwb/analyzers.py`, `jnwb/spectral/__init__.py`, `jnwb/vis/canvas.py`, `jnwb/visual_qc.py`.
-- 32-13: Deduplicate electrode-table setup in `testing/`, `_import_mne()` in `devour/`, SVD dispatch in `trajectory.py`/`analyzers.py`, `PlotlyPublicationCanvas` panel helpers, `visual_qc._with_unit`; remove 15+ unused eager imports in `spectral/__init__.py` (P-311, P-322, P-332, P-333, P-350). Check: `pytest tests/test_vis.py tests/test_trajectory.py tests/test_import_lazy.py -q` (+ `mutation_harness.py` if `compute_population_trajectory` edited).
-
 ### 32-14 Figure test runtime optimization and Liberation Sans auto-detection
 
 Release: deferred-0.3.2.
