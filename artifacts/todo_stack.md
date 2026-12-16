@@ -17,13 +17,6 @@ Role: jnwb-developer. AUTONOMY: max. Skill: jnwb-lfp-spectral. Blocked by: none.
 Writes: `jnwb/filtering.py`, `jnwb/spectral/_psd.py`, `artifacts/process/frozen_validated.json`, `tests/test_v032_axis_and_psd.py`.
 - 32-02: `notch_harmonics(bad_channel_mask=None, axis=1.0)` raises `TypeError` and copies per harmonic; `compute_psd`/`compute_multitaper_psd` accept `bool`/`float` `axis` and `compute_psd` copies when no row is constant (P-301, P-302, P-326, P-329; frozen). Check: `tests/test_v032_axis_and_psd.py` + `mutation_harness.py` (`0` survived).
 
-### 32-05 Input boundary validation and NWB helper complexity reduction
-
-Release: deferred-0.3.2.
-Role: jnwb-developer. AUTONOMY: max. Skill: jnwb-nwb-data. Blocked by: 32-04.
-Writes: `jnwb/mcp_server/event_tools.py`, `jnwb/jaxfne.py`, `jnwb/nwb_io.py`, `jnwb/nwb_events.py`, `jnwb/nwb_inspect.py`, `tests/test_mcp_server.py`, `tests/test_jaxfne.py`.
-- 32-05: `get_event_codes_and_timings` blocks `/processing/` tables and emits `NaN` JSON; `jaxfne` accepts non-finite `t0_s`/`None` `dt_ms`; `_with_nwb` raises `TypeError` on `NaN` path; `C901 > 20` in `nwb_events`/`nwb_inspect` (P-317, P-318, P-321, P-342). Check: `ruff C901 <= 20` + `pytest tests/test_mcp_server.py tests/test_jaxfne.py -q`.
-
 ### 32-06 NWB read/write memory bounds, handle reuse, and float64 waveform ptp
 
 Release: deferred-0.3.2.

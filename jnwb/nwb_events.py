@@ -219,6 +219,88 @@ def _vectorized_code_mask(code_arr: np.ndarray, wanted: tuple[CodeValue, ...]) -
     return None
 
 
+def _extract_onsets_numeric(
+    onset_raw: np.ndarray,
+    code_raw: Any,
+    stop_raw: Any,
+    n_rows: int,
+    wanted: tuple[CodeValue, ...] | None,
+    *,
+    has_code_col: bool,
+    has_stop: bool,
+    onset_column: str,
+) -> tuple[np.ndarray, tuple[Any, ...], np.ndarray | None]:
+    mask = np.ones(n_rows, dtype=bool)
+    if wanted is not None:
+        vec_mask = _vectorized_code_mask(code_raw, wanted) if isinstance(code_raw, np.ndarray) else None
+        if vec_mask is None:
+            vec_mask = np.array([_row_matches_codes(code_raw[i], wanted) for i in range(n_rows)], dtype=bool)
+        mask = vec_mask
+    sel_onsets = np.asarray(onset_raw[mask], dtype=np.float64)
+    bad = np.flatnonzero(~np.isfinite(sel_onsets))
+    if bad.size:
+        orig_idx = int(np.flatnonzero(mask)[int(bad[0])])
+        val = onset_raw[orig_idx]
+        if pd.isna(val):
+            raise InvalidOnsetValueError(f"Missing onset in column '{onset_column}' at table row {orig_idx}")
+        raise InvalidOnsetValueError(
+            f"Non-finite onset in column '{onset_column}' at table row {orig_idx}: {val}"
+        )
+    sel_codes: tuple[Any, ...] = ()
+    if has_code_col:
+        c_arr = np.asarray(code_raw)[mask]
+        kind = c_arr.dtype.kind
+        if kind == "S":
+            sel_codes = tuple(v.decode("utf-8", errors="replace") for v in c_arr)
+        elif kind in ("U", "i", "u", "f"):
+            sel_codes = tuple(c_arr.tolist())
+        elif kind == "O":
+            sel_codes = tuple(_normalize_cell_code(v) for v in c_arr)
+        else:
+            raise TypeError(f"Unsupported event code column dtype: {c_arr.dtype!r}")
+    stop_arr = np.asarray(np.asarray(stop_raw)[mask], dtype=np.float64) if has_stop else None
+    return sel_onsets, sel_codes, stop_arr
+
+
+def _extract_onsets_rows(
+    onset_raw: Any,
+    code_raw: Any,
+    stop_raw: Any,
+    n_rows: int,
+    wanted: tuple[CodeValue, ...] | None,
+    *,
+    has_code_col: bool,
+    has_stop: bool,
+    onset_column: str,
+) -> tuple[np.ndarray, tuple[Any, ...], np.ndarray | None]:
+    onset_vals = onset_raw.tolist() if isinstance(onset_raw, np.ndarray) else list(onset_raw)
+    code_vals = (code_raw.tolist() if isinstance(code_raw, np.ndarray) else list(code_raw)) if has_code_col else None
+    stop_vals = (stop_raw.tolist() if isinstance(stop_raw, np.ndarray) else list(stop_raw)) if has_stop else None
+
+    selected_codes: list[Any] = []
+    selected_onsets: list[float] = []
+    selected_stops: list[float] = []
+    for row_idx in range(n_rows):
+        if wanted is not None and not _row_matches_codes(code_vals[row_idx], wanted):
+            continue
+        val = onset_vals[row_idx]
+        if pd.isna(val):
+            raise InvalidOnsetValueError(f"Missing onset in column '{onset_column}' at table row {row_idx}")
+        onset = float(val)
+        if not np.isfinite(onset):
+            raise InvalidOnsetValueError(
+                f"Non-finite onset in column '{onset_column}' at table row {row_idx}: {val}"
+            )
+        if has_code_col:
+            selected_codes.append(_normalize_cell_code(code_vals[row_idx]))
+        selected_onsets.append(onset)
+        if has_stop:
+            s_val = stop_vals[row_idx]
+            selected_stops.append(float(s_val) if pd.notna(s_val) else np.nan)
+    stop_arr = np.asarray(selected_stops, dtype=np.float64) if has_stop else None
+    return np.asarray(selected_onsets, dtype=np.float64), tuple(selected_codes), stop_arr
+
+
 def _extract_onsets_from_columns(
     colnames: list[str],
     n_rows: int,
@@ -257,65 +339,14 @@ def _extract_onsets_from_columns(
     stop_raw = read_col("stop_time") if has_stop else None
 
     if isinstance(onset_raw, np.ndarray) and onset_raw.dtype.kind in ("f", "i", "u"):
-        mask = np.ones(n_rows, dtype=bool)
-        if wanted is not None:
-            vec_mask = _vectorized_code_mask(code_raw, wanted) if isinstance(code_raw, np.ndarray) else None
-            if vec_mask is None:
-                vec_mask = np.array([_row_matches_codes(code_raw[i], wanted) for i in range(n_rows)], dtype=bool)
-            mask = vec_mask
-        sel_onsets = np.asarray(onset_raw[mask], dtype=np.float64)
-        bad = np.flatnonzero(~np.isfinite(sel_onsets))
-        if bad.size:
-            orig_idx = int(np.flatnonzero(mask)[int(bad[0])])
-            val = onset_raw[orig_idx]
-            if pd.isna(val):
-                raise InvalidOnsetValueError(
-                    f"Missing onset in column '{onset_column}' at table row {orig_idx}"
-                )
-            raise InvalidOnsetValueError(
-                f"Non-finite onset in column '{onset_column}' at table row {orig_idx}: {val}"
-            )
-        sel_codes: tuple[Any, ...] = ()
-        if has_code_col:
-            c_arr = np.asarray(code_raw)[mask]
-            kind = c_arr.dtype.kind
-            if kind == "S":
-                sel_codes = tuple(v.decode("utf-8", errors="replace") for v in c_arr)
-            elif kind in ("U", "i", "u", "f"):
-                sel_codes = tuple(c_arr.tolist())
-            elif kind == "O":
-                sel_codes = tuple(_normalize_cell_code(v) for v in c_arr)
-            else:
-                raise TypeError(f"Unsupported event code column dtype: {c_arr.dtype!r}")
-        stop_arr = np.asarray(np.asarray(stop_raw)[mask], dtype=np.float64) if has_stop else None
-        return sel_onsets, sel_codes, stop_arr
-
-    onset_vals = onset_raw.tolist() if isinstance(onset_raw, np.ndarray) else list(onset_raw)
-    code_vals = (code_raw.tolist() if isinstance(code_raw, np.ndarray) else list(code_raw)) if has_code_col else None
-    stop_vals = (stop_raw.tolist() if isinstance(stop_raw, np.ndarray) else list(stop_raw)) if has_stop else None
-
-    selected_codes: list[Any] = []
-    selected_onsets: list[float] = []
-    selected_stops: list[float] = []
-    for row_idx in range(n_rows):
-        if wanted is not None and not _row_matches_codes(code_vals[row_idx], wanted):
-            continue
-        val = onset_vals[row_idx]
-        if pd.isna(val):
-            raise InvalidOnsetValueError(f"Missing onset in column '{onset_column}' at table row {row_idx}")
-        onset = float(val)
-        if not np.isfinite(onset):
-            raise InvalidOnsetValueError(
-                f"Non-finite onset in column '{onset_column}' at table row {row_idx}: {val}"
-            )
-        if has_code_col:
-            selected_codes.append(_normalize_cell_code(code_vals[row_idx]))
-        selected_onsets.append(onset)
-        if has_stop:
-            s_val = stop_vals[row_idx]
-            selected_stops.append(float(s_val) if pd.notna(s_val) else np.nan)
-    stop_arr = np.asarray(selected_stops, dtype=np.float64) if has_stop else None
-    return np.asarray(selected_onsets, dtype=np.float64), tuple(selected_codes), stop_arr
+        return _extract_onsets_numeric(
+            onset_raw, code_raw, stop_raw, n_rows, wanted,
+            has_code_col=has_code_col, has_stop=has_stop, onset_column=onset_column,
+        )
+    return _extract_onsets_rows(
+        onset_raw, code_raw, stop_raw, n_rows, wanted,
+        has_code_col=has_code_col, has_stop=has_stop, onset_column=onset_column,
+    )
 
 
 def _extract_onsets(
