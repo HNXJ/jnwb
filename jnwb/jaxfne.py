@@ -668,10 +668,12 @@ def write_simulation_view_nwb(
     fallback_n_steps = int(getattr(ref_view, "n_steps", 0) or 0)
     has_trials = trials_obj is not None or len(trial_views) > 1 or trials is not None
 
-    raw_t0 = getattr(ref_view, "t0_s", 0.0)
-    t0_val = 0.0 if raw_t0 is None else float(raw_t0)
-    if not np.isfinite(t0_val):
-        raise ValueError(f"write_simulation_view_nwb: t0_s must be finite; got {raw_t0!r}")
+    t0_val = 0.0
+    if not has_trials:
+        raw_t0 = getattr(ref_view, "t0_s", 0.0)
+        t0_val = 0.0 if raw_t0 is None else float(raw_t0)
+        if not np.isfinite(t0_val):
+            raise ValueError(f"write_simulation_view_nwb: t0_s must be finite; got {raw_t0!r}")
 
     norm_desc = _normalize_session_description(session_description)
     field_level = _validate_trial_views(ref_view, trial_views, trials_obj, fs_hz)

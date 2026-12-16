@@ -821,6 +821,11 @@ def _unit_waveforms_h5(
                         f"{table}: waveform_mean_index has shape {wmi.shape}, expected 1D; "
                         "run check_ragged_indices and repair_ragged_index"
                     )
+                if not np.issubdtype(wmi.dtype, np.integer):
+                    raise ValueError(
+                        f"{table}: waveform_mean_index has dtype {wmi.dtype}, expected integer; "
+                        "run check_ragged_indices and repair_ragged_index"
+                    )
                 n_units = int(wmi.shape[0])
                 data_len = int(wm.shape[0])
                 indices = _validate_unit_indices(unit_indices, n_units)

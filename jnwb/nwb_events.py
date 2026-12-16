@@ -820,8 +820,8 @@ def _series_samples(
                 if rel_hi > 0:
                     hi = min(n_ts, start + rel_hi + 1)
             if lo >= hi:
-                lo = max(0, n_ts - 1)
-                hi = n_ts
+                lo = 0
+                hi = 0
             values = np.asarray(series.data[lo:hi], dtype=np.float64)
             if values.ndim != 1:
                 raise ValueError(

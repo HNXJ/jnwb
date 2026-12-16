@@ -317,3 +317,9 @@ def test_cache_key_streams_array_sha256_with_bounded_memory_and_order_parity():
     assert len(k_big) == 64
     assert peak < 4 * 1024 * 1024, f"streaming hash allocated {peak / (1024 * 1024):.2f} MiB"
 
+    # 0-d arrays with itemsize > 1 must hash cleanly (W1-1)
+    assert len(jnwb.cache_key("op", np.asarray(1.5), {})) == 64
+    assert jnwb.cache_key("op", np.asarray(7, dtype=np.int16), {}) != jnwb.cache_key(
+        "op", np.asarray(8, dtype=np.int16), {}
+    )
+

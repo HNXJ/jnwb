@@ -15,3 +15,4 @@ Baseline: `dev@74edf3e64276d40a9a57695a024ae9b605de5524` (after `0.3.1` release 
 | Block | Scope | Primary Evidence | Non-Writer Review | Status |
 |---|---|---|---|---|
 | Phase 0 | WIP checkpoint `_temp_v032_wip` + evidence setup | `ls-remote` == `74edf3e6` | N/A | PASS |
+| Wave 1 | Non-frozen correctness & resource bounds (`32-01`, `32-03`–`32-08`) | 1127+ targeted tests passed; `harness_gate.py` 22/22 (`HELD 46`); `measure_peak_memory.py` PASS (`293.7 MiB`) | Opus `REVISE` (W1-1, W1-2 fixed; W1-3, W1-4 fixed) | PASS |

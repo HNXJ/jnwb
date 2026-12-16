@@ -1298,3 +1298,14 @@ class TestNwbIntegrityV032:
         assert len(blocks) == 1
         assert full_wmi_reads == [], f"full waveform_mean_index read occurred: {full_wmi_reads}"
 
+    def test_unit_waveforms_subset_no_check_index_rejects_float_index(self, tmp_path):
+        from jnwb.nwb_integrity import unit_waveforms
+
+        path = _w27_write(tmp_path / "float_idx.nwb")
+        with h5py.File(path, "r+") as handle:
+            data = handle["units/waveform_mean_index"][()].astype(np.float64)
+            del handle["units/waveform_mean_index"]
+            handle["units"].create_dataset("waveform_mean_index", data=data)
+        with pytest.raises(ValueError, match="expected integer"):
+            unit_waveforms(path, [0], check_index=False)
+

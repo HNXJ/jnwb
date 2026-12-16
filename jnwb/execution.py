@@ -73,7 +73,7 @@ def _stream_array_sha256(arr: Any) -> str:
     h = hashlib.sha256()
     if arr.size == 0:
         return h.hexdigest()
-    if arr.dtype.hasobject:
+    if arr.dtype.hasobject or arr.ndim == 0:
         h.update(arr.tobytes())
         return h.hexdigest()
     if arr.flags.c_contiguous:
@@ -81,9 +81,6 @@ def _stream_array_sha256(arr: Any) -> str:
         step = 4 * 1024 * 1024
         for offset in range(0, len(raw), step):
             h.update(raw[offset:offset + step])
-        return h.hexdigest()
-    if arr.ndim == 0:
-        h.update(arr.tobytes())
         return h.hexdigest()
     row_elems = int(np.prod(arr.shape[1:])) if arr.ndim > 1 else 1
     rows_per_chunk = max(1, (512 * 1024) // max(1, row_elems))
