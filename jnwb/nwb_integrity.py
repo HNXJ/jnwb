@@ -41,6 +41,8 @@ from jnwb.addressing import _finite_cutoff
 
 if TYPE_CHECKING:
     from pynwb import NWBFile
+else:
+    NWBFile = Any
 
 #: ``"detected"``: the index equals the known defect's formula and the corrected index ends at
 #: the data length. ``"absent"``: the index equals the corrected one. ``"not_tested"``: no probe

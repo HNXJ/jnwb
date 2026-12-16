@@ -10,13 +10,6 @@ Item fields: `Release`, `Role`, `AUTONOMY`, `Skill`, `Blocked by`, `Writes`, the
 `ID: defect with numbers. Check: a predicate naming the file and the asserted value.`
 At most eight lines per item.
 
-### 32-01 Type-hint resolution and missing typing imports
-
-Release: deferred-0.3.2.
-Role: jnwb-developer. AUTONOMY: max. Skill: jnwb. Blocked by: none.
-Writes: `jnwb/_bins.py`, `jnwb/artifact_repair.py`, `jnwb/channel_qc.py`, `jnwb/jrsa/_metrics.py`, `jnwb/nwb_integrity.py`, `tests/test_type_hints.py`.
-- 32-01: Missing `Any`/`Sequence`/`Tuple` imports (`F821`) and `TYPE_CHECKING`-only `NWBFile` at `nwb_integrity.py:865` raise `NameError` in `typing.get_type_hints()` (P-303, P-304). Check: `tests/test_type_hints.py` resolves `get_type_hints()` across `jnwb` and `ruff check --select F821 jnwb/` returns 0.
-
 ### 32-02 Axis validation, single-SOS notch fast path, and PSD copy guard
 
 Release: deferred-0.3.2.

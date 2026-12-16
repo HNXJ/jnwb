@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from typing import Tuple
 import warnings
 import numpy as np
 from .._spread import is_constant

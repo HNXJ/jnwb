@@ -9,7 +9,7 @@ from __future__ import annotations
 from dataclasses import dataclass
 from datetime import datetime
 from pathlib import Path
-from typing import Literal, Sequence, Union
+from typing import Any, Literal, Sequence, Union
 
 import numpy as np
 import pynwb
@@ -126,7 +126,7 @@ def _synthetic_lfp(
     return data
 
 
-def _add_electrodes(nwb: NWBFile, n_channels: int) -> pynwb.ElectrodeTable:
+def _add_electrodes(nwb: NWBFile, n_channels: int) -> Any:
     device = nwb.create_device(name="synth_device_0")
     eg = nwb.create_electrode_group(
         name="synth_probe_0",

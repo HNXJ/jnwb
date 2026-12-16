@@ -4,6 +4,8 @@ It has no dependency beyond numpy so that eagerly imported modules can call it.
 """
 from __future__ import annotations
 
+from typing import Any
+
 import numpy as np
 
 #: Floor, in bins, of the rounding tolerance on a bin count; a numerical guard, no external source.
