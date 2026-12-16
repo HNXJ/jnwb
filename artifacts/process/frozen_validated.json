@@ -157,7 +157,7 @@
       "file": "jnwb/spectral/_coupling.py",
       "qualname": "cross_area_coherence",
       "sha256": "85cc5a698d48f258e43f9a3b67400b470b62bef89bbea663ced683eba2f926d3",
-      "verified_at": "cdbfac39e0c7e2816d0853ee32320d841953bf0d",
+      "verified_at": "9356f85fdd4f06142536d4fc248c4f819e2ba5da",
       "killed_by": [
         "tests/test_spectral.py::TestCrossAreaCoherence::test_identical_signals_have_high_coherence",
         "tests/test_spectral.py::test_too_short_advice_gives_two_segments_with_an_explicit_noverlap"
@@ -287,7 +287,7 @@
       "file": "jnwb/spectral/_coupling.py",
       "qualname": "partial_coherence",
       "sha256": "79c612925deb633bbc4425bcdd8c8380d2f54a5bb59df0aeecc205a3fcbcef40",
-      "verified_at": "cdbfac39e0c7e2816d0853ee32320d841953bf0d",
+      "verified_at": "9356f85fdd4f06142536d4fc248c4f819e2ba5da",
       "killed_by": [
         "tests/test_wave9_optimizations.py::test_partial_coherence_3x3_cofactor_matches_linalg_inv"
       ]
