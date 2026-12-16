@@ -5,3 +5,4 @@ All measurements run in `/mnt/e/repos/_jnwb_w1` with `/home/hamm/.venvs/jnwb/bin
 | Packet | Workload | Before | After | Delta |
 |---|---|---|---|---|
 | `32-03` | `compress_fp32` wide cast (`5000 x 500`) + regular `timestamps` collapse (`n=4096`) | 2,500,000 elems/slice; full `timestamps[:]` read; `*.bloated.tmp.nwb` leaked on error | <=1,000,000 elems/slice; chunked `1<<20` reads; `0` leaked tmp files | -60% max cast slice; 0 full `timestamps[:]` reads |
+| `32-06` | `transform_nwb` / `normalize_series_unit` `src_path` opens; `_series_samples(t_bounds)` (`n=2001`) | 5 / 3 `src_path` opens; 2001 samples read; full `wmi[()]` read | 1 `src_path` open; <300 samples sliced; per-index `wmi[i]` read | -67% to -80% file opens; bounded slice reads |

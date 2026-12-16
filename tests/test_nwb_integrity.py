@@ -1263,3 +1263,38 @@ class TestUnitWaveforms:
         path = _w27_write(tmp_path / "ok.nwb")
         with pytest.raises(TableNotFoundError):
             unit_waveforms(path, table="no_such_table")
+
+
+class TestNwbIntegrityV032:
+    """Red-first checks for 32-06: float64 waveform ptp and bounded index read."""
+
+    def test_check_unit_waveform_block_int16_ptp_no_overflow(self):
+        from jnwb.nwb_integrity import _check_unit_waveform_block
+
+        block = np.array([[-32768, 32767, 0, -1]], dtype=np.int16)
+        ratios: list[float] = []
+        res = _check_unit_waveform_block(
+            0, 0, None, block, stored=65535.0, scale=1.0, rtol=1e-6, atol=0.0, ratios=ratios
+        )
+        assert res.status == "owned"
+        assert ratios and ratios[0] == pytest.approx(1.0)
+
+    def test_unit_waveforms_subset_no_check_index_avoids_full_index_read(self, tmp_path, monkeypatch):
+        from jnwb.nwb_integrity import unit_waveforms
+
+        path = _w27_write(tmp_path / "subset_idx.nwb")
+        orig_getitem = h5py.Dataset.__getitem__
+        full_wmi_reads: list[str] = []
+
+        def _track(ds, key):
+            if ds.name.endswith("/waveform_mean_index") and (
+                key == () or (isinstance(key, slice) and key == slice(None))
+            ):
+                full_wmi_reads.append(ds.name)
+            return orig_getitem(ds, key)
+
+        monkeypatch.setattr(h5py.Dataset, "__getitem__", _track)
+        blocks = unit_waveforms(path, [2], check_index=False)
+        assert len(blocks) == 1
+        assert full_wmi_reads == [], f"full waveform_mean_index read occurred: {full_wmi_reads}"
+

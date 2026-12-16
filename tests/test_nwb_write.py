@@ -1365,3 +1365,35 @@ class TestNormalizeSeriesUnit:
         dst.write_bytes(b"placeholder")
         with pytest.raises(FileExistsError):
             normalize_series_unit(src, dst=dst, series_path="acquisition/raw", overwrite=False)
+
+
+def test_transform_and_normalize_reuse_single_src_h5py_open(tmp_path, monkeypatch):
+    """Red-first check for 32-06: transform_nwb and normalize_series_unit open src_path once."""
+    from pathlib import Path
+    from jnwb.nwb_write import normalize_series_unit, transform_nwb
+
+    src = tmp_path / "src.nwb"
+    dst1 = tmp_path / "dst1.nwb"
+    dst2 = tmp_path / "dst2.nwb"
+    nwb = _make_nwbfile()
+    with NWBHDF5IO(str(src), "w") as io:
+        io.write(nwb)
+    with h5py.File(src, "r+") as f:
+        f["acquisition/raw/data"].attrs["unit"] = "uV"
+
+    orig_file = h5py.File
+    src_opens: list[str] = []
+
+    def _counting_file(name, mode="r", *args, **kwargs):
+        if Path(name).resolve() == src.resolve() and mode == "r":
+            src_opens.append(str(name))
+        return orig_file(name, mode, *args, **kwargs)
+
+    monkeypatch.setattr(h5py, "File", _counting_file)
+    transform_nwb(src, dst=dst1, verify=False)
+    assert len(src_opens) == 1, f"transform_nwb opened src_path {len(src_opens)} times"
+
+    src_opens.clear()
+    normalize_series_unit(src, dst=dst2, series_path="acquisition/raw", to_unit="volts", verify=False)
+    assert len(src_opens) == 1, f"normalize_series_unit opened src_path {len(src_opens)} times"
+

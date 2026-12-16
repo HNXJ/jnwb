@@ -309,6 +309,7 @@ def _extract_onsets_from_columns(
     codes: CodeSequence | None,
     code_column: str | None,
     onset_column: str,
+    include_stop: bool = True,
 ) -> tuple[np.ndarray, tuple[Any, ...], np.ndarray | None]:
     if onset_column not in colnames:
         raise ColumnNotFoundError(
@@ -325,7 +326,7 @@ def _extract_onsets_from_columns(
             return (
                 np.asarray([], dtype=np.float64),
                 tuple(),
-                np.asarray([], dtype=np.float64) if "stop_time" in colnames else None,
+                np.asarray([], dtype=np.float64) if (include_stop and "stop_time" in colnames) else None,
             )
     elif code_column is not None and code_column != "codes" and code_column not in colnames:
         raise ColumnNotFoundError(
@@ -333,7 +334,7 @@ def _extract_onsets_from_columns(
         )
 
     has_code_col = code_column is not None and code_column in colnames
-    has_stop = "stop_time" in colnames
+    has_stop = include_stop and ("stop_time" in colnames)
     onset_raw = read_col(onset_column)
     code_raw = read_col(code_column) if has_code_col else None
     stop_raw = read_col("stop_time") if has_stop else None
@@ -355,6 +356,7 @@ def _extract_onsets(
     codes: CodeSequence | None,
     code_column: str | None,
     onset_column: str,
+    include_stop: bool = True,
 ) -> tuple[np.ndarray, tuple[Any, ...], np.ndarray | None]:
     colnames = list(table_obj.colnames)
     n_rows = len(table_obj)
@@ -365,6 +367,7 @@ def _extract_onsets(
         codes=codes,
         code_column=code_column,
         onset_column=onset_column,
+        include_stop=include_stop,
     )
 
 
@@ -686,6 +689,7 @@ def event_onsets(
             codes=codes,
             code_column=code_column,
             onset_column=onset_column,
+            include_stop=False,
         )
         return onsets
 
@@ -775,6 +779,58 @@ def _series_samples(
         values = _to_physical(series, values, 0, 1, series.name)
         times = start + np.arange(lo, lo + values.size) / rate
     else:
+        if series.timestamps is None:
+            raise ValueError(
+                f"edges_near_events: series '{series.name}' has neither a rate nor timestamps"
+            )
+        ts_ds = series.timestamps
+        n_ts = int(getattr(ts_ds, "shape", (len(ts_ds),))[0])
+        n_data = int(shape[0]) if shape is not None else len(series.data)
+        if n_ts != n_data:
+            raise ValueError(
+                f"edges_near_events: series '{series.name}' needs strictly increasing times, one "
+                "per sample"
+            )
+        if t_bounds is not None and n_ts > 0:
+            block = 1 << 20
+            prev_last: float | None = None
+            lo = n_ts
+            hi = 0
+            found_lo = False
+            for start in range(0, n_ts, block):
+                stop = min(start + block, n_ts)
+                chunk = np.asarray(ts_ds[start:stop], dtype=np.float64)
+                if not np.all(np.isfinite(chunk)) or not np.all(np.diff(chunk) > 0):
+                    raise ValueError(
+                        f"edges_near_events: series '{series.name}' needs strictly increasing "
+                        "times, one per sample"
+                    )
+                if prev_last is not None and chunk[0] <= prev_last:
+                    raise ValueError(
+                        f"edges_near_events: series '{series.name}' needs strictly increasing "
+                        "times, one per sample"
+                    )
+                prev_last = float(chunk[-1])
+                if not found_lo:
+                    rel_lo = int(np.searchsorted(chunk, t_bounds[0], side="left"))
+                    if rel_lo < chunk.size:
+                        lo = max(0, start + rel_lo - 1)
+                        found_lo = True
+                rel_hi = int(np.searchsorted(chunk, t_bounds[1], side="right"))
+                if rel_hi > 0:
+                    hi = min(n_ts, start + rel_hi + 1)
+            if lo >= hi:
+                lo = max(0, n_ts - 1)
+                hi = n_ts
+            values = np.asarray(series.data[lo:hi], dtype=np.float64)
+            if values.ndim != 1:
+                raise ValueError(
+                    f"edges_near_events: series '{series.name}' has shape {values.shape}; "
+                    "one-dimensional data is required"
+                )
+            values = _to_physical(series, values, 0, 1, series.name)
+            times = np.asarray(ts_ds[lo:hi], dtype=np.float64)
+            return times, values
         values = np.asarray(series.data[:], dtype=np.float64)
         if values.ndim != 1:
             raise ValueError(
@@ -782,11 +838,7 @@ def _series_samples(
                 "one-dimensional data is required"
             )
         values = _to_physical(series, values, 0, 1, series.name)
-        if series.timestamps is None:
-            raise ValueError(
-                f"edges_near_events: series '{series.name}' has neither a rate nor timestamps"
-            )
-        times = np.asarray(series.timestamps[:], dtype=np.float64)
+        times = np.asarray(ts_ds[:], dtype=np.float64)
     if times.size != values.size or not np.all(np.diff(times) > 0):
         raise ValueError(
             f"edges_near_events: series '{series.name}' needs strictly increasing times, one "

@@ -17,13 +17,6 @@ Role: jnwb-developer. AUTONOMY: max. Skill: jnwb-lfp-spectral. Blocked by: none.
 Writes: `jnwb/filtering.py`, `jnwb/spectral/_psd.py`, `artifacts/process/frozen_validated.json`, `tests/test_v032_axis_and_psd.py`.
 - 32-02: `notch_harmonics(bad_channel_mask=None, axis=1.0)` raises `TypeError` and copies per harmonic; `compute_psd`/`compute_multitaper_psd` accept `bool`/`float` `axis` and `compute_psd` copies when no row is constant (P-301, P-302, P-326, P-329; frozen). Check: `tests/test_v032_axis_and_psd.py` + `mutation_harness.py` (`0` survived).
 
-### 32-06 NWB read/write memory bounds, handle reuse, and float64 waveform ptp
-
-Release: deferred-0.3.2.
-Role: jnwb-developer. AUTONOMY: max. Skill: jnwb-nwb-io. Blocked by: 32-05.
-Writes: `jnwb/nwb_events.py`, `jnwb/nwb_integrity.py`, `jnwb/nwb_write.py`, `tests/test_nwb_events.py`, `tests/test_nwb_integrity.py`, `tests/test_nwb_write.py`.
-- 32-06: `_series_samples` ignores `t_bounds` when `rate is None`; `event_onsets` reads unused `stop_time`; `_unit_waveforms_h5` reads all `*_index`; `_check_unit_waveform_block` overflows `int16` `ptp`; `transform_nwb`/`normalize_series_unit` reopen `src_path` (P-312, P-314, P-315, P-319, P-320). Check: `pytest tests/test_nwb_events.py tests/test_nwb_integrity.py tests/test_nwb_write.py -q`.
-
 ### 32-07 Streaming execution cache key and parallel worker threadpoolctl lookup
 
 Release: deferred-0.3.2.
