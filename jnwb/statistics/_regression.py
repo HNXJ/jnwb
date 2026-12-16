@@ -152,6 +152,65 @@ def _abs_pearson(a: np.ndarray, b: np.ndarray) -> float:
     return abs(float(np.dot(a, b) / denom))
 
 
+def _build_lag_unit_matrix(
+    x: np.ndarray, shifts: list[int], n_pts: int
+) -> tuple[np.ndarray, np.ndarray, np.ndarray, np.ndarray]:
+    """Precompute unit-norm centered x rows aligned to y-indices for every shift."""
+    n_lags = len(shifts)
+    x_mat = np.zeros((n_lags, n_pts), dtype=float)
+    y_starts = np.zeros(n_lags, dtype=int)
+    y_stops = np.zeros(n_lags, dtype=int)
+    valid_lag = np.zeros(n_lags, dtype=bool)
+    for k, sh in enumerate(shifts):
+        xs, _ = _lag_align(x, x, sh)
+        if len(xs) < 3:
+            continue
+        xc = xs - np.mean(xs)
+        norm = float(np.linalg.norm(xc))
+        if norm == 0.0:
+            continue
+        if sh >= 0:
+            ys_lo, ys_hi = 0, n_pts - sh
+        else:
+            ys_lo, ys_hi = -sh, n_pts
+        x_mat[k, ys_lo:ys_hi] = xc / norm
+        y_starts[k] = ys_lo
+        y_stops[k] = ys_hi
+        valid_lag[k] = True
+    return x_mat, y_starts, y_stops, valid_lag
+
+
+def _max_abs_r_batch(
+    x_mat: np.ndarray,
+    y_starts: np.ndarray,
+    y_stops: np.ndarray,
+    valid_lag: np.ndarray,
+    y_batch: np.ndarray,
+) -> np.ndarray:
+    """Compute max |Pearson r| over all shifts for each row in ``y_batch`` ``(B, n_pts)``."""
+    b_size, n_pts = y_batch.shape
+    if not np.any(valid_lag):
+        return np.zeros(b_size, dtype=float)
+    y0 = y_batch - np.mean(y_batch, axis=1, keepdims=True)
+    cov = x_mat[valid_lag] @ y0.T  # (n_valid, B)
+    cs1 = np.empty((b_size, n_pts + 1), dtype=float)
+    cs2 = np.empty((b_size, n_pts + 1), dtype=float)
+    cs1[:, 0] = 0.0
+    cs2[:, 0] = 0.0
+    np.cumsum(y0, axis=1, out=cs1[:, 1:])
+    np.cumsum(y0 * y0, axis=1, out=cs2[:, 1:])
+    lo = y_starts[valid_lag]
+    hi = y_stops[valid_lag]
+    n_len = (hi - lo)[:, None]
+    s1 = (cs1[:, hi] - cs1[:, lo]).T
+    s2 = (cs2[:, hi] - cs2[:, lo]).T
+    ss = np.maximum(0.0, s2 - (s1 * s1) / n_len)
+    denom = np.sqrt(ss)
+    with np.errstate(divide="ignore", invalid="ignore"):
+        abs_r = np.where(denom > 0.0, np.abs(cov) / denom, 0.0)
+    return np.max(abs_r, axis=0)
+
+
 def cross_modal_comparison(
     tfr_data: np.ndarray,
     spike_data: np.ndarray,
@@ -245,36 +304,15 @@ def cross_modal_comparison(
     if tfr_data.ndim == 3 and spike_data.ndim == 2:
         n_freq, n_time, n_trials = tfr_data.shape
         spike_time, spike_trials = spike_data.shape
-        if n_time == spike_time and n_trials == spike_trials:
-            pass
-        elif n_trials == spike_time and n_time == spike_trials:
-            raise ValueError(
-                "tfr_data must be shaped (freq, time, trials) and spike_data (time, trials); "
-                f"got tfr_data {tfr_data.shape}, spike_data {spike_data.shape}"
-            )
-        else:
+        if not (n_time == spike_time and n_trials == spike_trials):
             raise ValueError(
                 "tfr_data must be shaped (freq, time, trials) and spike_data (time, trials); "
                 f"got tfr_data {tfr_data.shape}, spike_data {spike_data.shape}"
             )
 
-    # Standardize time-series signals
-    # If 3D, average over frequency
-    if tfr_data.ndim == 3:
-        tfr_mean = np.mean(tfr_data, axis=0)
-    else:
-        tfr_mean = tfr_data
-
-    # Average across trials if needed
-    if tfr_mean.ndim == 2:
-        tfr_avg = np.mean(tfr_mean, axis=-1)
-    else:
-        tfr_avg = tfr_mean
-
-    if spike_data.ndim == 2:
-        spike_avg = np.mean(spike_data, axis=-1)
-    else:
-        spike_avg = spike_data
+    tfr_mean = np.mean(tfr_data, axis=0) if tfr_data.ndim == 3 else tfr_data
+    tfr_avg = np.mean(tfr_mean, axis=-1) if tfr_mean.ndim == 2 else tfr_mean
+    spike_avg = np.mean(spike_data, axis=-1) if spike_data.ndim == 2 else spike_data
 
     n_pts = min(len(tfr_avg), len(spike_avg))
     if n_pts < 3:
@@ -349,15 +387,24 @@ def cross_modal_comparison(
     # window contains the global maximum wins, so the restricted p cannot resolve below
     # about 1/6. The full-circle null measured 4.0%.
     gen, seed_entropy = recorded_rng(seed, "cross_modal_comparison")
-    null_max = np.empty(int(n_permutations), dtype=float)
-    for b in range(int(n_permutations)):
-        y_null = _circular_shift_trials(y, gen, min_shift=1, max_shift=n_pts, axis=0)
-        null_max[b] = max(_abs_pearson(*_lag_align(x, y_null, sh)) for sh in shifts)
-    # Zero permutations draw no null, so there is no corrected p: NaN, not the floor 1/(0+1).
-    if int(n_permutations) > 0:
+    n_perm = int(n_permutations)
+    null_max = np.empty(n_perm, dtype=float)
+    if n_perm > 0:
+        x_mat, y_starts, y_stops, valid_lag = _build_lag_unit_matrix(x, shifts, n_pts)
+        y_arr = np.asarray(y, dtype=float)
+        batch_size = 64
+        for start in range(0, n_perm, batch_size):
+            stop = min(start + batch_size, n_perm)
+            y_batch = np.stack([
+                np.roll(y_arr, int(gen.integers(1, n_pts)))
+                for _ in range(stop - start)
+            ])
+            null_max[start:stop] = _max_abs_r_batch(
+                x_mat, y_starts, y_stops, valid_lag, y_batch
+            )
         lag_corrected_p = float(
             (1 + _count_at_least_as_extreme(null_max, best_abs_r, "greater"))
-            / (int(n_permutations) + 1)
+            / (n_perm + 1)
         )
     else:
         lag_corrected_p = float('nan')

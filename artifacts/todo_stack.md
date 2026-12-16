@@ -10,13 +10,6 @@ Item fields: `Release`, `Role`, `AUTONOMY`, `Skill`, `Blocked by`, `Writes`, the
 `ID: defect with numbers. Check: a predicate naming the file and the asserted value.`
 At most eight lines per item.
 
-### 32-11 Statistics edge guards, NaN safety, and sweep vectorization
-
-Release: deferred-0.3.2.
-Role: jnwb-developer. AUTONOMY: max. Skill: jnwb-statistics. Blocked by: none.
-Writes: `jnwb/statistics/_analysis.py`, `jnwb/statistics/_regression.py`, `jnwb/analyzers.py`, `artifacts/process/frozen_validated.json`, `tests/test_statistics.py`.
-- 32-11: `bootstrap_ci` crashes on empty/`n<2` input (must raise explicit `ValueError`); `cross_modal_comparison` (`C901=23`, frozen) runs nested 101k-call loop; `permutation_test`/`_bootstrap_mean_diff_ci` copy/loop redundantly; `compare_conditions` `mean_diff` hits `NaN` (P-334, P-335, P-337–P-339, P-342). Check: `pytest tests/test_statistics.py -q` + `mutation_harness.py` (`0` survived).
-
 ### 32-12 Connectivity/laminar vectorization, caching, and C901/B007 cleanup
 
 Release: deferred-0.3.2.

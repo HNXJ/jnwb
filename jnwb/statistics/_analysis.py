@@ -199,11 +199,14 @@ class StatisticalAnalysis:
                     blocks.append(a[idx[:, 0]].mean(axis=1) - b[idx[:, 1]].mean(axis=1))
                 stats_boot = np.concatenate(blocks) if blocks else np.array([])
             else:
-                stats_boot = np.empty(n_bootstrap, dtype=float)
-                for i in range(n_bootstrap):
-                    idx_a = rng.integers(0, na, size=na)
-                    idx_b = rng.integers(0, nb, size=nb)
-                    stats_boot[i] = float(np.mean(a[idx_a]) - np.mean(b[idx_b]))
+                rows_per_block = max(1, _BOOTSTRAP_BLOCK_ELEMENTS // max(na + nb, 1))
+                blocks = []
+                for start in range(0, n_bootstrap, rows_per_block):
+                    rows = min(rows_per_block, n_bootstrap - start)
+                    idx_a = rng.integers(0, na, size=(rows, na))
+                    idx_b = rng.integers(0, nb, size=(rows, nb))
+                    blocks.append(a[idx_a].mean(axis=1) - b[idx_b].mean(axis=1))
+                stats_boot = np.concatenate(blocks) if blocks else np.array([])
             observed = float(np.mean(a) - np.mean(b))
 
         lo, hi = percentile_interval(stats_boot, ci)
@@ -728,14 +731,14 @@ class StatisticalAnalysis:
             }
 
         n_x = len(x)
+        n_total = len(combined)
         obs_diff = np.mean(combined[:n_x]) - np.mean(combined[n_x:])
 
         perm_diffs = np.empty(n_permutations)
+        scale = n_total / (n_total - n_x)
         for i in range(n_permutations):
-            perm_idx = rng.permutation(len(combined))
-            perm_x = combined[perm_idx[:n_x]]
-            perm_y = combined[perm_idx[n_x:]]
-            perm_diffs[i] = np.mean(perm_x) - np.mean(perm_y)
+            perm_idx = rng.permutation(n_total)
+            perm_diffs[i] = np.mean(combined[perm_idx[:n_x]]) * scale
 
         k = _count_at_least_as_extreme(perm_diffs, obs_diff, "two-sided",
                                        atol=_tie_tolerance(combined))
