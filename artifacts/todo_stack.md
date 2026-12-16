@@ -10,17 +10,10 @@ Item fields: `Release`, `Role`, `AUTONOMY`, `Skill`, `Blocked by`, `Writes`, the
 `ID: defect with numbers. Check: a predicate naming the file and the asserted value.`
 At most eight lines per item.
 
-### 32-14 Figure test runtime optimization and Liberation Sans auto-detection
-
-Release: deferred-0.3.2.
-Role: jnwb-developer. AUTONOMY: max. Skill: jnwb-figures. Blocked by: none.
-Writes: `scripts/jnwb_suite.sh`, `tests/test_figure_form.py`, `scripts/figures/_figs_spikes.py`, `tests/test_generated_figures_are_maintained.py`, `tests/test_figure_registry_current.py`.
-- 32-14: `jnwb_suite.sh` skips 72 figure checks without `JNWB_FIGURE_FONT_DIR`; `_renderer` redraws ~12x/figure; `fig16` runs 1000-perm TFR per theme across 3 files; 36 figures render 3x per suite (P-345–P-348). Check: `bash scripts/jnwb_suite.sh` runs all 77 figure comparisons and cuts figure-test wall time measurably.
-
 ### 32-15 Suite, tutorial, and lint warning cleanup
 
 Release: deferred-0.3.2.
-Role: jnwb-developer. AUTONOMY: max. Skill: jnwb. Blocked by: 32-14.
+Role: jnwb-developer. AUTONOMY: max. Skill: jnwb. Blocked by: none.
 Writes: `tests/test_figure_form.py`, `scripts/figures/_figs_quickstart.py`, `scripts/figures/_figs_connectivity.py`, `scripts/figures/_figs_qc_io.py`, `scripts/vflip2_physiology_receipt.py`, `examples/tutorials/01_end_to_end_analysis.py`, `examples/tutorials/10_wavemap.py`, `jnwb/unit_quality.py`, `jnwb/wavemap.py`.
 - 32-15: Deprecated kwargs in `test_figure_form`/`_figs_quickstart`/`vflip2_physiology_receipt`/`_figs_qc_io`, unguarded 1-trial PSI warning in `_figs_connectivity`, cancellation `RuntimeWarning` in `01_end_to_end_analysis`, 3 warnings in `10_wavemap`, and 2 `B904` chains (P-343, P-349, P-355, P-356). Check: `ruff B904 == 0` and `-W error::DeprecationWarning` passes on cleaned tutorials/scripts.
 

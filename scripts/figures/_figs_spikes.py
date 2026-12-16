@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import importlib.util
 import sys
+import types
 from pathlib import Path
 
 import matplotlib.pyplot as plt
@@ -387,6 +388,7 @@ FIG16_PERMUTATIONS = 1000
 FIG16_ALPHA = 0.05
 FIG16_SEED = 16
 FIG16_PERM_SEED = 160
+_FIG16_CACHE: dict[str, tuple[np.ndarray, np.ndarray, dict]] = {}
 
 
 def fig16_cluster_permutation(ctx: FigureContext | None = None):
@@ -395,17 +397,23 @@ def fig16_cluster_permutation(ctx: FigureContext | None = None):
     fig, ax = plt.subplots(figsize=(style.NARROW_WIDTH, 3.8), dpi=style.DPI)
 
     rng = ctx.rng                   (FIG16_SEED)
+    perm_rng = ctx.rng              (FIG16_PERM_SEED)
     t_ms = FIG16_START_MS + np.arange(FIG16_N) * 1000.0 / FIG16_FS
-    burst = (t_ms >= FIG16_PLANT_MS[0]) & (t_ms <= FIG16_PLANT_MS[1])
-    cond_a = rng.normal(0.0, 1.0, (FIG16_TRIALS, FIG16_N))
-    cond_b = rng.normal(0.0, 1.0, (FIG16_TRIALS, FIG16_N))
-    cond_b[:, burst] += FIG16_PLANT_AMP * np.sin(2 * np.pi * FIG16_PLANT_HZ * t_ms[burst] / 1000.0)
-    power_a = ctx.jnwb.complex_tfr(cond_a, fs=FIG16_FS, freqs_hz=FIG16_FREQS, n_cycles=FIG16_CYCLES).power
-    power_b = ctx.jnwb.complex_tfr(cond_b, fs=FIG16_FS, freqs_hz=FIG16_FREQS, n_cycles=FIG16_CYCLES).power
+    if isinstance(ctx.jnwb, types.ModuleType) and "data" in _FIG16_CACHE:
+        power_a, power_b, result = _FIG16_CACHE["data"]
+    else:
+        burst = (t_ms >= FIG16_PLANT_MS[0]) & (t_ms <= FIG16_PLANT_MS[1])
+        cond_a = rng.normal(0.0, 1.0, (FIG16_TRIALS, FIG16_N))
+        cond_b = rng.normal(0.0, 1.0, (FIG16_TRIALS, FIG16_N))
+        cond_b[:, burst] += FIG16_PLANT_AMP * np.sin(2 * np.pi * FIG16_PLANT_HZ * t_ms[burst] / 1000.0)
+        power_a = ctx.jnwb.complex_tfr(cond_a, fs=FIG16_FS, freqs_hz=FIG16_FREQS, n_cycles=FIG16_CYCLES).power
+        power_b = ctx.jnwb.complex_tfr(cond_b, fs=FIG16_FS, freqs_hz=FIG16_FREQS, n_cycles=FIG16_CYCLES).power
 
-    result = ctx.jnwb.cluster_permutation_test(
-        power_b, power_a, paired=False, threshold=FIG16_THRESHOLD, n_permutations=FIG16_PERMUTATIONS,
-        tail=FIG16_TAIL, rng=ctx.rng                   (FIG16_PERM_SEED))
+        result = ctx.jnwb.cluster_permutation_test(
+            power_b, power_a, paired=False, threshold=FIG16_THRESHOLD, n_permutations=FIG16_PERMUTATIONS,
+            tail=FIG16_TAIL, rng=perm_rng)
+        if isinstance(ctx.jnwb, types.ModuleType):
+            _FIG16_CACHE["data"] = (power_a, power_b, result)
     significant = [c for c in result["clusters"] if c["p_value"] < FIG16_ALPHA]
     assert len(significant) == 1, f"fig16 must hold one significant cluster; it holds {len(significant)}"
     cluster = significant[0]

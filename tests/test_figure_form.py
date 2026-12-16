@@ -316,6 +316,11 @@ def _renderer(fig):
     a bare canvas (Matplotlib 3.11 leaves one), so an Agg canvas is attached first."""
     from matplotlib.backends.backend_agg import FigureCanvasAgg
 
+    cached = getattr(fig, "_jnwb_frozen_renderer", None)
+    if cached is not None:
+        rc_state, renderer = cached
+        if rc_state == tuple((k, matplotlib.rcParams[k]) for k in TICK_TEXT_RC):
+            return renderer
     if not hasattr(fig.canvas, "get_renderer"):
         FigureCanvasAgg(fig)
     fig.canvas.draw()
@@ -686,6 +691,7 @@ def _finish(drawn: Drawn) -> Drawn:
     fig = drawn.fig
     renderer = _renderer(fig)
     drawn.rc = {key: matplotlib.rcParams[key] for key in TICK_TEXT_RC}
+    fig._jnwb_frozen_renderer = (tuple((k, drawn.rc[k]) for k in TICK_TEXT_RC), renderer)
     drawn.rgba =np.asarray(fig.canvas.buffer_rgba()).copy()
     drawn.exempt = [c.get_window_extent(renderer) for ax in fig.axes for c in ax.collections
                     if isinstance(c, QuadMesh)] + [im.get_window_extent(renderer)
