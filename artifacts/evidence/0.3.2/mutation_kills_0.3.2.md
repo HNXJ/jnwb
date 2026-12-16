@@ -33,3 +33,15 @@ rejected:          0  (never reached a verdict)
 | `xflip` | `jnwb/laminar/_xflip.py` | `n_surrogates = 0` | `tests/test_xflip.py::TestXFlipContiguousPartitioning::test_two_block_exact_recovery` |
 | `repair_band_artifacts` | `jnwb/artifact_repair.py` | `band_ranges = {}` | `tests/test_v031_w2_mask_and_leakage.py::test_repair_band_artifacts_groups_donor_mask_and_mask_action` |
 | `vflip_aperiodic_gi` | `jnwb/laminar/_vflip_aperiodic.py` | `if n_good < 1000:` | `tests/test_vflip_aperiodic.py::test_vflip_aperiodic_gi_recovers_crossovers_bad_mask_and_neuropixels_from_lfp` |
+
+### Wave 2 Review Fix Re-qualification (`repair_band_artifacts` at `e6e6587e`)
+
+- **Verified at:** `e6e6587ef9495e3fe134e140b891fee966a396cf`
+- **Command:** `PYTHONPATH=/home/hamm/.cache/claude-tmp/_jnwb_mut_w2r PATH="/home/hamm/.venvs/jnwb/bin:$PATH" python /home/hamm/.cache/claude-tmp/_jnwb_mut_w2r/scripts/mutation_harness.py /home/hamm/.cache/claude-tmp/v032_w2_repair_mut.json --worktree /home/hamm/.cache/claude-tmp/_jnwb_mut_w2r`
+- **Result:** `killed: 1, survived: 0, expected survivor: 0, unexpected kill: 0, rejected: 0` (exit `0`), mutating lazy `power[idx]` block slicing to `np.zeros_like(power[idx])`.
+
+### Wave 2 Review Fix Re-qualification (`cross_modal_comparison` / `_build_lag_unit_matrix` at `e6e6587e`)
+
+- **Verified at:** `e6e6587ef9495e3fe134e140b891fee966a396cf`
+- **Command:** `PYTHONPATH=/home/hamm/.cache/claude-tmp/_jnwb_mut_w2cm PATH="/home/hamm/.venvs/jnwb/bin:$PATH" python /home/hamm/.cache/claude-tmp/_jnwb_mut_w2cm/scripts/mutation_harness.py /home/hamm/.cache/claude-tmp/v032_w2_cm_mut.json --worktree /home/hamm/.cache/claude-tmp/_jnwb_mut_w2cm`
+- **Result:** `killed: 1, survived: 0, expected survivor: 0, unexpected kill: 0, rejected: 0` (exit `0`), mutating `if len(xs) < 3 or np.all(xs == xs[0]):` to `if len(xs) < 3:` (killed by `test_cross_modal_constant_tfr_window_not_inflated`).

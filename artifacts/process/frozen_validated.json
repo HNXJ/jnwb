@@ -992,8 +992,8 @@
     {
       "file": "jnwb/statistics/_regression.py",
       "qualname": "cross_modal_comparison",
-      "sha256": "a8f1b4df61f65dc34d365d299ae30de09a57b58bcee4e12ec4910c06f61fe25f",
-      "verified_at": "cdbfac39e0c7e2816d0853ee32320d841953bf0d",
+      "sha256": "16e86bac5a1f4abcb7a8303dfd54da8f26201e456e87dcd7d9713443b539f06d",
+      "verified_at": "e6e6587ef9495e3fe134e140b891fee966a396cf",
       "killed_by": [
         "tests/test_connectivity.py::TestCrossModalLagSearchPaysForItself::test_the_corrected_p_is_not_the_uncorrected_one"
       ],
@@ -1281,8 +1281,8 @@
     {
       "file": "jnwb/artifact_repair.py",
       "qualname": "repair_band_artifacts",
-      "sha256": "cd38a46946184b49f44607a01872e4c55f705729809d908619c0ab0b2d21d075",
-      "verified_at": "cdbfac39e0c7e2816d0853ee32320d841953bf0d",
+      "sha256": "8df50bc5eb7e157b08ea3ad4201b1b86b267bfd540029ce3db743da257c6cd2f",
+      "verified_at": "e6e6587ef9495e3fe134e140b891fee966a396cf",
       "killed_by": [
         "tests/test_v031_w2_mask_and_leakage.py::test_repair_band_artifacts_groups_donor_mask_and_mask_action",
         "tests/test_v031_w5_artifacts_and_diag.py::test_band_outliers_and_repair_log10_transform"
