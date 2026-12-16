@@ -1,16 +1,16 @@
 {
   "release": "0.2.18",
   "declared_version": "0.3.1",
-  "head": "bdf4da34337ef2e8dc45dc0c70dd2a161814aa45",
+  "head": "b740806a5f1f32826fc6fc563c4d436da629e76e",
   "estimator_sha256": {
-    "pooled_laminar_contrast": "7f896142fbbd3716f622e3ff8f4644ddcf5e6c6453945104da9d9a6f91786985",
+    "pooled_laminar_contrast": "35b77e28cdd55685607a18a81bd833328a89b436b8c5f1e7e2cb6c073616a9f1",
     "resample_to_crossover_grid": "558c5985d6887ae6aa236f04cbbda956dcbe0ae778bafbc8e5d4a6ba9180739d"
   },
   "script_sha256": "e4137a97aee37ef4e688bc097c93ec3e2806f0ad68d35ddc2f0c7a593ef3fec8",
   "jnwb": {
     "version": "0.3.1",
     "files": 119,
-    "sha256": "1a8e27d939a0d6a5c4a14a70882d86ab43d6ec4d4fa5f94b9d6a2753ad420ca4"
+    "sha256": "648d9021947aaeed407147e537a82e0163a066b9a2513857ca453e518060f6c2"
   },
   "environment": {
     "python": "3.14.4",
@@ -142,8 +142,8 @@
     },
     "diagnostic": {
       "file": "pooled_laminar_contrast_0.2.18_reference_diagnostic.json",
-      "sha256": "fbb14607c14052e883751e9c62211dda347210aa7908e3b8d29bc279b48a7ff8",
-      "head": "df58cc85e19bd5a08232a0cdf9ae1a334bf9adf2",
+      "sha256": "e66365be175222e50e8a08b1261d1982e7e19e2faa6c77a55b2601eab1e169e5",
+      "head": "35146b25c33d7ab1929b0e291d8f3b09fe0a211d",
       "entropy": "0xd1a60218",
       "runs": 10000,
       "arms": {
@@ -319,5 +319,5 @@
     }
   ],
   "verdict": "pass",
-  "seconds": 1319
+  "seconds": 3881
 }
