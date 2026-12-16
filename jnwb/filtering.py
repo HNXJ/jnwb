@@ -362,17 +362,20 @@ def notch_harmonics(
             )
 
     arr = np.asarray(data, dtype=float)
+    if isinstance(axis, (bool, np.bool_)) or not isinstance(axis, (int, np.integer)):
+        raise ValueError(f"axis must be an integer; got {axis!r}")
+    axis_int = int(axis)
+    if not -arr.ndim <= axis_int < arr.ndim:
+        raise ValueError(f"axis {axis_int} is out of range for data of shape {arr.shape}")
     if bad_channel_mask is None:
         out = arr.copy()
         for k in range(1, k_max + 1):
-            out = notch_filter(out, fs_val, freq_hz=k * f0, q=q, zero_phase=zero_phase, axis=axis)
+            out = notch_filter(out, fs_val, freq_hz=k * f0, q=q, zero_phase=zero_phase, axis=axis_int)
         return out
 
     if arr.ndim != 2:
         raise ValueError(f"bad_channel_mask requires 2-D data, got shape {arr.shape}")
-    if isinstance(axis, (bool, np.bool_)) or not isinstance(axis, (int, np.integer)) or axis not in (0, 1, -1, -2):
-        raise ValueError(f"axis must be 0, 1, -1, or -2 for 2-D data; got {axis!r}")
-    norm_axis = axis % 2
+    norm_axis = axis_int % 2
     ch_axis = 1 - norm_axis
     bad = np.asarray(bad_channel_mask, dtype=bool)
     if bad.ndim != 1 or bad.shape[0] != arr.shape[ch_axis]:
