@@ -163,7 +163,7 @@ def _build_lag_unit_matrix(
     valid_lag = np.zeros(n_lags, dtype=bool)
     for k, sh in enumerate(shifts):
         xs, _ = _lag_align(x, x, sh)
-        if len(xs) < 3:
+        if len(xs) < 3 or np.all(xs == xs[0]):
             continue
         xc = xs - np.mean(xs)
         norm = float(np.linalg.norm(xc))
@@ -357,7 +357,7 @@ def cross_modal_comparison(
         # appears in y first and in x "shift" samples later -- x lags y (LFP lags spikes).
         # shift < 0 tests the reverse: x leads y (LFP leads spikes).
         xs, ys = _lag_align(x, y, shift)
-        if len(xs) < 3:
+        if len(xs) < 3 or np.all(xs == xs[0]):
             continue
         r = _abs_pearson(xs, ys)
         if r > best_abs_r:

@@ -203,8 +203,11 @@ class StatisticalAnalysis:
                 blocks = []
                 for start in range(0, n_bootstrap, rows_per_block):
                     rows = min(rows_per_block, n_bootstrap - start)
-                    idx_a = rng.integers(0, na, size=(rows, na))
-                    idx_b = rng.integers(0, nb, size=(rows, nb))
+                    idx_a = np.empty((rows, na), dtype=np.intp)
+                    idx_b = np.empty((rows, nb), dtype=np.intp)
+                    for r in range(rows):
+                        idx_a[r] = rng.integers(0, na, size=na)
+                        idx_b[r] = rng.integers(0, nb, size=nb)
                     blocks.append(a[idx_a].mean(axis=1) - b[idx_b].mean(axis=1))
                 stats_boot = np.concatenate(blocks) if blocks else np.array([])
             observed = float(np.mean(a) - np.mean(b))

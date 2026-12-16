@@ -52,10 +52,21 @@ def test_relative_power_vectorized_interp_matches_per_freq_np_interp():
     np.testing.assert_allclose(out, ref, rtol=1e-12, atol=1e-12)
 
 
-def test_compute_contrast_hoisted_triu_matches_default():
+def test_compute_contrast_constant_vs_block():
     rng = np.random.default_rng(13)
     a = rng.standard_normal((10, 50))
     corr = np.corrcoef(a)
     labels = np.array([0] * 5 + [1] * 5)
-    triu = np.triu_indices(10, k=1)
-    assert _compute_contrast(corr, labels) == _compute_contrast(corr, labels, triu_idx=triu)
+    q = _compute_contrast(corr, labels)
+    assert np.isfinite(q) and -2.0 <= q <= 2.0
+
+
+def test_cross_modal_constant_tfr_window_not_inflated():
+    from jnwb.statistics._regression import _build_lag_unit_matrix, _max_abs_r_batch
+
+    x = np.full(12, 0.1, dtype=float)
+    x_mat, y_starts, y_stops, valid_lag = _build_lag_unit_matrix(x, [-1, 0, 1], len(x))
+    assert not np.any(valid_lag)
+    y_batch = np.ones((2, len(x)), dtype=float)
+    res = _max_abs_r_batch(x_mat, y_starts, y_stops, valid_lag, y_batch)
+    np.testing.assert_array_equal(res, 0.0)

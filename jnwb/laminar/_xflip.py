@@ -275,12 +275,9 @@ def _surrogate_wishart(factor: np.ndarray, n_samples: int, rng: np.random.Genera
 def _compute_contrast(
     corr: np.ndarray,
     labels: np.ndarray,
-    triu_idx: Optional[Tuple[np.ndarray, np.ndarray]] = None,
 ) -> float:
     """Compute block contrast Q = mean(within) - mean(between)."""
-    if triu_idx is None:
-        triu_idx = np.triu_indices(corr.shape[0], k=1)
-    triu_r, triu_c = triu_idx
+    triu_r, triu_c = np.triu_indices(corr.shape[0], k=1)
     if len(triu_r) == 0:
         return 0.0
     vals = corr[triu_r, triu_c]

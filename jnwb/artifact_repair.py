@@ -828,11 +828,10 @@ def repair_band_artifacts(
     frac_flagged = {}
 
     if groups_arr is None:
-        block_slices = [(np.arange(n_trials), power)]
+        group_indices = [np.arange(n_trials)]
     else:
-        block_slices = [
-            (idx, power[idx])
-            for idx in (np.flatnonzero(groups_arr == g) for g in np.unique(groups_arr))
+        group_indices = [
+            np.flatnonzero(groups_arr == g) for g in np.unique(groups_arr)
         ]
 
     for name, (lo, hi) in band_ranges.items():
@@ -843,7 +842,8 @@ def repair_band_artifacts(
 
         total_flagged_cells = 0
         total_cells = 0
-        for idx, sub_power in block_slices:
+        for idx in group_indices:
+            sub_power = power if groups_arr is None else power[idx]
             n_flagged, n_cells = _repair_band_block(
                 repaired, idx, sub_power, sel, freq_idx, donor_arr,
                 z_thresh, sided, max_trial_fraction, action, transform,
