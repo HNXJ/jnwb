@@ -105,7 +105,9 @@ def compute_psd(lfp_data: np.ndarray, fs: float, axis: int = 0, *, nperseg: Opti
     # Welch removes each segment's mean, which for a constant trace leaves rounding residue
     # (about 1e-33) rather than 0; a trace constant along `axis` is replaced by the zeros its
     # detrended spectrum is, as `_flat_as_zero` does for a whole trace.
-    arr = np.where(_is_constant(arr, axis=axis, keepdims=True), 0.0, arr)
+    const_mask = _is_constant(arr, axis=axis, keepdims=True)
+    if np.any(const_mask):
+        arr = np.where(const_mask, 0.0, arr)
     freqs, psd = signal.welch(arr, fs=fs, nperseg=int(nperseg), axis=axis)
     return freqs, psd
 
