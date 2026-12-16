@@ -1,7 +1,7 @@
 {
   "generated": {
-    "commit": "9a9e28338fd8f5762d6aa76c8d79eb6138848ff6",
-    "date": "2026-12-11T22:16:00Z"
+    "commit": "21e33846cc80309da8cd646643d0801263c43c48",
+    "date": "2026-12-15T20:12:41Z"
   },
   "sources": {
     "generated": [
@@ -104,8 +104,8 @@
     ]
   },
   "release": {
-    "version": "0.3.0",
-    "date": "2026-12-11",
+    "version": "0.3.1",
+    "date": "2026-12-15",
     "python": [
       "Programming Language :: Python :: 3",
       "Programming Language :: Python :: 3.12",
@@ -114,7 +114,7 @@
       "Programming Language :: Python :: 3.15"
     ],
     "links": {
-      "pypi": "https://pypi.org/project/jnwb/0.3.0/",
+      "pypi": "https://pypi.org/project/jnwb/0.3.1/",
       "docs": "https://jnwb.readthedocs.io/en/latest/",
       "repo": "https://github.com/HNXJ/jnwb",
       "changelog": "https://github.com/HNXJ/jnwb/blob/main/CHANGELOG.md"
@@ -122,10 +122,135 @@
   },
   "releases": [
     {
+      "version": "0.3.1",
+      "date": "2026-12-15",
+      "counts": {
+        "Added": 17,
+        "Changed": 8,
+        "Fixed": 3
+      },
+      "entries": [
+        {
+          "kind": "Added",
+          "text": "Support `method=\"vflip_gi\"` in `jnwb.mne.laminar` (`jnwb/mne/_analysis.py`)."
+        },
+        {
+          "kind": "Added",
+          "text": "Accept `VFlipGIResult` directly in `_resolve_window_rows` (`jnwb/laminar/_vflip2.py`)."
+        },
+        {
+          "kind": "Added",
+          "text": "Guard `vflip_gi` against out-of-band zeros and narrow frequency axes (`jnwb/laminar/_vflip_gi.py`)."
+        },
+        {
+          "kind": "Added",
+          "text": "Add `assess_channel_quality` and `ChannelQualityReport` for six-criterion LFP QC (`jnwb/channel_qc.py`)."
+        },
+        {
+          "kind": "Added",
+          "text": "Add `common_average_reference` and `common_median_reference` with `bad_channel_mask` (`jnwb/spectral/_reference.py`)."
+        },
+        {
+          "kind": "Added",
+          "text": "Add `aperiodic_excess_psd`, `vflip_aperiodic_gi`, `vflip_aperiodic_gi_from_lfp` (`jnwb/laminar/_vflip_aperiodic.py`)."
+        },
+        {
+          "kind": "Added",
+          "text": "Add `groups`, `donor_mask`, and `action='mask'` to LFP and band artifact repair (`jnwb/artifact_repair.py`)."
+        },
+        {
+          "kind": "Added",
+          "text": "Add `donor_mask` to `detect_band_outliers` (`jnwb/artifact_repair.py`)."
+        },
+        {
+          "kind": "Added",
+          "text": "Add composition-contract fields to `Question` and `Provenance` (`jnwb/ontology.py`, `jnwb/_declarations.py`)."
+        },
+        {
+          "kind": "Added",
+          "text": "Add `notch_harmonics` harmonic line-noise filter (`jnwb/filtering.py`)."
+        },
+        {
+          "kind": "Added",
+          "text": "Add `detect_continuous_artifacts` transient detector (`jnwb/artifact_detection.py`)."
+        },
+        {
+          "kind": "Added",
+          "text": "Add `diagnose_vflip_gi` and `VFlipGIDiagnosis` (`jnwb/laminar/_vflip_gi.py`)."
+        },
+        {
+          "kind": "Added",
+          "text": "Add `mode`/`demean` to `bad_trials_single_channel` (`jnwb/artifact_detection.py`)."
+        },
+        {
+          "kind": "Added",
+          "text": "Add `transform`/`axis`/`method` repair options (`jnwb/artifact_repair.py`)."
+        },
+        {
+          "kind": "Added",
+          "text": "Add `scope='continuous'` to `detect_artifacts` (`jnwb/mne/_analysis.py`)."
+        },
+        {
+          "kind": "Added",
+          "text": "`jnwb/laminar/_vflip_aperiodic.py`: opt-in `null_method=\"phase_randomization\"` (`\"permutation\"` default)."
+        },
+        {
+          "kind": "Added",
+          "text": "`jnwb/filtering.py`: `notch_harmonics` rejects float `axis` with `ValueError`."
+        },
+        {
+          "kind": "Changed",
+          "text": "[results change: deterministic] Exclude `info[\"bads\"]` by default in MNE `rereference` & QC (`jnwb/mne/_analysis.py`)."
+        },
+        {
+          "kind": "Changed",
+          "text": "[results change: deterministic] Apply zero-MAD fallback to `<50%` minority channels (`jnwb/artifact_repair.py`)."
+        },
+        {
+          "kind": "Changed",
+          "text": "[results change: deterministic] Use unflagged donors & median/`max_trial_fraction` (`jnwb/artifact_repair.py`)."
+        },
+        {
+          "kind": "Changed",
+          "text": "[results change: deterministic] Fix `curate_and_label` edge zone & skip `vflip2` on gaps (`jnwb/laminar_curation.py`)."
+        },
+        {
+          "kind": "Changed",
+          "text": "[results change: deterministic] Exclude masked bad edges from `vflip` peak selection (`jnwb/laminar/_vflip.py`)."
+        },
+        {
+          "kind": "Changed",
+          "text": "Add `bad_channel_mask` to referencing, CSD, and `vflip_gi` (`jnwb/laminar/_vflip_gi.py`)."
+        },
+        {
+          "kind": "Changed",
+          "text": "Add `interpolated_mask` to `evoked_csd_sink` (`jnwb/laminar_curation.py`)."
+        },
+        {
+          "kind": "Changed",
+          "text": "Add `method='cmr'` and `'vflip_aperiodic_gi'` to MNE `rereference` and `laminar` (`jnwb/mne/_analysis.py`)."
+        },
+        {
+          "kind": "Fixed",
+          "text": "Exclude `±inf` in `_robust_z_std_fallback` and cascade high-`fs` decimation (`jnwb/laminar_curation.py`)."
+        },
+        {
+          "kind": "Fixed",
+          "text": "Validate `ndim` and `corr_arr` in correlation bad-channel helpers (`jnwb/artifact_detection.py`)."
+        },
+        {
+          "kind": "Fixed",
+          "text": "Refuse non-finite inputs in `voltage_curvature_1d` (`jnwb/spectral/_reference.py`)."
+        }
+      ]
+    },
+    {
       "version": "0.3.0",
       "date": "2026-12-11",
       "counts": {
-        "Added": 2
+        "Added": 3,
+        "Changed": 1,
+        "Fixed": 1
       },
       "entries": [
         {
@@ -135,6 +260,18 @@
         {
           "kind": "Added",
           "text": "Add gain-invariant `vflip_gi`, `vflip_gi_from_lfp`, and `gain_invariant_psd` (`jnwb/laminar/_vflip_gi.py`)."
+        },
+        {
+          "kind": "Added",
+          "text": "Add `plot_rf_map` (`jnwb/vis/rf.py`) and module `__dir__` discovery helper (`jnwb/__init__.py`) (errata)."
+        },
+        {
+          "kind": "Changed",
+          "text": "Add `axis_order`; square `rel_power` with `None` raises `ValueError` (`jnwb/vis/laminar.py`) (errata)."
+        },
+        {
+          "kind": "Fixed",
+          "text": "Fix fresh-import submodule bindings (`jnwb/_lazy_exports.py`) (errata)."
         }
       ]
     },
@@ -462,7 +599,8 @@
           "kind": "Fixed",
           "text": "[results change: deterministic] `detect_trial_cycles` uses positive gaps only (`jnwb/statistics/_trials.py`)."
         }
-      ]
+      ],
+      "archived": true
     },
     {
       "version": "0.2.17",
@@ -4540,14 +4678,6 @@
       },
       {
         "os": "ubuntu-latest",
-        "python": "3.13"
-      },
-      {
-        "os": "ubuntu-latest",
-        "python": "3.14"
-      },
-      {
-        "os": "ubuntu-latest",
         "python": "3.15"
       },
       {
@@ -4558,7 +4688,7 @@
     ]
   },
   "api": {
-    "total": 260,
+    "total": 272,
     "groups": [
       {
         "module": "jnwb.jrsa",
@@ -4764,7 +4894,13 @@
           "gain_invariant_psd",
           "vflip_gi",
           "vflip_gi_from_lfp",
+          "diagnose_vflip_gi",
+          "VFlipGIDiagnosis",
           "VFlipGIResult",
+          "aperiodic_excess_psd",
+          "vflip_aperiodic_gi",
+          "vflip_aperiodic_gi_from_lfp",
+          "VFlipAperiodicResult",
           "pooled_laminar_contrast",
           "PooledLaminarContrastResult",
           "resample_to_crossover_grid",
@@ -4856,7 +4992,8 @@
           "bad_channels_from_correlation",
           "trial_correlation_matrix",
           "bad_trials_single_channel",
-          "consensus_bad_trials"
+          "consensus_bad_trials",
+          "detect_continuous_artifacts"
         ]
       },
       {
@@ -4920,7 +5057,8 @@
         "symbols": [
           "bandpass_filter",
           "causal_band_envelope",
-          "notch_filter"
+          "notch_filter",
+          "notch_harmonics"
         ]
       },
       {
@@ -4944,11 +5082,21 @@
           "wpli",
           "bipolar_reference",
           "laplacian_reference",
+          "common_average_reference",
+          "common_median_reference",
           "CANONICAL_BANDS",
           "compute_psd",
           "compute_multitaper_psd",
           "voltage_curvature_1d",
           "current_source_density_1d"
+        ]
+      },
+      {
+        "module": "jnwb.channel_qc",
+        "extra": null,
+        "symbols": [
+          "ChannelQualityReport",
+          "assess_channel_quality"
         ]
       },
       {
@@ -5199,42 +5347,6 @@
         ]
       },
       {
-        "file": "jnwb/spectral/_reference.py",
-        "qualname": "bipolar_reference",
-        "verified_at": "b7c2951fe06080a0832a1000aa193bc06265141d",
-        "tests": [
-          "tests/test_estimator_discrimination.py::TestBipolarReferenceHasAPinnedSign::test_subtracts_the_shallower_channel_from_the_deeper",
-          "tests/test_nonfinite_inputs.py::test_nan_and_inf_in_poisoned_leaf_are_refused_by_name[bipolar_reference]",
-          "tests/test_spectral.py::test_bipolar_reference_refuses_one_channel_by_name"
-        ]
-      },
-      {
-        "file": "jnwb/spectral/_reference.py",
-        "qualname": "laplacian_reference",
-        "verified_at": "896d6159ff57a4457fa2738af23489ea44c98101",
-        "tests": [
-          "tests/test_estimator_values_are_pinned.py::TestLaplacianReferenceSubtractsTheNeighbourMeanOnce::test_a_quadratic_profile_gives_exactly_minus_one",
-          "tests/test_estimator_values_are_pinned.py::TestLaplacianReferenceSubtractsTheNeighbourMeanOnce::test_a_linear_ramp_is_flattened_to_zero_in_the_interior",
-          "tests/test_nonfinite_inputs.py::test_nan_and_inf_in_poisoned_leaf_are_refused_by_name[laplacian_reference]"
-        ]
-      },
-      {
-        "file": "jnwb/spectral/_reference.py",
-        "qualname": "current_source_density_1d",
-        "verified_at": "34e9768e5033249d372127e7d3add1c18c98ab26",
-        "tests": [
-          "tests/test_spectral.py::TestVoltageCurvatureAndCSD::test_known_quadratic_potential_curvature"
-        ]
-      },
-      {
-        "file": "jnwb/spectral/_reference.py",
-        "qualname": "voltage_curvature_1d",
-        "verified_at": "34e9768e5033249d372127e7d3add1c18c98ab26",
-        "tests": [
-          "tests/test_spectral.py::TestVoltageCurvatureAndCSD::test_known_quadratic_potential_curvature"
-        ]
-      },
-      {
         "file": "jnwb/statistics/_cluster.py",
         "qualname": "cluster_permutation_test",
         "verified_at": "6808f58cf7942e9dacc76a85c9c3e0429f474b62",
@@ -5313,14 +5425,6 @@
         ]
       },
       {
-        "file": "jnwb/laminar_curation.py",
-        "qualname": "evoked_csd_sink",
-        "verified_at": "6244e7e0b04b1faa3cf0dd98196cbd4914db3c3d",
-        "tests": [
-          "tests/test_laminar_curation.py::test_evoked_csd_sink_provenance_nonuniform_dt_shrinkage_and_fwer"
-        ]
-      },
-      {
         "file": "jnwb/connectivity/_psi.py",
         "qualname": "phase_slope_index",
         "verified_at": "6244e7e0b04b1faa3cf0dd98196cbd4914db3c3d",
@@ -5395,7 +5499,7 @@
       {
         "file": "jnwb/jrsa/__init__.py",
         "qualname": "jrsa",
-        "verified_at": "6244e7e0b04b1faa3cf0dd98196cbd4914db3c3d",
+        "verified_at": "a04a4c36884fd8f752f3991ec597e2a4d1de7957",
         "tests": [
           "tests/test_jrsa_sliding.py::test_each_sliding_refusal_names_its_argument[override8-sliding=True takes correction='max_statistic']"
         ]
@@ -5446,14 +5550,6 @@
         "verified_at": "6244e7e0b04b1faa3cf0dd98196cbd4914db3c3d",
         "tests": [
           "tests/test_decoding_nested_cv_pins.py::test_grouped_return_dict_is_pinned"
-        ]
-      },
-      {
-        "file": "jnwb/artifact_repair.py",
-        "qualname": "repair_lfp_trials",
-        "verified_at": "6244e7e0b04b1faa3cf0dd98196cbd4914db3c3d",
-        "tests": [
-          "tests/test_artifact_repair.py::test_repair_lfp_trials_quantized_per_channel_and_param_validation"
         ]
       },
       {
@@ -5619,9 +5715,10 @@
       {
         "file": "jnwb/artifact_detection.py",
         "qualname": "bad_channels_from_correlation",
-        "verified_at": "a92cc105b13b5cd4ef1bdb5475d794e59fc75131",
+        "verified_at": "a04a4c36884fd8f752f3991ec597e2a4d1de7957",
         "tests": [
-          "tests/test_artifact_detection.py::test_bad_channels_detected_from_low_correlation"
+          "tests/test_artifact_detection.py::test_bad_channels_detected_from_low_correlation",
+          "tests/test_v031_correctness.py::test_p0_3_artifact_detection_list_input_and_ndim_guards"
         ]
       },
       {
@@ -5667,7 +5764,7 @@
       {
         "file": "jnwb/mne/_analysis.py",
         "qualname": "laminar",
-        "verified_at": "a92cc105b13b5cd4ef1bdb5475d794e59fc75131",
+        "verified_at": "a04a4c36884fd8f752f3991ec597e2a4d1de7957",
         "tests": [
           "tests/test_mne_analysis.py::test_laminar_unit_guard_3d_epochs_bads_linear_order_and_geometry_from_mne"
         ]
@@ -5675,7 +5772,7 @@
       {
         "file": "jnwb/laminar/_vflip.py",
         "qualname": "vflip",
-        "verified_at": "a92cc105b13b5cd4ef1bdb5475d794e59fc75131",
+        "verified_at": "a04a4c36884fd8f752f3991ec597e2a4d1de7957",
         "tests": [
           "tests/test_laminar.py::TestVFlipMotifRecovery::test_recovers_known_superficial_to_deep_crossover"
         ]
@@ -5777,14 +5874,6 @@
         ]
       },
       {
-        "file": "jnwb/artifact_repair.py",
-        "qualname": "detect_band_outliers",
-        "verified_at": "a92cc105b13b5cd4ef1bdb5475d794e59fc75131",
-        "tests": [
-          "tests/test_artifact_repair.py::TestDetectBandOutliers::test_invalid_sided_rejected"
-        ]
-      },
-      {
         "file": "jnwb/laminar/_vflip2.py",
         "qualname": "vflip2_from_lfp",
         "verified_at": "a92cc105b13b5cd4ef1bdb5475d794e59fc75131",
@@ -5822,14 +5911,6 @@
         "verified_at": "a92cc105b13b5cd4ef1bdb5475d794e59fc75131",
         "tests": [
           "tests/test_connectivity.py::TestSpikeMutualInformation::test_identical_spike_trains_have_positive_mi"
-        ]
-      },
-      {
-        "file": "jnwb/artifact_repair.py",
-        "qualname": "repair_band_artifacts",
-        "verified_at": "a92cc105b13b5cd4ef1bdb5475d794e59fc75131",
-        "tests": [
-          "tests/test_artifact_repair.py::TestRepairBandArtifacts::test_band_confined_spike_is_flagged_and_substituted"
         ]
       },
       {
@@ -5979,9 +6060,10 @@
       {
         "file": "jnwb/laminar_curation.py",
         "qualname": "curate_and_label",
-        "verified_at": "a92cc105b13b5cd4ef1bdb5475d794e59fc75131",
+        "verified_at": "a04a4c36884fd8f752f3991ec597e2a4d1de7957",
         "tests": [
-          "tests/test_laminar_curation.py::TestCurateAndLabel::test_recovers_the_crossover_and_orders_the_labels"
+          "tests/test_laminar_curation.py::TestCurateAndLabel::test_recovers_the_crossover_and_orders_the_labels",
+          "tests/test_v031_correctness.py::test_p0_7_curate_and_label_edge_bad_zone_and_unresolved_vflip2_skip"
         ]
       },
       {
@@ -6014,6 +6096,152 @@
         "verified_at": "a92cc105b13b5cd4ef1bdb5475d794e59fc75131",
         "tests": [
           "tests/test_spectral.py::TestSpectralTilt::test_pink_noise_has_negative_exponent"
+        ]
+      },
+      {
+        "file": "jnwb/spectral/_reference.py",
+        "qualname": "bipolar_reference",
+        "verified_at": "e33786026c21adaa302cf8d19049239d514db77a",
+        "tests": [
+          "tests/test_estimand_choices.py::test_bipolar_rows_follow_channel_order",
+          "tests/test_estimator_discrimination.py::TestBipolarReferenceHasAPinnedSign::test_subtracts_the_shallower_channel_from_the_deeper",
+          "tests/test_v031_w2_mask_and_leakage.py::test_bipolar_and_laplacian_mask_finite_bad_contact"
+        ]
+      },
+      {
+        "file": "jnwb/spectral/_reference.py",
+        "qualname": "laplacian_reference",
+        "verified_at": "e33786026c21adaa302cf8d19049239d514db77a",
+        "tests": [
+          "tests/test_estimand_choices.py::test_laplacian_places_each_contact_at_its_input_row",
+          "tests/test_estimator_values_are_pinned.py::TestLaplacianReferenceSubtractsTheNeighbourMeanOnce::test_a_quadratic_profile_gives_exactly_minus_one",
+          "tests/test_v031_w2_mask_and_leakage.py::test_bipolar_and_laplacian_mask_finite_bad_contact"
+        ]
+      },
+      {
+        "file": "jnwb/spectral/_reference.py",
+        "qualname": "voltage_curvature_1d",
+        "verified_at": "e33786026c21adaa302cf8d19049239d514db77a",
+        "tests": [
+          "tests/test_channel_qc.py::test_assess_channel_quality_3d_epochs_and_downstream_csd_protection"
+        ]
+      },
+      {
+        "file": "jnwb/spectral/_reference.py",
+        "qualname": "current_source_density_1d",
+        "verified_at": "e33786026c21adaa302cf8d19049239d514db77a",
+        "tests": [
+          "tests/test_channel_qc.py::test_assess_channel_quality_3d_epochs_and_downstream_csd_protection"
+        ]
+      },
+      {
+        "file": "jnwb/laminar_curation.py",
+        "qualname": "evoked_csd_sink",
+        "verified_at": "e33786026c21adaa302cf8d19049239d514db77a",
+        "tests": [
+          "tests/test_v031_w2_mask_and_leakage.py::test_mask_aware_referencing_csd_and_evoked_csd_sink"
+        ]
+      },
+      {
+        "file": "jnwb/artifact_repair.py",
+        "qualname": "repair_lfp_trials",
+        "verified_at": "e33786026c21adaa302cf8d19049239d514db77a",
+        "tests": [
+          "tests/test_v031_w2_mask_and_leakage.py::test_repair_lfp_trials_prevents_cross_condition_and_cv_leakage_and_supports_mask",
+          "tests/test_v031_w2_mask_and_leakage.py::test_repair_lfp_trials_groups_and_donor_mask_combined"
+        ]
+      },
+      {
+        "file": "jnwb/artifact_repair.py",
+        "qualname": "detect_band_outliers",
+        "verified_at": "27c30fae85f7065676c85b27e8789098fae2a4c6",
+        "tests": [
+          "tests/test_v031_w2_mask_and_leakage.py::test_repair_band_artifacts_groups_donor_mask_and_mask_action",
+          "tests/test_v031_w5_artifacts_and_diag.py::test_band_outliers_and_repair_log10_transform"
+        ]
+      },
+      {
+        "file": "jnwb/artifact_repair.py",
+        "qualname": "repair_band_artifacts",
+        "verified_at": "27c30fae85f7065676c85b27e8789098fae2a4c6",
+        "tests": [
+          "tests/test_v031_w2_mask_and_leakage.py::test_repair_band_artifacts_groups_donor_mask_and_mask_action",
+          "tests/test_v031_w5_artifacts_and_diag.py::test_band_outliers_and_repair_log10_transform"
+        ]
+      },
+      {
+        "file": "jnwb/channel_qc.py",
+        "qualname": "assess_channel_quality",
+        "verified_at": "27c30fae85f7065676c85b27e8789098fae2a4c6",
+        "tests": [
+          "tests/test_channel_qc.py::test_assess_channel_quality_detects_all_six_criteria_without_contamination"
+        ]
+      },
+      {
+        "file": "jnwb/spectral/_reference.py",
+        "qualname": "common_average_reference",
+        "verified_at": "27c30fae85f7065676c85b27e8789098fae2a4c6",
+        "tests": [
+          "tests/test_v031_w2_mask_and_leakage.py::test_mask_aware_referencing_csd_and_evoked_csd_sink"
+        ]
+      },
+      {
+        "file": "jnwb/spectral/_reference.py",
+        "qualname": "common_median_reference",
+        "verified_at": "27c30fae85f7065676c85b27e8789098fae2a4c6",
+        "tests": [
+          "tests/test_v031_w2_mask_and_leakage.py::test_mask_aware_referencing_csd_and_evoked_csd_sink"
+        ]
+      },
+      {
+        "file": "jnwb/laminar/_vflip_aperiodic.py",
+        "qualname": "aperiodic_excess_psd",
+        "verified_at": "27c30fae85f7065676c85b27e8789098fae2a4c6",
+        "tests": [
+          "tests/test_vflip_aperiodic.py::test_aperiodic_excess_psd_exact_gain_and_powerlaw_invariance"
+        ]
+      },
+      {
+        "file": "jnwb/laminar/_vflip_aperiodic.py",
+        "qualname": "vflip_aperiodic_gi",
+        "verified_at": "19f50311b2550a5d1ba34f10819b96a737f138bf",
+        "tests": [
+          "tests/test_vflip_aperiodic.py::test_vflip_aperiodic_gi_recovers_crossovers_bad_mask_and_neuropixels_from_lfp",
+          "tests/test_vflip_aperiodic.py::test_vflip_aperiodic_gi_opt_in_phase_randomization_null"
+        ]
+      },
+      {
+        "file": "jnwb/laminar/_vflip_aperiodic.py",
+        "qualname": "vflip_aperiodic_gi_from_lfp",
+        "verified_at": "19f50311b2550a5d1ba34f10819b96a737f138bf",
+        "tests": [
+          "tests/test_vflip_aperiodic.py::test_vflip_aperiodic_gi_noisy_invariance_permuted_order_interior_gap_and_nyquist",
+          "tests/test_vflip_aperiodic.py::test_vflip_aperiodic_gi_opt_in_phase_randomization_null"
+        ]
+      },
+      {
+        "file": "jnwb/filtering.py",
+        "qualname": "notch_harmonics",
+        "verified_at": "19f50311b2550a5d1ba34f10819b96a737f138bf",
+        "tests": [
+          "tests/test_v031_w5_artifacts_and_diag.py::test_notch_harmonics_attenuates_harmonics_preserves_signal_and_masks_bad",
+          "tests/test_v031_w5_artifacts_and_diag.py::test_notch_harmonics_validation"
+        ]
+      },
+      {
+        "file": "jnwb/artifact_detection.py",
+        "qualname": "detect_continuous_artifacts",
+        "verified_at": "27c30fae85f7065676c85b27e8789098fae2a4c6",
+        "tests": [
+          "tests/test_v031_w5_artifacts_and_diag.py::test_detect_continuous_artifacts_derivative_and_errors"
+        ]
+      },
+      {
+        "file": "jnwb/laminar/_vflip_gi.py",
+        "qualname": "diagnose_vflip_gi",
+        "verified_at": "27c30fae85f7065676c85b27e8789098fae2a4c6",
+        "tests": [
+          "tests/test_v031_w5_artifacts_and_diag.py::test_diagnose_vflip_gi_domain_tilt_and_single_band"
         ]
       }
     ]
@@ -6156,8 +6384,8 @@
       "epistemic_limitation": "Performance, latency, and memory footprints are empirical measurements under the recorded benchmark environment and host configuration, not portable intrinsic properties of the jnwb library."
     },
     "peak_memory": {
-      "jnwb_version": "0.3.0",
-      "commit": "4fdbc8bb6c8eb503e1435f10eda0290d833476dd",
+      "jnwb_version": "0.3.1",
+      "commit": "24e514299e7f561071f56639185fa77b19120bb0",
       "working_tree_clean": true,
       "python": "3.14.4",
       "platform": "Linux x86_64",
@@ -6166,43 +6394,43 @@
         {
           "name": "control_256mib",
           "peak_mib": 293.6,
-          "added_mib": 255.8,
+          "added_mib": 255.9,
           "added_is": "exact"
         },
         {
           "name": "complex_tfr_16x4000_40freqs",
-          "peak_mib": 111.3,
-          "added_mib": 72.8,
+          "peak_mib": 112.5,
+          "added_mib": 74.0,
           "added_is": "exact"
         },
         {
           "name": "compute_multitaper_psd_64x8192",
-          "peak_mib": 164.6,
-          "added_mib": 122.7,
+          "peak_mib": 164.3,
+          "added_mib": 122.2,
           "added_is": "exact"
         },
         {
           "name": "bandpass_filter_64x60000",
-          "peak_mib": 221.1,
-          "added_mib": 153.7,
+          "peak_mib": 221.9,
+          "added_mib": 154.5,
           "added_is": "exact"
         },
         {
           "name": "wpli_600000",
-          "peak_mib": 183.9,
-          "added_mib": 136.8,
+          "peak_mib": 185.1,
+          "added_mib": 137.9,
           "added_is": "exact"
         },
         {
           "name": "cluster_permutation_test_20x500_200perm",
-          "peak_mib": 134.5,
-          "added_mib": 96.2,
+          "peak_mib": 134.4,
+          "added_mib": 96.3,
           "added_is": "exact"
         },
         {
           "name": "jrsa_200x40_200perm",
-          "peak_mib": 134.7,
-          "added_mib": 96.6,
+          "peak_mib": 134.9,
+          "added_mib": 96.7,
           "added_is": "exact"
         }
       ]
@@ -6210,21 +6438,21 @@
     "import": {
       "python": "3.14.4",
       "platform": "Linux-7.0.0-48-generic-x86_64-with-glibc2.43",
-      "version": "0.3.0",
-      "symbols": 260,
+      "version": "0.3.1",
+      "symbols": 272,
       "runs": 10,
-      "cold_ms": 26.318513992009684,
-      "warm_median_ms": 4.430877001141198,
-      "warm_peak_mb": 0.6011714935302734,
+      "cold_ms": 24.383227922953665,
+      "warm_median_ms": 3.927376528736204,
+      "warm_peak_mb": 0.6025857925415039,
       "modules": 16,
       "top_modules": [
         {
           "name": "jnwb",
-          "ms": 10.628
+          "ms": 9.431
         },
         {
           "name": "jnwb._lazy_exports",
-          "ms": 0.497
+          "ms": 0.452
         }
       ]
     }
@@ -7739,6 +7967,10 @@
       "url": "https://doi.org/10.1073/pnas.2014868117"
     },
     {
+      "text": "Ludwig, K. A., et al. (2009). Using a common average reference to improve cortical neuron recordings from microelectrode arrays. Journal of Neurophysiology 101(3), 1679-1689. doi:10.1152/jn.90989.2008",
+      "url": "https://doi.org/10.1152/jn.90989.2008"
+    },
+    {
       "text": "Berens, P. (2009). CircStat: a MATLAB toolbox for circular statistics. Journal of Statistical Software 31(10). doi:10.18637/jss.v031.i10",
       "url": "https://doi.org/10.18637/jss.v031.i10"
     },
@@ -8831,10 +9063,10 @@
       "evidence_class": "current-version equivalence",
       "title": "xFLIP Empirical Calibration & Operating Characteristics Receipt",
       "path": "artifacts/benchmarks/calibration/xflip_calibration_0.2.5.md",
-      "commit": "62d7e7d54b9a076669be0529de4a90dd518a5b7c",
-      "sha256": "b10d757807a9ee46ffc3d66754141cc31b0e42d21eee5fe795e347f1ce28dd7a",
+      "commit": "bdc8021ed474d8e118551fb7c9e495f1014e8520",
+      "sha256": "6146b930ea6c07da209f8ec65b1919f16718537d034bf916fd90e5ea4fc88630",
       "fields": {
-        "estimator_digest": "830c2d9b78d727c8"
+        "estimator_digest": "108fd9c9cd478cf3"
       },
       "html": null
     },
@@ -8844,10 +9076,10 @@
       "evidence_class": "current-version equivalence",
       "title": "vFLIP support-score calibration",
       "path": "artifacts/benchmarks/calibration/vflip_calibration_0.2.4.md",
-      "commit": "62d7e7d54b9a076669be0529de4a90dd518a5b7c",
-      "sha256": "b74e0d655a5126c9efa8c876237e0951c540b39df0aa29273d193b427752be94",
+      "commit": "bdc8021ed474d8e118551fb7c9e495f1014e8520",
+      "sha256": "8aebd2b0f9ab7cbdb409ce77f9d4d9f6b01f9c52a7093fa6cf8cd70baf3f94a5",
       "fields": {
-        "estimator_digest": "c356f87715aa7b64",
+        "estimator_digest": "9ed38469f3b2ca91",
         "summary": "Rank AUC, recoverable alternatives against pooled nulls: 1.0000 (810 against 120 trials)"
       },
       "html": null
@@ -8858,10 +9090,10 @@
       "evidence_class": "current-version equivalence",
       "title": "Curation calibration: defaults of `curate_and_label`",
       "path": "artifacts/benchmarks/calibration/curation_calibration_0.2.14.md",
-      "commit": "d0f246aa8a2b9410d32fd0fbe00166ba7bdb9eb4",
-      "sha256": "ea1877de676464bb95cacee155c1dfb849dfdc4e7a970a97deaa9799754c179d",
+      "commit": "bdf4da34337ef2e8dc45dc0c70dd2a161814aa45",
+      "sha256": "92e536af20f3280a0e87aca6346299ee7aa01c59211c75a4a0e2a080d7d6426f",
       "fields": {
-        "estimator_digest": "f2a21e4741eefb33",
+        "estimator_digest": "b3745b1ab499bed5",
         "summary": "Trials: 2784; planted 1392, null 1392; refused 0."
       },
       "html": null
@@ -8872,10 +9104,10 @@
       "evidence_class": "current-version equivalence",
       "title": "vFLIP-vFLIP2 separation agreement threshold",
       "path": "artifacts/benchmarks/calibration/vflip2_separation_0.2.14.md",
-      "commit": "d0f246aa8a2b9410d32fd0fbe00166ba7bdb9eb4",
-      "sha256": "5b81b03c1cc50e8bf13703871c7cdf5af7a8bcfcf43b7b482e3571c074637ae3",
+      "commit": "bdf4da34337ef2e8dc45dc0c70dd2a161814aa45",
+      "sha256": "be6acfad1810e66d77a75ad85b51adc001073e61b6aa0cad1aaec2d41bc6d5e6",
       "fields": {
-        "estimator_digest": "c356f87715aa7b64",
+        "estimator_digest": "9ed38469f3b2ca91",
         "summary": "Draws: 400; defined gaps 117; undefined 283."
       },
       "html": null
@@ -8897,10 +9129,10 @@
       "evidence_class": "current-version equivalence",
       "title": "Calibration raw receipt: pooled_laminar_contrast_0.2.18_raw",
       "path": "artifacts/benchmarks/calibration/pooled_laminar_contrast_0.2.18_raw.json",
-      "commit": "230500c21b648ddbb1997da2b1a96c0f625da3a6",
-      "sha256": "e278c41e6013e25068cb2e514f6370928281532cff5fb44145781c41794e8979",
+      "commit": "46c9a117d4e00ec5bb934df062c57bb5bcaae16d",
+      "sha256": "ac3eaaacf764b6317ee9f691d41af1a1fdfc0e25d1b2485c8390113c9dea5e71",
       "fields": {
-        "stated_commit": "d0f246aa8a2b9410d32fd0fbe00166ba7bdb9eb4",
+        "stated_commit": "bdf4da34337ef2e8dc45dc0c70dd2a161814aa45",
         "estimator_digest": "7f896142fbbd3716",
         "summary": "release 0.2.18 (2 estimators)"
       },
@@ -8925,13 +9157,13 @@
       "evidence_class": "current-version equivalence",
       "title": "Peak memory",
       "path": "artifacts/benchmarks/performance/peak_memory.json",
-      "commit": "9f1a02032fa83ad90c3018ce38f003865d91901f",
-      "sha256": "3fd089784a2060a01bc31d8be06c4f96466b6da7fe3036a8d93c0d8f49270f99",
+      "commit": "bdf4da34337ef2e8dc45dc0c70dd2a161814aa45",
+      "sha256": "abde47c1e04a668ad45f4658ef3df6e8afdd3554e37c744b1d0cfb98702db3ae",
       "fields": {
         "operations": 7
       },
       "html": null,
-      "recorded_commit": "4fdbc8bb6c8eb503e1435f10eda0290d833476dd"
+      "recorded_commit": "24e514299e7f561071f56639185fa77b19120bb0"
     },
     {
       "id": "import_breakdown",
@@ -8939,10 +9171,10 @@
       "evidence_class": "current-version equivalence",
       "title": "Import cost",
       "path": "artifacts/benchmarks/performance/import_breakdown.json",
-      "commit": "4fdbc8bb6c8eb503e1435f10eda0290d833476dd",
-      "sha256": "7d95a7b318c3193e8426b15ac149432b5fe13b7d218fcf26e9fac77d04dad547",
+      "commit": "24e514299e7f561071f56639185fa77b19120bb0",
+      "sha256": "df21d4243066301a3e21617cf142e24650fc62c27355db446d7c77f17b0cb4e4",
       "fields": {
-        "version": "0.3.0",
+        "version": "0.3.1",
         "python": "3.14.4",
         "warm_median_ms": 4,
         "runs": 10
@@ -9000,10 +9232,10 @@
       "evidence_class": "current-version equivalence",
       "title": "Independently verified functions",
       "path": "artifacts/process/frozen_validated.json",
-      "commit": "bef57f8cbea83109fb788211a4eb9564376eae87",
-      "sha256": "38dca14789db36ef6b65a9e6e6fd25430bd8fdbd6449a70ac928702dd9f73008",
+      "commit": "3e39d1ef1f663c14e6f5aa41b402ad1f15db094b",
+      "sha256": "ae0867d99b1d7af7a5640658115671789e0e08552cd87011340aefbd10a8c8d1",
       "fields": {
-        "functions": 115
+        "functions": 124
       },
       "html": null
     },
@@ -9013,8 +9245,8 @@
       "evidence_class": "historical reproduction",
       "title": "Fleiss, J. L. (1971). Measuring nominal scale agreement among many raters. Psychological Bulletin 76(5), 378-382. doi:10.1037/h0031619",
       "path": "docs/references.md",
-      "commit": "4fdbc8bb6c8eb503e1435f10eda0290d833476dd",
-      "sha256": "5347e16f6115feb5c4f99b2a1b300e7e3a2a2c1f64f76bd0c9cf39aa190768b2",
+      "commit": "a0edb48db3e335ca5bd11c2957721d2229499b52",
+      "sha256": "df25bb03a67f670392b6cd3910ba53a267426674ee81b811214f1b671cd1a642",
       "fields": {
         "result": "Partially replicated. Overall kappa, .430 for 30 patients rated by six raters into five categories. The table is transcribed in the test from the R packages irr and lagree, not read from the paper; only the overall kappa is checked, to three decimals",
         "tests": [
@@ -9029,8 +9261,8 @@
       "evidence_class": "historical reproduction",
       "title": "Hill, D. N., Mehta, S. B., & Kleinfeld, D. (2011). Quality metrics to accompany spike sorting of extracellular signals. Journal of Neuroscience 31(24), 8699-8705. doi:10.1523/JNEUROSCI.0971-11.2011",
       "path": "docs/references.md",
-      "commit": "4fdbc8bb6c8eb503e1435f10eda0290d833476dd",
-      "sha256": "5347e16f6115feb5c4f99b2a1b300e7e3a2a2c1f64f76bd0c9cf39aa190768b2",
+      "commit": "a0edb48db3e335ca5bd11c2957721d2229499b52",
+      "sha256": "df25bb03a67f670392b6cd3910ba53a267426674ee81b811214f1b671cd1a642",
       "fields": {
         "result": "Replicated. The worked example: $N/T$ = 10 Hz, $\\tau_R$ = 3 ms, $\\tau_C$ = 1 ms and $T$ = 1000 s with 20 violations give $f$ = 0.05, and the estimate equals the smaller root of the closed form at relative 1e-12. The paper gives no recording; the test builds the spike train that yields the violations",
         "tests": [
@@ -9045,8 +9277,8 @@
       "evidence_class": "historical reproduction",
       "title": "Major, A. J., et al. (2025). A. J. Major et al. reply. Nature Neuroscience 29(2), 284-286. doi:10.1038/s41593-025-02168-x. Code: Mendoza-Halliday, D., et al. (2023). vFLIP2.m, version 8 (2025-11-04). Dryad dataset. doi:10.5061/dryad.9w0vt4bnp",
       "path": "docs/references.md",
-      "commit": "4fdbc8bb6c8eb503e1435f10eda0290d833476dd",
-      "sha256": "5347e16f6115feb5c4f99b2a1b300e7e3a2a2c1f64f76bd0c9cf39aa190768b2",
+      "commit": "a0edb48db3e335ca5bd11c2957721d2229499b52",
+      "sha256": "df25bb03a67f670392b6cd3910ba53a267426674ee81b811214f1b671cd1a642",
       "fields": {
         "result": "Replicated. The outputs of the published code vFLIP2.m (omega, goodness, bands and channels) for the three synthetic cases and the power example that have a window, and the empty result for the five cases without one, at relative 1e-9; the PSD and result from raw, trial-cut and cell LFP at the same tolerance. The check is the code's output, not a figure in the paper",
         "tests": [
@@ -9065,8 +9297,8 @@
       "evidence_class": "historical reproduction",
       "title": "Siegle, J. H., et al. (2021). Survey of spiking in the mouse visual system reveals functional hierarchy. Nature 592(7852), . doi:10.1038/s41586-020-03171-x. Jia, X., et al. (2019). High-density extracellular probes reveal dendritic backpropagation and facilitate neuron classification. Journal of Neurophysiology 121(5), 1831-1847. doi:10.1152/jn.00680.2018",
       "path": "docs/references.md",
-      "commit": "4fdbc8bb6c8eb503e1435f10eda0290d833476dd",
-      "sha256": "5347e16f6115feb5c4f99b2a1b300e7e3a2a2c1f64f76bd0c9cf39aa190768b2",
+      "commit": "a0edb48db3e335ca5bd11c2957721d2229499b52",
+      "sha256": "df25bb03a67f670392b6cd3910ba53a267426674ee81b811214f1b671cd1a642",
       "fields": {
         "result": "Partially replicated. The waveform half-width, repolarization slope and spread (Jia et al.), and the amplitude cutoff, on fixed cases, as AllenInstitute `ecephys_spike_sorting` at commit 919992748a53 computes them. The check is that code's output, not a figure in either paper; the duration, SNR and presence ratio of Siegle et al. are not checked",
         "tests": [
@@ -9080,31 +9312,23 @@
       "id": "blocker_fixpoint_receipt",
       "section": "closure",
       "evidence_class": "current-version equivalence",
-      "title": "Blocker fixpoint receipt, 0.3.0 release candidate",
+      "title": "Blocker fixpoint receipt, 0.3.1 release candidate",
       "path": "artifacts/process/blocker_fixpoint_receipt.md",
-      "commit": "9a9e28338fd8f5762d6aa76c8d79eb6138848ff6",
-      "sha256": "460f325d4e7599a1bc43c2abe6132a196e81eab450d7baad4ebcf7056dac90f3",
+      "commit": "21e33846cc80309da8cd646643d0801263c43c48",
+      "sha256": "25ee1a450424a7079994bac33d3f6c95f4b59ee1f87228ae49ee4b3ac8359843",
       "fields": {
         "new_blockers": 0
       },
       "html": null,
-      "recorded_commit": "96c0011dda1cc11bf47b23ec2a67e222b6fd48df"
+      "recorded_commit": "720f2baf611cff70064cb8919934620cd54a118d"
     }
   ],
   "deferred": [
     {
-      "id": "worked-examples-and-scientific-validation-portfolio",
-      "theme": "Worked examples and scientific validation portfolio",
-      "defect": "Publication requires worked examples across neuronal, population, spectral, spatial, and laminar analyses plus numerical verification, statistical calibration, synthetic and JaxFNE biophysical ground-truth recovery, and public-dataset replications establishing estimator accuracy, identifiability, and failure boundaries. Check: all worked examples, replication suites, and biophysical adversarial suites reproduce quantitatively with controls and uncertainty",
-      "waits": "`` and `0.4.0` opening",
-      "release": "deferred-0.4.0",
-      "label": "not started"
-    },
-    {
-      "id": "agentic-analysis-evaluation",
-      "theme": "Agentic analysis evaluation",
-      "defect": "Publication requires substantiating agentic-analysis claims through representative workflows and matched-budget evaluation across `A0`, `A0+`, `A1`, `A2`, and `A3` (plus within-library contract-enforcement ablation where causal contract claims are made), reporting completion, correct refusal, false acceptance, false refusal, reproducibility, and cost. Check: pre-registered evaluation executed and full results including failures archived",
-      "waits": "`` and `0.4.0` opening",
+      "id": "declarative-contract-runtime-parity-validation",
+      "theme": "Declarative contract runtime-parity validation",
+      "defect": "Validate post-0.4.0 breaking API cleanup and declarative contracts across all exported primitives without new runtime wrappers. Check: composition and boundary checks pass across all canonical namespaces",
+      "waits": "`` and ``",
       "release": "deferred-0.4.0",
       "label": "not started"
     }
@@ -9113,20 +9337,19 @@
     {
       "version": "0.4.0",
       "status": "planned",
-      "theme": "JNWB: Enabling Agentic Analysis of Neurodata Without Borders (single publication)",
-      "goal": "Publish jnwb 0.4.0 alongside the single computational neuroscience toolbox manuscript: 'JNWB: Enabling Agentic Analysis of Neurodata Without Borders'.",
+      "theme": "0.4.0 API Cleanup, Declarative Contracts, and Package Release",
+      "goal": "Retire deprecated 0.2.x aliases and formalize declarative scientific contracts C_f = (D_f, P_f, Q_f, V_f) in jnwb 0.4.0 without adding runtime wrapper layers.",
       "scope": [
-        "Execute the deprecation-removal ledger finalized in 0.2.21 around canonical logical namespaces (nwb, mne, signal, spikes, spectral, laminar, connectivity, statistics, decoding, vis, jaxfne)",
-        "Formalize discoverable operations, explicit input-output contracts C_f = (D_f, P_f, Q_f, V_f), and structured results across declarations, typed invariants, and independently verified implementations with zero new runtime wrapper layers",
-        "Deliver worked examples across neuronal, population, spectral, spatial, and laminar analyses plus numerical verification, statistical calibration, synthetic/JaxFNE biophysical ground-truth recovery, and public-dataset replications",
-        "Substantiate agentic-analysis claims through representative workflows and matched-budget evaluation (A0, A0+, A1, A2, A3, plus contract-enforcement ablation)",
-        "Qualify and release jnwb 0.4.0 under a standalone package-release gate, then submit the single manuscript under a separate owner submission gate"
+        "Execute the deprecation-removal ledger (artifacts/process/v0_3_0_candidates.md) around canonical logical namespaces (nwb, mne, signal, spikes, spectral, laminar, connectivity, statistics, decoding, vis, jaxfne)",
+        "Formalize discoverable operations and explicit input-output contracts C_f = (D_f, P_f, Q_f, V_f) across declarations, typed invariants, and independently verified implementations with zero new runtime wrapper layers",
+        "Validate post-0.4.0 breaking API cleanup and declarative contracts across all canonical namespaces",
+        "Qualify and release jnwb 0.4.0 under a standalone package-release gate separate from manuscript submission"
       ],
       "needs": [
-        "0.3.0 release",
-        "0.4.0 scope and publication opening decision"
+        "0.4.0 opening ruling",
+        "Hamm package release authorization"
       ],
-      "item_count": 6
+      "item_count": 4
     }
   ],
   "suite": {
@@ -9191,7 +9414,7 @@
       },
       {
         "name": "jnwb-spiking",
-        "description": "Spike extraction, PSTH binning, physiological latency estimation, causal smoothing, and unit response classification."
+        "description": "Spike extraction, PSTH binning, physiological latency estimation, causal smoothing, unit response classification, and receptive-field mapping."
       },
       {
         "name": "jnwb-statistics",
