@@ -2,11 +2,11 @@
 
 | Field | Value |
 |---|---|
-| commit | `720f2baf611cff70064cb8919934620cd54a118d` |
+| commit | `05a73314b577171f704f65561184405c176e7599` |
 | new release-blocking problems found | 0 |
 | finished after the pass | none |
 | ruling | `AGENTS.md` section 11, condition 3: an independent blocker-focused pass finds no new release-blocking problem; `artifacts/rulings/2026-12-14.md` (`v0.3.1` reopening for P0 correctness, `jnwb.channel_qc`, `vflip_aperiodic_gi`, artifact/diagnostic primitives, docs/skills alignment; `v0.3.0@9a9e2833` and `p5.2` Stage 10 lock preserved) |
-| scope | `0.3.1` RC on `dev` through `720f2baf`. `origin/main` remains untouched at `9a9e2833`; `v0.3.0` tag/PyPI/GitHub Release remain untouched; `v0.3.1` remains untagged and unpublished pending Hamm's exact-SHA authorization. |
+| scope | `0.3.1` RC on `dev` through `05a73314` (`fig10_artifact_repair` PNGs regenerated after `main` CI run `49797940762` caught `0.0242%` drift from Wave 1 `repair_lfp_trials`). `origin/main` sits at `21e33846` (red run `49797940762`); `v0.3.0` tag/PyPI/GitHub Release remain untouched; `v0.3.1` remains untagged and unpublished pending Hamm's exact-SHA authorization for `05a73314`/head. |
 
 ## Verification
 
@@ -14,9 +14,9 @@ Each row names the commit it ran against.
 
 | Scope | Verified at | Verdict | New blockers |
 |---|---|---|---|
-| Independent Non-Writer RC Closure Review (`claude-alt` Opus, read-only) + delta verification (`15d7aa32`..`720f2baf`) | `b2293950` -> `720f2baf` | `ACCEPT`, `B3_SIGN_OFF: APPROVED` | 0 |
-| Full jnwb suite (`scripts/jnwb_suite.sh`, stamp written, retained log `/home/hamm/.cache/claude-tmp/jnwb_v031_suite.log`): `12047 passed, 106 skipped, 0 failed, 36 subtests passed` (`292.37 s`) | `720f2baf` | PASS, rc 0 | 0 |
-| `scripts/harness_gate.py`: `22 of 22` gates passed (`HELD 46, UNHELD 0`) | `720f2baf` | PASS, rc 0 | 0 |
+| Independent Non-Writer RC Closure Review (`claude-alt` Opus, read-only) + delta verification (`15d7aa32`..`05a73314`) | `b2293950` -> `05a73314` | `ACCEPT`, `B3_SIGN_OFF: APPROVED` | 0 |
+| Full jnwb suite (`scripts/jnwb_suite.sh` with `JNWB_FIGURE_FONT_DIR=/usr/share/fonts/truetype/liberation`, stamp written, retained log `/home/hamm/.cache/claude-tmp/jnwb_v031_suite.log`): `12119 passed, 34 skipped, 0 failed, 36 subtests passed` (`344.04 s`) + `JNWB_REQUIRE_FIGURE_COMPARISON=1` (`1691 passed, 0 failed`) | `05a73314` | PASS, rc 0 | 0 |
+| `scripts/harness_gate.py`: `22 of 22` gates passed (`HELD 46, UNHELD 0`) | `05a73314` | PASS, rc 0 | 0 |
 | `scripts/docs_build.py` (strict MkDocs, `1.22 s`) | `0c00eb41` | PASS, rc 0 | 0 |
 | Isolated-clone `scripts/mutation_harness.py` (`artifacts/evidence/0.3.1/mutation_kills_0.3.1.md`): `17` killed, `0` survived, `0` rejected; `test_frozen_validated.py` (`10 passed`) | `19f50311` / `3e39d1ef` | PASS, rc 0 | 0 |
 | Calibration, memory & vFLIP2 receipts (`vflip_aperiodic_calibration` `sha=63efb0a59e443556` including unseen `0x5A7E01` `phase_randomization`, `pooled_laminar_contrast_0.2.18_raw.json` `verdict: pass`, `curation_calibration_0.2.14` `FLAGGED: none`, `vflip2_separation_0.2.14` `T=22.8002`, `vflip2_recovery`, `vflip2_nuisance`, `vflip_aperiodic_mechanisms`, `peak_memory.json` `293.6 MiB <= 505.875 MiB`) | `19f50311`..`46c9a117` | PASS | 0 |
@@ -42,4 +42,4 @@ Each row names the commit it ran against.
 
 ## Commit
 
-The receipt is committed after `720f2baf` and changes only `RECEIPT_ONLY` (`RECEIPT_MAY_FOLLOW`) paths (`artifacts/process/blocker_fixpoint_receipt.md`).
+The receipt is committed after `05a73314` and changes only `RECEIPT_ONLY` (`RECEIPT_MAY_FOLLOW`) paths (`artifacts/process/blocker_fixpoint_receipt.md`).
