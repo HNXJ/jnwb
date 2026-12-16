@@ -109,17 +109,12 @@ def channel_correlation_matrix(data_ch_by_time: np.ndarray) -> np.ndarray:
 def _offdiag_median_z(corr: np.ndarray) -> Tuple[np.ndarray, np.ndarray, np.ndarray]:
     """Median off-diagonal entry per row and its robust z-score, flagging all-NaN rows."""
     n = corr.shape[0]
-    off_diag_mask = ~np.eye(n, dtype=bool)
-    summary = np.empty(n, dtype=float)
-    unconnected = np.zeros(n, dtype=bool)
-    for i in range(n):
-        row = corr[i][off_diag_mask[i]]
-        valid_entries = row[np.isfinite(row)]
-        if len(valid_entries) == 0:
-            summary[i] = np.nan
-            unconnected[i] = True
-        else:
-            summary[i] = float(np.median(valid_entries))
+    off = np.array(corr, dtype=float, copy=True)
+    np.fill_diagonal(off, np.nan)
+    unconnected = ~np.any(np.isfinite(off), axis=1)
+    summary = np.full(n, np.nan, dtype=float)
+    if np.any(~unconnected):
+        summary[~unconnected] = np.nanmedian(off[~unconnected], axis=1)
     z = _robust_z_zero_fallback(summary)
     z[unconnected] = -np.inf
     return summary, z, unconnected

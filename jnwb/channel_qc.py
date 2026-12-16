@@ -297,12 +297,18 @@ def _detect_flatline_and_clipped(
     flatline = np.zeros(n_ch, dtype=bool)
     clip_frac = np.zeros(n_ch, dtype=float)
     clipped = np.zeros(n_ch, dtype=bool)
-    for c in range(n_ch):
-        if nonfinite[c]:
+    finite_idx = np.flatnonzero(~nonfinite)
+    if finite_idx.size == 0:
+        return flatline_frac, flatline, clip_frac, clipped
+    is_zero_ptp = np.ptp(flat_2d[finite_idx], axis=1) == 0.0
+    for pos, c in enumerate(finite_idx):
+        if is_zero_ptp[pos]:
+            flatline_frac[c] = _constant_run_fraction(flat_2d[c], min_run)
+            flatline[c] = True
             continue
         frac = _constant_run_fraction(flat_2d[c], min_run)
         flatline_frac[c] = frac
-        if float(np.ptp(flat_2d[c])) == 0.0 or frac >= 0.5:
+        if frac >= 0.5:
             flatline[c] = True
             continue
         cf = _rail_clip_fraction(flat_2d[c], min_run_samples=3)
@@ -410,24 +416,27 @@ def _compute_neighbor_corr(
     nbr_corr = np.full(n_ch, np.nan, dtype=float)
     if not np.any(corr_cand):
         return nbr_corr
-    dec = _decimate_for_corr(arr, fs_val, correlation_fs_hz).reshape(n_ch, -1)
+    keep_idx = np.flatnonzero(corr_cand | ~exclude_nbr)
+    if keep_idx.size < 2:
+        return nbr_corr
+    dec = _decimate_for_corr(arr[keep_idx], fs_val, correlation_fs_hz).reshape(keep_idx.size, -1)
     with np.errstate(divide="ignore", invalid="ignore"):
-        full_cmat = np.corrcoef(dec)
+        sub_cmat = np.corrcoef(dec)
+    local_idx = np.full(n_ch, -1, dtype=int)
+    local_idx[keep_idx] = np.arange(keep_idx.size)
     inv_pos = np.empty(n_ch, dtype=int)
     inv_pos[order] = np.arange(n_ch)
-    for ch_idx in range(n_ch):
-        if not corr_cand[ch_idx]:
-            continue
+    for ch_idx in np.flatnonzero(corr_cand):
         pos = inv_pos[ch_idx]
         lo_p = max(0, pos - n_nbr)
         hi_p = min(n_ch, pos + n_nbr + 1)
-        nbr_indices = [
-            int(order[p])
+        nbr_local = [
+            local_idx[int(order[p])]
             for p in range(lo_p, hi_p)
             if p != pos and not exclude_nbr[int(order[p])]
         ]
-        if nbr_indices:
-            vals = full_cmat[ch_idx, nbr_indices]
+        if nbr_local:
+            vals = sub_cmat[local_idx[ch_idx], nbr_local]
             vals = vals[np.isfinite(vals)]
             if vals.size > 0:
                 nbr_corr[ch_idx] = float(np.median(vals))

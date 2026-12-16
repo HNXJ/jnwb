@@ -10,13 +10,6 @@ Item fields: `Release`, `Role`, `AUTONOMY`, `Skill`, `Blocked by`, `Writes`, the
 `ID: defect with numbers. Check: a predicate naming the file and the asserted value.`
 At most eight lines per item.
 
-### 32-09 Artifact repair slicing, QC neighbor-corr subsetting, and vectorization
-
-Release: deferred-0.3.2.
-Role: jnwb-developer. AUTONOMY: max. Skill: jnwb-qc. Blocked by: none.
-Writes: `jnwb/artifact_repair.py`, `jnwb/channel_qc.py`, `jnwb/artifact_detection.py`, `artifacts/process/frozen_validated.json`, `tests/test_channel_qc.py`.
-- 32-09: `repair_band_artifacts` (`C901=21`, frozen) copies `power[idx]` per `(band, block)`; `_compute_neighbor_corr` correlates bad/flat channels; `_detect_flatline_and_clipped`/`_offdiag_median_z` loop per row (P-325, P-327, P-328, P-342). Check: `ruff C901 <= 20`, `pytest tests/test_channel_qc.py tests/test_artifact_repair.py -q`, `mutation_harness.py` (`0` survived).
-
 ### 32-10 Spectral coupling stacking, helper delegation, and complexity reduction
 
 Release: deferred-0.3.2.

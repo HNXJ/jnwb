@@ -650,6 +650,57 @@ def detect_band_outliers(
     return flagged, float(scale)
 
 
+def _repair_band_block(
+    repaired: np.ndarray,
+    idx: np.ndarray,
+    sub_power: np.ndarray,
+    sel: np.ndarray,
+    freq_idx: np.ndarray,
+    donor_arr: Any,
+    z_thresh: float,
+    sided: str,
+    max_trial_fraction: Any,
+    action: str,
+    transform: str,
+) -> tuple[int, int]:
+    """Run outlier detection and repair on one ``(band, block)`` slice."""
+    n_sub = sub_power.shape[0]
+    band_trace = np.median(sub_power[:, :, sel, :], axis=1).mean(axis=1)
+    eligible_base = np.ones(n_sub, dtype=bool) if donor_arr is None else donor_arr[idx]
+    flagged, scale = detect_band_outliers(
+        band_trace,
+        z_thresh=z_thresh,
+        sided=sided,
+        donor_mask=None if donor_arr is None else donor_arr[idx],
+        transform=transform,
+    )
+    n_cells = int(flagged.size)
+    if scale == 0.0:
+        return 0, n_cells
+    if max_trial_fraction is not None:
+        time_locked = flagged[eligible_base].mean(axis=0) > float(max_trial_fraction)
+        if time_locked.any():
+            flagged = flagged & ~time_locked[None, :]
+    n_flagged = int(flagged.sum())
+    if not flagged.any():
+        return n_flagged, n_cells
+
+    if action == "mask":
+        for ti in np.flatnonzero(flagged.any(axis=0)):
+            for b in np.flatnonzero(flagged[:, ti]):
+                repaired[idx[b]][:, freq_idx, ti] = np.nan
+    else:
+        for ti in np.flatnonzero(flagged.any(axis=0)):
+            bad_tr = flagged[:, ti]
+            donor_tr = eligible_base & ~bad_tr
+            if not np.any(donor_tr):
+                donor_tr = eligible_base
+            band_median = np.median(sub_power[donor_tr][:, :, sel, ti], axis=0)
+            for b in np.flatnonzero(bad_tr):
+                repaired[idx[b]][:, freq_idx, ti] = band_median
+    return n_flagged, n_cells
+
+
 def repair_band_artifacts(
     power,
     freqs_hz=Default(REQUIRED),
@@ -776,11 +827,13 @@ def repair_band_artifacts(
     repaired = power.astype(float, copy=True)
     frac_flagged = {}
 
-    block_indices = (
-        [np.arange(n_trials)]
-        if groups_arr is None
-        else [np.flatnonzero(groups_arr == g) for g in np.unique(groups_arr)]
-    )
+    if groups_arr is None:
+        block_slices = [(np.arange(n_trials), power)]
+    else:
+        block_slices = [
+            (idx, power[idx])
+            for idx in (np.flatnonzero(groups_arr == g) for g in np.unique(groups_arr))
+        ]
 
     for name, (lo, hi) in band_ranges.items():
         sel = (freqs >= lo) & (freqs < hi)
@@ -790,42 +843,13 @@ def repair_band_artifacts(
 
         total_flagged_cells = 0
         total_cells = 0
-        for idx in block_indices:
-            sub_power = power[idx]
-            n_sub = sub_power.shape[0]
-            band_trace = np.median(sub_power[:, :, sel, :], axis=1).mean(axis=1)
-            eligible_base = np.ones(n_sub, dtype=bool) if donor_arr is None else donor_arr[idx]
-            flagged, scale = detect_band_outliers(
-                band_trace,
-                z_thresh=z_thresh,
-                sided=sided,
-                donor_mask=None if donor_arr is None else donor_arr[idx],
-                transform=transform,
+        for idx, sub_power in block_slices:
+            n_flagged, n_cells = _repair_band_block(
+                repaired, idx, sub_power, sel, freq_idx, donor_arr,
+                z_thresh, sided, max_trial_fraction, action, transform,
             )
-            total_cells += int(flagged.size)
-            if scale == 0.0:
-                continue
-            if max_trial_fraction is not None:
-                time_locked = flagged[eligible_base].mean(axis=0) > float(max_trial_fraction)
-                if time_locked.any():
-                    flagged = flagged & ~time_locked[None, :]
-            total_flagged_cells += int(flagged.sum())
-            if not flagged.any():
-                continue
-
-            if action == "mask":
-                for ti in np.flatnonzero(flagged.any(axis=0)):
-                    for b in np.flatnonzero(flagged[:, ti]):
-                        repaired[idx[b]][:, freq_idx, ti] = np.nan
-            else:
-                for ti in np.flatnonzero(flagged.any(axis=0)):
-                    bad_tr = flagged[:, ti]
-                    donor_tr = eligible_base & ~bad_tr
-                    if not np.any(donor_tr):
-                        donor_tr = eligible_base
-                    band_median = np.median(sub_power[donor_tr][:, :, sel, ti], axis=0)
-                    for b in np.flatnonzero(bad_tr):
-                        repaired[idx[b]][:, freq_idx, ti] = band_median
+            total_flagged_cells += n_flagged
+            total_cells += n_cells
         frac_flagged[name] = float(total_flagged_cells / max(1, total_cells))
 
     if channel_axis_added:
