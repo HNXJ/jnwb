@@ -875,10 +875,15 @@ def test_inf_propagates_or_refuses_where_documented(tmp_path):
 
 
 def test_nan_path_is_refused_by_name():
+    from jnwb.nwb_io import _with_nwb
+
     for value in (np.nan, np.inf):
         with pytest.raises(ValueError) as err:
             jnwb.nwb_read_io(value)
         assert "path" in str(err.value)
+        with pytest.raises(ValueError) as err_w:
+            _with_nwb(value, lambda nwb: nwb)
+        assert "path" in str(err_w.value)
 
 
 def test_repair_band_artifacts_refuses_nonfinite_power():

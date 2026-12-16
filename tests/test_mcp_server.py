@@ -662,5 +662,46 @@ def test_importing_the_server_without_mcp_names_the_extra(monkeypatch):
         importlib.import_module("jnwb.mcp_server.server")
 
 
+class TestProcessingTablesAndJsonSafetyV032:
+    """Red-first checks for 32-05: /processing/ event tables and strict RFC 8259 JSON output."""
+
+    def _processing_only_file(self, tmp_path):
+        path = str(tmp_path / "proc_only.nwb")
+        nwbfile = pynwb.NWBFile(
+            session_description="proc", identifier="PROC",
+            session_start_time=datetime.now(timezone.utc),
+        )
+        mod = nwbfile.create_processing_module(name="behavior", description="b")
+        tbl = pynwb.epoch.TimeIntervals(name="events", description="events")
+        tbl.add_column(name="code", description="code")
+        tbl.add_row(start_time=1.0, stop_time=1.5, code=7.0)
+        tbl.add_row(start_time=2.0, stop_time=2.5, code=float("nan"))
+        mod.add(tbl)
+        with pynwb.NWBHDF5IO(path, "w") as io:
+            io.write(nwbfile)
+        return path
+
+    def test_processing_table_reads_and_emits_strict_json(self, tmp_path):
+        import json
+
+        path = self._processing_only_file(tmp_path)
+        res = get_event_codes_and_timings(
+            path, event_group_path="/processing/behavior/events", code_column="code"
+        )
+        assert "error" not in res, res
+        assert res["total_events"] == 2
+        assert res["events"][0]["code"] == 7
+        assert res["events"][1]["code"] is None
+        # Must serialize cleanly with allow_nan=False (RFC 8259)
+        json.dumps(res, allow_nan=False)
+
+    def test_processing_table_missing_code_column_lists_columns(self, tmp_path):
+        path = self._processing_only_file(tmp_path)
+        res = get_event_codes_and_timings(path, event_group_path="/processing/behavior/events")
+        assert res.get("error_type") == "ParseError"
+        assert "code" in res["error"]
+
+
+
 if __name__ == "__main__":
     unittest.main()

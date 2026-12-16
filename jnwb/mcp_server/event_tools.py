@@ -1,3 +1,4 @@
+import math
 from pathlib import Path
 from typing import Optional, Dict, Any
 from jnwb.mcp_server.server import mcp
@@ -6,6 +7,8 @@ from jnwb.nwb_events import (
     ColumnNotFoundError,
     IntervalTableNotFoundError,
     InvalidOnsetValueError,
+    _interval_table_object,
+    _table_path,
     events,
     resolve_interval_table,
 )
@@ -28,15 +31,24 @@ def _events_to_mcp_payload(et) -> Dict[str, Any]:
     if stops is None:
         stops = [None] * len(et.onsets)
     for code, start, stop in zip(et.codes, et.onsets, stops):
-        if isinstance(code, float) and float(code).is_integer():
-            code_out: Any = int(code)
+        if isinstance(code, float):
+            if not math.isfinite(code):
+                code_out: Any = None
+            elif code.is_integer():
+                code_out = int(code)
+            else:
+                code_out = code
         else:
             code_out = code
+        start_f = float(start)
+        if not math.isfinite(start_f):
+            raise InvalidOnsetValueError(f"Non-finite event start_time: {start!r}")
+        stop_out = float(stop) if stop is not None and math.isfinite(float(stop)) else None
         rows.append(
             {
                 "code": code_out,
-                "start_time": float(start),
-                "stop_time": float(stop) if stop is not None and stop == stop else None,
+                "start_time": start_f,
+                "stop_time": stop_out,
             }
         )
     return {
@@ -77,16 +89,11 @@ def get_event_codes_and_timings(
     try:
         with nwb_read_io(str(path), load_namespaces=True) as io:
             nwb = io.read()
-            if not nwb.intervals:
-                return {
-                    "error": "No event or interval groups found in NWB file",
-                    "error_type": "PathNotFound",
-                }
             table = resolve_interval_table(nwb, table_arg)
             if code_column is None:
-                columns = list(nwb.intervals[table].colnames)
+                columns = list(_interval_table_object(nwb, table).colnames)
                 return {
-                    "error": f"No code column named for /intervals/{table}; its columns are "
+                    "error": f"No code column named for {_table_path(table)}; its columns are "
                              f"{columns}. Pass code_column=<name>.",
                     "error_type": "ParseError",
                 }
