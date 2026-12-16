@@ -592,17 +592,12 @@ class TFRAccumulator:
         unit_buf = np.empty(slice_shape, dtype=self.sum_z.dtype)
 
         # Validate baseline ratios across all slices before mutating accumulator state.
-        ratios: list[np.ndarray] | None = [] if b is not None else None
-        p_slices: list[np.ndarray] | None = [] if b is not None else None
-        mag_slices: list[np.ndarray] | None = [] if b is not None else None
-        valid_slices: list[np.ndarray] | None = [] if b is not None else None
-
         if b is not None:
             for i in range(n_slices):
                 z_i = z[i]
                 v_i = (np.isfinite(z_i.real) & np.isfinite(z_i.imag)) if valid is None else valid[i]
-                mag_i = np.abs(z_i)
-                p_i = mag_i * mag_i
+                np.abs(z_i, out=mag_buf)
+                np.multiply(mag_buf, mag_buf, out=p_buf)
                 b_i = b[i]
                 if np.any(v_i & (b_i == 0)):
                     raise ValueError(
@@ -612,33 +607,28 @@ class TFRAccumulator:
                     )
                 _refuse_infinite_baseline(v_i & np.isinf(b_i))
                 with np.errstate(divide="ignore", invalid="ignore", over="ignore"):
-                    elementwise = p_i / b_i
-                _refuse_ratio_overflow(v_i & np.isinf(elementwise) & np.isfinite(p_i))
-                ratios.append(np.where(v_i, elementwise, 0.0))
-                p_slices.append(p_i)
-                mag_slices.append(mag_i)
-                valid_slices.append(v_i)
+                    np.divide(p_buf, b_i, out=delta_buf)
+                _refuse_ratio_overflow(v_i & np.isinf(delta_buf) & np.isfinite(p_buf))
 
+        ratio_buf = np.empty(slice_shape, dtype=np.float64) if b is not None else None
         for i in range(n_slices):
             z_i = z[i]
+            v_i = (np.isfinite(z_i.real) & np.isfinite(z_i.imag)) if valid is None else valid[i]
+            np.abs(z_i, out=mag_buf)
+            np.multiply(mag_buf, mag_buf, out=p_buf)
             if b is not None:
-                v_i = valid_slices[i]
-                p_i = p_slices[i]
-                mag_i = mag_slices[i]
-                r_i = ratios[i]
+                with np.errstate(divide="ignore", invalid="ignore", over="ignore"):
+                    np.divide(p_buf, b[i], out=ratio_buf)
+                ratio_buf[~v_i] = 0.0
+                r_i = ratio_buf
             else:
-                v_i = (np.isfinite(z_i.real) & np.isfinite(z_i.imag)) if valid is None else valid[i]
-                np.abs(z_i, out=mag_buf)
-                np.multiply(mag_buf, mag_buf, out=p_buf)
-                p_i = p_buf
-                mag_i = mag_buf
                 r_i = None
             self._update_slice(
                 i,
                 z_i,
                 v_i,
-                p_i,
-                mag_i,
+                p_buf,
+                mag_buf,
                 r_i,
                 delta_buf=delta_buf,
                 diff_buf=diff_buf,
@@ -826,7 +816,7 @@ class TFRAccumulator:
         Raises:
             ValueError: If ``m2_dtype`` is invalid.
         """
-        shape = self.n.shape
+        shape = self._shape
         if not shape:
             ch = None
         elif any(d == 0 for d in shape):
@@ -838,12 +828,20 @@ class TFRAccumulator:
                 for i, d in enumerate(shape)
             )
         f32_info = np.finfo(np.float32)
-        pos_m2 = self.M2[np.isfinite(self.M2) & (self.M2 > 0.0)]
-        pos_mean = self._mean[np.isfinite(self._mean) & (self._mean > 0.0)]
-        out_of_f32 = bool(
-            (pos_m2.size and (pos_m2.min() < f32_info.tiny or pos_m2.max() > f32_info.max))
-            or (pos_mean.size and (pos_mean.min() < f32_info.tiny or pos_mean.max() > f32_info.max))
-        )
+
+        def _any_out_of_f32_range(arr: np.ndarray) -> bool:
+            flat = arr.reshape(-1)
+            step = 1 << 20
+            for start in range(0, flat.size, step):
+                chunk = flat[start:start + step]
+                mask = np.isfinite(chunk) & (chunk > 0.0)
+                if np.any(mask):
+                    vals = chunk[mask]
+                    if float(vals.min()) < f32_info.tiny or float(vals.max()) > f32_info.max:
+                        return True
+            return False
+
+        out_of_f32 = _any_out_of_f32_range(self.M2) or _any_out_of_f32_range(self._mean)
         if m2_dtype == "auto":
             dt_m2 = np.float64 if out_of_f32 else np.float32
         else:
@@ -863,7 +861,19 @@ class TFRAccumulator:
         dt_mean = dt_m2
 
         filt = dict(compression="gzip", compression_opts=1, shuffle=True)
-        h5group.create_dataset("n", data=self.n.astype(np.int32), chunks=ch, **filt)
+        if self._n_uniform is not None:
+            if not shape:
+                h5group.create_dataset("n", data=np.int32(self._n_uniform))
+            elif any(d == 0 for d in shape):
+                h5group.create_dataset("n", shape=shape, dtype=np.int32, chunks=ch, **filt)
+            else:
+                n_ds = h5group.create_dataset("n", shape=shape, dtype=np.int32, chunks=ch, **filt)
+                row_elems = int(np.prod(shape[1:])) if len(shape) > 1 else 1
+                step = max(1, (1 << 20) // max(1, row_elems))
+                for start in range(0, shape[0], step):
+                    n_ds[start:min(start + step, shape[0])] = np.int32(self._n_uniform)
+        else:
+            h5group.create_dataset("n", data=self.n.astype(np.int32), chunks=ch, **filt)
         h5group.create_dataset("mean", data=self._mean.astype(dt_mean), chunks=ch, **filt)
         h5group.create_dataset("M2", data=self.M2.astype(dt_m2), chunks=ch, **filt)
         h5group.create_dataset("sum_z", data=self.sum_z.astype(np.complex64), chunks=ch, **filt)

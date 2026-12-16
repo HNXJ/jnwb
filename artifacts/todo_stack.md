@@ -17,13 +17,6 @@ Role: jnwb-developer. AUTONOMY: max. Skill: jnwb-lfp-spectral. Blocked by: none.
 Writes: `jnwb/filtering.py`, `jnwb/spectral/_psd.py`, `artifacts/process/frozen_validated.json`, `tests/test_v032_axis_and_psd.py`.
 - 32-02: `notch_harmonics(bad_channel_mask=None, axis=1.0)` raises `TypeError` and copies per harmonic; `compute_psd`/`compute_multitaper_psd` accept `bool`/`float` `axis` and `compute_psd` copies when no row is constant (P-301, P-302, P-326, P-329; frozen). Check: `tests/test_v032_axis_and_psd.py` + `mutation_harness.py` (`0` survived).
 
-### 32-08 TFRAccumulator bounded-memory chunking and float32 range checks
-
-Release: deferred-0.3.2.
-Role: jnwb-developer. AUTONOMY: max. Skill: jnwb-lfp-spectral. Blocked by: none.
-Writes: `jnwb/tfr_accumulator.py`, `tests/test_tfr_accumulator.py`.
-- 32-08: `_add_trial_chunked` allocates 4 full-tensor slice lists with `baseline` (~4x RAM); `write()` copies all positive `M2`/`_mean` entries and materializes `_n` unnecessarily (P-323, P-324). Check: `pytest tests/test_tfr_accumulator.py -q` and `python scripts/measure_peak_memory.py` PASS.
-
 ### 32-09 Artifact repair slicing, QC neighbor-corr subsetting, and vectorization
 
 Release: deferred-0.3.2.
