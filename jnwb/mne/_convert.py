@@ -566,12 +566,20 @@ def from_nwb(
                     info["chs"][i]["loc"][:3] = locs[i]
         t0_s = _starting_time_s(series) or 0.0
         first_samp = int(round(t0_s * fs_hz))
-        conv = getattr(series, "conversion", None)
-        conv_f = unit_scale if (conv is None or np.isnan(float(conv))) else float(conv) * unit_scale
-        cc_raw = getattr(series, "channel_conversion", None)
-        cc_arr = None if cc_raw is None else np.asarray(cc_raw[:], dtype=np.float64).ravel()
-        off = getattr(series, "offset", None)
-        off_f = None if off is None else float(off) * unit_scale
+        from .._nwb_common import _finite_optional_scalar, _validated_channel_conversion
+
+        series_label = getattr(series, "name", None) or "series"
+        conv_val = _finite_optional_scalar(
+            getattr(series, "conversion", None), field="conversion", name=series_label
+        )
+        conv_f = unit_scale if conv_val is None else conv_val * unit_scale
+        cc_arr = _validated_channel_conversion(
+            getattr(series, "channel_conversion", None), n_ch, series_label
+        )
+        off_val = _finite_optional_scalar(
+            getattr(series, "offset", None), field="offset", name=series_label
+        )
+        off_f = None if off_val is None else off_val * unit_scale
 
         can_lazy = (not preload) and isinstance(path_or_nwb, (str, Path)) and hasattr(series.data, "name")
         if can_lazy:

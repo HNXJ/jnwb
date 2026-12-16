@@ -467,3 +467,36 @@ def test_nwb_backed_raw_thread_safe_and_deepcopy_while_open(tmp_path):
             cloned.close()
     finally:
         backed.close()
+
+
+def test_from_nwb_rejects_inf_scaling_and_mismatched_channel_conversion(tmp_path):
+    """Red-first check for 32-04: mne.from_nwb rejects +-Inf scaling and mismatched channel_conversion."""
+    import h5py
+    import mne
+
+    info = mne.create_info(ch_names=["ch0", "ch1", "ch2"], sfreq=250.0, ch_types="seeg")
+    raw = mne.io.RawArray(np.ones((3, 100), dtype=np.float64) * 1e-4, info, verbose=False)
+    path = tmp_path / "bad_scale.nwb"
+    assert jnwb.mne.to_nwb(
+        raw,
+        dst=path,
+        session_description="bad_scale",
+        identifier="bs-1",
+        session_start_time=datetime.datetime(2026, 5, 4, tzinfo=datetime.timezone.utc),
+        channels=[{"name": f"ch{i}", "location": "V1"} for i in range(3)],
+    ).ok
+
+    with h5py.File(path, "r+") as f:
+        series_name = next(iter(f["acquisition"].keys()))
+        f[f"acquisition/{series_name}/data"].attrs["conversion"] = np.inf
+    for preload in (True, False):
+        with pytest.raises(ValueError, match="non-finite conversion"):
+            jnwb.mne.from_nwb(path, preload=preload)
+
+    with h5py.File(path, "r+") as f:
+        f[f"acquisition/{series_name}/data"].attrs["conversion"] = 1.0
+        f[f"acquisition/{series_name}"].create_dataset("channel_conversion", data=np.array([1.0, 2.0]))
+    for preload in (True, False):
+        with pytest.raises(ValueError, match="channel_conversion"):
+            jnwb.mne.from_nwb(path, preload=preload)
+

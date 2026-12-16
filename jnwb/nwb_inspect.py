@@ -13,6 +13,7 @@ import numpy as np
 from hdmf.container import Container, Data
 from pynwb import NWBHDF5IO, NWBFile, get_type_map
 
+from jnwb._nwb_common import _finite_optional_scalar, _validated_channel_conversion
 from jnwb.nwb_io import (
     ContainerTypeContradictionWarning,
     NWBInput,
@@ -985,32 +986,21 @@ def _to_physical(
 
     ``channel`` indexes the series' ``channel_conversion`` and must be below ``n_channels``, the
     channel count the factors must match. A NaN ``conversion`` or ``offset`` is skipped; a factor
-    of 1.0 (or an offset of 0.0) leaves the data as it is. A ``channel_conversion`` whose length
-    is not ``n_channels`` raises ``ValueError``.
+    of 1.0 (or an offset of 0.0) leaves the data as it is. ``+-Inf`` scaling/offset or a
+    ``channel_conversion`` whose length is not ``n_channels`` or has non-finite entries raises
+    ``ValueError``.
     """
-    conversion = getattr(series, "conversion", None)
-    if conversion is not None and not np.isnan(float(conversion)):
-        c_val = float(conversion)
-        if c_val != 1.0:
-            data = data * c_val
-    # `channel_conversion` is the per-channel factor of an ElectricalSeries, applied after
-    # `conversion` and before `offset`; indexed on the channel axis, like `channel`.
-    channel_conversion = getattr(series, "channel_conversion", None)
-    if channel_conversion is not None:
-        factors = np.asarray(channel_conversion[:], dtype=np.float64).ravel()
-        if factors.size != n_channels:
-            raise ValueError(
-                f"Series '{name}' stores {factors.size} channel_conversion factors "
-                f"for {n_channels} channels; the physical value of channel {channel} "
-                f"cannot be computed"
-            )
-        if factors[channel] != 1.0:
-            data = data * factors[channel]
-    offset = getattr(series, "offset", None)
-    if offset is not None and not np.isnan(float(offset)):
-        o_val = float(offset)
-        if o_val != 0.0:
-            data = data + o_val
+    c_val = _finite_optional_scalar(getattr(series, "conversion", None), field="conversion", name=name)
+    if c_val is not None and c_val != 1.0:
+        data = data * c_val
+    factors = _validated_channel_conversion(
+        getattr(series, "channel_conversion", None), n_channels, name
+    )
+    if factors is not None and factors[channel] != 1.0:
+        data = data * factors[channel]
+    o_val = _finite_optional_scalar(getattr(series, "offset", None), field="offset", name=name)
+    if o_val is not None and o_val != 0.0:
+        data = data + o_val
     return data
 
 
@@ -1207,28 +1197,19 @@ def _try_acquisition_channel_h5py(
         else:
             raise ValueError(f"Unsupported series data shape {shape} for '{acq_name}' (expected 1D or 2D)")
 
-        conversion = ds.attrs.get("conversion")
-        if conversion is not None and not np.isnan(float(conversion)):
-            c_val = float(conversion)
-            if c_val != 1.0:
-                arr = arr * c_val
+        c_val = _finite_optional_scalar(ds.attrs.get("conversion"), field="conversion", name=acq_name)
+        if c_val is not None and c_val != 1.0:
+            arr = arr * c_val
         cc_ds = series_grp.get("channel_conversion")
         if isinstance(cc_ds, h5py.Dataset):
-            if cc_ds.size != n_ch:
-                raise ValueError(
-                    f"Series '{acq_name}' stores {cc_ds.size} channel_conversion factors "
-                    f"for {n_ch} channels; the physical value of channel {channel} "
-                    f"cannot be computed"
-                )
-            factor = float(cc_ds[channel])
-            if factor != 1.0:
-                arr = arr * factor
+            factors = _validated_channel_conversion(cc_ds, n_ch, acq_name)
+            if factors is not None and factors[channel] != 1.0:
+                arr = arr * factors[channel]
         off_ds = series_grp.get("offset")
-        off_val = off_ds[()] if isinstance(off_ds, h5py.Dataset) else ds.attrs.get("offset")
-        if off_val is not None and not np.isnan(float(off_val)):
-            o_val = float(off_val)
-            if o_val != 0.0:
-                arr = arr + o_val
+        off_raw = off_ds[()] if isinstance(off_ds, h5py.Dataset) else ds.attrs.get("offset")
+        o_val = _finite_optional_scalar(off_raw, field="offset", name=acq_name)
+        if o_val is not None and o_val != 0.0:
+            arr = arr + o_val
 
         st_ds = series_grp.get("starting_time")
         if isinstance(st_ds, h5py.Dataset):

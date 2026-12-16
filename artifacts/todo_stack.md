@@ -17,13 +17,6 @@ Role: jnwb-developer. AUTONOMY: max. Skill: jnwb-lfp-spectral. Blocked by: none.
 Writes: `jnwb/filtering.py`, `jnwb/spectral/_psd.py`, `artifacts/process/frozen_validated.json`, `tests/test_v032_axis_and_psd.py`.
 - 32-02: `notch_harmonics(bad_channel_mask=None, axis=1.0)` raises `TypeError` and copies per harmonic; `compute_psd`/`compute_multitaper_psd` accept `bool`/`float` `axis` and `compute_psd` copies when no row is constant (P-301, P-302, P-326, P-329; frozen). Check: `tests/test_v032_axis_and_psd.py` + `mutation_harness.py` (`0` survived).
 
-### 32-04 Physical scaling finiteness and MNE channel_conversion validation
-
-Release: deferred-0.3.2.
-Role: jnwb-developer. AUTONOMY: max. Skill: jnwb-mne. Blocked by: none.
-Writes: `jnwb/_nwb_common.py`, `jnwb/nwb_inspect.py`, `jnwb/mne/_convert.py`, `tests/test_nwb_inspect.py`, `tests/test_mne_io.py`.
-- 32-04: `_to_physical`, `_try_acquisition_channel_h5py`, and `mne.from_nwb` accept `±Inf` scaling/offset or mismatched `channel_conversion` sizes (`nwb_inspect.py:991,1210`, `mne/_convert.py:571`) (P-313, P-316). Check: `pytest tests/test_nwb_inspect.py tests/test_mne_io.py -q` passes `ValueError` tests.
-
 ### 32-05 Input boundary validation and NWB helper complexity reduction
 
 Release: deferred-0.3.2.
