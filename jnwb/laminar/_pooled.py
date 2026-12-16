@@ -147,6 +147,65 @@ class PooledLaminarContrastResult:
     seed: Optional[int]
 
 
+def _validate_pooled_inputs(
+    a: Sequence[Any],
+    b: Sequence[Any],
+    probe_ids: Sequence[Any],
+    unit_ids: Optional[Sequence[Any]],
+    null: str,
+    n_shuffles: int,
+) -> tuple[List[np.ndarray], List[np.ndarray], List[Any], List[List[int]], int]:
+    if null not in _NULLS:
+        raise ValueError(f"pooled_laminar_contrast: null must be 'units' or 'trials', got {null!r}")
+    if (
+        isinstance(n_shuffles, bool)
+        or not isinstance(n_shuffles, numbers.Integral)
+        or n_shuffles < 1
+    ):
+        raise ValueError(f"pooled_laminar_contrast: n_shuffles must be a positive integer, got {n_shuffles!r}")
+    a_list = [np.asarray(x, dtype=float) for x in a]
+    b_list = [np.asarray(x, dtype=float) for x in b]
+    n_probes = len(a_list)
+    if n_probes == 0 or len(b_list) != n_probes:
+        raise ValueError("pooled_laminar_contrast: a and b need the same, non-zero, number of probes")
+    ids = list(probe_ids)
+    if len(ids) != n_probes:
+        raise ValueError(f"pooled_laminar_contrast: probe_ids has {len(ids)} entries for {n_probes} probes")
+    if len(set(ids)) != n_probes:
+        raise ValueError("pooled_laminar_contrast: probe_ids must be unique, one per probe")
+    labels = ids if unit_ids is None else list(unit_ids)
+    if len(labels) != n_probes:
+        raise ValueError(f"pooled_laminar_contrast: unit_ids has {len(labels)} entries for {n_probes} probes")
+
+    n_bins = a_list[0].shape[-1] if a_list[0].ndim == 2 else -1
+    for i in range(n_probes):
+        for name, arr in (("a", a_list[i]), ("b", b_list[i])):
+            if arr.ndim != 2 or arr.shape[1] != n_bins or arr.shape[0] < 1:
+                raise ValueError(
+                    f"pooled_laminar_contrast: {name}[{i}] must be a 2-D array (trials, bins) with "
+                    f"{n_bins} bins and at least one trial"
+                )
+            refuse_infinite(arr, "pooled_laminar_contrast", f"{name}[{i}]")
+
+    unit_index: dict[Any, int] = {}
+    unit_of = np.empty(n_probes, dtype=int)
+    for i, lab in enumerate(labels):
+        unit_of[i] = unit_index.setdefault(lab, len(unit_index))
+    units_probes: List[List[int]] = [[] for _ in range(len(unit_index))]
+    for i in range(n_probes):
+        units_probes[unit_of[i]].append(i)
+
+    if null == "trials":
+        for _u, members in enumerate(units_probes):
+            counts = {(a_list[i].shape[0], b_list[i].shape[0]) for i in members}
+            if len(counts) != 1:
+                raise ValueError(
+                    f"pooled_laminar_contrast: unit {labels[members[0]]!r} has probes with unequal "
+                    "trial counts; null='trials' needs equal counts per condition within a unit"
+                )
+    return a_list, b_list, labels, units_probes, n_bins
+
+
 def pooled_laminar_contrast(
     a: Sequence[Any],
     b: Sequence[Any],
@@ -248,58 +307,14 @@ def pooled_laminar_contrast(
             counts.
         TypeError: From :func:`jnwb._rng.resolve_rng` on an unsupported ``rng``.
     """
-    if null not in _NULLS:
-        raise ValueError(f"pooled_laminar_contrast: null must be 'units' or 'trials', got {null!r}")
-    if (
-        isinstance(n_shuffles, bool)
-        or not isinstance(n_shuffles, numbers.Integral)
-        or n_shuffles < 1
-    ):
-        raise ValueError(f"pooled_laminar_contrast: n_shuffles must be a positive integer, got {n_shuffles!r}")
-    a_list = [np.asarray(x, dtype=float) for x in a]
-    b_list = [np.asarray(x, dtype=float) for x in b]
+    a_list, b_list, _labels, units_probes, n_bins = _validate_pooled_inputs(
+        a, b, probe_ids, unit_ids, null, n_shuffles
+    )
     n_probes = len(a_list)
-    if n_probes == 0 or len(b_list) != n_probes:
-        raise ValueError("pooled_laminar_contrast: a and b need the same, non-zero, number of probes")
-    ids = list(probe_ids)
-    if len(ids) != n_probes:
-        raise ValueError(f"pooled_laminar_contrast: probe_ids has {len(ids)} entries for {n_probes} probes")
-    if len(set(ids)) != n_probes:
-        raise ValueError("pooled_laminar_contrast: probe_ids must be unique, one per probe")
-    labels = ids if unit_ids is None else list(unit_ids)
-    if len(labels) != n_probes:
-        raise ValueError(f"pooled_laminar_contrast: unit_ids has {len(labels)} entries for {n_probes} probes")
-
-    n_bins = a_list[0].shape[-1] if a_list[0].ndim == 2 else -1
-    for i in range(n_probes):
-        for name, arr in (("a", a_list[i]), ("b", b_list[i])):
-            if arr.ndim != 2 or arr.shape[1] != n_bins or arr.shape[0] < 1:
-                raise ValueError(
-                    f"pooled_laminar_contrast: {name}[{i}] must be a 2-D array (trials, bins) with "
-                    f"{n_bins} bins and at least one trial"
-                )
-            refuse_infinite(arr, "pooled_laminar_contrast", f"{name}[{i}]")
-
-    unit_index = {}
-    unit_of = np.empty(n_probes, dtype=int)
-    for i, lab in enumerate(labels):
-        unit_of[i] = unit_index.setdefault(lab, len(unit_index))
-    n_units = len(unit_index)
-    units_probes: List[List[int]] = [[] for _ in range(n_units)]
-    for i in range(n_probes):
-        units_probes[unit_of[i]].append(i)
+    n_units = len(units_probes)
 
     seed = int(rng) if isinstance(rng, numbers.Integral) and not isinstance(rng, bool) else None
     rng = resolve_rng(rng, func_name="pooled_laminar_contrast")
-
-    if null == "trials":
-        for u, members in enumerate(units_probes):
-            counts = {(a_list[i].shape[0], b_list[i].shape[0]) for i in members}
-            if len(counts) != 1:
-                raise ValueError(
-                    f"pooled_laminar_contrast: unit {labels[members[0]]!r} has probes with unequal "
-                    "trial counts; null='trials' needs equal counts per condition within a unit"
-                )
 
     if null == "units":
         probe_eff = _probe_effects_finite(a_list, b_list)

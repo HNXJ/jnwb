@@ -111,6 +111,117 @@ def directed_connectivity(X, Y, method: str = "granger", **kwargs) -> DirectedRe
     return DIRECTED_METHODS[key](X, Y, **kwargs)
 
 
+def _resolve_network_pair_seeds(
+    n_pairs: int, kwargs: dict
+) -> tuple[List[Optional[int]], dict]:
+    if "rng" in kwargs and "seed" in kwargs:
+        resolve_seed_alias(
+            kwargs["rng"], kwargs["seed"], alias_name="seed", func_name="directed_network"
+        )
+    rng_name = "rng" if "rng" in kwargs else "seed" if "seed" in kwargs else None
+    given = kwargs[rng_name] if rng_name else 0
+    if given is None:
+        pair_seeds: List[Optional[int]] = [None] * n_pairs
+    else:
+        parent = resolve_rng(given, func_name="directed_network", name=rng_name or "rng")
+        pair_seeds = [int(s) for s in parent.integers(0, 2**63 - 1, size=n_pairs)]
+    base = {k: v for k, v in kwargs.items() if k not in ("rng", "seed")}
+    return pair_seeds, base
+
+
+def _use_granger_precomputed_fast_path(
+    key: str, conditional: bool, n_jobs: int, base: dict
+) -> bool:
+    order = base.get("order", "auto")
+    n_surr = base.get("n_surrogates", 0)
+    return (
+        key in ("granger", "gc")
+        and not conditional
+        and n_jobs == 1
+        and "Z" not in base
+        and isinstance(order, int)
+        and not isinstance(order, bool)
+        and base.get("device", "cpu") == "cpu"
+        and isinstance(n_surr, (int, np.integer))
+        and not isinstance(n_surr, bool)
+        and int(n_surr) == 0
+    )
+
+
+def _apply_network_fdr(
+    p_matrix: np.ndarray,
+    mirrored: np.ndarray,
+    n: int,
+    fdr: bool,
+    fdr_method: str,
+    method: str,
+    warnings_all: List[str],
+) -> tuple[np.ndarray, int]:
+    q_matrix = np.full((n, n), np.nan)
+    fdr_family_size = 0
+    if not fdr:
+        return q_matrix, fdr_family_size
+    off = ~np.eye(n, dtype=bool)
+    finite = off & ~mirrored & np.isfinite(p_matrix)
+    fdr_family_size = int(finite.sum())
+    if finite.any():
+        from ..statistics._analysis import StatisticalAnalysis  # statistics loads lazily
+        q_matrix[finite] = StatisticalAnalysis.fdr_correct(
+            p_matrix[finite], method=fdr_method
+        )
+        q_matrix[mirrored] = q_matrix.T[mirrored]
+    else:
+        warnings_all.append("fdr_requested_but_no_pair_has_a_p_value")
+        warnings.warn(
+            f"directed_network(method={method!r}): fdr=True, but no pair returned a "
+            "p-value, so q_matrix is all NaN. The estimator ran without its test; enable "
+            "it (jackknife=True for PSI, n_surrogates > 0 for TE) or pass fdr=False.",
+            RuntimeWarning,
+            stacklevel=3,
+        )
+    return q_matrix, fdr_family_size
+
+
+def _assemble_network_matrices(
+    pairs: List[Tuple[int, int]],
+    pair_results: List[DirectedResult],
+    pair_seeds: List[Optional[int]],
+    labels: List[str],
+    n: int,
+) -> tuple[
+    np.ndarray,
+    np.ndarray,
+    np.ndarray,
+    Dict[Tuple[str, str], DirectedResult],
+    Dict[Tuple[str, str], Optional[int]],
+    List[str],
+]:
+    matrix = np.full((n, n), np.nan)
+    p_matrix = np.full((n, n), np.nan)
+    mirrored = np.zeros((n, n), dtype=bool)
+    results: Dict[Tuple[str, str], DirectedResult] = {}
+    recorded_seeds: Dict[Tuple[str, str], Optional[int]] = {}
+    warnings_all: List[str] = []
+    for (i, j), res, s in zip(pairs, pair_results, pair_seeds):
+        if res.diagnostics.get("p_covers_both_directions"):
+            mirrored[j, i] = True
+        recorded_seeds[(labels[i], labels[j])] = (
+            s if s is not None else res.params.get("surrogate_seed_entropy")
+        )
+        matrix[i, j] = res.x_to_y
+        matrix[j, i] = res.y_to_x
+        if res.p_x_to_y is not None:
+            p_matrix[i, j] = res.p_x_to_y
+        if res.p_y_to_x is not None:
+            p_matrix[j, i] = res.p_y_to_x
+        results[(labels[i], labels[j])] = res
+        for w in res.diagnostics.get("warnings", []):
+            tag = f"{labels[i]}<->{labels[j]}: {w}"
+            if tag not in warnings_all:
+                warnings_all.append(tag)
+    return matrix, p_matrix, mirrored, results, recorded_seeds, warnings_all
+
+
 def directed_network(
     signals,
     method: str = "granger",
@@ -225,23 +336,7 @@ def directed_network(
             )
 
     pairs = [(i, j) for i in range(n) for j in range(i + 1, n)]
-    if "rng" in kwargs and "seed" in kwargs:
-        # Both spellings of one argument: refuse a contradiction here, before the per-pair
-        # seeds below would replace both with one value and hide it.
-        resolve_seed_alias(kwargs["rng"], kwargs["seed"], alias_name="seed",
-                           func_name="directed_network")
-    rng_name = "rng" if "rng" in kwargs else "seed" if "seed" in kwargs else None
-    given = kwargs[rng_name] if rng_name else 0
-    # INTENTIONAL BREAK (0.2.10): an int rng, the estimators' default 0 included, reached
-    # every pair unchanged, so all pairs drew the same surrogate stream. Each pair now gets
-    # its own child seed. A Generator always did; it is drawn the same way as before, once
-    # per pair in pair order before any worker starts, so the result is n_jobs-invariant.
-    if given is None:
-        pair_seeds: List[Optional[int]] = [None] * len(pairs)
-    else:
-        parent = resolve_rng(given, func_name="directed_network", name=rng_name or "rng")
-        pair_seeds = [int(s) for s in parent.integers(0, 2**63 - 1, size=len(pairs))]
-    base = {k: v for k, v in kwargs.items() if k not in ("rng", "seed")}
+    pair_seeds, base = _resolve_network_pair_seeds(len(pairs), kwargs)
     pair_kwargs = []
     for (i, j), s in zip(pairs, pair_seeds):
         kw = {**base, "rng": s, "signal_class": signal_class}
@@ -261,18 +356,7 @@ def directed_network(
                 series[job[0][0]], series[job[0][1]], method=method, **job[1]
             )
 
-    if (
-        key in ("granger", "gc")
-        and not conditional
-        and n_jobs == 1
-        and "Z" not in base
-        and isinstance(base.get("order", "auto"), int)
-        and not isinstance(base.get("order", "auto"), bool)
-        and base.get("device", "cpu") == "cpu"
-        and isinstance(base.get("n_surrogates", 0), (int, np.integer))
-        and not isinstance(base.get("n_surrogates", 0), bool)
-        and int(base.get("n_surrogates", 0)) == 0
-    ):
+    if _use_granger_precomputed_fast_path(key, conditional, n_jobs, base):
         pair_results = _directed_network_granger_precomputed(series, pairs, pair_kwargs)
     else:
         pair_results = parallel_map(
@@ -280,55 +364,13 @@ def directed_network(
             list(zip(pairs, pair_kwargs)),
             n_jobs=n_jobs,
         )
-    recorded_seeds: Dict[Tuple[str, str], Optional[int]] = {}
-    # Cells (j, i) whose p is the same test as (i, j): PSI runs one lead test per pair.
-    mirrored = np.zeros((n, n), dtype=bool)
-    for (i, j), res, s in zip(pairs, pair_results, pair_seeds):
-        if res.diagnostics.get("p_covers_both_directions"):
-            mirrored[j, i] = True
-        recorded_seeds[(labels[i], labels[j])] = (
-            s if s is not None else res.params.get("surrogate_seed_entropy"))
-        matrix[i, j] = res.x_to_y
-        matrix[j, i] = res.y_to_x
-        if res.p_x_to_y is not None:
-            p_matrix[i, j] = res.p_x_to_y
-        if res.p_y_to_x is not None:
-            p_matrix[j, i] = res.p_y_to_x
-        results[(labels[i], labels[j])] = res
-        for w in res.diagnostics.get("warnings", []):
-            tag = f"{labels[i]}<->{labels[j]}: {w}"
-            if tag not in warnings_all:
-                warnings_all.append(tag)
+    matrix, p_matrix, mirrored, results, recorded_seeds, warnings_all = (
+        _assemble_network_matrices(pairs, pair_results, pair_seeds, labels, n)
+    )
 
-    q_matrix = np.full((n, n), np.nan)
-    # The family is the set of off-diagonal p-values that actually reached
-    # false_discovery_control, not every off-diagonal cell: an estimator that
-    # returns no p-value (TE without surrogates) or a pair that failed leaves
-    # NaN, and those cells are never corrected. A pair whose one p covers both
-    # directions (PSI) enters once, through its (i, j) cell, and its q is mirrored
-    # to (j, i): counting it twice doubled the family to N(N-1).
-    fdr_family_size = 0
-    if fdr:
-        off = ~np.eye(n, dtype=bool)
-        finite = off & ~mirrored & np.isfinite(p_matrix)
-        fdr_family_size = int(finite.sum())
-        if finite.any():
-            from ..statistics._analysis import StatisticalAnalysis  # statistics loads lazily
-            q_matrix[finite] = StatisticalAnalysis.fdr_correct(
-                p_matrix[finite], method=fdr_method
-            )
-            q_matrix[mirrored] = q_matrix.T[mirrored]
-        else:
-            # An estimator run without its test (PSI with jackknife=False, TE with
-            # n_surrogates=0) returns no p, and the all-NaN q_matrix read as "nothing passed".
-            warnings_all.append("fdr_requested_but_no_pair_has_a_p_value")
-            warnings.warn(
-                f"directed_network(method={method!r}): fdr=True, but no pair returned a "
-                "p-value, so q_matrix is all NaN. The estimator ran without its test; enable "
-                "it (jackknife=True for PSI, n_surrogates > 0 for TE) or pass fdr=False.",
-                RuntimeWarning,
-                stacklevel=2,
-            )
+    q_matrix, fdr_family_size = _apply_network_fdr(
+        p_matrix, mirrored, n, fdr, fdr_method, method, warnings_all
+    )
 
     return {
         "matrix": matrix,

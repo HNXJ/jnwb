@@ -10,13 +10,6 @@ Item fields: `Release`, `Role`, `AUTONOMY`, `Skill`, `Blocked by`, `Writes`, the
 `ID: defect with numbers. Check: a predicate naming the file and the asserted value.`
 At most eight lines per item.
 
-### 32-12 Connectivity/laminar vectorization, caching, and C901/B007 cleanup
-
-Release: deferred-0.3.2.
-Role: jnwb-developer. AUTONOMY: max. Skill: jnwb-laminar. Blocked by: none.
-Writes: `jnwb/connectivity/_granger.py`, `jnwb/connectivity/_network.py`, `jnwb/laminar/_pooled.py`, `jnwb/laminar/_vflip_aperiodic.py`, `jnwb/laminar/_vflip.py`, `jnwb/laminar/_xflip.py`, `artifacts/process/frozen_validated.json`, `tests/test_v032_conn_laminar_perf.py`.
-- 32-12: `_welch_cross_spectrum` loops per trial; `_relative_power` loops `np.interp`; `_xflip._compute_contrast` recomputes `triu_indices`; `C901 > 20` in `directed_network`, `pooled_laminar_contrast`, `vflip_aperiodic_gi`, `xflip`; `B007` in `_pooled.py`/`_xflip.py` (P-336, P-340–P-343; frozen). Check: `ruff C901 <= 20` & `B007 == 0`, parity tests + `mutation_harness.py` (`0` survived).
-
 ### 32-13 Cross-module deduplication and spectral/__init__.py import cleanup
 
 Release: deferred-0.3.2.

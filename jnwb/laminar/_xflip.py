@@ -272,10 +272,15 @@ def _surrogate_wishart(factor: np.ndarray, n_samples: int, rng: np.random.Genera
     return w / np.outer(scale, scale)
 
 
-def _compute_contrast(corr: np.ndarray, labels: np.ndarray) -> float:
+def _compute_contrast(
+    corr: np.ndarray,
+    labels: np.ndarray,
+    triu_idx: Optional[Tuple[np.ndarray, np.ndarray]] = None,
+) -> float:
     """Compute block contrast Q = mean(within) - mean(between)."""
-    n = corr.shape[0]
-    triu_r, triu_c = np.triu_indices(n, k=1)
+    if triu_idx is None:
+        triu_idx = np.triu_indices(corr.shape[0], k=1)
+    triu_r, triu_c = triu_idx
     if len(triu_r) == 0:
         return 0.0
     vals = corr[triu_r, triu_c]
@@ -871,7 +876,7 @@ def _decide_acceptance(
     # and `unrestricted_partition_is_interleaved` records that it did not.
     has_drop = True
     if min_boundary_drop > 0.0 and len(boundary_drops) > 0:
-        for b, drop_val in boundary_drops.items():
+        for _b, drop_val in boundary_drops.items():
             if drop_val < min_boundary_drop:
                 has_drop = False
                 break
@@ -893,6 +898,88 @@ def _decide_acceptance(
     if not has_drop:
         reasons.append(f"Boundary drop below min_boundary_drop ({min_boundary_drop})")
     return False, "; ".join(reasons)
+
+
+def _compute_boundary_drops(
+    corr: np.ndarray,
+    labels: np.ndarray,
+    boundaries: Tuple[int, ...],
+    contiguous: bool,
+    n_channels: int,
+) -> Dict[int, float]:
+    drop_boundaries = boundaries
+    if not contiguous and _partition_is_contiguous(labels):
+        drop_boundaries = _label_change_boundaries(labels)
+    boundary_drops: Dict[int, float] = {}
+    for b in drop_boundaries:
+        within_neighbors = []
+        if b >= 2:
+            within_neighbors.append(float(corr[b - 2, b - 1]))
+        if b < n_channels - 1:
+            within_neighbors.append(float(corr[b, b + 1]))
+        mean_near = float(np.mean(within_neighbors)) if within_neighbors else 1.0
+        boundary_drops[b] = float(mean_near - float(corr[b - 1, b]))
+    return boundary_drops
+
+
+def _run_xflip_monte_carlo(
+    corr: np.ndarray,
+    raw_data: Optional[np.ndarray],
+    method: str,
+    eff_surrogate_method: str,
+    n_surrogates: int,
+    n_samples: Optional[int],
+    n_channels: int,
+    contiguous: bool,
+    min_block_size: int,
+    candidates: List[int],
+    observed: list,
+    local_obs: list,
+    rows: Optional[Tuple[int, int]],
+    gen: np.random.Generator,
+) -> Tuple[int, Dict[str, float]]:
+    from scipy import fft as sp_fft
+
+    surr_q_all, boundary_exceed = _null_tallies(observed, n_surrogates, len(candidates))
+    null_factor = None
+    rfft_magnitudes = None
+    parseval_weights = None
+    if eff_surrogate_method == "homogeneous":
+        null_factor = _homogeneous_factor(corr if raw_data is None else np.corrcoef(raw_data))
+    if eff_surrogate_method in ("homogeneous", "autocorr_preserving") and raw_data is not None:
+        rfft_magnitudes = np.abs(sp_fft.rfft(raw_data, axis=1))
+        if method == "pearson":
+            parseval_weights = _prepare_parseval_magnitudes(rfft_magnitudes, n_samples)
+    if (
+        eff_surrogate_method in ("homogeneous", "autocorr_preserving")
+        and method == "pearson"
+        and raw_data is not None
+        and parseval_weights is not None
+    ):
+        _run_parseval_surrogates(
+            raw_data, null_factor, gen, rfft_magnitudes, parseval_weights,
+            n_surrogates, candidates, observed, local_obs, surr_q_all,
+            boundary_exceed, contiguous, min_block_size, n_channels,
+        )
+    else:
+        for s_idx in range(n_surrogates):
+            if eff_surrogate_method == "permute_channels":
+                surr_corr = _permuted_correlation(corr, n_channels, contiguous, gen)
+            elif eff_surrogate_method == "homogeneous" and raw_data is None:
+                surr_corr = _surrogate_wishart(null_factor, n_samples, gen)
+            elif eff_surrogate_method in ("homogeneous", "autocorr_preserving"):
+                surr_raw = _surrogate_raw(
+                    eff_surrogate_method, raw_data, null_factor, gen,
+                    rfft_magnitudes=rfft_magnitudes,
+                )
+                surr_corr = _compute_correlation_matrix(surr_raw, method, window=rows)
+            else:
+                raise ValueError(f"No surrogate generator for surrogate_method '{eff_surrogate_method}'.")
+            _tally_surrogate_fast(
+                surr_corr, s_idx, candidates, observed, local_obs, surr_q_all, boundary_exceed,
+                contiguous, min_block_size, n_channels,
+            )
+    return _surrogate_p_values(observed, surr_q_all, boundary_exceed, n_surrogates)
 
 
 def xflip(
@@ -1121,81 +1208,19 @@ def xflip(
     observed = _partitions(corr, candidates, contiguous, min_block_size)
     local_obs = _local_contrasts(corr, observed, n_channels)
 
-    # Monte Carlo surrogate null testing
     p_values: Dict[str, float] = {}
     chosen = 0
-
     if n_surrogates > 0:
-        from scipy import fft as sp_fft
-
-        surr_q_all, boundary_exceed = _null_tallies(observed, n_surrogates, len(candidates))
-        null_factor = None
-        rfft_magnitudes = None
-        parseval_weights = None
-        if eff_surrogate_method == "homogeneous":
-            null_factor = _homogeneous_factor(corr if raw_data is None else np.corrcoef(raw_data))
-        if eff_surrogate_method in ("homogeneous", "autocorr_preserving") and raw_data is not None:
-            rfft_magnitudes = np.abs(sp_fft.rfft(raw_data, axis=1))
-            if method == "pearson":
-                parseval_weights = _prepare_parseval_magnitudes(rfft_magnitudes, n_samples)
-        if (
-            eff_surrogate_method in ("homogeneous", "autocorr_preserving")
-            and method == "pearson"
-            and raw_data is not None
-            and parseval_weights is not None
-        ):
-            _run_parseval_surrogates(
-                raw_data, null_factor, gen, rfft_magnitudes, parseval_weights,
-                n_surrogates, candidates, observed, local_obs, surr_q_all,
-                boundary_exceed, contiguous, min_block_size, n_channels,
-            )
-        else:
-            for s_idx in range(n_surrogates):
-                if eff_surrogate_method == "permute_channels":
-                    surr_corr = _permuted_correlation(corr, n_channels, contiguous, gen)
-                elif eff_surrogate_method == "homogeneous" and raw_data is None:
-                    surr_corr = _surrogate_wishart(null_factor, n_samples, gen)
-                elif eff_surrogate_method in ("homogeneous", "autocorr_preserving"):
-                    surr_raw = _surrogate_raw(
-                        eff_surrogate_method, raw_data, null_factor, gen,
-                        rfft_magnitudes=rfft_magnitudes,
-                    )
-                    # Same frame as the observed call above, which carries the off-by-one note.
-                    surr_corr = _compute_correlation_matrix(surr_raw, method, window=rows)
-                else:
-                    raise ValueError(f"No surrogate generator for surrogate_method '{eff_surrogate_method}'.")
-
-                _tally_surrogate_fast(
-                    surr_corr, s_idx, candidates, observed, local_obs, surr_q_all, boundary_exceed,
-                    contiguous, min_block_size, n_channels,
-                )
-        chosen, p_values = _surrogate_p_values(observed, surr_q_all, boundary_exceed, n_surrogates)
+        chosen, p_values = _run_xflip_monte_carlo(
+            corr, raw_data, method, eff_surrogate_method, n_surrogates, n_samples,
+            n_channels, contiguous, min_block_size, candidates, observed, local_obs, rows, gen,
+        )
     else:
         p_values["omnibus"] = np.nan
 
-    # With no surrogates there is no p to choose by, and the smallest candidate is reported.
     target_k = candidates[chosen]
     b_bounds, boundaries, obs_q, labels = observed[chosen]
-
-    # Evaluate boundary drops (local discontinuity across candidate cuts)
-    # On the unrestricted path the partition carries no boundaries of its own, but a
-    # partition that happens to be contiguous has the same cuts the DP would have produced.
-    # Kept in this body: the complex-input ComplexWarning of the casts below reports this frame.
-    drop_boundaries = boundaries
-    if not contiguous and _partition_is_contiguous(labels):
-        drop_boundaries = _label_change_boundaries(labels)
-
-    boundary_drops: Dict[int, float] = {}
-    if len(drop_boundaries) > 0:
-        for b in drop_boundaries:
-            within_neighbors = []
-            if b >= 2:
-                within_neighbors.append(float(corr[b - 2, b - 1]))
-            if b < n_channels - 1:
-                within_neighbors.append(float(corr[b, b + 1]))
-            mean_near = float(np.mean(within_neighbors)) if len(within_neighbors) > 0 else 1.0
-            cross_val = float(corr[b - 1, b])
-            boundary_drops[b] = float(mean_near - cross_val)
+    boundary_drops = _compute_boundary_drops(corr, labels, boundaries, contiguous, n_channels)
 
     surrogates_run = n_surrogates > 0
     accepted, rejection_reason = _decide_acceptance(

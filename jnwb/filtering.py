@@ -297,6 +297,26 @@ def causal_band_envelope(
     return envelope, group_delay_ms
 
 
+def _resolve_notch_harmonics_count(
+    f0: float, nyquist: float, n_harmonics: Optional[int]
+) -> int:
+    if n_harmonics is None:
+        k_max = int(np.floor((nyquist - 1e-9) / f0))
+        if k_max < 1:
+            raise ValueError(f"No harmonics of {f0} Hz lie strictly below Nyquist ({nyquist} Hz).")
+        return k_max
+    if isinstance(n_harmonics, (bool, np.bool_)) or not isinstance(n_harmonics, (int, np.integer)):
+        raise TypeError(f"n_harmonics must be an integer or None; got {type(n_harmonics).__name__}")
+    k_max = int(n_harmonics)
+    if k_max < 1:
+        raise ValueError(f"n_harmonics must be >= 1; got {k_max}")
+    if k_max * f0 >= nyquist:
+        raise ValueError(
+            f"Harmonic {k_max} * {f0} = {k_max * f0} Hz reaches or exceeds Nyquist ({nyquist} Hz)."
+        )
+    return k_max
+
+
 def notch_harmonics(
     data: np.ndarray,
     fs: float,
@@ -346,20 +366,7 @@ def notch_harmonics(
     if f0 >= nyquist:
         raise ValueError(f"line_freq_hz ({f0} Hz) must be less than Nyquist frequency ({nyquist} Hz).")
 
-    if n_harmonics is None:
-        k_max = int(np.floor((nyquist - 1e-9) / f0))
-        if k_max < 1:
-            raise ValueError(f"No harmonics of {f0} Hz lie strictly below Nyquist ({nyquist} Hz).")
-    else:
-        if isinstance(n_harmonics, (bool, np.bool_)) or not isinstance(n_harmonics, (int, np.integer)):
-            raise TypeError(f"n_harmonics must be an integer or None; got {type(n_harmonics).__name__}")
-        k_max = int(n_harmonics)
-        if k_max < 1:
-            raise ValueError(f"n_harmonics must be >= 1; got {k_max}")
-        if k_max * f0 >= nyquist:
-            raise ValueError(
-                f"Harmonic {k_max} * {f0} = {k_max * f0} Hz reaches or exceeds Nyquist ({nyquist} Hz)."
-            )
+    k_max = _resolve_notch_harmonics_count(f0, nyquist, n_harmonics)
 
     if isinstance(q, (bool, np.bool_)) or not np.isfinite(q) or float(q) <= 0.0:
         raise ValueError(f"Quality factor q must be finite and strictly positive; got {q}.")
