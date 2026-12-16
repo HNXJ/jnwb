@@ -655,10 +655,6 @@ ACCEPTED_CHAIN_ELSE = {
      ("auto", "superficial_to_deep"), 1):
         "vflip checks orientation against valid_orientations and raises before it calls "
         "_resolve_orientation; the else is the 'deep_to_superficial' branch.",
-    ("laminar/_vflip_aperiodic.py", "_evaluate_aperiodic_orientation", "CHAIN_ELSE", "orientation",
-     ("auto", "superficial_to_deep"), 1):
-        "_evaluate_aperiodic_orientation checks orientation against ('auto', 'superficial_to_deep', "
-        "'deep_to_superficial') and raises; the else is the 'deep_to_superficial' branch.",
     ("spectral/_decibels.py", "relative_power", "CHAIN_ELSE", "model",
      ("mean_of_ratios", "ratio_of_means"), 1):
         "model is checked against RELATIVE_POWER_MODELS and raises; the else is the "
