@@ -14,7 +14,10 @@ from jnwb.nwb_write import MutationReport
 
 
 def _import_mne() -> Any:
-    return _import_mne_impl(caller="jnwb.devour.from_mne")
+    return _import_mne_impl(
+        caller="jnwb.devour.from_mne",
+        extra_hint="pip install jnwb[mne] or pip install jnwb[devour]",
+    )
 
 
 def _validate_mne_raw(raw: Any, mne: Any) -> None:

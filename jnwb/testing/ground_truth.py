@@ -214,9 +214,9 @@ def _add_electrodes_and_series(
     channel_layers: Tuple[str, ...],
     lfp_data: np.ndarray,
 ) -> str:
-    from jnwb.testing.nwb_fixtures import add_linear_electrodes
+    from jnwb.testing.nwb_fixtures import _add_linear_electrodes
 
-    add_linear_electrodes(
+    _add_linear_electrodes(
         nwb,
         spec.n_channels,
         device_name="synthetic_probe_device",

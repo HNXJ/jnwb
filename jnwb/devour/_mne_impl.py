@@ -27,13 +27,17 @@ from jnwb.nwb_write import MutationReport, UndeclaredUnitError
 _VOLT_CHANNEL_TYPES = frozenset({"eeg", "seeg", "ecog", "dbs", "emg", "eog", "ecg"})
 
 
-def _import_mne(caller: str = "jnwb.mne") -> Any:
+def _import_mne(
+    caller: str = "jnwb.mne",
+    *,
+    extra_hint: str = "pip install jnwb[mne]",
+) -> Any:
     try:
         import mne
     except ImportError as exc:
         raise ImportError(
-            f"{caller} requires MNE-Python, which jnwb installs only with the optional 'mne' extra: "
-            "pip install jnwb[mne]"
+            f"{caller} requires MNE-Python, which jnwb installs only with an optional extra: "
+            f"{extra_hint}"
         ) from exc
     return mne
 

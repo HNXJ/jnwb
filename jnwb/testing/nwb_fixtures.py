@@ -126,7 +126,7 @@ def _synthetic_lfp(
     return data
 
 
-def add_linear_electrodes(
+def _add_linear_electrodes(
     nwb: NWBFile,
     n_channels: int,
     *,
@@ -160,7 +160,7 @@ def add_linear_electrodes(
 
 
 def _add_electrodes(nwb: NWBFile, n_channels: int) -> Any:
-    return add_linear_electrodes(
+    return _add_linear_electrodes(
         nwb,
         n_channels,
         device_name="synth_device_0",

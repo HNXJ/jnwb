@@ -883,9 +883,9 @@ def build_canonical_tutorial_nwb(
         session_start_time=datetime(2026, 1, 1, 12, 0, 0, tzinfo=tzutc()),
     )
 
-    from jnwb.testing.nwb_fixtures import add_linear_electrodes
+    from jnwb.testing.nwb_fixtures import _add_linear_electrodes
 
-    add_linear_electrodes(
+    _add_linear_electrodes(
         nwb,
         n_channels,
         device_name="tutorial_probe_device",

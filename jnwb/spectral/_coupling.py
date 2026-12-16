@@ -124,12 +124,17 @@ def _require_identifiable_segmentation(
                 f"nperseg={nperseg}, noverlap={noverlap}). Supply a smaller nperseg, "
                 "a smaller noverlap, or a longer recording."
             )
+        max_nperseg = (n_samples + noverlap) // 2
+        advice = (
+            f"nperseg <= {max_nperseg} keeps at least 2 segments"
+            if max_nperseg >= 2
+            else "a smaller nperseg, a smaller noverlap, or a longer recording"
+        )
         raise ValueError(
             f"{func_name}: {quantity} is not identifiable from {n_segments} Welch "
             f"segment(s) ({n_samples} samples, nperseg={nperseg}, noverlap={noverlap}). "
             "A single segment makes the cross-spectrum an exact function of the "
-            "auto-spectra, so the ratio saturates regardless of real coupling. Supply a "
-            "smaller nperseg, a smaller noverlap, or a longer recording."
+            f"auto-spectra, so the ratio saturates regardless of real coupling. Supply {advice}."
         )
     return n_segments
 

@@ -7,6 +7,10 @@ is the default band-edge table (theta/alpha/beta/gamma); override via ``freq_ban
 caller that accepts it.
 """
 
+from scipy import signal as signal  # noqa: F401 -- re-exported for test monkeypatching
+
+from .._backend import CUDA as CUDA  # noqa: F401 -- re-exported for test attribute lookup
+
 from ._common import (
     _require_band_bins,
     _require_finite_nonempty_trace,
