@@ -135,25 +135,25 @@ lossless is. A page over its ceiling justifies the excess in one sentence or is 
 | Kind | Ceiling | Why this number |
 |---|---|---|
 | Landing (`index.md`) | 400 words | it routes a reader; it does not teach one |
-| Task (`install`, `quickstart`, `recipes`, `errors`, `common_mistakes`, `agents`) | 900 words | `quickstart` at 819 and `recipes` at 373 sit under it |
+| Task (`install`, `quickstart`, `recipes`, `errors`, `common_mistakes`, `agents`) | 900 words | `quickstart` at 819 and `recipes` at 431 sit under it |
 | Concept (`02`–`09`, `architecture`, `reading_nwb`, `writing_nwb`, `repairing_nwb`, `coherence_and_tfr`, `laminar`, `mne`, `rf`, `execution`, `vis`) | 1200 words | 6 of 18 sit under 1200 |
 | Reference (`api.md`, `numerical_changes.md`, `references.md`, `10_operation_specifications.md`, `glossary`) | none | length is a function of the API's size, and trimming it removes facts |
 | Included (`tutorials/*`) | none | the page is a wrapper; the script it includes is the content |
 | Contract (this page) | none | it is a reference for the other rows |
 | Redirect (`01_architecture_and_philosophy`) | none | it holds a title and one sentence |
 
-Fifteen pages sit over their ceiling, and each owes the one sentence the rule asks for:
+Sixteen pages sit over their ceiling, and each owes the one sentence the rule asks for:
 
 | Page | Words | Why the excess stands |
 |---|---|---|
-| `common_mistakes` | 3685 | fourteen failure modes, each with a wrong form, a correct form and the reason, and the nine-row table of coupling and direction pitfalls; cutting one removes a failure mode rather than words; the causal-step and narrowband-PSI figures and their captions add 154 words |
+| `common_mistakes` | 3865 | fifteen failure modes, each with a wrong form, a correct form and the reason, and the nine-row table of coupling and direction pitfalls; cutting one removes a failure mode rather than words; the causal-step and narrowband-PSI figures and their captions add 154 words |
 | `02_paths_addressing_metadata` | 1380 | three subsystems — addressing, unit metadata, the query ontology — and the unit-to-layer composition adds a worked example of three calls |
 | `03_representational_similarity_jrsa` | 1490 | the metric list, the direction table, the permutation nulls with their measured rejection rates and the window recipe each state a way to read a number wrongly, the standalone RDM section says its p is not a relatedness test, and the save paragraph says what each file format holds; the RDM and jRSA-trace figure and its caption add 75 words |
 | `04_spectral_analysis_and_tfr` | 1317 | the decibel section states two estimands, the rejected third and the negative-input guard; each is a separate way to get a wrong number; the spectra figure and its caption add words |
 | `05_artifact_detection_and_repair` | 1369 | artifact detection, trial-repair substitution, consensus bad trials, channel QC, and the robust-z summary table |
 | `06_spikes_psth_and_onset_dynamics` | 1749 | PSTH and response tests, phase locking, onset fitting, trajectories, unit quality measures and WaveMAP share a page, and the page sat at 1199 words before the unit quality table; the phase-locking figure and its caption add 87 words |
 | `07_statistical_inference_and_nulls` | 1703 | the cluster-permutation figure and its caption add 114 words; the section's limit on what a significant cluster licenses applies to the cluster the figure outlines; §6 on `effective_sample_size` (lag-by-lag truncation and AR(2) overestimate) adds 95 words; §7 on the pooled laminar contrast (its nulls, exchangeability and limits, which `laminar` points to) adds 244 words |
-| `08_directed_connectivity_and_information` | 1449 | the spectral Granger figure and its caption add 72 words, showing one directional estimate on a synthetic pair |
+| `08_directed_connectivity_and_information` | 1470 | the spectral Granger figure and its caption add 72 words, showing one directional estimate on a synthetic pair |
 | `09_decoding_and_visual_qc` | 1487 | combines population decoding, unit-quality plots, vector graphics standards, and the merged unit-quality notebook example with its waveform figure |
 | `laminar` | 2833 | holds vFLIP, vFLIP2, vFLIP-GI, `vflip_aperiodic_gi`, xFLIP, `curate_and_label`, `zflip`, and §7 evoked CSD |
 | `repairing_nwb` | 1260 | documents ragged-index repair, waveform-block checks, `unit_waveforms`, `validate_nwb`, and their refusal/error tables |
@@ -161,6 +161,7 @@ Fifteen pages sit over their ceiling, and each owes the one sentence the rule as
 | `architecture` | 1947 | two pages merged: the module map is a reference table linking to the API, and the prose states the boundary, the invariants and the claim table once each |
 | `index` | 449 | markup, not prose: each gallery thumbnail links to the page that shows its figure at full width, which is what makes the figure readable, and `wc -w` counts every tag attribute as a word |
 | `errors` | 2284 | thirteen error classes, each with its verbatim message, the table of what a read returns for each on-disk state of `session_description`, the sixteen ragged-index check and repair messages, and the table of the two write errors, the repair refusal, and the active mutation error subclasses. The messages are pinned to the source, so they are not paraphrasable |
+| `agents` | 970 | adds the plain-array (no NWB) workflow alongside MCP server setup, the skill routing table, and the wheel-only checklist |
 
 ## Navigation
 
