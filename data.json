@@ -1,7 +1,7 @@
 {
   "generated": {
-    "commit": "ef5c89fbbe1d612c49cd535178b417da480af28b",
-    "date": "2026-12-17T02:07:17Z"
+    "commit": "34239c27841689d99ec87cd2bdee285831e37b71",
+    "date": "2026-12-17T20:26:23Z"
   },
   "sources": {
     "generated": [
@@ -104,8 +104,8 @@
     ]
   },
   "release": {
-    "version": "0.3.2",
-    "date": "2026-12-16",
+    "version": "0.3.3",
+    "date": "2026-12-17",
     "python": [
       "Programming Language :: Python :: 3",
       "Programming Language :: Python :: 3.12",
@@ -114,13 +114,30 @@
       "Programming Language :: Python :: 3.15"
     ],
     "links": {
-      "pypi": "https://pypi.org/project/jnwb/0.3.2/",
+      "pypi": "https://pypi.org/project/jnwb/0.3.3/",
       "docs": "https://jnwb.readthedocs.io/en/latest/",
       "repo": "https://github.com/HNXJ/jnwb",
       "changelog": "https://github.com/HNXJ/jnwb/blob/main/CHANGELOG.md"
     }
   },
   "releases": [
+    {
+      "version": "0.3.3",
+      "date": "2026-12-17",
+      "counts": {
+        "Added": 2
+      },
+      "entries": [
+        {
+          "kind": "Added",
+          "text": "Added phase-amplitude coupling (modulation_index, mean_vector_length, comodulogram) in jnwb/spectral/_pac.py."
+        },
+        {
+          "kind": "Added",
+          "text": "[added] `match_trials_by_covariates` and `stratify_trials_by_power` in `jnwb/spectral/_stratify.py`"
+        }
+      ]
+    },
     {
       "version": "0.3.2",
       "date": "2026-12-16",
@@ -480,7 +497,8 @@
           "kind": "Fixed",
           "text": "`jnwb/paths.py`, `jnwb/mne/_convert.py`, `jnwb/artifact_repair.py`: add `exclude_groups`, thread-safe Raw, MAD guard."
         }
-      ]
+      ],
+      "archived": true
     },
     {
       "version": "0.2.19",
@@ -4735,7 +4753,7 @@
     ]
   },
   "api": {
-    "total": 272,
+    "total": 279,
     "groups": [
       {
         "module": "jnwb.jrsa",
@@ -5127,6 +5145,13 @@
           "RELATIVE_POWER_MODELS",
           "imaginary_coherency",
           "wpli",
+          "PACResult",
+          "modulation_index",
+          "mean_vector_length",
+          "phase_amplitude_coupling",
+          "match_trials_by_covariates",
+          "stratify_trials_by_power",
+          "comodulogram",
           "bipolar_reference",
           "laplacian_reference",
           "common_average_reference",
@@ -6431,8 +6456,8 @@
       "epistemic_limitation": "Performance, latency, and memory footprints are empirical measurements under the recorded benchmark environment and host configuration, not portable intrinsic properties of the jnwb library."
     },
     "peak_memory": {
-      "jnwb_version": "0.3.2",
-      "commit": "df1b5f42d946ef7b3f2bf0dfd86dff842815d900",
+      "jnwb_version": "0.3.3",
+      "commit": "0339dcaedc865768d6a212c78616d1555b3c0369",
       "working_tree_clean": true,
       "python": "3.14.4",
       "platform": "Linux x86_64",
@@ -6440,44 +6465,44 @@
       "operations": [
         {
           "name": "control_256mib",
-          "peak_mib": 293.0,
-          "added_mib": 255.7,
+          "peak_mib": 293.4,
+          "added_mib": 256.0,
           "added_is": "exact"
         },
         {
           "name": "complex_tfr_16x4000_40freqs",
-          "peak_mib": 107.6,
+          "peak_mib": 107.5,
           "added_mib": 69.4,
           "added_is": "exact"
         },
         {
           "name": "compute_multitaper_psd_64x8192",
-          "peak_mib": 132.2,
-          "added_mib": 90.5,
+          "peak_mib": 132.4,
+          "added_mib": 90.6,
           "added_is": "exact"
         },
         {
           "name": "bandpass_filter_64x60000",
-          "peak_mib": 220.9,
-          "added_mib": 153.7,
+          "peak_mib": 220.8,
+          "added_mib": 153.8,
           "added_is": "exact"
         },
         {
           "name": "wpli_600000",
-          "peak_mib": 152.2,
-          "added_mib": 105.4,
+          "peak_mib": 152.0,
+          "added_mib": 105.1,
           "added_is": "exact"
         },
         {
           "name": "cluster_permutation_test_20x500_200perm",
-          "peak_mib": 134.0,
-          "added_mib": 96.1,
+          "peak_mib": 133.1,
+          "added_mib": 95.4,
           "added_is": "exact"
         },
         {
           "name": "jrsa_200x40_200perm",
-          "peak_mib": 134.1,
-          "added_mib": 96.3,
+          "peak_mib": 133.5,
+          "added_mib": 95.8,
           "added_is": "exact"
         }
       ]
@@ -6485,21 +6510,21 @@
     "import": {
       "python": "3.14.4",
       "platform": "Linux-7.0.0-48-generic-x86_64-with-glibc2.43",
-      "version": "0.3.2",
-      "symbols": 272,
+      "version": "0.3.3",
+      "symbols": 279,
       "runs": 10,
-      "cold_ms": 29.597086999274325,
-      "warm_median_ms": 4.875677000200085,
-      "warm_peak_mb": 0.6028337478637695,
+      "cold_ms": 23.83911600918509,
+      "warm_median_ms": 3.692929989483673,
+      "warm_peak_mb": 0.6233539581298828,
       "modules": 16,
       "top_modules": [
         {
           "name": "jnwb",
-          "ms": 11.825
+          "ms": 8.388
         },
         {
           "name": "jnwb._lazy_exports",
-          "ms": 0.594
+          "ms": 0.414
         }
       ]
     }
@@ -8022,6 +8047,14 @@
       "url": "https://doi.org/10.18637/jss.v031.i10"
     },
     {
+      "text": "Tort, A. B. L., Komorowski, R., Eichenbaum, H., & Kopell, N. (2010). Measuring phase-amplitude coupling between neuronal oscillations of different frequencies. Journal of Neurophysiology 104(2), 1195-1210. doi:10.1152/jn.00106.2010",
+      "url": "https://doi.org/10.1152/jn.00106.2010"
+    },
+    {
+      "text": "Canolty, R. T., Edwards, E., Dalal, S. S., Soltani, M., Nagarajan, S. S., Kirsch, H. E., Berger, M. S., Barbaro, N. M., & Knight, R. T. (2006). High gamma power is phase-locked to theta oscillations in human neocortex. Science 313(5793), 1626-1628. doi:10.1126/science.1128115",
+      "url": "https://doi.org/10.1126/science.1128115"
+    },
+    {
       "text": "Granger, C. W. J. (1969). Investigating causal relations by econometric models and cross-spectral methods. Econometrica 37(3), 424. doi:10.2307/1912791",
       "url": "https://doi.org/10.2307/1912791"
     },
@@ -9137,8 +9170,8 @@
       "evidence_class": "current-version equivalence",
       "title": "Curation calibration: defaults of `curate_and_label`",
       "path": "artifacts/benchmarks/calibration/curation_calibration_0.2.14.md",
-      "commit": "76e5b8264563d76de8e6d1910ad51e7fc02786a1",
-      "sha256": "7711e37254445752b19bc63aacf6e3011c5354440503f540a16b09bd57349166",
+      "commit": "5cc00e231efb735b45165b16286ca1275733c910",
+      "sha256": "f256721b154656ac8c77564867c115a9d3e219e0fbcfbc0a0791ad7dbe6957d4",
       "fields": {
         "estimator_digest": "810ebcd079e214ff",
         "summary": "Trials: 2784; planted 1392, null 1392; refused 0."
@@ -9151,8 +9184,8 @@
       "evidence_class": "current-version equivalence",
       "title": "vFLIP-vFLIP2 separation agreement threshold",
       "path": "artifacts/benchmarks/calibration/vflip2_separation_0.2.14.md",
-      "commit": "76e5b8264563d76de8e6d1910ad51e7fc02786a1",
-      "sha256": "54085a789a71767707bfecc49b0ff41ee197f68be3a8ddac097b495e96747adc",
+      "commit": "5cc00e231efb735b45165b16286ca1275733c910",
+      "sha256": "8b21ff40035aa3c125dd345970c4874c7b72bd0e31ab4e268430730696d457f7",
       "fields": {
         "estimator_digest": "64c2bfb29572352a",
         "summary": "Draws: 400; defined gaps 117; undefined 283."
@@ -9176,10 +9209,10 @@
       "evidence_class": "current-version equivalence",
       "title": "Calibration raw receipt: pooled_laminar_contrast_0.2.18_raw",
       "path": "artifacts/benchmarks/calibration/pooled_laminar_contrast_0.2.18_raw.json",
-      "commit": "df1b5f42d946ef7b3f2bf0dfd86dff842815d900",
-      "sha256": "470fd51b030a62f970906acdc5a091ac2341ea33672bfc81614d1e6026eefbde",
+      "commit": "0b9170aa06037b7fb56afb10fbc2fee9a840798b",
+      "sha256": "a6c8bc1c06d80334ad4519a0e0834bd052011fb36dbfa9bfb578665664c6d2a7",
       "fields": {
-        "stated_commit": "76e5b8264563d76de8e6d1910ad51e7fc02786a1",
+        "stated_commit": "5cc00e231efb735b45165b16286ca1275733c910",
         "estimator_digest": "35b77e28cdd55685",
         "summary": "release 0.2.18 (2 estimators)"
       },
@@ -9204,13 +9237,13 @@
       "evidence_class": "current-version equivalence",
       "title": "Peak memory",
       "path": "artifacts/benchmarks/performance/peak_memory.json",
-      "commit": "a49f65b03c95381d4c832d33867a10e4dec84356",
-      "sha256": "0d4ee3374954e283b846063d457ab7a7ed87db6bcb507376c2ed70216418d0c5",
+      "commit": "d45217dae00dc8e7646afcaf839933d87c8d226e",
+      "sha256": "1a8d26bcc051e4c9d69520babdf47c36310de77de481258ad9fd11eb87442565",
       "fields": {
         "operations": 7
       },
       "html": null,
-      "recorded_commit": "df1b5f42d946ef7b3f2bf0dfd86dff842815d900"
+      "recorded_commit": "0339dcaedc865768d6a212c78616d1555b3c0369"
     },
     {
       "id": "import_breakdown",
@@ -9218,12 +9251,12 @@
       "evidence_class": "current-version equivalence",
       "title": "Import cost",
       "path": "artifacts/benchmarks/performance/import_breakdown.json",
-      "commit": "76e5b8264563d76de8e6d1910ad51e7fc02786a1",
-      "sha256": "50bee22bb3f9d72742212e45fe5cc447ea056dc05fc6ee4a62f2b0e69c591fe4",
+      "commit": "5cc00e231efb735b45165b16286ca1275733c910",
+      "sha256": "34569d4bad567970c97d369a986f327c26cabca70fb6d0423afebfe04874ddf5",
       "fields": {
-        "version": "0.3.2",
+        "version": "0.3.3",
         "python": "3.14.4",
-        "warm_median_ms": 5,
+        "warm_median_ms": 4,
         "runs": 10
       },
       "html": null
@@ -9292,8 +9325,8 @@
       "evidence_class": "historical reproduction",
       "title": "Fleiss, J. L. (1971). Measuring nominal scale agreement among many raters. Psychological Bulletin 76(5), 378-382. doi:10.1037/h0031619",
       "path": "docs/references.md",
-      "commit": "a0edb48db3e335ca5bd11c2957721d2229499b52",
-      "sha256": "df25bb03a67f670392b6cd3910ba53a267426674ee81b811214f1b671cd1a642",
+      "commit": "653184f2dc4ad83ae6ab5eca1af7e619b4b6d15c",
+      "sha256": "601bd0333064562621dee1fcb9121f2303dcd9adecd4f0718b1399fef4f6906b",
       "fields": {
         "result": "Partially replicated. Overall kappa, .430 for 30 patients rated by six raters into five categories. The table is transcribed in the test from the R packages irr and lagree, not read from the paper; only the overall kappa is checked, to three decimals",
         "tests": [
@@ -9308,8 +9341,8 @@
       "evidence_class": "historical reproduction",
       "title": "Hill, D. N., Mehta, S. B., & Kleinfeld, D. (2011). Quality metrics to accompany spike sorting of extracellular signals. Journal of Neuroscience 31(24), 8699-8705. doi:10.1523/JNEUROSCI.0971-11.2011",
       "path": "docs/references.md",
-      "commit": "a0edb48db3e335ca5bd11c2957721d2229499b52",
-      "sha256": "df25bb03a67f670392b6cd3910ba53a267426674ee81b811214f1b671cd1a642",
+      "commit": "653184f2dc4ad83ae6ab5eca1af7e619b4b6d15c",
+      "sha256": "601bd0333064562621dee1fcb9121f2303dcd9adecd4f0718b1399fef4f6906b",
       "fields": {
         "result": "Replicated. The worked example: $N/T$ = 10 Hz, $\\tau_R$ = 3 ms, $\\tau_C$ = 1 ms and $T$ = 1000 s with 20 violations give $f$ = 0.05, and the estimate equals the smaller root of the closed form at relative 1e-12. The paper gives no recording; the test builds the spike train that yields the violations",
         "tests": [
@@ -9324,8 +9357,8 @@
       "evidence_class": "historical reproduction",
       "title": "Major, A. J., et al. (2025). A. J. Major et al. reply. Nature Neuroscience 29(2), 284-286. doi:10.1038/s41593-025-02168-x. Code: Mendoza-Halliday, D., et al. (2023). vFLIP2.m, version 8 (2025-11-04). Dryad dataset. doi:10.5061/dryad.9w0vt4bnp",
       "path": "docs/references.md",
-      "commit": "a0edb48db3e335ca5bd11c2957721d2229499b52",
-      "sha256": "df25bb03a67f670392b6cd3910ba53a267426674ee81b811214f1b671cd1a642",
+      "commit": "653184f2dc4ad83ae6ab5eca1af7e619b4b6d15c",
+      "sha256": "601bd0333064562621dee1fcb9121f2303dcd9adecd4f0718b1399fef4f6906b",
       "fields": {
         "result": "Replicated. The outputs of the published code vFLIP2.m (omega, goodness, bands and channels) for the three synthetic cases and the power example that have a window, and the empty result for the five cases without one, at relative 1e-9; the PSD and result from raw, trial-cut and cell LFP at the same tolerance. The check is the code's output, not a figure in the paper",
         "tests": [
@@ -9344,8 +9377,8 @@
       "evidence_class": "historical reproduction",
       "title": "Siegle, J. H., et al. (2021). Survey of spiking in the mouse visual system reveals functional hierarchy. Nature 592(7852), . doi:10.1038/s41586-020-03171-x. Jia, X., et al. (2019). High-density extracellular probes reveal dendritic backpropagation and facilitate neuron classification. Journal of Neurophysiology 121(5), 1831-1847. doi:10.1152/jn.00680.2018",
       "path": "docs/references.md",
-      "commit": "a0edb48db3e335ca5bd11c2957721d2229499b52",
-      "sha256": "df25bb03a67f670392b6cd3910ba53a267426674ee81b811214f1b671cd1a642",
+      "commit": "653184f2dc4ad83ae6ab5eca1af7e619b4b6d15c",
+      "sha256": "601bd0333064562621dee1fcb9121f2303dcd9adecd4f0718b1399fef4f6906b",
       "fields": {
         "result": "Partially replicated. The waveform half-width, repolarization slope and spread (Jia et al.), and the amplitude cutoff, on fixed cases, as AllenInstitute `ecephys_spike_sorting` at commit 919992748a53 computes them. The check is that code's output, not a figure in either paper; the duration, SNR and presence ratio of Siegle et al. are not checked",
         "tests": [
@@ -9356,18 +9389,36 @@
       "html": null
     },
     {
+      "id": "studies-5",
+      "section": "studies",
+      "evidence_class": "historical reproduction",
+      "title": "Tort, A. B. L., Komorowski, R., Eichenbaum, H., & Kopell, N. (2010). Measuring phase-amplitude coupling between neuronal oscillations of different frequencies. Journal of Neurophysiology 104(2), 1195-1210. doi:10.1152/jn.00106.2010",
+      "path": "docs/references.md",
+      "commit": "653184f2dc4ad83ae6ab5eca1af7e619b4b6d15c",
+      "sha256": "601bd0333064562621dee1fcb9121f2303dcd9adecd4f0718b1399fef4f6906b",
+      "fields": {
+        "result": "Partially replicated. Synthetic Appendix benchmarks (Figs. 2, 3, 8, 9, 10, 12, 13: coupling-intensity monotonicity, epoch-length CV, noise tolerance, amplitude scaling, modulation width, multimodal detection) and exact numerical parity (`< 1e-12`) with Adriano B. L. Tort's `ModIndex.m` (2008). In vivo rat hippocampal CA1/CA3 recordings (Figs. 4 and 14) are not bundled and are left out",
+        "tests": [
+          "test_pac.py::TestTort2010ReplicationAndNoisyIEEGFlaws::test_tort2010_table1_no_noise_saturation_vs_mi",
+          "test_pac.py::TestTort2010ReplicationAndNoisyIEEGFlaws::test_tort2010_fig13_symmetric_multimodal_detection",
+          "test_pac.py::TestScientificControlsAndAnalyticalOracle::test_modindex_m_exact_parity_1d_and_2d"
+        ]
+      },
+      "html": null
+    },
+    {
       "id": "blocker_fixpoint_receipt",
       "section": "closure",
       "evidence_class": "current-version equivalence",
-      "title": "Blocker fixpoint receipt, 0.3.2 release candidate",
+      "title": "Blocker fixpoint receipt, 0.3.3 release candidate",
       "path": "artifacts/process/blocker_fixpoint_receipt.md",
-      "commit": "b20b1d28a332410c1c61b129b8b5062c072defe0",
-      "sha256": "bb96eb5683f364d7e034d1b20180622b6ce7cf39c7e87ed7bf4d63b66e494c63",
+      "commit": "34239c27841689d99ec87cd2bdee285831e37b71",
+      "sha256": "7453d1e42e428a131b1ee20a3965091b4df55247a3059604cef511cc515a8e8e",
       "fields": {
         "new_blockers": 0
       },
       "html": null,
-      "recorded_commit": "a49f65b03c95381d4c832d33867a10e4dec84356"
+      "recorded_commit": "65c73dba3ed195cf33568573f7b1a2d6af48484d"
     }
   ],
   "deferred": [
@@ -9433,7 +9484,7 @@
       },
       {
         "name": "jnwb-lfp-spectral",
-        "description": "LFP filtering, Morlet wavelet complex TFR, streaming accumulation, coherence, and artifact repair."
+        "description": "Signal-agnostic filtering, Morlet wavelet complex TFR, streaming accumulation, coherence, phase-amplitude coupling (PAC), comodulograms, and artifact repair."
       },
       {
         "name": "jnwb-mne",
