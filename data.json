@@ -1,7 +1,7 @@
 {
   "generated": {
-    "commit": "667b5d44b2cc4aed84153de6012842d13ebade44",
-    "date": "2026-12-16T16:10:21Z"
+    "commit": "ef5c89fbbe1d612c49cd535178b417da480af28b",
+    "date": "2026-12-17T02:07:17Z"
   },
   "sources": {
     "generated": [
@@ -104,8 +104,8 @@
     ]
   },
   "release": {
-    "version": "0.3.1",
-    "date": "2026-12-15",
+    "version": "0.3.2",
+    "date": "2026-12-16",
     "python": [
       "Programming Language :: Python :: 3",
       "Programming Language :: Python :: 3.12",
@@ -114,13 +114,59 @@
       "Programming Language :: Python :: 3.15"
     ],
     "links": {
-      "pypi": "https://pypi.org/project/jnwb/0.3.1/",
+      "pypi": "https://pypi.org/project/jnwb/0.3.2/",
       "docs": "https://jnwb.readthedocs.io/en/latest/",
       "repo": "https://github.com/HNXJ/jnwb",
       "changelog": "https://github.com/HNXJ/jnwb/blob/main/CHANGELOG.md"
     }
   },
   "releases": [
+    {
+      "version": "0.3.2",
+      "date": "2026-12-16",
+      "counts": {
+        "Changed": 5,
+        "Fixed": 4
+      },
+      "entries": [
+        {
+          "kind": "Changed",
+          "text": "Stream array digests in `cache_key` (`jnwb/execution.py`); existing array caches recompute."
+        },
+        {
+          "kind": "Changed",
+          "text": "[results change: deterministic] Compute `mean_diff` in `float64` in `compare_conditions` (`jnwb/analyzers.py`)."
+        },
+        {
+          "kind": "Changed",
+          "text": "Vectorize lag sweep, Welch cross-spectra, and interp (`jnwb/statistics/_regression.py`)."
+        },
+        {
+          "kind": "Changed",
+          "text": "Reduce `TFRAccumulator` buffers and repair copies (`jnwb/tfr_accumulator.py`, `jnwb/artifact_repair.py`)."
+        },
+        {
+          "kind": "Changed",
+          "text": "Align docs, skills, and tutorials (`docs/laminar.md`, `skills/`, `examples/tutorials/`)."
+        },
+        {
+          "kind": "Fixed",
+          "text": "Resolve `F821` names and `B904` chains (`jnwb/unit_quality.py`, `jnwb/wavemap.py`, `jnwb/_bins.py`)."
+        },
+        {
+          "kind": "Fixed",
+          "text": "[results change: deterministic] Refuse bad `axis`/`q` and `<2` `bootstrap_ci` (`jnwb/filtering.py`)."
+        },
+        {
+          "kind": "Fixed",
+          "text": "Clean temp files and bound reads (`jnwb/compression.py`, `jnwb/nwb_inspect.py`, `jnwb/nwb_io.py`)."
+        },
+        {
+          "kind": "Fixed",
+          "text": "Validate `t0_s`/`dt_ms`, events, and conversions (`jnwb/jaxfne.py`, `jnwb/mcp_server/event_tools.py`)."
+        }
+      ]
+    },
     {
       "version": "0.3.1",
       "date": "2026-12-15",
@@ -501,7 +547,7 @@
         },
         {
           "kind": "Fixed",
-          "text": "`jnwb/addressing.py`: a location with one area field (`', V1'`) maps to that area, and one with none to None."
+          "text": "`jnwb/addressing.py`: a location with one area field (`', V1'`) maps to that area, and one to none to None."
         },
         {
           "kind": "Fixed",
@@ -523,7 +569,8 @@
           "kind": "Fixed",
           "text": "`jnwb/nwb_write.py`: `transform_nwb` compacts its copy, so dropped datasets no longer keep their bytes in dst."
         }
-      ]
+      ],
+      "archived": true
     },
     {
       "version": "0.2.18",
@@ -5250,7 +5297,7 @@
       {
         "file": "jnwb/spectral/_psd.py",
         "qualname": "compute_psd",
-        "verified_at": "34e9768e5033249d372127e7d3add1c18c98ab26",
+        "verified_at": "cdbfac39e0c7e2816d0853ee32320d841953bf0d",
         "tests": [
           "tests/test_estimator_values_are_pinned.py::TestComputePsdReturnsADensity::test_it_integrates_to_the_variance_of_the_signal",
           "tests/test_estimator_values_are_pinned.py::TestComputePsdReturnsADensity::test_a_sinusoid_puts_its_variance_at_its_own_frequency"
@@ -5330,7 +5377,7 @@
       {
         "file": "jnwb/spectral/_coupling.py",
         "qualname": "cross_area_coherence",
-        "verified_at": "a0dbe5678bd18a50c7bd75da23305f9ab5059ab2",
+        "verified_at": "9356f85fdd4f06142536d4fc248c4f819e2ba5da",
         "tests": [
           "tests/test_spectral.py::TestCrossAreaCoherence::test_identical_signals_have_high_coherence",
           "tests/test_spectral.py::test_too_short_advice_gives_two_segments_with_an_explicit_noverlap"
@@ -5443,7 +5490,7 @@
       {
         "file": "jnwb/spectral/_coupling.py",
         "qualname": "partial_coherence",
-        "verified_at": "6244e7e0b04b1faa3cf0dd98196cbd4914db3c3d",
+        "verified_at": "9356f85fdd4f06142536d4fc248c4f819e2ba5da",
         "tests": [
           "tests/test_wave9_optimizations.py::test_partial_coherence_3x3_cofactor_matches_linalg_inv"
         ]
@@ -5451,7 +5498,7 @@
       {
         "file": "jnwb/connectivity/_network.py",
         "qualname": "directed_network",
-        "verified_at": "6244e7e0b04b1faa3cf0dd98196cbd4914db3c3d",
+        "verified_at": "cdbfac39e0c7e2816d0853ee32320d841953bf0d",
         "tests": [
           "tests/test_connectivity.py::test_directed_network_corrects_its_family_through_the_fdr_owner"
         ]
@@ -5459,7 +5506,7 @@
       {
         "file": "jnwb/laminar/_pooled.py",
         "qualname": "pooled_laminar_contrast",
-        "verified_at": "6244e7e0b04b1faa3cf0dd98196cbd4914db3c3d",
+        "verified_at": "cdbfac39e0c7e2816d0853ee32320d841953bf0d",
         "tests": [
           "tests/test_pooled_laminar_contrast.py::test_unequal_trials_within_unit_refused_under_trials_only"
         ]
@@ -5539,7 +5586,7 @@
       {
         "file": "jnwb/spectral/_psd.py",
         "qualname": "compute_multitaper_psd",
-        "verified_at": "6244e7e0b04b1faa3cf0dd98196cbd4914db3c3d",
+        "verified_at": "cdbfac39e0c7e2816d0853ee32320d841953bf0d",
         "tests": [
           "tests/test_spectral.py::TestComputeMultitaperPsd::test_parseval_power_recovery_white_noise"
         ]
@@ -5868,7 +5915,7 @@
       {
         "file": "jnwb/spectral/_coupling.py",
         "qualname": "coherence_bias_floor",
-        "verified_at": "a92cc105b13b5cd4ef1bdb5475d794e59fc75131",
+        "verified_at": "cdbfac39e0c7e2816d0853ee32320d841953bf0d",
         "tests": [
           "tests/test_coherence_pitfall_estimators.py::test_a_pairing_other_than_random_pairs_is_refused"
         ]
@@ -5956,7 +6003,7 @@
       {
         "file": "jnwb/statistics/_regression.py",
         "qualname": "cross_modal_comparison",
-        "verified_at": "a92cc105b13b5cd4ef1bdb5475d794e59fc75131",
+        "verified_at": "e6e6587ef9495e3fe134e140b891fee966a396cf",
         "tests": [
           "tests/test_connectivity.py::TestCrossModalLagSearchPaysForItself::test_the_corrected_p_is_not_the_uncorrected_one"
         ]
@@ -6020,7 +6067,7 @@
       {
         "file": "jnwb/trajectory.py",
         "qualname": "compute_population_trajectory",
-        "verified_at": "a92cc105b13b5cd4ef1bdb5475d794e59fc75131",
+        "verified_at": "dbca886e1a3676ed27db18045304e49e4b951b8c",
         "tests": [
           "tests/test_trajectory.py::test_a_population_with_variance_keeps_its_trajectory[float64]"
         ]
@@ -6036,7 +6083,7 @@
       {
         "file": "jnwb/laminar/_xflip.py",
         "qualname": "xflip",
-        "verified_at": "a92cc105b13b5cd4ef1bdb5475d794e59fc75131",
+        "verified_at": "cdbfac39e0c7e2816d0853ee32320d841953bf0d",
         "tests": [
           "tests/test_xflip.py::TestXFlipContiguousPartitioning::test_two_block_exact_recovery"
         ]
@@ -6163,7 +6210,7 @@
       {
         "file": "jnwb/artifact_repair.py",
         "qualname": "repair_band_artifacts",
-        "verified_at": "27c30fae85f7065676c85b27e8789098fae2a4c6",
+        "verified_at": "e6e6587ef9495e3fe134e140b891fee966a396cf",
         "tests": [
           "tests/test_v031_w2_mask_and_leakage.py::test_repair_band_artifacts_groups_donor_mask_and_mask_action",
           "tests/test_v031_w5_artifacts_and_diag.py::test_band_outliers_and_repair_log10_transform"
@@ -6204,7 +6251,7 @@
       {
         "file": "jnwb/laminar/_vflip_aperiodic.py",
         "qualname": "vflip_aperiodic_gi",
-        "verified_at": "19f50311b2550a5d1ba34f10819b96a737f138bf",
+        "verified_at": "cdbfac39e0c7e2816d0853ee32320d841953bf0d",
         "tests": [
           "tests/test_vflip_aperiodic.py::test_vflip_aperiodic_gi_recovers_crossovers_bad_mask_and_neuropixels_from_lfp",
           "tests/test_vflip_aperiodic.py::test_vflip_aperiodic_gi_opt_in_phase_randomization_null"
@@ -6222,7 +6269,7 @@
       {
         "file": "jnwb/filtering.py",
         "qualname": "notch_harmonics",
-        "verified_at": "19f50311b2550a5d1ba34f10819b96a737f138bf",
+        "verified_at": "cdbfac39e0c7e2816d0853ee32320d841953bf0d",
         "tests": [
           "tests/test_v031_w5_artifacts_and_diag.py::test_notch_harmonics_attenuates_harmonics_preserves_signal_and_masks_bad",
           "tests/test_v031_w5_artifacts_and_diag.py::test_notch_harmonics_validation"
@@ -6384,8 +6431,8 @@
       "epistemic_limitation": "Performance, latency, and memory footprints are empirical measurements under the recorded benchmark environment and host configuration, not portable intrinsic properties of the jnwb library."
     },
     "peak_memory": {
-      "jnwb_version": "0.3.1",
-      "commit": "24e514299e7f561071f56639185fa77b19120bb0",
+      "jnwb_version": "0.3.2",
+      "commit": "df1b5f42d946ef7b3f2bf0dfd86dff842815d900",
       "working_tree_clean": true,
       "python": "3.14.4",
       "platform": "Linux x86_64",
@@ -6393,44 +6440,44 @@
       "operations": [
         {
           "name": "control_256mib",
-          "peak_mib": 293.6,
-          "added_mib": 255.9,
+          "peak_mib": 293.0,
+          "added_mib": 255.7,
           "added_is": "exact"
         },
         {
           "name": "complex_tfr_16x4000_40freqs",
-          "peak_mib": 112.5,
-          "added_mib": 74.0,
+          "peak_mib": 107.6,
+          "added_mib": 69.4,
           "added_is": "exact"
         },
         {
           "name": "compute_multitaper_psd_64x8192",
-          "peak_mib": 164.3,
-          "added_mib": 122.2,
+          "peak_mib": 132.2,
+          "added_mib": 90.5,
           "added_is": "exact"
         },
         {
           "name": "bandpass_filter_64x60000",
-          "peak_mib": 221.9,
-          "added_mib": 154.5,
+          "peak_mib": 220.9,
+          "added_mib": 153.7,
           "added_is": "exact"
         },
         {
           "name": "wpli_600000",
-          "peak_mib": 185.1,
-          "added_mib": 137.9,
+          "peak_mib": 152.2,
+          "added_mib": 105.4,
           "added_is": "exact"
         },
         {
           "name": "cluster_permutation_test_20x500_200perm",
-          "peak_mib": 134.4,
-          "added_mib": 96.3,
+          "peak_mib": 134.0,
+          "added_mib": 96.1,
           "added_is": "exact"
         },
         {
           "name": "jrsa_200x40_200perm",
-          "peak_mib": 134.9,
-          "added_mib": 96.7,
+          "peak_mib": 134.1,
+          "added_mib": 96.3,
           "added_is": "exact"
         }
       ]
@@ -6438,21 +6485,21 @@
     "import": {
       "python": "3.14.4",
       "platform": "Linux-7.0.0-48-generic-x86_64-with-glibc2.43",
-      "version": "0.3.1",
+      "version": "0.3.2",
       "symbols": 272,
       "runs": 10,
-      "cold_ms": 24.383227922953665,
-      "warm_median_ms": 3.927376528736204,
-      "warm_peak_mb": 0.6025857925415039,
+      "cold_ms": 29.597086999274325,
+      "warm_median_ms": 4.875677000200085,
+      "warm_peak_mb": 0.6028337478637695,
       "modules": 16,
       "top_modules": [
         {
           "name": "jnwb",
-          "ms": 9.431
+          "ms": 11.825
         },
         {
           "name": "jnwb._lazy_exports",
-          "ms": 0.452
+          "ms": 0.594
         }
       ]
     }
@@ -9063,10 +9110,10 @@
       "evidence_class": "current-version equivalence",
       "title": "xFLIP Empirical Calibration & Operating Characteristics Receipt",
       "path": "artifacts/benchmarks/calibration/xflip_calibration_0.2.5.md",
-      "commit": "bdc8021ed474d8e118551fb7c9e495f1014e8520",
-      "sha256": "6146b930ea6c07da209f8ec65b1919f16718537d034bf916fd90e5ea4fc88630",
+      "commit": "35146b25c33d7ab1929b0e291d8f3b09fe0a211d",
+      "sha256": "160ed580bb0a1513576f4c99e0a328440c4d2f2b17600b923ec2fdd75eb9daaa",
       "fields": {
-        "estimator_digest": "108fd9c9cd478cf3"
+        "estimator_digest": "29cb5942731f7ce7"
       },
       "html": null
     },
@@ -9076,10 +9123,10 @@
       "evidence_class": "current-version equivalence",
       "title": "vFLIP support-score calibration",
       "path": "artifacts/benchmarks/calibration/vflip_calibration_0.2.4.md",
-      "commit": "bdc8021ed474d8e118551fb7c9e495f1014e8520",
-      "sha256": "8aebd2b0f9ab7cbdb409ce77f9d4d9f6b01f9c52a7093fa6cf8cd70baf3f94a5",
+      "commit": "35146b25c33d7ab1929b0e291d8f3b09fe0a211d",
+      "sha256": "d23cf9ee4530a94e4e8f515ebfe4fd4edf36bfe6943bccda323c1ffef4ab2da6",
       "fields": {
-        "estimator_digest": "9ed38469f3b2ca91",
+        "estimator_digest": "64c2bfb29572352a",
         "summary": "Rank AUC, recoverable alternatives against pooled nulls: 1.0000 (810 against 120 trials)"
       },
       "html": null
@@ -9090,10 +9137,10 @@
       "evidence_class": "current-version equivalence",
       "title": "Curation calibration: defaults of `curate_and_label`",
       "path": "artifacts/benchmarks/calibration/curation_calibration_0.2.14.md",
-      "commit": "bdf4da34337ef2e8dc45dc0c70dd2a161814aa45",
-      "sha256": "92e536af20f3280a0e87aca6346299ee7aa01c59211c75a4a0e2a080d7d6426f",
+      "commit": "76e5b8264563d76de8e6d1910ad51e7fc02786a1",
+      "sha256": "7711e37254445752b19bc63aacf6e3011c5354440503f540a16b09bd57349166",
       "fields": {
-        "estimator_digest": "b3745b1ab499bed5",
+        "estimator_digest": "810ebcd079e214ff",
         "summary": "Trials: 2784; planted 1392, null 1392; refused 0."
       },
       "html": null
@@ -9104,10 +9151,10 @@
       "evidence_class": "current-version equivalence",
       "title": "vFLIP-vFLIP2 separation agreement threshold",
       "path": "artifacts/benchmarks/calibration/vflip2_separation_0.2.14.md",
-      "commit": "bdf4da34337ef2e8dc45dc0c70dd2a161814aa45",
-      "sha256": "be6acfad1810e66d77a75ad85b51adc001073e61b6aa0cad1aaec2d41bc6d5e6",
+      "commit": "76e5b8264563d76de8e6d1910ad51e7fc02786a1",
+      "sha256": "54085a789a71767707bfecc49b0ff41ee197f68be3a8ddac097b495e96747adc",
       "fields": {
-        "estimator_digest": "9ed38469f3b2ca91",
+        "estimator_digest": "64c2bfb29572352a",
         "summary": "Draws: 400; defined gaps 117; undefined 283."
       },
       "html": null
@@ -9129,11 +9176,11 @@
       "evidence_class": "current-version equivalence",
       "title": "Calibration raw receipt: pooled_laminar_contrast_0.2.18_raw",
       "path": "artifacts/benchmarks/calibration/pooled_laminar_contrast_0.2.18_raw.json",
-      "commit": "46c9a117d4e00ec5bb934df062c57bb5bcaae16d",
-      "sha256": "ac3eaaacf764b6317ee9f691d41af1a1fdfc0e25d1b2485c8390113c9dea5e71",
+      "commit": "df1b5f42d946ef7b3f2bf0dfd86dff842815d900",
+      "sha256": "470fd51b030a62f970906acdc5a091ac2341ea33672bfc81614d1e6026eefbde",
       "fields": {
-        "stated_commit": "bdf4da34337ef2e8dc45dc0c70dd2a161814aa45",
-        "estimator_digest": "7f896142fbbd3716",
+        "stated_commit": "76e5b8264563d76de8e6d1910ad51e7fc02786a1",
+        "estimator_digest": "35b77e28cdd55685",
         "summary": "release 0.2.18 (2 estimators)"
       },
       "html": null
@@ -9157,13 +9204,13 @@
       "evidence_class": "current-version equivalence",
       "title": "Peak memory",
       "path": "artifacts/benchmarks/performance/peak_memory.json",
-      "commit": "bdf4da34337ef2e8dc45dc0c70dd2a161814aa45",
-      "sha256": "abde47c1e04a668ad45f4658ef3df6e8afdd3554e37c744b1d0cfb98702db3ae",
+      "commit": "a49f65b03c95381d4c832d33867a10e4dec84356",
+      "sha256": "0d4ee3374954e283b846063d457ab7a7ed87db6bcb507376c2ed70216418d0c5",
       "fields": {
         "operations": 7
       },
       "html": null,
-      "recorded_commit": "24e514299e7f561071f56639185fa77b19120bb0"
+      "recorded_commit": "df1b5f42d946ef7b3f2bf0dfd86dff842815d900"
     },
     {
       "id": "import_breakdown",
@@ -9171,12 +9218,12 @@
       "evidence_class": "current-version equivalence",
       "title": "Import cost",
       "path": "artifacts/benchmarks/performance/import_breakdown.json",
-      "commit": "24e514299e7f561071f56639185fa77b19120bb0",
-      "sha256": "df21d4243066301a3e21617cf142e24650fc62c27355db446d7c77f17b0cb4e4",
+      "commit": "76e5b8264563d76de8e6d1910ad51e7fc02786a1",
+      "sha256": "50bee22bb3f9d72742212e45fe5cc447ea056dc05fc6ee4a62f2b0e69c591fe4",
       "fields": {
-        "version": "0.3.1",
+        "version": "0.3.2",
         "python": "3.14.4",
-        "warm_median_ms": 4,
+        "warm_median_ms": 5,
         "runs": 10
       },
       "html": null
@@ -9232,8 +9279,8 @@
       "evidence_class": "current-version equivalence",
       "title": "Independently verified functions",
       "path": "artifacts/process/frozen_validated.json",
-      "commit": "3e39d1ef1f663c14e6f5aa41b402ad1f15db094b",
-      "sha256": "ae0867d99b1d7af7a5640658115671789e0e08552cd87011340aefbd10a8c8d1",
+      "commit": "0ad712ba42bf95725371eb4bd7778942db93e3a2",
+      "sha256": "e584287098a4f9043f0453af5b14f6b5e6277d95fc5717d7f65c6c18bc567493",
       "fields": {
         "functions": 124
       },
@@ -9312,15 +9359,15 @@
       "id": "blocker_fixpoint_receipt",
       "section": "closure",
       "evidence_class": "current-version equivalence",
-      "title": "Blocker fixpoint receipt, 0.3.1 release candidate",
+      "title": "Blocker fixpoint receipt, 0.3.2 release candidate",
       "path": "artifacts/process/blocker_fixpoint_receipt.md",
-      "commit": "7c31823df286dcb6a7899ecc43ca2738eebeca93",
-      "sha256": "b5af1bdc4b90c52ffb7ae4480f7408f31786c2d8665f8ba3ec45556aa642c65b",
+      "commit": "b20b1d28a332410c1c61b129b8b5062c072defe0",
+      "sha256": "bb96eb5683f364d7e034d1b20180622b6ce7cf39c7e87ed7bf4d63b66e494c63",
       "fields": {
         "new_blockers": 0
       },
       "html": null,
-      "recorded_commit": "05a73314b577171f704f65561184405c176e7599"
+      "recorded_commit": "a49f65b03c95381d4c832d33867a10e4dec84356"
     }
   ],
   "deferred": [
