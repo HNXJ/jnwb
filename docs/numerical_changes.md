@@ -4,6 +4,8 @@ Release-by-release index of changes that alter numerical outputs, generated from
 
 | Version | Symbol or file | Numerical change | Seed kind |
 |---|---|---|---|
+| `0.3.2` | `mean_diff` (`jnwb/analyzers.py`) | Compute `mean_diff` in `float64` in `compare_conditions` (`jnwb/analyzers.py`) | `deterministic` |
+| `0.3.2` | `axis` (`jnwb/filtering.py`) | Refuse bad `axis`/`q` and `<2` `bootstrap_ci` (`jnwb/filtering.py`) | `deterministic` |
 | `0.3.1` | `info["bads"]` (`jnwb/mne/_analysis.py`) | Exclude `info["bads"]` by default in MNE `rereference` & QC (`jnwb/mne/_analysis.py`) | `deterministic` |
 | `0.3.1` | `<50%` (`jnwb/artifact_repair.py`) | Apply zero-MAD fallback to `<50%` minority channels (`jnwb/artifact_repair.py`) | `deterministic` |
 | `0.3.1` | `max_trial_fraction` (`jnwb/artifact_repair.py`) | Use unflagged donors & median/`max_trial_fraction` (`jnwb/artifact_repair.py`) | `deterministic` |

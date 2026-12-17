@@ -1,4 +1,0 @@
-- [results change: deterministic] Compute `mean_diff` in `float64` in `compare_conditions` (`jnwb/analyzers.py`).
-- Vectorize lag sweep, Welch cross-spectra, and interp (`jnwb/statistics/_regression.py`).
-- Reduce `TFRAccumulator` buffers and repair copies (`jnwb/tfr_accumulator.py`, `jnwb/artifact_repair.py`).
-- Align docs, skills, and tutorials (`docs/laminar.md`, `skills/`, `examples/tutorials/`).
