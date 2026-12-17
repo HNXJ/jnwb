@@ -20,10 +20,10 @@ no cell, so those 7 are among the `unrecorded` lines unless a later record names
 
 Source read names the commit whose diff of the cell was read, or the ruling, or `none`. A cell read against its text names the URL read and the quote (at most 15 words) that decides it; `none: <what was tried>` when no text was reachable or the text cannot decide the claim.
 
-- claim cells: 95
+- claim cells: 97
 - cut: 59
 - reworded: 6
-- confirmed: 13
+- confirmed: 15
 - kept: 14
 - unrecorded: 3
 
@@ -49,6 +49,8 @@ Source read names the commit whose diff of the cell was read, or the ruling, or 
 | Coherence and phase | Bastos, A. M., et al. (2020) | claim | reworded | 84ba900b diff: claim narrowed (commit: Bastos 2020 narrowed) |
 | Coherence and phase | Ludwig, K. A., et al. (2009) | claim | unrecorded | none |
 | Coherence and phase | Berens, P. (2009) | claim | cut | 84ba900b diff: claim cut to what the abstract and the code decide |
+| Coherence and phase | Tort, A. B. L., Komorowski, R., Eichenbaum, H., & Kopell, N. (2010) | claim | confirmed | PDF (J. Neurophysiol. 104: 1195-1210, read 2026-12-17): "dividing the KL distance of the observed amplitude distribution (P) from the uniform distribution" |
+| Coherence and phase | Canolty, R. T., Edwards, E., Dalal, S. S., Soltani, M., Nagarajan, S. S., Kirsch, H. E., Berger, M. S., Barbaro, N. M., & Knight, R. T. (2006) | claim | confirmed | PDF (Science 313: 1626-1628, read 2026-12-17): "The (normalized) temporal mean of this composite signal provides a sensitive measure" |
 | Directed connectivity | Granger, C. W. J. (1969) | claim | cut | 3ba28202 diff: claim cut to what the title, abstract and code decide |
 | Directed connectivity | Geweke, J. (1982) | claim | cut | 3ba28202 diff: claim cut to what the title, abstract and code decide |
 | Directed connectivity | Geweke, J. F. (1984) | claim | cut | 3ba28202 diff: claim cut to what the title, abstract and code decide |

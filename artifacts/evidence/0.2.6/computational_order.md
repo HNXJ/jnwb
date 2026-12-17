@@ -950,6 +950,7 @@ algorithm column still describes the replaced code for both rows.
 | `VFlipGIDiagnosis` | result container | Dataclass holding `vflip_gi` result alongside calibration-domain, aperiodic-tilt, and single-band diagnostic flags; no `__post_init__`. |
 | `ChannelQualityReport` | result container | Frozen dataclass holding per-channel QC masks, metrics, and reasons; no `__post_init__`. |
 | `WaveMAPResult` | result container | frozen dataclass, no __post_init__; binds the arrays and graph `wavemap` built. |
+| `PACResult` | result container | Dataclass holding PAC coupling metrics, surrogate statistics, amplitude distribution, and diagnostics; no heavy `__post_init__`. |
 
 ## 8. Exports whose cost grows but which cannot be measured here
 
@@ -993,6 +994,10 @@ algorithm column still describes the replaced code for both rows.
 | `aperiodic_excess_psd` | Cost is `O(C * F * I)` for `I <= 100` two-stage IRLS iterations across `C` channels and `F` frequencies. Not measured: the order is derived from the code. |
 | `vflip_aperiodic_gi` | Cost is `O(C * F * I + P * C)` for `aperiodic_excess_psd` plus `P` vectorized depth permutations. Not measured: the order is derived from the code. |
 | `vflip_aperiodic_gi_from_lfp` | Cost is `O(C * N log L + C * F * I + P * C)` for Welch PSD estimation followed by `vflip_aperiodic_gi`. Not measured: the order is derived from the code. |
+| `modulation_index` | Cost is `O(N)` single-pass phase wrapping and `np.bincount` accumulation across `N` samples. Not measured: the order is derived from the code. |
+| `mean_vector_length` | Cost is `O(N)` complex exponential and mean over `N` samples. Not measured: the order is derived from the code. |
+| `phase_amplitude_coupling` | Cost is `O(N + B * N)` for zero-phase SOS bandpass + Hilbert transform and `B` vectorized surrogate evaluations across `N` samples. Not measured: the order is derived from the code. |
+| `comodulogram` | Cost is `O((M + K) * N + M * K * (1 + B) * N)` for `M` phase bands, `K` amplitude bands, and `B` surrogates across `N` samples. Not measured: the order is derived from the code. |
 
 ## 9. Blockers
 

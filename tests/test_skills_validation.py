@@ -923,6 +923,13 @@ _RETURN_CONTENT_PROBES = {
             np.array([yi for _ in (-1.0, 0.0, 1.0) for yi in (-1.0, 0.0, 1.0) for _ in range(2)]),
             coord_unit="deg", signal_class="spikes", n_permutations=5, baseline=None, rng=0),
     ),
+    "modulation_index": lambda: jnwb.modulation_index(
+        np.linspace(0.0, 2.0 * np.pi, 360, endpoint=False), np.ones(360)
+    ),
+    "phase_amplitude_coupling": lambda: jnwb.phase_amplitude_coupling(
+        np.random.default_rng(0).normal(size=2000), 1000.0, (6.0, 10.0), (40.0, 60.0),
+        n_surrogates=10, rng=0,
+    ),
 }
 
 

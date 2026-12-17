@@ -90,6 +90,7 @@ RETURNED_BY = {
     "JRSAResult": ["jrsa"],
     "LaminarCurationResult": ["curate_and_label"],
     "NWBValidationReport": ["validate_nwb"],
+    "PACResult": ["phase_amplitude_coupling"],
     "Preflight": ["preflight"],
     "RaggedIndexReport": ["check_ragged_indices"],
     "RaggedIndexRepair": ["repair_ragged_index"],

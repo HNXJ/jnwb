@@ -65,10 +65,17 @@ from ._reference import (
     voltage_curvature_1d,
     current_source_density_1d,
 )
+from ._pac import (
+    PACResult,
+    comodulogram,
+    mean_vector_length,
+    modulation_index,
+    phase_amplitude_coupling,
+)
 
 # Public classes keep the module path they had before the split, so pickles and reprs
 # that name it still resolve.
-for _cls in (AperiodicFitResult,):
+for _cls in (AperiodicFitResult, PACResult):
     _cls.__module__ = __name__
 del _cls
 

@@ -146,6 +146,7 @@ LEAF = {
     'cross_area_coherence': 'fs',
     'cross_modal_comparison': 'spike_data',
     'curate_and_label': 'lfp',
+    'comodulogram': 'signal_phase',
     'current_source_density_1d': 'conductivity_s_per_m',
     'derive_tick_clock': 'spike_times',
     'detect_bad_channels': 'data',
@@ -184,6 +185,8 @@ LEAF = {
     'majority_baseline': 'labels',
     'mann_whitney_p_floor': 'n1',
     'matched_empty_time_null': 'event_times',
+    'mean_vector_length': 'phase',
+    'modulation_index': 'phase',
     'morlet_wavelet': 'f0_hz',
     'nested_cv_linear_svm': 'X',
     'network_burst_index': 'window_s',
@@ -195,6 +198,7 @@ LEAF = {
     'paired_fire_prob_test': 'fires_null',
     'partial_coherence': 'fs',
     'permute_labels': 'y',
+    'phase_amplitude_coupling': 'signal_phase',
     'phase_locking_index': 'lfp_phase',
     'phase_slope_index': 'X',
     'pooled_laminar_contrast': 'a',
@@ -527,6 +531,24 @@ def _overrides(rng):
             "data": rng.standard_normal((4, 200)) + 5.0,
             "bad_mask": np.zeros(4, dtype=bool)},
         "jrsa": {"x1": rng.standard_normal((20, 6)) + 5.0, "null": "iid"},
+        "comodulogram": {
+            "signal_phase": _arr1d(rng, 2000),
+            "fs": 1000.0,
+            "phase_freqs_hz": np.array([6.0, 10.0]),
+            "amp_freqs_hz": np.array([40.0, 60.0]),
+            "n_surrogates": 0},
+        "mean_vector_length": {
+            "phase": np.linspace(0.0, 2.0 * np.pi, 100, endpoint=False),
+            "amplitude": np.abs(_arr1d(rng, 100)) + 0.1},
+        "modulation_index": {
+            "phase": np.linspace(0.0, 2.0 * np.pi, 360, endpoint=False),
+            "amplitude": np.abs(_arr1d(rng, 360)) + 0.1},
+        "phase_amplitude_coupling": {
+            "signal_phase": _arr1d(rng, 2000),
+            "fs": 1000.0,
+            "phase_band_hz": (6.0, 10.0),
+            "amp_band_hz": (40.0, 60.0),
+            "n_surrogates": 0},
         "morlet_wavelet": {"f0_hz": 10.0, "n_cycles": 5.0},
         "nested_cv_linear_svm": {"X": rng.standard_normal((20, 5)) + 5.0},
         "network_burst_index": {"spike_times": [st, st + 0.05]},
@@ -751,7 +773,7 @@ def _plain_functions():
 
 def test_examined_set_covers_every_plain_function():
     names = _plain_functions()
-    assert len(names) == 190, f"expected 190 plain functions, saw {len(names)}"
+    assert len(names) == 194, f"expected 194 plain functions, saw {len(names)}"
     assert set(EXEMPT) | set(LEAF) | set(NAN_PROPAGATES) == set(names)
     assert set(LEAF) & set(EXEMPT) == set()
     assert set(LEAF) & set(NAN_PROPAGATES) == set()

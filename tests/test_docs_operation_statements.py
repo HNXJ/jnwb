@@ -349,6 +349,10 @@ def _rng_probes():
             s1, s2, s1[::-1] + s2, fs=1000.0, freq_bands="canonical", n_surrogates=5, rng=r),
         "coherence_bias_floor": lambda r: jnwb.coherence_bias_floor(
             g.normal(size=(2, 4, 500)), fs=1000.0, freq_bands="canonical", n_draws=5, rng=r),
+        "comodulogram": lambda r: jnwb.comodulogram(
+            s1, 1000.0, [6.0, 10.0], [40.0, 60.0], n_surrogates=3, rng=r),
+        "phase_amplitude_coupling": lambda r: jnwb.phase_amplitude_coupling(
+            s1, 1000.0, (6.0, 10.0), (40.0, 60.0), n_surrogates=5, rng=r),
         "jrsa": lambda r: jnwb.jrsa(j1, j2, metric="pearson", permutations=20, rng=r),
         "map_rf_grid": lambda r: jnwb.map_rf_grid(
             g.normal(size=24),

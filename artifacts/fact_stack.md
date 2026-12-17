@@ -205,3 +205,10 @@ evidence and a critic's sign-off.
 | `jnwb.statistics._analysis.fdr_correct` | `method` | `'bh'` | delegates to the class method; as above | `jnwb.statistics._analysis.fdr_correct(method)` |
 | `jnwb.laminar._vflip_aperiodic.vflip_aperiodic_gi` | `null_method` | `'permutation'` | preserves the calibrated Wave 2–4 depth-permutation null bit-for-bit while offering opt-in `'phase_randomization'` | `jnwb/laminar/_vflip_aperiodic.py:381`; `artifacts/benchmarks/calibration/vflip_aperiodic_calibration.md` |
 | `jnwb.laminar._vflip_aperiodic.vflip_aperiodic_gi_from_lfp` | `null_method` | `'permutation'` | delegates to `vflip_aperiodic_gi(null_method=)`; preserves Wave 2–4 results | `jnwb/laminar/_vflip_aperiodic.py:640`; `artifacts/benchmarks/calibration/vflip_aperiodic_calibration.md` |
+| `jnwb.spectral._pac.modulation_index` | `n_bins` | `18` | 18 phase bins (20° each) per Tort et al. (2010) footnote 1 | `jnwb/spectral/_pac.py` |
+| `jnwb.spectral._pac.phase_amplitude_coupling` | `method` | `'tort_mi'` | Tort et al. (2010) KL modulation index, scale-invariant and multimodal-sensitive | `jnwb/spectral/_pac.py` |
+| `jnwb.spectral._pac.phase_amplitude_coupling` | `n_bins` | `18` | 18 phase bins (20° each) per Tort et al. (2010) footnote 1 | `jnwb/spectral/_pac.py` |
+| `jnwb.spectral._pac.phase_amplitude_coupling` | `n_surrogates` | `200` | 200 surrogate draws for null z-score and Phipson-Smyth p-value (Tort et al. 2010 Fig. 4) | `jnwb/spectral/_pac.py` |
+| `jnwb.spectral._pac.comodulogram` | `method` | `'tort_mi'` | Tort et al. (2010) KL modulation index across the frequency-pair grid | `jnwb/spectral/_pac.py` |
+| `jnwb.spectral._pac.comodulogram` | `n_bins` | `18` | 18 phase bins (20° each) per Tort et al. (2010) footnote 1 | `jnwb/spectral/_pac.py` |
+| `jnwb.spectral._pac.comodulogram` | `n_surrogates` | `0` | 0 skips surrogate loops during exploratory frequency-pair scans | `jnwb/spectral/_pac.py` |

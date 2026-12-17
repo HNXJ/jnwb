@@ -73,6 +73,19 @@ wpli_res = jnwb.wpli(
 
 Synthetic. Two channels share two rhythms in the alpha and beta bands, and both panels draw the same source and the same noise. Panel A has zero lag: coherence (`jnwb.cross_area_coherence`, over `jnwb.CANONICAL_BANDS`) is high at the rhythms, while `jnwb.imaginary_coherency` and `jnwb.wpli` stay near zero there; away from the rhythms no signal is shared, and what the three measures show is estimator noise. Panel B delays one channel by a fixed lag: the imaginary coherency and wPLI rise to large values at the rhythms, and coherence does not change. Each panel title gives the Welch segment count that `jnwb.wpli` reports; wPLI is biased upward when that count is small.
 
+### Phase-Amplitude Coupling (`phase_amplitude_coupling`, `comodulogram`)
+
+Quantifies cross-frequency coupling via Tort et al. (2010) KL modulation index (`modulation_index`), heights ratio, or Canolty et al. (2006) mean vector length (`mean_vector_length`). `modulation_index` is scale-invariant and detects symmetric bimodal coupling where `mean_vector_length` cancels. Ensure `amp_band_hz` spans at least twice `phase_band_hz[1]` to pass sidebands, sample enough phase cycles, and check for sharp waveform edges.
+
+```python
+pac = jnwb.phase_amplitude_coupling(
+    lfp_area1, fs=1000.0, phase_band_hz=(4.0, 10.0), amp_band_hz=(30.0, 80.0), n_surrogates=200
+)
+com = jnwb.comodulogram(
+    lfp_area1, fs=1000.0, phase_freqs_hz=[4.0, 8.0, 12.0], amp_freqs_hz=[40.0, 60.0, 80.0]
+)
+```
+
 ---
 
 ## 2. High-Level Analyzers (`jnwb.analyzers`)
