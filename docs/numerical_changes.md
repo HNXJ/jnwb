@@ -13,6 +13,11 @@ Release-by-release index of changes that alter numerical outputs, generated from
 | `0.3.1` | `vflip` (`jnwb/laminar/_vflip.py`) | Exclude masked bad edges from `vflip` peak selection (`jnwb/laminar/_vflip.py`) | `deterministic` |
 | `0.2.21` | `repair_lfp_trials` (`jnwb/artifact_repair.py`) | `repair_lfp_trials` per-channel MAD & checks (`jnwb/artifact_repair.py`) | `deterministic` |
 | `0.2.21` | `SpikeTrainsCSR` (`jnwb/connectivity/_trials.py`) | `SpikeTrainsCSR` refuses non-finite/corrupt inputs (`jnwb/connectivity/_trials.py`) | `deterministic` |
+| `0.2.20` | `evoked_csd_sink` (`jnwb/laminar_curation.py`) | `evoked_csd_sink` defaults to C1+C2+C3 with legacy flags | `deterministic` |
+| `0.2.20` | `wpli` (`jnwb/spectral/_coupling.py`) | detrend segments before `wpli` cross-spectra on CPU/GPU | `deterministic` |
+| `0.2.20` | `_granger` (`jnwb/jrsa/_metrics.py`) | select `_granger` VAR order via common-sample AIC; NaN TE | `deterministic` |
+| `0.2.20` | `_MAD_FLOOR` (`jnwb/artifact_repair.py`) | replace fixed `_MAD_FLOOR` with scale-relative floor | `deterministic` |
+| `0.2.20` | `paired=True` (`jnwb/statistics/_cluster.py`) | `paired=True` + `groups` uses `scheme="block"` | `deterministic` |
 | `0.2.19` | `jnwb/connectivity/_network.py` | PSI FDR uses N(N-1)/2 pairs, not N(N-1) | `deterministic` |
 | `0.2.18` | `response_zscore` (`jnwb/spiking.py`) | `response_zscore` uses baseline SD ddof=1 (`jnwb/spiking.py`) | `deterministic` |
 | `0.2.18` | `detect_trial_cycles` (`jnwb/statistics/_trials.py`) | `detect_trial_cycles` uses positive gaps only (`jnwb/statistics/_trials.py`) | `deterministic` |
