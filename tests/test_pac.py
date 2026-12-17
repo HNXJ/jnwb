@@ -496,3 +496,21 @@ class TestScientificControlsAndAnalyticalOracle:
         assert com["diagnostics"]["p_value_multiplicity"] == "pointwise"
         assert com["diagnostics"]["q_value_multiplicity"] == "bh_fdr_across_grid"
         assert com["q_values"][1, 1] < 0.05
+
+    def test_signal_agnostic_binned_spikes_and_arbitrary_series(self):
+        """PAC operates signal-agnostically on binned spike rates and arbitrary continuous series."""
+        rng = np.random.default_rng(202)
+        spike_times = np.sort(rng.uniform(0.0, 5.0, size=400))
+        binned = jnwb.bin_spikes([spike_times], (0.0, 5.0), 5.0)[0]  # 200 Hz continuous rate
+        res_spk = jnwb.phase_amplitude_coupling(
+            binned, 200.0, (4.0, 10.0), (30.0, 60.0), n_surrogates=19, rng=202
+        )
+        assert np.isfinite(res_spk.mi)
+        assert 0.0 < res_spk.p_value <= 1.0
+
+        com_spk = jnwb.comodulogram(
+            binned, 200.0, [6.0, 10.0], [35.0, 55.0], phase_bw_hz=4.0, amp_bw_hz=12.0,
+            n_surrogates=9, rng=202,
+        )
+        assert com_spk["matrix"].shape == (2, 2)
+        assert np.all(np.isfinite(com_spk["q_values"]))

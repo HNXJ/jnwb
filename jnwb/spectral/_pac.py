@@ -460,11 +460,13 @@ def phase_amplitude_coupling(
     Phipson-Smyth permutation p-value.
 
     Args:
-        signal_phase: 1-D ``(n_times,)`` or 2-D ``(n_trials, n_times)`` finite array.
+        signal_phase: Signal-agnostic 1-D ``(n_times,)`` or 2-D ``(n_trials, n_times)``
+            finite regularly sampled series (e.g., EEG, MEG, LFP, binned/smoothed
+            firing rates, or synthetic data).
         fs: Sampling rate in Hz; strictly positive.
         phase_band_hz: ``(low_hz, high_hz)`` phase-modulating band.
         amp_band_hz: ``(low_hz, high_hz)`` amplitude-modulated band.
-        signal_amp: Optional array matching ``signal_phase.shape`` for cross-site PAC.
+        signal_amp: Optional finite series matching ``signal_phase.shape`` for cross-site PAC.
         method: ``"tort_mi"``, ``"canolty_mvl"``, or ``"heights_ratio"``.
         n_bins: Number of phase bins in ``[0, 2*pi)`` for Tort MI and heights ratio.
         filter_order: Butterworth filter order passed to zero-phase ``bandpass_filter``.
@@ -675,11 +677,13 @@ def comodulogram(
     pair with :func:`modulation_index` or :func:`mean_vector_length`.
 
     Args:
-        signal_phase: 1-D ``(n_times,)`` or 2-D ``(n_trials, n_times)`` finite array.
+        signal_phase: Signal-agnostic 1-D ``(n_times,)`` or 2-D ``(n_trials, n_times)``
+            finite regularly sampled series (e.g., EEG, MEG, LFP, binned/smoothed
+            firing rates, or synthetic data).
         fs: Sampling rate in Hz; strictly positive.
         phase_freqs_hz: 1-D sequence of phase center frequencies in Hz.
         amp_freqs_hz: 1-D sequence of amplitude center frequencies in Hz.
-        signal_amp: Optional array matching ``signal_phase.shape`` for cross-site PAC.
+        signal_amp: Optional finite series matching ``signal_phase.shape`` for cross-site PAC.
         phase_bw_hz: Full bandwidth around each phase frequency in Hz; strictly positive.
         amp_bw_hz: Full bandwidth around each amplitude frequency in Hz; strictly positive.
         method: ``"tort_mi"``, ``"canolty_mvl"``, or ``"heights_ratio"``.
