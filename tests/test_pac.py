@@ -555,6 +555,11 @@ class TestScientificControlsAndAnalyticalOracle:
         )
         assert np.isfinite(pac_2d.modulation_depth)
         assert pac_2d.mean_amplitude_per_bin.shape == (18,)
+        com_2d = jnwb.comodulogram(
+            sig_2d, fs, [6.0, 8.0], [45.0, 55.0], n_surrogates=0, per_trial=True
+        )
+        assert com_2d["matrix"].shape == (2, 2)
+        assert com_2d["diagnostics"]["per_trial"] is True
 
 
 class TestTort2010ReplicationAndNoisyIEEGFlaws:

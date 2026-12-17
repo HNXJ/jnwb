@@ -12,7 +12,7 @@
 
 `jnwb` is a dataset-agnostic Python toolbox for analyzing Neurodata Without Borders (NWB 2.0+) and MNE-Python (`jnwb.mne`) electrophysiology data. Researchers call its operations directly, and AI agents compose the same core operations through [the agent entry page](https://github.com/HNXJ/jnwb/blob/main/artifacts/agents.md) and fourteen [skills](https://github.com/HNXJ/jnwb/tree/main/skills).
 
-Requires Python **3.12 or newer**. Tested in CI on 3.12 and 3.15 on Linux. This checkout is `0.3.2`.
+Requires Python **3.12 or newer**. Tested in CI on 3.12 and 3.15 on Linux. This checkout is `0.3.3`.
 
 ## Install
 
@@ -31,6 +31,22 @@ table = jnwb.events("session.nwb", table="trials", code_column="stimulus")
 onsets = jnwb.event_onsets("session.nwb", table="trials", code_column="stimulus", codes=["grating"])
 lfp, fs_hz = jnwb.acquisition_channel("session.nwb", name="lfp", channel=0)
 spikes = jnwb.unit_spike_times("session.nwb", unit_index=0)
+```
+
+### Plain arrays (no NWB file required)
+
+Every spectral, PAC, connectivity, laminar, and statistical operation also accepts plain NumPy arrays (`(n_times,)`, `(n_trials, n_times)`, or `(n_trials, n_channels, n_times)`) from EEG, iEEG, MEG, LFP, binned firing rates, or synthetic data:
+
+```python
+import numpy as np
+import jnwb
+
+# Power-matched PAC and time-reversed Granger across two experimental conditions
+strat = jnwb.stratify_trials_by_power(
+    cond1_trials, cond2_trials, fs=1000.0, bands_hz={"theta": (4.0, 10.0), "gamma": (45.0, 85.0)}
+)
+pac1 = jnwb.phase_amplitude_coupling(cond1_trials[strat["indices_a"]], fs=1000.0, phase_band_hz=(4.0, 10.0), amp_band_hz=(45.0, 85.0), surrogate_method="trial_shuffle", rng=42)
+gc = jnwb.granger_time_reversed(x_trials, y_trials, order=4, signal_class="lfp", n_surrogates=200, rng=42)
 ```
 
 ## Links

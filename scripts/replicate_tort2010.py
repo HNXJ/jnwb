@@ -247,24 +247,17 @@ def _run_part2_ieeg_critique() -> Dict[str, object]:
     r_c1_raw = jnwb.phase_amplitude_coupling(c1_trials, fs, (4.0, 10.0), (45.0, 85.0), n_surrogates=99, rng=10)
     r_c2_raw = jnwb.phase_amplitude_coupling(c2_trials, fs, (4.0, 10.0), (45.0, 85.0), n_surrogates=99, rng=20)
 
-    # Greedy nearest-neighbor matching in standardized (log theta power, log gamma power) space
-    f1 = np.column_stack([np.log(c1_pt), np.log(c1_pg)])
-    f2 = np.column_stack([np.log(c2_pt), np.log(c2_pg)])
-    mu_f = np.mean(np.vstack([f1, f2]), axis=0)
-    sd_f = np.std(np.vstack([f1, f2]), axis=0)
-    z1, z2 = (f1 - mu_f) / sd_f, (f2 - mu_f) / sd_f
-    used2 = set()
-    pairs: List[Tuple[int, int]] = []
-    for i in range(n_trials):
-        dists = np.linalg.norm(z2 - z1[i], axis=1)
-        order = np.argsort(dists)
-        for j in order:
-            if int(j) not in used2 and dists[j] < 0.75:
-                used2.add(int(j))
-                pairs.append((i, int(j)))
-                break
-    idx1 = [p[0] for p in pairs]
-    idx2 = [p[1] for p in pairs]
+    # Optimal 1-to-1 power-matched stratification via jnwb.stratify_trials_by_power
+    strat = jnwb.stratify_trials_by_power(
+        c1_trials,
+        c2_trials,
+        fs=fs,
+        bands_hz={"theta": (4.0, 10.0), "gamma": (45.0, 85.0)},
+        max_z_distance=0.75,
+        metric="euclidean",
+    )
+    idx1 = strat["indices_a"]
+    idx2 = strat["indices_b"]
     r_c1_match = jnwb.phase_amplitude_coupling(c1_trials[idx1], fs, (4.0, 10.0), (45.0, 85.0), n_surrogates=99, rng=10)
     r_c2_match = jnwb.phase_amplitude_coupling(c2_trials[idx2], fs, (4.0, 10.0), (45.0, 85.0), n_surrogates=99, rng=20)
 
@@ -290,7 +283,7 @@ def _run_part2_ieeg_critique() -> Dict[str, object]:
             "ratio_mi": r_c2_raw.mi / r_c1_raw.mi,
         },
         "cond1_vs_cond2_power_matched": {
-            "n_matched_pairs": len(pairs),
+            "n_matched_pairs": int(strat["n_matched"]),
             "c1_mi": r_c1_match.mi, "c1_z": r_c1_match.z_score,
             "c2_mi": r_c2_match.mi, "c2_z": r_c2_match.z_score,
             "ratio_mi": r_c2_match.mi / r_c1_match.mi,

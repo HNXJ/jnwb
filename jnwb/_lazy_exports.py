@@ -278,6 +278,8 @@ EXPORT_MODULES: dict[str, str] = {
     "modulation_index": "spectral",
     "mean_vector_length": "spectral",
     "phase_amplitude_coupling": "spectral",
+    "match_trials_by_covariates": "spectral",
+    "stratify_trials_by_power": "spectral",
     "comodulogram": "spectral",
     "bipolar_reference": "spectral",
     "laplacian_reference": "spectral",

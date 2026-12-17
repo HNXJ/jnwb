@@ -32,6 +32,7 @@ Multi-skill tasks use the matching row below in run order:
 |---|---|
 | Plotting supplied arrays | `jnwb-figures`, `jnwb-qc` |
 | Band comparison between conditions | `jnwb-nwb-data`, `jnwb-paradigm`, `jnwb-lfp-spectral`, `jnwb-statistics`, `jnwb-figures`, `jnwb-qc` |
+| PAC or directed connectivity between conditions (arrays or NWB) | `jnwb-lfp-spectral`, `jnwb-connectivity`, `jnwb-statistics`, `jnwb-qc` |
 
 Before routing, check the plan:
 

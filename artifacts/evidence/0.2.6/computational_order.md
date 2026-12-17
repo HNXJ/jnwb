@@ -997,6 +997,8 @@ algorithm column still describes the replaced code for both rows.
 | `modulation_index` | Cost is `O(N)` single-pass phase wrapping and `np.bincount` accumulation across `N` samples. Not measured: the order is derived from the code. |
 | `mean_vector_length` | Cost is `O(N)` complex exponential and mean over `N` samples. Not measured: the order is derived from the code. |
 | `phase_amplitude_coupling` | Cost is `O(N + B * N)` for zero-phase SOS bandpass + Hilbert transform and `B` vectorized surrogate evaluations across `N` samples. Not measured: the order is derived from the code. |
+| `match_trials_by_covariates` | Cost is `O(N_a * N_b * F + min(N_a, N_b)^2 * max(N_a, N_b))` for pairwise feature distances and exact linear-sum assignment. Not measured: the order is derived from the code. |
+| `stratify_trials_by_power` | Cost is `O((N_a + N_b) * C * T log T + N_a * N_b * C * K)` for per-trial Welch band power and linear-sum assignment across `K` bands. Not measured: the order is derived from the code. |
 | `comodulogram` | Cost is `O((M + K) * N + M * K * (1 + B) * N)` for `M` phase bands, `K` amplitude bands, and `B` surrogates across `N` samples. Not measured: the order is derived from the code. |
 
 ## 9. Blockers

@@ -2,7 +2,7 @@
 
 ## 1. Overview & Directed Invariants
 
-`jnwb.connectivity` provides estimators for directed interaction between continuous time series (LFP, EEG) and point processes (spike trains): Granger and spectral Granger, Phase Slope Index (PSI), Transfer Entropy (TE), spike mutual information, and network topology.
+`jnwb.connectivity` provides estimators for directed interaction between continuous time series (LFP, iEEG, EEG, MEG — passed with `signal_class="lfp"`) and spike-derived series (`signal_class="spikes"`): Granger and spectral Granger, Phase Slope Index (PSI), Transfer Entropy (TE), spike mutual information, and network topology. When comparing conditions with differing band power or SNR, match trials first with `stratify_trials_by_power` or `match_trials_by_covariates`.
 
 The diagram below shows which estimators feed the network layer. Spike mutual information is the
 one that does not: it is a pairwise quantity here and no edge carries it into the graph.

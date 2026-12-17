@@ -757,6 +757,7 @@ def comodulogram(
     surrogate_method: str = "time_shift",
     min_shift_s: Optional[float] = None,
     edge_trim_samples: int = 0,
+    per_trial: bool = False,
     rng: RNGLike = DEFAULT_SEED,
 ) -> Dict[str, Any]:
     """Compute a 2-D phase-amplitude comodulogram across frequency pairs.
@@ -903,7 +904,9 @@ def comodulogram(
 
     for i_a, amp in enumerate(amps):
         for i_p, phi in enumerate(phis):
-            val, mi_res, mvl_res = _pac_statistic(phi, amp, method, int(n_bins))
+            val, mi_res, mvl_res = _pac_statistic(
+                phi, amp, method, int(n_bins), per_trial=bool(per_trial)
+            )
             matrix[i_a, i_p] = val
             pref_phases[i_a, i_p] = (
                 mvl_res["preferred_phase_rad"]
@@ -926,6 +929,7 @@ def comodulogram(
                     surrogate_method=resolved_surr,
                     min_shift_samples=ms_samples,
                     rng=gen,
+                    per_trial=bool(per_trial),
                 )
                 z_s, p_s, _, _ = _score_surrogates(val, surr)
                 z_scores[i_a, i_p] = z_s
@@ -957,5 +961,6 @@ def comodulogram(
             "q_value_multiplicity": "bh_fdr_across_grid",
             "surrogate_scheme": resolved_surr,
             "surrogate_seed_entropy": seed_entropy,
+            "per_trial": bool(per_trial),
         },
     }

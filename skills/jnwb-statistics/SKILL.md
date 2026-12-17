@@ -16,6 +16,7 @@ Detailed parameter, edge-case, and p-floor contracts live in [`references/statis
 - Two-group, correlation, and FDR tests: `jnwb.StatisticalAnalysis.exploratory_compare`, `jnwb.StatisticalAnalysis.exploratory_correlate`, `jnwb.StatisticalAnalysis.confirmatory_compare`, `jnwb.StatisticalAnalysis.fdr_correct`, `jnwb.effective_sample_size`
 - Permutations & nulls: `jnwb.permute_labels`, `jnwb.circular_shift_trials`, `jnwb.trial_block_permutation`, `jnwb.matched_empty_time_null`, `jnwb.build_permutation_plan`, `jnwb.cluster_permutation_test`
 - Binomial, firing-probability, sign-flip, and shuffle tests: `jnwb.StatisticalAnalysis.clopper_pearson`, `jnwb.clopper_pearson`, `jnwb.paired_fire_prob_test` (**Target first.**), `jnwb.exact_sign_flip`, `jnwb.mann_whitney_p_floor`, `jnwb.shuffle_pvalue_paired`, `jnwb.shuffle_pvalue_unpaired`, `jnwb.shuffle_r2_ci`
+- Confound-controlled trial matching (any trial-feature-sample design): `jnwb.match_trials_by_covariates`, `jnwb.stratify_trials_by_power` (see `jnwb-lfp-spectral` `references/coupling.md`)
 
 ## 3. Invariants & Safeguards
 1. **Exchangeability**: for nested/grouped trials, use `scheme="within_group"` with explicit `groups`.

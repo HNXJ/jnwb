@@ -199,6 +199,8 @@ LEAF = {
     'partial_coherence': 'fs',
     'permute_labels': 'y',
     'phase_amplitude_coupling': 'signal_phase',
+    'match_trials_by_covariates': 'covariates_a',
+    'stratify_trials_by_power': 'signals_a',
     'phase_locking_index': 'lfp_phase',
     'phase_slope_index': 'X',
     'pooled_laminar_contrast': 'a',
@@ -549,6 +551,14 @@ def _overrides(rng):
             "phase_band_hz": (6.0, 10.0),
             "amp_band_hz": (40.0, 60.0),
             "n_surrogates": 0},
+        "match_trials_by_covariates": {
+            "covariates_a": rng.standard_normal((8, 2)),
+            "covariates_b": rng.standard_normal((8, 2))},
+        "stratify_trials_by_power": {
+            "signals_a": rng.standard_normal((6, 500)),
+            "signals_b": rng.standard_normal((6, 500)),
+            "fs": 500.0,
+            "bands_hz": {"theta": (4.0, 8.0), "gamma": (40.0, 60.0)}},
         "morlet_wavelet": {"f0_hz": 10.0, "n_cycles": 5.0},
         "nested_cv_linear_svm": {"X": rng.standard_normal((20, 5)) + 5.0},
         "network_burst_index": {"spike_times": [st, st + 0.05]},

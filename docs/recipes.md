@@ -51,6 +51,20 @@ bad, summary, z = jnwb.bad_channels_from_correlation(jnwb.channel_correlation_ma
 # Directed measures: both return DirectedResult; rng fixes the surrogates
 te = jnwb.transfer_entropy(x, y, n_surrogates=200, rng=42, signal_class="lfp")
 psi = jnwb.phase_slope_index(x, y, fs=fs, bands_hz=(15.0, 30.0), signal_class="lfp")
+gc_tr = jnwb.granger_time_reversed(x, y, order=2, n_surrogates=50, rng=42, signal_class="lfp")
+
+# Signal-agnostic PAC, comodulogram, and power/covariate trial stratification
+pac = jnwb.phase_amplitude_coupling(
+    lfp_trials, fs=fs, phase_band_hz=(4.0, 10.0), amp_band_hz=(45.0, 85.0),
+    n_surrogates=50, surrogate_method="trial_shuffle", rng=42,
+)
+com = jnwb.comodulogram(
+    lfp, fs=fs, phase_freqs_hz=[6.0, 8.0], amp_freqs_hz=[45.0, 65.0], n_surrogates=0
+)
+strat = jnwb.stratify_trials_by_power(
+    lfp_trials, baseline_trials, fs=fs, bands_hz={"theta": (4.0, 10.0), "gamma": (45.0, 85.0)}
+)
+matched = jnwb.match_trials_by_covariates(g1, g2, max_distance=0.5)
 
 # Statistics
 res = jnwb.StatisticalAnalysis.exploratory_compare(g1, g2)   # parametric + bootstrap

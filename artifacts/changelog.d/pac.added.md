@@ -1,1 +1,0 @@
-- Added phase-amplitude coupling (modulation_index, mean_vector_length, comodulogram) in jnwb/spectral/_pac.py.

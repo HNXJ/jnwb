@@ -25,6 +25,7 @@ Detailed parameter and diagnostic contracts live in [`references/directed_and_co
 6. **Filtering**: band-pass filtering distorts VAR lag selection (`order="auto"` moves to the `max_lag` ceiling); no tested band-pass filter recovers a `granger_spectral` band value, so read `per_band` of `granger_spectral` instead.
 7. **Estimator**: `granger` and `granger_spectral` fit parametric VAR, and `granger_nonparametric` computes Welch + Wilson spectral factorization; the nonparametric multitaper estimate of Bastos et al. (2020) and Vezoli et al. (2021) is not implemented, so decline to match their values.
 8. **Distance**: normalize coherence graphs by mean off-pair coherence at the same contact separation before thresholding ([Pitfalls](../../docs/references.md#pitfalls)).
+9. **Signal-agnostic arrays & SNR-asymmetry control**: directed estimators accept any regularly sampled `(n_trials, n_times)` or `(n_times,)` array (`signal_class="lfp"` for continuous field potentials such as LFP/iEEG/EEG/MEG; `signal_class="spikes"` for spike-derived rates). Before comparing conditions with differing band power or SNR, match trials with `jnwb.stratify_trials_by_power` or `jnwb.match_trials_by_covariates` and run `jnwb.granger_time_reversed` to guard against SNR-driven direction reversal.
 
 ## 4. Minimal Workflow
 ```python

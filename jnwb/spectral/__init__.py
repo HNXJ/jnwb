@@ -72,6 +72,10 @@ from ._pac import (
     modulation_index,
     phase_amplitude_coupling,
 )
+from ._stratify import (
+    match_trials_by_covariates,
+    stratify_trials_by_power,
+)
 
 # Public classes keep the module path they had before the split, so pickles and reprs
 # that name it still resolve.

@@ -463,6 +463,21 @@ groups edge by edge ([Pitfalls](references.md#pitfalls)). Build an N x N matrix 
 
 ---
 
+## 15. Phase-Amplitude Coupling Under Differing Band Power & Harmonics
+
+### The Mistake
+Comparing Tort Modulation Index (`modulation_index`) or Canolty MVL (`mean_vector_length`) between two conditions whose phase-band (e.g., theta) or amplitude-band (e.g., gamma) power differs, or running PAC without checking amplitude bandwidth, harmonics, and event-locked transients.
+
+1. **Gamma-power (SNR) confound**: under additive noise, a Rayleigh envelope floor compresses the phase-amplitude histogram when gamma SNR is low, inflating MI in the higher-power condition even at identical true coupling.
+2. **Theta-power (SNR) confound**: lower phase-band SNR adds circular phase jitter, contracting KL divergence toward uniformity.
+3. **Nonsinusoidal waveforms & shared transients**: sharp waveforms create harmonic-locked apparent PAC; shared evoked responses create PAC under `"time_shift"` surrogates.
+4. **Nonuniform phase occupancy & finite-sample bias**: nonuniform phase distributions bias `mean_vector_length` even under independence; short epochs inflate null MI.
+
+### The Correct Pattern
+Match trials on joint phase- and amplitude-band power (`stratify_trials_by_power`), use `"trial_shuffle"` on multi-trial data to separate endogenous coupling from event-locked transients, ensure `amp_band_hz` spans at least twice `phase_band_hz[1]`, inspect `phase_resultant_length`, and use BH-FDR `q_values` on `comodulogram`.
+
+---
+
 ## Interpretational Pitfalls of Coupling and Direction
 
 Each pitfall is stated here once. Sources are rows of the
@@ -473,7 +488,7 @@ et al. 2014, Barnett and Seth 2011). A pitfall with no guard in `jnwb` is the ca
 |---|---|---|
 | Common reference | A reference shared by two channels adds zero-lag coherence and Granger influence between them | Caller: apply `bipolar_reference` or `laplacian_reference` before coherence or Granger. No estimator detects a shared reference |
 | Volume conduction | Field spread couples sites with no interaction | Stated under [imaginary coherency and wPLI](coherence_and_tfr.md#imaginary-coherency-weighted-phase-lag-index-imaginary_coherency-wpli) |
-| Signal-to-noise asymmetry | One source on two channels with no interaction gives significant Granger influence both ways, and with unequal noise the net direction credits the cleaner channel. With 6x noise on y the net runs x to y in 20 of 20 seeds at orders 1, 2 and 8; with the noise on x it runs y to x in 20 of 20 | Caller: compare power between channels and conditions before reading direction. `granger_time_reversed` gives a time-reversal control; `jnwb` has no power-stratification control |
+| Signal-to-noise asymmetry | One source on two channels with no interaction gives significant Granger influence both ways, and with unequal noise the net direction credits the cleaner channel. With 6x noise on y the net runs x to y in 20 of 20 seeds at orders 1, 2 and 8; with the noise on x it runs y to x in 20 of 20 | Caller: compare power between channels and conditions before reading direction. `granger_time_reversed` gives a time-reversal control, and `stratify_trials_by_power` / `match_trials_by_covariates` match trial power or SNR across conditions |
 | Common input | An unrecorded source drives both signals and leaves a Granger or phase-slope direction between them | No estimator removes it; a recorded source is conditioned on as [stated here](08_directed_connectivity_and_information.md#pairwise-and-network-level-coupling), and for coherence `partial_coherence` conditions on it |
 | Bivariate against conditional Granger | A bivariate fit credits X with influence routed through a third recorded signal | [Stated here](08_directed_connectivity_and_information.md#pairwise-and-network-level-coupling). `granger` takes `Z`; `directed_network(conditional=True)` conditions on all other nodes; `granger_spectral` has no `Z` |
 | Sample-size bias | Coherence sits near 1/K for K segments under no coupling | PLV bias and PPC are [stated here](06_spikes_psth_and_onset_dynamics.md#pairwise-phase-consistency-pairwise_phase_consistency); `wpli` returns `wpli_debiased_sq`; `cross_area_coherence` returns `n_segments_used`, and `coherence_bias_floor` gives the trial-level floor. Caller: compare conditions at equal K |

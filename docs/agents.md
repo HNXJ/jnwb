@@ -72,7 +72,7 @@ against the API it is holding:
 ```python
 import jnwb
 
-jnwb.SKILLS_URL  # 'https://github.com/HNXJ/jnwb/tree/v0.3.2/skills'
+jnwb.SKILLS_URL  # 'https://github.com/HNXJ/jnwb/tree/v0.3.3/skills'
 ```
 
 The sdist leaves out `docs/`, so a skill's repository-relative links resolve
@@ -99,6 +99,15 @@ the skill that covers it:
 
 The scientific safeguards, worth reading even if you never install a skill, are section 4 of
 the [router skill](https://github.com/HNXJ/jnwb/blob/main/skills/jnwb/SKILL.md).
+
+## Starting from your own arrays (no NWB file)
+
+Any researcher or agent with regularly sampled `(n_trials, n_times)` or `(n_trials, n_channels, n_times)` arrays (EEG, iEEG, MEG, LFP, binned firing rates, or synthetic data) and an experimental design (`conditions`, `groups`/`blocks`, `fs_hz`) can run the full analysis and validation loop directly:
+
+1. Declare the question and check feasibility (`jnwb.preflight`).
+2. Verify positive and negative synthetic controls before scoring empirical data.
+3. Control power/covariate confounds across conditions (`jnwb.stratify_trials_by_power`, `jnwb.match_trials_by_covariates`).
+4. Run appropriate nulls (`surrogate_method="trial_shuffle"`, `jnwb.granger_time_reversed`, `jnwb.coherence_bias_floor`, `jnwb.permute_labels(..., scheme="within_group")`) and BH-FDR (`q_values` / `jnwb.StatisticalAnalysis.fdr_correct`).
 
 ## Without any of that
 

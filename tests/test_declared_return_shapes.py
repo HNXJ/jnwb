@@ -224,6 +224,18 @@ class TestAperiodicAndReferenceShapes:
         )
         assert out["matrix"].shape == (3, 2)
 
+    def test_stratify_trials_by_power_shape(self):
+        shapes = declared_shapes(jnwb.stratify_trials_by_power)
+        assert ("n_a", "n_features") in shapes and ("n_b", "n_features") in shapes
+        rng = np.random.default_rng(7)
+        a = rng.normal(size=(6, 500))
+        b = rng.normal(size=(5, 500))
+        out = jnwb.stratify_trials_by_power(
+            a, b, fs=500.0, bands_hz={"theta": (4.0, 8.0), "gamma": (40.0, 60.0)}
+        )
+        assert out["power_a"].shape == (6, 2)
+        assert out["power_b"].shape == (5, 2)
+
 
 class TestTheListOfDeclaringFunctionsIsComplete:
     def test_every_function_declaring_a_return_shape_is_accounted_for(self):
@@ -232,7 +244,7 @@ class TestTheListOfDeclaringFunctionsIsComplete:
                    "spike_count_correlation", "noise_correlation", "fano_factor", "normalize_waveforms",
                    "wavemap_resolution_sweep", "resample_to_crossover_grid", "gain_invariant_psd",
                    "aperiodic_excess_psd", "common_average_reference", "common_median_reference",
-                   "comodulogram", *NEEDS_A_SESSION}
+                   "comodulogram", "stratify_trials_by_power", *NEEDS_A_SESSION}
         declaring = declaring_functions()
         assert declaring <= covered, (
             f"{sorted(declaring - covered)} declare a return shape that nothing checks"

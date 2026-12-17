@@ -207,6 +207,8 @@
     "paths",
     "permute_labels",
     "phase_amplitude_coupling",
+    "match_trials_by_covariates",
+    "stratify_trials_by_power",
     "phase_locking_index",
     "phase_slope_index",
     "pooled_laminar_contrast",

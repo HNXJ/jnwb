@@ -11,7 +11,7 @@ condition codes and hypotheses belong in downstream project code, not here.
     >>> jnwb.paths.describe()
 """
 
-__version__ = '0.3.2'
+__version__ = '0.3.3'
 __release_date__ = '2026-12-16'
 __author__ = 'Hamed Nejat'
 __status__ = 'Beta'
@@ -355,6 +355,8 @@ __all__ = [
     'modulation_index',
     'mean_vector_length',
     'phase_amplitude_coupling',
+    'match_trials_by_covariates',
+    'stratify_trials_by_power',
     'comodulogram',
     'bipolar_reference',
     'laplacian_reference',
