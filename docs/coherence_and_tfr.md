@@ -75,7 +75,7 @@ Synthetic. Two channels share two rhythms in the alpha and beta bands, and both 
 
 ### Phase-Amplitude Coupling (`phase_amplitude_coupling`, `comodulogram`)
 
-Quantifies cross-frequency coupling via Tort et al. (2010) KL modulation index (`modulation_index`), heights ratio, or Canolty et al. (2006) mean vector length (`mean_vector_length`). `modulation_index` is scale-invariant and detects symmetric bimodal coupling where `mean_vector_length` cancels. Ensure `amp_band_hz` spans at least twice `phase_band_hz[1]` to pass sidebands, sample enough phase cycles, and check for sharp waveform edges.
+Quantifies cross-frequency coupling via Tort et al. (2010) `modulation_index`, heights ratio, or Canolty et al. (2006) `mean_vector_length`. `modulation_index` is scale-invariant and detects bimodal coupling; `mean_vector_length` reports `phase_resultant_length` because nonuniform phase biases MVL. Use `surrogate_method="trial_shuffle"` on multi-trial data to separate endogenous coupling from event-locked transients, check `amp_band_hz` width ($\ge 2 f_{p,\max}$) and harmonics, and use BH-FDR `q_values` on comodulograms.
 
 ```python
 pac = jnwb.phase_amplitude_coupling(

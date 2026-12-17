@@ -334,11 +334,165 @@ class TestPACRefusalsAndDeterminism:
                 x, 1000.0, (6.0, 10.0), (40.0, 60.0), n_surrogates=0, lags_s=[]
             )
 
-    def test_auto_surrogate_method_switches_at_six_trials(self):
+    def test_explicit_surrogate_method_contract(self):
         rng = np.random.default_rng(23)
-        x5 = rng.normal(size=(5, 2000))
+        x1 = rng.normal(size=2000)
         x6 = rng.normal(size=(6, 2000))
-        r5 = jnwb.phase_amplitude_coupling(x5, 1000.0, (6.0, 10.0), (40.0, 60.0), n_surrogates=5)
+        with pytest.raises(ValueError, match="surrogate_method"):
+            jnwb.phase_amplitude_coupling(
+                x6, 1000.0, (6.0, 10.0), (40.0, 60.0), surrogate_method="auto", n_surrogates=5
+            )
+        with pytest.raises(ValueError, match="trial_shuffle"):
+            jnwb.phase_amplitude_coupling(
+                x1, 1000.0, (6.0, 10.0), (40.0, 60.0), surrogate_method="trial_shuffle", n_surrogates=5
+            )
         r6 = jnwb.phase_amplitude_coupling(x6, 1000.0, (6.0, 10.0), (40.0, 60.0), n_surrogates=5)
-        assert r5.surrogate_method == "time_shift"
-        assert r6.surrogate_method == "trial_shuffle"
+        assert r6.surrogate_method == "time_shift"
+
+
+class TestScientificControlsAndAnalyticalOracle:
+    @pytest.mark.parametrize(
+        "a0,m,phi0",
+        [
+            (2.0, 0.60, 0.0),
+            (3.5, 0.80, 1.7),
+            (1.0, 0.25, 4.2),
+        ],
+    )
+    def test_analytical_pac_oracle_mvl_and_preferred_phase(self, a0, m, phi0):
+        """Exact oracle: A(t) = A0 * (1 + m * cos(phi(t) - phi0)) on uniform phase."""
+        phase = np.linspace(0.0, 2.0 * np.pi, 36000, endpoint=False)
+        amp = a0 * (1.0 + m * np.cos(phase - phi0))
+
+        res = jnwb.mean_vector_length(phase, amp)
+        assert res["phase_resultant_length"] == pytest.approx(0.0, abs=1e-12)
+        assert res["mvl"] == pytest.approx(a0 * m / 2.0, rel=1e-12, abs=1e-12)
+        assert res["mvl_normalized"] == pytest.approx(m / 2.0, rel=1e-12, abs=1e-12)
+        assert res["preferred_phase_rad"] == pytest.approx(phi0 % (2.0 * np.pi), abs=1e-12)
+
+    @pytest.mark.parametrize("method", ("tort_mi", "canolty_mvl"))
+    def test_control_independent_phase_and_amplitude_calibrated_fpr(self, method):
+        """Control 1: independent band-limited signals yield calibrated null FPR."""
+        fs = 1000.0
+        rng = np.random.default_rng(101)
+        pvals = []
+        for k in range(30):
+            x_p = rng.normal(size=3000)
+            x_a = rng.normal(size=3000)
+            r = jnwb.phase_amplitude_coupling(
+                x_p, fs, (6.0, 10.0), (40.0, 60.0),
+                signal_amp=x_a, method=method, n_surrogates=49, rng=k,
+            )
+            pvals.append(r.p_value)
+        pvals_arr = np.asarray(pvals)
+        fpr = float(np.mean(pvals_arr <= 0.05))
+        assert fpr <= 0.17
+        assert 0.25 <= float(np.mean(pvals_arr)) <= 0.75
+
+    @pytest.mark.parametrize("method", ("tort_mi", "canolty_mvl"))
+    def test_control_nonsinusoidal_waveform_generates_harmonic_apparent_pac(self, method):
+        """Control 2: a single nonsinusoidal 8 Hz wave generates significant harmonic PAC."""
+        fs = 1000.0
+        rng = np.random.default_rng(11)
+        t = np.arange(8000) / fs
+        # Phase-jittered sawtooth-like single oscillator (no independent gamma oscillator).
+        phi = 2.0 * np.pi * 8.0 * t + np.cumsum(0.05 * rng.normal(size=t.size))
+        saw = sum((1.0 / k) * np.sin(k * phi) for k in range(1, 9))
+        res = jnwb.phase_amplitude_coupling(
+            saw, fs, (5.0, 11.0), (30.0, 70.0), method=method, n_surrogates=99, rng=11
+        )
+        assert res.p_value < 0.05
+        assert res.value > 0.01
+
+    def test_control_shared_stimulus_locked_transient_time_shift_vs_trial_shuffle(self):
+        """Control 3: shared evoked transient rejects under time_shift but not trial_shuffle."""
+        fs = 1000.0
+        rng = np.random.default_rng(77)
+        n_trials, n_times = 12, 2000
+        t = np.arange(n_times) / fs
+        # Identical deterministic evoked transient locked to t = 0.5 s on every trial
+        # on top of random-phase ongoing theta and noise (zero trial-to-trial coupling).
+        env_lo = np.exp(-0.5 * ((t - 0.5) / 0.12) ** 2)
+        env_hi = np.exp(-0.5 * ((t - 0.5) / 0.015) ** 2)
+        evoked = 2.0 * env_lo * np.cos(2.0 * np.pi * 8.0 * (t - 0.5)) + (
+            3.0 * env_hi * np.sin(2.0 * np.pi * 55.0 * (t - 0.5))
+        )
+        bg_phases = rng.uniform(0.0, 2.0 * np.pi, size=(n_trials, 1))
+        bg_theta = 0.6 * np.sin(2.0 * np.pi * 8.0 * t[None, :] + bg_phases)
+        trials = evoked[None, :] + bg_theta + 0.15 * rng.normal(size=(n_trials, n_times))
+
+        r_shift = jnwb.phase_amplitude_coupling(
+            trials, fs, (6.0, 10.0), (40.0, 70.0),
+            surrogate_method="time_shift", n_surrogates=99, rng=77,
+        )
+        r_shuf = jnwb.phase_amplitude_coupling(
+            trials, fs, (6.0, 10.0), (40.0, 70.0),
+            surrogate_method="trial_shuffle", n_surrogates=99, rng=77,
+        )
+        assert r_shift.p_value < 0.05
+        assert r_shuf.p_value > 0.05
+
+    def test_control_nonuniform_phase_occupancy_mvl_bias_vs_tort_mi(self):
+        """Control 4: independent A and nonuniform phi bias MVL by E[A]*|E[e^{i*phi}]|."""
+        rng = np.random.default_rng(55)
+        n = 50000
+        phase = rng.vonmises(mu=1.0, kappa=1.5, size=n)
+        amp = rng.uniform(1.0, 3.0, size=n)
+
+        mvl_res = jnwb.mean_vector_length(phase, amp)
+        mi_res = jnwb.modulation_index(phase, amp, n_bins=18)
+        r_phi = mvl_res["phase_resultant_length"]
+        assert r_phi > 0.5
+        assert mvl_res["mvl_normalized"] == pytest.approx(r_phi, abs=0.02)
+        assert mvl_res["mvl"] == pytest.approx(float(np.mean(amp)) * r_phi, abs=0.04)
+        assert mi_res["mi"] < 0.005
+
+    def test_control_amplitude_sideband_bandwidth_sufficiency(self):
+        """Control 5: amp_band_hz narrower than 2*fp clips sidebands and attenuates MI."""
+        fs = 1000.0
+        x = _tort_unimodal_lfp(fs=fs, duration_s=10.0, fp=10.0, fa=60.0, chi=0.15)
+        r_narrow = jnwb.phase_amplitude_coupling(
+            x, fs, (8.0, 12.0), (56.0, 64.0), n_surrogates=0
+        )
+        r_wide = jnwb.phase_amplitude_coupling(
+            x, fs, (8.0, 12.0), (45.0, 75.0), n_surrogates=0
+        )
+        assert r_narrow.diagnostics["bandwidth_sufficient"] is False
+        assert r_wide.diagnostics["bandwidth_sufficient"] is True
+        assert r_wide.mi > 5.0 * r_narrow.mi
+
+    def test_control_edge_artifacts_excluded_by_edge_trim_samples(self):
+        """Control 6: edge discontinuities inflate PAC unless excluded via edge_trim_samples."""
+        fs = 1000.0
+        rng = np.random.default_rng(13)
+        x = rng.normal(0.0, 0.2, size=4000)
+        x[:40] += 25.0
+        x[-40:] -= 25.0
+
+        r_raw = jnwb.phase_amplitude_coupling(
+            x, fs, (6.0, 10.0), (40.0, 60.0), edge_trim_samples=0, n_surrogates=0
+        )
+        r_trim = jnwb.phase_amplitude_coupling(
+            x, fs, (6.0, 10.0), (40.0, 60.0), edge_trim_samples=300, n_surrogates=0
+        )
+        assert r_raw.mi > r_trim.mi
+
+    def test_control_comodulogram_pointwise_vs_bh_fdr_multiplicity(self):
+        """Control 8: comodulogram reports pointwise p_values and BH-FDR q_values >= p_values."""
+        fs = 1000.0
+        rng = np.random.default_rng(9)
+        t = np.arange(8000) / fs
+        phi = 2.0 * np.pi * 8.0 * t + np.cumsum(0.05 * rng.normal(size=t.size))
+        env = 0.5 * (0.85 * np.cos(phi) + 1.15)
+        x = env * np.sin(2.0 * np.pi * 65.0 * t) + np.sin(phi) + 0.1 * rng.normal(size=t.size)
+        p_freqs = np.array([4.0, 8.0, 14.0])
+        a_freqs = np.array([35.0, 65.0, 95.0])
+
+        com = jnwb.comodulogram(
+            x, fs, p_freqs, a_freqs, phase_bw_hz=4.0, amp_bw_hz=20.0, n_surrogates=199, rng=9
+        )
+        assert com["q_values"].shape == (len(a_freqs), len(p_freqs))
+        assert np.all(com["q_values"] >= com["p_values"] - 1e-12)
+        assert com["diagnostics"]["p_value_multiplicity"] == "pointwise"
+        assert com["diagnostics"]["q_value_multiplicity"] == "bh_fdr_across_grid"
+        assert com["q_values"][1, 1] < 0.05

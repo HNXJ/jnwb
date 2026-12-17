@@ -12,9 +12,10 @@ from .._rng import DEFAULT_SEED, RNGLike, recorded_rng
 from .._units import require_positive_fs
 from ..filtering import bandpass_filter
 from ..permutation import _count_at_least_as_extreme, random_derangement
+from ..statistics import fdr_correct
 
 PAC_METHODS = ("tort_mi", "canolty_mvl", "heights_ratio")
-PAC_SURROGATE_METHODS = ("auto", "time_shift", "trial_shuffle")
+PAC_SURROGATE_METHODS = ("time_shift", "trial_shuffle")
 
 
 @dataclass
@@ -244,7 +245,7 @@ def mean_vector_length(
 
     Returns:
         Dict with ``mvl``, ``mvl_normalized``, ``preferred_phase_rad``,
-        ``mean_vector_real``, and ``mean_vector_imag``.
+        ``phase_resultant_length``, ``mean_vector_real``, and ``mean_vector_imag``.
 
     Raises:
         ValueError: If ``phase`` or ``amplitude`` is non-finite, empty, mismatched
@@ -268,7 +269,9 @@ def mean_vector_length(
         )
 
     p_sl, a_sl = _slice_for_lag(p_arr, a_arr, lag)
-    z = a_sl * np.exp(1j * p_sl)
+    exp_p = np.exp(1j * p_sl)
+    phase_r = float(abs(np.mean(exp_p)))
+    z = a_sl * exp_p
     mean_z = complex(np.mean(z))
     mvl_raw = float(abs(mean_z))
     mean_amp = float(np.mean(a_sl))
@@ -283,6 +286,7 @@ def mean_vector_length(
         "mvl": mvl_raw,
         "mvl_normalized": mvl_norm,
         "preferred_phase_rad": pref,
+        "phase_resultant_length": phase_r,
         "mean_vector_real": float(mean_z.real),
         "mean_vector_imag": float(mean_z.imag),
     }
@@ -319,14 +323,12 @@ def _resolve_surrogate_method(
     n_trials: Optional[int],
     func_name: str,
 ) -> str:
-    """Resolve 'auto' surrogate scheme and validate against input dimensionality."""
+    """Validate explicit surrogate null scheme against input dimensionality."""
     if surrogate_method not in PAC_SURROGATE_METHODS:
         raise ValueError(
             f"{func_name}: surrogate_method must be one of {PAC_SURROGATE_METHODS}; "
             f"got {surrogate_method!r}."
         )
-    if surrogate_method == "auto":
-        return "trial_shuffle" if (n_trials is not None and n_trials >= 6) else "time_shift"
     if surrogate_method == "trial_shuffle" and (n_trials is None or n_trials < 2):
         raise ValueError(
             f"{func_name}: surrogate_method='trial_shuffle' requires 2-D input with at least 2 trials."
@@ -442,7 +444,7 @@ def phase_amplitude_coupling(
     n_bins: int = 18,
     filter_order: int = 4,
     n_surrogates: int = 200,
-    surrogate_method: str = "auto",
+    surrogate_method: str = "time_shift",
     min_shift_s: Optional[float] = None,
     edge_trim_samples: int = 0,
     lags_s: Optional[Sequence[float]] = None,
@@ -467,7 +469,11 @@ def phase_amplitude_coupling(
         n_bins: Number of phase bins in ``[0, 2*pi)`` for Tort MI and heights ratio.
         filter_order: Butterworth filter order passed to zero-phase ``bandpass_filter``.
         n_surrogates: Number of surrogate draws (0 skips surrogate testing).
-        surrogate_method: ``"auto"``, ``"time_shift"``, or ``"trial_shuffle"``.
+        surrogate_method: ``"time_shift"`` (circularly shifts amplitude within each
+            trace to test temporal phase-amplitude alignment) or ``"trial_shuffle"``
+            (permutes amplitude across exchangeable trials to test trial-specific
+            coupling beyond shared event-locked transients; requires 2-D input with
+            at least 2 trials).
         min_shift_s: Minimum circular shift in seconds for ``"time_shift"`` surrogates.
         edge_trim_samples: Number of samples trimmed from each end after filtering.
         lags_s: Optional sequence of time lags in seconds for lag-profile evaluation.
@@ -613,6 +619,7 @@ def phase_amplitude_coupling(
         "is_cross_signal": is_cross,
         "n_phase_cycles": n_phase_cycles,
         "bandwidth_sufficient": bool(amp_bw >= 2.0 * p_band[1]),
+        "phase_resultant_length": mvl_res["phase_resultant_length"],
         "min_shift_samples": int(min_shift_samples),
         "empty_bins": int(np.sum(mi_res["bin_counts"] == 0)),
         "surrogate_scheme": resolved_surr,
@@ -656,7 +663,7 @@ def comodulogram(
     n_bins: int = 18,
     filter_order: int = 4,
     n_surrogates: int = 0,
-    surrogate_method: str = "auto",
+    surrogate_method: str = "time_shift",
     min_shift_s: Optional[float] = None,
     edge_trim_samples: int = 0,
     rng: RNGLike = DEFAULT_SEED,
@@ -679,15 +686,17 @@ def comodulogram(
         n_bins: Number of phase bins in ``[0, 2*pi)``.
         filter_order: Butterworth filter order passed to zero-phase ``bandpass_filter``.
         n_surrogates: Surrogate draws per pair (0 skips surrogate testing).
-        surrogate_method: ``"auto"``, ``"time_shift"``, or ``"trial_shuffle"``.
+        surrogate_method: ``"time_shift"`` or ``"trial_shuffle"`` (requires 2-D input
+            with at least 2 trials).
         min_shift_s: Minimum circular shift in seconds for ``"time_shift"`` surrogates.
         edge_trim_samples: Number of samples trimmed from each end after filtering.
         rng: Random seed or ``Generator`` for surrogate reproducibility.
 
     Returns:
-        Dict with ``matrix``, ``z_scores``, ``p_values``, ``preferred_phase_rad``
-        (all shaped ``(n_amp, n_phase)``), ``phase_freqs_hz``, ``amp_freqs_hz``,
-        ``method``, ``n_surrogates``, ``surrogate_method``, and ``diagnostics``.
+        Dict with ``matrix``, ``z_scores``, ``p_values`` (pointwise), ``q_values``
+        (Benjamini-Hochberg FDR across the grid), ``preferred_phase_rad`` (all shaped
+        ``(n_amp, n_phase)``), ``phase_freqs_hz``, ``amp_freqs_hz``, ``method``,
+        ``n_surrogates``, ``surrogate_method``, ``surrogate_scheme``, and ``diagnostics``.
 
     Raises:
         TypeError: If an argument has an incompatible type (such as non-integer
@@ -709,6 +718,10 @@ def comodulogram(
         Phipson, B., & Smyth, G. K. (2010). Permutation p-values should never be
         zero: calculating exact p-values when permutations are randomly drawn.
         Stat. Appl. Genet. Mol. Biol. 9(1). doi:10.2202/1544-6115.1585
+
+        Benjamini, Y., & Hochberg, Y. (1995). Controlling the false discovery rate:
+        a practical and powerful approach to multiple testing. J. R. Stat. Soc. B
+        57(1), 289-300. doi:10.1111/j.2517-6161.1995.tb02031.x
     """
     require_positive_fs(fs, "comodulogram")
     sig_p, sig_a, is_cross = _validate_signal_pair(signal_phase, signal_amp, "comodulogram")
@@ -825,10 +838,17 @@ def comodulogram(
                 z_scores[i_a, i_p] = z_s
                 p_values[i_a, i_p] = p_s
 
+    q_values = np.full((n_a, n_p), np.nan, dtype=float)
+    if n_surr > 0:
+        finite_mask = np.isfinite(p_values)
+        if np.any(finite_mask):
+            q_values[finite_mask] = fdr_correct(p_values[finite_mask], method="bh")
+
     return {
         "matrix": matrix,
         "z_scores": z_scores,
         "p_values": p_values,
+        "q_values": q_values,
         "preferred_phase_rad": pref_phases,
         "phase_freqs_hz": pf.copy(),
         "amp_freqs_hz": af.copy(),
@@ -840,6 +860,8 @@ def comodulogram(
             "n_samples": int(n_time),
             "n_trials": int(n_trials) if n_trials is not None else 1,
             "is_cross_signal": is_cross,
+            "p_value_multiplicity": "pointwise",
+            "q_value_multiplicity": "bh_fdr_across_grid",
             "surrogate_scheme": resolved_surr,
             "surrogate_seed_entropy": seed_entropy,
         },
