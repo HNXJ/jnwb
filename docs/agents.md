@@ -87,7 +87,7 @@ the skill that covers it:
 | NWB writing, conversion (`jnwb.devour`, `jnwb.jaxfne`), transform, repair, integrity, validation, compression | `jnwb-nwb-io` |
 | Experiment structure, interval tables, events, epochs, cycles, condition metadata | `jnwb-paradigm` |
 | Spike trains, binning, raster/PSTH, onset latency, response tests, RF mapping, locking, smoothing (`jnwb.spikes`, `jnwb.rf`) | `jnwb-spiking` |
-| Filtering, CAR/CMR referencing, band power, Morlet TFR, accumulation, coherence, phase-amplitude coupling (PAC), comodulograms, artifact detection/repair on signal-agnostic continuous series (EEG, MEG, LFP, binned spike rates, or synthetic series; `jnwb.signal`) | `jnwb-lfp-spectral` |
+| Filtering, CAR/CMR referencing, band power, Morlet TFR, accumulation, coherence, phase-amplitude coupling (PAC), comodulograms, artifact detection/repair on signal-agnostic continuous series (EEG, MEG, LFP, binned firing rates, or synthetic series; `jnwb.signal`) | `jnwb-lfp-spectral` |
 | Laminar depth: vFLIP, vFLIP2, vFLIP-GI, vFLIP-Aperiodic-GI, xFLIP, zFLIP, CSD, layer labels, curation, probe geometry | `jnwb-laminar` (and `jnwb-nwb-data` for electrodes) |
 | Bootstrap, permutations, FDR, RNG | `jnwb-statistics` |
 | Linear SVM decoding, trajectories, jRSA, population geometry | `jnwb-population` |

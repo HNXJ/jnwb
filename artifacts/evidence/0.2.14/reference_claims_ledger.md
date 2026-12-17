@@ -20,10 +20,10 @@ no cell, so those 7 are among the `unrecorded` lines unless a later record names
 
 Source read names the commit whose diff of the cell was read, or the ruling, or `none`. A cell read against its text names the URL read and the quote (at most 15 words) that decides it; `none: <what was tried>` when no text was reachable or the text cannot decide the claim.
 
-- claim cells: 97
+- claim cells: 98
 - cut: 59
 - reworded: 6
-- confirmed: 15
+- confirmed: 16
 - kept: 14
 - unrecorded: 3
 
@@ -118,6 +118,7 @@ Source read names the commit whose diff of the cell was read, or the ruling, or 
 | Studies jnwb reproduces | Hill, D. N., Mehta, S. B., & Kleinfeld, D. (2011) | claim | confirmed | https://pmc.ncbi.nlm.nih.gov/articles/PMC3123734/ "an observation of r = 20 refractory period violations yields an estimate of" |
 | Studies jnwb reproduces | Major, A. J., et al. (2025) | claim | confirmed | receipts tests/fixtures/vflip2_matlab_reference.json (e5c56bcf; source vFLIP2.m, dryad_version 8, 2025-11-04) and tests/fixtures/vflip2_from_lfp_matlab_reference.json (fc942bd5): "run in MATLAB R2024a on seeded synthetic laminar LFP"; the cited tests pass at 4c192be9 |
 | Studies jnwb reproduces | Siegle, J. H., et al. (2021) | claim | confirmed | receipt artifacts/evidence/0.2.9/unit_qc_inventory.md (b48bd9a7; section D, read at 919992748a53): "Agreement with the source functions, run on the same inputs with no correction factor"; tests/test_unit_quality.py (6893ef47) pins the values; the "(Jia et al.)" attribution is unchecked, since neither paper was read |
+| Studies jnwb reproduces | Tort, A. B. L., Komorowski, R., Eichenbaum, H., & Kopell, N. (2010) | claim | confirmed | PDF (J. Neurophysiol. 104: 1195-1210, read 2026-12-17) and receipt artifacts/benchmarks/calibration/tort2010_replication_and_critique.md: "dividing the KL distance of the observed amplitude distribution (P) from the uniform distribution" |
 | Pitfalls | Bastos, A. M., & Schoffelen, J.-M. (2016) | claim | confirmed | https://www.frontiersin.org/journals/systems-neuroscience/articles/10.3389/fnsys.2015.00175/full "which is inherently unbiased, such as PPC" |
 | Pitfalls | Vezoli, J., et al. (2021) | claim | confirmed | https://pmc.ncbi.nlm.nih.gov/articles/PMC8639786/ "excluding sites within a 2-mm radius to avoid residual volume conduction effects" |
 | Pitfalls | Friston, K. J., et al. (2014) | claim | reworded | 00947a48 diff: claim reworded to what the abstract says (Friston 2014 row) |

@@ -1,1 +1,1 @@
-- Added phase-amplitude coupling (PAC) functions `modulation_index`, `mean_vector_length`, `phase_amplitude_coupling`, `comodulogram`, and `PACResult` (Tort et al., 2010; Canolty et al., 2006) with surrogate z-scoring and Phipson-Smyth permutation p-values.
+- Added phase-amplitude coupling (modulation_index, mean_vector_length, comodulogram) in jnwb/spectral/_pac.py.

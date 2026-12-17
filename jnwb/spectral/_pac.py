@@ -1,4 +1,9 @@
-"""Phase-amplitude cross-frequency coupling (Tort et al. 2010; Canolty et al. 2006)."""
+"""Phase-amplitude cross-frequency coupling (Tort et al. 2010; Canolty et al. 2006).
+
+The modulation index and per-trial ``MeanAmp`` / ``modulation_depth`` routines are
+ported and extended from Adriano B. L. Tort's ``ModIndex.m`` (Center for BioDynamics,
+Boston University, 2008; Tort et al., PNAS 2008; Tort et al., J. Neurophysiol. 2010).
+"""
 
 from __future__ import annotations
 
@@ -31,7 +36,9 @@ class PACResult:
     mvl: float
     mvl_normalized: float
     heights_ratio: float
+    modulation_depth: float
     amplitude_distribution: np.ndarray
+    mean_amplitude_per_bin: np.ndarray
     bin_edges_rad: np.ndarray
     surrogate_mean: float
     surrogate_std: float
@@ -121,24 +128,16 @@ def _validate_signal_pair(
     return p_arr, a_arr, True
 
 
-def _mi_from_bin_idx(
-    bin_idx: np.ndarray,
-    amp_flat: np.ndarray,
-    bin_counts: np.ndarray,
+def _mi_from_mean_amp(
+    mean_amp: np.ndarray,
     bin_centers: np.ndarray,
     n_bins: int,
-) -> Tuple[float, float, float, np.ndarray, np.ndarray]:
-    """Compute MI, heights ratio, preferred phase, P(j), and mean amplitude per bin."""
-    if np.any(bin_counts == 0):
-        nan_vec = np.full(n_bins, np.nan, dtype=float)
-        return float("nan"), float("nan"), float("nan"), nan_vec, nan_vec.copy()
-
-    bin_sums = np.bincount(bin_idx, weights=amp_flat, minlength=n_bins)
-    mean_amp = bin_sums / bin_counts
+) -> Tuple[float, float, float, float, np.ndarray]:
+    """Compute MI, heights ratio, modulation depth, preferred phase, and P(j) from mean_amp."""
     total_amp = float(np.sum(mean_amp))
-    if total_amp <= 0.0:
+    if not np.all(np.isfinite(mean_amp)) or total_amp <= 0.0:
         nan_vec = np.full(n_bins, np.nan, dtype=float)
-        return float("nan"), float("nan"), float("nan"), nan_vec, mean_amp
+        return float("nan"), float("nan"), float("nan"), float("nan"), nan_vec
 
     p_dist = mean_amp / total_amp
     nz = p_dist > 0.0
@@ -147,8 +146,29 @@ def _mi_from_bin_idx(
     h_max = float(np.max(mean_amp))
     h_min = float(np.min(mean_amp))
     hr_val = (h_max - h_min) / h_max if h_max > 0.0 else float("nan")
+    mod_depth = (h_max - h_min) / h_min if h_min > 0.0 else float("nan")
     pref_phase = float(bin_centers[int(np.argmax(mean_amp))])
-    return float(mi_val), float(hr_val), pref_phase, p_dist, mean_amp
+    return float(mi_val), float(hr_val), float(mod_depth), pref_phase, p_dist
+
+
+def _mi_from_bin_idx(
+    bin_idx: np.ndarray,
+    amp_flat: np.ndarray,
+    bin_counts: np.ndarray,
+    bin_centers: np.ndarray,
+    n_bins: int,
+) -> Tuple[float, float, float, float, np.ndarray, np.ndarray]:
+    """Compute MI, heights ratio, modulation depth, preferred phase, P(j), and mean_amp."""
+    if np.any(bin_counts == 0):
+        nan_vec = np.full(n_bins, np.nan, dtype=float)
+        return float("nan"), float("nan"), float("nan"), float("nan"), nan_vec, nan_vec.copy()
+
+    bin_sums = np.bincount(bin_idx, weights=amp_flat, minlength=n_bins)
+    mean_amp = bin_sums / bin_counts
+    mi_val, hr_val, mod_depth, pref_phase, p_dist = _mi_from_mean_amp(
+        mean_amp, bin_centers, n_bins
+    )
+    return mi_val, hr_val, mod_depth, pref_phase, p_dist, mean_amp
 
 
 def modulation_index(
@@ -156,28 +176,38 @@ def modulation_index(
     amplitude: np.ndarray,
     *,
     n_bins: int = 18,
+    per_trial: bool = False,
 ) -> Dict[str, Any]:
     """Compute Tort et al. (2010) Kullback-Leibler modulation index from phase and amplitude.
 
-    Bins ``amplitude`` by ``phase`` (wrapped to ``[0, 2*pi)``) into ``n_bins`` equal
-    intervals, normalizes the mean-amplitude profile ``P(j)``, and computes
-    ``MI = D_KL(P, U) / log(n_bins)`` along with the heights ratio
-    ``(h_max - h_min) / h_max``.
+    Ported and extended from Adriano B. L. Tort's ``ModIndex.m`` (CBD, Boston
+    University, 2008; Tort et al., 2008, 2010). Bins ``amplitude`` by ``phase``
+    (wrapped to ``[0, 2*pi)``) into ``n_bins`` equal intervals, normalizes the
+    mean-amplitude profile ``P(j)``, and computes ``MI = D_KL(P, U) / log(n_bins)``,
+    the heights ratio ``(h_max - h_min) / h_max``, and the modulation depth
+    ``(h_max - h_min) / h_min``.
 
     Args:
         phase: Phase time series in radians (finite, non-empty).
         amplitude: Non-negative amplitude envelope matching ``phase.shape``.
         n_bins: Number of equal phase bins spanning ``[0, 2*pi)`` (at least 2).
+        per_trial: If ``True`` on 2-D ``(n_trials, n_times)`` input, compute the
+            mean amplitude per phase bin within each trial and average across trials
+            before computing ``MI`` and ``modulation_depth`` (matching Tort's
+            multi-trial ``ModIndex.m``). Default ``False`` pools samples across trials.
 
     Returns:
-        Dict with ``mi``, ``heights_ratio``, ``preferred_phase_rad``,
-        ``amplitude_distribution``, ``mean_amplitude_per_bin``, ``bin_edges_rad``,
-        and ``bin_counts``. Returns ``NaN`` for ``mi`` and ``heights_ratio`` when
-        any phase bin is empty or total amplitude is zero.
+        Dict with ``mi``, ``heights_ratio``, ``modulation_depth``,
+        ``preferred_phase_rad``, ``amplitude_distribution``,
+        ``mean_amplitude_per_bin``, ``bin_edges_rad``, and ``bin_counts``.
+        Sets ``mi`` and ``heights_ratio`` to ``NaN`` when any phase bin is empty
+        or total amplitude is zero, and ``modulation_depth`` to ``NaN`` when the
+        minimum bin mean is zero.
 
     Raises:
         ValueError: If ``phase`` or ``amplitude`` is non-finite, empty, mismatched
-            in shape, ``amplitude`` has negative entries, or ``n_bins < 2``.
+            in shape, ``amplitude`` has negative entries, ``n_bins < 2``, or
+            ``per_trial`` is not a boolean or is ``True`` on non-2-D input.
 
     References:
         Tort, A. B. L., Komorowski, R., Eichenbaum, H., & Kopell, N. (2010).
@@ -188,21 +218,55 @@ def modulation_index(
     p_arr, a_arr = _validate_phase_amp_arrays(phase, amplitude, "modulation_index")
     if isinstance(n_bins, bool) or not isinstance(n_bins, (int, np.integer)) or int(n_bins) < 2:
         raise ValueError(f"modulation_index: n_bins must be an integer >= 2; got {n_bins}.")
+    if not isinstance(per_trial, bool):
+        raise ValueError(f"modulation_index: per_trial must be a bool; got {per_trial!r}.")
     nb = int(n_bins)
 
-    wrapped = np.mod(p_arr.ravel(), 2.0 * np.pi)
-    amp_flat = a_arr.ravel()
     bin_edges = np.linspace(0.0, 2.0 * np.pi, nb + 1)
     bin_centers = 0.5 * (bin_edges[:-1] + bin_edges[1:])
-    bin_idx = np.clip(np.floor(wrapped / (2.0 * np.pi) * nb).astype(np.intp), 0, nb - 1)
-    bin_counts = np.bincount(bin_idx, minlength=nb)
 
-    mi_val, hr_val, pref_phase, p_dist, mean_amp = _mi_from_bin_idx(
-        bin_idx, amp_flat, bin_counts, bin_centers, nb
-    )
+    if per_trial:
+        if p_arr.ndim != 2:
+            raise ValueError(
+                f"modulation_index: per_trial=True requires 2-D (n_trials, n_times) arrays; "
+                f"got shape {p_arr.shape}."
+            )
+        n_trials = p_arr.shape[0]
+        trial_means = np.full((n_trials, nb), np.nan, dtype=float)
+        bin_counts = np.zeros(nb, dtype=np.intp)
+        any_empty = False
+        for t_idx in range(n_trials):
+            w_t = np.mod(p_arr[t_idx], 2.0 * np.pi)
+            idx_t = np.clip(np.floor(w_t / (2.0 * np.pi) * nb).astype(np.intp), 0, nb - 1)
+            cnt_t = np.bincount(idx_t, minlength=nb)
+            bin_counts += cnt_t
+            if np.any(cnt_t == 0):
+                any_empty = True
+            else:
+                trial_means[t_idx] = np.bincount(idx_t, weights=a_arr[t_idx], minlength=nb) / cnt_t
+        if any_empty:
+            nan_vec = np.full(nb, np.nan, dtype=float)
+            mi_val, hr_val, mod_depth, pref_phase, p_dist, mean_amp = (
+                float("nan"), float("nan"), float("nan"), float("nan"), nan_vec, nan_vec.copy()
+            )
+        else:
+            mean_amp = np.mean(trial_means, axis=0)
+            mi_val, hr_val, mod_depth, pref_phase, p_dist = _mi_from_mean_amp(
+                mean_amp, bin_centers, nb
+            )
+    else:
+        wrapped = np.mod(p_arr.ravel(), 2.0 * np.pi)
+        amp_flat = a_arr.ravel()
+        bin_idx = np.clip(np.floor(wrapped / (2.0 * np.pi) * nb).astype(np.intp), 0, nb - 1)
+        bin_counts = np.bincount(bin_idx, minlength=nb)
+        mi_val, hr_val, mod_depth, pref_phase, p_dist, mean_amp = _mi_from_bin_idx(
+            bin_idx, amp_flat, bin_counts, bin_centers, nb
+        )
+
     return {
         "mi": mi_val,
         "heights_ratio": hr_val,
+        "modulation_depth": mod_depth,
         "preferred_phase_rad": pref_phase,
         "amplitude_distribution": p_dist,
         "mean_amplitude_per_bin": mean_amp,
@@ -341,9 +405,11 @@ def _pac_statistic(
     amp: np.ndarray,
     method: str,
     n_bins: int,
+    *,
+    per_trial: bool = False,
 ) -> Tuple[float, Dict[str, Any], Dict[str, float]]:
     """Compute primary PAC statistic plus MI and MVL summaries."""
-    mi_res = modulation_index(phi, amp, n_bins=n_bins)
+    mi_res = modulation_index(phi, amp, n_bins=n_bins, per_trial=per_trial)
     mvl_res = mean_vector_length(phi, amp)
     if method == "tort_mi":
         val = mi_res["mi"]
@@ -364,12 +430,24 @@ def _run_surrogates(
     surrogate_method: str,
     min_shift_samples: int,
     rng: np.random.Generator,
+    per_trial: bool = False,
 ) -> np.ndarray:
     """Generate null PAC values by circular time shift or trial shuffling."""
     n_time = phi.shape[-1]
     surr = np.empty(n_surrogates, dtype=float)
 
     if method in ("tort_mi", "heights_ratio"):
+        if per_trial:
+            for b in range(n_surrogates):
+                if surrogate_method == "time_shift":
+                    shift = int(rng.integers(min_shift_samples, n_time - min_shift_samples + 1))
+                    a_s = np.roll(amp, shift, axis=-1)
+                else:
+                    perm = random_derangement(amp.shape[0], rng=rng)
+                    a_s = amp[perm]
+                res_b = modulation_index(phi, a_s, n_bins=n_bins, per_trial=True)
+                surr[b] = res_b["mi"] if method == "tort_mi" else res_b["heights_ratio"]
+            return surr
         wrapped = np.mod(phi.ravel(), 2.0 * np.pi)
         bin_idx = np.clip(np.floor(wrapped / (2.0 * np.pi) * n_bins).astype(np.intp), 0, n_bins - 1)
         bin_counts = np.bincount(bin_idx, minlength=n_bins)
@@ -448,6 +526,7 @@ def phase_amplitude_coupling(
     min_shift_s: Optional[float] = None,
     edge_trim_samples: int = 0,
     lags_s: Optional[Sequence[float]] = None,
+    per_trial: bool = False,
     rng: RNGLike = DEFAULT_SEED,
 ) -> PACResult:
     """Compute phase-amplitude coupling between a phase band and an amplitude band.
@@ -479,6 +558,9 @@ def phase_amplitude_coupling(
         min_shift_s: Minimum circular shift in seconds for ``"time_shift"`` surrogates.
         edge_trim_samples: Number of samples trimmed from each end after filtering.
         lags_s: Optional sequence of time lags in seconds for lag-profile evaluation.
+        per_trial: If ``True`` on 2-D ``(n_trials, n_times)`` input, compute per-trial
+            mean amplitude per phase bin and average across trials before computing
+            ``MI`` and ``modulation_depth`` (matching Tort's ``ModIndex.m``).
         rng: Random seed or ``Generator`` for surrogate reproducibility.
 
     Returns:
@@ -570,7 +652,9 @@ def phase_amplitude_coupling(
     if resolved_surr == "time_shift" and min_shift_samples >= max(2, n_time // 2):
         min_shift_samples = max(1, n_time // 4)
 
-    obs_val, mi_res, mvl_res = _pac_statistic(phi, amp, method, int(n_bins))
+    obs_val, mi_res, mvl_res = _pac_statistic(
+        phi, amp, method, int(n_bins), per_trial=per_trial
+    )
 
     if n_surr > 0:
         surr_vals = _run_surrogates(
@@ -581,6 +665,7 @@ def phase_amplitude_coupling(
             surrogate_method=resolved_surr,
             min_shift_samples=min_shift_samples,
             rng=gen,
+            per_trial=per_trial,
         )
         z_score, p_value, surr_mean, surr_std = _score_surrogates(obs_val, surr_vals)
     else:
@@ -638,7 +723,9 @@ def phase_amplitude_coupling(
         mvl=mvl_res["mvl"],
         mvl_normalized=mvl_res["mvl_normalized"],
         heights_ratio=mi_res["heights_ratio"],
+        modulation_depth=mi_res["modulation_depth"],
         amplitude_distribution=mi_res["amplitude_distribution"],
+        mean_amplitude_per_bin=mi_res["mean_amplitude_per_bin"],
         bin_edges_rad=mi_res["bin_edges_rad"],
         surrogate_mean=surr_mean,
         surrogate_std=surr_std,

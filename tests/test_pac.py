@@ -514,3 +514,131 @@ class TestScientificControlsAndAnalyticalOracle:
         )
         assert com_spk["matrix"].shape == (2, 2)
         assert np.all(np.isfinite(com_spk["q_values"]))
+
+    def test_modindex_m_exact_parity_1d_and_2d(self):
+        """Exact parity with Tort's ModIndex.m (per-trial MeanAmp, ModDepth, MI)."""
+        rng = np.random.default_rng(303)
+        n_trials, n_times, n_bins = 5, 1800, 18
+        phase_2d = rng.uniform(-np.pi, np.pi, size=(n_trials, n_times))
+        amp_2d = 1.5 + 0.7 * np.cos(phase_2d - 0.9) + 0.1 * rng.uniform(0.0, 1.0, size=(n_trials, n_times))
+
+        # Literal ModIndex.m reference on [-pi, pi)
+        winsize = 2.0 * np.pi / n_bins
+        pos = np.array([-np.pi + j * winsize for j in range(n_bins)])
+        mean_amp_trials = np.zeros((n_trials, n_bins))
+        for t_idx in range(n_trials):
+            for j in range(n_bins):
+                mask = (phase_2d[t_idx] >= pos[j]) & (phase_2d[t_idx] < pos[j] + winsize)
+                mean_amp_trials[t_idx, j] = np.mean(amp_2d[t_idx, mask])
+        mean_amp_ref = np.mean(mean_amp_trials, axis=0)
+        mod_depth_ref = (np.max(mean_amp_ref) - np.min(mean_amp_ref)) / np.min(mean_amp_ref)
+        p_ref = mean_amp_ref / np.sum(mean_amp_ref)
+        mi_ref = (np.log(n_bins) + np.sum(p_ref * np.log(p_ref))) / np.log(n_bins)
+
+        res_2d = jnwb.modulation_index(phase_2d, amp_2d, n_bins=n_bins, per_trial=True)
+        assert res_2d["mi"] == pytest.approx(mi_ref, rel=1e-12, abs=1e-12)
+        assert res_2d["modulation_depth"] == pytest.approx(mod_depth_ref, rel=1e-12, abs=1e-12)
+        # [-pi, pi) shifted by n_bins // 2 matches [0, 2*pi)
+        assert np.allclose(
+            np.roll(mean_amp_ref, n_bins // 2), res_2d["mean_amplitude_per_bin"], rtol=1e-12, atol=1e-12
+        )
+
+        # per_trial=True refuses 1-D input
+        with pytest.raises(ValueError, match="per_trial"):
+            jnwb.modulation_index(phase_2d[0], amp_2d[0], per_trial=True)
+
+        # PACResult exposes modulation_depth and mean_amplitude_per_bin with per_trial=True
+        fs = 1000.0
+        sig_2d = rng.normal(size=(4, 2000))
+        pac_2d = jnwb.phase_amplitude_coupling(
+            sig_2d, fs, (6.0, 10.0), (40.0, 60.0), n_surrogates=10, per_trial=True, rng=303
+        )
+        assert np.isfinite(pac_2d.modulation_depth)
+        assert pac_2d.mean_amplitude_per_bin.shape == (18,)
+
+
+class TestTort2010ReplicationAndNoisyIEEGFlaws:
+    """CI-pinned Tort et al. (2010) synthetic replications and noisy human iEEG flaw proofs."""
+
+    def test_tort2010_table1_no_noise_saturation_vs_mi(self):
+        """Tort Fig. 8B: without noise, ESC saturates across coupled cases while MI tracks chi."""
+        fs = 1000.0
+        mis, escs = [], []
+        for chi in (0.85, 0.50, 0.20):
+            x = _tort_unimodal_lfp(fs=fs, duration_s=12.0, fp=10.0, fa=50.0, chi=chi, noise_sd=0.0)
+            x_p = jnwb.bandpass_filter(x, fs, low_cut_hz=8.0, high_cut_hz=12.0, order=4)
+            x_a = jnwb.bandpass_filter(x, fs, low_cut_hz=35.0, high_cut_hz=65.0, order=4)
+            from scipy import signal as sp_sig
+            phi = np.angle(sp_sig.hilbert(x_p))[500:-500]
+            amp = np.abs(sp_sig.hilbert(x_a))[500:-500]
+            mis.append(jnwb.modulation_index(phi, amp, n_bins=18)["mi"])
+            r_c = float(np.corrcoef(np.cos(phi), amp)[0, 1])
+            r_s = float(np.corrcoef(np.sin(phi), amp)[0, 1])
+            escs.append(float(np.hypot(r_c, r_s)))
+        assert mis[0] < mis[1] < mis[2]
+        assert all(e > 0.97 for e in escs)
+
+    def test_tort2010_fig13_symmetric_multimodal_detection(self):
+        """Tort Fig. 13A: MI detects symmetric unimodal/bimodal/trimodal; MVL cancels for k>=2."""
+        phase = np.linspace(0.0, 2.0 * np.pi, 36000, endpoint=False)
+        for k_modes in (1, 2, 3):
+            amp = 1.0 + 0.6 * np.cos(k_modes * phase)
+            mi = jnwb.modulation_index(phase, amp, n_bins=18)["mi"]
+            mvl = jnwb.mean_vector_length(phase, amp)["mvl_normalized"]
+            assert mi > 0.01
+            if k_modes >= 2:
+                assert mvl < 1e-12
+
+    def test_noisy_ieeg_theta_power_confound_inflates_mi_at_fixed_coupling(self):
+        """Flaw 1: higher theta power inflates Tort MI at fixed noise and identical true chi=0.30."""
+        fs = 1000.0
+        rng = np.random.default_rng(401)
+        t = np.arange(10000) / fs
+        phi = 2.0 * np.pi * 7.0 * t + np.cumsum(0.04 * rng.normal(size=t.size))
+        env = 0.6 * ((1.0 - 0.30) * np.cos(phi) + 1.30) / 2.0
+        noise = 0.6 * rng.normal(size=t.size)
+        sig_lo = env * np.sin(2.0 * np.pi * 65.0 * t) + 0.05 * np.sin(phi) + noise
+        sig_hi = env * np.sin(2.0 * np.pi * 65.0 * t) + 1.50 * np.sin(phi) + noise
+
+        r_lo = jnwb.phase_amplitude_coupling(sig_lo, fs, (4.0, 10.0), (45.0, 85.0), n_surrogates=0)
+        r_hi = jnwb.phase_amplitude_coupling(sig_hi, fs, (4.0, 10.0), (45.0, 85.0), n_surrogates=0)
+        assert r_hi.mi > 2.0 * r_lo.mi
+
+    def test_noisy_ieeg_gamma_power_confound_inflates_mi_at_fixed_coupling(self):
+        """Flaw 2: higher gamma power inflates Tort MI at fixed noise and identical chi=0.30 (Rayleigh floor)."""
+        fs = 1000.0
+        rng = np.random.default_rng(402)
+        t = np.arange(10000) / fs
+        phi = 2.0 * np.pi * 7.0 * t + np.cumsum(0.04 * rng.normal(size=t.size))
+        noise = 0.6 * rng.normal(size=t.size)
+        env_lo = 0.15 * ((1.0 - 0.30) * np.cos(phi) + 1.30) / 2.0
+        env_hi = 1.50 * ((1.0 - 0.30) * np.cos(phi) + 1.30) / 2.0
+        sig_lo = env_lo * np.sin(2.0 * np.pi * 65.0 * t) + 1.5 * np.sin(phi) + noise
+        sig_hi = env_hi * np.sin(2.0 * np.pi * 65.0 * t) + 1.5 * np.sin(phi) + noise
+
+        r_lo = jnwb.phase_amplitude_coupling(sig_lo, fs, (4.0, 10.0), (45.0, 85.0), n_surrogates=0)
+        r_hi = jnwb.phase_amplitude_coupling(sig_hi, fs, (4.0, 10.0), (45.0, 85.0), n_surrogates=0)
+        assert r_hi.mi > 2.0 * r_lo.mi
+
+    def test_finite_sample_null_bias_scales_with_duration_and_bins(self):
+        """Flaw 4: null MI is positively biased and rises on shorter epochs and finer phase bins."""
+        fs = 1000.0
+        rng = np.random.default_rng(403)
+        short_mi = np.mean([
+            jnwb.phase_amplitude_coupling(rng.normal(size=2000), fs, (4.0, 10.0), (45.0, 85.0), n_bins=18, n_surrogates=0).mi
+            for _ in range(10)
+        ])
+        long_mi = np.mean([
+            jnwb.phase_amplitude_coupling(rng.normal(size=20000), fs, (4.0, 10.0), (45.0, 85.0), n_bins=18, n_surrogates=0).mi
+            for _ in range(10)
+        ])
+        coarse_mi = np.mean([
+            jnwb.modulation_index(rng.uniform(0.0, 2.0 * np.pi, size=1800), rng.uniform(0.5, 1.5, size=1800), n_bins=9)["mi"]
+            for _ in range(20)
+        ])
+        fine_mi = np.mean([
+            jnwb.modulation_index(rng.uniform(0.0, 2.0 * np.pi, size=1800), rng.uniform(0.5, 1.5, size=1800), n_bins=36)["mi"]
+            for _ in range(20)
+        ])
+        assert short_mi > 3.0 * long_mi
+        assert fine_mi > 2.0 * coarse_mi
