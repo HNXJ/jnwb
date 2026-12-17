@@ -17,7 +17,6 @@ from .._rng import DEFAULT_SEED, RNGLike, recorded_rng
 from .._units import require_positive_fs
 from ..filtering import bandpass_filter
 from ..permutation import _count_at_least_as_extreme, random_derangement
-from ..statistics import fdr_correct
 
 PAC_METHODS = ("tort_mi", "canolty_mvl", "heights_ratio")
 PAC_SURROGATE_METHODS = ("time_shift", "trial_shuffle")
@@ -939,6 +938,7 @@ def comodulogram(
     if n_surr > 0:
         finite_mask = np.isfinite(p_values)
         if np.any(finite_mask):
+            from ..statistics import fdr_correct
             q_values[finite_mask] = fdr_correct(p_values[finite_mask], method="bh")
 
     return {

@@ -13,7 +13,7 @@ from __future__ import annotations
 from typing import Any, Dict, Mapping, Sequence, Tuple, Union
 
 import numpy as np
-from scipy import optimize, signal
+from scipy import signal
 
 from .._units import require_positive_fs
 
@@ -151,6 +151,8 @@ def match_trials_by_covariates(
     n_a, n_b = a.shape[0], b.shape[0]
     n_min = min(n_a, n_b)
     penalty = float(n_min + 1) * (caliper + 1.0)
+    from scipy import optimize
+
     cost = np.where(dist <= caliper, dist, penalty)
     row_ind, col_ind = optimize.linear_sum_assignment(cost)
 
