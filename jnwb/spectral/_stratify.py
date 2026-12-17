@@ -97,9 +97,10 @@ def match_trials_by_covariates(
             mismatched feature counts, or ``max_distance`` / ``metric`` is invalid.
 
     References:
-        Bastos, A. M., & Schoffelen, J.-M. (2016). A tutorial review of functional
-        connectivity analysis methods and their interpretational pitfalls.
-        Front. Syst. Neurosci. 9:175. doi:10.3389/fnsys.2015.00175
+        Tort, A. B. L., Komorowski, R., Eichenbaum, H., & Kopell, N. (2010).
+        Measuring phase-amplitude coupling between neuronal oscillations of
+        different frequencies. J. Neurophysiol. 104(2), 1195-1210.
+        doi:10.1152/jn.00106.2010
     """
     a = _validate_covariates(covariates_a, "covariates_a", "match_trials_by_covariates")
     b = _validate_covariates(covariates_b, "covariates_b", "match_trials_by_covariates")
@@ -296,10 +297,6 @@ def stratify_trials_by_power(
             counts, invalid ``fs``, or invalid ``bands_hz``.
 
     References:
-        Bastos, A. M., & Schoffelen, J.-M. (2016). A tutorial review of functional
-        connectivity analysis methods and their interpretational pitfalls.
-        Front. Syst. Neurosci. 9:175. doi:10.3389/fnsys.2015.00175
-
         Tort, A. B. L., Komorowski, R., Eichenbaum, H., & Kopell, N. (2010).
         Measuring phase-amplitude coupling between neuronal oscillations of
         different frequencies. J. Neurophysiol. 104(2), 1195-1210.

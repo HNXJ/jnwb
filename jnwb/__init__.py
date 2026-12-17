@@ -12,7 +12,7 @@ condition codes and hypotheses belong in downstream project code, not here.
 """
 
 __version__ = '0.3.3'
-__release_date__ = '2026-12-16'
+__release_date__ = '2026-12-17'
 __author__ = 'Hamed Nejat'
 __status__ = 'Beta'
 

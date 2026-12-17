@@ -116,6 +116,7 @@ MODULE_DISPOSITION: Dict[str, Disposition] = {
     "spectral._common": "module-internal",
     "spectral._coupling": "module-internal",
     "spectral._pac": "module-internal",
+    "spectral._stratify": "module-internal",
     "spectral._decibels": "module-internal",
     "spectral._psd": "module-internal",
     "spectral._reference": "module-internal",

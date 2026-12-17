@@ -2,8 +2,8 @@ cff-version: 1.2.0
 message: "If you use jnwb, please cite it using the metadata below."
 type: software
 title: "JNWB: A Python Toolbox for Reproducible and Agent-Assisted Electrophysiological Analysis"
-version: "0.3.0"
-date-released: "2026-12-12"
+version: "0.3.3"
+date-released: "2026-12-17"
 abstract: >-
   jnwb is a Python toolbox for analysing Neurodata Without Borders (NWB)
   electrophysiology data: composable, tested operations over NWB files, arrays

@@ -33,20 +33,13 @@ lfp, fs_hz = jnwb.acquisition_channel("session.nwb", name="lfp", channel=0)
 spikes = jnwb.unit_spike_times("session.nwb", unit_index=0)
 ```
 
-### Plain arrays (no NWB file required)
+### Plain arrays (no NWB required)
 
-Every spectral, PAC, connectivity, laminar, and statistical operation also accepts plain NumPy arrays (`(n_times,)`, `(n_trials, n_times)`, or `(n_trials, n_channels, n_times)`) from EEG, iEEG, MEG, LFP, binned firing rates, or synthetic data:
+Spectral, PAC, connectivity, and statistical calls also accept plain `(n_trials, n_times)` arrays (EEG, iEEG, MEG, LFP, binned firing rates, or synthetic):
 
 ```python
-import numpy as np
-import jnwb
-
-# Power-matched PAC and time-reversed Granger across two experimental conditions
-strat = jnwb.stratify_trials_by_power(
-    cond1_trials, cond2_trials, fs=1000.0, bands_hz={"theta": (4.0, 10.0), "gamma": (45.0, 85.0)}
-)
-pac1 = jnwb.phase_amplitude_coupling(cond1_trials[strat["indices_a"]], fs=1000.0, phase_band_hz=(4.0, 10.0), amp_band_hz=(45.0, 85.0), surrogate_method="trial_shuffle", rng=42)
-gc = jnwb.granger_time_reversed(x_trials, y_trials, order=4, signal_class="lfp", n_surrogates=200, rng=42)
+strat = jnwb.stratify_trials_by_power(c1, c2, fs=1000.0, bands_hz={"theta": (4, 10), "gamma": (45, 85)})
+pac1 = jnwb.phase_amplitude_coupling(c1[strat["indices_a"]], fs=1000.0, phase_band_hz=(4, 10), amp_band_hz=(45, 85), surrogate_method="trial_shuffle", rng=42)
 ```
 
 ## Links
