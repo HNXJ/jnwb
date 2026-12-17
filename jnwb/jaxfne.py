@@ -657,9 +657,23 @@ def write_simulation_view_nwb(
     """
     ref_view, trial_views, trials_obj = _resolve_views(view, trials)
     fs_hz = require_positive_fs(getattr(ref_view, "fs_hz", None), "write_simulation_view_nwb")
-    fallback_dt_ms = float(getattr(ref_view, "dt_ms", 1000.0 / fs_hz))
+    raw_dt = getattr(ref_view, "dt_ms", 1000.0 / fs_hz)
+    if raw_dt is None:
+        raise ValueError("write_simulation_view_nwb: dt_ms must not be None")
+    fallback_dt_ms = float(raw_dt)
+    if not (np.isfinite(fallback_dt_ms) and fallback_dt_ms > 0):
+        raise ValueError(
+            f"write_simulation_view_nwb: dt_ms must be finite and positive; got {raw_dt!r}"
+        )
     fallback_n_steps = int(getattr(ref_view, "n_steps", 0) or 0)
     has_trials = trials_obj is not None or len(trial_views) > 1 or trials is not None
+
+    t0_val = 0.0
+    if not has_trials:
+        raw_t0 = getattr(ref_view, "t0_s", 0.0)
+        t0_val = 0.0 if raw_t0 is None else float(raw_t0)
+        if not np.isfinite(t0_val):
+            raise ValueError(f"write_simulation_view_nwb: t0_s must be finite; got {raw_t0!r}")
 
     norm_desc = _normalize_session_description(session_description)
     field_level = _validate_trial_views(ref_view, trial_views, trials_obj, fs_hz)
@@ -684,7 +698,7 @@ def write_simulation_view_nwb(
         notes=json.dumps(notes_payload, sort_keys=True),
     )
 
-    starting_time_s = 0.0 if has_trials else float(getattr(ref_view, "t0_s", 0.0) or 0.0)
+    starting_time_s = 0.0 if has_trials else t0_val
     expected_series = _add_continuous_series(
         nwb, ref_view, trial_views, fs_hz, starting_time_s, field_level
     )

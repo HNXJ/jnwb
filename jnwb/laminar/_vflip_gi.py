@@ -499,6 +499,7 @@ def vflip_gi(
                 if half == 0:
                     s1 = s2 = np.full(freqs_arr.size, np.nan)
                 else:
+                    # Zero-max windows leave w_max == 0; np.where returns 0.0 instead of NaN while errstate suppresses 0/0 warnings.
                     with np.errstate(divide="ignore", invalid="ignore"):
                         r1 = np.where(w_max > 0.0, window[:half].mean(axis=0) / w_max, 0.0)
                         r2 = np.where(w_max > 0.0, window[-half:].mean(axis=0) / w_max, 0.0)

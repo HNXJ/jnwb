@@ -7,21 +7,9 @@ is the default band-edge table (theta/alpha/beta/gamma); override via ``freq_ban
 caller that accepts it.
 """
 
-import logging
-import warnings
-from dataclasses import dataclass
-from typing import Any, Dict, List, Optional, Tuple, Union
-import numpy as np
-from scipy import optimize, signal, stats
-import pandas as pd
+from scipy import signal as signal  # noqa: F401 -- re-exported for test monkeypatching
 
-from .._dictlike import DictAccessMixin
-from .._backend import CPU, CUDA, resolve_device, warn_device_fallback
-from .._layout import require_channel_major
-from .._parallel import parallel_map
-from .._rng import DEFAULT_SEED, RNGLike, surrogate_rng
-from ..permutation import _count_at_least_as_extreme
-from .._spread import is_constant as _is_constant
+from .._backend import CUDA as CUDA  # noqa: F401 -- re-exported for test attribute lookup
 
 from ._common import (
     _require_band_bins,
@@ -77,8 +65,6 @@ from ._reference import (
     voltage_curvature_1d,
     current_source_density_1d,
 )
-
-log = logging.getLogger(__name__)
 
 # Public classes keep the module path they had before the split, so pickles and reprs
 # that name it still resolve.

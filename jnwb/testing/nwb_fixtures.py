@@ -9,7 +9,7 @@ from __future__ import annotations
 from dataclasses import dataclass
 from datetime import datetime
 from pathlib import Path
-from typing import Literal, Sequence, Union
+from typing import Any, Literal, Sequence, Union
 
 import numpy as np
 import pynwb
@@ -126,25 +126,51 @@ def _synthetic_lfp(
     return data
 
 
-def _add_electrodes(nwb: NWBFile, n_channels: int) -> pynwb.ElectrodeTable:
-    device = nwb.create_device(name="synth_device_0")
+def _add_linear_electrodes(
+    nwb: NWBFile,
+    n_channels: int,
+    *,
+    device_name: str,
+    group_name: str,
+    group_description: str,
+    group_location: str,
+    pitch_um: float = 10.0,
+    x_fn: Any = None,
+    location_fn: Any = None,
+) -> Any:
+    """Create a device, electrode group, and linear-probe electrodes on ``nwb``."""
+    device = nwb.create_device(name=device_name)
     eg = nwb.create_electrode_group(
-        name="synth_probe_0",
-        description="synthetic probe",
-        location="site-0",
+        name=group_name,
+        description=group_description,
+        location=group_location,
         device=device,
     )
     for ch in range(n_channels):
         nwb.add_electrode(
-            x=float(ch),
+            x=float(x_fn(ch)) if x_fn is not None else 0.0,
             y=0.0,
-            z=float(ch * 10),
+            z=float(ch * pitch_um),
             imp=1.0,
-            location=f"site-0/layer-{ch % 3}",
+            location=location_fn(ch) if location_fn is not None else group_location,
             filtering="none",
             group=eg,
         )
     return nwb.electrodes
+
+
+def _add_electrodes(nwb: NWBFile, n_channels: int) -> Any:
+    return _add_linear_electrodes(
+        nwb,
+        n_channels,
+        device_name="synth_device_0",
+        group_name="synth_probe_0",
+        group_description="synthetic probe",
+        group_location="site-0",
+        pitch_um=10.0,
+        x_fn=float,
+        location_fn=lambda ch: f"site-0/layer-{ch % 3}",
+    )
 
 
 def _add_lfp_acquisition(

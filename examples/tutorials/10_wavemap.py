@@ -25,6 +25,7 @@ from __future__ import annotations
 import json
 import sys
 import tempfile
+import warnings
 from pathlib import Path
 
 import h5py
@@ -99,7 +100,10 @@ def main() -> None:
           "resolution")
 
     # 3. Cluster all the units at that resolution, and draw the result.
-    result = jnwb.wavemap(x, resolution=resolution, rng=0)
+    with warnings.catch_warnings():
+        warnings.filterwarnings("ignore", category=ImportWarning, module=r"umap")
+        warnings.filterwarnings("ignore", message=r"compatibility_layout", category=FutureWarning)
+        result = jnwb.wavemap(x, resolution=resolution, rng=0)
     sizes = np.bincount(result.labels).tolist()
     print(f"{result.n_clusters} clusters with {sizes} units; modularity {result.modularity:.3f}")
     assert result.n_clusters >= 2, "the chosen resolution does not split the units"

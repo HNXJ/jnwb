@@ -1278,3 +1278,53 @@ class TestInspectSeriesUnitConversionOffset:
         assert len(proxy_warns) == 1
         assert Path(proxy_warns[0].filename).resolve() == Path(__file__).resolve()
         assert proxy_warns[0].lineno == call_line
+
+
+class TestPhysicalScalingFinitenessV032:
+    """Red-first checks for 32-04: reject +-Inf scaling/offset and non-finite channel_conversion."""
+
+    def test_to_physical_rejects_inf_conversion_offset_and_nonfinite_channel_conversion(self):
+        from jnwb.nwb_inspect import _to_physical
+
+        arr = np.ones(8, dtype=np.float64)
+        # NaN conversion/offset remain unset (skipped)
+        nan_series = type("S", (), {"conversion": np.nan, "offset": np.nan, "channel_conversion": None})()
+        np.testing.assert_allclose(_to_physical(nan_series, arr.copy(), 0, 2, "s"), arr)
+
+        for bad in (np.inf, -np.inf):
+            s_conv = type("S", (), {"conversion": bad, "offset": 0.0, "channel_conversion": None})()
+            with pytest.raises(ValueError, match="non-finite conversion"):
+                _to_physical(s_conv, arr.copy(), 0, 2, "s")
+            s_off = type("S", (), {"conversion": 1.0, "offset": bad, "channel_conversion": None})()
+            with pytest.raises(ValueError, match="non-finite offset"):
+                _to_physical(s_off, arr.copy(), 0, 2, "s")
+            s_cc = type("S", (), {"conversion": 1.0, "offset": 0.0, "channel_conversion": [1.0, bad]})()
+            with pytest.raises(ValueError, match="non-finite channel_conversion"):
+                _to_physical(s_cc, arr.copy(), 0, 2, "s")
+
+    def test_h5py_acquisition_channel_rejects_inf_scaling(self, tmp_path):
+        from pynwb.ecephys import ElectricalSeries
+        from jnwb.nwb_inspect import _try_acquisition_channel_h5py
+
+        nwb = _nwb("inf_scale")
+        nwb.add_acquisition(ElectricalSeries(
+            name="lfp", data=np.ones((10, 2), dtype=np.float64),
+            electrodes=_region(nwb, 2), rate=1000.0))
+        p = _written(tmp_path / "inf_scale.nwb", nwb)
+        with h5py.File(p, "r+") as f:
+            f["acquisition/lfp/data"].attrs["conversion"] = np.inf
+        with pytest.raises(ValueError, match="non-finite conversion"):
+            _try_acquisition_channel_h5py(p, "lfp", 0)
+
+        with h5py.File(p, "r+") as f:
+            f["acquisition/lfp/data"].attrs["conversion"] = 1.0
+            f["acquisition/lfp/data"].attrs["offset"] = -np.inf
+        with pytest.raises(ValueError, match="non-finite offset"):
+            _try_acquisition_channel_h5py(p, "lfp", 0)
+
+        with h5py.File(p, "r+") as f:
+            f["acquisition/lfp/data"].attrs["offset"] = 0.0
+            f["acquisition/lfp"].create_dataset("channel_conversion", data=np.array([1.0, np.inf]))
+        with pytest.raises(ValueError, match="non-finite channel_conversion"):
+            _try_acquisition_channel_h5py(p, "lfp", 0)
+

@@ -367,8 +367,20 @@ def _relative_power(
     # Interpolate missing channels along depth before standardization
     valid_idx = np.where(~bad_mask)[0]
     if n_missing > 0:
-        for f_idx in range(n_freqs):
-            clean_psd[:, f_idx] = np.interp(np.arange(n_channels), valid_idx, clean_psd[valid_idx, f_idx])
+        missing_idx = np.flatnonzero(bad_mask)
+        pos = np.searchsorted(valid_idx, missing_idx)
+        left = pos == 0
+        right = pos == valid_idx.size
+        mid = ~(left | right)
+        if np.any(left):
+            clean_psd[missing_idx[left]] = clean_psd[valid_idx[0]]
+        if np.any(right):
+            clean_psd[missing_idx[right]] = clean_psd[valid_idx[-1]]
+        if np.any(mid):
+            lo = valid_idx[pos[mid] - 1]
+            hi = valid_idx[pos[mid]]
+            w = ((missing_idx[mid] - lo) / (hi - lo))[:, None]
+            clean_psd[missing_idx[mid]] = clean_psd[lo] + w * (clean_psd[hi] - clean_psd[lo])
 
     # Express the PSD relative to its largest value first. Z-scoring is unchanged by that
     # rescaling except where the std floor below applies; with the floor applied to the raw PSD

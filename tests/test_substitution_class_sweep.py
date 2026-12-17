@@ -655,10 +655,6 @@ ACCEPTED_CHAIN_ELSE = {
      ("auto", "superficial_to_deep"), 1):
         "vflip checks orientation against valid_orientations and raises before it calls "
         "_resolve_orientation; the else is the 'deep_to_superficial' branch.",
-    ("laminar/_vflip_aperiodic.py", "vflip_aperiodic_gi", "CHAIN_ELSE", "orientation",
-     ("auto", "superficial_to_deep"), 1):
-        "vflip_aperiodic_gi checks orientation against ('auto', 'superficial_to_deep', "
-        "'deep_to_superficial') and raises; the else is the 'deep_to_superficial' branch.",
     ("spectral/_decibels.py", "relative_power", "CHAIN_ELSE", "model",
      ("mean_of_ratios", "ratio_of_means"), 1):
         "model is checked against RELATIVE_POWER_MODELS and raises; the else is the "
@@ -677,7 +673,7 @@ ACCEPTED_HANDLER_RECOVERY = {
     ("analyzers.py", "UnitAnalyzer._acg_vectorized", "Exception", ("acg",), False, 1):
         "The handler sets acg = None. Absence, not a plausible substitute.",
     ("analyzers.py", "PopulationAnalyzer.population_trajectory", "Exception",
-     ("X_gpu", "s", "u", "vt"), True, 1):
+     (), True, 1):
         "cupy -> torch -> CPU SVD. The path is recorded: the torch branch returns "
         "device_used='cuda' with its own SVD, and a CPU result is labelled 'cpu' after "
         "warn_device_fallback, so the label follows the value.",

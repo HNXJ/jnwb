@@ -689,3 +689,34 @@ def test_cpu_thread_cap_honors_env_and_warns_on_non_integer(monkeypatch):
     monkeypatch.setenv("JNWB_NUM_THREADS", "bogus")
     with pytest.warns(RuntimeWarning, match="JNWB_NUM_THREADS"):
         assert cpu_thread_cap(max_threads=4) == 4
+
+
+def test_parallel_map_caches_threadpoolctl_lookup(monkeypatch):
+    """Red-first check for 32-07: find_spec('threadpoolctl') is not called per chunk."""
+    import importlib.util
+    import joblib
+    from jnwb import _parallel
+
+    calls = 0
+    orig_find_spec = importlib.util.find_spec
+
+    def _counting_find_spec(name, *args, **kwargs):
+        nonlocal calls
+        if name == "threadpoolctl":
+            calls += 1
+        return orig_find_spec(name, *args, **kwargs)
+
+    class _SyncParallel:
+        def __init__(self, **_kwargs):
+            pass
+
+        def __call__(self, tasks):
+            return [fn(*args, **kwargs) for fn, args, kwargs in tasks]
+
+    monkeypatch.setattr(importlib.util, "find_spec", _counting_find_spec)
+    monkeypatch.setattr(joblib, "Parallel", _SyncParallel)
+    res1 = _parallel.parallel_map(lambda x: x * 2, list(range(12)), n_jobs=2, chunks_per_worker=2)
+    res2 = _parallel.parallel_map(lambda x: x * 2, list(range(12)), n_jobs=2, chunks_per_worker=2)
+    assert res1 == res2 == [x * 2 for x in range(12)]
+    assert calls <= 1
+

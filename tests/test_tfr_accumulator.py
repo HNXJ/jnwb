@@ -777,3 +777,38 @@ class TestTFRAccumulatorShapeAndWrite:
             grp["n"][...] = -1
             with pytest.raises(ValueError):
                 TFRAccumulator.from_h5(grp)
+
+    def test_chunked_baseline_failure_on_later_slice_is_atomic(self):
+        """32-08: failing baseline on slice > 0 leaves accumulator state completely untouched."""
+        shape = (4, 10, 2000)  # >= 65536 triggers _add_trial_chunked
+        rng = np.random.default_rng(123)
+        z = rng.standard_normal(shape) + 1j * rng.standard_normal(shape)
+        b = np.ones(shape, dtype=np.float64)
+        b[3, 5, 100] = 0.0
+
+        acc = TFRAccumulator(shape)
+        with pytest.raises(ValueError, match="baseline is zero"):
+            acc.add_trial(z, baseline=b)
+        assert acc._n_uniform == 0
+        assert np.all(acc._mean == 0.0)
+        assert np.all(acc.M2 == 0.0)
+        assert np.all(acc.sum_z == 0.0)
+        assert acc.sum_ratio is None
+
+    def test_write_uniform_n_does_not_materialize_full_n_array(self):
+        import io
+        import h5py
+
+        shape = (4, 10, 2000)
+        acc = TFRAccumulator(shape)
+        acc.add_trial(np.ones(shape, dtype=np.complex128))
+        assert acc._n_uniform == 1 and acc._n is None
+
+        buf = io.BytesIO()
+        with h5py.File(buf, "w") as f:
+            grp = f.create_group("tfr_u")
+            acc.write(grp, {"unit": "V"})
+            assert acc._n is None
+            assert grp["n"].dtype == np.int32
+            assert np.all(grp["n"][()] == 1)
+

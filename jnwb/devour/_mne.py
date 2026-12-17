@@ -8,19 +8,16 @@ from pathlib import Path
 from typing import Any
 
 from jnwb.devour._arrays import _check_dst_format
+from jnwb.devour._mne_impl import _import_mne as _import_mne_impl
 from jnwb.devour._mne_impl import _to_nwb_impl
 from jnwb.nwb_write import MutationReport
 
 
 def _import_mne() -> Any:
-    try:
-        import mne
-    except ImportError as exc:
-        raise ImportError(
-            "jnwb.devour.from_mne requires mne; install with `pip install jnwb[mne]` "
-            "or `pip install jnwb[devour]`"
-        ) from exc
-    return mne
+    return _import_mne_impl(
+        caller="jnwb.devour.from_mne",
+        extra_hint="pip install jnwb[mne] or pip install jnwb[devour]",
+    )
 
 
 def _validate_mne_raw(raw: Any, mne: Any) -> None:

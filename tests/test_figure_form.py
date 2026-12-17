@@ -316,6 +316,11 @@ def _renderer(fig):
     a bare canvas (Matplotlib 3.11 leaves one), so an Agg canvas is attached first."""
     from matplotlib.backends.backend_agg import FigureCanvasAgg
 
+    cached = getattr(fig, "_jnwb_frozen_renderer", None)
+    if cached is not None:
+        rc_state, renderer = cached
+        if rc_state == tuple((k, matplotlib.rcParams[k]) for k in TICK_TEXT_RC):
+            return renderer
     if not hasattr(fig.canvas, "get_renderer"):
         FigureCanvasAgg(fig)
     fig.canvas.draw()
@@ -686,6 +691,7 @@ def _finish(drawn: Drawn) -> Drawn:
     fig = drawn.fig
     renderer = _renderer(fig)
     drawn.rc = {key: matplotlib.rcParams[key] for key in TICK_TEXT_RC}
+    fig._jnwb_frozen_renderer = (tuple((k, drawn.rc[k]) for k in TICK_TEXT_RC), renderer)
     drawn.rgba =np.asarray(fig.canvas.buffer_rgba()).copy()
     drawn.exempt = [c.get_window_extent(renderer) for ax in fig.axes for c in ax.collections
                     if isinstance(c, QuadMesh)] + [im.get_window_extent(renderer)
@@ -1313,12 +1319,12 @@ def test_the_fit_check_catches_a_fit_of_another_spectrum():
     pink = np.cumsum(rng.standard_normal(t.size))
     lfp = (pink - pink.mean()) / pink.std() + 0.8 * np.sin(2 * np.pi * 10.0 * t)
     freqs, psd = jnwb.compute_psd(lfp, fs=fs)
-    tilt = jnwb.spectral_tilt(lfp, sampling_rate=fs, freq_range=(2.0, 90.0))
+    tilt = jnwb.spectral_tilt(lfp, fs=fs, freq_range_hz=(2.0, 90.0))
     mask = (freqs >= 2.0) & (freqs <= 90.0)
     fig, (wrong, right) = _figure(ncols=2)
     wrong.loglog(freqs[1:120], psd[1:120], label="Welch PSD")
     wrong.loglog(freqs[mask], tilt["offset"] * freqs[mask] ** tilt["slope"], label="Power-law fit")
-    fit = jnwb.aperiodic_fit(freqs[1:], psd[1:], freq_range=(15.0, 90.0))
+    fit = jnwb.aperiodic_fit(freqs[1:], psd[1:], freq_range_hz=(15.0, 90.0))
     f = freqs[(freqs >= 15.0) & (freqs <= 90.0)]
     right.loglog(freqs[1:120], psd[1:120], label="Welch PSD")
     right.loglog(f, 10.0 ** (fit.offset - fit.exponent * np.log10(f)), label="Power-law fit")

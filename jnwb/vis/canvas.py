@@ -83,6 +83,21 @@ def _verify_written(paths: Dict[str, Path]) -> None:
             raise RuntimeError(f"Export verification failed: {fmt} file {p} was not written properly.")
 
 
+def _normalize_ratios(
+    ratios: Optional[Sequence[float]], count: int, name: str
+) -> List[float]:
+    if ratios is None:
+        return [1.0 / count] * count
+    if len(ratios) != count:
+        raise ValueError(f"Length of {name} ({len(ratios)}) must match count ({count})")
+    tot = sum(ratios)
+    return [r / tot for r in ratios]
+
+
+def _font_dict(role: str) -> Dict[str, Any]:
+    return dict(family=FONT_FAMILY, size=FONT_SIZES[role], color=COLORS["text"])
+
+
 class PlotlyPublicationCanvas:
     """Publication-grade multi-panel canvas built on pure Plotly with relative domain math."""
 
@@ -140,21 +155,8 @@ class PlotlyPublicationCanvas:
         self.cols = cols
 
         # Normalize height and width ratios
-        if row_height_ratios is None:
-            self.row_ratios = [1.0 / rows] * rows
-        else:
-            if len(row_height_ratios) != rows:
-                raise ValueError(f"Length of row_height_ratios ({len(row_height_ratios)}) must match rows ({rows})")
-            tot = sum(row_height_ratios)
-            self.row_ratios = [r / tot for r in row_height_ratios]
-
-        if col_width_ratios is None:
-            self.col_ratios = [1.0 / cols] * cols
-        else:
-            if len(col_width_ratios) != cols:
-                raise ValueError(f"Length of col_width_ratios ({len(col_width_ratios)}) must match cols ({cols})")
-            tot = sum(col_width_ratios)
-            self.col_ratios = [c / tot for c in col_width_ratios]
+        self.row_ratios = _normalize_ratios(row_height_ratios, rows, "row_height_ratios")
+        self.col_ratios = _normalize_ratios(col_width_ratios, cols, "col_width_ratios")
 
         # Margins and gutters
         self.left_margin_px = left_margin_px
@@ -285,11 +287,7 @@ class PlotlyPublicationCanvas:
                     xanchor="right",
                     yanchor="bottom",
                     showarrow=False,
-                    font=dict(
-                        family=FONT_FAMILY,
-                        size=FONT_SIZES["panel_tag"],
-                        color=COLORS["text"],
-                    ),
+                    font=_font_dict("panel_tag"),
                 )
 
     def get_colorbar_config(
@@ -328,7 +326,7 @@ class PlotlyPublicationCanvas:
             thickness=thickness_px,
             xanchor="left",
             yanchor="middle",
-            tickfont=dict(family=FONT_FAMILY, size=FONT_SIZES["tick"], color=COLORS["text"]),
+            tickfont=_font_dict("tick"),
             ticks="outside",
             ticklen=3,
             tickcolor=COLORS["spine"],
@@ -339,7 +337,7 @@ class PlotlyPublicationCanvas:
             cb_dict["title"] = dict(
                 text=title,
                 side="right",
-                font=dict(family=FONT_FAMILY, size=FONT_SIZES["axis_label"], color=COLORS["text"]),
+                font=_font_dict("axis_label"),
             )
         return cb_dict
 

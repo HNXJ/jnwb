@@ -1078,34 +1078,31 @@ def transform_nwb(src: str | Path, *, dst: str | Path, keep=None, drop=None, cas
                          f"is never modified, so name a different dst")
     if dst_path.exists() and not overwrite:
         raise FileExistsError(f"destination exists (pass overwrite=True): {dst_path}")
-    with h5py.File(src_path, "r") as handle:
-        final, removed = _resolve_transform_paths(handle, keep, drop, cast)
-        _check_cast_dtypes(handle, cast)
-        drop_roots = [_norm(p) for p in drop] if drop is not None else []
-        _refuse_dangling_drop(handle, final, removed, drop_roots)
     dst_path.parent.mkdir(parents=True, exist_ok=True)
     handle_tmp, tmp = tempfile.mkstemp(suffix=".nwb", dir=str(dst_path.parent))
     os.close(handle_tmp)
     tmp_path = Path(tmp)
     packed_path = tmp_path.with_name(tmp_path.stem + ".packed.nwb")
     try:
-        with h5py.File(src_path, "r") as src_h, h5py.File(tmp_path, "w") as dst_h:
-            _structural_copy(src_h, dst_h)
-            _delete_unkept(dst_h, final, removed, drop_roots if drop is not None else None)
-        with h5py.File(tmp_path, "r+") as dst_h:
-            cast_norm = {_norm(p): v for p, v in cast.items()}
-            rewritten = set(cast_norm)
-            if comp is not None and not rewritten:
-                with h5py.File(src_path, "r") as src_h:
+        with h5py.File(src_path, "r") as src_h:
+            final, removed = _resolve_transform_paths(src_h, keep, drop, cast)
+            _check_cast_dtypes(src_h, cast)
+            drop_roots = [_norm(p) for p in drop] if drop is not None else []
+            _refuse_dangling_drop(src_h, final, removed, drop_roots)
+            with h5py.File(tmp_path, "w") as dst_h:
+                _structural_copy(src_h, dst_h)
+                _delete_unkept(dst_h, final, removed, drop_roots if drop is not None else None)
+            with h5py.File(tmp_path, "r+") as dst_h:
+                cast_norm = {_norm(p): v for p, v in cast.items()}
+                rewritten = set(cast_norm)
+                if comp is not None and not rewritten:
                     rewritten = {_norm(p) for p in _all_datasets(src_h)
                                  if src_h["/" + p].dtype.kind == "f"
                                  and _norm(p) in set(final)}
-            with h5py.File(src_path, "r") as src_h:
                 fallbacks = {p: src_h["/" + p].dtype for p in rewritten}
-            for path in sorted(rewritten):
-                dtype = cast_norm.get(path, fallbacks[path])
-                _rewrite_dataset(dst_h, "/" + path, dtype, comp)
-            with h5py.File(src_path, "r") as src_h:
+                for path in sorted(rewritten):
+                    dtype = cast_norm.get(path, fallbacks[path])
+                    _rewrite_dataset(dst_h, "/" + path, dtype, comp)
                 _resolve_references(src_h, dst_h)
         # HDF5 never reclaims a deleted object's space, so the dropped and rewritten
         # datasets still fill the copy; a fresh copy of the live objects holds only those.
@@ -1890,21 +1887,19 @@ def normalize_series_unit(
         raise ValueError(f"normalize_series_unit: unsupported target unit {to_unit!r}")
     dst_scale, canonical_to_unit = _VOLTAGE_UNITS[to_unit]
 
-    with h5py.File(src_path, "r") as handle:
-        data_path, src_unit = _resolve_series_data_path(handle, series_path)
-    src_scale, _ = _VOLTAGE_UNITS[src_unit]
-    scale = src_scale / dst_scale
-
     dst_path.parent.mkdir(parents=True, exist_ok=True)
     handle_tmp, tmp = tempfile.mkstemp(suffix=".nwb", dir=str(dst_path.parent))
     os.close(handle_tmp)
     tmp_path = Path(tmp)
     try:
-        with h5py.File(src_path, "r") as src_h, h5py.File(tmp_path, "w") as dst_h:
-            _structural_copy(src_h, dst_h)
-        with h5py.File(tmp_path, "r+") as dst_h:
-            _scale_series_data(dst_h, "/" + data_path, scale, canonical_to_unit)
-            with h5py.File(src_path, "r") as src_h:
+        with h5py.File(src_path, "r") as src_h:
+            data_path, src_unit = _resolve_series_data_path(src_h, series_path)
+            src_scale, _ = _VOLTAGE_UNITS[src_unit]
+            scale = src_scale / dst_scale
+            with h5py.File(tmp_path, "w") as dst_h:
+                _structural_copy(src_h, dst_h)
+            with h5py.File(tmp_path, "r+") as dst_h:
+                _scale_series_data(dst_h, "/" + data_path, scale, canonical_to_unit)
                 _resolve_references(src_h, dst_h)
         issues = _schema_issues(tmp_path)
         if issues:

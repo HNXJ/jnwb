@@ -219,77 +219,60 @@ def _vectorized_code_mask(code_arr: np.ndarray, wanted: tuple[CodeValue, ...]) -
     return None
 
 
-def _extract_onsets_from_columns(
-    colnames: list[str],
+def _extract_onsets_numeric(
+    onset_raw: np.ndarray,
+    code_raw: Any,
+    stop_raw: Any,
     n_rows: int,
-    read_col: Any,
+    wanted: tuple[CodeValue, ...] | None,
     *,
-    codes: CodeSequence | None,
-    code_column: str | None,
+    has_code_col: bool,
+    has_stop: bool,
     onset_column: str,
 ) -> tuple[np.ndarray, tuple[Any, ...], np.ndarray | None]:
-    if onset_column not in colnames:
-        raise ColumnNotFoundError(
-            f"Onset column '{onset_column}' not found. Columns: {colnames}"
-        )
-
-    wanted = _as_code_sequence(codes)
+    mask = np.ones(n_rows, dtype=bool)
     if wanted is not None:
-        if code_column is None or code_column not in colnames:
-            raise ColumnNotFoundError(
-                f"Code column '{code_column}' not found. Columns: {colnames}"
-            )
-        if len(wanted) == 0:
-            return (
-                np.asarray([], dtype=np.float64),
-                tuple(),
-                np.asarray([], dtype=np.float64) if "stop_time" in colnames else None,
-            )
-    elif code_column is not None and code_column != "codes" and code_column not in colnames:
-        raise ColumnNotFoundError(
-            f"Code column '{code_column}' not found. Columns: {colnames}"
+        vec_mask = _vectorized_code_mask(code_raw, wanted) if isinstance(code_raw, np.ndarray) else None
+        if vec_mask is None:
+            vec_mask = np.array([_row_matches_codes(code_raw[i], wanted) for i in range(n_rows)], dtype=bool)
+        mask = vec_mask
+    sel_onsets = np.asarray(onset_raw[mask], dtype=np.float64)
+    bad = np.flatnonzero(~np.isfinite(sel_onsets))
+    if bad.size:
+        orig_idx = int(np.flatnonzero(mask)[int(bad[0])])
+        val = onset_raw[orig_idx]
+        if pd.isna(val):
+            raise InvalidOnsetValueError(f"Missing onset in column '{onset_column}' at table row {orig_idx}")
+        raise InvalidOnsetValueError(
+            f"Non-finite onset in column '{onset_column}' at table row {orig_idx}: {val}"
         )
+    sel_codes: tuple[Any, ...] = ()
+    if has_code_col:
+        c_arr = np.asarray(code_raw)[mask]
+        kind = c_arr.dtype.kind
+        if kind == "S":
+            sel_codes = tuple(v.decode("utf-8", errors="replace") for v in c_arr)
+        elif kind in ("U", "i", "u", "f"):
+            sel_codes = tuple(c_arr.tolist())
+        elif kind == "O":
+            sel_codes = tuple(_normalize_cell_code(v) for v in c_arr)
+        else:
+            raise TypeError(f"Unsupported event code column dtype: {c_arr.dtype!r}")
+    stop_arr = np.asarray(np.asarray(stop_raw)[mask], dtype=np.float64) if has_stop else None
+    return sel_onsets, sel_codes, stop_arr
 
-    has_code_col = code_column is not None and code_column in colnames
-    has_stop = "stop_time" in colnames
-    onset_raw = read_col(onset_column)
-    code_raw = read_col(code_column) if has_code_col else None
-    stop_raw = read_col("stop_time") if has_stop else None
 
-    if isinstance(onset_raw, np.ndarray) and onset_raw.dtype.kind in ("f", "i", "u"):
-        mask = np.ones(n_rows, dtype=bool)
-        if wanted is not None:
-            vec_mask = _vectorized_code_mask(code_raw, wanted) if isinstance(code_raw, np.ndarray) else None
-            if vec_mask is None:
-                vec_mask = np.array([_row_matches_codes(code_raw[i], wanted) for i in range(n_rows)], dtype=bool)
-            mask = vec_mask
-        sel_onsets = np.asarray(onset_raw[mask], dtype=np.float64)
-        bad = np.flatnonzero(~np.isfinite(sel_onsets))
-        if bad.size:
-            orig_idx = int(np.flatnonzero(mask)[int(bad[0])])
-            val = onset_raw[orig_idx]
-            if pd.isna(val):
-                raise InvalidOnsetValueError(
-                    f"Missing onset in column '{onset_column}' at table row {orig_idx}"
-                )
-            raise InvalidOnsetValueError(
-                f"Non-finite onset in column '{onset_column}' at table row {orig_idx}: {val}"
-            )
-        sel_codes: tuple[Any, ...] = ()
-        if has_code_col:
-            c_arr = np.asarray(code_raw)[mask]
-            kind = c_arr.dtype.kind
-            if kind == "S":
-                sel_codes = tuple(v.decode("utf-8", errors="replace") for v in c_arr)
-            elif kind in ("U", "i", "u", "f"):
-                sel_codes = tuple(c_arr.tolist())
-            elif kind == "O":
-                sel_codes = tuple(_normalize_cell_code(v) for v in c_arr)
-            else:
-                raise TypeError(f"Unsupported event code column dtype: {c_arr.dtype!r}")
-        stop_arr = np.asarray(np.asarray(stop_raw)[mask], dtype=np.float64) if has_stop else None
-        return sel_onsets, sel_codes, stop_arr
-
+def _extract_onsets_rows(
+    onset_raw: Any,
+    code_raw: Any,
+    stop_raw: Any,
+    n_rows: int,
+    wanted: tuple[CodeValue, ...] | None,
+    *,
+    has_code_col: bool,
+    has_stop: bool,
+    onset_column: str,
+) -> tuple[np.ndarray, tuple[Any, ...], np.ndarray | None]:
     onset_vals = onset_raw.tolist() if isinstance(onset_raw, np.ndarray) else list(onset_raw)
     code_vals = (code_raw.tolist() if isinstance(code_raw, np.ndarray) else list(code_raw)) if has_code_col else None
     stop_vals = (stop_raw.tolist() if isinstance(stop_raw, np.ndarray) else list(stop_raw)) if has_stop else None
@@ -318,12 +301,62 @@ def _extract_onsets_from_columns(
     return np.asarray(selected_onsets, dtype=np.float64), tuple(selected_codes), stop_arr
 
 
+def _extract_onsets_from_columns(
+    colnames: list[str],
+    n_rows: int,
+    read_col: Any,
+    *,
+    codes: CodeSequence | None,
+    code_column: str | None,
+    onset_column: str,
+    include_stop: bool = True,
+) -> tuple[np.ndarray, tuple[Any, ...], np.ndarray | None]:
+    if onset_column not in colnames:
+        raise ColumnNotFoundError(
+            f"Onset column '{onset_column}' not found. Columns: {colnames}"
+        )
+
+    wanted = _as_code_sequence(codes)
+    if wanted is not None:
+        if code_column is None or code_column not in colnames:
+            raise ColumnNotFoundError(
+                f"Code column '{code_column}' not found. Columns: {colnames}"
+            )
+        if len(wanted) == 0:
+            return (
+                np.asarray([], dtype=np.float64),
+                tuple(),
+                np.asarray([], dtype=np.float64) if (include_stop and "stop_time" in colnames) else None,
+            )
+    elif code_column is not None and code_column != "codes" and code_column not in colnames:
+        raise ColumnNotFoundError(
+            f"Code column '{code_column}' not found. Columns: {colnames}"
+        )
+
+    has_code_col = code_column is not None and code_column in colnames
+    has_stop = include_stop and ("stop_time" in colnames)
+    onset_raw = read_col(onset_column)
+    code_raw = read_col(code_column) if has_code_col else None
+    stop_raw = read_col("stop_time") if has_stop else None
+
+    if isinstance(onset_raw, np.ndarray) and onset_raw.dtype.kind in ("f", "i", "u"):
+        return _extract_onsets_numeric(
+            onset_raw, code_raw, stop_raw, n_rows, wanted,
+            has_code_col=has_code_col, has_stop=has_stop, onset_column=onset_column,
+        )
+    return _extract_onsets_rows(
+        onset_raw, code_raw, stop_raw, n_rows, wanted,
+        has_code_col=has_code_col, has_stop=has_stop, onset_column=onset_column,
+    )
+
+
 def _extract_onsets(
     table_obj: TimeIntervals,
     *,
     codes: CodeSequence | None,
     code_column: str | None,
     onset_column: str,
+    include_stop: bool = True,
 ) -> tuple[np.ndarray, tuple[Any, ...], np.ndarray | None]:
     colnames = list(table_obj.colnames)
     n_rows = len(table_obj)
@@ -334,6 +367,7 @@ def _extract_onsets(
         codes=codes,
         code_column=code_column,
         onset_column=onset_column,
+        include_stop=include_stop,
     )
 
 
@@ -655,6 +689,7 @@ def event_onsets(
             codes=codes,
             code_column=code_column,
             onset_column=onset_column,
+            include_stop=False,
         )
         return onsets
 
@@ -744,6 +779,58 @@ def _series_samples(
         values = _to_physical(series, values, 0, 1, series.name)
         times = start + np.arange(lo, lo + values.size) / rate
     else:
+        if series.timestamps is None:
+            raise ValueError(
+                f"edges_near_events: series '{series.name}' has neither a rate nor timestamps"
+            )
+        ts_ds = series.timestamps
+        n_ts = int(getattr(ts_ds, "shape", (len(ts_ds),))[0])
+        n_data = int(shape[0]) if shape is not None else len(series.data)
+        if n_ts != n_data:
+            raise ValueError(
+                f"edges_near_events: series '{series.name}' needs strictly increasing times, one "
+                "per sample"
+            )
+        if t_bounds is not None and n_ts > 0:
+            block = 1 << 20
+            prev_last: float | None = None
+            lo = n_ts
+            hi = 0
+            found_lo = False
+            for start in range(0, n_ts, block):
+                stop = min(start + block, n_ts)
+                chunk = np.asarray(ts_ds[start:stop], dtype=np.float64)
+                if not np.all(np.isfinite(chunk)) or not np.all(np.diff(chunk) > 0):
+                    raise ValueError(
+                        f"edges_near_events: series '{series.name}' needs strictly increasing "
+                        "times, one per sample"
+                    )
+                if prev_last is not None and chunk[0] <= prev_last:
+                    raise ValueError(
+                        f"edges_near_events: series '{series.name}' needs strictly increasing "
+                        "times, one per sample"
+                    )
+                prev_last = float(chunk[-1])
+                if not found_lo:
+                    rel_lo = int(np.searchsorted(chunk, t_bounds[0], side="left"))
+                    if rel_lo < chunk.size:
+                        lo = max(0, start + rel_lo - 1)
+                        found_lo = True
+                rel_hi = int(np.searchsorted(chunk, t_bounds[1], side="right"))
+                if rel_hi > 0:
+                    hi = min(n_ts, start + rel_hi + 1)
+            if lo >= hi:
+                lo = 0
+                hi = 0
+            values = np.asarray(series.data[lo:hi], dtype=np.float64)
+            if values.ndim != 1:
+                raise ValueError(
+                    f"edges_near_events: series '{series.name}' has shape {values.shape}; "
+                    "one-dimensional data is required"
+                )
+            values = _to_physical(series, values, 0, 1, series.name)
+            times = np.asarray(ts_ds[lo:hi], dtype=np.float64)
+            return times, values
         values = np.asarray(series.data[:], dtype=np.float64)
         if values.ndim != 1:
             raise ValueError(
@@ -751,11 +838,7 @@ def _series_samples(
                 "one-dimensional data is required"
             )
         values = _to_physical(series, values, 0, 1, series.name)
-        if series.timestamps is None:
-            raise ValueError(
-                f"edges_near_events: series '{series.name}' has neither a rate nor timestamps"
-            )
-        times = np.asarray(series.timestamps[:], dtype=np.float64)
+        times = np.asarray(ts_ds[:], dtype=np.float64)
     if times.size != values.size or not np.all(np.diff(times) > 0):
         raise ValueError(
             f"edges_near_events: series '{series.name}' needs strictly increasing times, one "

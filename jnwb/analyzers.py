@@ -247,12 +247,17 @@ class TFRAnalyzer:
         q_val[tested] = StatisticalAnalysis.fdr_correct(p_val[tested])
         n_fdr = int((q_val < 0.05).sum())
 
+        mean_diff = (
+            float(np.mean(tfr1, dtype=np.float64) - np.mean(tfr2, dtype=np.float64))
+            if tfr1.size > 0 and tfr2.size > 0
+            else float('nan')
+        )
         return {
             'n_tests':             n_total,
             'n_significant_uncorrected': n_sig,
             'fraction_significant_uncorrected': n_sig / n_total if n_total > 0 else float('nan'),
             'n_significant_fdr':   n_fdr,
-            'mean_diff':           float(np.mean(tfr1) - np.mean(tfr2)),
+            'mean_diff':           mean_diff,
             'p_values':            p_val,          # (space,) array
             'q_values':            q_val,
             't_statistics':        t_stat,
@@ -450,6 +455,12 @@ class UnitAnalyzer:
         trial_psths = trial_counts / bin_sec
         mean_psth = np.mean(trial_psths, axis=0)
         sem_psth  = stats.sem(trial_psths, axis=0)
+        trial_means = np.mean(trial_psths, axis=1)
+        ci = (
+            StatisticalAnalysis.bootstrap_ci(trial_means, rng=rng)
+            if int(np.sum(np.isfinite(trial_means))) >= 2
+            else (float("nan"), float("nan"))
+        )
 
         return {
             'psth':          mean_psth,
@@ -458,8 +469,7 @@ class UnitAnalyzer:
             'label':         label,
             'bin_size_ms':   bin_ms,
             'n_trials':      len(trial_onsets),
-            'bootstrap_ci':  StatisticalAnalysis.bootstrap_ci(np.mean(trial_psths, axis=1),
-                                                             rng=rng),
+            'bootstrap_ci':  ci,
         }
 
     @staticmethod
@@ -973,13 +983,11 @@ class PopulationAnalyzer:
                 last_exc = e
                 log.warning(f"GPU trajectory SVD via cupy failed: {e}. Trying PyTorch...")
                 try:
-                    import torch
+                    from jnwb.trajectory import _svd_torch_gpu
+
                     if torch_cuda_available():
-                        X_gpu = torch.as_tensor(X_centered, device='cuda')
-                        if not X_gpu.is_floating_point():
-                            X_gpu = X_gpu.to(torch.float64)
-                        u, s, vt = torch.linalg.svd(X_gpu, full_matrices=False)
-                        return _result(s.cpu().numpy(), vt.cpu().numpy(), CUDA)
+                        s_np, vt_np = _svd_torch_gpu(X_centered)
+                        return _result(s_np, vt_np, CUDA)
                 except Exception as e2:
                     last_exc = e2
                     log.warning(f"GPU trajectory SVD via PyTorch failed: {e2}. Falling back to CPU SVD.")

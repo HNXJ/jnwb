@@ -525,6 +525,10 @@ def _with_nwb(
     """
     if isinstance(path_or_nwb, NWBFile):
         return fn(path_or_nwb)
+    if isinstance(path_or_nwb, (int, float)) or (
+        hasattr(path_or_nwb, "__float__") and not isinstance(path_or_nwb, (str, bytes))
+    ):
+        raise ValueError(f"path_or_nwb must be a file path or NWBFile, got {path_or_nwb!r}")
     path = Path(path_or_nwb)
     if not path.exists():
         raise FileNotFoundError(f"NWB file not found: {path}")

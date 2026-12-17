@@ -808,3 +808,72 @@ class TestH5pyEventsFastPathParity:
             path, "acquisition/photodiode", [0.9, 2.1], threshold=0.5, window_s=(0.2, 0.5)
         )
         pd.testing.assert_frame_equal(got, ref)
+
+
+class TestNwbEventsMemoryBoundsV032:
+    """Red-first checks for 32-06: bounded _series_samples (rate=None) & event_onsets skip stop_time."""
+
+    def test_series_samples_rate_none_slices_data_for_t_bounds(self, tmp_path, monkeypatch):
+        from datetime import datetime, timezone
+        import h5py
+        from jnwb.nwb_events import _series_samples
+
+        path = tmp_path / "ts_bounds.nwb"
+        nwbfile = pynwb.NWBFile(
+            session_description="ts", identifier="TSB",
+            session_start_time=datetime.now(timezone.utc),
+        )
+        ts = np.linspace(0.0, 10.0, 2001)
+        data = np.sin(ts)
+        nwbfile.add_acquisition(pynwb.TimeSeries(name="pd", data=data, unit="V", timestamps=ts))
+        with pynwb.NWBHDF5IO(str(path), "w") as io:
+            io.write(nwbfile)
+
+        orig_getitem = h5py.Dataset.__getitem__
+        full_data_reads: list[str] = []
+
+        def _track(ds, key):
+            if ds.name == "/acquisition/pd/data" and isinstance(key, slice) and key == slice(None):
+                full_data_reads.append(ds.name)
+            return orig_getitem(ds, key)
+
+        monkeypatch.setattr(h5py.Dataset, "__getitem__", _track)
+        with pynwb.NWBHDF5IO(str(path), "r") as io:
+            nwb = io.read()
+            t_out, v_out = _series_samples(nwb.acquisition["pd"], t_bounds=(2.0, 3.0))
+        assert full_data_reads == [], f"full data[:] read occurred: {full_data_reads}"
+        assert t_out.size < 300
+        assert t_out[0] <= 2.0 and t_out[-1] >= 3.0
+        np.testing.assert_allclose(v_out, np.sin(t_out), rtol=1e-12)
+
+    def test_event_onsets_skips_reading_stop_time(self, tmp_path, monkeypatch):
+        from datetime import datetime, timezone
+        from jnwb import event_onsets
+
+        path = tmp_path / "skip_stop.nwb"
+        nwbfile = pynwb.NWBFile(
+            session_description="ev", identifier="EVS",
+            session_start_time=datetime.now(timezone.utc),
+        )
+        trials = pynwb.epoch.TimeIntervals(name="trials", description="trials")
+        trials.add_column(name="codes", description="codes")
+        for i in range(5):
+            trials.add_row(start_time=float(i), stop_time=float(i + 0.5), codes="go")
+        nwbfile.add_time_intervals(trials)
+        with pynwb.NWBHDF5IO(str(path), "w") as io:
+            io.write(nwbfile)
+
+        from jnwb import nwb_events
+        orig_read_col = nwb_events._read_column_raw
+        cols_read: list[str] = []
+
+        def _track_col(table_obj, col_name, n_rows):
+            cols_read.append(col_name)
+            return orig_read_col(table_obj, col_name, n_rows)
+
+        monkeypatch.setattr(nwb_events, "_read_column_raw", _track_col)
+        with pynwb.NWBHDF5IO(str(path), "r") as io:
+            onsets = event_onsets(io.read(), codes="go")
+        assert onsets.size == 5
+        assert "stop_time" not in cols_read
+

@@ -12,6 +12,9 @@
 # <git-dir>/jnwb_suite_ok, which jnwb_push.sh requires.
 set -o pipefail
 export OPENBLAS_NUM_THREADS=1 OMP_NUM_THREADS=1 MKL_NUM_THREADS=1
+if [ -z "${JNWB_FIGURE_FONT_DIR:-}" ] && [ -d /usr/share/fonts/truetype/liberation ]; then
+  export JNWB_FIGURE_FONT_DIR=/usr/share/fonts/truetype/liberation
+fi
 write_receipt=0
 pos=()
 for arg in "$@"; do

@@ -651,3 +651,30 @@ def test_jaxfne_sparse_uid_metadata_clock_guard_and_identifier(tmp_path):
         with NWBHDF5IO(p, "r") as io:
             ids.append(io.read().identifier)
     assert len(set(ids)) == 4
+
+
+def test_jaxfne_rejects_nonfinite_t0_and_none_or_nonfinite_dt_ms(tmp_path):
+    """Red-first check for 32-05: jaxfne rejects non-finite t0_s and None/non-finite dt_ms."""
+    from dataclasses import dataclass
+
+    @dataclass
+    class _V:
+        fs_hz: float
+        dt_ms: float | None
+        t0_s: float
+        n_steps: int
+        spike_times_s: dict
+        lfp_proxy: np.ndarray
+        field_level: str
+
+    arr = np.zeros((10, 2), dtype=np.float64)
+    for bad_t0 in (np.nan, np.inf, -np.inf):
+        v = _V(1000.0, 1.0, bad_t0, 10, {0: [0.005]}, arr, "mV")
+        with pytest.raises(ValueError, match="t0_s"):
+            jnwb.jaxfne.write_simulation_view_nwb(v, dst=tmp_path / "bad_t0.nwb")
+
+    for bad_dt in (None, np.nan, np.inf, 0.0, -1.0):
+        v = _V(1000.0, bad_dt, 0.0, 10, {0: [0.005]}, arr, "mV")
+        with pytest.raises(ValueError, match="dt_ms"):
+            jnwb.jaxfne.write_simulation_view_nwb(v, dst=tmp_path / "bad_dt.nwb")
+

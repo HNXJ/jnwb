@@ -66,8 +66,32 @@ def _check_key(key: str) -> None:
         raise ValueError(f"cache key must not be {key!r}")
 
 
+def _stream_array_sha256(arr: Any) -> str:
+    """Hash ``arr``'s C-order bytes incrementally in bounded chunks."""
+    import numpy as np
+
+    h = hashlib.sha256()
+    if arr.size == 0:
+        return h.hexdigest()
+    if arr.dtype.hasobject or arr.ndim == 0:
+        h.update(arr.tobytes())
+        return h.hexdigest()
+    if arr.flags.c_contiguous:
+        raw = memoryview(arr.view(np.uint8).reshape(-1))
+        step = 4 * 1024 * 1024
+        for offset in range(0, len(raw), step):
+            h.update(raw[offset:offset + step])
+        return h.hexdigest()
+    row_elems = int(np.prod(arr.shape[1:])) if arr.ndim > 1 else 1
+    rows_per_chunk = max(1, (512 * 1024) // max(1, row_elems))
+    for start in range(0, arr.shape[0], rows_per_chunk):
+        chunk = np.ascontiguousarray(arr[start:start + rows_per_chunk])
+        h.update(memoryview(chunk.view(np.uint8).reshape(-1)))
+    return h.hexdigest()
+
+
 def _canonical(value: Any) -> Any:
-    """A JSON-able form of ``value`` with arrays by dtype, shape and bytes."""
+    """A JSON-able form of ``value`` with arrays by dtype, shape and streamed SHA-256."""
     import numpy as np
 
     # Before the primitives: a NumPy float is a Python float subclass and must not share its form.
@@ -86,7 +110,7 @@ def _canonical(value: Any) -> Any:
             "__ndarray__": True,
             "dtype": str(value.dtype),
             "shape": list(value.shape),
-            "data": value.tobytes().hex(),
+            "sha256": _stream_array_sha256(value),
         }
     # Keys are canonical values too: as JSON object keys, an int 1 and a str "1" would collide.
     if isinstance(value, dict):

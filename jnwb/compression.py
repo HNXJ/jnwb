@@ -403,7 +403,6 @@ def _timestamps_fate(src: h5py.File, ts_path: str, data, soft_targets: set) -> t
     group = src[posixpath.dirname("/" + ts_path) or "/"]
     if "starting_time" not in group:
         return "collapsed", rate
-    values = np.asarray(data[:])
     existing = group["starting_time"]
     existing_rate = existing.attrs.get("rate")
     if existing_rate is None:
@@ -412,8 +411,15 @@ def _timestamps_fate(src: h5py.File, ts_path: str, data, soft_targets: set) -> t
             f"regular timestamps array /{ts_path.lstrip('/')} beside it repeats it or "
             "contradicts it; the file is refused before anything is written."
         )
-    reconstructed = existing[()] + np.arange(len(values)) / existing_rate
-    err = float(np.max(np.abs(reconstructed - values))) if len(values) else 0.0
+    st0 = float(existing[()])
+    n_vals = int(len(data))
+    err = 0.0
+    block = 1 << 20
+    for start in range(0, n_vals, block):
+        stop = min(start + block, n_vals)
+        chunk = np.asarray(data[start:stop], dtype=np.float64)
+        reconstructed = st0 + np.arange(start, stop, dtype=np.float64) / existing_rate
+        err = max(err, float(np.max(np.abs(reconstructed - chunk))))
     if err < _ROUNDTRIP_MAX_ERR:
         return "redundant", err
     return "inconsistent", err
@@ -575,7 +581,7 @@ def _all_paths(f: h5py.File) -> list[str]:
     return paths
 
 
-def _structural_copy(src: h5py.File, dst: h5py.File) -> None:
+def _structural_copy(src: h5py.File, dst: h5py.File) -> int:
     """Copy every top-level object of `src` into `dst`, one group at a time, WITHOUT
     expand_refs. A single atomic root-object copy with expand_refs=True (h5py's documented
     approach for this) was tried first and rejected: it works on small/synthetic files but
@@ -684,7 +690,8 @@ def _cast_selected_datasets(
         max_err = [0.0]
 
         def fill(ds, src_ds=src_ds, max_err=max_err):
-            block = 1_000_000
+            row_elems = int(np.prod(src_ds.shape[1:])) if len(src_ds.shape) > 1 else 1
+            block = max(1, 1_000_000 // max(1, row_elems))
             for start in range(0, src_ds.shape[0], block):
                 stop = min(start + block, src_ds.shape[0])
                 raw = src_ds[start:stop]
@@ -746,13 +753,13 @@ def _collapse_regular_timestamps(
     cast_objects = {src[p] for p in cast_paths}
     for ts_path in _find_timestamp_paths(src):
         full = "/" + ts_path
-        data = src[ts_path][:]
+        ts_ds = src[ts_path]
         group_path = posixpath.dirname(full) or "/"
         if group_path not in dst:
             continue
-        fate, value = _timestamps_fate(src, ts_path, data, soft_targets)
+        fate, value = _timestamps_fate(src, ts_path, ts_ds, soft_targets)
         if fate == "linked":
-            if src[ts_path] not in cast_objects:   # cast through a soft link or an alias
+            if ts_ds not in cast_objects:   # cast through a soft link or an alias
                 stats["timestamps_kept_linked"].append(ts_path)
             continue
         if fate == "irregular":
@@ -768,9 +775,9 @@ def _collapse_regular_timestamps(
         rate = value
 
         del dst[ts_path]
-        st_ds = dst[group_path].create_dataset("starting_time", data=np.float64(data[0]))
+        st_ds = dst[group_path].create_dataset("starting_time", data=np.float64(ts_ds[0]))
         st_ds.attrs["rate"] = np.float64(rate)
-        st_ds.attrs["unit"] = src[ts_path].attrs.get("unit", "seconds")
+        st_ds.attrs["unit"] = ts_ds.attrs.get("unit", "seconds")
         stats["timestamps_collapsed"].append((ts_path, rate))
 
 
@@ -798,39 +805,41 @@ def _convert(
     # Write to a temp path first -- this file WILL be padded with unreclaimed freed space from
     # the delete+recreate steps below (see module docstring). Compacted into dst_path at the end.
     bloated_path = dst_path.with_name(dst_path.stem + ".bloated.tmp" + dst_path.suffix)
-    with h5py.File(src_path, "r") as src, h5py.File(bloated_path, "w") as dst:
-        log.info("Step 1/3: full reference-safe copy (per-group + explicit reference repair) ...")
-        t1 = time.time()
-        n_fixed = _structural_copy(src, dst)
-        log.info("  done in %.1fs (%d references repaired)", time.time() - t1, n_fixed)
+    try:
+        with h5py.File(src_path, "r") as src, h5py.File(bloated_path, "w") as dst:
+            log.info("Step 1/3: full reference-safe copy (per-group + explicit reference repair) ...")
+            t1 = time.time()
+            n_fixed = _structural_copy(src, dst)
+            log.info("  done in %.1fs (%d references repaired)", time.time() - t1, n_fixed)
 
-        log.info(
-            "Step 2/3: replacing %d selected arrays (float32+chunk+compress) and "
-            "recompressing %d arrays in place ...",
-            len(cast_paths),
-            len(recompress_paths),
-        )
-        _cast_selected_datasets(src, dst, cast_paths, _jnwb_version, stats)
-        _recompress_datasets(src, dst, recompress_paths)
+            log.info(
+                "Step 2/3: replacing %d selected arrays (float32+chunk+compress) and "
+                "recompressing %d arrays in place ...",
+                len(cast_paths),
+                len(recompress_paths),
+            )
+            _cast_selected_datasets(src, dst, cast_paths, _jnwb_version, stats)
+            _recompress_datasets(src, dst, recompress_paths)
 
-        log.info("Step 3/3: collapsing regular timestamp arrays to starting_time+rate ...")
-        _collapse_regular_timestamps(src, dst, cast_paths, stats)
+            log.info("Step 3/3: collapsing regular timestamp arrays to starting_time+rate ...")
+            _collapse_regular_timestamps(src, dst, cast_paths, stats)
 
-        dst.attrs["conversion_script"] = CONVERSION_ENTRY_POINT
-        # INTENTIONAL BREAK, stated at the change site per the "invariants do not change silently"
-        # rule: this field used to read "v2", the version of a script that had been deleted. It now
-        # versions the thing `conversion_script` actually names, so the pair resolves together.
-        dst.attrs["conversion_script_version"] = _jnwb_version
-        dst.attrs["conversion_date"] = time.strftime("%Y-%m-%d")
-        dst.attrs["conversion_source_file"] = str(src_path)
+            dst.attrs["conversion_script"] = CONVERSION_ENTRY_POINT
+            # INTENTIONAL BREAK, stated at the change site per the "invariants do not change silently"
+            # rule: this field used to read "v2", the version of a script that had been deleted. It now
+            # versions the thing `conversion_script` actually names, so the pair resolves together.
+            dst.attrs["conversion_script_version"] = _jnwb_version
+            dst.attrs["conversion_date"] = time.strftime("%Y-%m-%d")
+            dst.attrs["conversion_source_file"] = str(src_path)
 
-    stats["bloated_bytes"] = bloated_path.stat().st_size
+        stats["bloated_bytes"] = bloated_path.stat().st_size
 
-    log.info("Step 4/4: compacting (h5py-native h5repack equivalent -- see module docstring) ...")
-    t2 = time.time()
-    compact(bloated_path, dst_path)
-    bloated_path.unlink()
-    log.info("  done in %.1fs", time.time() - t2)
+        log.info("Step 4/4: compacting (h5py-native h5repack equivalent -- see module docstring) ...")
+        t2 = time.time()
+        compact(bloated_path, dst_path)
+        log.info("  done in %.1fs", time.time() - t2)
+    finally:
+        bloated_path.unlink(missing_ok=True)
 
     stats["elapsed_s"] = time.time() - t0
     stats["src_bytes"] = src_path.stat().st_size

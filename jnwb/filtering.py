@@ -297,6 +297,26 @@ def causal_band_envelope(
     return envelope, group_delay_ms
 
 
+def _resolve_notch_harmonics_count(
+    f0: float, nyquist: float, n_harmonics: Optional[int]
+) -> int:
+    if n_harmonics is None:
+        k_max = int(np.floor((nyquist - 1e-9) / f0))
+        if k_max < 1:
+            raise ValueError(f"No harmonics of {f0} Hz lie strictly below Nyquist ({nyquist} Hz).")
+        return k_max
+    if isinstance(n_harmonics, (bool, np.bool_)) or not isinstance(n_harmonics, (int, np.integer)):
+        raise TypeError(f"n_harmonics must be an integer or None; got {type(n_harmonics).__name__}")
+    k_max = int(n_harmonics)
+    if k_max < 1:
+        raise ValueError(f"n_harmonics must be >= 1; got {k_max}")
+    if k_max * f0 >= nyquist:
+        raise ValueError(
+            f"Harmonic {k_max} * {f0} = {k_max * f0} Hz reaches or exceeds Nyquist ({nyquist} Hz)."
+        )
+    return k_max
+
+
 def notch_harmonics(
     data: np.ndarray,
     fs: float,
@@ -346,50 +366,65 @@ def notch_harmonics(
     if f0 >= nyquist:
         raise ValueError(f"line_freq_hz ({f0} Hz) must be less than Nyquist frequency ({nyquist} Hz).")
 
-    if n_harmonics is None:
-        k_max = int(np.floor((nyquist - 1e-9) / f0))
-        if k_max < 1:
-            raise ValueError(f"No harmonics of {f0} Hz lie strictly below Nyquist ({nyquist} Hz).")
-    else:
-        if isinstance(n_harmonics, (bool, np.bool_)) or not isinstance(n_harmonics, (int, np.integer)):
-            raise TypeError(f"n_harmonics must be an integer or None; got {type(n_harmonics).__name__}")
-        k_max = int(n_harmonics)
-        if k_max < 1:
-            raise ValueError(f"n_harmonics must be >= 1; got {k_max}")
-        if k_max * f0 >= nyquist:
-            raise ValueError(
-                f"Harmonic {k_max} * {f0} = {k_max * f0} Hz reaches or exceeds Nyquist ({nyquist} Hz)."
-            )
+    k_max = _resolve_notch_harmonics_count(f0, nyquist, n_harmonics)
+
+    if isinstance(q, (bool, np.bool_)) or not np.isfinite(q) or float(q) <= 0.0:
+        raise ValueError(f"Quality factor q must be finite and strictly positive; got {q}.")
+    q_val = float(q)
 
     arr = np.asarray(data, dtype=float)
+    if isinstance(axis, (bool, np.bool_)) or not isinstance(axis, (int, np.integer)):
+        raise ValueError(f"axis must be an integer; got {axis!r}")
+    axis_int = int(axis)
+    if not -arr.ndim <= axis_int < arr.ndim:
+        raise ValueError(f"axis {axis_int} is out of range for data of shape {arr.shape}")
+
     if bad_channel_mask is None:
-        out = arr.copy()
-        for k in range(1, k_max + 1):
-            out = notch_filter(out, fs_val, freq_hz=k * f0, q=q, zero_phase=zero_phase, axis=axis)
-        return out
+        norm_axis = axis_int
+        work = arr
+    else:
+        if arr.ndim != 2:
+            raise ValueError(f"bad_channel_mask requires 2-D data, got shape {arr.shape}")
+        norm_axis = axis_int % 2
+        ch_axis = 1 - norm_axis
+        bad = np.asarray(bad_channel_mask, dtype=bool)
+        if bad.ndim != 1 or bad.shape[0] != arr.shape[ch_axis]:
+            raise ValueError(
+                f"bad_channel_mask must be 1-D with length {arr.shape[ch_axis]}, got shape {bad.shape}"
+            )
+        if np.all(bad):
+            raise ValueError("notch_harmonics: bad_channel_mask leaves zero good channels")
+        good_idx = ~bad
+        work = arr[good_idx, :] if ch_axis == 0 else arr[:, good_idx]
 
-    if arr.ndim != 2:
-        raise ValueError(f"bad_channel_mask requires 2-D data, got shape {arr.shape}")
-    if isinstance(axis, (bool, np.bool_)) or not isinstance(axis, (int, np.integer)) or axis not in (0, 1, -1, -2):
-        raise ValueError(f"axis must be 0, 1, -1, or -2 for 2-D data; got {axis!r}")
-    norm_axis = axis % 2
-    ch_axis = 1 - norm_axis
-    bad = np.asarray(bad_channel_mask, dtype=bool)
-    if bad.ndim != 1 or bad.shape[0] != arr.shape[ch_axis]:
+    if not np.isfinite(work).all():
         raise ValueError(
-            f"bad_channel_mask must be 1-D with length {arr.shape[ch_axis]}, got shape {bad.shape}"
+            "Cannot filter data containing non-finite values (NaN or Inf). "
+            "Repair or omit missing values prior to filtering."
         )
-    if np.all(bad):
-        raise ValueError("notch_harmonics: bad_channel_mask leaves zero good channels")
 
-    good_idx = ~bad
-    good_work = arr[good_idx, :] if ch_axis == 0 else arr[:, good_idx]
-    for k in range(1, k_max + 1):
-        good_work = notch_filter(good_work, fs_val, freq_hz=k * f0, q=q, zero_phase=zero_phase, axis=norm_axis)
+    sos_list = [
+        signal.tf2sos(*signal.iirnotch(k * f0, q_val, fs=fs_val))
+        for k in range(1, k_max + 1)
+    ]
+    if zero_phase:
+        for sos in sos_list:
+            try:
+                work = signal.sosfiltfilt(sos, work, axis=norm_axis)
+            except ValueError as err:
+                raise ValueError(
+                    f"Signal length along axis {axis_int} ({work.shape[norm_axis]}) is too short "
+                    f"for zero-phase notch filtering: {err}"
+                ) from err
+    else:
+        work = signal.sosfilt(np.vstack(sos_list), work, axis=norm_axis)
+
+    if bad_channel_mask is None:
+        return work
 
     out = np.full(arr.shape, np.nan, dtype=float)
     if ch_axis == 0:
-        out[good_idx, :] = good_work
+        out[good_idx, :] = work
     else:
-        out[:, good_idx] = good_work
+        out[:, good_idx] = work
     return out

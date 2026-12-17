@@ -41,6 +41,8 @@ from jnwb.addressing import _finite_cutoff
 
 if TYPE_CHECKING:
     from pynwb import NWBFile
+else:
+    NWBFile = Any
 
 #: ``"detected"``: the index equals the known defect's formula and the corrected index ends at
 #: the data length. ``"absent"``: the index equals the corrected one. ``"not_tested"``: no probe
@@ -607,8 +609,9 @@ def _check_unit_waveform_block(
     if n_rows == 0 or not np.isfinite(a) or block.shape[1] == 0:
         return WaveformBlockCheck(
             i, int(uid), "unknown", None, None, 0, stored, None, prow)
-    ptp = block.max(axis=1) - block.min(axis=1)
-    if a != 0 and np.isfinite(block).all() and ptp.max() > 0:
+    block64 = np.asarray(block, dtype=np.float64)
+    ptp = block64.max(axis=1) - block64.min(axis=1)
+    if a != 0 and np.isfinite(block64).all() and ptp.max() > 0:
         ratios.append(abs(a) / float(ptp.max()))
     dev = np.abs(ptp - a)
     limit = atol + rtol * abs(a)
@@ -812,6 +815,31 @@ def _unit_waveforms_h5(
                         f"{table}: waveform_mean_index failed integrity check; "
                         "run check_ragged_indices and repair_ragged_index"
                     )
+            if not check_index and unit_indices is not None:
+                if wmi.ndim != 1:
+                    raise ValueError(
+                        f"{table}: waveform_mean_index has shape {wmi.shape}, expected 1D; "
+                        "run check_ragged_indices and repair_ragged_index"
+                    )
+                if not np.issubdtype(wmi.dtype, np.integer):
+                    raise ValueError(
+                        f"{table}: waveform_mean_index has dtype {wmi.dtype}, expected integer; "
+                        "run check_ragged_indices and repair_ragged_index"
+                    )
+                n_units = int(wmi.shape[0])
+                data_len = int(wm.shape[0])
+                indices = _validate_unit_indices(unit_indices, n_units)
+                out: list[np.ndarray] = []
+                for idx_i in indices:
+                    start = 0 if idx_i == 0 else int(wmi[idx_i - 1])
+                    stop = int(wmi[idx_i])
+                    if start < 0 or stop < start or stop > data_len:
+                        raise ValueError(
+                            f"{table}: waveform_mean_index is negative, decreasing, or out of "
+                            "bounds; run check_ragged_indices and repair_ragged_index"
+                        )
+                    out.append(np.asarray(wm[start:stop]))
+                return out
             starts, idx = _check_ragged_waveform_arrays(
                 wmi[()], int(wm.shape[0]), table, check_index
             )

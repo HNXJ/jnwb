@@ -1,6 +1,6 @@
 {
  "release": "0.2.14",
- "declared_version": "0.3.1",
+ "declared_version": "0.3.2",
  "generator": "jnwb.testing.synth_laminar_motif",
  "fixed": {
   "n_contacts": 32,
@@ -18,7 +18,7 @@
   "vflip2_from_lfp"
  ],
  "estimator_sha256": {
-  "vflip_from_lfp": "9ed38469f3b2ca913e7c6d7e3b9c141aab9e46d6e3a116cdac06351e49dd1d14",
+  "vflip_from_lfp": "64c2bfb29572352ac4d1993a16f4669065b67808d87c383b2d7b88c0e1f0ffab",
   "vflip2_from_lfp": "f04ea84eaf95c5b342b8ba1a188c1f03351f844d24ea090f205f8ed7fa226540"
  },
  "n_draws": 400,
@@ -2832,7 +2832,7 @@
  "gap_max_contacts": 27.276744635577565,
  "threshold_contacts": 22.80021486236819,
  "environment": {
-  "jnwb": "0.3.1",
+  "jnwb": "0.3.2",
   "numpy": "2.5.5",
   "scipy": "1.18.1",
   "python": "3.14.4",

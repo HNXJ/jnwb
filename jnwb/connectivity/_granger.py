@@ -1083,32 +1083,27 @@ def _welch_cross_spectrum(
     over segments, not the plain covariance of the samples. Only the bins up to Nyquist are
     returned; the caller supplies the rest from ``S(-w) = conj S(w)``.
     """
-    freqs = None
-    acc = None
-    n_segments = 0
-    for tr in range(x.shape[0]):
-        f, pxx = signal.welch(x[tr], fs=fs, nperseg=nperseg, noverlap=noverlap)
-        _, pyy = signal.welch(y[tr], fs=fs, nperseg=nperseg, noverlap=noverlap)
-        _, pxy = signal.csd(x[tr], y[tr], fs=fs, nperseg=nperseg, noverlap=noverlap)
-        if acc is None:
-            freqs = f
-            acc = np.zeros((len(f), 2, 2), dtype=complex)
-        m = np.empty((len(f), 2, 2), dtype=complex)
-        m[:, 0, 0] = pxx
-        m[:, 1, 1] = pyy
-        # scipy returns E[conj(X) Y]; this module's convention is E[X conj(Y)], as in
-        # `imaginary_coherency`, so that a lead of x shows in the x-to-y direction.
-        m[:, 0, 1] = np.conj(pxy)
-        m[:, 1, 0] = pxy
-        acc += m
-        n_segments += welch_segment_count(x.shape[1], nperseg, noverlap)
+    freqs, pxx = signal.welch(x, fs=fs, nperseg=nperseg, noverlap=noverlap, axis=-1)
+    _, pyy = signal.welch(y, fs=fs, nperseg=nperseg, noverlap=noverlap, axis=-1)
+    _, pxy = signal.csd(x, y, fs=fs, nperseg=nperseg, noverlap=noverlap, axis=-1)
+    pxx_m = np.mean(pxx, axis=0)
+    pyy_m = np.mean(pyy, axis=0)
+    pxy_m = np.mean(pxy, axis=0)
+    acc = np.empty((len(freqs), 2, 2), dtype=complex)
+    acc[:, 0, 0] = pxx_m
+    acc[:, 1, 1] = pyy_m
+    # scipy returns E[conj(X) Y]; this module's convention is E[X conj(Y)], as in
+    # `imaginary_coherency`, so that a lead of x shows in the x-to-y direction.
+    acc[:, 0, 1] = np.conj(pxy_m)
+    acc[:, 1, 0] = pxy_m
+    n_segments = x.shape[0] * welch_segment_count(x.shape[1], nperseg, noverlap)
     # One-sided density to two-sided per radian: the interior bins are doubled by scipy and
     # halved back here; DC and Nyquist are not doubled; fs converts Hz to radians per sample.
     weight = np.full(len(freqs), 0.5)
     weight[0] = 1.0
     if nperseg % 2 == 0:
         weight[-1] = 1.0
-    return freqs, fs * weight[:, None, None] * (acc / x.shape[0]), n_segments
+    return freqs, fs * weight[:, None, None] * acc, n_segments
 
 
 def _wilson_factor(

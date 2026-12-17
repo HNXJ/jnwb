@@ -307,6 +307,64 @@ def aperiodic_excess_psd(
     return excess, exponents, offsets
 
 
+def _aperiodic_null_stats(
+    Ln: np.ndarray,
+    Hn: np.ndarray,
+    zn: np.ndarray,
+    n_good: int,
+    n_perm: int,
+    null_method: str,
+    gen: np.random.Generator,
+) -> tuple[np.ndarray, np.ndarray]:
+    if null_method == "permutation":
+        perms = np.argsort(gen.random((n_perm, n_good)), axis=1)
+        zn_perm = zn[perms]
+        return zn_perm @ Ln, zn_perm @ Hn
+    fl = np.fft.rfft(Ln)
+    fh = np.fft.rfft(Hn)
+    n_pos = fl.size - 2 if n_good % 2 == 0 else fl.size - 1
+    fl_surr = np.broadcast_to(fl, (n_perm, fl.size)).copy()
+    fh_surr = np.broadcast_to(fh, (n_perm, fh.size)).copy()
+    if n_pos > 0:
+        ph_l = np.exp(1j * gen.uniform(0.0, 2.0 * np.pi, size=(n_perm, n_pos)))
+        ph_h = np.exp(1j * gen.uniform(0.0, 2.0 * np.pi, size=(n_perm, n_pos)))
+        fl_surr[:, 1 : 1 + n_pos] *= ph_l
+        fh_surr[:, 1 : 1 + n_pos] *= ph_h
+    sl = np.fft.irfft(fl_surr, n=n_good, axis=1)
+    sh = np.fft.irfft(fh_surr, n=n_good, axis=1)
+    return sl @ zn, sh @ zn
+
+
+def _evaluate_aperiodic_orientation(
+    orientation: str,
+    r_low: float,
+    r_high: float,
+    r_low_perm: np.ndarray,
+    r_high_perm: np.ndarray,
+    n_perm: int,
+) -> tuple[Optional[str], float, float, float, Optional[str]]:
+    eps_tie = 1e-12
+    if orientation == "auto":
+        p_low = float((1 + np.sum(np.abs(r_low_perm) >= abs(r_low) - eps_tie)) / (n_perm + 1))
+        p_high = float((1 + np.sum(np.abs(r_high_perm) >= abs(r_high) - eps_tie)) / (n_perm + 1))
+        if r_low > 0.0 and r_high < 0.0:
+            return "superficial_to_deep", p_low, p_high, max(p_low, p_high), None
+        if r_low < 0.0 and r_high > 0.0:
+            return "deep_to_superficial", p_low, p_high, max(p_low, p_high), None
+        return None, p_low, p_high, 1.0, "non_opposing_gradients"
+    if orientation == "superficial_to_deep":
+        p_low = float((1 + np.sum(r_low_perm >= r_low - eps_tie)) / (n_perm + 1))
+        p_high = float((1 + np.sum(r_high_perm <= r_high + eps_tie)) / (n_perm + 1))
+        if r_low > 0.0 and r_high < 0.0:
+            return "superficial_to_deep", p_low, p_high, max(p_low, p_high), None
+        return None, p_low, p_high, 1.0, "orientation_mismatch"
+    p_low = float((1 + np.sum(r_low_perm <= r_low + eps_tie)) / (n_perm + 1))
+    p_high = float((1 + np.sum(r_high_perm >= r_high - eps_tie)) / (n_perm + 1))
+    if r_low < 0.0 and r_high > 0.0:
+        return "deep_to_superficial", p_low, p_high, max(p_low, p_high), None
+    return None, p_low, p_high, 1.0, "orientation_mismatch"
+
+
 def vflip_aperiodic_gi(
     psd: np.ndarray,
     freqs_hz: np.ndarray,
@@ -476,65 +534,12 @@ def vflip_aperiodic_gi(
 
     n_perm = int(n_permutations)
     gen, seed_entropy = surrogate_rng(rng, "vflip_aperiodic_gi")
-    if null_method == "permutation":
-        perms = np.argsort(gen.random((n_perm, n_good)), axis=1)
-        zn_perm = zn[perms]
-        r_low_perm = zn_perm @ Ln
-        r_high_perm = zn_perm @ Hn
-    else:
-        fl = np.fft.rfft(Ln)
-        fh = np.fft.rfft(Hn)
-        n_pos = fl.size - 2 if n_good % 2 == 0 else fl.size - 1
-        fl_surr = np.broadcast_to(fl, (n_perm, fl.size)).copy()
-        fh_surr = np.broadcast_to(fh, (n_perm, fh.size)).copy()
-        if n_pos > 0:
-            ph_l = np.exp(1j * gen.uniform(0.0, 2.0 * np.pi, size=(n_perm, n_pos)))
-            ph_h = np.exp(1j * gen.uniform(0.0, 2.0 * np.pi, size=(n_perm, n_pos)))
-            fl_surr[:, 1 : 1 + n_pos] *= ph_l
-            fh_surr[:, 1 : 1 + n_pos] *= ph_h
-        sl = np.fft.irfft(fl_surr, n=n_good, axis=1)
-        sh = np.fft.irfft(fh_surr, n=n_good, axis=1)
-        r_low_perm = sl @ zn
-        r_high_perm = sh @ zn
-
-    eps_tie = 1e-12
-    if orientation == "auto":
-        p_low = float((1 + np.sum(np.abs(r_low_perm) >= abs(r_low) - eps_tie)) / (n_perm + 1))
-        p_high = float((1 + np.sum(np.abs(r_high_perm) >= abs(r_high) - eps_tie)) / (n_perm + 1))
-        if r_low > 0.0 and r_high < 0.0:
-            resolved_orient: Optional[str] = "superficial_to_deep"
-            p_val = max(p_low, p_high)
-            rej = None
-        elif r_low < 0.0 and r_high > 0.0:
-            resolved_orient = "deep_to_superficial"
-            p_val = max(p_low, p_high)
-            rej = None
-        else:
-            resolved_orient = None
-            p_val = 1.0
-            rej = "non_opposing_gradients"
-    elif orientation == "superficial_to_deep":
-        p_low = float((1 + np.sum(r_low_perm >= r_low - eps_tie)) / (n_perm + 1))
-        p_high = float((1 + np.sum(r_high_perm <= r_high + eps_tie)) / (n_perm + 1))
-        if r_low > 0.0 and r_high < 0.0:
-            resolved_orient = "superficial_to_deep"
-            p_val = max(p_low, p_high)
-            rej = None
-        else:
-            resolved_orient = None
-            p_val = 1.0
-            rej = "orientation_mismatch"
-    else:
-        p_low = float((1 + np.sum(r_low_perm <= r_low + eps_tie)) / (n_perm + 1))
-        p_high = float((1 + np.sum(r_high_perm >= r_high - eps_tie)) / (n_perm + 1))
-        if r_low < 0.0 and r_high > 0.0:
-            resolved_orient = "deep_to_superficial"
-            p_val = max(p_low, p_high)
-            rej = None
-        else:
-            resolved_orient = None
-            p_val = 1.0
-            rej = "orientation_mismatch"
+    r_low_perm, r_high_perm = _aperiodic_null_stats(
+        Ln, Hn, zn, n_good, n_perm, null_method, gen
+    )
+    resolved_orient, p_low, p_high, p_val, rej = _evaluate_aperiodic_orientation(
+        orientation, r_low, r_high, r_low_perm, r_high_perm, n_perm
+    )
 
     accepted = bool(resolved_orient is not None and p_val <= float(alpha))
     if not accepted and rej is None:

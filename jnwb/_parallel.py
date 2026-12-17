@@ -17,11 +17,18 @@ generator inside the loop would make the output depend on scheduling order.
 
 from __future__ import annotations
 
+import functools
+import importlib.util
 import os
 import warnings
 from typing import Callable, List, Optional, Sequence
 
 import numpy as np
+
+
+@functools.lru_cache(maxsize=1)
+def _has_threadpoolctl() -> bool:
+    return importlib.util.find_spec("threadpoolctl") is not None
 
 __all__ = ["resolve_n_jobs", "spawn_seeds", "parallel_map"]
 
@@ -136,14 +143,11 @@ def parallel_map(
     chunks = [items[bounds[i]:bounds[i + 1]] for i in range(n_chunks) if bounds[i + 1] > bounds[i]]
 
     def _run_chunk(chunk):
-        if prefer != "threads":
-            import importlib.util
+        if prefer != "threads" and _has_threadpoolctl():
+            from threadpoolctl import threadpool_limits
 
-            if importlib.util.find_spec("threadpoolctl") is not None:
-                from threadpoolctl import threadpool_limits
-
-                with threadpool_limits(limits=1):
-                    return [fn(item) for item in chunk]
+            with threadpool_limits(limits=1):
+                return [fn(item) for item in chunk]
         return [fn(item) for item in chunk]
 
     results = Parallel(n_jobs=workers, prefer=prefer)(delayed(_run_chunk)(c) for c in chunks)
