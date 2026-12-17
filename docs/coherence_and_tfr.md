@@ -73,7 +73,7 @@ wpli_res = jnwb.wpli(
 
 Synthetic. Two channels share two rhythms in the alpha and beta bands, and both panels draw the same source and the same noise. Panel A has zero lag: coherence (`jnwb.cross_area_coherence`, over `jnwb.CANONICAL_BANDS`) is high at the rhythms, while `jnwb.imaginary_coherency` and `jnwb.wpli` stay near zero there; away from the rhythms no signal is shared, and what the three measures show is estimator noise. Panel B delays one channel by a fixed lag: the imaginary coherency and wPLI rise to large values at the rhythms, and coherence does not change. Each panel title gives the Welch segment count that `jnwb.wpli` reports; wPLI is biased upward when that count is small.
 
-### Phase-Amplitude Coupling (`phase_amplitude_coupling`, `comodulogram`)
+### Phase-Amplitude Coupling (`phase_amplitude_coupling`, `comodulogram`, `PACResult`)
 
 Signal-agnostic PAC on any regularly sampled series (EEG, MEG, LFP, binned spikes, or synthetic) via Tort et al. (2010) `modulation_index`, heights ratio, or Canolty et al. (2006) `mean_vector_length`. `modulation_index` is scale-invariant and detects bimodal coupling; `mean_vector_length` reports `phase_resultant_length` (nonuniform phase bias). Use `"trial_shuffle"` on multi-trial data for event-locked controls, check `amp_band_hz` width ($\ge 2 f_{p,\max}$) and harmonics, and use BH-FDR `q_values` on comodulograms.
 

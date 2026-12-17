@@ -210,6 +210,20 @@ class TestAperiodicAndReferenceShapes:
             out = fn(np.ones((5, 40), dtype=float))
             assert out.shape == (5, 40)
 
+    def test_comodulogram_shape(self):
+        assert ("n_amp", "n_phase") in declared_shapes(jnwb.comodulogram)
+        fs = 500.0
+        t = np.arange(int(2.0 * fs)) / fs
+        sig = np.sin(2.0 * np.pi * 6.0 * t) + 0.5 * np.sin(2.0 * np.pi * 60.0 * t)
+        out = jnwb.comodulogram(
+            sig,
+            fs=fs,
+            phase_freqs_hz=np.array([6.0, 8.0]),
+            amp_freqs_hz=np.array([50.0, 60.0, 70.0]),
+            n_surrogates=0,
+        )
+        assert out["matrix"].shape == (3, 2)
+
 
 class TestTheListOfDeclaringFunctionsIsComplete:
     def test_every_function_declaring_a_return_shape_is_accounted_for(self):
@@ -218,7 +232,7 @@ class TestTheListOfDeclaringFunctionsIsComplete:
                    "spike_count_correlation", "noise_correlation", "fano_factor", "normalize_waveforms",
                    "wavemap_resolution_sweep", "resample_to_crossover_grid", "gain_invariant_psd",
                    "aperiodic_excess_psd", "common_average_reference", "common_median_reference",
-                   *NEEDS_A_SESSION}
+                   "comodulogram", *NEEDS_A_SESSION}
         declaring = declaring_functions()
         assert declaring <= covered, (
             f"{sorted(declaring - covered)} declare a return shape that nothing checks"

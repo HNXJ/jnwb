@@ -415,8 +415,10 @@ def _pac_statistic(
         val = mi_res["mi"]
     elif method == "canolty_mvl":
         val = mvl_res["mvl_normalized"]
-    else:
+    elif method == "heights_ratio":
         val = mi_res["heights_ratio"]
+    else:
+        raise ValueError(f"Unknown PAC method: {method!r}")
     return float(val), mi_res, mvl_res
 
 
