@@ -322,8 +322,10 @@ def stratify_trials_by_power(
             "stratify_trials_by_power: signals_a and signals_b must have the same n_channels; "
             f"got {a.shape[1]} and {b.shape[1]}."
         )
-    if not (np.all(np.isfinite(a)) and np.all(np.isfinite(b))):
-        raise ValueError("stratify_trials_by_power: signals contain NaN or Inf.")
+    if not np.all(np.isfinite(a)):
+        raise ValueError("stratify_trials_by_power: signals_a contains NaN or Inf.")
+    if not np.all(np.isfinite(b)):
+        raise ValueError("stratify_trials_by_power: signals_b contains NaN or Inf.")
 
     band_names, bands = _normalize_bands(bands_hz, float(fs), "stratify_trials_by_power")
     pow_a = _trial_band_powers(a, float(fs), bands)
