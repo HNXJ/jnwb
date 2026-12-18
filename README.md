@@ -56,3 +56,16 @@ pac1 = jnwb.phase_amplitude_coupling(c1[strat["indices_a"]], fs=1000.0, phase_ba
 | Contributing | [CONTRIBUTING.md](https://github.com/HNXJ/jnwb/blob/main/.github/CONTRIBUTING.md) (`dev` receives work; `main` holds releases) |
 | Citation | DOI [10.5281/zenodo.22949846](https://doi.org/10.5281/zenodo.22949846) and [CITATION.cff](https://github.com/HNXJ/jnwb/blob/main/CITATION.cff) |
 | License | MIT ([LICENSE](https://github.com/HNXJ/jnwb/blob/main/LICENSE)) |
+
+## How to Cite
+
+```bibtex
+@software{nejat2026jnwb,
+  author  = {Nejat, Hamed},
+  title   = {jnwb: analysis operations for Neurodata Without Borders electrophysiology},
+  year    = {2026},
+  doi     = {10.5281/zenodo.22949846},
+  url     = {https://github.com/HNXJ/jnwb},
+  license = {MIT}
+}
+```
