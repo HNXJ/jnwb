@@ -163,6 +163,191 @@ def check_version_consistency(repo_root: Optional[Path] = None) -> List[str]:
     return []
 
 
+def _check_pyproject_python_floor(root: Path) -> Tuple[List[str], Optional[set], Optional[str]]:
+    violations: List[str] = []
+    declared: Optional[set] = None
+    floor_declared: Optional[str] = None
+    pyproject_path = root / "pyproject.toml"
+    if not pyproject_path.exists():
+        return ["PYTHON_FLOOR_INCONSISTENCY: pyproject.toml not found"], None, None
+    pyproject_text = pyproject_path.read_text(encoding="utf-8")
+    requires = re.search(r'requires-python\s*=\s*"([^"]*)"', pyproject_text)
+    if requires is None:
+        violations.append("PYTHON_FLOOR_INCONSISTENCY: pyproject.toml declares no requires-python")
+    else:
+        spec = requires.group(1)
+        if f">={PYTHON_FLOOR}" not in spec.replace(" ", ""):
+            violations.append(
+                f"PYTHON_FLOOR_INCONSISTENCY: requires-python {spec!r} does not declare a "
+                f">={PYTHON_FLOOR} floor"
+            )
+        stated_floor = re.search(r">=\s*(\d+\.\d+)", spec)
+        if stated_floor is not None:
+            floor_declared = stated_floor.group(1)
+            declared_versions = sorted(
+                {
+                    m.group(1)
+                    for m in re.finditer(
+                        r'"Programming Language :: Python :: (\d+\.\d+)"', pyproject_text
+                    )
+                },
+                key=lambda v: tuple(int(p) for p in v.split(".")),
+            )
+            if declared_versions and stated_floor.group(1) != declared_versions[0]:
+                violations.append(
+                    f"PYTHON_FLOOR_DISAGREES_WITH_CLASSIFIERS: requires-python declares a "
+                    f">={stated_floor.group(1)} floor while the lowest classifier is "
+                    f"{declared_versions[0]}. A user on {declared_versions[0]} is told the "
+                    "package supports them and pip refuses to install it."
+                )
+        if "<" in spec:
+            violations.append(
+                f"PYTHON_UPPER_PIN: requires-python {spec!r} carries an upper bound. jnwb is a "
+                "pure-Python py3-none-any wheel; an upper pin makes the release uninstallable "
+                "on newer interpreters and silently resolves users to an older version. "
+                "Add a ceiling only for a *named*, demonstrated incompatibility."
+            )
+    declared = {
+        m.group(1)
+        for m in re.finditer(
+            r'"Programming Language :: Python :: (\d+\.\d+)"', pyproject_text
+        )
+    }
+    for missing in sorted(set(PYTHON_SUPPORTED) - declared):
+        violations.append(
+            f"PYTHON_CLASSIFIER_MISSING: no classifier for supported Python {missing}"
+        )
+    for extra in sorted(declared - set(PYTHON_SUPPORTED)):
+        violations.append(
+            f"PYTHON_CLASSIFIER_UNSUPPORTED: classifier claims Python {extra}, which is not in "
+            f"the declared supported set {sorted(PYTHON_SUPPORTED)}"
+        )
+    return violations, declared, floor_declared
+
+
+def _check_rtd_python_pin(root: Path) -> List[str]:
+    rtd_path = root / ".readthedocs.yaml"
+    if not rtd_path.exists():
+        return ["PYTHON_FLOOR_INCONSISTENCY: .readthedocs.yaml not found"]
+    rtd_text = rtd_path.read_text(encoding="utf-8")
+    pinned = re.search(r'python:\s*"(\d+\.\d+)"', rtd_text)
+    if pinned is None:
+        return ["PYTHON_FLOOR_INCONSISTENCY: .readthedocs.yaml pins no python version"]
+    if pinned.group(1) not in PYTHON_SUPPORTED:
+        return [
+            f"PYTHON_FLOOR_INCONSISTENCY: .readthedocs.yaml pins Python {pinned.group(1)}, "
+            f"outside the supported set {sorted(PYTHON_SUPPORTED)}"
+        ]
+    return []
+
+
+def _check_workflow_python_matrix(root: Path, declared: Optional[set]) -> Tuple[List[str], Optional[set]]:
+    violations: List[str] = []
+    tested: Optional[set] = None
+    kind, required_versions = python_ci_requirement(root)
+    release_label = f"{kind} release" if kind is not None else "release of unknown kind"
+    if kind is None:
+        violations.append(
+            "PYTHON_RELEASE_KIND_UNKNOWN: jnwb/__init__.py declares no X.Y.Z version, so the "
+            "release kind cannot be read; the major rule (every claimed version) applies"
+        )
+    workflow_path = root / ".github" / "workflows" / "workflow.yml"
+    if not workflow_path.exists():
+        violations.append(
+            "PYTHON_FLOOR_INCONSISTENCY: .github/workflows/workflow.yml not found"
+        )
+        return violations, None
+    wf_text = workflow_path.read_text(encoding="utf-8")
+    runs_on = _test_job_runs_on(wf_text)
+    if runs_on not in (_RUNS_ON_MATRIX, PYTHON_CI_OS):
+        violations.append(
+            f"PYTHON_CI_OS: workflow.yml's test job declares runs-on {runs_on!r}; it must be "
+            f"{_RUNS_ON_MATRIX!r} or {PYTHON_CI_OS!r}, so no leg can run on another runner"
+        )
+    legs = _test_job_legs(wf_text)
+    if legs is None:
+        violations.append(
+            "PYTHON_FLOOR_INCONSISTENCY: workflow.yml declares no python-version matrix under "
+            "jobs.test.strategy.matrix"
+        )
+        return violations, None
+    tested = {version for _, version in legs if version is not None}
+    for leg_os, version in sorted(legs, key=lambda leg: (str(leg[0]), str(leg[1]))):
+        if version is None:
+            violations.append(
+                f"PYTHON_CI_LEG_UNREAD: workflow.yml's test matrix has a leg on "
+                f"{leg_os or 'no runner named'} that names no python-version"
+            )
+        if leg_os != PYTHON_CI_OS:
+            violations.append(
+                f"PYTHON_CI_OS: workflow.yml runs Python {version or 'unnamed'} on "
+                f"{leg_os or 'no runner named'}; the CI matrix runs on {PYTHON_CI_OS} only"
+            )
+    on_ci_os = {version for leg_os, version in legs
+                if leg_os == PYTHON_CI_OS and version is not None}
+    for required in required_versions:
+        if required not in on_ci_os:
+            violations.append(
+                f"PYTHON_CI_UNTESTED: workflow.yml test matrix {sorted(on_ci_os)} on "
+                f"{PYTHON_CI_OS} does not include Python {required}, which a "
+                f"{release_label} must test"
+            )
+    for untested in sorted(tested - set(PYTHON_SUPPORTED)):
+        violations.append(
+            f"PYTHON_CI_UNSUPPORTED: workflow.yml tests Python {untested}, which is not in "
+            f"the declared supported set {sorted(PYTHON_SUPPORTED)}"
+        )
+    if declared is not None and kind != "minor":
+        for unrun in sorted(declared - on_ci_os):
+            violations.append(
+                f"PYTHON_CLASSIFIER_UNTESTED: pyproject.toml carries a classifier for "
+                f"Python {unrun}, which no leg of the workflow.yml test matrix on "
+                f"{PYTHON_CI_OS} runs. A {release_label} tests every claimed version."
+            )
+    return violations, tested
+
+
+def _check_prose_python_claims(
+    root: Path, floor_declared: Optional[str], tested: Optional[set], declared: Optional[set]
+) -> List[str]:
+    violations: List[str] = []
+    for rel in ("README.md", "docs/install.md"):
+        path = root / rel
+        if not path.exists():
+            violations.append(f"PYTHON_FLOOR_INCONSISTENCY: {rel} not found")
+            continue
+        text = path.read_text(encoding="utf-8")
+        floor = re.search(r"Requires Python \**(\d+\.\d+) or newer", text)
+        if floor is None:
+            violations.append(
+                f"PYTHON_FLOOR_INCONSISTENCY: {rel} does not state the Python floor as "
+                "'Requires Python X.Y or newer'"
+            )
+        elif floor_declared is not None and floor.group(1) != floor_declared:
+            violations.append(
+                f"PYTHON_DOC_FLOOR_SKEW: {rel} says Python {floor.group(1)} or newer while "
+                f"requires-python declares >={floor_declared}"
+            )
+        stated_sets = [set(re.findall(r"\d+\.\d+", match.group(1))) for match in
+                       re.finditer(r"Tested in CI on ([\d., and]+\d)", text)]
+        if not stated_sets:
+            violations.append(
+                f"PYTHON_FLOOR_INCONSISTENCY: {rel} does not state the tested interpreters as "
+                "'Tested in CI on ...'"
+            )
+            continue
+        reference = tested if tested is not None else declared
+        if reference is None:
+            continue
+        for stated in stated_sets:
+            if stated != reference:
+                violations.append(
+                    f"PYTHON_DOC_CI_SKEW: {rel} says CI tests {sorted(stated)} while the workflow "
+                    f"matrix runs {sorted(reference)}"
+                )
+    return violations
+
+
 def check_python_floor_consistency(repo_root: Optional[Path] = None) -> List[str]:
     """Gate 8 (Python Floor Consistency): declared support, classifiers and CI must agree.
 
@@ -196,210 +381,9 @@ def check_python_floor_consistency(repo_root: Optional[Path] = None) -> List[str
        interpreter set the test matrix runs, compared with those files and not a constant.
     """
     root = repo_root or REPO_ROOT
-    violations = []
-    # Set by block 1 when pyproject.toml is readable; block 3 compares it against the
-    # matrix. None means the classifiers are unknown, which block 1 has already reported.
-    declared: Optional[set] = None
-    # Set by blocks 1 and 3 from the files themselves; block 4 holds the prose surfaces to them.
-    floor_declared: Optional[str] = None
-    tested: Optional[set] = None
-
-    # 1. pyproject.toml: floor, no ceiling, classifiers == PYTHON_SUPPORTED
-    # Each of the three blocks below used to be `if <file>.exists():` with no else, so an
-    # empty directory passed the whole gate. A missing file is a failure, not a pass.
-    pyproject_path = root / "pyproject.toml"
-    if not pyproject_path.exists():
-        violations.append("PYTHON_FLOOR_INCONSISTENCY: pyproject.toml not found")
-    if pyproject_path.exists():
-        pyproject_text = pyproject_path.read_text(encoding="utf-8")
-
-        requires = re.search(r'requires-python\s*=\s*"([^"]*)"', pyproject_text)
-        if requires is None:
-            violations.append("PYTHON_FLOOR_INCONSISTENCY: pyproject.toml declares no requires-python")
-        else:
-            spec = requires.group(1)
-            if f">={PYTHON_FLOOR}" not in spec.replace(" ", ""):
-                violations.append(
-                    f"PYTHON_FLOOR_INCONSISTENCY: requires-python {spec!r} does not declare a "
-                    f">={PYTHON_FLOOR} floor"
-                )
-            # And against the surfaces themselves, with no constant in between. Comparing only to
-            # PYTHON_FLOOR let one change move requires-python, PYTHON_FLOOR and the order of
-            # PYTHON_SUPPORTED together and pass 13 gates and 241 tests while pip would refuse to
-            # install on a version whose classifier the package still advertises. An editor can
-            # change a constant; it cannot make the lowest classifier stop being the lowest.
-            stated_floor = re.search(r">=\s*(\d+\.\d+)", spec)
-            if stated_floor is not None:
-                floor_declared = stated_floor.group(1)
-                declared_versions = sorted(
-                    {
-                        m.group(1)
-                        for m in re.finditer(
-                            r'"Programming Language :: Python :: (\d+\.\d+)"', pyproject_text
-                        )
-                    },
-                    key=lambda v: tuple(int(p) for p in v.split(".")),
-                )
-                if declared_versions and stated_floor.group(1) != declared_versions[0]:
-                    violations.append(
-                        f"PYTHON_FLOOR_DISAGREES_WITH_CLASSIFIERS: requires-python declares a "
-                        f">={stated_floor.group(1)} floor while the lowest classifier is "
-                        f"{declared_versions[0]}. A user on {declared_versions[0]} is told the "
-                        "package supports them and pip refuses to install it."
-                    )
-            if "<" in spec:
-                violations.append(
-                    f"PYTHON_UPPER_PIN: requires-python {spec!r} carries an upper bound. jnwb is a "
-                    "pure-Python py3-none-any wheel; an upper pin makes the release uninstallable "
-                    "on newer interpreters and silently resolves users to an older version. "
-                    "Add a ceiling only for a *named*, demonstrated incompatibility."
-                )
-
-        declared = {
-            m.group(1)
-            for m in re.finditer(
-                r'"Programming Language :: Python :: (\d+\.\d+)"', pyproject_text
-            )
-        }
-        for missing in sorted(set(PYTHON_SUPPORTED) - declared):
-            violations.append(
-                f"PYTHON_CLASSIFIER_MISSING: no classifier for supported Python {missing}"
-            )
-        for extra in sorted(declared - set(PYTHON_SUPPORTED)):
-            violations.append(
-                f"PYTHON_CLASSIFIER_UNSUPPORTED: classifier claims Python {extra}, which is not in "
-                f"the declared supported set {sorted(PYTHON_SUPPORTED)}"
-            )
-
-    # 2. .readthedocs.yaml: one interpreter, inside the supported range
-    rtd_path = root / ".readthedocs.yaml"
-    if not rtd_path.exists():
-        violations.append("PYTHON_FLOOR_INCONSISTENCY: .readthedocs.yaml not found")
-    if rtd_path.exists():
-        rtd_text = rtd_path.read_text(encoding="utf-8")
-        pinned = re.search(r'python:\s*"(\d+\.\d+)"', rtd_text)
-        if pinned is None:
-            violations.append("PYTHON_FLOOR_INCONSISTENCY: .readthedocs.yaml pins no python version")
-        elif pinned.group(1) not in PYTHON_SUPPORTED:
-            violations.append(
-                f"PYTHON_FLOOR_INCONSISTENCY: .readthedocs.yaml pins Python {pinned.group(1)}, "
-                f"outside the supported set {sorted(PYTHON_SUPPORTED)}"
-            )
-
-    # 3. workflow.yml: the matrix must cover the versions the release kind requires
-    kind, required_versions = python_ci_requirement(root)
-    release_label = f"{kind} release" if kind is not None else "release of unknown kind"
-    if kind is None:
-        violations.append(
-            "PYTHON_RELEASE_KIND_UNKNOWN: jnwb/__init__.py declares no X.Y.Z version, so the "
-            "release kind cannot be read; the major rule (every claimed version) applies"
-        )
-    workflow_path = root / ".github" / "workflows" / "workflow.yml"
-    if not workflow_path.exists():
-        violations.append(
-            "PYTHON_FLOOR_INCONSISTENCY: .github/workflows/workflow.yml not found"
-        )
-    if workflow_path.exists():
-        wf_text = workflow_path.read_text(encoding="utf-8")
-        # By path, not by first match. `re.search` took whichever `python-version:` list came
-        # first in the file, so a decoy job above `jobs.test` passed gate 8 with the
-        # real matrix saying something else. "The first matrix in the file" was the proxy; "the
-        # matrix the test job runs" is the invariant, and only a parse reaches it.
-        # The test job's runner must be its matrix's os, or the one runner; a literal runner
-        # would send every leg there whatever the matrix says.
-        runs_on = _test_job_runs_on(wf_text)
-        if runs_on not in (_RUNS_ON_MATRIX, PYTHON_CI_OS):
-            violations.append(
-                f"PYTHON_CI_OS: workflow.yml's test job declares runs-on {runs_on!r}; it must be "
-                f"{_RUNS_ON_MATRIX!r} or {PYTHON_CI_OS!r}, so no leg can run on another runner"
-            )
-        legs = _test_job_legs(wf_text)
-        if legs is None:
-            violations.append(
-                "PYTHON_FLOOR_INCONSISTENCY: workflow.yml declares no python-version matrix under "
-                "jobs.test.strategy.matrix"
-            )
-        else:
-            tested = {version for _, version in legs if version is not None}
-            # Every leg runs on the one runner. A leg on another runner, or with no runner named,
-            # is refused: the matrix is Ubuntu only (2026-11-28), and a leg the gate cannot place
-            # is not one it can count. A leg with no python-version is refused for the same reason.
-            for leg_os, version in sorted(legs, key=lambda leg: (str(leg[0]), str(leg[1]))):
-                if version is None:
-                    violations.append(
-                        f"PYTHON_CI_LEG_UNREAD: workflow.yml's test matrix has a leg on "
-                        f"{leg_os or 'no runner named'} that names no python-version"
-                    )
-                if leg_os != PYTHON_CI_OS:
-                    violations.append(
-                        f"PYTHON_CI_OS: workflow.yml runs Python {version or 'unnamed'} on "
-                        f"{leg_os or 'no runner named'}; the CI matrix runs on {PYTHON_CI_OS} only"
-                    )
-            on_ci_os = {version for leg_os, version in legs
-                        if leg_os == PYTHON_CI_OS and version is not None}
-            for required in required_versions:
-                if required not in on_ci_os:
-                    violations.append(
-                        f"PYTHON_CI_UNTESTED: workflow.yml test matrix {sorted(on_ci_os)} on "
-                        f"{PYTHON_CI_OS} does not include Python {required}, which a "
-                        f"{release_label} must test"
-                    )
-            for untested in sorted(tested - set(PYTHON_SUPPORTED)):
-                violations.append(
-                    f"PYTHON_CI_UNSUPPORTED: workflow.yml tests Python {untested}, which is not in "
-                    f"the declared supported set {sorted(PYTHON_SUPPORTED)}"
-                )
-
-            # 3b. The two files against each other, with no constant in between. At a major
-            # release (and an unreadable kind) a claimed version must be a version the runner
-            # tests. The comparison is file to file, so an edit to a constant cannot make it agree
-            # with a tree that ships an untested classifier at a major release.
-            if declared is not None and kind != "minor":
-                for unrun in sorted(declared - on_ci_os):
-                    violations.append(
-                        f"PYTHON_CLASSIFIER_UNTESTED: pyproject.toml carries a classifier for "
-                        f"Python {unrun}, which no leg of the workflow.yml test matrix on "
-                        f"{PYTHON_CI_OS} runs. A {release_label} tests every claimed version."
-                    )
-
-    # 4. The prose surfaces a user reads before installing: README.md and docs/install.md each
-    # state the floor and the tested set, and both are held to the files above rather than to
-    # a constant. docs/install.md was once corrected by hand because nothing here read it.
-    for rel in ("README.md", "docs/install.md"):
-        path = root / rel
-        if not path.exists():
-            violations.append(f"PYTHON_FLOOR_INCONSISTENCY: {rel} not found")
-            continue
-        text = path.read_text(encoding="utf-8")
-        floor = re.search(r"Requires Python \**(\d+\.\d+) or newer", text)
-        if floor is None:
-            violations.append(
-                f"PYTHON_FLOOR_INCONSISTENCY: {rel} does not state the Python floor as "
-                "'Requires Python X.Y or newer'"
-            )
-        elif floor_declared is not None and floor.group(1) != floor_declared:
-            violations.append(
-                f"PYTHON_DOC_FLOOR_SKEW: {rel} says Python {floor.group(1)} or newer while "
-                f"requires-python declares >={floor_declared}"
-            )
-        # Every sentence, not the first: a second `Tested in CI on ...` line stating drift
-        # passed while the first stayed accurate.
-        stated_sets = [set(re.findall(r"\d+\.\d+", match.group(1))) for match in
-                       re.finditer(r"Tested in CI on ([\d., and]+\d)", text)]
-        if not stated_sets:
-            violations.append(
-                f"PYTHON_FLOOR_INCONSISTENCY: {rel} does not state the tested interpreters as "
-                "'Tested in CI on ...'"
-            )
-            continue
-        reference = tested if tested is not None else declared
-        if reference is None:
-            continue
-        for stated in stated_sets:
-            if stated != reference:
-                violations.append(
-                    f"PYTHON_DOC_CI_SKEW: {rel} says CI tests {sorted(stated)} while the workflow "
-                    f"matrix runs {sorted(reference)}"
-                )
-
+    violations, declared, floor_declared = _check_pyproject_python_floor(root)
+    violations.extend(_check_rtd_python_pin(root))
+    wf_violations, tested = _check_workflow_python_matrix(root, declared)
+    violations.extend(wf_violations)
+    violations.extend(_check_prose_python_claims(root, floor_declared, tested, declared))
     return violations

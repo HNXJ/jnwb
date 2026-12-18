@@ -159,14 +159,8 @@ def install_wheel_in_venv(venv_dir: pathlib.Path, whl: pathlib.Path) -> Tuple[st
         sys.exit(check_res.returncode)
     log.info("PASS: pip check verified zero broken requirements.")
     return venv_python, purelib
-def main() -> None:
+def _run_preflight_checks(head: str | None) -> None:
     log.info("=== STEP 0a: Checking release readiness (section 11, condition 3) ===")
-    try:
-        done = git("rev-parse", "HEAD", cwd=REPO_ROOT)
-        done.check_returncode()
-        head = done.stdout.strip()
-    except (subprocess.CalledProcessError, OSError):
-        head = None
     stack_violations = (check_state_is_current() + check_release_readiness(head=head)
                         + main_ancestry_violations(head=head) + check_release_facts())
     if stack_violations:
@@ -209,6 +203,8 @@ def main() -> None:
         sys.exit(1)
     log.info("PASS: all %d declared floors install on %s.", len(floors), tag)
 
+
+def _run_remote_release_checks(head: str | None) -> None:
     log.info("=== STEP 0d: Checking the release body against package metadata ===")
     metadata = release_metadata()
     repository, how = resolve_github_repository()
@@ -245,20 +241,8 @@ def main() -> None:
             log.error("Merge to main and let CI pass, or set %s=1.", SKIP_CI_ENV)
             sys.exit(1)
 
-    log.info("=== STEP 2: Running harness pre-flight verification gate ===")
-    run_cmd([sys.executable, str(REPO_ROOT / "scripts" / "harness_gate.py")])
 
-    log.info("=== STEP 2a: Recorded mutation gaps still hold at HEAD ===")
-    gaps_hold, gaps_report = check_known_gaps_hold()
-    log.info(gaps_report)
-    if not gaps_hold:
-        log.error("A recorded mutation gap no longer matches the measurement; update `known_gaps` in scripts/mutation_harness.py.")
-        sys.exit(1)
-
-    log.info("=== STEP 2b: API docs generator drift check ===")
-    for cmd in _api_md_check_commands():
-        run_cmd(cmd)
-
+def _run_staged_distribution_checks() -> None:
     with tempfile.TemporaryDirectory() as tmpdir:
         staging_dir = pathlib.Path(tmpdir)
         dist_dir = staging_dir / "dist"
@@ -319,6 +303,33 @@ def main() -> None:
                 sys.exit(res.returncode)
             log.info("PASS: %s executed against the installed wheel.", tutorial.name)
         log.info("PASS: all %d tutorials ran against the installed artifact.", len(tutorials))
+
+
+def main() -> None:
+    try:
+        done = git("rev-parse", "HEAD", cwd=REPO_ROOT)
+        done.check_returncode()
+        head = done.stdout.strip()
+    except (subprocess.CalledProcessError, OSError):
+        head = None
+    _run_preflight_checks(head)
+    _run_remote_release_checks(head)
+
+    log.info("=== STEP 2: Running harness pre-flight verification gate ===")
+    run_cmd([sys.executable, str(REPO_ROOT / "scripts" / "harness_gate.py")])
+
+    log.info("=== STEP 2a: Recorded mutation gaps still hold at HEAD ===")
+    gaps_hold, gaps_report = check_known_gaps_hold()
+    log.info(gaps_report)
+    if not gaps_hold:
+        log.error("A recorded mutation gap no longer matches the measurement; update `known_gaps` in scripts/mutation_harness.py.")
+        sys.exit(1)
+
+    log.info("=== STEP 2b: API docs generator drift check ===")
+    for cmd in _api_md_check_commands():
+        run_cmd(cmd)
+
+    _run_staged_distribution_checks()
 
     log.info("=== STEP 1: Running full test suite ===")
     started = time.monotonic()

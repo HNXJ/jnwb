@@ -39,7 +39,6 @@ from __future__ import annotations
 
 import argparse
 import inspect
-import json
 import pathlib
 import platform
 
@@ -658,14 +657,14 @@ def _strict_json(value):
     return value
 
 
+from scripts._calibration_common import write_raw as _write_raw_json  # noqa: E402
+
+
 def write_raw(data, path) -> None:
     """Write ``data`` as strict JSON: -inf becomes null (the record's "null_score_means"), and
     any other non-finite number raises rather than being written as a bare token. LF endings:
     see scripts/generate_api_md.py."""
-    pathlib.Path(path).write_text(
-        json.dumps(_strict_json(data), indent=1, allow_nan=False), encoding="utf-8",
-        newline="\n",
-    )
+    _write_raw_json(data, path, transform=_strict_json, default=None)
 
 
 def main(argv=None) -> int:

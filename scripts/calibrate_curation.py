@@ -36,7 +36,6 @@ from __future__ import annotations
 
 import argparse
 import inspect
-import json
 import math
 import os
 import pathlib
@@ -450,22 +449,7 @@ def run(n_seeds: int, n_jobs: int, params: tuple) -> dict:
     }
 
 
-def _finite_or_none(value):
-    if isinstance(value, dict):
-        return {key: _finite_or_none(item) for key, item in value.items()}
-    if isinstance(value, (list, tuple)):
-        return [_finite_or_none(item) for item in value]
-    if isinstance(value, float) and not math.isfinite(value):
-        return None
-    return value
-
-
-def write_raw(data, path) -> None:
-    """Write ``data`` as strict JSON with LF endings. A non-finite float, such as a NaN anchor,
-    is written as null; ``null_means`` in the record says what null stands for."""
-    pathlib.Path(path).write_text(
-        json.dumps(_finite_or_none(data), indent=1, allow_nan=False, default=str),
-        encoding="utf-8", newline="\n")
+from scripts._calibration_common import finite_or_none as _finite_or_none, write_raw  # noqa: E402, F401
 
 
 def _ci(ci: list) -> str:

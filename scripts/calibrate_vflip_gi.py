@@ -50,7 +50,6 @@ from jnwb.laminar._vflip_gi import (  # noqa: E402
     _vflip_gi_omega_cut,
 )
 from jnwb.testing import synth_vflip2_crossover  # noqa: E402
-from scripts import calibrate_xflip as _xflip_receipt  # noqa: E402
 
 OUT_DIR = ROOT / "artifacts" / "benchmarks" / "calibration"
 STEM = "vflip_gi_calibration"
@@ -64,22 +63,18 @@ MAX_WORKERS = 11
 TOLERANCE_CONTACTS = 1.0
 
 
+from scripts._calibration_common import (  # noqa: E402
+    estimator_shas_for,
+    finite_or_none as _finite_or_none,  # noqa: F401
+)
+
+
 def estimator_shas() -> dict[str, str]:
     """Return SHA-256 digests of the vFLIP2 and vFLIP-GI LFP estimators."""
-    return {
-        "vflip2_from_lfp": _xflip_receipt.estimator_sha256(vflip2_from_lfp),
-        "vflip_gi_from_lfp": _xflip_receipt.estimator_sha256(vflip_gi_from_lfp),
-    }
-
-
-def _finite_or_none(value):
-    if isinstance(value, dict):
-        return {k: _finite_or_none(v) for k, v in value.items()}
-    if isinstance(value, (list, tuple)):
-        return [_finite_or_none(v) for v in value]
-    if isinstance(value, float) and not math.isfinite(value):
-        return None
-    return value
+    return estimator_shas_for({
+        "vflip2_from_lfp": vflip2_from_lfp,
+        "vflip_gi_from_lfp": vflip_gi_from_lfp,
+    })
 
 
 def _cp_ci(k: int, n: int) -> tuple[float, float]:

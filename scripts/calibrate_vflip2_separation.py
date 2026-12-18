@@ -21,8 +21,6 @@ lives in ``jnwb/laminar_curation.py`` and cites the receipt.
 from __future__ import annotations
 
 import argparse
-import json
-import math
 import os
 import pathlib
 import platform
@@ -42,7 +40,6 @@ import jnwb  # noqa: E402
 from jnwb._rng import RNGLike, resolve_rng  # noqa: E402
 from jnwb.laminar import vflip_from_lfp, vflip2_from_lfp  # noqa: E402
 from jnwb.testing import synth_laminar_motif  # noqa: E402
-from scripts import calibrate_xflip as _xflip_receipt  # noqa: E402
 
 RELEASE = "0.2.14"
 STEM = f"vflip2_separation_{RELEASE}"
@@ -63,13 +60,20 @@ SEED = 0
 SMOKE_DRAWS = 8
 
 
+from scripts._calibration_common import (  # noqa: E402
+    estimator_shas_for,
+    finite_or_none as _finite_or_none,  # noqa: F401
+    write_raw,  # noqa: F401
+)
+
+
 def estimator_shas() -> dict[str, str]:
     """SHA-256 of each estimator the gap runs through, by the rule ``calibrate_vflip``
     also uses: the estimator and everything it reaches in any jnwb module."""
-    return {
-        "vflip_from_lfp": _xflip_receipt.estimator_sha256(vflip_from_lfp),
-        "vflip2_from_lfp": _xflip_receipt.estimator_sha256(vflip2_from_lfp),
-    }
+    return estimator_shas_for({
+        "vflip_from_lfp": vflip_from_lfp,
+        "vflip2_from_lfp": vflip2_from_lfp,
+    })
 
 
 def gap_for_seed(seed: int) -> dict:
@@ -123,22 +127,7 @@ def run(rng: RNGLike = SEED, n_draws: int = N_DRAWS) -> dict:
     }
 
 
-def _finite_or_none(value):
-    if isinstance(value, dict):
-        return {key: _finite_or_none(item) for key, item in value.items()}
-    if isinstance(value, (list, tuple)):
-        return [_finite_or_none(item) for item in value]
-    if isinstance(value, float) and not math.isfinite(value):
-        return None
-    return value
 
-
-def write_raw(data, path) -> None:
-    """Write ``data`` as strict JSON with LF endings. A non-finite float, such as an
-    undefined gap, is written as null."""
-    pathlib.Path(path).write_text(
-        json.dumps(_finite_or_none(data), indent=1, allow_nan=False, default=str),
-        encoding="utf-8", newline="\n")
 
 
 def render(data: dict) -> str:

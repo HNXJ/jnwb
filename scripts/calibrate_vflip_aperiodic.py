@@ -28,7 +28,7 @@ if not os.environ.get("JNWB_EXPECTED_PACKAGE_ROOT"):
 import jnwb  # noqa: E402
 from jnwb.laminar import vflip_aperiodic_gi, vflip_aperiodic_gi_from_lfp, vflip_gi  # noqa: E402
 from jnwb.testing import synth_ar_noise, synth_white_noise  # noqa: E402
-from scripts import calibrate_xflip as _xflip_receipt  # noqa: E402
+from scripts._calibration_common import estimator_shas_for  # noqa: E402
 
 OUT_DIR = ROOT / "artifacts" / "benchmarks" / "calibration"
 STEM = "vflip_aperiodic_calibration"
@@ -38,10 +38,10 @@ N_SAMPLES = 5000
 
 def estimator_shas() -> dict[str, str]:
     """Return AST-normalized SHA-256 digests of ``vflip_aperiodic_gi_from_lfp`` and ``vflip_gi``."""
-    return {
-        "vflip_aperiodic_gi_from_lfp": _xflip_receipt.estimator_sha256(vflip_aperiodic_gi_from_lfp),
-        "vflip_gi": _xflip_receipt.estimator_sha256(vflip_gi),
-    }
+    return estimator_shas_for({
+        "vflip_aperiodic_gi_from_lfp": vflip_aperiodic_gi_from_lfp,
+        "vflip_gi": vflip_gi,
+    })
 
 
 def _eval_null_family(

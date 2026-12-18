@@ -95,6 +95,97 @@ def _row_delimiters(line: str) -> int:
     return _ESCAPED_PIPE.sub("", line).count("|")
 
 
+def _check_todo_stack_form(root: Path) -> List[str]:
+    violations: List[str] = []
+    todo_path = root / TODO_STACK
+    if not todo_path.is_file():
+        return [f"STACK_FORM: {TODO_STACK} is missing; the sweep is broken, not the tree"]
+    stack_text = todo_path.read_text(encoding="utf-8")
+    fields = _writes_fields(stack_text)
+    if not fields:
+        violations.append(
+            f"STACK_FORM: no 'Writes:' field found in {TODO_STACK}; the sweep is broken"
+        )
+    for lineno, tail in _suspected_truncated_writes(stack_text):
+        violations.append(
+            f"STACK_FORM: {TODO_STACK}:{lineno} has a 'Writes:' field followed immediately "
+            f"by more paths -- {tail}. The field is bounded at a sentence, so those entries "
+            "are not being read, and a bare directory among them would be invisible to the "
+            "check above. Put the whole write set in one sentence."
+        )
+    flagged, suppressed = _blocked_by_none_contradictions(stack_text)
+    for lineno, item_id, sentence in flagged:
+        violations.append(
+            f"STACK_FORM: {TODO_STACK}:{lineno} item {item_id} declares 'Blocked by: none' "
+            f"and its own text says it is blocked -- \"{sentence[:180]}\". A scheduler reads "
+            "the field, so the item is offered as dispatchable. Record the block in the "
+            "field, or reword the sentence if the block is discharged."
+        )
+    for lineno, item_id, sentence, why in suppressed:
+        print(
+            f"STACK_FORM note: {TODO_STACK}:{lineno} item {item_id} asserts a block and was "
+            f"suppressed, {why} -- \"{sentence[:180]}\""
+        )
+    for lineno, phrase, asserted, ids, sentence in _miscounted_summaries(stack_text):
+        violations.append(
+            f"STACK_FORM: {TODO_STACK}:{lineno} a summary says '{phrase}' and then names "
+            f"{len(ids)} -- {', '.join(ids)}. The count is derived from the items below it, "
+            f"so prose can only drift from them: \"{sentence[:160]}\""
+        )
+    for lineno, phrase, asserted, live, sentence in _stale_item_totals(stack_text):
+        violations.append(
+            f"STACK_FORM: {TODO_STACK}:{lineno} a summary states a total of '{phrase}' and "
+            f"the stack holds {live}. A total is derived from the items, so prose can only "
+            f"drift from it; drop the number or name the items: \"{sentence[:160]}\""
+        )
+    for lineno, field in fields:
+        for span in re.findall(r"`([^`\n]*)`", field):
+            if span.endswith("/"):
+                violations.append(
+                    f"STACK_FORM: {TODO_STACK}:{lineno} declares `{span}` in its 'Writes:' "
+                    "field. A bare directory cannot be compared against another item's "
+                    "write set, so the item is mutually exclusive with everything that "
+                    "touches the tree. Name the files, or a glob if the item genuinely "
+                    "spans them."
+                )
+    for lineno, path in integration_path_writes(stack_text):
+        violations.append(
+            f"STACK_FORM: {TODO_STACK}:{lineno} declares `{path}` in its 'Writes:' field. "
+            "That path, or a path the glob matches, is written at integration, not by an item, "
+            "and an item that names it serializes against every other item that touches it. "
+            "Remove it from the field, and name the files the item writes instead of a glob "
+            "that covers it."
+        )
+    return violations
+
+
+def _check_open_stack_tables(open_path: Path) -> List[str]:
+    violations: List[str] = []
+    header, header_line, fenced = None, 0, False
+    for lineno, raw in enumerate(open_path.read_text(encoding="utf-8").splitlines(), 1):
+        if raw.lstrip().startswith("```"):
+            fenced = not fenced
+            continue
+        if fenced:
+            continue
+        line = raw.strip()
+        if not line.startswith("|"):
+            header = None  # a blank line or a heading ends the table
+            continue
+        count = _row_delimiters(line)
+        if header is None:
+            header, header_line = count, lineno
+            continue
+        if count != header:
+            violations.append(
+                f"STACK_FORM: {OPEN_STACK}:{lineno} has {count} cell delimiters against the "
+                f"{header} its table declares at line {header_line}. Either a cell is missing, "
+                "or a `|` inside a code span was left unescaped -- GFM splits cells before it "
+                r"parses inline code, so write `\|` even inside backticks."
+            )
+    return violations
+
+
 def check_stack_form_consistency(repo_root: Optional[Path] = None) -> List[str]:
     """Gate 15 (Stack Form Consistency): the coordination stacks stay machine-readable.
 
@@ -120,74 +211,7 @@ def check_stack_form_consistency(repo_root: Optional[Path] = None) -> List[str]:
     covers `docs/api.md`), is reported.
     """
     root = repo_root or REPO_ROOT
-    violations: List[str] = []
-
-    todo_path = root / TODO_STACK
-    if not todo_path.is_file():
-        violations.append(f"STACK_FORM: {TODO_STACK} is missing; the sweep is broken, not the tree")
-    else:
-        fields = _writes_fields(todo_path.read_text(encoding="utf-8"))
-        # A sweep that finds no field reports no violation, which reads exactly like a clean
-        # stack. Gate 14 and gate 8 guard the same way.
-        if not fields:
-            violations.append(
-                f"STACK_FORM: no 'Writes:' field found in {TODO_STACK}; the sweep is broken"
-            )
-        stack_text = todo_path.read_text(encoding="utf-8")
-        for lineno, tail in _suspected_truncated_writes(stack_text):
-            violations.append(
-                f"STACK_FORM: {TODO_STACK}:{lineno} has a 'Writes:' field followed immediately "
-                f"by more paths -- {tail}. The field is bounded at a sentence, so those entries "
-                "are not being read, and a bare directory among them would be invisible to the "
-                "check above. Put the whole write set in one sentence."
-            )
-        flagged, suppressed = _blocked_by_none_contradictions(stack_text)
-        for lineno, item_id, sentence in flagged:
-            violations.append(
-                f"STACK_FORM: {TODO_STACK}:{lineno} item {item_id} declares 'Blocked by: none' "
-                f"and its own text says it is blocked -- \"{sentence[:180]}\". A scheduler reads "
-                "the field, so the item is offered as dispatchable. Record the block in the "
-                "field, or reword the sentence if the block is discharged."
-            )
-        # Printed whether or not anything was flagged. A suppression nobody reads is how a
-        # narrowing turned a false positive into a blind spot -- one of the two cases
-        # silenced there was real. These go to stdout rather than into `violations`: they are
-        # not defects, and a reader has to be able to check that each narrowing was right.
-        for lineno, item_id, sentence, why in suppressed:
-            print(
-                f"STACK_FORM note: {TODO_STACK}:{lineno} item {item_id} asserts a block and was "
-                f"suppressed, {why} -- \"{sentence[:180]}\""
-            )
-        for lineno, phrase, asserted, ids, sentence in _miscounted_summaries(stack_text):
-            violations.append(
-                f"STACK_FORM: {TODO_STACK}:{lineno} a summary says '{phrase}' and then names "
-                f"{len(ids)} -- {', '.join(ids)}. The count is derived from the items below it, "
-                f"so prose can only drift from them: \"{sentence[:160]}\""
-            )
-        for lineno, phrase, asserted, live, sentence in _stale_item_totals(stack_text):
-            violations.append(
-                f"STACK_FORM: {TODO_STACK}:{lineno} a summary states a total of '{phrase}' and "
-                f"the stack holds {live}. A total is derived from the items, so prose can only "
-                f"drift from it; drop the number or name the items: \"{sentence[:160]}\""
-            )
-        for lineno, field in fields:
-            for span in re.findall(r"`([^`\n]*)`", field):
-                if span.endswith("/"):
-                    violations.append(
-                        f"STACK_FORM: {TODO_STACK}:{lineno} declares `{span}` in its 'Writes:' "
-                        "field. A bare directory cannot be compared against another item's "
-                        "write set, so the item is mutually exclusive with everything that "
-                        "touches the tree. Name the files, or a glob if the item genuinely "
-                        "spans them."
-                    )
-        for lineno, path in integration_path_writes(stack_text):
-            violations.append(
-                f"STACK_FORM: {TODO_STACK}:{lineno} declares `{path}` in its 'Writes:' field. "
-                "That path, or a path the glob matches, is written at integration, not by an item, "
-                "and an item that names it serializes against every other item that touches it. "
-                "Remove it from the field, and name the files the item writes instead of a glob "
-                "that covers it."
-            )
+    violations = _check_todo_stack_form(root)
 
     open_path = root / OPEN_STACK
     if not open_path.is_file():
@@ -196,28 +220,7 @@ def check_stack_form_consistency(repo_root: Optional[Path] = None) -> List[str]:
         )
         return violations
 
-    header, header_line, fenced = None, 0, False
-    for lineno, raw in enumerate(open_path.read_text(encoding="utf-8").splitlines(), 1):
-        if raw.lstrip().startswith("```"):
-            fenced = not fenced
-            continue
-        if fenced:
-            continue
-        line = raw.strip()
-        if not line.startswith("|"):
-            header = None  # a blank line or a heading ends the table
-            continue
-        count = _row_delimiters(line)
-        if header is None:
-            header, header_line = count, lineno
-            continue
-        if count != header:
-            violations.append(
-                f"STACK_FORM: {OPEN_STACK}:{lineno} has {count} cell delimiters against the "
-                f"{header} its table declares at line {header_line}. Either a cell is missing, "
-                "or a `|` inside a code span was left unescaped -- GFM splits cells before it "
-                r"parses inline code, so write `\|` even inside backticks."
-            )
+    violations.extend(_check_open_stack_tables(open_path))
 
     # The generation closure is a file that points at other files, so it goes stale without
     # erroring: a generator that is renamed or a derived path that moves leaves a declaration
