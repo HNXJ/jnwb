@@ -16,10 +16,10 @@ README = REPO_ROOT / "README.md"
 BLOB = "https://github.com/HNXJ/jnwb/blob/main/"
 
 
-def test_readme_is_at_most_60_lines():
-    """19-15: root README stays a concise entry card."""
+def test_readme_is_concise():
+    """19-15: root README stays a concise entry card (75-line cap includes How to Cite BibTeX)."""
     lines = README.read_text(encoding="utf-8").splitlines()
-    assert len(lines) <= 60, f"README.md has {len(lines)} lines (> 60)"
+    assert len(lines) <= 75, f"README.md has {len(lines)} lines (> 75)"
 
 
 def test_readme_python_block_symbols_exist():
