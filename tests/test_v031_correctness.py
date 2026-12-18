@@ -19,7 +19,7 @@ from jnwb.artifact_repair import (
 )
 from jnwb.laminar._vflip import vflip
 from jnwb.laminar._vflip2 import _resolve_window_rows
-from jnwb.laminar._vflip_gi import VFLIP_GI_OMEGA_CUT, vflip_gi
+from jnwb.laminar._vflip_gi import vflip_gi
 from jnwb.laminar_curation import (
     _decimated_for_correlation,
     _robust_z_std_fallback,
@@ -272,7 +272,6 @@ def test_p0_10_vflip_gi_oob_zeros_narrow_freqs_and_window_interop() -> None:
 
     rec = synth_vflip2_crossover(n_channels=16, z0=8, snr=4.0, rng=7)
     # Build Welch-like PSD over 0..150 Hz with zeros at 0..4 Hz
-    freqs = np.arange(0.0, 151.0, 1.0)
     from scipy.signal import welch
 
     _, psd_raw = welch(rec.lfp, fs=rec.fs, nperseg=int(rec.fs), axis=1)

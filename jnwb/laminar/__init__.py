@@ -17,26 +17,6 @@ References:
 from __future__ import annotations
 
 import logging
-from dataclasses import dataclass
-from typing import Any, Dict, List, Optional, Tuple, Union
-
-import numpy as np
-
-from .._dictlike import DictAccessMixin
-from .._rng import Default, REQUIRED, RNGLike, resolve_seed_alias, surrogate_rng
-from scipy import signal, stats
-from scipy.cluster.hierarchy import fcluster, linkage
-from scipy.spatial.distance import squareform
-from scipy.stats import rankdata
-
-from .._backend import CUDA, resolve_device, warn_no_gpu_path
-from .._spread import is_constant
-from ..permutation import _TIE_RTOL, _count_at_least_as_extreme, _count_each_at_least_as_extreme
-from ..spectral import (
-    MIN_COHERENCE_NPERSEG,
-    _require_identifiable_segmentation,
-    _wpli_from_cross_spectra,
-)
 
 from ._vflip import (
     CANONICAL_VFLIP_BANDS,

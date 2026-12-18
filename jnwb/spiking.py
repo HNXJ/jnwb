@@ -43,8 +43,8 @@ def compute_response_metrics(
 
     The windows are in **seconds**, and now say so. They used to be named
     `baseline_window` and `response_window`, which named no unit at all, while the
-    `raster_psth(win_ms=)` a caller reaches in the same workflow is in milliseconds --
-    `examples/tutorials/03_spiking.py` calls both in one body. Both take a float 2-tuple,
+    `raster_psth(win_ms=)` a caller reaches in the same workflow (e.g.
+    `examples/tutorials/01_end_to_end_analysis.py`) is in milliseconds. Both take a float 2-tuple,
     so a swap is silent and is off by 1000. The old spellings still work; passing both
     names with different values is an error rather than a silent precedence rule.
 

@@ -1797,8 +1797,6 @@ class TestCompressionV032BoundsAndCleanup:
         assert hints["return"] is int
 
     def test_collapse_regular_timestamps_does_not_read_full_array(self, tmp_path, monkeypatch):
-        from jnwb import compression
-
         src = tmp_path / "ts.nwb"
         dst = tmp_path / "ts_out.nwb"
         n = 4096
@@ -1821,8 +1819,6 @@ class TestCompressionV032BoundsAndCleanup:
         assert full_reads == [], f"full timestamps slice read occurred: {full_reads}"
 
     def test_cast_selected_datasets_scales_block_by_row_width(self, tmp_path, monkeypatch):
-        from jnwb import compression
-
         src = tmp_path / "wide.nwb"
         dst = tmp_path / "wide_out.nwb"
         n_rows, n_cols = 5000, 500

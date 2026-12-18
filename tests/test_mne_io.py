@@ -500,3 +500,25 @@ def test_from_nwb_rejects_inf_scaling_and_mismatched_channel_conversion(tmp_path
         with pytest.raises(ValueError, match="channel_conversion"):
             jnwb.mne.from_nwb(path, preload=preload)
 
+
+def test_extract_electrode_metadata_ch_type_null_nan_blank_falls_back_to_seeg():
+    """Red-first check: None, NaN, and blank strings in df['ch_type'] fall back to 'seeg'."""
+    from types import SimpleNamespace
+
+    import pandas as pd
+
+    from jnwb.mne._convert import _extract_electrode_metadata
+
+    df = pd.DataFrame(
+        {
+            "channel_name": ["c0", "c1", "c2", "c3", "c4"],
+            "ch_type": pd.Series([None, np.nan, "", "   ", "EEG"], dtype=object),
+        }
+    )
+    region = SimpleNamespace(to_dataframe=lambda: df)
+    series = SimpleNamespace(electrodes=region)
+
+    _, ch_types, _, _, _ = _extract_electrode_metadata(None, series, n_ch=5)
+    assert ch_types == ["seeg", "seeg", "seeg", "seeg", "eeg"]
+
+

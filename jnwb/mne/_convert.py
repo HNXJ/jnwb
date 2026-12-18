@@ -268,6 +268,15 @@ def _normalize_coord_frame(raw_frame: Any) -> str:
     return _MNE_COORD_FRAMES.get(text, "unknown")
 
 
+def _normalize_ch_type(raw_type: Any) -> str:
+    if raw_type is None:
+        return "seeg"
+    missing = pd.isna(raw_type)
+    if isinstance(missing, (bool, np.bool_)) and bool(missing):
+        return "seeg"
+    return str(raw_type).strip().lower() or "seeg"
+
+
 def _resolve_coord_scale(df: pd.DataFrame, coord_units: str | None) -> float:
     if coord_units is not None:
         key = str(coord_units).strip().lower()
@@ -308,7 +317,7 @@ def _extract_electrode_metadata(
             ch_names = [str(v) for v in df[name_col].tolist()]
             break
     if "ch_type" in df.columns:
-        ch_types = [str(v).lower() or "seeg" for v in df["ch_type"].tolist()]
+        ch_types = [_normalize_ch_type(v) for v in df["ch_type"].tolist()]
     if "bad" in df.columns:
         bads = [ch_names[i] for i, flag in enumerate(df["bad"].tolist()) if bool(flag)]
     if "coord_frame" in df.columns:

@@ -8,7 +8,7 @@ Boston University, 2008; Tort et al., PNAS 2008; Tort et al., J. Neurophysiol. 2
 from __future__ import annotations
 
 from dataclasses import dataclass, field
-from typing import Any, Dict, Optional, Sequence, Tuple, Union
+from typing import Any, Dict, Optional, Sequence, Tuple
 
 import numpy as np
 from scipy import signal

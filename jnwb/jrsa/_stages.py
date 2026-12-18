@@ -424,11 +424,6 @@ def _apply_lag(x1, x2, axis_map, lag, axis=-1):
     return np.take(x1, head, axis=axis), np.take(x2, tail, axis=axis)
 
 
-# ===========================================================================
-# PRIVATE – statistics
-# ===========================================================================
-
-
 def _metric_kwargs(metric_fn):
     """The keyword options a metric actually declares, excluding its **kwargs catch-all."""
     import inspect

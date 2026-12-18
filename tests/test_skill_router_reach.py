@@ -23,7 +23,7 @@ if str(REPO_ROOT) not in sys.path:
     sys.path.append(str(REPO_ROOT))  # needed: the installed-wheel run clears pythonpath
 
 from scripts import stack_parse  # noqa: E402
-from scripts.fact_graph._base import _ROW_HEAD_END, routed_operations as _routed_operations  # noqa: E402
+from scripts.fact_graph._base import routed_operations as _routed_operations  # noqa: E402
 
 SKILLS = Path(__file__).resolve().parents[1] / "skills"
 ROUTER = SKILLS / "jnwb" / "SKILL.md"

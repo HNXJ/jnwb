@@ -673,19 +673,6 @@ def _load(path: Path, name: str):
     return module
 
 
-def _load_registered(path: Path, name: str):
-    """`_load` for a module that defines dataclasses, which look their module up by name."""
-    spec = importlib.util.spec_from_file_location(name, path)
-    module = importlib.util.module_from_spec(spec)
-    sys.modules[name] = module
-    try:
-        spec.loader.exec_module(module)
-    except BaseException:
-        sys.modules.pop(name, None)
-        raise
-    return module
-
-
 def _finish(drawn: Drawn) -> Drawn:
     """Draw now, under the rcParams the generator set, and keep the pixels and mesh extents."""
     fig = drawn.fig

@@ -42,7 +42,6 @@ import sys
 import tomllib
 import types
 import typing
-import warnings
 from collections import Counter
 from pathlib import Path
 from typing import NamedTuple

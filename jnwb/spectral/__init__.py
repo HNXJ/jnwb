@@ -3,7 +3,7 @@ jnwb.spectral -- spectral/oscillatory analysis: band-limited power, cross-area c
 1/f tilt, imaginary coherency, and re-referencing for LFP time series.
 
 All functions take plain time-series arrays and generic keyword parameters. ``CANONICAL_BANDS``
-is the default band-edge table (theta/alpha/beta/gamma); override via ``freq_bands=`` on any
+is the default band-edge table (theta/alpha/beta/gamma); override via ``freq_bands_hz=`` on any
 caller that accepts it.
 """
 

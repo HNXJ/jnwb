@@ -12,19 +12,13 @@ Public API: exactly one function.
 
 from __future__ import annotations
 
-import numbers
 import time
 import warnings
-from dataclasses import dataclass, field
-from typing import Any, Dict, List, Optional, Sequence, Tuple, Union
 
 import numpy as np
 
 from .._backend import CPU, CUDA, resolve_device
-from .._parallel import parallel_map
 from .._rng import Default, RNGLike, resolve_rng, resolve_seed_alias
-from .._spread import is_constant, zscore
-from ..permutation import _count_at_least_as_extreme
 
 from ._result import (
     JRSAResult,

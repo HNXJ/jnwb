@@ -529,7 +529,7 @@ def repair_lfp_trials(segments, times_ms=None, z_thresh=Z_THRESH,
     return repaired, frac_flagged, diagnostics
 
 
-#: The bands :func:`repair_band_artifacts` uses when ``band_ranges`` is None.
+#: The bands :func:`repair_band_artifacts` uses when ``band_ranges_hz`` is None.
 _REPAIR_BANDS = {"Theta(4-8Hz)": (4, 8), "Alpha(8-14Hz)": (8, 14), "Beta(14-30Hz)": (14, 30),
                  "Gamma(Low,30-50Hz)": (30, 50), "Gamma(High,50-80Hz)": (50, 80)}
 TFR_Z_THRESH = 6.0
@@ -537,12 +537,12 @@ TFR_Z_THRESH = 6.0
 
 def __getattr__(name):
     # DEFAULT_BANDS is deprecated in 0.2.17. It returns the live default object, so an in-place
-    # edit still changes what band_ranges=None reads, as it did before.
+    # edit still changes what band_ranges_hz=None reads, as it did before.
     if name == "DEFAULT_BANDS":
         warnings.warn(
             "jnwb.artifact_repair.DEFAULT_BANDS is deprecated and will be removed once no known "
             "consumer imports it; "
-            "no replacement: repair_band_artifacts(band_ranges=None) uses the same bands",
+            "no replacement: repair_band_artifacts(band_ranges_hz=None) uses the same bands",
             DeprecationWarning,
             stacklevel=2,
         )

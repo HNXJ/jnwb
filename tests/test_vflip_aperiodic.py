@@ -219,7 +219,6 @@ def test_vflip_aperiodic_gi_opt_in_phase_randomization_null() -> None:
     from jnwb import vflip_aperiodic_gi, vflip_aperiodic_gi_from_lfp
     from jnwb.testing import synth_vflip2_crossover
 
-    rng = np.random.default_rng(314)
     freqs = np.arange(1.0, 151.0)
     n_ch = 24
 

@@ -36,9 +36,9 @@ def _running_jnwb() -> Dict[str, str]:
     """The version and location of the jnwb that is executing, read at construction.
 
     Not the caller's claim about it. Both imports are taken here rather than at module
-    scope: `jnwb/__init__.py` imports this module, and `tests/test_ontology.py` holds
-    this module to importing only what it uses at the top level. By the time anything
-    constructs a ``Provenance`` the package is in ``sys.modules``.
+    scope: `jnwb/__init__.py` exposes this module lazily via `_lazy_exports.py`, and
+    `tests/test_ontology.py` holds this module to importing only what it uses at the top
+    level. By the time anything constructs a ``Provenance`` the package is in ``sys.modules``.
     """
     from pathlib import Path
 

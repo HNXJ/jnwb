@@ -1058,10 +1058,10 @@ def map_rf_spikes(
     single_unit = False
     if isinstance(spike_times, SpikeTrainsCSR):
         csr = spike_times
-    elif isinstance(spike_times, np.ndarray) and spike_times.dtype != object and spike_times.ndim == 1:
-        single_unit = True
-        csr = SpikeTrainsCSR.from_trains([np.asarray(spike_times, dtype=float)])
-    elif isinstance(spike_times, (list, tuple)) and len(spike_times) > 0 and np.ndim(spike_times[0]) == 0:
+    elif (
+        (isinstance(spike_times, np.ndarray) and spike_times.dtype != object and spike_times.ndim == 1)
+        or (isinstance(spike_times, (list, tuple)) and len(spike_times) > 0 and np.ndim(spike_times[0]) == 0)
+    ):
         single_unit = True
         csr = SpikeTrainsCSR.from_trains([np.asarray(spike_times, dtype=float)])
     else:

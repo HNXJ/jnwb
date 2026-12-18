@@ -31,7 +31,7 @@ from ._vflip2 import (
 DEFAULT_NORM_BAND_HZ: Tuple[float, float] = (5.0, 149.0)
 
 #: Reference calibrated omega acceptance threshold for vFLIP-GI on a 32-contact shaft at
-#: 100 um contact spacing (disjoint calibration stream, ``artifacts/benchmarks/calibration/vflip_gi_calibration.md``).
+#: 100 um contact spacing (disjoint calibration stream).
 #: Default calls use :func:`_vflip_gi_omega_cut` conditioned on ``(n_active_channels, contact_spacing_um)``.
 VFLIP_GI_OMEGA_CUT: float = 7.06
 
@@ -39,7 +39,7 @@ _GEOMETRY_N_CHANNELS: Tuple[int, ...] = (16, 24, 32, 64)
 _GEOMETRY_SPACINGS_UM: Tuple[float, ...] = (25.0, 50.0, 100.0, 150.0, 200.0)
 
 #: Geometry-conditioned 95th-percentile null thresholds indexed by ``(n_channels, contact_spacing_um)``.
-#: Updated from ``scripts/calibrate_vflip_gi.py`` (disjoint calibration stream).
+#: Calibrated on a disjoint null stream.
 _VFLIP_GI_GEOMETRY_CUTS: dict[Tuple[int, float], float] = {
     (16, 25.0): 6.00,
     (16, 50.0): 6.00,

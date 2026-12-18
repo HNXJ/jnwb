@@ -715,7 +715,7 @@ def vflip(
         raise ValueError(f"orientation must be one of {valid_orientations}, got {orientation!r}")
     _refuse_a_deep_first_declaration(orientation, depth_axis, shallow_end, "vflip")
 
-    # Validate device. `laminar.py` contains no cupy or torch call anywhere, so a
+    # Validate device. `_vflip.py` contains no cupy or torch call anywhere, so a
     # `device='cuda'` request can never be honoured here -- the resolver's answer used
     # to be assigned to `_` and thrown away, which meant a caller with no GPU was warned
     # and a caller with a working A4000 was not.

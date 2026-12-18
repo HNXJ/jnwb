@@ -1,10 +1,11 @@
 """Unit-suffixed parameter names, and the aliases that keep older spellings working.
 
 A time parameter whose name carries no unit puts a 1000x error one keystroke away. The
-package already has the divergence: 23 parameters end in ``_ms`` and 7 in ``_s``, and
-``examples/tutorials/03_spiking.py`` calls ``raster_psth(..., win_ms=(-100., 400.))`` at
-line 56 and ``compute_response_metrics(..., baseline_window_s=(-0.2, 0.0))`` at line 82 in
-the same body -- both take a float 2-tuple, and only one says what a float means.
+package already has the divergence: 23 parameters end in ``_ms`` and 7 in ``_s`` -- for
+example, ``examples/tutorials/01_end_to_end_analysis.py`` calls
+``raster_psth(..., win_ms=(-100.0, 300.0))`` while ``compute_response_metrics`` takes
+``baseline_window_s=(-0.2, 0.0)`` in seconds; both take a float 2-tuple, and only the
+unit suffix says what a float means.
 
 The remedy is the one ``band_power(fs=, sampling_rate=)`` already implements: the canonical
 name carries the unit, the old spelling keeps working as an alias, and passing both

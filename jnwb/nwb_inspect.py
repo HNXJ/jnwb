@@ -18,7 +18,6 @@ from jnwb.nwb_io import (
     ContainerTypeContradictionWarning,
     NWBInput,
     _with_nwb,
-    nwb_read_io,
 )
 
 _MAX_SAMPLES = 5

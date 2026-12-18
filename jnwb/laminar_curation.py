@@ -66,8 +66,7 @@ POWER_BAND_HZ: Tuple[float, float] = (1.0, 150.0)
 
 #: Agreement threshold, contact spacings, between the vFLIP2 and vFLIP crossovers: the
 #: 95th percentile of the ``|vFLIP2 - vFLIP|`` gap across 400 null (``snr=0``) draws with
-#: both acceptance gates open; 117 draws define a gap. Calibrated, not chosen: see
-#: ``artifacts/benchmarks/calibration/vflip2_separation_0.2.14.md``.
+#: both acceptance gates open; 117 draws define a gap. Calibrated on a disjoint null stream.
 VFLIP2_VFLIP_AGREEMENT_T_CONTACTS: float = 22.80021486236819
 
 #: Floor on a range before a profile is rescaled to [0, 1] by it; a numerical guard, no
@@ -638,8 +637,8 @@ def fuse_laminar_anchors(
 
     A and B carry a laminar claim. An accepted vFLIP2 fit is not by itself evidence of a
     crossover (``omega_cut`` 6 accepts 24 of 100 noise-only probes, 95% CI 0.16 to 0.34, at
-    matched SNR 0; target at most 5, missed; ``artifacts/evidence/0.2.13/vflip2_recovery.md``
-    and :func:`~jnwb.laminar.vflip2`), so with a vFLIP2 anchor that claim rests on the stability and
+    matched SNR 0; target at most 5, missed; see :func:`~jnwb.laminar.vflip2`), so with a
+    vFLIP2 anchor that claim rests on the stability and
     consistency checks above. C and D are sensitivity checks: C because the anchor is
     unstable or inconsistent, D because neither vFLIP nor vFLIP2 gave an anchor and the motif
     crossing alone places it. F carries none.
