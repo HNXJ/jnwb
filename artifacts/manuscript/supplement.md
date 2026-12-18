@@ -1,10 +1,10 @@
-# Supplementary Information — JNWB (`p5.2`)
+# Supplementary Information: JNWB (`p6.0`)
 
-- **Author:** HN (`#001`; software baseline `jnwb==0.3.0`, `9a9e2833`)
-- **Supplementary PDF:** `artifacts/manuscript/supplement.pdf`
-- **Contents:**
-  - Supplementary Note S1: DANDI 000253 Dual Schedule Controls, Equal-Duration (`200 ms`) & Unequal-Window Swap Controls, Matched-Convention MNE `psd_array_welch` Parity (`9.40e-16`), and Smoothing-Dependent CSD Grid (Table S1)
-  - Supplementary Note S2: `vFLIP-GI` 5-Estimator × 6-Regime Null Specificity (Fig S1A, Table S2), Target Discrepancy vs.\ $z_0$ (Table S3), True GI Known-Band Oracle & `vFLIP2` Uniform/Random Recovery (Table S4), `2x2` Surrogate Ablation (Table S5), Exact-Enumeration 126-Multiset Bootstrap (`np.interp` `0.4375`c convention) & Disjoint Risk–Coverage (Table S6), and Band Registry (Table S7)
-  - Supplementary Note S3: Experiment 1 Three-Construct Summary & 5-Rule Dual-LLM Adjudication Sensitivity (`n=85`, `κ = 0.563`, `min p_Holm = 1.000`, `2/24` `[1.0%, 27.0%]` audit-sample CI; Table S8)
-  - Supplementary Note S4: Experiment 2 Complete `12x9` Matrix (Fig S1B, Table S9), Dual-LLM Consensus (Table S10), Resource Multiplicity (Table S11), and 378-Trial Failure Taxonomy
-  - Supplementary Note S5: Self-Contained Agent Benchmark Methods, Task Specifications (T01–T18, CH01–CH12), Blinded Adjudication Methods, Randomization Seeds, Scoring Rubrics, Statistical Inference, and Immutable 10-File SHA-256 Digests (Table S12)
+*(Markdown index of `artifacts/manuscript/supplement.tex` / `supplement.pdf`, version `p6.0`. Author, institutional, and acknowledgement metadata intentionally omitted pending owner authorization.)*
+
+- **Supplementary Note S1:** DANDI 000253 dual schedule controls, matched-convention MNE Welch parity ($9.40 \times 10^{-16}$), and $80~\mu\text{m}$ CSD smoothing grid (Table S1).
+- **Supplementary Note S2:** `vFLIP-GI` 5-estimator null specificity, target discrepancy, true-GI known-band oracles, $2 \times 2$ surrogate ablation, exact-enumeration 126-multiset bootstrap, and frequency band registry (Figure S1A, Tables S2–S7).
+- **Supplementary Note S3:** Experiment 1 three-construct summary and 5-rule adjudication sensitivity (Table S8).
+- **Supplementary Note S4:** Experiment 2 complete $12 \times 9$ matrix, dual-LLM blinded consensus, Holm multiplicity sensitivity, and 378-trial failure taxonomy (Figure S1B, Tables S9–S11).
+- **Supplementary Note S5:** Self-contained agent benchmark methods, task batteries, statistical inference, and immutable SHA-256 protocol digests (Table S12).
+- **Supplementary Note S6:** `vFLIP-Aperiodic-GI` held-out (`0x31A9E2`) and unseen-stream (`0x5A7E01`) calibration tables, Tort et al. (2010) 8-measure replication + noisy-iEEG power-confound mitigation + `ModIndex.m` hazards, and five-layer contract & 7-class `SIGNAL_CLASSES` provenance (Tables S13–S15).

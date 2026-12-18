@@ -1,16 +1,16 @@
 # JNWB: A Python Toolbox for Reproducible and Agent-Assisted Electrophysiological Analysis
 
-- **Author:** HN (`#001`; Stage 13 authorship hold preserved; software baseline `jnwb==0.3.0`, tag `v0.3.0`, commit `9a9e2833`, DOI `10.5281/zenodo.22949846`)
-- **Revision:** `p5.2` (referee closure + coauthor polish + Tier 2 sensitivity checks)
-- **Primary PDF:** `artifacts/manuscript/main.pdf`
-- **Supplementary PDF:** `artifacts/manuscript/supplement.pdf`
-- **Executable Companion Notebook:** `artifacts/manuscript/notebooks/jnwb_paper_dandi000253.ipynb`
-- **Verified Code & Sensitivity Scripts:** `artifacts/manuscript/scripts/verify_p5_code_example.py`, `artifacts/manuscript/scripts/run_p5_2_sensitivity_checks.py`
-- **Resolution Matrix:** `artifacts/manuscript/p5_1_resolution_matrix.md`
-- **Figures (`figures/p5_1/`):**
-  1. `fig1_architecture.{pdf,png}` — Workflow architecture & 5-layer contract boundaries (3 operational tiers)
-  2. `fig2_dandi_workflow.{pdf,png}` — DANDI 000253 workflow, period-4 confound controls, $D_{\mathrm{arith}}$ vs.\ $D_{\mathrm{geom}}$ estimand sensitivity (`+0.505 dB`), and smoothing-dependent CSD localization
-  3. `fig3_rf_connectivity.{pdf,png}` — Exact `rf1` 2D RF fit (`R² = 0.994, p = 0.0033`) + `rf_null` (`p = 0.807`), detrended wPLI (`0.759`), and directed Granger causality
-  4. `fig4_vflip_gi_identifiability.{pdf,png}` — CLR maximal invariant ($H$), target discrepancy vs.\ finite-sample error, and exact-enumeration 126-multiset bootstrap 95% percentile intervals
-  5. `fig5_agent_benchmarks.{pdf,png}` — Randomized Exp. 1 (`162` trials) and Exp. 2 (`216` trials) conformity, dual-LLM blinded adjudicated correctness, cost (`exact p_Holm = 0.00014`), latency, and `300 s` timeout rates
-  6. `figS1_vflip_nulls_and_exp2_grid.{pdf,png}` — Supplement Fig S1: 5-estimator × 6-regime null FPRs and 12×9 Exp. 2 task-by-model conformity matrix
+*(Markdown mirror of `artifacts/manuscript/main.tex`, version `p6.0`. Author, institutional, and acknowledgement metadata intentionally omitted pending owner authorization.)*
+
+## Abstract
+Neurodata Without Borders (NWB) standardizes how neurophysiological recordings are stored, yet container schemas alone do not enforce physical units, estimand consistency, or safe multi-step analytical composition. Here we present **JNWB** (`jnwb==0.3.3`), an open-source, signal-agnostic Python toolbox for electrophysiological analysis across NWB files, MNE-Python objects, and plain NumPy arrays. JNWB pairs 279 lazy-loaded operations and 124 mutation-tested core primitives with a five-layer scientific contract taxonomy distinguishing development-time checks, runtime precondition guards, and human-owned statistical assumptions. Across four scientific evaluations, we demonstrate: (i) an executable Allen Institute OpenScope DANDI 000253 workflow achieving $9.40 \times 10^{-16}$ Welch PSD parity with MNE-Python, exposing a $+0.505\text{ dB}$ arithmetic-versus-geometric decibel estimand shift, and diagnosing exact period-4 schedule confounding; (ii) a formal proof that gain-invariant spectrolaminar normalization (`vFLIP-GI`) is the maximal-invariant centered log-ratio projection, together with an aperiodic-aware resolution (`vFLIP-Aperiodic-GI`) that eliminates single-band and $1/f$-tilt false positives ($1.000 \to 0.000\text{--}0.030$) and halves deep-layer localization error; (iii) a full synthetic replication of Tort et al. (2010) phase-amplitude coupling with a proof and optimal-matching mitigation ($3.18\times \to 1.25\times$) of noisy human iEEG power confounds; and (iv) a 378-trial randomized agent benchmark (frozen `jnwb==0.3.0` protocol) showing null pooled accuracy contrasts ($p_{\mathrm{Holm}} = 1.000$) alongside model-conditioned cost and reliability trade-offs.
+
+## Contents (see `main.tex` / `main.pdf` for full typeset text, proofs, equations, and figures)
+1. **Introduction** — Scientific gap, comparison with PyNWB, Pynapple, Neo, MNE-Python, SpikeInterface, FieldTrip, and DynaSim (Table 1).
+2. **Toolbox Architecture and Five-Layer Scientific Contracts** — Signal-agnostic entry across 7 non-poolable `SIGNAL_CLASSES`, five-layer contract taxonomy (Table 2), Figure 1, and executable Listing 1.
+3. **Public Neuropixels Workflow and Confound Controls (DANDI 000253)** — Clock alignment, curated population response, period-4 schedule confounding, decibel log-order estimand ($+0.505\text{ dB}$), matched-convention MNE Welch parity ($9.40 \times 10^{-16}$), and CSD smoothing sensitivity (Figure 2).
+4. **Spectrolaminar Identifiability and Aperiodic-Aware Resolution** — Propositions 1–2 (`vFLIP-GI` CLR maximal invariance & observational equivalence), exact-enumeration bootstrap undercoverage, and constructive `vFLIP-Aperiodic-GI` resolution via Berger IUT (Table 3, Figure 3).
+5. **Signal-Agnostic Phase-Amplitude Coupling, Noisy-iEEG Confounds, and Spatial Controls** — Tort et al. (2010) 8-measure replication, `ModIndex.m` audit, Proposition 3 noisy-iEEG Rayleigh noise-floor confound & `stratify_trials_by_power` ($3.18\times \to 1.25\times$), plus RF and directed Granger controls (Figure 4).
+6. **Agent-Assisted Analysis: Randomized Benchmark Evaluation** — Frozen `jnwb==0.3.0` 378-trial evaluation separating Oracle Conformity, Blinded Adjudicated Correctness, and Execution Reliability (Table 4, Figure 5).
+7. **Discussion** — Researcher value, negative results as scientific contributions, design lessons for agent-assisted science, and limitations.
+8. **Code, Data, and Provenance Availability** — `jnwb==0.3.3`, DOI `10.5281/zenodo.22949846`, DANDI 000253 excerpt, and Supplementary Notes S1–S6.

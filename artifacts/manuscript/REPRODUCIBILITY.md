@@ -1,35 +1,27 @@
-# Reproducibility (`p5.2`)
+# Reproducibility (`p6.0`)
 
 ## 1. Software & Environment
-- **Software & Environment:** Python `>=3.12`; `pip install jnwb==0.3.0` (plus `pynwb scipy matplotlib scikit-learn jupyter` for the notebook and sensitivity checks)
-- **DANDI 000253 Excerpt:** `examples/data/dandi000253_excerpt.nwb` (`7,999,167` B, SHA-256 `049518a12119162181ace32bc26ca66d800e2fa53748a9cfe0e95dc8d0230aac`, CC-BY-4.0)
+- **Software & Environment:** Python `>=3.11`; `pip install jnwb==0.3.3` (plus `pynwb scipy matplotlib scikit-learn` for the worked examples and figure generation).
+- **DANDI 000253 Excerpt:** `examples/data/dandi000253_excerpt.nwb` (`7,999,167` B, SHA-256 `049518a12119162181ace32bc26ca66d800e2fa53748a9cfe0e95dc8d0230aac`, CC-BY-4.0).
+- **Frozen Agent Benchmark Baseline:** `jnwb==0.3.0` (`v0.3.0`, `9a9e2833`).
 
-> **Checkout Note:** Scripts under `artifacts/manuscript/scripts/` insert the repository root on `sys.path`; run them from tag `v0.3.0` (`9a9e2833`) or with `jnwb/` unchanged (verified identical to `v0.3.0` at `p5.2`).
-
-## 2. Executable Worked Example, Sensitivity Checks & Companion Notebook (`jnwb==0.3.0`)
+## 2. Executable Worked Example (`Listing 1`) & Calibration Receipts
 ```bash
-python artifacts/manuscript/scripts/verify_p5_code_example.py
-python artifacts/manuscript/scripts/run_p5_2_sensitivity_checks.py
-jupyter nbconvert --to notebook --execute --inplace artifacts/manuscript/notebooks/jnwb_paper_dandi000253.ipynb
+python artifacts/manuscript/scripts/verify_p6_code_example.py
 ```
-Expected verified output on `examples/data/dandi000253_excerpt.nwb` (`n = 125` presentation rows):
-- `good_units=246 fdr_modulated=76 top_unit=249` (NWB unit `id=471`)
-- `top_cluster_p=0.000999`
-- `fs_lfp_hz=1249.9987 pitch_um=80.0 estimand_diff_db=+0.505021`
-- `csd_contact=2 z=7.9923 onset_ms=68.4685` (`smooth_um=50.0`; shifts from `contact=7` at `smooth_um=0.0`)
+Expected verified output:
+- `DANDI n_sig=76, fs=1249.9987 Hz, PAC MI=0.0265, RF R2=0.965`
+- `vFLIP-Aperiodic-GI` calibration receipt: `artifacts/benchmarks/calibration/vflip_aperiodic_calibration_raw.json`
+- Tort et al. (2010) replication & noisy-iEEG confound receipt: `artifacts/benchmarks/calibration/tort2010_replication_raw.json`
 
 ## 3. Publication Figures & LaTeX Build
-`artifacts/manuscript/figures/` is git-ignored in favor of reproducible generation via `build_p5_1_figures.py`, while the exact submitted figures are preserved inside `jnwb_p5.2_submission_bundle.zip`.
 ```bash
-python artifacts/manuscript/scripts/build_p5_1_figures.py
+python artifacts/manuscript/scripts/build_p6_0_figures.py
 cd artifacts/manuscript && pdflatex main.tex && bibtex main && pdflatex main.tex && pdflatex main.tex
 cd artifacts/manuscript && pdflatex supplement.tex && pdflatex supplement.tex
-# Verify Table S1..S12 labels and citations match between main.pdf and supplement.pdf
-pdftotext supplement.pdf - | grep -oE "Table S[0-9]+:" | sort -uV
-pdftotext main.pdf - | grep -oE "Table[s]? S[0-9]+([--–][0-9]+| and S[0-9]+)?" | sort -u
 ```
 
-## 4. Immutable Benchmark Protocol & Orchestrator SHA-256 Digests
+## 4. Immutable Benchmark Protocol & Orchestrator SHA-256 Digests (`jnwb==0.3.0`)
 - `benchmark/tasks.json` (`831a91d7`): `7519a667806f930187bb54cb8f7f2bf4f1049ba5cdb5367cd672e2dd568588ee`
 - `benchmark/generate_benchmark_data.py` (`008813c4`): `86aa67f1aaa98ffc874614de8367d18eb7626deacf1ff73bdb8f16dda8bdc5cf`
 - `benchmark/scorer.py` (`008813c4`): `5bbc358076ce008399e7cedd1d207b0f552f48713e75415ab056b40a2baf0450`

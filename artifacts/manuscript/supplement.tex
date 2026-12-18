@@ -6,6 +6,8 @@
 \usepackage{lmodern}
 \usepackage{amsmath,amssymb}
 \usepackage{booktabs}
+\usepackage[skip=6pt]{caption}
+\usepackage{array}
 \usepackage{tabularx}
 \usepackage{graphicx}
 \usepackage{xcolor}
@@ -21,11 +23,11 @@
   citecolor=blue!55!black,
   urlcolor=blue!55!black,
   pdftitle={Supplementary Information — JNWB: A Python Toolbox for Reproducible and Agent-Assisted Electrophysiological Analysis},
-  pdfauthor={HN}
+  pdfauthor={}
 }
 
 \title{Supplementary Information: JNWB: A Python Toolbox for Reproducible and Agent-Assisted Electrophysiological Analysis}
-\author{HN\thanks{Identifier: \#001. Software baseline: \texttt{jnwb==0.3.0} (\texttt{9a9e2833}).}}
+\author{}
 \date{}
 
 \begin{document}
@@ -48,8 +50,8 @@ All real-data analyses execute deterministically on \texttt{examples/data/\allow
     Prestimulus ($[-200, 0)$~ms) & $0.607$ shuf.\ / $0.627$ seq. & May reflect prior-trial offset ($135^\circ$ always follows $45^\circ$) \\
     Poststimulus evoked ($[0, 300]$~ms) & $0.980$ shuf.\ / $0.980$ seq. & Matches baseline-subtracted increment ($0.980$) \\
     Matched history (\texttt{prev\_ori} $= 45^\circ$, $n=75$) & $0.580$ pre vs.\ $0.980$ evoked & $135^\circ \to 135^\circ = 0$ (oddball context coupled) \\
-    Within-trial swap null ($1{,}000$ perms) & $\Delta = +0.373$, $p \le 0.001$ ($1/1001$ floor) & Conditional on unverified exchangeability ($200$ vs.\ $300$~ms) \\
-    Equal-duration swap ($[-200,0)$ vs.\ $[0,200)$~ms) & $\Delta = +0.373$, $p \le 0.001$ ($0.980$ evk.\ / inc.) & Preserved under matched $10$-bin ($200$~ms) windows \\
+    One-sided within-trial swap null ($1{,}000$ perms) & $\Delta = +0.373$, $p \le 0.001$ ($1/1001$ floor) & Conditional on unverified exchangeability ($200$ vs.\ $300$~ms) \\
+    One-sided equal-duration swap ($[-200,0)$ vs.\ $[0,200)$~ms) & $\Delta = +0.373$, $p \le 0.001$ ($0.980$ evk.\ / inc.) & Preserved under matched $10$-bin ($200$~ms) windows \\
     \texttt{jnwb} vs.\ MNE \texttt{psd\_array\_welch} & $\Delta f = 0.0$~Hz, max rel.\ diff.\ $9.40 \times 10^{-16}$ & Matched SciPy Welch (Hann, $256/128$, DC removed, MNE 1.13.2) \\
     CSD $z$ ($\sigma = \texttt{smooth}/\texttt{pitch} = 1.25$) & $z = 5.734$ at $40$ and $80~\mu\text{m}$ ($0.0$ diff) & $5.73 \to 7.99$ comes purely from $\sigma: 1.25 \to 0.625$ \\
     CSD $80~\mu\text{m}$ grid ($\sigma \in \{0, 0.5, 0.625, 1.0, 1.25, 1.5\}$) & $z = \{7.457,\, 7.230,\, 7.992$,\newline $7.240,\, 5.734,\, 4.877\}$ & Peak ch~7 ($\sigma=0$), ch~2 ($\sigma \ge 0.5$); identical for default win. \\
@@ -62,7 +64,7 @@ Figure~\ref{fig:s1}A and Table~\ref{tab:s2_vflip} summarize 5-estimator null spe
 
 \begin{figure}[htbp]
   \centering
-  \includegraphics[width=\textwidth]{figures/p5_1/figS1_vflip_nulls_and_exp2_grid.pdf}
+  \includegraphics[width=\textwidth]{figures/p6_0/figS1_vflip_nulls_and_exp2_grid.pdf}
   \caption{\textbf{Spectrolaminar null false-positive rates and Experiment~2 task-by-model conformity.} \textbf{A,} False-positive rates ($n = 500$ Monte Carlo simulations per condition, 95\% Clopper--Pearson CI) across five spectrolaminar estimators and six null/adversarial regimes. \textbf{B,} $12 \times 9$ task-by-(model $\times$ arm) oracle conformity matrix in Experiment~2 (\texttt{Son} = \texttt{claude-sonnet-5-5}, \texttt{Hai} = \texttt{claude-haiku-5-5}, \texttt{Gem} = \texttt{gemini-4-carbon-medium}; $*$ = 1 timeout, $**$ = 2 timeouts; a run can write a valid $1.00$ output before hitting the $300\text{ s}$ process timeout, as in \texttt{CH12} Gemini~$C_1$).}
   \label{fig:s1}
 \end{figure}
@@ -187,7 +189,7 @@ Note that the exact-enumeration 126-multiset bootstrap evaluation computes weigh
 
 \clearpage
 \section*{Supplementary Note S3. Experiment 1 Three-Construct Summary and 5-Rule Adjudication Sensitivity}
-Table~\ref{tab:s3_exp1} summarizes Experiment~1 ($n=18$ tasks) across all three constructs and all five adjudication aggregation rules (Rater~1, Rater~2, \texttt{min}, \texttt{mean}, \texttt{max}; Exp.~2 pooled values: R1/\texttt{max} $0.854 / 0.851 / 0.840$, R2/\texttt{min} $0.812 / 0.825 / 0.818$, \texttt{mean} $0.833 / 0.838 / 0.829$, $\min p_{\mathrm{Holm}} = 1.000$). Note that on the $73$ real adjudicated outputs across both experiments, Rater~2 $\le$ Rater~1 item-wise, so \texttt{min} $\equiv$ Rater~2 (\texttt{claude-sonnet-5-5}) and \texttt{max} $\equiv$ Rater~1; the preregistered 10,000-draw Monte Carlo sign-flip in \texttt{scorer.py} yielded $p = 0.488$, whereas the exact $2^{18}$ sign-flip audit yields $p = 0.500$. In the $24$-item audit sample of originally $1.0$-scored outputs, Rater~1 flagged $0/24$ ($95\%$ exact CI $[0.0\%, 14.2\%]$) and Rater~2 flagged $2/24$ ($95\%$ exact CI $[1.0\%, 27.0\%]$); extrapolating this audit-sample proportion to the $276$ unaudited $1.0$-scored outputs requires sampling-design assumptions not tested here.
+Table~\ref{tab:s3_exp1} summarizes Experiment~1 ($n=18$ tasks) across all three constructs and all five reported adjudication aggregation rules (Rater~1, Rater~2, \texttt{min}, \texttt{mean}, \texttt{max}; Exp.~2 pooled values: R1/\texttt{max} $0.854 / 0.851 / 0.840$, R2/\texttt{min} $0.812 / 0.825 / 0.818$, \texttt{mean} $0.833 / 0.838 / 0.829$, $\min p_{\mathrm{Holm}} = 1.000$). Across the 85-item stratified audit packet, 3-stratum inter-rater performance was: (i) \texttt{non\_1\_0} ($n=49$): Rater~1 scored $26$ valid ($1.0$) vs.\ Rater~2 $12$ valid (binary agreement $0.714$); (ii) \texttt{orig\_1\_0\_audit} ($n=24$): Rater~1 flagged $0/24$ ($95\%$ exact CI $[0.0\%, 14.2\%]$) vs.\ Rater~2 $2/24$ ($95\%$ exact CI $[1.0\%, 27.0\%]$); and (iii) \texttt{planted\_wrong\_control} ($n=12$): Rater~1 caught $12/12$ vs.\ Rater~2 $9/12$ ($3$ missed). On the $73$ real adjudicated items, Rater~2 $\le$ Rater~1 item-wise, so \texttt{min} $\equiv$ Rater~2 (\texttt{claude-sonnet-5-5}) and \texttt{max} $\equiv$ Rater~1 (yielding three distinct aggregation rules); the preregistered 10,000-draw Monte Carlo sign-flip in \texttt{scorer.py} yielded $p = 0.488$, whereas the exact $2^{18}$ sign-flip audit yields $p = 0.500$. Extrapolating the $24$-item audit-sample proportion to the $276$ unaudited $1.0$-scored outputs requires sampling-design assumptions not tested here.
 
 \begin{table}[htbp]
   \centering
@@ -218,9 +220,9 @@ Table~\ref{tab:s4_12x9} reports the full $12 \times 9$ Model $\times$ Arm cell m
   \caption{Experiment 2 $12 \times 9$ Model $\times$ Arm preregistered oracle conformity (2 reps/cell; $*$ = 1 timeout, $**$ = 2 timeouts; a run can write a valid $1.00$ output before hitting the 300~s process timeout, as in \texttt{CH12} Gemini~$C_1$).}
   \label{tab:s4_12x9}
   \footnotesize\setlength{\tabcolsep}{4pt}
-  \begin{tabular}{@{}l|ccc|ccc|ccc@{}}
+  \begin{tabular}{@{}l@{\quad}ccc@{\quad}ccc@{\quad}ccc@{}}
     \toprule
-    Task & \multicolumn{3}{c|}{\texttt{claude-sonnet-5-5}} & \multicolumn{3}{c|}{\texttt{claude-haiku-5-5}} & \multicolumn{3}{c}{\texttt{gemini-4-carbon-medium}} \\
+    Task & \multicolumn{3}{c}{\texttt{claude-sonnet-5-5}} & \multicolumn{3}{c}{\texttt{claude-haiku-5-5}} & \multicolumn{3}{c}{\texttt{gemini-4-carbon-medium}} \\
      & $C_0$ & $C_1$ & $C_2$ & $C_0$ & $C_1$ & $C_2$ & $C_0$ & $C_1$ & $C_2$ \\
     \midrule
     \texttt{CH01} & 0.67 & 0.67 & 0.67 & 0.67 & 0.67 & 0.67 & 0.67 & 0.00$^{**}$ & 0.00$^{**}$ \\
@@ -243,7 +245,7 @@ Table~\ref{tab:s4_12x9} reports the full $12 \times 9$ Model $\times$ Arm cell m
 
 \begin{table}[htbp]
   \centering
-  \caption{Experiment 2 dual-LLM blinded consensus ($C_0/C_1/C_2$, $p_{\mathrm{Holm}} = 1.000$; pooled $C_2 - C_0 = +0.007$, 95\% CI $[-0.056, +0.081]$, raw $p = 0.844$) and execution reliability.}
+  \caption{Experiment 2 dual-LLM blinded consensus ($C_0/C_1/C_2$, $p_{\mathrm{Holm}} = 1.000$ across $m=3$ contrasts per model; pooled $C_2 - C_0 = +0.007$, 95\% CI $[-0.056, +0.081]$, raw $p = 0.844$) and execution reliability.}
   \label{tab:s4_blinded}
   \small
   \begin{tabular}{@{}lcccc@{}}
@@ -252,7 +254,7 @@ Table~\ref{tab:s4_12x9} reports the full $12 \times 9$ Model $\times$ Arm cell m
     \midrule
     \texttt{claude-sonnet-5-5} & 0.886 / 0.900 / 0.920 & $+0.035$ & 1.000 & 1.00 / 1.00 / 1.00 \\
     \texttt{claude-haiku-5-5}  & 0.879 / 0.910 / 0.910 & $+0.031$ & 1.000 & 1.00 / 1.00 / 1.00 \\
-    \texttt{gemini-4-carbon-medium} & 0.670 / 0.667 / 0.625 & $-0.045$ & 1.000 & 0.71 / 0.58 / 0.62 \\
+    \texttt{gemini-4-carbon-medium} & 0.670 / 0.667 / 0.625 & $-0.045$ & 1.000 & 0.708 / 0.583 / 0.625 \\
     Pooled ($n=12$) & 0.812 / 0.825 / 0.818 & $+0.007$ & 1.000 & 0.90 / 0.86 / 0.88 \\
     \bottomrule
   \end{tabular}
@@ -260,7 +262,7 @@ Table~\ref{tab:s4_12x9} reports the full $12 \times 9$ Model $\times$ Arm cell m
 
 \begin{table}[htbp]
   \centering
-  \caption{Experiment 2 resource multiplicity across 3-, 12- (Anthropic only: $2\text{ models} \times 2\text{ metrics} \times 3\text{ contrasts}$), and 18-contrast ($3\text{ models} \times 2\text{ metrics} \times 3\text{ contrasts}$, where 3 Gemini cost contrasts are structurally zero) Holm families.}
+  \caption{Experiment 2 resource multiplicity across 3-, 12- (Anthropic only: $2\text{ models} \times 2\text{ metrics} \times 3\text{ contrasts}$), and 18-contrast ($3\text{ models} \times 2\text{ metrics} \times 3\text{ contrasts}$, where 3 Gemini cost contrasts are structurally zero; excluding those 3 gives $m = 15$, which preserves significance for Haiku cost and latency and leaves Sonnet cost non-significant) Holm families.}
   \label{tab:s4_mult}
   \small
   \begin{tabular}{@{}lccc@{}}
@@ -275,7 +277,7 @@ Table~\ref{tab:s4_12x9} reports the full $12 \times 9$ Model $\times$ Arm cell m
   \end{tabular}
 \end{table}
 
-\paragraph{Trial accounting and failure taxonomy (378 trials).} Across all 378 trials ($162$ Exp.~1 + $216$ Exp.~2), exactly $300$ scored $1.0$ without timeout ($24$ sampled for adjudication, $276$ unaudited), $49$ completed without timeout with score $<1.0$ (all adjudicated), $27$ timed out without a valid output JSON, and $2$ (\texttt{CH12} Gemini $C_1$) timed out after writing a valid $1.0$ JSON ($300 + 49 + 27 + 2 = 378$). In Exp.~1, all $15$ non-$1.0$ trials were $9 \times \texttt{T04}$ (oracle onset is \texttt{null}, capping every arm at $0.5$), $3 \times \texttt{T09}$ in $C_0$, and $3$ missing JSONs. In Exp.~2, all non-timeout failures concentrated in four tasks (\texttt{CH01}, \texttt{CH04}, \texttt{CH07}, \texttt{CH10}), with \texttt{CH07} \texttt{log\_last} accuracy failing across all Claude trials except one Haiku $C_2$ repetition and \texttt{CH01} accounting for all $14$ non-$1.0$-stratum inter-rater disagreements.
+\paragraph{Trial accounting and failure taxonomy (378 trials).} Across all 378 trials ($162$ Exp.~1 + $216$ Exp.~2), exactly $300$ scored $1.0$ without timeout ($24$ sampled for adjudication, $276$ unaudited), $49$ completed without timeout with score $<1.0$ ($12$ Exp.~1 + $37$ Exp.~2, all adjudicated), $3$ Exp.~1 trials exited without timeout but without writing \texttt{result.json} (\texttt{missing\_result\_json}; elapsed $10.4, 13.1, 15.7\text{ s}$), $24$ Exp.~2 Gemini trials timed out without a valid output JSON, and $2$ (\texttt{CH12} Gemini $C_1$) timed out after writing a valid $1.0$ JSON ($300 + 49 + 3 + 24 + 2 = 378$; $26$ total timeouts). In Exp.~1, all $15$ non-$1.0$ trials were $9 \times \texttt{T04}$ (oracle onset is \texttt{null}, capping every arm at $0.5$), $3 \times \texttt{T09}$ in $C_0$, and $3$ non-timeout missing JSONs. In Exp.~2, all non-timeout failures concentrated in four tasks (\texttt{CH01}, \texttt{CH04}, \texttt{CH07}, \texttt{CH10}), with \texttt{CH07} \texttt{log\_last} accuracy failing across all Claude trials except one Haiku $C_2$ repetition and \texttt{CH01} accounting for all $14$ non-$1.0$-stratum inter-rater disagreements.
 
 \clearpage
 \section*{Supplementary Note S5. Self-Contained Agent Benchmark Methods, Task Specifications, and Immutable Protocol Digests}
@@ -329,6 +331,86 @@ Exp.~1 tasks, generator, scorer, and reference runner entered in repository comm
     \texttt{challenge/challenge\_orchestrator.py} (committed w/ results \texttt{1867d3b7}) & \texttt{619576152d5caec402026f8131e6f6fe53f71a04fb18feaada2b64d86810a02c} \\
     \bottomrule
   \end{tabular}
+\end{table}
+
+\clearpage
+\section*{Supplementary Note S6. \texttt{vFLIP-Aperiodic-GI} Calibration, Tort et al.\ (2010) PAC Replication, Noisy-iEEG Confounds, and Five-Layer Provenance}
+
+All \texttt{vFLIP-Aperiodic-GI} numbers trace to \texttt{artifacts/benchmarks/calibration/\allowbreak vflip\_aperiodic\_calibration\_raw.json} (generated under \texttt{jnwb==0.3.1}, algorithmically preserved in \texttt{jnwb==0.3.3} after complexity refactoring in \texttt{c0e37183}; default bands $8\text{--}30$, $50\text{--}150$, fit domain $4\text{--}150\text{ Hz}$, octave quadrature weights, IRLS $\tau = 0.30, c_{\mathrm{pos}} = 1.5, c_{\mathrm{neg}} = 4.685$, $n_{\mathrm{perm}} = 400$). All Tort et al.\ (2010) replication and noisy-iEEG confound numbers trace to \texttt{artifacts/benchmarks/calibration/\allowbreak tort2010\_replication\_raw.json} (generated on the post-\texttt{v0.3.2} development tree reporting \texttt{\_\_version\_\_="0.3.2"} prior to the \texttt{0.3.3} version bump).
+
+\begin{table}[htbp]
+  \centering
+  \caption{\texttt{vFLIP-Aperiodic-GI} 24-ch held-out (\texttt{SeedSequence(0x31A9E2)}, $n=200$ null, $n=100$ planted/depth) and unseen-stream (\texttt{SeedSequence(0x5A7E01)}, \texttt{phase\_randomization}) calibration alongside \texttt{vFLIP-GI} 32-ch nulls ($n=500$, Table~S2) and 24-ch localization MedAE (conditional on acceptance). Max gain-invariance diff.: $\le 1.92 \times 10^{-13}$ (held-out), $\le 3.11 \times 10^{-13}$ (unseen), $\le 9.86 \times 10^{-13}$ (all streams).}
+  \label{tab:s6_vflip_ap}
+  \scriptsize\setlength{\tabcolsep}{3pt}
+  \resizebox{\textwidth}{!}{%
+  \begin{tabular}{@{}lccc@{\qquad}lcc@{}}
+    \toprule
+    Null Regime & \texttt{vFLIP-GI} (32ch) & \texttt{Aperiodic} (Held-out) & \texttt{Aperiodic} (Unseen) & Planted Depth & \texttt{vFLIP-GI} MedAE & \texttt{Aperiodic} MedAE (TPR) \\
+    \midrule
+    \texttt{white\_noise} & 0.000 & 0.000 & 0.000 & $0.2$ (superficial) & 1.40c & 1.46c (0.880) \\
+    \texttt{ar\_background} & 0.042 & 0.000 & --- & $0.3$ & 0.90c & 1.36c (0.960) \\
+    \texttt{gain\_and\_tilt\_null} & 1.000 & 0.000 & 0.000 & $0.5$ (mid-probe) & 3.50c & 1.55c (1.000) \\
+    \texttt{gamma\_only\_ramp} & 1.000 & 0.030 & 0.040 & $0.7$ & 6.10c & 2.16c (1.000) \\
+    \texttt{beta\_only\_ramp} & 1.000 & 0.020 & 0.020 & $0.8$ (deep) & 7.40c & 3.71c (0.960) \\
+    \texttt{parallel\_bands} & 0.000 & 0.000 & --- & \multicolumn{3}{l}{Unseen-stream TPR across depths: $0.360\text{--}0.810$} \\
+    \texttt{neuropixels\_null} & --- & 0.000 & 0.000 & \multicolumn{3}{l}{Held-out inward signed bias: $+1.57\text{c}$ (depth 0.2) to $-3.83\text{c}$ (0.8)} \\
+    \texttt{curved\_knee\_gradient} & --- & 0.000 & --- & \multicolumn{3}{l}{\texttt{smooth\_random\_profiles} dev FPR: $0.150$ ($30/200$)} \\
+    \texttt{spatially\_correlated\_ar} & --- & 0.000 & --- & \multicolumn{3}{l}{} \\
+    \texttt{smooth\_random\_profiles} & --- & 0.125 & 0.035 & \multicolumn{3}{l}{} \\
+    \bottomrule
+  \end{tabular}%
+  }
+\end{table}
+
+\begin{table}[htbp]
+  \centering
+  \caption{Tort et al.\ (2010) 8-measure coupling-intensity replication (\texttt{fig8\_no\_noise}, $\chi \in [0.25, 1.00]$), noisy-iEEG gamma/theta SNR confounds ($\chi=0.30, \sigma=0.60$, $n=1$ realization), Condition~1 vs.\ 2 \texttt{stratify\_trials\_by\_power} mitigation ($\chi=0.30$, 40 trials/condition, $\sigma=0.65$), and audited \texttt{ModIndex.m} hazards.}
+  \label{tab:s6_pac}
+  \scriptsize\setlength{\tabcolsep}{2.5pt}
+  \resizebox{\textwidth}{!}{%
+  \begin{tabular}{@{}lcccccccc@{}}
+    \toprule
+    \multicolumn{9}{@{}l}{\textbf{A. Tort et al.\ (2010) 8-Measure Coupling-Intensity Replication (\texttt{tort2010\_replication\_raw.json})}} \\
+    $\chi$ & MI & HR & MVL & AmpPSD & PLV & ESC & GLM & Coh \\
+    \midrule
+    1.00 (null) & 0.00000 & 0.0025 & 0.0021 & 0.0000 & 0.0060 & 0.0015 & 0.0117 & 0.0556 \\
+    0.85 & 0.00051 & 0.1413 & 0.0186 & 0.0006 & 0.9998 & 0.9762 & 0.9762 & 1.0000 \\
+    0.70 & 0.00243 & 0.2838 & 0.0363 & 0.0026 & 0.9999 & 0.9935 & 0.9935 & 1.0000 \\
+    0.50 & 0.00875 & 0.4760 & 0.0601 & 0.0071 & 1.0000 & 0.9971 & 0.9971 & 1.0000 \\
+    0.25 & 0.02926 & 0.7198 & 0.0898 & 0.0161 & 1.0000 & 0.9982 & 0.9982 & 1.0000 \\
+    \midrule
+    \multicolumn{9}{@{}l}{\textbf{B. Noisy-iEEG Power Confounds ($\chi=0.30, \sigma=0.60$) \& Optimal Power-Matched Stratification ($\sigma=0.65$)}} \\
+    \multicolumn{3}{@{}l}{Gamma sweep $A_{f_A} = 0.15, 0.35, 0.80, 2.00$} & \multicolumn{4}{l}{$\mathrm{MI} = 0.001754, 0.007342, 0.018495, 0.024072$ ($z = 4.23, 3.92, 7.32, 9.63$)} & \multicolumn{2}{r}{$13.73\times$ shift} \\
+    \multicolumn{3}{@{}l}{Theta sweep $A_{f_p} = 0.15, 0.35, 0.80, 2.00$} & \multicolumn{4}{l}{$\mathrm{MI} = 0.010884, 0.014285, 0.014916, 0.011800$ ($z = 7.51, 4.05, 7.10, 5.83$)} & \multicolumn{2}{r}{non-monotonic} \\
+    \multicolumn{3}{@{}l}{Cond.\ 1 vs.\ 2 (unmatched, 40 trials/cond)} & \multicolumn{4}{l}{$\mathrm{MI} = 0.006271$ ($z=5.72$) vs.\ $0.019971$ ($z=5.71$)} & \multicolumn{2}{r}{$3.18\times$ ($z$-ratio $1.00\times$)} \\
+    \multicolumn{3}{@{}l}{Cond.\ 1 vs.\ 2 (stratified, $n=14$ pairs)} & \multicolumn{4}{l}{$\mathrm{MI} = 0.013324$ ($z=5.26$) vs.\ $0.016670$ ($z=6.76$)} & \multicolumn{2}{r}{$1.25\times$ ($z$-ratio $1.29\times$)} \\
+    \midrule
+    \multicolumn{9}{@{}l}{\textbf{C. Audited \texttt{ModIndex.m} Hazards:} \texttt{L74} dropped \texttt{Phase == +pi}; \texttt{L75} empty-bin \texttt{NaN} propagation; \texttt{L80} \texttt{ModDepth} zero-min division;} \\
+    \multicolumn{9}{@{}l}{\texttt{L98} \texttt{P .* log(P)} zero-bin \texttt{log(0)}; plus missing surrogate nulls, bandwidth-sideband checks, edge trimming, and power stratification.} \\
+    \bottomrule
+  \end{tabular}%
+  }
+\end{table}
+
+\begin{table}[htbp]
+  \centering
+  \caption{Five-layer scientific-contract implementation provenance aligned 1-to-1 with Table~2 of the main text (\texttt{jnwb==0.3.3}) and the seven non-poolable \texttt{SIGNAL\_CLASSES} (\texttt{jnwb/\_units.py}).}
+  \label{tab:s6_contracts}
+  \scriptsize\setlength{\tabcolsep}{3pt}
+  \begin{tabularx}{\textwidth}{@{} >{\raggedright\arraybackslash}p{0.23\textwidth} >{\raggedright\arraybackslash}p{0.36\textwidth} >{\raggedright\arraybackslash}X @{}}
+    \toprule
+    Contract Layer (Table~2) & Enforcing Modules & Representative Verification Tests \\
+    \midrule
+    1. Signature parity (Dev-time) & \texttt{skills/*/SKILL.md}, \texttt{docs/api.md} & \texttt{tests/test\_skills\_validation.py} \\
+    2. Static declarations (Declared) & \texttt{jnwb/\_declarations.py}, \texttt{jnwb/ontology.py} & \texttt{tests/test\_signal\_class.py} \\
+    3. Runtime preconditions (Runtime) & \texttt{jnwb/\_units.py}, \texttt{jnwb/spectral/\_decibels.py}, \texttt{jnwb/spectral/\_pac.py}, \texttt{jnwb/laminar/\_vflip\_aperiodic.py}, \texttt{jnwb/rf.py} & \texttt{tests/test\_signal\_class.py}, \texttt{tests/test\_pac.py}, \texttt{tests/test\_rf.py}, \texttt{tests/test\_vflip\_aperiodic.py}, \texttt{tests/test\_statistics\_refusals.py} \\
+    4. Mutation sensitivity (Dev-time) & 124 core primitives across \texttt{jnwb/spectral/}, \texttt{jnwb/laminar/}, \texttt{jnwb/statistics/}, \texttt{jnwb/rf.py} & \texttt{tests/test\_backend.py}, \texttt{tests/test\_pac.py}, \texttt{tests/test\_vflip\_aperiodic.py} \\
+    5. Statistical assumptions (Human) & \texttt{jnwb/statistics/}, \texttt{jnwb/spectral/\_stratify.py}, \texttt{jnwb/laminar/\_vflip\_gi.py} & \texttt{tests/test\_statistics\_refusals.py}, \texttt{tests/test\_pac.py} \\
+    \midrule
+    \multicolumn{3}{@{} >{\raggedright\arraybackslash}p{\textwidth} @{}}{\textbf{Seven non-poolable \texttt{SIGNAL\_CLASSES}:} \texttt{spikes}, \texttt{lfp}, \texttt{ieeg}, \texttt{eeg}, \texttt{meg}, \texttt{muae}, \texttt{generic}. Cross-modality pooling raises \texttt{ValueError} at runtime; single-class workflows operate uniformly across NWB, MNE, and plain NumPy arrays.} \\
+    \bottomrule
+  \end{tabularx}
 \end{table}
 
 \end{document}
