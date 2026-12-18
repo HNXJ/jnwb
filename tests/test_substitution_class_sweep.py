@@ -833,7 +833,7 @@ ACCEPTED_HANDLER_RECOVERY = {
     ("nwb_write.py", "_schema_check", "Exception", (), True, 1):
         "Same: a validation that raises is reported as an ok=False schema check with the "
         "exception text.",
-    ("nwb_write.py", "_plan_vector_index_types.visit", "Exception", ("resolved",), False, 1):
+    ("nwb_write.py", "_plan_vector_index_types.visit", "(KeyError, ValueError, RuntimeError, TypeError, OSError)", ("resolved",), False, 1):
         "A target reference that will not dereference is a dangling one: resolved stays None "
         "and the index is repointed to its derived target. A resolving reference to a "
         "different dataset refuses with UnidentifiableRepairError, so no value is invented.",

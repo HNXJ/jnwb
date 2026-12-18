@@ -7,7 +7,7 @@ name = "jnwb"
 dynamic = ["version"]
 description = "An agent-integrated toolbox for NWB electrophysiology data analysis in Python"
 readme = "README.md"
-license = "MIT"
+license = { text = "MIT" }
 authors = [
     { name = "Hamed Nejat" }
 ]

@@ -1340,7 +1340,7 @@ def _plan_vector_index_types(handle: h5py.File) -> list[tuple[str, str]]:
         if target_ref is not None and not _is_null(target_ref):
             try:
                 resolved = handle[target_ref].name
-            except (KeyError, ValueError, RuntimeError, TypeError):
+            except (KeyError, ValueError, RuntimeError, TypeError, OSError):
                 resolved = None
         if resolved is not None and resolved != handle[target].name:
             raise UnidentifiableRepairError(

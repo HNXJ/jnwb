@@ -511,14 +511,14 @@ def test_extract_electrode_metadata_ch_type_null_nan_blank_falls_back_to_seeg():
 
     df = pd.DataFrame(
         {
-            "channel_name": ["c0", "c1", "c2", "c3", "c4"],
-            "ch_type": pd.Series([None, np.nan, "", "   ", "EEG"], dtype=object),
+            "channel_name": ["c0", "c1", "c2", "c3", "c4", "c5"],
+            "ch_type": pd.Series([None, np.nan, pd.NA, "", "   ", "EEG"], dtype=object),
         }
     )
     region = SimpleNamespace(to_dataframe=lambda: df)
     series = SimpleNamespace(electrodes=region)
 
-    _, ch_types, _, _, _ = _extract_electrode_metadata(None, series, n_ch=5)
-    assert ch_types == ["seeg", "seeg", "seeg", "seeg", "eeg"]
+    _, ch_types, _, _, _ = _extract_electrode_metadata(None, series, n_ch=6)
+    assert ch_types == ["seeg", "seeg", "seeg", "seeg", "seeg", "eeg"]
 
 

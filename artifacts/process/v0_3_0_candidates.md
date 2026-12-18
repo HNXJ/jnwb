@@ -22,7 +22,7 @@ Mechanical inventory of all **249** `0.2.21` public exports (plus **11** `0.3.0`
 | Connectivity & coupling (`granger`, `granger_spectral`, `granger_nonparametric`, `granger_time_reversed`, `directed_network`, `phase_slope_index`, `transfer_entropy`, `imaginary_coherency`) | Omitted `signal_class=` | Explicit `signal_class='lfp'` or `'spikes'` | `FutureWarning` |
 | Spiking window (`fano_factor`, etc.) | Positional `window_s` | Keyword `window_s=` | `FutureWarning` |
 | `TFRAnalyzer.BANDS` (`jnwb/analyzers.py:42`) | `TFRAnalyzer.BANDS` | `jnwb.CANONICAL_BANDS` | `DeprecationWarning` |
-| `jnwb.artifact_repair.DEFAULT_BANDS` (`jnwb/artifact_repair.py:401`) | `DEFAULT_BANDS` | `repair_band_artifacts(band_ranges=None)` | `DeprecationWarning` |
+| `jnwb.artifact_repair.DEFAULT_BANDS` (`jnwb/artifact_repair.py:401`) | `DEFAULT_BANDS` | `repair_band_artifacts(band_ranges_hz=None)` | `DeprecationWarning` |
 | `jnwb.jrsa` (`jnwb/jrsa/__init__.py:451,690`) | `metric='transfer_entropy'` | `metric='transfer_entropy_histogram_nats'` | `DeprecationWarning` |
 | `jnwb.compression.recompress_nwb` (`jnwb/compression.py:648,1061`) | Legacy `nwb_path`/output positional path modes | `paths=` in-place or `src=`/`dst=` | `DeprecationWarning` |
 | `jnwb.spectral.compute_psd` (`jnwb/spectral/_common.py:97`) | Legacy frequency-axis kwargs | Canonical `fs=` / `freq_range_hz=` | `DeprecationWarning` |
