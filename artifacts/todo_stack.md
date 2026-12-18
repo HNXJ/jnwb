@@ -15,4 +15,4 @@ At most eight lines per item.
 Release: deferred-0.3.4.
 Role: jnwb-developer. AUTONOMY: none. Skill: none. Blocked by: none.
 Writes: `artifacts/manuscript/main.md`, `artifacts/manuscript/main.tex`, `artifacts/manuscript/supplement.md`, `artifacts/manuscript/supplement.tex`.
-- 30-06: Publication package `p5.2` (`artifacts/rulings/2026-12-13.md`, `archive/p5.1/`) verified `ACCEPT`; manuscript elevation (`p6.0`, no author/meta info) authorized 2026-12-18 (`artifacts/rulings/2026-12-18.md`). Check: 4 independent reviewer agents score >97/100, then Hamm authorizes Stage 13 authorship and Stage 15 submission.
+- 30-06: Manuscript `p6.0@13190f2e` passed 4/4 independent reviewers (`98, 98, 99, 99`) and is scientifically frozen (`artifacts/rulings/2026-12-18.md`). Check: Hamm approves Stage 13 metadata (`artifacts/manuscript/p6_0_owner_metadata_decisions.md`), metadata is incorporated with scientific-content parity verified against `13190f2e`, and Hamm authorizes Stage 15 submission.
