@@ -30,24 +30,3 @@ Release: deferred-0.3.4.
 Role: jnwb-developer. AUTONOMY: max. Skill: none. Blocked by: none.
 Writes: `tests/test_v031_*.py`, `tests/test_v032_*.py`, `tests/test_wave9_*.py`, `tests/test_*.py`.
 - 34-01: Consolidate 6 version/wave-pinned test files (`test_v031_*`, `test_v032_*`, `test_wave9_*`) and 15 tiny (<80 LOC) domain test files into parent domain test modules. Check: merged files removed, parent domain tests pass, and total test count does not drop.
-
-### 34-02 Deduplicate calibration helpers and reduce script C901 complexity
-
-Release: deferred-0.3.4.
-Role: jnwb-developer. AUTONOMY: max. Skill: none. Blocked by: none.
-Writes: `scripts/_calibration_common.py`, `scripts/calibrate_*.py`, `scripts/gates/stacks_closure.py`, `scripts/gates/versions.py`, `scripts/release_gate.py`.
-- 34-02: Extract duplicated `estimator_shas`/`write_raw` helpers into `scripts/_calibration_common.py` and refactor the 3 script functions exceeding `C901 = 25` (`check_stack_form_consistency`, `check_python_floor_consistency`, `release_gate.main`). Check: `ruff check --select C901 scripts/` reports 0 errors and calibration tests pass.
-
-### 34-03 Add plain-array tutorial, trim bloated docs, and deduplicate quickstart PNGs
-
-Release: deferred-0.3.4.
-Role: docs-harness. AUTONOMY: max. Skill: jnwb. Blocked by: none.
-Writes: `docs/tutorials/plain_arrays.md`, `docs/common_mistakes.md`, `docs/laminar.md`, `docs/architecture.md`, `docs/assets/figures/quickstart*.png`, `mkdocs.yml`.
-- 34-03: Add standalone plain-array (no-NWB) tutorial, trim bloated `docs/common_mistakes.md`, `docs/laminar.md`, and `docs/architecture.md`, and deduplicate 496 KB duplicate quickstart PNGs. Check: `scripts/docs_build.py` and `scripts/harness_gate.py` pass with zero warnings.
-
-### 34-04 Upgrade Node 20 GitHub Actions pins to verified Node 24 SHAs
-
-Release: deferred-0.3.4.
-Role: jnwb-developer. AUTONOMY: max. Skill: none. Blocked by: none.
-Writes: `.github/workflows/workflow.yml`, `.github/workflows/dashboard.yml`.
-- 34-04: Upgrade 24 Node 20 GitHub Actions commit-SHA pins in `.github/workflows/workflow.yml` and `.github/workflows/dashboard.yml` to verified Node 24 SHAs. Check: `tests/test_workflow_release_policy.py` and `tests/test_dashboard_workflow.py` pass with zero Node 20 action pins.
