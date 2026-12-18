@@ -14,10 +14,7 @@ Historical release checklists, decision packets, and closed stack logs preserved
 | `artifacts/archive/0.2.19/release_checklist.md` | `0.2.19` | `0.2.19` release checklist |
 | `artifacts/archive/0.2.20/release_checklist.md` | `0.2.20` | `0.2.20` release checklist |
 | `artifacts/archive/0.2.20/open_stack_closed_history.md` | `0.2.15–0.2.20` | Closed 2026-10/11 open-stack prose flushed from `artifacts/open_stack.md` |
+| `artifacts/archive/0.2.21/release_checklist.md` | `0.2.21` | `0.2.21` release checklist |
 | `artifacts/archive/0.3.0/release_checklist.md` | `0.3.0` | Closed `0.3.0` release checklist (archived from `artifacts/process/`) |
-| `artifacts/archive/ref/` | `0.2.x` | Context audit snapshot (`context_audit_2026-11-13.md`, archived from `artifacts/ref/`) |
-| `artifacts/archive/0.2.15/evidence/` | `0.2.15` | `0.2.15` evidence receipts (archived from `artifacts/evidence/0.2.15/`) |
-| `artifacts/archive/0.2.17/dev_qualification_2026-11-16/` | `0.2.17` | `0.2.17` dev qualification logs & freeze captures |
 | `artifacts/archive/0.2.18/evidence/` | `0.2.18` | `0.2.18` evidence receipts (archived from `artifacts/evidence/0.2.18/`) |
-| `artifacts/archive/ocma_card_specs/` | `0.2.x` | Draft OCMA dashboard card specs (archived from `artifacts/process/ocma_card_specs/`) |
-| `artifacts/archive/changelog_archive.md` | `<= 0.2.15` | Pre-fragment historical changelog entries |
+| `artifacts/archive/changelog_archive.md` | `<= 0.2.20` | Pre-fragment historical changelog entries |

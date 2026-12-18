@@ -797,9 +797,9 @@ class TestHarnessResetContracts:
         return agents.split("- **Prepare**", 1)[1].split("- **Review**", 1)[0]
 
     def test_prepare_loads_the_ruling_the_goal_is_subject_to(self):
-        """`artifacts/goal.md` declares itself subject to a file no loading order loaded.
+        """`artifacts/goal_stack.md` declares itself subject to a file no loading order loaded.
 
-        `direction.md:3-4` calls itself a ruling of record and `goal.md:4` submits to it, but
+        `direction.md:3-4` calls itself a ruling of record and `goal_stack.md:4` submits to it, but
         AGENTS.md named it nowhere -- so once §3 became the *sole* loading-order authority,
         an agent following the sole authority never read a ruling of record. Position matters as
         much as presence: a ruling the goal is subject to and that is read after the goal cannot
@@ -809,12 +809,12 @@ class TestHarnessResetContracts:
         direction = prepare.find("artifacts/direction.md")
         goal = prepare.find("artifacts/goal_stack.md")
         assert direction >= 0, (
-            "AGENTS.md §3 Prepare does not load artifacts/direction.md, which artifacts/goal.md "
+            "AGENTS.md §3 Prepare does not load artifacts/direction.md, which artifacts/goal_stack.md "
             "declares itself subject to. That is the gap: the sole loading-order authority omits a "
             f"ruling of record.\n{prepare[:600]}"
         )
         assert goal >= 0 and direction < goal, (
-            "Prepare loads artifacts/goal.md before the ruling it is subject to"
+            "Prepare loads artifacts/goal_stack.md before the ruling it is subject to"
         )
         assert (REPO_ROOT / "artifacts" / "direction.md").is_file(), (
             "Prepare names artifacts/direction.md and the file is not there"

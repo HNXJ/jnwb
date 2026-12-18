@@ -57,7 +57,7 @@ TRUNCATED = """\
 ### 06-67 Something
 
 Role: jnwb-developer. Skill: none. Blocked by: none.
-Writes: `jnwb/nwb_io.py`, `artifacts/goal.md`, AUTONOMY: none.
+Writes: `jnwb/nwb_io.py`, `artifacts/goal_stack.md`, AUTONOMY: none.
 `docs/errors.md`, `tests/`.
 
 Prose the item carries afterwards.
@@ -67,7 +67,7 @@ REPAIRED = """\
 ### 06-67 Something
 
 Role: jnwb-developer. Skill: none. Blocked by: none.
-Writes: `jnwb/nwb_io.py`, `artifacts/goal.md`, `docs/errors.md`, `tests/`.
+Writes: `jnwb/nwb_io.py`, `artifacts/goal_stack.md`, `docs/errors.md`, `tests/`.
 
 Prose the item carries afterwards.
 """

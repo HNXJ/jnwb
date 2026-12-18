@@ -75,7 +75,7 @@ Verified lessons the code and git do not show. This project only. No state, secr
 - trigger: code uses an optional or transitive dependency API that passes on current local versions
   cause: declared minimum versions in `pyproject.toml` can omit newer symbols (e.g., `umap-learn==0.5.7` lacks `umap.distances.numba_aware_pairwise_distances`)
   repair: run the dependency-floor leg against actual declared minimums and guard floor-absent APIs explicitly without silent `try/except` fallbacks (Gate 22 `S9`)
-  evidence: CI/CD run `47729889558` (`test-floors` failed 17 `wavemap` tests on `umap-learn==0.5.7`); fixed in `jnwb/wavemap.py` at `3883404c` (`tests/test_speed_19_12_stats_misc.py`)
+  evidence: CI/CD run `47729889558` (`test-floors` failed 17 `wavemap` tests on `umap-learn==0.5.7`); fixed in `jnwb/wavemap.py` at `3883404c` (`tests/test_wavemap.py`)
   scope: any code calling third-party APIs bounded by `pyproject.toml` minimums
 
 - trigger: core package code, a gate, or a test imports or walks `jnwb` submodules in a full dev venv where optional extras are installed

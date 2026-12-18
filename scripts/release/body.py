@@ -9,9 +9,7 @@ import subprocess
 import tomllib
 from typing import List, NamedTuple, Optional, Tuple
 
-from scripts.gates.boundary import git
 from scripts.release.common import REPO_ROOT, jnwb_source_version
-from scripts.release.packaging import _FLOOR_RE
 
 class ReleaseMetadata(NamedTuple):
     """What the package itself says, as the release body's claims will be judged against it."""

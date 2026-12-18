@@ -135,7 +135,6 @@ Exit code 0 when no fact is VIOLATED, 1 otherwise.
 """
 from __future__ import annotations
 
-import os
 import sys
 from pathlib import Path
 from typing import Any, Callable, Dict, List, Optional, Sequence, Tuple

@@ -1,13 +1,13 @@
 # JNWB `0.4.0` Public API & Deprecation Removal Ledger (formerly `0.3.0` candidates)
 
-> **Status:** Originally inventoried at `0.2.21` (**249** exports) and deferred past `0.3.0` to `0.4.0` (`30-01` in `artifacts/process/release_plan.json` / `artifacts/roadmap.md`). Updated with rows `250..260` for the 11 exports added in `0.3.0` (**260** total in `jnwb.__all__`).
+> **Status:** Originally inventoried at `0.2.21` (**249** exports) and deferred past `0.3.0` to `0.4.0` (`30-01` in `artifacts/process/release_plan.json` / `artifacts/roadmap.md`). Updated with rows `250..260` for the 11 exports added in `0.3.0` and rows `261..279` for the 19 exports added in `0.3.1`–`0.3.3` (**279** total in `jnwb.__all__`).
 
-Mechanical inventory of all **249** `0.2.21` public exports (plus **11** `0.3.0` additions below = **260** total in `jnwb.__all__`), active `DeprecationWarning`/`FutureWarning` parameters, and legacy aliases slated for `0.4.0` cleanup.
+Mechanical inventory of all **249** `0.2.21` public exports (plus **11** `0.3.0` and **19** `0.3.1`–`0.3.3` additions below = **279** total in `jnwb.__all__`), active `DeprecationWarning`/`FutureWarning` parameters, and legacy aliases slated for `0.4.0` cleanup.
 
 ## Summary Counts
 
-- Total `jnwb.__all__` exports: **260** (100% classified below: 249 from `0.2.21` + 11 added in `0.3.0`)
-- `canonical-keep`: **202**
+- Total `jnwb.__all__` exports: **279** (100% classified below: 249 from `0.2.21` + 11 added in `0.3.0` + 12 added in `0.3.1` + 7 added in `0.3.3`)
+- `canonical-keep`: **221**
 - `has-param-deprecation` (keep symbol, remove deprecated parameters/warnings in `0.4.0`): **43**
 - `submodule-keep`: **10**
 - `optional-submodule`: **2**
@@ -27,7 +27,7 @@ Mechanical inventory of all **249** `0.2.21` public exports (plus **11** `0.3.0`
 | `jnwb.compression.recompress_nwb` (`jnwb/compression.py:648,1061`) | Legacy `nwb_path`/output positional path modes | `paths=` in-place or `src=`/`dst=` | `DeprecationWarning` |
 | `jnwb.spectral.compute_psd` (`jnwb/spectral/_common.py:97`) | Legacy frequency-axis kwargs | Canonical `fs=` / `freq_range_hz=` | `DeprecationWarning` |
 
-## Complete `jnwb.__all__` Export Classification (260 / 260)
+## Complete `jnwb.__all__` Export Classification (279 / 279)
 
 | # | Symbol | Module | Classification | `0.3.0` Disposition |
 |---|---|---|---|---|
@@ -291,3 +291,22 @@ Mechanical inventory of all **249** `0.2.21` public exports (plus **11** `0.3.0`
 | 258 | `rf_overlap` | `rf` | `canonical-keep` | Added in 0.3.0; keep canonical export |
 | 259 | `vflip_gi` | `laminar` | `canonical-keep` | Added in 0.3.0; keep canonical export |
 | 260 | `vflip_gi_from_lfp` | `laminar` | `canonical-keep` | Added in 0.3.0; keep canonical export |
+| 261 | `ChannelQualityReport` | `channel_qc` | `canonical-keep` | Added in 0.3.1; keep canonical export |
+| 262 | `VFlipAperiodicResult` | `laminar` | `canonical-keep` | Added in 0.3.1; keep canonical export |
+| 263 | `VFlipGIDiagnosis` | `laminar` | `canonical-keep` | Added in 0.3.1; keep canonical export |
+| 264 | `aperiodic_excess_psd` | `laminar` | `canonical-keep` | Added in 0.3.1; keep canonical export |
+| 265 | `assess_channel_quality` | `channel_qc` | `canonical-keep` | Added in 0.3.1; keep canonical export |
+| 266 | `common_average_reference` | `spectral` | `canonical-keep` | Added in 0.3.1; keep canonical export |
+| 267 | `common_median_reference` | `spectral` | `canonical-keep` | Added in 0.3.1; keep canonical export |
+| 268 | `detect_continuous_artifacts` | `artifact_detection` | `canonical-keep` | Added in 0.3.1; keep canonical export |
+| 269 | `diagnose_vflip_gi` | `laminar` | `canonical-keep` | Added in 0.3.1; keep canonical export |
+| 270 | `notch_harmonics` | `filtering` | `canonical-keep` | Added in 0.3.1; keep canonical export |
+| 271 | `vflip_aperiodic_gi` | `laminar` | `canonical-keep` | Added in 0.3.1; keep canonical export |
+| 272 | `vflip_aperiodic_gi_from_lfp` | `laminar` | `canonical-keep` | Added in 0.3.1; keep canonical export |
+| 273 | `PACResult` | `spectral` | `canonical-keep` | Added in 0.3.3; keep canonical export |
+| 274 | `comodulogram` | `spectral` | `canonical-keep` | Added in 0.3.3; keep canonical export |
+| 275 | `match_trials_by_covariates` | `spectral` | `canonical-keep` | Added in 0.3.3; keep canonical export |
+| 276 | `mean_vector_length` | `spectral` | `canonical-keep` | Added in 0.3.3; keep canonical export |
+| 277 | `modulation_index` | `spectral` | `canonical-keep` | Added in 0.3.3; keep canonical export |
+| 278 | `phase_amplitude_coupling` | `spectral` | `canonical-keep` | Added in 0.3.3; keep canonical export |
+| 279 | `stratify_trials_by_power` | `spectral` | `canonical-keep` | Added in 0.3.3; keep canonical export |

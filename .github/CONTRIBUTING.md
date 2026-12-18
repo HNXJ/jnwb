@@ -363,14 +363,13 @@ artifacts/
 ├── changelog.d/     # Changelog fragments, assembled into CHANGELOG.md at release
 ├── evidence/        # Per-version working evidence
 ├── process/         # How concurrent agents share the repository, defect classes
-├── ref/             # Reference notes
 ├── rulings/         # Hamm's rulings by date
 ├── showcases/       # Worked examples on public data
 ├── skills/          # Repository-only skills
-└── scratch/         # Disposable developer scripts, temporary test data (gitignored)
+└── _temp/           # Disposable developer scripts, temporary test data (gitignored)
 ```
 
-- **Rule**: Temporary scripts, test data, and ad-hoc exports must be placed in `artifacts/scratch/` or ignored via `.gitignore`, never committed to root.
+- **Rule**: Temporary scripts, test data, and ad-hoc exports must be placed in `artifacts/_temp/` or ignored via `.gitignore`, never committed to root.
 
 ## Core scientific invariants
 
@@ -447,7 +446,7 @@ Maintainers only, and only from a clean `dev` with the three pre-push checks gre
    `artifacts/benchmarks/performance/peak_memory.json`. All of this lands before the closure pass, whose
    receipt then covers the record; `release_gate.py` refuses a record that names another
    version.
-2. Commit to `dev`, push, and wait for CI to pass on that exact commit. `release_gate.py`
+2. Commit to `dev`, push, and trigger CI via manual `workflow_dispatch` (`gh workflow run workflow.yml --ref dev -f target=none`; automatic CI runs on `main` and release tags, not `dev` pushes), then wait for CI to pass on that exact commit. `release_gate.py`
    now checks this rather than trusting you to: it resolves the run whose head SHA is the
    commit under qualification and requires every unconditional job to have concluded
    `success`.

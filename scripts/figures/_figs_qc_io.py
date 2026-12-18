@@ -7,16 +7,12 @@ from pathlib import Path
 
 import matplotlib.pyplot as plt
 import numpy as np
-import pandas as pd
 from matplotlib.lines import Line2D
 from matplotlib.patches import Patch
 
 import figure_style as style
-import jnwb
 from figure_context import FigureContext, resolve_context
 from jnwb.testing.nwb_fixtures import (
-    CODE_LABEL_A,
-    CODE_LABEL_B,
     TASK_TABLE,
     canonical_co_resident_options,
     write_synth_nwb,

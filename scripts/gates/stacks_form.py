@@ -106,7 +106,7 @@ _CONTINUES_AS_PATHS = re.compile(r"[\s]*(?:and\s+)?`[^`\n]*`(?:[\s,]*(?:and\s+)?
 def _suspected_truncated_writes(text: str) -> List[Tuple[int, str]]:
     """`Writes:` fields whose text ends immediately before more path-like tokens.
 
-    One field read ``Writes: `jnwb/nwb_io.py`, `artifacts/goal.md`, AUTONOMY: none.`` on one line
+    One field read ``Writes: `jnwb/nwb_io.py`, `artifacts/goal_stack.md`, AUTONOMY: none.`` on one line
     and ``` `docs/errors.md`, `tests/`. ``` on the next. Any parser bounded by a sentence stops
     at that full stop and never sees the last two entries, one of which was a genuine bare
     `tests/` -- the exact defect this gate exists to catch, sitting undetected inside the

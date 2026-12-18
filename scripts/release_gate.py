@@ -20,7 +20,8 @@ Pipeline, in the order the steps run:
 """
 from __future__ import annotations
 
-import importlib.util, logging, os, pathlib, shutil, subprocess, sys, tarfile, tempfile, time, urllib.error, urllib.request, zipfile
+import importlib.util, logging, os, pathlib, shutil, subprocess, sys, tarfile, tempfile, time, urllib.error, zipfile
+import urllib.request  # noqa: F401  # monkeypatched via release_gate.urllib.request in tests
 from typing import List, Tuple
 
 logging.basicConfig(level=logging.INFO, format="%(asctime)s [%(levelname)s] %(message)s")
@@ -66,6 +67,42 @@ from scripts.release.readiness import (  # noqa: E402
     figure_registry_violation, main_ancestry_violations, open_rows, peak_memory_growth_violations,
     peak_memory_record_violation, receipt_commit_violation, receipt_finished_items, relabelled_after_receipt,
     required_work_outside_held_items, roadmap_rows, table_data_rows, uncommitted_paths, unassembled_fragments)
+
+__all__ = [
+    "BODY_CHECKED", "BODY_SKIPPED", "CIOutcome", "CI_FAILED", "CI_UNRESOLVED", "CI_VERIFIED",
+    "CI_WORKFLOW_PATH", "DEFERRED_VALUE", "FIGURE_REGISTRY_PATH", "FORBIDDEN_COMPONENTS",
+    "FORBIDDEN_SUBSTRINGS", "INDEX_SKIPPED", "JobVerdict", "LiveBodyOutcome", "NEXT_CYCLE",
+    "OPEN_STACK", "PEAK_MEMORY_GROWTH_FLOOR_MIB", "PEAK_MEMORY_GROWTH_FRACTION",
+    "PEAK_MEMORY_PATH", "PEAK_MEMORY_PATH_BEFORE_0_2_13", "POST_PUBLICATION_FLAG",
+    "PUBLISH_ACTION", "PYPI_JSON_URL", "RECEIPT_FINISHED_FIELD", "RECEIPT_MAY_FOLLOW",
+    "RECEIPT_PATH", "RECEIPT_PATHS", "RECEIPT_PRE_MOVE_PATH", "RELEASE_CYCLE",
+    "RELEASE_STEP_VALUE", "REPO_ROOT", "REQUIRED_EXTRAS", "ROADMAP_HEADER", "ROADMAP_PATH",
+    "ReleaseMetadata", "SKIPPED_CHECKS", "SKIP_CI_ENV", "SKIP_INDEX_ENV", "STEP_0A_PATHS",
+    "TODO_PATH", "TUTORIAL_EXTRAS", "VERSION_PATH", "_BULLET", "_ENTRY_START", "_FLOOR_RE",
+    "_GITHUB_REMOTE_RE", "_INSTALL_RE", "_MATRIX_REF", "_PY_SUPPORT_RE", "_RELEASE_TAG_RE",
+    "_REQUIRED_MARKER", "_ROADMAP_ID", "_ROADMAP_RELEASE", "_SEPARATOR_CELL", "_TWINE_UPLOAD",
+    "_VERSION_RE", "_cells", "_claims_a_floor", "_continues_on_error", "_finished_row_history",
+    "_is_separator", "_logical_lines", "_names_operation", "_normalize_distribution",
+    "_open_rows_in", "_origin_of", "_parse_todo_stack", "_peak_rows", "_previous_release_tag",
+    "_publishes", "_python_excluded", "_receipt_fields", "_record_skip", "_remove_tree",
+    "_split_cells", "_table_cells", "_text_at", "_todo_sections", "_todo_stack_at",
+    "_version_tuple", "archive_content_digest", "blocker_fixpoint_receipt", "build_tag_digests",
+    "check_ci_conclusion", "check_floor_is_installable", "check_index_matches_tag_build",
+    "check_known_gaps_hold", "check_live_release_body", "check_release_body_claims",
+    "check_release_facts", "check_release_readiness", "check_resolves_under",
+    "check_state_is_current", "check_version_is_not_already_published",
+    "declared_dependency_floors", "declared_extra_requirements", "evaluate_ci_jobs",
+    "fetch_served_content_digest", "figure_registry_violation", "forbidden_entries",
+    "format_leg_table", "git", "github_repository", "interpreter_floor_tag",
+    "jnwb_source_version", "lowest_release_satisfying", "main_ancestry_violations",
+    "open_rows", "package_releases", "peak_memory_growth_violations",
+    "peak_memory_record_violation", "publication_continue_on_error", "published_versions",
+    "receipt_commit_violation", "receipt_finished_items", "relabelled_after_receipt",
+    "release_metadata", "required_ci_jobs", "required_ci_workflow_name",
+    "required_work_outside_held_items", "resolve_github_repository", "roadmap_rows", "run_cmd",
+    "select_run_for_commit", "table_data_rows", "uncommitted_paths", "unassembled_fragments",
+    "unreleased_entry_lines", "verified_banner", "verify_declared_environment",
+]
 
 TUTORIAL_EXTRAS = ("vis", "wavemap", "mne")
 def jnwb_source_version(root: pathlib.Path | None = None) -> str:

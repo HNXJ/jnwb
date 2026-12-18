@@ -40,15 +40,6 @@ DIAGNOSTIC_SEED_HEX = "0xD1A601"
 DIAGNOSTIC_SEED_INT = 0xD1A601
 
 
-def _corr_with_linear_depth(prof: np.ndarray) -> float:
-    z = np.arange(prof.size, dtype=np.float64)
-    zc = z - np.mean(z)
-    zn = zc / np.linalg.norm(zc)
-    pc = prof - np.mean(prof)
-    pn = float(np.linalg.norm(pc))
-    return float((pc / pn) @ zn) if pn > 0.0 else 0.0
-
-
 def _lag1_autocorr(x: np.ndarray) -> float:
     xc = x - np.mean(x)
     denom = float(np.dot(xc, xc))

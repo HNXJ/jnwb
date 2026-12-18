@@ -43,7 +43,6 @@ Returns exit code 0 on PASS, 1 on FAIL.
 """
 from __future__ import annotations
 
-import os
 import subprocess  # noqa: F401  # read by tests/test_gate2_ignores_nested_checkouts.py
 import sys
 from pathlib import Path

@@ -42,8 +42,6 @@ import inspect
 import json
 import pathlib
 import platform
-import os
-import sys
 
 import numpy as np
 import scipy

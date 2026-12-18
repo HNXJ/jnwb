@@ -14,7 +14,6 @@ from matplotlib.patches import Patch
 import figure_style as style
 from figure_context import FigureContext, resolve_context
 from jnwb import StatisticalAnalysis
-from jnwb.testing import synth_correlation_blocks
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
 

@@ -6,7 +6,7 @@ rather than an error:
 * **The provisioner branches lanes behind their stated baseline.** Six lanes across two waves
   each found HEAD at ``5ecc12eb`` and fast-forwarded; the distance was reported as 192, then
   213, then 216, then ~220. The number is not the defect -- the fixed base is. At that commit
-  ``artifacts/goal.md``, ``artifacts/problem_stack.md`` and ``artifacts/agents/jnwb-developer.md``
+  ``artifacts/goal_stack.md``, ``artifacts/problem_stack.md`` and ``artifacts/agents/jnwb-developer.md``
   do not exist, cited line numbers point at unrelated code, and the todo items are absent.
   Nothing errors. Every lane so far detected it independently, which is luck: a packet that
   trusted its baseline would have measured the 0.1.8 tree and reported against it.

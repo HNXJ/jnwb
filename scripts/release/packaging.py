@@ -2,12 +2,10 @@
 from __future__ import annotations
 
 import hashlib
-import importlib.util
 import json
 import os
 import pathlib
 import re
-import shutil
 import subprocess
 import sys
 import tarfile
@@ -28,8 +26,6 @@ from scripts.release.common import (
     _get,
     _record_skip,
     _remove_tree,
-    jnwb_source_version,
-    log,
 )
 
 def published_versions(name: str = "jnwb", timeout: float = 30.0) -> Optional[Set[str]]:

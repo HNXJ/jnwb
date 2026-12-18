@@ -57,7 +57,6 @@ import json
 import os
 import pathlib
 import platform
-import sys
 import time
 import tokenize
 from concurrent.futures import ProcessPoolExecutor

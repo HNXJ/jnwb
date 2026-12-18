@@ -3,7 +3,6 @@ from __future__ import annotations
 
 import importlib
 import inspect
-import os
 import sys
 import types
 import typing

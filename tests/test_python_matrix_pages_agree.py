@@ -1,6 +1,6 @@
 """The Python versions the user-facing pages state agree with what the project declares and tests.
 
-Precedence: goal row 12 (``artifacts/goal.md``) names the interpreters; ``scripts/gates/versions.py`` holds
+Precedence: goal row 12 (``artifacts/goal_stack.md``) names the interpreters; ``scripts/gates/versions.py`` holds
 the floor and the release-kind rule (``PYTHON_FLOOR``, ``python_ci_requirement``); the CI matrix in
 ``.github/workflows/workflow.yml`` runs them, and the pages state the versions that matrix runs. Gate 8
 (``check_python_floor_consistency``) reads README.md and docs/install.md; no gate reads docs/index.md, so

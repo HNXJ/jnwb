@@ -3,7 +3,7 @@
 The worktree provisioner branches lanes behind their stated baseline. Six lanes across two
 waves each found HEAD at ``5ecc12eb`` and fast-forwarded; the reported distance went 192, 213,
 216, ~220, and measures 232 from this tree today. **The number is not the defect, the fixed
-base is** -- at that commit ``artifacts/goal.md`` and ``artifacts/problem_stack.md`` do not
+base is** -- at that commit ``artifacts/goal_stack.md`` and ``artifacts/problem_stack.md`` do not
 exist, cited line numbers point at unrelated code, and nothing errors. Every lane so far caught
 it independently, which is luck rather than a property of the system: a packet that trusted its
 baseline would have measured the 0.1.8 tree and reported against it.

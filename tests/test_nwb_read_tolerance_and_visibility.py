@@ -3,7 +3,7 @@
 Two contracts, 2026-09-19.
 
 ``allow_missing`` exists because a consumer's 9 of 22 files lack ``session_description`` on disk.
-jnwb refused them at ``nwb_io.py``, and so does bare pynwb. ``artifacts/goal.md`` section 4 was
+jnwb refused them at ``nwb_io.py``, and so does bare pynwb. ``artifacts/goal_stack.md`` section 4 was
 read as mandating that refusal; it does not. It forbids substituting synthetic values "for missing
 empirical data in an analysis path", and this is metadata outside one. So the opt-in is admissible
 *provided it synthesizes nothing plausible* -- pynwb cannot build the object without the field, so
@@ -99,7 +99,7 @@ def test_the_opt_in_opens_it_and_records_what_it_waived(base_file, tmp_path):
 
 
 def test_the_opt_in_synthesizes_nothing(base_file, tmp_path):
-    """goal.md section 4 forbids substituting a value, which is not what this does.
+    """goal_stack.md section 4 forbids substituting a value, which is not what this does.
 
     pynwb requires the field, so it is present on the returned object and holds exactly ``""`` --
     never a plausible-looking string that a later reader would take for something the file said,

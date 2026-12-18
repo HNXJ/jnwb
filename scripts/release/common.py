@@ -10,7 +10,6 @@ import subprocess
 import sys
 from typing import List, Optional
 
-from scripts.gates.boundary import git
 from scripts.stack_parse import (
     ITEM_HEADING as _ITEM_HEADING,
     ITEM_SHAPED as _ITEM_SHAPED,
@@ -18,6 +17,30 @@ from scripts.stack_parse import (
     parse_todo_stack as _parse_todo_stack,
     sections as _todo_sections,
 )
+
+__all__ = [
+    "INDEX_SKIPPED",
+    "PYPI_JSON_URL",
+    "REPO_ROOT",
+    "REQUIRED_EXTRAS",
+    "SKIPPED_CHECKS",
+    "SKIP_INDEX_ENV",
+    "TUTORIAL_EXTRAS",
+    "_ITEM_HEADING",
+    "_ITEM_SHAPED",
+    "_VERSION_RE",
+    "_get",
+    "_parse_todo_stack",
+    "_record_skip",
+    "_remove_tree",
+    "_split_cells",
+    "_text_at",
+    "_todo_sections",
+    "jnwb_source_version",
+    "log",
+    "run_cmd",
+    "verified_banner",
+]
 
 log = logging.getLogger("release_gate")
 REPO_ROOT = pathlib.Path(__file__).resolve().parents[2]
