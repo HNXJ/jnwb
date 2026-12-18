@@ -262,7 +262,8 @@ The figure is synthetic: with tau = 50 ms, `jnwb.causal_exp_smooth` puts the 50%
 Carrying one session's layout into the next one:
 
 ```python
-# WRONG: every one of these is an assumption, and none of them errors loudly
+# WRONG: ambiguous multi-table/multi-series files raise AmbiguousIntervalTableError
+# or AmbiguousAcquisitionError, while silent defaults (trials precedence, absent codes) slip through
 onsets = jnwb.event_onsets("session.nwb")                     # which interval table?
 table = jnwb.events("session.nwb")                            # which column holds codes?
 lfp, fs = jnwb.acquisition_channel("session.nwb", channel=0)  # which acquisition?

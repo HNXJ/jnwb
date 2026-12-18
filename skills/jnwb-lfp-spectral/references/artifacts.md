@@ -1,7 +1,7 @@
 ### Artifacts
 - `jnwb.notch_harmonics(data, fs, line_freq_hz=60.0, n_harmonics=None, q=30.0, zero_phase=True, axis=-1, *, bad_channel_mask=None)`: Sequential harmonic notch filter below Nyquist with bad-channel NaN masking.
 - `jnwb.detect_continuous_artifacts(data, fs, *, bad_channel_mask=None, z_thresh=6.0, pad_ms=40.0, merge_gap_ms=100.0, use_derivative=False)`: Continuous `(n_channels, n_samples)` cross-channel median `|robust z|` transient detector returning `sample_mask`, `intervals`, `intervals_s`, and `flagged_fraction`.
-- Interval repair: `interpolate_intervals(seg, intervals, *, axis=0, method="linear")` sorts/merges overlapping intervals and linearly interpolates (`method="linear"`) or NaN-masks (`method="mask"`) along `axis=0` or `axis=-1`.
+- Interval repair (submodule `artifact_repair`): `artifact_repair.interpolate_intervals(seg, intervals, *, axis=0, method="linear")` sorts/merges overlapping intervals and linearly interpolates (`method="linear"`) or NaN-masks (`method="mask"`) along `axis=0` or `axis=-1`.
 - `jnwb.channel_correlation_matrix(data_ch_by_time)` & `jnwb.bad_channels_from_correlation(corr, z_thresh=5.0)`: Detect disconnected or excessively noisy probe channels.
 - `jnwb.bad_trials_single_channel(trial_waveforms, corr_z_thresh=5.0, amp_z_thresh=5.0, *, mode="correlation", demean=False)`: Flags trials of one good channel, shaped `(n_trials, n_times)`, by median pairwise off-diagonal correlation (`mode="correlation"`) or per-trial RMS (`mode="amplitude_rms"`) and max absolute amplitude (`demean=True` removes per-trial DC).
 - `jnwb.trial_correlation_matrix(trial_waveforms)`: The `(n_trials, n_trials)` correlation matrix of one channel's trials, which `bad_trials_single_channel` reads.

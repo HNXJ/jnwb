@@ -16,9 +16,9 @@ Electrophysiology analysis in general: NWB processing, spike dynamics, time-freq
 | NWB writing, conversion (`jnwb.devour`, `jnwb.jaxfne`), transform, repair, integrity, validation, compression | `jnwb-nwb-io` |
 | Experiment structure, interval tables, events, epochs, cycles, condition metadata | `jnwb-paradigm` |
 | Spike trains, binning, raster/PSTH, onset latency, response tests, RF mapping, locking, smoothing (`jnwb.spikes`, `jnwb.rf`) | `jnwb-spiking` |
-| Filtering, CAR/CMR referencing, band power, Morlet TFR, accumulation, coherence, phase-amplitude coupling (PAC), comodulograms, artifact detection/repair on signal-agnostic continuous series (EEG, MEG, LFP, binned firing rates, or synthetic series; `jnwb.signal`) | `jnwb-lfp-spectral` |
+| Filtering, CAR/CMR referencing, band power, Morlet TFR, accumulation, coherence, phase-amplitude coupling (PAC), comodulograms, power/covariate trial stratification (`stratify_trials_by_power`, `match_trials_by_covariates`), artifact detection/repair on signal-agnostic continuous series (EEG, MEG, LFP, binned firing rates, or synthetic series; `jnwb.signal`) | `jnwb-lfp-spectral` |
 | Laminar depth: vFLIP, vFLIP2, vFLIP-GI, vFLIP-Aperiodic-GI, xFLIP, zFLIP, CSD, layer labels, curation, probe geometry | `jnwb-laminar` (and `jnwb-nwb-data` for electrodes) |
-| Bootstrap, permutations, FDR, RNG | `jnwb-statistics` |
+| Bootstrap, permutations, FDR, RNG, covariate trial matching (`match_trials_by_covariates`) | `jnwb-statistics` |
 | Linear SVM decoding, trajectories, jRSA, population geometry | `jnwb-population` |
 | Directed coupling (Granger, PSI, transfer entropy) | `jnwb-connectivity` |
 | Matplotlib figures, equal-trial rasters, vector export | `jnwb-figures` |
@@ -79,6 +79,8 @@ assert not missing, missing
 
 ## 7. Documentation
 - [`docs/api.md`](../../docs/api.md): every public symbol.
+- [`docs/recipes.md`](../../docs/recipes.md): runnable calls on plain arrays (no NWB file required).
+- [`docs/agents.md`](../../docs/agents.md#starting-from-your-own-arrays-no-nwb-file): starting from your own arrays without an NWB file.
 - [`docs/common_mistakes.md`](../../docs/common_mistakes.md): the failure modes jnwb guards against.
 - [`docs/errors.md`](../../docs/errors.md): every refusal and what to pass instead.
 - [`docs/tutorials/00_your_own_file.md`](../../docs/tutorials/00_your_own_file.md): discovering a file's layout instead of assuming one.

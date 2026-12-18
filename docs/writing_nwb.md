@@ -42,7 +42,7 @@ a `MutationReport`.
 | the object fails schema validation before writing | `NWBMutationError` | nothing written |
 | a post-write check fails with `verify=True` | `NWBVerificationError` | the file is left in place |
 
-`AmbiguousMappingError`, `UndeclaredUnitError`, and `UnidentifiableRepairError` subclass `NWBMutationError`:
+`NWBVerificationError` (above), `AmbiguousMappingError`, `UndeclaredUnitError`, and `UnidentifiableRepairError` subclass `NWBMutationError`:
 
 | Subclass | Raised by | When |
 |---|---|---|

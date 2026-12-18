@@ -28,6 +28,7 @@ Install an extra with `pip install "jnwb[<extra>]"`; combine them as `"jnwb[torc
 | `validate` | the NWB Inspector and DANDI layers of `jnwb.validate_nwb`; without them those layers are reported skipped |
 | `wavemap` | umap-learn, networkx |
 | `docs` | the MkDocs documentation builder |
+| `dashboard` | PyYAML, Plotly, jsonschema, Playwright, and pytest tooling for building and verifying the validation dashboard |
 | `test` | pytest and pytest-xdist, plus the packaging and notebook tooling used to test a build and the tutorials |
 | `all` | every extra above |
 

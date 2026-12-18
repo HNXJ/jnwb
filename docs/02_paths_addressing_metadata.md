@@ -59,7 +59,7 @@ enriched_units["layer"] = enriched_units["peak_channel_id"].map(layers).fillna("
 
 `depth_class` and `layer` are different columns and can disagree for one unit. Every unit is
 `"na"` when the profile is rejected (`vflip_result.accepted` is `False`), and a unit whose peak
-channel is not on the labelled shaft is `"na"` too.
+channel is not on the labeled shaft is `"na"` too.
 
 ### Probe Geometry Extraction (`probe_geometry`, `ProbeGeometry`)
 

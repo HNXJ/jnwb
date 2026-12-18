@@ -80,7 +80,7 @@ fig = result.plot()
 other fields (`metric`, `parameters`, `execution` with its `seed`) as one JSON string under
 `fields_json`; `"json"` stores every field; `"csv"` stores one `field,value` row per scalar
 field and each array as rows of numbers (a 2-D `value` as one row per matrix row, after a
-`value.shape` row). `result.plot()` centres its diverging colormap on 0 when the matrix has
+`value.shape` row). `result.plot()` centers its diverging colormap on 0 when the matrix has
 both signs; `vmin`, `vmax` and `cmap` override it.
 
 ### The Permutation Null (`null=`)

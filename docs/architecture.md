@@ -207,7 +207,7 @@ Every public symbol and its signature live in [Public API](api.md).
 | [`ontology`](api.md) | Structured query objects and event referencing |
 | [`jrsa`](api.md) | Representational Similarity Analysis (RDMs, metrics) |
 | [`rsa`](api.md) | Representational dissimilarity matrices and their comparison |
-| [`spectral`](api.md) | Multi-taper spectral analysis, coherence, CSD, and PLV |
+| [`spectral`](api.md) | Welch and multitaper PSD, decibels, coherence, PAC, comodulograms, trial stratification, CAR/CMR referencing, CSD, and aperiodic fit |
 | [`tfr`](api.md) | Complex Morlet time-frequency representation |
 | [`laminar`](api.md) | Depth profiles along a probe shaft from spectra, correlation blocks and phase gradients, and layer labels from an accepted profile |
 | [`laminar_curation`](api.md) | Bad contacts, interpolation, evoked CSD sink and graded layer labels for a laminar LFP recording |

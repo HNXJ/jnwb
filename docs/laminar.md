@@ -1,6 +1,6 @@
 # Laminar Depth
 
-Five operations read cortical depth from the contacts of one linear probe shaft. Four return
+Seven operations read cortical depth from the contacts of one linear probe shaft. Six return
 `accepted=False` when the recording does not support their pattern; `label_layers` labels every
 contact `"na"` when the `vflip` result it is given is not accepted. Read `accepted` before
 any number. Probe geometry and the unit-to-layer lookup are on
@@ -13,6 +13,7 @@ longer synthetic session.
 | `vflip` | a channels-by-frequency PSD | the crossover contact between superficial gamma and deep alpha-beta power |
 | `vflip2` | a channels-by-frequency PSD, or LFP through `vflip2_from_lfp` | the published vFLIP2's best window, its omega, orientation and crossover row |
 | `vflip_gi` | a channels-by-frequency PSD, or LFP through `vflip_gi_from_lfp` | gain-invariant vFLIP-GI's best window, omega, orientation and crossover row (relative spectral composition) |
+| `vflip_aperiodic_gi` | a channels-by-frequency PSD, or LFP through `vflip_aperiodic_gi_from_lfp` | gain- and tilt-invariant crossover via aperiodic excess PSD and Berger's Intersection-Union Test |
 | `label_layers` | an accepted `vflip` result and its probe geometry | `"superficial"`, `"input"`, `"deep"` or `"na"` per contact |
 | `xflip` | channels-by-time data or a correlation matrix | contiguous blocks of correlated contacts, tested against surrogates |
 | `zflip` | channels-by-time LFP in depth order | the phase-delay gradient across contacts, and an apparent velocity |
@@ -154,7 +155,7 @@ Scientific scope and limitations:
 - **Crossover localization:** In 100 micrometers planted-motif sweeps, `vflip_gi`
   recovers within 1 contact on `18–26%` of probes (`median_abs_err = 3.0` contacts, P90 `5–6` contacts) and can
   diverge from `vflip2` when low and high bands have unequal bandwidths. For downstream `xflip`/`zflip`, pass
-  `rows=(res.proximal_channel, res.distal_channel)`.
+  `rows=res` (or `rows=(res.proximal_channel, res.distal_channel)`).
 
 ```python
 import jnwb
@@ -163,6 +164,7 @@ import jnwb.testing
 rec = jnwb.testing.synth_vflip2_crossover(32, 5000, 1000.0, z0=15, snr=4.0, rng=0)
 res_gi = jnwb.vflip_gi_from_lfp(rec.lfp, 1000.0, contact_spacing_um=100.0)
 assert res_gi.accepted and res_gi.observable == "relative_spectral_composition"
+freqs, psd = jnwb.compute_psd(rec.lfp, 1000.0, axis=-1)
 diag_gi = jnwb.diagnose_vflip_gi(psd, freqs, contact_spacing_um=100.0)
 ```
 
@@ -234,7 +236,7 @@ contact in seconds, fitted to the phase gradient across depth, and `NaN` with
 `delay_identifiable=False` when any adjacent pair or the fit across depth fails its
 identifiability gate (phase-frequency $R^2$ at least `min_linearity_r2`, at least 3
 frequency bins, a delay inside the unambiguous interval, pair wPLI at least `min_wpli`,
-pair wPLI significant against its own phase-randomised surrogates at `alpha`, each contact
+pair wPLI significant against its own phase-randomized surrogates at `alpha`, each contact
 carrying at least `min_band_power_fraction` of its detrended power inside `freq_range_hz`,
 depth-fit $R^2 \ge 0.5$). With `n_surrogates=0` no pair has its null, so no delay is
 reported. The in-band fraction does not catch power leaking
@@ -264,7 +266,7 @@ association-to-causality step that [Architecture](architecture.md#causal-and-dir
 
 ### Stimulus-evoked sink localization (`evoked_csd_sink`)
 
-`jnwb.evoked_csd_sink(erp, times_ms, *, pitch_um, usable_mask=None, smooth_um=50.0, sink_window_ms=(40.0, 150.0), min_sink_z=3.0, onset_z=3.0, onset_min_duration_ms=5.0, onset_earliest_ms=10.0, min_contacts=8, edge_policy="interior", baseline_mode="per_contact", baseline_shrinkage=0.0, fwer_correction="none")` subtracts the pre-stimulus baseline (`times_ms < 0`), smooths along the shaft with Gaussian SD `smooth_um` micrometers, computes the negative second difference across usable contacts, and locates both the strongest sink and the earliest sustained sink onset (Mitzdorf, 1985). Non-uniform `times_ms` grids enforce physical elapsed duration `onset_min_duration_ms`, `baseline_shrinkage` shrinks per-contact baseline variances toward the pooled variance, and `fwer_correction` (`"none"`, `"bonferroni"`, or `"baseline_max"`) adjusts `effective_min_sink_z` across contacts and window samples. The returned dictionary records `edge_policy`, `baseline_mode`, `onset_earliest_ms`, `baseline_shrinkage`, `fwer_correction`, and `effective_min_sink_z` alongside the sink metrics.
+`jnwb.evoked_csd_sink(erp, times_ms, *, pitch_um, usable_mask=None, interpolated_mask=None, smooth_um=50.0, sink_window_ms=(40.0, 150.0), min_sink_z=3.0, onset_z=3.0, onset_min_duration_ms=5.0, onset_earliest_ms=10.0, min_contacts=8, edge_policy="interior", baseline_mode="per_contact", baseline_shrinkage=0.0, fwer_correction="none")` subtracts the pre-stimulus baseline (`times_ms < 0`), smooths along the shaft with Gaussian SD `smooth_um` micrometers, computes the negative second difference across usable contacts, and locates both the strongest sink and the earliest sustained sink onset (Mitzdorf, 1985). Non-uniform `times_ms` grids enforce physical elapsed duration `onset_min_duration_ms`, `baseline_shrinkage` shrinks per-contact baseline variances toward the pooled variance, and `fwer_correction` (`"none"`, `"bonferroni"`, or `"baseline_max"`) adjusts `effective_min_sink_z` across contacts and window samples. The returned dictionary records `edge_policy`, `baseline_mode`, `onset_earliest_ms`, `baseline_shrinkage`, `fwer_correction`, and `effective_min_sink_z` alongside the sink metrics.
 
 - **Default vs legacy behavior:** Default parameters (`edge_policy="interior"`, `baseline_mode="per_contact"`, `onset_earliest_ms=10.0`) mask shaft-edge contacts from second differentiation, standardize each contact by its own baseline SD (`ddof=1`), and permit early cortical onsets down to 10 ms. Pass `edge_policy="repeat"`, `baseline_mode="pooled"`, and `onset_earliest_ms=25.0` to reproduce legacy behavior.
 - **Standardized strength vs physical magnitude:** Standardized sink strength (`strongest_z`, in baseline-SD units) is reported separately from physical CSD magnitude (`strongest_csd_magnitude`, `peak_csd_contact`, `peak_csd_magnitude`, `peak_csd_position_um`, in ERP units per $\text{m}^2$).

@@ -19,7 +19,7 @@
 - `jnwb.nwb_read_io(path, allow_missing=None)`: Context manager yielding the open
   `NWBHDF5IO`; call `io.read()` and read data inside the block. Same `allow_missing` and waiver
   record as `read_nwb`. Read-only; `mode` was removed in 0.2.18 and passing it raises
-  `TypeError` before the file opens; write with `pynwb.NWBHDF5IO`.
+  `TypeError` before the file opens; write with `jnwb.write_nwb` (routed in `jnwb-nwb-io`).
 - `jnwb.as_trials(X, time_axis=-1, name="X", allow_ragged=True)`: Normalizes any supported container to a `(n_trials, n_times)` float array. Use it before any operation that documents that shape, rather than reshaping by hand.
 - `jnwb.stream_npz_array(file_path, key, slice_tuple=(slice(None, None, None),))`: Memory-bounded slice out of an NPZ archive, compressed or not, without materializing the array.
 - `jnwb.open_hdf5_array(path, dataset_path, *, mmap=True)`: Read-only `HDF5ArrayView` supporting `np.memmap` zero-copy slicing on uncompressed contiguous HDF5 datasets with transparent `h5py` fallback.

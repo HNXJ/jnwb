@@ -48,7 +48,7 @@ db = jnwb.aggregate_to_db(beta_raw, baseline_raw, how="mean_of_ratios", aggregat
 # Bad channels from inter-channel correlation (channels x time)
 bad, summary, z = jnwb.bad_channels_from_correlation(jnwb.channel_correlation_matrix(lfp_ch), z_thresh=5.0)
 
-# Directed measures: both return DirectedResult; rng fixes the surrogates
+# Directed measures: all return DirectedResult; rng fixes the surrogates
 te = jnwb.transfer_entropy(x, y, n_surrogates=200, rng=42, signal_class="lfp")
 psi = jnwb.phase_slope_index(x, y, fs=fs, bands_hz=(15.0, 30.0), signal_class="lfp")
 gc_tr = jnwb.granger_time_reversed(x, y, order=2, n_surrogates=50, rng=42, signal_class="lfp")

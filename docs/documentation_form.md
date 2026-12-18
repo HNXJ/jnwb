@@ -23,7 +23,7 @@ Five kinds of page, with different rules, because a tutorial and an API page fai
 The first three rows cover the published pages in the nav.
 
 **Generated and included pages are governed through their source, never by editing the page.**
-An edit to one of those eleven pages is discarded by the next build, silently. A change that
+An edit to one of those nine pages is discarded by the next build, silently. A change that
 trims, retitles or reformats documentation edits the authored pages; if a generated or included
 page violates a rule, the fix goes to the generator or the script it includes.
 
@@ -40,7 +40,7 @@ page violates a rule, the fix goes to the generator or the script it includes.
 | F7 | No page states a fact that a gate or a test does not enforce and no command in the page demonstrates. | review |
 | F8 | No term from the [slop lexicon](#slop-lexicon) appears in prose. | machine-checked against the lexicon below, across `docs/`, `README.md`, `skills/` and the tutorial scripts |
 | F9 | No page but `references.md` names a path under the evidence or benchmarks folders of `artifacts/`; validation detail goes on the dashboard. | machine-checked across `docs/` |
-| F10 | Concept pages number their H2 headings and leave H3 unnumbered. | machine-checked: `concept headings`, over the fifteen concept pages of the Length table |
+| F10 | Concept pages number their H2 headings and leave H3 unnumbered. | machine-checked: `concept headings`, over the eighteen concept pages of the Length table |
 | F11 | An H2 on a concept page names a module (`jnwb.x`) or a class, never a function; a function is named in an H3. | machine-checked: `module headings`, over the same pages |
 | F12 | No data row appears in two tables of one page; a row that several tables need is kept in the table whose subject owns it. | machine-checked: `repeated table rows`, over every authored page |
 | F13 | A page under `docs/` that cites a source ends with a `## References` section; a page that cites none has none. | machine-checked: `references`, over every page under `docs/` except `references.md`, the list itself, and the generated `api.md`, whose entries cite in the docstrings it is built from. A source is cited by a DOI, a link to an entry of `references.md`, or an author-year form such as `Lee et al. (2021)`; a bare link to `references.md` is a pointer, not a citation |
@@ -146,7 +146,7 @@ Sixteen pages sit over their ceiling, and each owes the one sentence the rule as
 
 | Page | Words | Why the excess stands |
 |---|---|---|
-| `common_mistakes` | 3859 | fifteen failure modes, each with a wrong form, a correct form and the reason, and the nine-row table of coupling and direction pitfalls; cutting one removes a failure mode rather than words; the causal-step and narrowband-PSI figures and their captions add 154 words |
+| `common_mistakes` | 3863 | fifteen failure modes, each with a wrong form, a correct form and the reason, and the nine-row table of coupling and direction pitfalls; cutting one removes a failure mode rather than words; the causal-step and narrowband-PSI figures and their captions add 154 words |
 | `02_paths_addressing_metadata` | 1380 | three subsystems — addressing, unit metadata, the query ontology — and the unit-to-layer composition adds a worked example of three calls |
 | `03_representational_similarity_jrsa` | 1490 | the metric list, the direction table, the permutation nulls with their measured rejection rates and the window recipe each state a way to read a number wrongly, the standalone RDM section says its p is not a relatedness test, and the save paragraph says what each file format holds; the RDM and jRSA-trace figure and its caption add 75 words |
 | `04_spectral_analysis_and_tfr` | 1317 | the decibel section states two estimands, the rejected third and the negative-input guard; each is a separate way to get a wrong number; the spectra figure and its caption add words |
@@ -155,13 +155,13 @@ Sixteen pages sit over their ceiling, and each owes the one sentence the rule as
 | `07_statistical_inference_and_nulls` | 1703 | the cluster-permutation figure and its caption add 114 words; the section's limit on what a significant cluster licenses applies to the cluster the figure outlines; §6 on `effective_sample_size` (lag-by-lag truncation and AR(2) overestimate) adds 95 words; §7 on the pooled laminar contrast (its nulls, exchangeability and limits, which `laminar` points to) adds 244 words |
 | `08_directed_connectivity_and_information` | 1470 | the spectral Granger figure and its caption add 72 words, showing one directional estimate on a synthetic pair |
 | `09_decoding_and_visual_qc` | 1487 | combines population decoding, unit-quality plots, vector graphics standards, and the merged unit-quality notebook example with its waveform figure |
-| `laminar` | 2833 | holds vFLIP, vFLIP2, vFLIP-GI, `vflip_aperiodic_gi`, xFLIP, `curate_and_label`, `zflip`, and §7 evoked CSD |
+| `laminar` | 2866 | holds vFLIP, vFLIP2, vFLIP-GI, `vflip_aperiodic_gi`, xFLIP, `curate_and_label`, `zflip`, and §7 evoked CSD |
 | `repairing_nwb` | 1260 | documents ragged-index repair, waveform-block checks, `unit_waveforms`, `validate_nwb`, and their refusal/error tables |
-| `writing_nwb` | 1447 | documents NWB container writing, `write_nwb`, `transform_nwb`, `repair_nwb`, `verify_nwb`, and round-trip provenance checks |
-| `architecture` | 1947 | two pages merged: the module map is a reference table linking to the API, and the prose states the boundary, the invariants and the claim table once each |
+| `writing_nwb` | 1449 | documents NWB container writing, `write_nwb`, `transform_nwb`, `repair_nwb`, `verify_nwb`, and round-trip provenance checks |
+| `architecture` | 1956 | two pages merged: the module map is a reference table linking to the API, and the prose states the boundary, the invariants and the claim table once each |
 | `index` | 449 | markup, not prose: each gallery thumbnail links to the page that shows its figure at full width, which is what makes the figure readable, and `wc -w` counts every tag attribute as a word |
-| `errors` | 2284 | thirteen error classes, each with its verbatim message, the table of what a read returns for each on-disk state of `session_description`, the sixteen ragged-index check and repair messages, and the table of the two write errors, the repair refusal, and the active mutation error subclasses. The messages are pinned to the source, so they are not paraphrasable |
-| `agents` | 970 | adds the plain-array (no NWB) workflow alongside MCP server setup, the skill routing table, and the wheel-only checklist |
+| `errors` | 2290 | nineteen error classes, each with its verbatim message, the table of what a read returns for each on-disk state of `session_description`, the sixteen ragged-index check and repair messages, and the table of the two write errors, the repair refusal, and the active mutation error subclasses. The messages are pinned to the source, so they are not paraphrasable |
+| `agents` | 998 | adds the plain-array (no NWB) workflow alongside MCP server setup, the skill routing table, and the wheel-only checklist |
 
 ## Navigation
 
@@ -181,8 +181,8 @@ share a group, because each has one page and N2 forbids a group of one:
 | Group | The reader arriving at it |
 |---|---|
 | Start | new: install it and get one result out, on a synthetic signal or on their own file |
-| Analyze | has data and a question: how do I do this particular thing |
 | Tutorials | wants a runnable script for a whole analysis |
+| Analyze | has data and a question: how do I do this particular thing |
 | Use with an agent | runs jnwb through an agent, builds one, or asks why jnwb is shaped this way |
 | Fix a problem | it raised, or the number looks wrong |
 | Look up | knows the name: what exactly does this function take |
@@ -217,5 +217,5 @@ Kept here so they are not re-proposed as improvements.
 |---|---|
 | A global word ceiling across all pages | fails the reference pages for being long, which is what a reference is |
 | "Prefer active voice" | not checkable twice with the same answer |
-| "Every page opens with a summary paragraph" | would add words to the eleven pages already over their ceiling |
+| "Every page opens with a summary paragraph" | would add words to the sixteen pages already over their ceiling |
 | "Figures are inline SVG, never raster" | forbids what those pages do today, which is the signal that the rule is wrong rather than the pages |

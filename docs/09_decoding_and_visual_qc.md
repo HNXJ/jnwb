@@ -46,7 +46,6 @@ grouped_res = jnwb.nested_cv_linear_svm(X, labels, n_splits=5, groups=block_id)
 |---|---|---|
 | Outer folds | `StratifiedKFold` over rows | `StratifiedGroupKFold` over the groups in an order drawn from `rng`: each group in one test fold, class balance kept as far as the groups allow |
 | Inner search for C | `StratifiedKFold` over training rows | `StratifiedGroupKFold` over training groups; `C=1.0` when fewer than two training groups remain or an inner training split would hold one class |
-
 | `n_splits` clipped to | minority-class count | minority-class count and group count |
 | `cv_scheme` | `"nested_stratified"` | `"nested_stratified_group"` |
 

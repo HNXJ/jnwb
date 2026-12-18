@@ -59,7 +59,7 @@ rf = jnwb.map_rf_grid(
 print(f"center={rf.center}, se={rf.center_se}, r2={rf.r2:.3f}, p={rf.p_value:.4f}")
 ```
 
-See [examples/tutorials/04_rf_mapping.py](https://github.com/HNXJ/jnwb/blob/main/examples/tutorials/04_rf_mapping.py) for the complete NWB `trials` + `SpikeTrainsCSR.from_nwb` workflow.
+See the [Receptive Field Mapping tutorial](tutorials/04_rf_mapping.md) for the complete NWB `trials` + `SpikeTrainsCSR.from_nwb` workflow.
 
 ## 4. Visualization
 

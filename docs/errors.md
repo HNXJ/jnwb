@@ -38,7 +38,7 @@ directly. The rest of this page says why each refusal exists.
 | `AmbiguousMappingError` | `jnwb.devour.from_arrays` | Pass `layout="time_by_channel"` or `layout="channel_by_time"` when `data` is square |
 | `UndeclaredUnitError` | `jnwb.devour.from_arrays`, `normalize_series_unit` | Pass an explicit voltage unit (`V`, `mV`, `uV`, `volts`, `millivolts`, or `microvolts`), or ensure the series `unit` attribute is declared |
 
-`AmbiguousMappingError`, `UndeclaredUnitError`, and `UnidentifiableRepairError` subclass
+`AmbiguousMappingError`, `NWBVerificationError`, `UndeclaredUnitError`, and `UnidentifiableRepairError` subclass
 `NWBMutationError`, so catching the base catches them too.
 
 ## Finding the name to pass
@@ -229,7 +229,7 @@ keyed by input name.
 | External link to a missing file | Raises `MissingRequiredNWBFieldError`, with `BrokenLinkWarning` | `""`, flag `("session_description",)`, with `BrokenLinkWarning` |
 | Fixed-length string of NUL bytes | `""`, flag `()` | The same |
 
-Four rows collapse information the file holds, and the returned object cannot recover it:
+Four rows (grouped into three cases below) collapse information the file holds, and the returned object cannot recover it:
 
 - **Damage reads as absence.** A dangling soft link and a broken external link return exactly
   what an absent field returns. HDMF drops the link and emits `BrokenLinkWarning` during the

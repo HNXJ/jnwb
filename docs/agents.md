@@ -87,9 +87,9 @@ the skill that covers it:
 | NWB writing, conversion (`jnwb.devour`, `jnwb.jaxfne`), transform, repair, integrity, validation, compression | `jnwb-nwb-io` |
 | Experiment structure, interval tables, events, epochs, cycles, condition metadata | `jnwb-paradigm` |
 | Spike trains, binning, raster/PSTH, onset latency, response tests, RF mapping, locking, smoothing (`jnwb.spikes`, `jnwb.rf`) | `jnwb-spiking` |
-| Filtering, CAR/CMR referencing, band power, Morlet TFR, accumulation, coherence, phase-amplitude coupling (PAC), comodulograms, artifact detection/repair on signal-agnostic continuous series (EEG, MEG, LFP, binned firing rates, or synthetic series; `jnwb.signal`) | `jnwb-lfp-spectral` |
+| Filtering, CAR/CMR referencing, band power, Morlet TFR, accumulation, coherence, phase-amplitude coupling (PAC), comodulograms, power/covariate trial stratification (`stratify_trials_by_power`, `match_trials_by_covariates`), artifact detection/repair on signal-agnostic continuous series (EEG, MEG, LFP, binned firing rates, or synthetic series; `jnwb.signal`) | `jnwb-lfp-spectral` |
 | Laminar depth: vFLIP, vFLIP2, vFLIP-GI, vFLIP-Aperiodic-GI, xFLIP, zFLIP, CSD, layer labels, curation, probe geometry | `jnwb-laminar` (and `jnwb-nwb-data` for electrodes) |
-| Bootstrap, permutations, FDR, RNG | `jnwb-statistics` |
+| Bootstrap, permutations, FDR, RNG, covariate trial matching (`match_trials_by_covariates`) | `jnwb-statistics` |
 | Linear SVM decoding, trajectories, jRSA, population geometry | `jnwb-population` |
 | Directed coupling (Granger, PSI, transfer entropy) | `jnwb-connectivity` |
 | Matplotlib figures, equal-trial rasters, vector export | `jnwb-figures` |
@@ -114,8 +114,10 @@ Any researcher or agent with regularly sampled `(n_trials, n_times)` or `(n_tria
 An agent with only the installed package and this documentation site needs these
 instructions:
 
-1. Start from [`00_your_own_file.py`](tutorials/00_your_own_file.md), which discovers a
-   layout instead of assuming one.
+1. For an NWB file, start from [`00_your_own_file.py`](tutorials/00_your_own_file.md), which
+   discovers a layout instead of assuming one; for plain arrays without an NWB file, see
+   [Starting from your own arrays](#starting-from-your-own-arrays-no-nwb-file) and
+   [Recipes](recipes.md).
 2. Read [Common mistakes](common_mistakes.md) before writing analysis code, not after a
    result looks surprising.
 3. Treat every jnwb refusal as the instruction it is. `AmbiguousIntervalTableError` names
