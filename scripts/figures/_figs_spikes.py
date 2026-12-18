@@ -594,7 +594,6 @@ def fig21_open_data_psth_db(ctx: FigureContext | None = None):
 
 #: fig24 to fig26 draw the seeded inputs of tutorials 05 to 07, in the order each script draws them,
 #: and call the same public functions. Each figure's numbers are printed from its own results.
-FIG24_PERMUTATIONS = 100
 
 
 #: fig27's planted rate step: the seed, the trial count, the baseline and response rates in Hz,
@@ -603,13 +602,6 @@ FIG24_PERMUTATIONS = 100
 
 
 #: error (3.1 ms) and R² (0.99).
-FIG27_SEED = 11
-FIG27_N_TRIALS = 80
-FIG27_BASE_HZ = 6.0
-FIG27_RESP_HZ = 60.0
-FIG27_T0_MS = 80.0
-FIG27_TOL_MS = 15.0
-FIG27_MIN_R2 = 0.8
 
 
 #: fig28's planted coupling: the shared rhythm, its lag on channel 1 in samples at 1000 Hz, the

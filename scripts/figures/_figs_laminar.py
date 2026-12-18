@@ -80,8 +80,6 @@ def fig01_addressing(ctx: FigureContext | None = None):
 
 #: fig13's synthetic motif: the seed it is drawn with, and the contact spacing in micrometres. The
 #: motif is drawn at the regime vFLIP is calibrated for: 5000 samples at 1000 Hz and SNR 20.
-FIG13_SEED = 7
-FIG13_PITCH_UM = 50.0
 
 
 def _band_profiles(psd: np.ndarray, freqs: np.ndarray, bands) -> list:

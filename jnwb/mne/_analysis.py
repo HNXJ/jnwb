@@ -326,11 +326,11 @@ def compute_tfr(
     return replace(res, times=view.times_s.copy())
 
 
-def _collapse_region(arr: np.ndarray, *, label: str = "picks") -> np.ndarray:
+def _collapse_region(arr: np.ndarray, *, label: str = "picks", caller: str = "connectivity") -> np.ndarray:
     if arr.ndim == 2:
         if arr.shape[0] > 1:
             warnings.warn(
-                f"connectivity: averaging {arr.shape[0]} channels in {label}; "
+                f"{caller}: averaging {arr.shape[0]} channels in {label}; "
                 "opposite-polarity dipoles may cancel",
                 UserWarning,
                 stacklevel=3,
@@ -340,7 +340,7 @@ def _collapse_region(arr: np.ndarray, *, label: str = "picks") -> np.ndarray:
     if arr.ndim == 3:
         if arr.shape[1] > 1:
             warnings.warn(
-                f"connectivity: averaging {arr.shape[1]} channels in {label}; "
+                f"{caller}: averaging {arr.shape[1]} channels in {label}; "
                 "opposite-polarity dipoles may cancel",
                 UserWarning,
                 stacklevel=3,
@@ -1028,7 +1028,7 @@ def phase_amplitude_coupling(
         exclude_bads=exclude_bads,
         allow_unapplied_projs=allow_unapplied_projs,
     )
-    sig_phase = _collapse_region(view_phase.data, label="picks_phase")
+    sig_phase = _collapse_region(view_phase.data, label="picks_phase", caller="phase_amplitude_coupling")
     sig_amp = None
     if picks_amp is not None:
         view_amp = get_data(
@@ -1040,7 +1040,7 @@ def phase_amplitude_coupling(
             exclude_bads=exclude_bads,
             allow_unapplied_projs=allow_unapplied_projs,
         )
-        sig_amp = _collapse_region(view_amp.data, label="picks_amp")
+        sig_amp = _collapse_region(view_amp.data, label="picks_amp", caller="phase_amplitude_coupling")
     return _core_pac(
         sig_phase,
         fs=view_phase.fs_hz,
@@ -1077,7 +1077,7 @@ def comodulogram(
         exclude_bads=exclude_bads,
         allow_unapplied_projs=allow_unapplied_projs,
     )
-    sig_phase = _collapse_region(view_phase.data, label="picks_phase")
+    sig_phase = _collapse_region(view_phase.data, label="picks_phase", caller="comodulogram")
     sig_amp = None
     if picks_amp is not None:
         view_amp = get_data(
@@ -1089,7 +1089,7 @@ def comodulogram(
             exclude_bads=exclude_bads,
             allow_unapplied_projs=allow_unapplied_projs,
         )
-        sig_amp = _collapse_region(view_amp.data, label="picks_amp")
+        sig_amp = _collapse_region(view_amp.data, label="picks_amp", caller="comodulogram")
     return _core_comod(
         sig_phase,
         fs=view_phase.fs_hz,

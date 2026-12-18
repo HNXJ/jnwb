@@ -279,12 +279,3 @@ def fig18_psi_narrowband_trap(ctx: FigureContext | None = None):
 
 #: fraction of a cycle, so the coupling is non-zero-lag; the margins below sit far from the
 #: measured band-power ratio (39.7) and wPLI values (0.75 coupled, 0.05 control).
-FIG28_SEED = 23
-FIG28_FS = 1000.0
-FIG28_SECONDS = 30.0
-FIG28_RHYTHM_HZ = 20.0
-FIG28_LAG_SAMPLES = 8
-FIG28_BAND_HZ = (15.0, 30.0)
-FIG28_OFFBAND_HZ = (40.0, 55.0)
-FIG28_MIN_POWER_RATIO = 5.0
-FIG28_MIN_WPLI_GAP = 0.3
