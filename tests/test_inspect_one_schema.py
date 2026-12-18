@@ -273,6 +273,7 @@ class TestAnObjectWithNoFileBehindIt:
         """io-10: _inspect_object never calls to_dataframe(); _inspect_file(path) never calls nwb_read_io."""
         import pynwb
         import jnwb.nwb_inspect as ni
+        import jnwb.nwb_io as nio
 
         in_memory = _build()
         written = tmp_path / "spy.nwb"
@@ -286,7 +287,8 @@ class TestAnObjectWithNoFileBehindIt:
         def fail_read(*a, **kw):
             raise AssertionError("nwb_read_io called")
 
-        monkeypatch.setattr(ni, "nwb_read_io", fail_read)
+        monkeypatch.setattr(nio, "nwb_read_io", fail_read)
+        monkeypatch.setattr(ni, "_with_nwb", fail_read)
         mem_schema = jnwb.inspect(in_memory)
         file_schema = jnwb.inspect(written)
         assert mem_schema["session"]["identifier"] == file_schema["session"]["identifier"]
