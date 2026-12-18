@@ -176,8 +176,8 @@ def _window_from_positional(func_name: str, name: str, window: Any, positional: 
     return window
 
 
-#: The signal classes a ``signal_class`` argument may name. Spikes and LFP are never pooled.
-SIGNAL_CLASSES = ("spikes", "lfp")
+#: The signal classes a ``signal_class`` argument may name. Distinct classes (including spikes and LFP) are never pooled.
+SIGNAL_CLASSES = ("spikes", "lfp", "ieeg", "eeg", "meg", "muae", "generic")
 
 
 class _Omitted:

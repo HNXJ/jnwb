@@ -7,7 +7,7 @@ n_unit = "channels"
 height_px = 560
 seeds = []
 input_sha256 = "synthetic"
-code_sha256 = "0a85b8bdba6081d182569d653374c616c9ae1b76f514597ef5edd02dc753eedc"
+code_sha256 = "4533c7e9c8a4373fd70eb52b696dc47cac3c2f9e0c27df7de42d2067887a044d"
 jnwb_version = "0.3.3"
 unconvertible = []
 
@@ -18,7 +18,7 @@ n_unit = "trials"
 height_px = 440
 seeds = [42]
 input_sha256 = "synthetic"
-code_sha256 = "0a85b8bdba6081d182569d653374c616c9ae1b76f514597ef5edd02dc753eedc"
+code_sha256 = "4533c7e9c8a4373fd70eb52b696dc47cac3c2f9e0c27df7de42d2067887a044d"
 jnwb_version = "0.3.3"
 unconvertible = []
 
@@ -29,7 +29,7 @@ n_unit = "signals"
 height_px = 400
 seeds = [7]
 input_sha256 = "synthetic"
-code_sha256 = "0a85b8bdba6081d182569d653374c616c9ae1b76f514597ef5edd02dc753eedc"
+code_sha256 = "4533c7e9c8a4373fd70eb52b696dc47cac3c2f9e0c27df7de42d2067887a044d"
 jnwb_version = "0.3.3"
 unconvertible = []
 
@@ -40,7 +40,7 @@ n_unit = "signals"
 height_px = 540
 seeds = [12]
 input_sha256 = "synthetic"
-code_sha256 = "0a85b8bdba6081d182569d653374c616c9ae1b76f514597ef5edd02dc753eedc"
+code_sha256 = "4533c7e9c8a4373fd70eb52b696dc47cac3c2f9e0c27df7de42d2067887a044d"
 jnwb_version = "0.3.3"
 unconvertible = []
 
@@ -51,7 +51,7 @@ n_unit = "signals"
 height_px = 540
 seeds = [3]
 input_sha256 = "synthetic"
-code_sha256 = "0a85b8bdba6081d182569d653374c616c9ae1b76f514597ef5edd02dc753eedc"
+code_sha256 = "4533c7e9c8a4373fd70eb52b696dc47cac3c2f9e0c27df7de42d2067887a044d"
 jnwb_version = "0.3.3"
 unconvertible = ["panel 2: contour set"]
 
@@ -62,7 +62,7 @@ n_unit = "units"
 height_px = 540
 seeds = [99]
 input_sha256 = "synthetic"
-code_sha256 = "0a85b8bdba6081d182569d653374c616c9ae1b76f514597ef5edd02dc753eedc"
+code_sha256 = "4533c7e9c8a4373fd70eb52b696dc47cac3c2f9e0c27df7de42d2067887a044d"
 jnwb_version = "0.3.3"
 unconvertible = []
 
@@ -73,7 +73,7 @@ n_unit = "trials"
 height_px = 580
 seeds = [21]
 input_sha256 = "synthetic"
-code_sha256 = "0a85b8bdba6081d182569d653374c616c9ae1b76f514597ef5edd02dc753eedc"
+code_sha256 = "4533c7e9c8a4373fd70eb52b696dc47cac3c2f9e0c27df7de42d2067887a044d"
 jnwb_version = "0.3.3"
 unconvertible = []
 
@@ -84,7 +84,7 @@ n_unit = "pairs"
 height_px = 360
 seeds = [101]
 input_sha256 = "synthetic"
-code_sha256 = "0a85b8bdba6081d182569d653374c616c9ae1b76f514597ef5edd02dc753eedc"
+code_sha256 = "4533c7e9c8a4373fd70eb52b696dc47cac3c2f9e0c27df7de42d2067887a044d"
 jnwb_version = "0.3.3"
 unconvertible = []
 
@@ -95,7 +95,7 @@ n_unit = "trials"
 height_px = 580
 seeds = [0, 55]
 input_sha256 = "synthetic"
-code_sha256 = "0a85b8bdba6081d182569d653374c616c9ae1b76f514597ef5edd02dc753eedc"
+code_sha256 = "4533c7e9c8a4373fd70eb52b696dc47cac3c2f9e0c27df7de42d2067887a044d"
 jnwb_version = "0.3.3"
 unconvertible = []
 
@@ -106,7 +106,7 @@ n_unit = "trials"
 height_px = 620
 seeds = [88]
 input_sha256 = "synthetic"
-code_sha256 = "0a85b8bdba6081d182569d653374c616c9ae1b76f514597ef5edd02dc753eedc"
+code_sha256 = "4533c7e9c8a4373fd70eb52b696dc47cac3c2f9e0c27df7de42d2067887a044d"
 jnwb_version = "0.3.3"
 unconvertible = []
 
@@ -117,7 +117,7 @@ n_unit = "signals"
 height_px = 360
 seeds = [31]
 input_sha256 = "synthetic"
-code_sha256 = "0a85b8bdba6081d182569d653374c616c9ae1b76f514597ef5edd02dc753eedc"
+code_sha256 = "4533c7e9c8a4373fd70eb52b696dc47cac3c2f9e0c27df7de42d2067887a044d"
 jnwb_version = "0.3.3"
 unconvertible = []
 
@@ -128,20 +128,9 @@ n_unit = "signal pairs"
 height_px = 560
 seeds = [42, 64]
 input_sha256 = "synthetic"
-code_sha256 = "0a85b8bdba6081d182569d653374c616c9ae1b76f514597ef5edd02dc753eedc"
+code_sha256 = "4533c7e9c8a4373fd70eb52b696dc47cac3c2f9e0c27df7de42d2067887a044d"
 jnwb_version = "0.3.3"
 unconvertible = ["figure: a figure-level legend or text"]
-
-["fig13_vflip_band_profiles.png"]
-status = "synthetic"
-n = 24
-n_unit = "channels"
-height_px = 380
-seeds = [7]
-input_sha256 = "synthetic"
-code_sha256 = "0a85b8bdba6081d182569d653374c616c9ae1b76f514597ef5edd02dc753eedc"
-jnwb_version = "0.3.3"
-unconvertible = []
 
 ["fig14_causal_vs_gaussian_step.png"]
 status = "synthetic"
@@ -150,7 +139,7 @@ n_unit = "signals"
 height_px = 400
 seeds = []
 input_sha256 = "synthetic"
-code_sha256 = "0a85b8bdba6081d182569d653374c616c9ae1b76f514597ef5edd02dc753eedc"
+code_sha256 = "4533c7e9c8a4373fd70eb52b696dc47cac3c2f9e0c27df7de42d2067887a044d"
 jnwb_version = "0.3.3"
 unconvertible = []
 
@@ -161,7 +150,7 @@ n_unit = "spikes"
 height_px = 680
 seeds = [15]
 input_sha256 = "synthetic"
-code_sha256 = "0a85b8bdba6081d182569d653374c616c9ae1b76f514597ef5edd02dc753eedc"
+code_sha256 = "4533c7e9c8a4373fd70eb52b696dc47cac3c2f9e0c27df7de42d2067887a044d"
 jnwb_version = "0.3.3"
 unconvertible = []
 
@@ -172,7 +161,7 @@ n_unit = "trials"
 height_px = 380
 seeds = [16, 160]
 input_sha256 = "synthetic"
-code_sha256 = "0a85b8bdba6081d182569d653374c616c9ae1b76f514597ef5edd02dc753eedc"
+code_sha256 = "4533c7e9c8a4373fd70eb52b696dc47cac3c2f9e0c27df7de42d2067887a044d"
 jnwb_version = "0.3.3"
 unconvertible = ["panel 1: contour set"]
 
@@ -183,7 +172,7 @@ n_unit = "signal pairs"
 height_px = 380
 seeds = [0, 17]
 input_sha256 = "synthetic"
-code_sha256 = "0a85b8bdba6081d182569d653374c616c9ae1b76f514597ef5edd02dc753eedc"
+code_sha256 = "4533c7e9c8a4373fd70eb52b696dc47cac3c2f9e0c27df7de42d2067887a044d"
 jnwb_version = "0.3.3"
 unconvertible = []
 
@@ -194,7 +183,7 @@ n_unit = "signal pairs"
 height_px = 580
 seeds = [0, 42]
 input_sha256 = "synthetic"
-code_sha256 = "0a85b8bdba6081d182569d653374c616c9ae1b76f514597ef5edd02dc753eedc"
+code_sha256 = "4533c7e9c8a4373fd70eb52b696dc47cac3c2f9e0c27df7de42d2067887a044d"
 jnwb_version = "0.3.3"
 unconvertible = []
 
@@ -205,7 +194,7 @@ n_unit = "conditions"
 height_px = 860
 seeds = [19]
 input_sha256 = "synthetic"
-code_sha256 = "0a85b8bdba6081d182569d653374c616c9ae1b76f514597ef5edd02dc753eedc"
+code_sha256 = "4533c7e9c8a4373fd70eb52b696dc47cac3c2f9e0c27df7de42d2067887a044d"
 jnwb_version = "0.3.3"
 unconvertible = []
 
@@ -216,7 +205,7 @@ n_unit = "trials"
 height_px = 1040
 seeds = [20]
 input_sha256 = "synthetic"
-code_sha256 = "0a85b8bdba6081d182569d653374c616c9ae1b76f514597ef5edd02dc753eedc"
+code_sha256 = "4533c7e9c8a4373fd70eb52b696dc47cac3c2f9e0c27df7de42d2067887a044d"
 jnwb_version = "0.3.3"
 unconvertible = ["panel 2: symlog scale"]
 
@@ -227,18 +216,7 @@ n_unit = "units"
 height_px = 580
 seeds = []
 input_sha256 = "049518a12119162181ace32bc26ca66d800e2fa53748a9cfe0e95dc8d0230aac"
-code_sha256 = "0a85b8bdba6081d182569d653374c616c9ae1b76f514597ef5edd02dc753eedc"
-jnwb_version = "0.3.3"
-unconvertible = []
-
-["fig24_statistics_groups_cluster.png"]
-status = "synthetic"
-n = 30
-n_unit = "trials per group"
-height_px = 580
-seeds = [42]
-input_sha256 = "synthetic"
-code_sha256 = "0a85b8bdba6081d182569d653374c616c9ae1b76f514597ef5edd02dc753eedc"
+code_sha256 = "4533c7e9c8a4373fd70eb52b696dc47cac3c2f9e0c27df7de42d2067887a044d"
 jnwb_version = "0.3.3"
 unconvertible = []
 
@@ -249,40 +227,7 @@ n_unit = "channels"
 height_px = 1180
 seeds = [0, 42]
 input_sha256 = "synthetic"
-code_sha256 = "0a85b8bdba6081d182569d653374c616c9ae1b76f514597ef5edd02dc753eedc"
-jnwb_version = "0.3.3"
-unconvertible = []
-
-["fig26_ensembles_rdm_decoding.png"]
-status = "synthetic"
-n = 30
-n_unit = "units"
-height_px = 780
-seeds = [42]
-input_sha256 = "synthetic"
-code_sha256 = "0a85b8bdba6081d182569d653374c616c9ae1b76f514597ef5edd02dc753eedc"
-jnwb_version = "0.3.3"
-unconvertible = []
-
-["fig27_spiking_psth_onset.png"]
-status = "synthetic"
-n = 80
-n_unit = "trials"
-height_px = 520
-seeds = [11]
-input_sha256 = "synthetic"
-code_sha256 = "0a85b8bdba6081d182569d653374c616c9ae1b76f514597ef5edd02dc753eedc"
-jnwb_version = "0.3.3"
-unconvertible = []
-
-["fig28_lfp_spectral_wpli.png"]
-status = "synthetic"
-n = 1
-n_unit = "signal pairs"
-height_px = 460
-seeds = [23]
-input_sha256 = "synthetic"
-code_sha256 = "0a85b8bdba6081d182569d653374c616c9ae1b76f514597ef5edd02dc753eedc"
+code_sha256 = "4533c7e9c8a4373fd70eb52b696dc47cac3c2f9e0c27df7de42d2067887a044d"
 jnwb_version = "0.3.3"
 unconvertible = []
 
@@ -293,7 +238,7 @@ n_unit = "channels"
 height_px = 1090
 seeds = [0]
 input_sha256 = "synthetic"
-code_sha256 = "0a85b8bdba6081d182569d653374c616c9ae1b76f514597ef5edd02dc753eedc"
+code_sha256 = "4533c7e9c8a4373fd70eb52b696dc47cac3c2f9e0c27df7de42d2067887a044d"
 jnwb_version = "0.3.3"
 unconvertible = []
 
@@ -304,7 +249,7 @@ n_unit = "units"
 height_px = 760
 seeds = [3]
 input_sha256 = "synthetic"
-code_sha256 = "0a85b8bdba6081d182569d653374c616c9ae1b76f514597ef5edd02dc753eedc"
+code_sha256 = "4533c7e9c8a4373fd70eb52b696dc47cac3c2f9e0c27df7de42d2067887a044d"
 jnwb_version = "0.3.3"
 unconvertible = []
 
@@ -315,7 +260,7 @@ n_unit = "onsets"
 height_px = 560
 seeds = [42]
 input_sha256 = "synthetic"
-code_sha256 = "0a85b8bdba6081d182569d653374c616c9ae1b76f514597ef5edd02dc753eedc"
+code_sha256 = "4533c7e9c8a4373fd70eb52b696dc47cac3c2f9e0c27df7de42d2067887a044d"
 jnwb_version = "0.3.3"
 unconvertible = []
 
@@ -326,18 +271,7 @@ n_unit = "interval tables"
 height_px = 560
 seeds = [42]
 input_sha256 = "synthetic"
-code_sha256 = "0a85b8bdba6081d182569d653374c616c9ae1b76f514597ef5edd02dc753eedc"
-jnwb_version = "0.3.3"
-unconvertible = []
-
-["fig33_addressing_contacts.png"]
-status = "synthetic"
-n = 10
-n_unit = "contacts"
-height_px = 560
-seeds = [42]
-input_sha256 = "synthetic"
-code_sha256 = "0a85b8bdba6081d182569d653374c616c9ae1b76f514597ef5edd02dc753eedc"
+code_sha256 = "4533c7e9c8a4373fd70eb52b696dc47cac3c2f9e0c27df7de42d2067887a044d"
 jnwb_version = "0.3.3"
 unconvertible = []
 
@@ -348,7 +282,7 @@ n_unit = "trials"
 height_px = 560
 seeds = [8]
 input_sha256 = "synthetic"
-code_sha256 = "0a85b8bdba6081d182569d653374c616c9ae1b76f514597ef5edd02dc753eedc"
+code_sha256 = "4533c7e9c8a4373fd70eb52b696dc47cac3c2f9e0c27df7de42d2067887a044d"
 jnwb_version = "0.3.3"
 unconvertible = []
 
@@ -359,7 +293,7 @@ n_unit = "rows"
 height_px = 560
 seeds = [0]
 input_sha256 = "synthetic"
-code_sha256 = "0a85b8bdba6081d182569d653374c616c9ae1b76f514597ef5edd02dc753eedc"
+code_sha256 = "4533c7e9c8a4373fd70eb52b696dc47cac3c2f9e0c27df7de42d2067887a044d"
 jnwb_version = "0.3.3"
 unconvertible = []
 
@@ -370,7 +304,7 @@ n_unit = "waveforms"
 height_px = 560
 seeds = [9]
 input_sha256 = "synthetic"
-code_sha256 = "0a85b8bdba6081d182569d653374c616c9ae1b76f514597ef5edd02dc753eedc"
+code_sha256 = "4533c7e9c8a4373fd70eb52b696dc47cac3c2f9e0c27df7de42d2067887a044d"
 jnwb_version = "0.3.3"
 unconvertible = []
 
@@ -381,7 +315,7 @@ n_unit = "checks"
 height_px = 560
 seeds = []
 input_sha256 = "synthetic"
-code_sha256 = "0a85b8bdba6081d182569d653374c616c9ae1b76f514597ef5edd02dc753eedc"
+code_sha256 = "4533c7e9c8a4373fd70eb52b696dc47cac3c2f9e0c27df7de42d2067887a044d"
 jnwb_version = "0.3.3"
 unconvertible = []
 
@@ -392,6 +326,6 @@ n_unit = "trials"
 height_px = 640
 seeds = [38]
 input_sha256 = "synthetic"
-code_sha256 = "0a85b8bdba6081d182569d653374c616c9ae1b76f514597ef5edd02dc753eedc"
+code_sha256 = "4533c7e9c8a4373fd70eb52b696dc47cac3c2f9e0c27df7de42d2067887a044d"
 jnwb_version = "0.3.3"
 unconvertible = []

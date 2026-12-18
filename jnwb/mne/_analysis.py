@@ -1000,3 +1000,149 @@ def compare(
         ep_b = view_b.data.mean(axis=(1, 2))
         return StatisticalAnalysis.confirmatory_compare(ep_a, ep_b, **kwargs)
     raise ValueError(f"unknown compare method {method!r}; expected 'cluster' or 'confirmatory'")
+
+
+def phase_amplitude_coupling(
+    obj: Any,
+    *,
+    phase_band_hz: tuple[float, float],
+    amp_band_hz: tuple[float, float],
+    picks_phase: Any = None,
+    picks_amp: Any = None,
+    start_s: float | None = None,
+    stop_s: float | None = None,
+    unit: str = "V",
+    exclude_bads: bool = True,
+    allow_unapplied_projs: bool = False,
+    **kwargs: Any,
+) -> Any:
+    """Compute phase-amplitude coupling on an MNE object via ``jnwb.phase_amplitude_coupling``."""
+    from jnwb.spectral._pac import phase_amplitude_coupling as _core_pac
+
+    view_phase = get_data(
+        obj,
+        picks=picks_phase,
+        start_s=start_s,
+        stop_s=stop_s,
+        unit=unit,
+        exclude_bads=exclude_bads,
+        allow_unapplied_projs=allow_unapplied_projs,
+    )
+    sig_phase = _collapse_region(view_phase.data, label="picks_phase")
+    sig_amp = None
+    if picks_amp is not None:
+        view_amp = get_data(
+            obj,
+            picks=picks_amp,
+            start_s=start_s,
+            stop_s=stop_s,
+            unit=unit,
+            exclude_bads=exclude_bads,
+            allow_unapplied_projs=allow_unapplied_projs,
+        )
+        sig_amp = _collapse_region(view_amp.data, label="picks_amp")
+    return _core_pac(
+        sig_phase,
+        fs=view_phase.fs_hz,
+        phase_band_hz=phase_band_hz,
+        amp_band_hz=amp_band_hz,
+        signal_amp=sig_amp,
+        **kwargs,
+    )
+
+
+def comodulogram(
+    obj: Any,
+    *,
+    phase_freqs_hz: Any,
+    amp_freqs_hz: Any,
+    picks_phase: Any = None,
+    picks_amp: Any = None,
+    start_s: float | None = None,
+    stop_s: float | None = None,
+    unit: str = "V",
+    exclude_bads: bool = True,
+    allow_unapplied_projs: bool = False,
+    **kwargs: Any,
+) -> dict[str, Any]:
+    """Compute a PAC comodulogram on an MNE object via ``jnwb.comodulogram``."""
+    from jnwb.spectral._pac import comodulogram as _core_comod
+
+    view_phase = get_data(
+        obj,
+        picks=picks_phase,
+        start_s=start_s,
+        stop_s=stop_s,
+        unit=unit,
+        exclude_bads=exclude_bads,
+        allow_unapplied_projs=allow_unapplied_projs,
+    )
+    sig_phase = _collapse_region(view_phase.data, label="picks_phase")
+    sig_amp = None
+    if picks_amp is not None:
+        view_amp = get_data(
+            obj,
+            picks=picks_amp,
+            start_s=start_s,
+            stop_s=stop_s,
+            unit=unit,
+            exclude_bads=exclude_bads,
+            allow_unapplied_projs=allow_unapplied_projs,
+        )
+        sig_amp = _collapse_region(view_amp.data, label="picks_amp")
+    return _core_comod(
+        sig_phase,
+        fs=view_phase.fs_hz,
+        phase_freqs_hz=phase_freqs_hz,
+        amp_freqs_hz=amp_freqs_hz,
+        signal_amp=sig_amp,
+        **kwargs,
+    )
+
+
+def stratify_trials_by_power(
+    epochs_a: Any,
+    epochs_b: Any,
+    *,
+    bands_hz: Any,
+    picks: Any = None,
+    start_s: float | None = None,
+    stop_s: float | None = None,
+    unit: str = "V",
+    exclude_bads: bool = True,
+    allow_unapplied_projs: bool = False,
+    **kwargs: Any,
+) -> dict[str, Any]:
+    """Match trials 1-to-1 across two MNE ``BaseEpochs`` objects by band power via ``jnwb.stratify_trials_by_power``."""
+    from jnwb.spectral._stratify import stratify_trials_by_power as _core_strat
+
+    mne = _import_mne()
+    if _classify_mne_object(epochs_a, mne) != "epochs" or _classify_mne_object(epochs_b, mne) != "epochs":
+        raise ValueError("stratify_trials_by_power requires two MNE BaseEpochs inputs")
+    view_a = get_data(
+        epochs_a,
+        picks=picks,
+        start_s=start_s,
+        stop_s=stop_s,
+        unit=unit,
+        exclude_bads=exclude_bads,
+        allow_unapplied_projs=allow_unapplied_projs,
+    )
+    view_b = get_data(
+        epochs_b,
+        picks=picks,
+        start_s=start_s,
+        stop_s=stop_s,
+        unit=unit,
+        exclude_bads=exclude_bads,
+        allow_unapplied_projs=allow_unapplied_projs,
+    )
+    if not math.isclose(view_a.fs_hz, view_b.fs_hz, rel_tol=1e-9, abs_tol=1e-9):
+        raise ValueError(
+            f"stratify_trials_by_power: sampling rates differ ({view_a.fs_hz} vs {view_b.fs_hz} Hz)"
+        )
+    if view_a.data.shape[1] != view_b.data.shape[1]:
+        raise ValueError(
+            f"stratify_trials_by_power: channel counts differ ({view_a.data.shape[1]} vs {view_b.data.shape[1]})"
+        )
+    return _core_strat(view_a.data, view_b.data, fs=view_a.fs_hz, bands_hz=bands_hz, **kwargs)

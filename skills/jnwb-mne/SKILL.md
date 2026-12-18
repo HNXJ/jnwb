@@ -16,7 +16,7 @@ Full parameter signatures live in [`references/mne_api.md`](references/mne_api.m
 |---|---|
 | Inspection, extraction & epoching | `inspect`, `get_data`, `events`, `epoch` |
 | Bidirectional NWB & TFR conversion | `from_nwb`, `to_nwb`, `to_mne_tfr`, `from_mne_tfr` |
-| Spectral, TFR & connectivity | `compute_psd`, `compute_tfr`, `connectivity` |
+| Spectral, TFR, PAC & connectivity | `compute_psd`, `compute_tfr`, `connectivity`, `phase_amplitude_coupling`, `comodulogram`, `stratify_trials_by_power` |
 | Laminar, geometry & preprocessing | `laminar`, `geometry_from_mne`, `detect_artifacts`, `filter`, `rereference` |
 | Population & statistical tests | `decode`, `jrsa`, `compare` |
 

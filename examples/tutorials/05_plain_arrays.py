@@ -85,7 +85,7 @@ def main() -> None:
         x,
         y,
         coord_unit="deg",
-        signal_class="lfp",
+        signal_class="generic",
         baseline=None,
         n_permutations=49,
         rng=0,

@@ -1,6 +1,6 @@
 # Goal stack (jnwb)
 
-Consolidated 2026-12-14 per Hamm's ruling (`artifacts/rulings/2026-12-14.md`, retiring `artifacts/goal.md`). Subject to `artifacts/direction.md`, which it does not restate. Preserves `cross_area_coherence` `[FROZEN]` R4 (`artifacts/process/frozen_validated.json`, `115` primitives) and owner-only `main` / PyPI / Stage 13 authorship / Stage 15 submission holds.
+Consolidated 2026-12-14 per Hamm's ruling (`artifacts/rulings/2026-12-14.md`, retiring `artifacts/goal.md`; updated 2026-12-18 per `artifacts/rulings/2026-12-18.md`). Subject to `artifacts/direction.md`, which it does not restate. Preserves `cross_area_coherence` `[FROZEN]` R4 (`artifacts/process/frozen_validated.json`, `124` primitives) and owner-only `main` / PyPI / Stage 13 authorship / Stage 15 submission holds.
 
 ## 1. Active Programme
 

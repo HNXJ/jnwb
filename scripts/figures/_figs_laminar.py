@@ -1,8 +1,6 @@
 """Documentation figure builders: laminar and addressing figures."""
 from __future__ import annotations
 
-import tempfile
-from pathlib import Path
 
 import matplotlib.pyplot as plt
 import numpy as np
@@ -14,13 +12,6 @@ import figure_style as style
 from figure_context import AREA_COLOURS, FigureContext, resolve_context
 from jnwb.laminar import CANONICAL_VFLIP_BANDS
 from jnwb.testing import synth_correlation_blocks, synth_laminar_motif
-from jnwb.testing.nwb_fixtures import (
-    CODE_LABEL_A,
-    CODE_LABEL_B,
-    TASK_TABLE,
-    canonical_co_resident_options,
-    write_synth_nwb,
-)
 
 
 
@@ -102,48 +93,6 @@ def _band_profiles(psd: np.ndarray, freqs: np.ndarray, bands) -> list:
     span[span < 1e-12] = 1e-12
     normed = (scaled - lowest) / span
     return [normed[:, (freqs >= lo) & (freqs <= hi)].mean(axis=1) for lo, hi in bands]
-
-
-def fig13_vflip_band_profiles(ctx: FigureContext | None = None):
-    """Figure 13: The low-band and high-band depth profiles that vflip_from_lfp locates its crossover
-    on, with the true crossover and the vFLIP estimate of it, for a synthetic laminar motif."""
-    ctx = resolve_context(ctx)
-    fig, ax = plt.subplots(figsize=(style.NARROW_WIDTH, 3.8), dpi=style.DPI)
-
-    fs = 1000.0
-    motif = synth_laminar_motif(n_channels=24, n_samples=5000, fs=fs, pitch_um=FIG13_PITCH_UM,
-                                snr=20.0, rng=ctx.rng(FIG13_SEED))
-    lfp = motif.lfp
-    vflip = ctx.jnwb.vflip_from_lfp(lfp, fs, orientation=motif.orientation,
-                                contact_spacing_um=FIG13_PITCH_UM)
-    assert vflip.accepted, vflip.rejection_reason
-
-    # The PSD vflip_from_lfp computes: the same Welch length, overlap, window and detrend. The
-    # bands are the constant its defaults are taken from.
-    freqs, psd = ctx.jnwb.compute_psd(lfp, fs=fs, axis=1)
-    bands = (CANONICAL_VFLIP_BANDS["low"], CANONICAL_VFLIP_BANDS["high"])
-    low, high = _band_profiles(psd, freqs, bands)
-
-    depth_um = np.arange(lfp.shape[0]) * FIG13_PITCH_UM
-    ax.plot(low, depth_um, color=style.SERIES[0], lw=style.LW,
-            label=f"low band, {bands[0][0]:g}-{bands[0][1]:g} Hz")
-    ax.plot(high, depth_um, color=style.SERIES[3], lw=style.LW,
-            label=f"high band, {bands[1][0]:g}-{bands[1][1]:g} Hz")
-    ax.axhline(motif.crossover_depth_um, color=style.VARIABLE["truth"], ls=":", lw=style.LW,
-               label="true")
-    ax.axhline(vflip.crossover_depth_um, color=ctx.c_dark, ls="--", lw=style.LW_THIN,
-               label="vFLIP estimate")
-    ax.invert_yaxis()
-    ax.set_xlim(0.0, 1.0)
-    ax.set_xlabel("Normalized band power (dimensionless)")
-    ax.set_ylabel("Depth (µm)")
-    ax.set_title("Band power by depth (jnwb.vflip_from_lfp)", pad=8)
-    ax.legend(frameon=False, loc="upper center", bbox_to_anchor=(0.5, -0.2), ncol=2)
-
-    fig.tight_layout()
-    ctx.sample(24, "channels")
-    ctx.save(fig, "fig13_vflip_band_profiles.png")
-    plt.close(fig)
 
 
 #: fig14's rate step: the bin width, the onset, the baseline and plateau rates in Hz, and the causal
@@ -366,43 +315,6 @@ def fig29_laminar_one_call(ctx: FigureContext | None = None):
 
 
 #: fig30's recording: five made-up units on an eight-contact probe at 30 kHz, sampled for ten
-
-
-def fig33_addressing_contacts(ctx: FigureContext | None = None):
-    """Figure 33: Synthetic. The ten contacts of the synthetic NWB fixture's probe, from
-    jnwb.electrode_inventory, colored by their location label (A), and the onsets of the fixture's
-    two condition codes in seconds (B)."""
-    ctx = resolve_context(ctx)
-    fig, (ax_a, ax_b) = plt.subplots(2, 1, figsize=(style.NARROW_WIDTH, 5.6), dpi=style.DPI,
-                                     gridspec_kw={"height_ratios": [1, 1]})
-    with tempfile.TemporaryDirectory() as tmp:
-        path = Path(tmp) / "synthetic_recording.nwb"
-        ctx.record_seed(42)
-        write_synth_nwb(path, canonical_co_resident_options(seed=42))
-        inventory = ctx.jnwb.electrode_inventory(path)
-        layer = inventory["location"].str.split("/").str[-1]
-        for name, colour in (("layer-0", style.SERIES[0]), ("layer-1", style.SERIES[2]),
-                             ("layer-2", style.SERIES[3])):
-            rows = inventory[layer == name]
-            ax_a.scatter(rows["x"], rows["z"], s=30, color=colour, zorder=3, label=name)
-        ax_a.set_xlabel("x (as stored)")
-        ax_a.set_ylabel("z (as stored)")
-        ax_a.legend(frameon=False, loc="upper left")
-        for row, (code, colour) in enumerate(((CODE_LABEL_A, style.SERIES[0]),
-                                              (CODE_LABEL_B, style.SERIES[1]))):
-            onsets = ctx.jnwb.event_onsets(path, table=TASK_TABLE, codes=[code])
-            ax_b.scatter(onsets, np.full(onsets.size, row), s=20, color=colour, zorder=3)
-    ax_b.set_yticks([0, 1])
-    ax_b.set_yticklabels([CODE_LABEL_A, CODE_LABEL_B])
-    ax_b.set_ylim(-0.6, 1.6)
-    ax_b.set_xlabel("Onset time in the session (s)")
-    style.panel_title(ax_a, "A", "Contacts and their layers\n(jnwb.electrode_inventory)")
-    style.panel_title(ax_b, "B", "Condition onsets in seconds\n(jnwb.event_onsets)")
-
-    fig.tight_layout()
-    ctx.sample(len(inventory), "contacts")
-    ctx.save(fig, "fig33_addressing_contacts.png")
-    plt.close(fig)
 
 
 #: fig34's synthetic session: 40 trials alternating two conditions 1.5 s apart, a 20 Hz rhythm at

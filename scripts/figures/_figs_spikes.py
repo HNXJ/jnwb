@@ -13,7 +13,6 @@ from matplotlib.patches import Patch
 
 import figure_style as style
 from figure_context import FigureContext, resolve_context
-from jnwb import StatisticalAnalysis
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
 
@@ -598,111 +597,6 @@ def fig21_open_data_psth_db(ctx: FigureContext | None = None):
 FIG24_PERMUTATIONS = 100
 
 
-def fig24_statistics_groups_cluster(ctx: FigureContext | None = None):
-    """Figure 24: Synthetic. Two groups of trial rates with the bootstrap interval of their difference, and a cluster permutation test over time bins, from the statistics tutorial."""
-    ctx = resolve_context(ctx)
-    fig, (ax_a, ax_b) = plt.subplots(2, 1, figsize=(style.NARROW_WIDTH, 5.8), dpi=style.DPI)
-
-    rng = ctx.rng                   (42)
-    group_a = rng.normal(loc=12.0, scale=2.5, size=30)
-    group_b = rng.normal(loc=15.0, scale=2.5, size=30)
-    comp = StatisticalAnalysis.exploratory_compare(group_a, group_b)
-    StatisticalAnalysis.bootstrap_ci(group_b, n_bootstrap=1000, rng=rng)
-    ctx.jnwb.permute_labels(np.array(["condA"] * 30 + ["condB"] * 30), scheme="global", rng=rng)
-    time_a = rng.normal(loc=0.0, size=(15, 50))
-    time_b = rng.normal(loc=0.0, size=(15, 50))
-    time_b[:, 20:30] += 1.5
-    clust = ctx.jnwb.cluster_permutation_test(time_a, time_b, n_permutations=FIG24_PERMUTATIONS, rng=rng)
-    assert clust["clusters"], "fig24 must hold the injected cluster"
-    best = clust["clusters"][0]
-
-    diff = float(np.mean(group_a) - np.mean(group_b))
-    ci_lo, ci_hi = comp["mean_diff_ci"]["bootstrap_ci"]
-    assert ci_lo <= diff <= ci_hi, "the library's interval must cover A minus B, its sign convention"
-    for x, values, color in ((0, group_a, style.SERIES[0]), (1, group_b, style.SERIES[1])):
-        ax_a.scatter(np.full(values.size, x), values, s=12, color=color, alpha=0.7, edgecolors="none")
-        ax_a.hlines(values.mean(), x - 0.25, x + 0.25, color=color, lw=style.LW)
-    ax_a.set_xticks([0, 1], ["Group A", "Group B"])
-    ax_a.set_ylabel("Trial rate (Hz)")
-    style.panel_title(ax_a, "A", "Trial rates by group, with the difference\nand its bootstrap interval")
-    ax_a.legend(handles=[Patch(visible=False, label=f"Difference A − B = {style.num(diff, '.2f')} Hz; 95% "
-                                                    f"bootstrap interval [{style.num(ci_lo, '.2f')}, "
-                                                    f"{style.num(ci_hi, '.2f')}] Hz")],
-                frameon=False, loc="upper center", bbox_to_anchor=(0.5, -0.2))
-
-    bins = np.arange(time_a.shape[1])
-    ax_b.plot(bins, time_a.mean(axis=0), color=style.SERIES[0], lw=style.LW, label="Condition A mean")
-    ax_b.plot(bins, time_b.mean(axis=0), color=style.SERIES[1], lw=style.LW, label="Condition B mean")
-    low, high = ax_b.get_ylim()
-    ax_b.fill_between(bins, low, high, where=np.asarray(best["mask"], dtype=bool), color=ctx.c_highlight,
-                      alpha=0.4, lw=0, label=f"Cluster, p = {best['p_value']:.3f} "
-                                             f"({FIG24_PERMUTATIONS} permutations)")
-    ax_b.set_xlabel("Time bin (index)")
-    ax_b.set_ylabel("Mean value (a.u.)")
-    style.panel_title(ax_b, "B", "Cluster permutation test\n(jnwb.cluster_permutation_test)")
-    ax_b.legend(frameon=False, loc="upper center", bbox_to_anchor=(0.5, -0.2), ncol=1)
-
-    fig.tight_layout()
-    ctx.sample(group_a.size, "trials per group")
-    ctx.save(fig, "fig24_statistics_groups_cluster.png")
-    plt.close(fig)
-
-
-def fig26_ensembles_rdm_decoding(ctx: FigureContext | None = None):
-    """Figure 26: Synthetic. An RDM, the second-order similarity of two RDMs, and nested cross-validated decoding, from the ensembles tutorial's patterns."""
-    ctx = resolve_context(ctx)
-    fig, (ax_a, ax_b, ax_c) = plt.subplots(3, 1, figsize=(style.NARROW_WIDTH, 7.8), dpi=style.DPI,
-                                           gridspec_kw={"height_ratios": [1.0, 1.0, 1.2]})
-
-    rng = ctx.rng                   (42)
-    n_conditions, n_units = 6, 30
-    patterns_v1 = rng.normal(loc=1.0, scale=0.5, size=(n_conditions, n_units))
-    patterns_v2 = patterns_v1 + 0.3 * rng.normal(size=(n_conditions, n_units))
-    # The two draws below are unused; they stay so that X keeps its rng stream.
-    rng.normal(size=(n_conditions, n_units, 10))
-    rng.normal(size=(n_conditions, n_units, 10))
-    X = rng.normal(size=(40, n_units))
-    X[:20, :5] += 0.8
-    y = np.array([0] * 20 + [1] * 20)
-
-    square = ctx.jnwb.rdm(patterns_v1, metric="correlation", condensed=False)
-    vec1 = ctx.jnwb.rdm(patterns_v1, metric="correlation", condensed=True)
-    vec2 = ctx.jnwb.rdm(patterns_v2, metric="correlation", condensed=True)
-    rho, _ = ctx.jnwb.rdm_similarity(vec1, vec2, metric="spearman")
-    cv = ctx.jnwb.nested_cv_linear_svm(X, y, n_splits=3)
-
-    image = ax_a.imshow(square, cmap="magma", vmin=0.0, vmax=float(square.max()), interpolation="nearest")
-    ax_a.set_xlabel("Condition index")
-    ax_a.set_ylabel("Condition index")
-    fig.colorbar(image, ax=ax_a, fraction=0.046).set_label("Distance (dimensionless)")
-    style.panel_title(ax_a, "A", "RDM, pattern set 1\n(jnwb.rdm)")
-
-    ax_b.scatter(vec1, vec2, color=style.SERIES[0], s=14, edgecolors="none")
-    ax_b.set_xlabel("Pair distance, set 1 (dimensionless)")
-    ax_b.set_ylabel("Pair distance, set 2 (dimensionless)")
-    style.panel_title(ax_b, "B", "Second-order similarity\n(jnwb.rdm_similarity)")
-    ax_b.legend(handles=[Patch(visible=False, label=f"Spearman rho = {rho:.2f}")],
-                frameon=False, loc="upper center", bbox_to_anchor=(0.5, -0.2))
-
-    folds = np.asarray(cv["fold_accuracies"]) * 100
-    ax_c.bar(range(1, folds.size + 1), folds, color=style.SERIES[0], width=0.5, edgecolor=ctx.c_dark, lw=style.EDGE)
-    ax_c.axhline(cv["accuracy"] * 100, color=style.SERIES[3], lw=style.LW,
-                 label=f"Outer-CV mean ({cv['accuracy'] * 100:.1f}%)")
-    ax_c.axhline(cv["majority_baseline_accuracy"] * 100, color=style.VARIABLE["baseline"], ls="--",
-                 lw=style.LW_THIN, label=f"Majority baseline ({cv['majority_baseline_accuracy'] * 100:.1f}%)")
-    ax_c.set_ylim(0, 135)
-    ax_c.set_yticks(range(0, 101, 20))
-    ax_c.set_xlabel("Outer CV fold")
-    ax_c.set_ylabel("Decoding accuracy (%)")
-    style.panel_title(ax_c, "C", "Outer-fold accuracy\n(jnwb.nested_cv_linear_svm)")
-    ax_c.legend(frameon=False, loc="upper center", bbox_to_anchor=(0.5, -0.2), ncol=1)
-
-    fig.tight_layout()
-    ctx.sample(n_units, "units")
-    ctx.save(fig, "fig26_ensembles_rdm_decoding.png")
-    plt.close(fig)
-
-
 #: fig27's planted rate step: the seed, the trial count, the baseline and response rates in Hz,
 #: the onset in ms, and the fit guards. The step is sustained to the window's end, so the trace
 #: matches the plateau the onset model fits; the tolerance and R² floor sit far from the measured
@@ -716,65 +610,6 @@ FIG27_RESP_HZ = 60.0
 FIG27_T0_MS = 80.0
 FIG27_TOL_MS = 15.0
 FIG27_MIN_R2 = 0.8
-
-
-def fig27_spiking_psth_onset(ctx: FigureContext | None = None):
-    """Figure 27: Synthetic. The raster and PSTH of Poisson spikes with a planted rate step, the
-    causal smoothing and the exponential onset fit of the spiking tutorial, with the fit over the
-    data."""
-    ctx = resolve_context(ctx)
-    fig, (ax_a, ax_b) = plt.subplots(2, 1, figsize=(style.NARROW_WIDTH, 5.2), sharex=True, dpi=style.DPI,
-                                     gridspec_kw={"height_ratios": [1.2, 1]})
-
-    rng = ctx.rng                   (FIG27_SEED)
-    onsets = np.arange(FIG27_N_TRIALS) * 1.5
-    t0_s = FIG27_T0_MS / 1000.0
-    relatives, trains = [], []
-    for start in onsets:
-        base = rng.uniform(-0.1, t0_s, rng.poisson(FIG27_BASE_HZ * (t0_s + 0.1)))
-        resp = rng.uniform(t0_s, 0.4, rng.poisson(FIG27_RESP_HZ * (0.4 - t0_s)))
-        rel = np.sort(np.concatenate([base, resp]))
-        relatives.append(rel)
-        trains.extend(rel + start)
-    trains = np.asarray(trains)
-
-    for idx, rel in enumerate(relatives):
-        ax_a.vlines(rel * 1000, idx, idx + 0.8, color=ctx.c_dark, lw=style.LW_THIN)
-    ax_a.axvline(0, color=style.NEUTRAL, ls=":", lw=style.LW_THIN)
-    ax_a.set_ylim(-0.5, FIG27_N_TRIALS + 0.5)
-    ax_a.set_ylabel("Trial index")
-    style.panel_title(ax_a, "A", f"Spike raster ({FIG27_N_TRIALS} trials)")
-
-    # The PSTH, smoothing and fit are the calls the spiking tutorial draws with, on its window
-    # and bin width.
-    t_ms, rate_hz, sem_hz = ctx.jnwb.raster_psth(trains, onsets, win_ms=(-100.0, 400.0), bin_ms=10.0)
-    smooth_hz = ctx.jnwb.causal_exp_smooth(rate_hz, bin_ms=10.0, tau_ms=25.0)
-    fit = ctx.jnwb.fit_exponential_onset(t_ms, smooth_hz, t0_bounds_ms=(0.0, 200.0))
-    assert abs(fit["t0"] - FIG27_T0_MS) <= FIG27_TOL_MS, "fig27 must recover the planted onset"
-    assert fit["r2"] > FIG27_MIN_R2, "fig27 must hold a non-degenerate onset fit"
-    pred = ctx.jnwb.onset_model(t_ms, fit["t0"], fit["tau"], fit["amplitude"], fit["baseline"])
-
-    ax_b.plot(t_ms, rate_hz, color=style.VARIABLE["observed"], lw=style.LW, label="Mean rate")
-    ax_b.fill_between(t_ms, rate_hz - sem_hz, rate_hz + sem_hz, color=style.VARIABLE["observed"],
-                      alpha=0.35, lw=0, label="±1 SEM")
-    ax_b.plot(t_ms, smooth_hz, color=style.VARIABLE["smoothed"], lw=style.LW,
-              label="Causal smoothing (jnwb.causal_exp_smooth)")
-    ax_b.plot(t_ms, pred, color=style.VARIABLE["fitted"], lw=style.LW_THICK,
-              label=f"Onset fit: t0 = {style.num(fit['t0'], '.1f')} ms "
-                    f"(R² = {style.num(fit['r2'], '.2f')})")
-    ax_b.axvline(fit["t0"], color=style.VARIABLE["fitted"], ls=(0, (6, 3)), lw=style.LW_THIN)
-    ax_b.axvline(FIG27_T0_MS, color=style.VARIABLE["truth"], ls=":", lw=style.LW,
-                 label=f"Ground truth (t0 = {FIG27_T0_MS:.0f} ms)")
-    ax_b.set_ylim(0, float(np.max(rate_hz + sem_hz)) * 1.3)
-    ax_b.set_xlabel("Time relative to onset (ms)")
-    ax_b.set_ylabel("Firing rate (Hz)")
-    style.panel_title(ax_b, "B", "PSTH and onset fit\n(jnwb.raster_psth, jnwb.fit_exponential_onset)")
-    ax_b.legend(frameon=False, loc="upper center", bbox_to_anchor=(0.5, -0.25), ncol=1)
-
-    fig.tight_layout()
-    ctx.sample(FIG27_N_TRIALS, "trials")
-    ctx.save(fig, "fig27_spiking_psth_onset.png")
-    plt.close(fig)
 
 
 #: fig28's planted coupling: the shared rhythm, its lag on channel 1 in samples at 1000 Hz, the

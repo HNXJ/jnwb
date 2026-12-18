@@ -11,6 +11,7 @@ except ImportError as exc:
     ) from exc
 
 from jnwb.mne._analysis import (
+    comodulogram,
     compare,
     compute_psd,
     compute_tfr,
@@ -21,7 +22,9 @@ from jnwb.mne._analysis import (
     geometry_from_mne,
     jrsa,
     laminar,
+    phase_amplitude_coupling,
     rereference,
+    stratify_trials_by_power,
 )
 from jnwb.mne._convert import from_mne_tfr, from_nwb, to_mne_tfr, to_nwb
 from jnwb.mne._io import epoch, events, get_data, inspect
@@ -30,6 +33,7 @@ from jnwb.mne._types import MNEInspection, MNESignalView
 __all__ = [
     "MNEInspection",
     "MNESignalView",
+    "comodulogram",
     "compare",
     "compute_psd",
     "compute_tfr",
@@ -46,7 +50,9 @@ __all__ = [
     "inspect",
     "jrsa",
     "laminar",
+    "phase_amplitude_coupling",
     "rereference",
+    "stratify_trials_by_power",
     "to_mne_tfr",
     "to_nwb",
 ]

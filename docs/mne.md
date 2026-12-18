@@ -67,6 +67,9 @@ Each wrapper extracts bounded voltage data via `get_data` and delegates to the c
 | `decode` | `(obj, labels=None, n_splits=5, mode='time_resolved', picks=None, start_s=None, stop_s=None, unit='V', exclude_bads=True, allow_unapplied_projs=False, rng=42)` | `jnwb.nested_cv_linear_svm` |
 | `jrsa` | `(obj_a, obj_b=None, picks_a=None, picks_b=None, start_s=None, stop_s=None, unit='V', exclude_bads=True, allow_unapplied_projs=False)` | `jnwb.jrsa` |
 | `compare` | `(obj_a, obj_b, method='cluster', geometry=None, picks=None, start_s=None, stop_s=None, unit='V', exclude_bads=True, allow_unapplied_projs=False)` | `jnwb.cluster_permutation_test` or `confirmatory_compare` |
+| `phase_amplitude_coupling` | `(obj, phase_band_hz=..., amp_band_hz=..., picks_phase=None, picks_amp=None, start_s=None, stop_s=None, unit='V', exclude_bads=True, allow_unapplied_projs=False)` | `jnwb.phase_amplitude_coupling` |
+| `comodulogram` | `(obj, phase_freqs_hz=..., amp_freqs_hz=..., picks_phase=None, picks_amp=None, start_s=None, stop_s=None, unit='V', exclude_bads=True, allow_unapplied_projs=False)` | `jnwb.comodulogram` |
+| `stratify_trials_by_power` | `(epochs_a, epochs_b, bands_hz=..., picks=None, start_s=None, stop_s=None, unit='V', exclude_bads=True, allow_unapplied_projs=False)` | `jnwb.stratify_trials_by_power` |
 | `to_mne_tfr` | `(tfr, info, kind='power', times=None, freqs=None, events=None, event_id=None, comment=None, method='morlet')` | `mne.time_frequency.AverageTFRArray` or `EpochsTFRArray` |
 | `from_mne_tfr` | `(mne_tfr, picks=None, exclude_bads=True, allow_real_power=False)` | `jnwb.ComplexTFR` |
 

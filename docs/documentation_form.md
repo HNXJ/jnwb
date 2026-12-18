@@ -153,7 +153,7 @@ Sixteen pages sit over their ceiling, and each owes the one sentence the rule as
 | `05_artifact_detection_and_repair` | 1369 | artifact detection, trial-repair substitution, consensus bad trials, channel QC, and the robust-z summary table |
 | `06_spikes_psth_and_onset_dynamics` | 1749 | PSTH and response tests, phase locking, onset fitting, trajectories, unit quality measures and WaveMAP share a page, and the page sat at 1199 words before the unit quality table; the phase-locking figure and its caption add 87 words |
 | `07_statistical_inference_and_nulls` | 1703 | the cluster-permutation figure and its caption add 114 words; the section's limit on what a significant cluster licenses applies to the cluster the figure outlines; §6 on `effective_sample_size` (lag-by-lag truncation and AR(2) overestimate) adds 95 words; §7 on the pooled laminar contrast (its nulls, exchangeability and limits, which `laminar` points to) adds 244 words |
-| `08_directed_connectivity_and_information` | 1470 | the spectral Granger figure and its caption add 72 words, showing one directional estimate on a synthetic pair |
+| `08_directed_connectivity_and_information` | 1478 | the spectral Granger figure and its caption add 72 words, showing one directional estimate on a synthetic pair |
 | `09_decoding_and_visual_qc` | 1487 | combines population decoding, unit-quality plots, vector graphics standards, and the merged unit-quality notebook example with its waveform figure |
 | `laminar` | 2866 | holds vFLIP, vFLIP2, vFLIP-GI, `vflip_aperiodic_gi`, xFLIP, `curate_and_label`, `zflip`, and §7 evoked CSD |
 | `repairing_nwb` | 1260 | documents ragged-index repair, waveform-block checks, `unit_waveforms`, `validate_nwb`, and their refusal/error tables |

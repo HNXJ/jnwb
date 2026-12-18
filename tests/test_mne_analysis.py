@@ -310,3 +310,56 @@ def test_compute_tfr_streaming_out_path_and_epochs_batch_parity(tmp_path):
     acc_pre = jnwb.mne.compute_tfr(ep_pre, freqs, n_cycles=5.0, streaming=True)
     acc_lazy = jnwb.mne.compute_tfr(ep_lazy, freqs, n_cycles=5.0, streaming=True)
     np.testing.assert_allclose(acc_pre.power(), acc_lazy.power(), rtol=1e-12)
+
+
+def test_mne_pac_comodulogram_and_stratify_parity_and_guards():
+    mne = pytest.importorskip("mne")
+    rng = np.random.default_rng(7)
+    fs = 500.0
+    n_trials, n_times = 12, 1000
+    t = np.arange(n_times) / fs
+    theta = np.sin(2.0 * np.pi * 6.0 * t)
+    gamma = (1.0 + 0.6 * np.cos(2.0 * np.pi * 6.0 * t)) * 0.4 * np.sin(2.0 * np.pi * 70.0 * t)
+    ch0 = (theta + gamma)[None, :] + 0.2 * rng.standard_normal((n_trials, n_times))
+    ch1 = 0.8 * theta[None, :] + 0.3 * rng.standard_normal((n_trials, n_times))
+    data_a = np.stack([ch0, ch1], axis=1) * 1e-4
+    data_b = np.stack([ch0 * 0.95, ch1], axis=1) * 1e-4
+
+    info = mne.create_info(["e0", "e1"], sfreq=fs, ch_types="seeg")
+    ep_a = mne.EpochsArray(data_a, info, verbose="ERROR")
+    ep_b = mne.EpochsArray(data_b, info, verbose="ERROR")
+    raw = mne.io.RawArray(data_a[0], info, verbose="ERROR")
+
+    pac_mne = jnwb.mne.phase_amplitude_coupling(
+        ep_a, phase_band_hz=(4.0, 8.0), amp_band_hz=(50.0, 90.0), picks_phase=["e0"], n_surrogates=20, rng=0
+    )
+    pac_core = jnwb.phase_amplitude_coupling(
+        data_a[:, 0, :], fs=fs, phase_band_hz=(4.0, 8.0), amp_band_hz=(50.0, 90.0), n_surrogates=20, rng=0
+    )
+    assert np.isclose(pac_mne.value, pac_core.value, rtol=1e-12)
+    assert np.isclose(pac_mne.p_value, pac_core.p_value, rtol=1e-12)
+
+    pac_cross = jnwb.mne.phase_amplitude_coupling(
+        raw, phase_band_hz=(4.0, 8.0), amp_band_hz=(50.0, 90.0), picks_phase=["e0"], picks_amp=["e1"], n_surrogates=0
+    )
+    assert np.isfinite(pac_cross.value)
+
+    com_mne = jnwb.mne.comodulogram(
+        ep_a, phase_freqs_hz=[6.0, 10.0], amp_freqs_hz=[60.0, 80.0], picks_phase=["e0"], n_surrogates=0
+    )
+    com_core = jnwb.comodulogram(
+        data_a[:, 0, :], fs=fs, phase_freqs_hz=[6.0, 10.0], amp_freqs_hz=[60.0, 80.0], n_surrogates=0
+    )
+    np.testing.assert_allclose(com_mne["matrix"], com_core["matrix"], rtol=1e-12)
+
+    strat_mne = jnwb.mne.stratify_trials_by_power(
+        ep_a, ep_b, bands_hz={"theta": (4.0, 8.0), "gamma": (50.0, 90.0)}, max_z_distance=1.5
+    )
+    strat_core = jnwb.stratify_trials_by_power(
+        data_a, data_b, fs=fs, bands_hz={"theta": (4.0, 8.0), "gamma": (50.0, 90.0)}, max_z_distance=1.5
+    )
+    assert strat_mne["n_matched"] == strat_core["n_matched"] > 0
+    np.testing.assert_array_equal(strat_mne["indices_a"], strat_core["indices_a"])
+
+    with pytest.raises(ValueError, match="BaseEpochs"):
+        jnwb.mne.stratify_trials_by_power(raw, ep_b, bands_hz={"theta": (4.0, 8.0)})

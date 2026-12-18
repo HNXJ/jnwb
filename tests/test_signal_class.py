@@ -423,3 +423,38 @@ def test_the_signature_types_scan_does_not_report_the_three_as_stale():
     named = {key for key, _ in found}
     for key in build_fact_graph.I4_OPERATIONS:
         assert key not in named, found
+
+
+@pytest.mark.parametrize("sig_cls", ["ieeg", "eeg", "meg", "muae", "generic"])
+def test_signal_agnostic_classes_accepted_across_operations(sig_cls):
+    x, y = _signals()
+    res_g, fut_g = _call(jnwb.granger, x, y, order=2, signal_class=sig_cls)
+    assert fut_g == [] and np.isfinite(res_g.x_to_y)
+    cx, cy = _coherent_pair()
+    res_psi, fut_psi = _call(jnwb.phase_slope_index, cx, cy, fs=FS, bands_hz=BAND, signal_class=sig_cls)
+    assert fut_psi == [] and np.isfinite(res_psi.net)
+    res_te, fut_te = _call(jnwb.transfer_entropy, x, y, n_surrogates=0, signal_class=sig_cls)
+    assert fut_te == [] and np.isfinite(res_te.x_to_y)
+    res_icoh, fut_icoh = _call(jnwb.imaginary_coherency, cx, cy, fs=FS, signal_class=sig_cls)
+    assert fut_icoh == [] and np.isfinite(res_icoh["icoh_mean"])
+    res_net, fut_net = _call(
+        jnwb.directed_network, _network_signals(), method="granger", order=1, fdr=False, signal_class=sig_cls
+    )
+    assert fut_net == [] and res_net["labels"] == ["A", "B", "C"]
+    rng = np.random.default_rng(0)
+    gx = np.array([-1.0, 0.0, 1.0, -1.0, 0.0, 1.0])
+    gy = np.array([-1.0, -1.0, -1.0, 1.0, 1.0, 1.0])
+    rf = jnwb.map_rf_grid(
+        rng.normal(size=gx.size), gx, gy, coord_unit="deg", signal_class=sig_cls, baseline=None, n_permutations=9, rng=0
+    )
+    assert rf.signal_class == sig_cls
+
+
+@pytest.mark.parametrize(
+    "mixed",
+    [("spikes", "lfp"), ("ieeg", "lfp"), ("eeg", "meg"), ("spikes", "generic"), ("muae", "ieeg")],
+)
+def test_mixed_signal_class_pairs_always_refused(mixed):
+    x, y = _signals()
+    with pytest.raises(ValueError, match="never pooled"):
+        jnwb.granger(x, y, order=2, signal_class=mixed)

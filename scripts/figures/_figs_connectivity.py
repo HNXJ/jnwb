@@ -5,7 +5,6 @@ import matplotlib.pyplot as plt
 import numpy as np
 import warnings
 from matplotlib.lines import Line2D
-from matplotlib.patches import Patch
 
 import figure_style as style
 from figure_context import FigureContext, resolve_context
@@ -289,63 +288,3 @@ FIG28_BAND_HZ = (15.0, 30.0)
 FIG28_OFFBAND_HZ = (40.0, 55.0)
 FIG28_MIN_POWER_RATIO = 5.0
 FIG28_MIN_WPLI_GAP = 0.3
-
-
-def fig28_lfp_spectral_wpli(ctx: FigureContext | None = None):
-    """Figure 28: Synthetic. The Welch spectrum and the wPLI of two LFP channels sharing a rhythm
-    with a fixed lag on one channel, against an independent-noise control."""
-    ctx = resolve_context(ctx)
-    fig, (ax_a, ax_b) = plt.subplots(2, 1, figsize=(style.NARROW_WIDTH, 4.6), sharex=True, dpi=style.DPI,
-                                     gridspec_kw={"height_ratios": [1, 1]})
-
-    rng = ctx.rng                   (FIG28_SEED)
-    t = np.arange(int(FIG28_SECONDS * FIG28_FS)) / FIG28_FS
-    shared = 1.5 * np.sin(2.0 * np.pi * FIG28_RHYTHM_HZ * t)
-    ch0 = shared + rng.standard_normal(len(t))
-    ch1 = np.roll(shared, FIG28_LAG_SAMPLES) + rng.standard_normal(len(t))
-    control = rng.standard_normal(len(t))
-
-    # The spectrum and band powers are the calls the LFP tutorial draws with.
-    freqs, psd = ctx.jnwb.compute_psd(ch0, fs=FIG28_FS)
-    beta = ctx.jnwb.band_power(ch0, fs=FIG28_FS, freq_range_hz=FIG28_BAND_HZ, normalize=False)
-    off = ctx.jnwb.band_power(ch0, fs=FIG28_FS, freq_range_hz=FIG28_OFFBAND_HZ, normalize=False)
-    assert beta / off > FIG28_MIN_POWER_RATIO, "fig28 must hold band power above the noise"
-    coupled = ctx.jnwb.wpli(ch0, ch1, fs=FIG28_FS, freq_range_hz=FIG28_BAND_HZ)
-    independent = ctx.jnwb.wpli(ch0, control, fs=FIG28_FS, freq_range_hz=FIG28_BAND_HZ)
-    assert independent["wpli"] < coupled["wpli"] < 1.0, "fig28 must order the wPLI below one"
-    assert coupled["wpli"] - independent["wpli"] > FIG28_MIN_WPLI_GAP, \
-        "fig28 must hold the coupling clear of the control"
-
-    ax_a.plot(freqs, psd, color=style.NEUTRAL, lw=style.LW_THIN)
-    ax_a.axvspan(FIG28_BAND_HZ[0], FIG28_BAND_HZ[1], color=ctx.c_highlight, alpha=0.4, lw=0)
-    ax_a.set_xlim(0.0, 60.0)
-    ax_a.set_ylabel("Power spectral density\n(a.u.²/Hz)")
-    style.panel_title(ax_a, "A", "Welch spectrum (jnwb.compute_psd)")
-    ax_a.legend(handles=[
-        Line2D([], [], color=style.NEUTRAL, lw=style.LW_THIN, label="Welch PSD"),
-        Patch(color=ctx.c_highlight, alpha=0.4,
-              label=f"{FIG28_BAND_HZ[0]:.0f}−{FIG28_BAND_HZ[1]:.0f} Hz band"),
-    ], frameon=False, loc="upper right")
-
-    band = (coupled["freqs"] >= FIG28_BAND_HZ[0]) & (coupled["freqs"] <= FIG28_BAND_HZ[1])
-    coupled_mean = float(np.mean(coupled["wpli_spectrum"][band]))
-    control_mean = float(np.mean(independent["wpli_spectrum"][band]))
-    ax_b.plot(coupled["freqs"], coupled["wpli_spectrum"], color=style.SERIES[0], lw=style.LW)
-    ax_b.plot(independent["freqs"], independent["wpli_spectrum"], color=style.SERIES[1], lw=style.LW)
-    ax_b.set_xlim(0.0, 60.0)
-    ax_b.set_ylim(0.0, 1.05)  # wPLI's full range: the control must read as low against it
-    ax_b.set_xlabel("Frequency (Hz)")
-    ax_b.set_ylabel("wPLI (dimensionless)")
-    style.panel_title(ax_b, "B", "wPLI against an independent-noise control (jnwb.wpli)")
-    ax_b.legend(handles=[
-        Line2D([], [], color=style.SERIES[0], lw=style.LW,
-               label=f"Lagged shared rhythm, band mean {style.num(coupled_mean, '.2f')}"),
-        Line2D([], [], color=style.SERIES[1], lw=style.LW,
-               label=f"Independent-noise control, band mean {style.num(control_mean, '.2f')}"),
-        Patch(visible=False, label=f"{coupled['n_segments']} Welch segments"),
-    ], frameon=False, loc="upper center", bbox_to_anchor=(0.5, -0.25), ncol=1)
-
-    fig.tight_layout()
-    ctx.sample(1, "signal pairs")
-    ctx.save(fig, "fig28_lfp_spectral_wpli.png")
-    plt.close(fig)
