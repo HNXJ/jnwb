@@ -15,7 +15,7 @@ python examples/tutorials/05_plain_arrays.py
 ![Power spectrum and aperiodic fit](../assets/figures/fig04_psd_spectral_tilt.png#only-light)
 ![Power spectrum and aperiodic fit](../assets/figures/fig04_psd_spectral_tilt.dark.png#only-dark)
 
-*Synthetic data: Welch power spectrum and log-log aperiodic fit computed directly on plain NumPy arrays without an NWB container.*
+*Synthetic data: Welch power spectrum (`jnwb.compute_psd`) and log-log aperiodic fit (`jnwb.aperiodic_fit`) computed directly on plain NumPy arrays without an NWB container.*
 
 ## Source
 

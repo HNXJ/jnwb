@@ -159,14 +159,50 @@ def install_wheel_in_venv(venv_dir: pathlib.Path, whl: pathlib.Path) -> Tuple[st
         sys.exit(check_res.returncode)
     log.info("PASS: pip check verified zero broken requirements.")
     return venv_python, purelib
-def _run_preflight_checks(head: str | None) -> None:
+def _fail_on(problems: list[str], prefix: str = "", tail: str | None = None) -> None:
+    if not problems:
+        return
+    for problem in problems:
+        log.error("%s%s", prefix, problem)
+    if tail:
+        log.error("%s", tail)
+    sys.exit(1)
+
+
+def _handle_ci_outcome(ci: CIOutcome, head: str | None, skip_ci: bool) -> None:
+    if ci.legs:
+        log.info("CI legs for %s:", ci.detail)
+        for row in format_leg_table(ci.legs):
+            log.info("%s", row)
+    if ci.status == CI_VERIFIED:
+        log.info("PASS: every required CI leg ran and concluded success for %s (%s).", (head or "?")[:12], ci.detail)
+        return
+    logger = log.warning if skip_ci else log.error
+    logger("%s: %s", "CI is NOT green" if ci.status == CI_FAILED else "CI conclusion unresolved", ci.detail)
+    for problem in ci.violations:
+        logger("  %s", problem)
+    if skip_ci:
+        log.warning("SKIPPED: %s=1 set; tagging without CI evidence.", SKIP_CI_ENV)
+        _record_skip(f"CI conclusion (STEP 0e, {SKIP_CI_ENV}=1)")
+        return
+    log.error("Merge to main and let CI pass, or set %s=1.", SKIP_CI_ENV)
+    sys.exit(1)
+
+
+def main() -> None:
     log.info("=== STEP 0a: Checking release readiness (section 11, condition 3) ===")
+    try:
+        done = git("rev-parse", "HEAD", cwd=REPO_ROOT)
+        done.check_returncode()
+        head = done.stdout.strip()
+    except (subprocess.CalledProcessError, OSError):
+        head = None
     stack_violations = (check_state_is_current() + check_release_readiness(head=head)
                         + main_ancestry_violations(head=head) + check_release_facts())
-    if stack_violations:
-        for violation in stack_violations: log.error(violation)
-        log.error("Release readiness failed (deferred to %s / %s in %s).", NEXT_CYCLE, RELEASE_STEP_VALUE, TODO_PATH)
-        sys.exit(1)
+    _fail_on(
+        stack_violations,
+        tail=f"Release readiness failed (deferred to {NEXT_CYCLE} / {RELEASE_STEP_VALUE} in {TODO_PATH}).",
+    )
     releases = [r for _, _, r in _parse_todo_stack(_text_at(REPO_ROOT, "HEAD", TODO_PATH))[0]]
     log.info("PASS: open stack empty, no required item remains; %d deferred to %s, %d %s.",
              releases.count(DEFERRED_VALUE), NEXT_CYCLE, releases.count(RELEASE_STEP_VALUE), RELEASE_STEP_VALUE)
@@ -186,9 +222,7 @@ def _run_preflight_checks(head: str | None) -> None:
         collisions = check_index_matches_tag_build(version, package_releases("jnwb"), lambda: build_tag_digests(version))
     else:
         collisions = check_version_is_not_already_published(version, published_versions())
-    if collisions:
-        for problem in collisions: log.error("%s", problem)
-        sys.exit(1)
+    _fail_on(collisions)
     log.info("PASS: %s %s.", version, "matches tag build" if post_publication else "is unpublished")
 
     log.info("=== STEP 0c: Checking every declared dependency floor is installable ===")
@@ -198,13 +232,9 @@ def _run_preflight_checks(head: str | None) -> None:
         sys.exit(1)
     for extra, name, floor in floors:
         floor_problems.extend(check_floor_is_installable(name, floor, package_releases(name), tag, extra))
-    if floor_problems:
-        for problem in floor_problems: log.error("%s", problem)
-        sys.exit(1)
+    _fail_on(floor_problems)
     log.info("PASS: all %d declared floors install on %s.", len(floors), tag)
 
-
-def _run_remote_release_checks(head: str | None) -> None:
     log.info("=== STEP 0d: Checking the release body against package metadata ===")
     metadata = release_metadata()
     repository, how = resolve_github_repository()
@@ -213,9 +243,7 @@ def _run_remote_release_checks(head: str | None) -> None:
         sys.exit(1)
     log.info("release body: repository %s (%s)", repository, how)
     body_outcome = check_live_release_body(metadata, repo=repository)
-    if body_outcome.violations:
-        for problem in body_outcome.violations: log.error("release body: %s", problem)
-        sys.exit(1)
+    _fail_on(body_outcome.violations, prefix="release body: ")
     if body_outcome.status == BODY_SKIPPED:
         log.warning("SKIP: the release body was NOT checked -- %s", body_outcome.detail)
         _record_skip("release body (STEP 0d)")
@@ -225,24 +253,22 @@ def _run_remote_release_checks(head: str | None) -> None:
     log.info("=== STEP 0e: Resolving the CI conclusion for the commit being qualified ===")
     skip_ci = os.environ.get(SKIP_CI_ENV) == "1"
     ci = CIOutcome(CI_UNRESOLVED, "HEAD unresolved", [], []) if head is None else check_ci_conclusion(head)
-    if ci.legs:
-        log.info("CI legs for %s:", ci.detail)
-        for row in format_leg_table(ci.legs): log.info("%s", row)
-    if ci.status == CI_VERIFIED:
-        log.info("PASS: every required CI leg ran and concluded success for %s (%s).", (head or "?")[:12], ci.detail)
-    else:
-        logger = log.warning if skip_ci else log.error
-        logger("%s: %s", "CI is NOT green" if ci.status == CI_FAILED else "CI conclusion unresolved", ci.detail)
-        for problem in ci.violations: logger("  %s", problem)
-        if skip_ci:
-            log.warning("SKIPPED: %s=1 set; tagging without CI evidence.", SKIP_CI_ENV)
-            _record_skip(f"CI conclusion (STEP 0e, {SKIP_CI_ENV}=1)")
-        else:
-            log.error("Merge to main and let CI pass, or set %s=1.", SKIP_CI_ENV)
-            sys.exit(1)
+    _handle_ci_outcome(ci, head, skip_ci)
 
+    log.info("=== STEP 2: Running harness pre-flight verification gate ===")
+    run_cmd([sys.executable, str(REPO_ROOT / "scripts" / "harness_gate.py")])
 
-def _run_staged_distribution_checks() -> None:
+    log.info("=== STEP 2a: Recorded mutation gaps still hold at HEAD ===")
+    gaps_hold, gaps_report = check_known_gaps_hold()
+    log.info(gaps_report)
+    if not gaps_hold:
+        log.error("A recorded mutation gap no longer matches the measurement; update `known_gaps` in scripts/mutation_harness.py.")
+        sys.exit(1)
+
+    log.info("=== STEP 2b: API docs generator drift check ===")
+    for cmd in _api_md_check_commands():
+        run_cmd(cmd)
+
     with tempfile.TemporaryDirectory() as tmpdir:
         staging_dir = pathlib.Path(tmpdir)
         dist_dir = staging_dir / "dist"
@@ -258,15 +284,9 @@ def _run_staged_distribution_checks() -> None:
 
         log.info("=== STEP 4: Inspecting archive manifests ===")
         with zipfile.ZipFile(whl, "r") as z:
-            whl_problems = forbidden_entries(z.namelist())
-        if whl_problems:
-            for problem in whl_problems: log.error("wheel: %s", problem)
-            sys.exit(1)
+            _fail_on(forbidden_entries(z.namelist()), prefix="wheel: ")
         with tarfile.open(sdist, "r:gz") as t:
-            sdist_problems = forbidden_entries(t.getnames())
-        if sdist_problems:
-            for problem in sdist_problems: log.error("sdist: %s", problem)
-            sys.exit(1)
+            _fail_on(forbidden_entries(t.getnames()), prefix="sdist: ")
         log.info("PASS: Wheel and sdist archives contain zero forbidden entries.")
 
         log.info("=== STEP 5: Validating metadata with twine ===")
@@ -303,33 +323,6 @@ def _run_staged_distribution_checks() -> None:
                 sys.exit(res.returncode)
             log.info("PASS: %s executed against the installed wheel.", tutorial.name)
         log.info("PASS: all %d tutorials ran against the installed artifact.", len(tutorials))
-
-
-def main() -> None:
-    try:
-        done = git("rev-parse", "HEAD", cwd=REPO_ROOT)
-        done.check_returncode()
-        head = done.stdout.strip()
-    except (subprocess.CalledProcessError, OSError):
-        head = None
-    _run_preflight_checks(head)
-    _run_remote_release_checks(head)
-
-    log.info("=== STEP 2: Running harness pre-flight verification gate ===")
-    run_cmd([sys.executable, str(REPO_ROOT / "scripts" / "harness_gate.py")])
-
-    log.info("=== STEP 2a: Recorded mutation gaps still hold at HEAD ===")
-    gaps_hold, gaps_report = check_known_gaps_hold()
-    log.info(gaps_report)
-    if not gaps_hold:
-        log.error("A recorded mutation gap no longer matches the measurement; update `known_gaps` in scripts/mutation_harness.py.")
-        sys.exit(1)
-
-    log.info("=== STEP 2b: API docs generator drift check ===")
-    for cmd in _api_md_check_commands():
-        run_cmd(cmd)
-
-    _run_staged_distribution_checks()
 
     log.info("=== STEP 1: Running full test suite ===")
     started = time.monotonic()
