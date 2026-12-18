@@ -169,14 +169,15 @@ def _fail_on(problems: list[str], prefix: str = "", tail: str | None = None) -> 
     sys.exit(1)
 
 
-def _handle_ci_outcome(ci: CIOutcome, head: str | None, skip_ci: bool) -> None:
+def _log_ci_legs(ci: CIOutcome) -> None:
     if ci.legs:
         log.info("CI legs for %s:", ci.detail)
         for row in format_leg_table(ci.legs):
             log.info("%s", row)
-    if ci.status == CI_VERIFIED:
-        log.info("PASS: every required CI leg ran and concluded success for %s (%s).", (head or "?")[:12], ci.detail)
-        return
+
+
+def _handle_non_verified_ci(ci: CIOutcome, skip_ci: bool) -> bool:
+    _log_ci_legs(ci)
     logger = log.warning if skip_ci else log.error
     logger("%s: %s", "CI is NOT green" if ci.status == CI_FAILED else "CI conclusion unresolved", ci.detail)
     for problem in ci.violations:
@@ -184,9 +185,9 @@ def _handle_ci_outcome(ci: CIOutcome, head: str | None, skip_ci: bool) -> None:
     if skip_ci:
         log.warning("SKIPPED: %s=1 set; tagging without CI evidence.", SKIP_CI_ENV)
         _record_skip(f"CI conclusion (STEP 0e, {SKIP_CI_ENV}=1)")
-        return
+        return True
     log.error("Merge to main and let CI pass, or set %s=1.", SKIP_CI_ENV)
-    sys.exit(1)
+    return False
 
 
 def main() -> None:
@@ -253,7 +254,11 @@ def main() -> None:
     log.info("=== STEP 0e: Resolving the CI conclusion for the commit being qualified ===")
     skip_ci = os.environ.get(SKIP_CI_ENV) == "1"
     ci = CIOutcome(CI_UNRESOLVED, "HEAD unresolved", [], []) if head is None else check_ci_conclusion(head)
-    _handle_ci_outcome(ci, head, skip_ci)
+    if ci.status == CI_VERIFIED:
+        _log_ci_legs(ci)
+        log.info("PASS: every required CI leg ran and concluded success for %s (%s).", (head or "?")[:12], ci.detail)
+    elif not _handle_non_verified_ci(ci, skip_ci):
+        sys.exit(1)
 
     log.info("=== STEP 2: Running harness pre-flight verification gate ===")
     run_cmd([sys.executable, str(REPO_ROOT / "scripts" / "harness_gate.py")])
