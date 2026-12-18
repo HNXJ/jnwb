@@ -23,10 +23,3 @@ Release: deferred-0.3.4.
 Role: human ruling. AUTONOMY: none. Skill: none. Blocked by: none.
 Writes: `artifacts/fact_stack.md`.
 - 33-01: `artifacts/fact_stack.md:206-207` `B3 exceptions` rationale for `null_method="permutation"` cites internal `"Wave 2-4"` phrase instead of scientific power rationale (`0.87-1.00` vs `0.36-0.81`). Check: Hamm signs off replacing `"Wave 2-4"` wording at `artifacts/fact_stack.md:206-207`.
-
-### 34-01 Consolidate version-pinned and tiny domain test files
-
-Release: deferred-0.3.4.
-Role: jnwb-developer. AUTONOMY: max. Skill: none. Blocked by: none.
-Writes: `tests/test_v031_*.py`, `tests/test_v032_*.py`, `tests/test_wave9_*.py`, `tests/test_*.py`.
-- 34-01: Consolidate 6 version/wave-pinned test files (`test_v031_*`, `test_v032_*`, `test_wave9_*`) and 15 tiny (<80 LOC) domain test files into parent domain test modules. Check: merged files removed, parent domain tests pass, and total test count does not drop.
