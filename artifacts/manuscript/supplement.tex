@@ -64,7 +64,7 @@ Figure~\ref{fig:s1}A and Table~\ref{tab:s2_vflip} summarize 5-estimator null spe
 
 \begin{figure}[htbp]
   \centering
-  \includegraphics[width=\textwidth]{figures/p6_0/figS1_vflip_nulls_and_exp2_grid.pdf}
+  \includegraphics[width=\textwidth]{figures/p7_0/figS1_vflip_nulls_and_exp2_grid.pdf}
   \caption{\textbf{Spectrolaminar null false-positive rates and Experiment~2 task-by-model conformity.} \textbf{A,} False-positive rates ($n = 500$ Monte Carlo simulations per condition, 95\% Clopper--Pearson CI) across five spectrolaminar estimators and six null/adversarial regimes. \textbf{B,} $12 \times 9$ task-by-(model $\times$ arm) oracle conformity matrix in Experiment~2 (\texttt{Son} = \texttt{claude-sonnet-5-5}, \texttt{Hai} = \texttt{claude-haiku-5-5}, \texttt{Gem} = \texttt{gemini-4-carbon-medium}; $*$ = 1 timeout, $**$ = 2 timeouts; a run can write a valid $1.00$ output before hitting the $300\text{ s}$ process timeout, as in \texttt{CH12} Gemini~$C_1$).}
   \label{fig:s1}
 \end{figure}
@@ -178,7 +178,7 @@ Note that the exact-enumeration 126-multiset bootstrap evaluation computes weigh
     Context & Low Band ($B_L$) & High Band ($B_H$) \\
     \midrule
     \texttt{vFLIP-GI} normalization band ($\mathcal{F}_{\mathrm{norm}}$, $K=145$) & \multicolumn{2}{c}{$[5.0, 149.0]$~Hz} \\
-    Proposition~1--2 unified witness & $[10.0, 30.0]$~Hz ($\pi_L = 21/145$) & $[60.0, 90.0]$~Hz ($\pi_H = 31/145$) \\
+    Lemma~1--2 unified witness & $[10.0, 30.0]$~Hz ($\pi_L = 21/145$) & $[60.0, 90.0]$~Hz ($\pi_H = 31/145$) \\
     \texttt{synth\_vflip2\_crossover} generator \& Known-Band Oracle & $[13.0, 23.0]$~Hz & $[60.0, 90.0]$~Hz \\
     Surrogate ablation (equal bands) & $[15.0, 35.0]$~Hz & $[65.0, 85.0]$~Hz \\
     \texttt{vFLIP2} / \texttt{vFLIP-GI} candidate search range & $[4.0, 70.0]$~Hz & $[40.0, 150.0]$~Hz \\
@@ -265,14 +265,14 @@ Table~\ref{tab:s4_12x9} reports the full $12 \times 9$ Model $\times$ Arm cell m
   \caption{Experiment 2 resource multiplicity across 3-, 12- (Anthropic only: $2\text{ models} \times 2\text{ metrics} \times 3\text{ contrasts}$), and 18-contrast ($3\text{ models} \times 2\text{ metrics} \times 3\text{ contrasts}$, where 3 Gemini cost contrasts are structurally zero; excluding those 3 gives $m = 15$, which preserves significance for Haiku cost and latency and leaves Sonnet cost non-significant) Holm families.}
   \label{tab:s4_mult}
   \small
-  \begin{tabular}{@{}lccc@{}}
+  \begin{tabular}{@{}lcccc@{}}
     \toprule
-    Resource Contrast & $p_{\mathrm{Holm},3}$ & $p_{\mathrm{Holm},12}$ & $p_{\mathrm{Holm},18}$ \\
+    Resource Contrast & $p_{\mathrm{Holm},3}$ & $p_{\mathrm{Holm},12}$ & $p_{\mathrm{Holm},15}$ & $p_{\mathrm{Holm},18}$ \\
     \midrule
-    Sonnet Cost ($C_2 - C_1$, $-21.4\%$) & 0.0107 & 0.0645 & 0.1289 \\
-    Haiku Cost ($C_2 - C_1$, $+42.4\%$) & 0.0039 & 0.0195 & 0.0313 \\
-    Sonnet Latency ($C_2 - C_1$) & 0.8711 & 0.8711 & 1.0000 \\
-    Haiku Latency ($C_2 - C_1$, $+46.4\%$) & 0.0073 & 0.0220 & 0.0366 \\
+    Sonnet Cost ($C_2 - C_1$, $-21.4\%$) & 0.0107 & 0.0645 & 0.0967 & 0.1289 \\
+    Haiku Cost ($C_2 - C_1$, $+42.4\%$) & 0.0039 & 0.0195 & 0.0254 & 0.0313 \\
+    Sonnet Latency ($C_2 - C_1$) & 0.8711 & 0.8711 & 1.0000 & 1.0000 \\
+    Haiku Latency ($C_2 - C_1$, $+46.4\%$) & 0.0073 & 0.0220 & 0.0293 & 0.0366 \\
     \bottomrule
   \end{tabular}
 \end{table}
@@ -334,30 +334,30 @@ Exp.~1 tasks, generator, scorer, and reference runner entered in repository comm
 \end{table}
 
 \clearpage
-\section*{Supplementary Note S6. \texttt{vFLIP-Aperiodic-GI} Calibration, Tort et al.\ (2010) PAC Replication, Noisy-iEEG Confounds, and Five-Layer Provenance}
+\section*{Supplementary Note S6. Unified \texttt{jnwb==0.3.3} Paired Laminar, 100-Seed PAC, DANDI~000253, and Five-Layer Provenance}
 
-All \texttt{vFLIP-Aperiodic-GI} numbers trace to \texttt{artifacts/benchmarks/calibration/\allowbreak vflip\_aperiodic\_calibration\_raw.json} (generated under \texttt{jnwb==0.3.1}, algorithmically preserved in \texttt{jnwb==0.3.3} after complexity refactoring in \texttt{c0e37183}; default bands $8\text{--}30$, $50\text{--}150$, fit domain $4\text{--}150\text{ Hz}$, octave quadrature weights, IRLS $\tau = 0.30, c_{\mathrm{pos}} = 1.5, c_{\mathrm{neg}} = 4.685$, $n_{\mathrm{perm}} = 400$). All Tort et al.\ (2010) replication and noisy-iEEG confound numbers trace to \texttt{artifacts/benchmarks/calibration/\allowbreak tort2010\_replication\_raw.json} (generated on the post-\texttt{v0.3.2} development tree reporting \texttt{\_\_version\_\_="0.3.2"} prior to the \texttt{0.3.3} version bump).
+{\sloppy \textbf{Receipt provenance map.} Unified \texttt{jnwb==0.3.3} evaluations (paired 24-channel laminar nulls, uniform- and random-gain planted crossovers, illustrative real DANDI~000253 \texttt{VISpm} LFP, 100-seed PAC sweeps, caliper sweep, surrogate-$z$ and OLS comparators, DANDI grating/subsample/blank counts, per-contact dB estimands, analytic AR(1) PSD, zero-lag \texttt{wpli}, and Gemini completed-only means) trace to \texttt{artifacts/manuscript/results/\allowbreak p7\_0\_experiments.json} (SHA-256 \texttt{a5233f30113b6b1b\allowbreak 65ee7647b6c590fd\allowbreak f53c08decb1e3687\allowbreak 39dde8287c4d2907}), generated by \texttt{artifacts/manuscript/scripts/\allowbreak run\_p7\_experiments.py}. All other figures and tables trace to their respective archived receipts: \texttt{dandi\_public\_workflow.json} and \texttt{dandi\_confound\_p4\_1.json} (DANDI decoding, swap test, CSD grid, clock recovery, MNE parity, pooled 76/246, Unit~249), \texttt{worked\_examples\_summary.json} (2D RF, lagged \texttt{wpli}, VAR(2) Granger), \texttt{vflip\_aperiodic\_calibration\_raw.json} (200-probe held-out FPRs $0.125$/$0.035$), \texttt{tort2010\_replication\_raw.json} (Tort 2010 Table~S14A), and frozen \texttt{jnwb==0.3.0} benchmark JSONs (Note~S5). Default \texttt{vflip\_aperiodic\_gi} hyperparameters: bands $8\text{--}30$, $50\text{--}150$, fit domain $4\text{--}150\text{ Hz}$, octave quadrature weights, IRLS $\tau = 0.30, c_{\mathrm{pos}} = 1.5, c_{\mathrm{neg}} = 4.685$, $n_{\mathrm{perm}} = 400$ ($200$ in the paired null suite).\par}
 
 \begin{table}[htbp]
   \centering
-  \caption{\texttt{vFLIP-Aperiodic-GI} 24-ch held-out (\texttt{SeedSequence(0x31A9E2)}, $n=200$ null, $n=100$ planted/depth) and unseen-stream (\texttt{SeedSequence(0x5A7E01)}, \texttt{phase\_randomization}) calibration alongside \texttt{vFLIP-GI} 32-ch nulls ($n=500$, Table~S2) and 24-ch localization MedAE (conditional on acceptance). Max gain-invariance diff.: $\le 1.92 \times 10^{-13}$ (held-out), $\le 3.11 \times 10^{-13}$ (unseen), $\le 9.86 \times 10^{-13}$ (all streams).}
+  \caption{Paired 24-channel null specificity ($n_{\mathrm{perm}}=200$) and planted localization ($n=100$ identical probes/family and /depth, 95\% Clopper--Pearson CI, \texttt{jnwb==0.3.3}, \texttt{p7\_0\_experiments.json}) across all four shipped estimators, plus uniform vs.\ random contact-gain ($\exp(\mathcal{N}(0, 0.6^2))$) planted arms and illustrative real DANDI~000253 \texttt{VISpm} 10-channel LFP (max gain-invariance diff.\ $< 4.4 \times 10^{-13}$).}
   \label{tab:s6_vflip_ap}
-  \scriptsize\setlength{\tabcolsep}{3pt}
+  \scriptsize\setlength{\tabcolsep}{2.2pt}
   \resizebox{\textwidth}{!}{%
-  \begin{tabular}{@{}lccc@{\qquad}lcc@{}}
+  \begin{tabular}{@{}lcccc@{\quad}lccc@{}}
     \toprule
-    Null Regime & \texttt{vFLIP-GI} (32ch) & \texttt{Aperiodic} (Held-out) & \texttt{Aperiodic} (Unseen) & Planted Depth & \texttt{vFLIP-GI} MedAE & \texttt{Aperiodic} MedAE (TPR) \\
+    Paired 24-ch Null ($n=100$) & \texttt{vFLIP2} & \texttt{vFLIP-GI} & \texttt{Ap.\ (perm)} & \texttt{Ap.\ (phase)} & Planted Depth (Uniform) & \texttt{vFLIP2} MedAE & \texttt{vFLIP-GI} MedAE & \texttt{Ap.\ (perm)} MedAE (TPR) \\
     \midrule
-    \texttt{white\_noise} & 0.000 & 0.000 & 0.000 & $0.2$ (superficial) & 1.40c & 1.46c (0.880) \\
-    \texttt{ar\_background} & 0.042 & 0.000 & --- & $0.3$ & 0.90c & 1.36c (0.960) \\
-    \texttt{gain\_and\_tilt\_null} & 1.000 & 0.000 & 0.000 & $0.5$ (mid-probe) & 3.50c & 1.55c (1.000) \\
-    \texttt{gamma\_only\_ramp} & 1.000 & 0.030 & 0.040 & $0.7$ & 6.10c & 2.16c (1.000) \\
-    \texttt{beta\_only\_ramp} & 1.000 & 0.020 & 0.020 & $0.8$ (deep) & 7.40c & 3.71c (0.960) \\
-    \texttt{parallel\_bands} & 0.000 & 0.000 & --- & \multicolumn{3}{l}{Unseen-stream TPR across depths: $0.360\text{--}0.810$} \\
-    \texttt{neuropixels\_null} & --- & 0.000 & 0.000 & \multicolumn{3}{l}{Held-out inward signed bias: $+1.57\text{c}$ (depth 0.2) to $-3.83\text{c}$ (0.8)} \\
-    \texttt{curved\_knee\_gradient} & --- & 0.000 & --- & \multicolumn{3}{l}{\texttt{smooth\_random\_profiles} dev FPR: $0.150$ ($30/200$)} \\
-    \texttt{spatially\_correlated\_ar} & --- & 0.000 & --- & \multicolumn{3}{l}{} \\
-    \texttt{smooth\_random\_profiles} & --- & 0.125 & 0.035 & \multicolumn{3}{l}{} \\
+    \texttt{white\_noise} & 0.00 $[0.00, 0.04]$ & 0.00 $[0.00, 0.04]$ & 0.00 $[0.00, 0.04]$ & 0.00 $[0.00, 0.04]$ & $0.2$ (superf.) & 0.60c & 0.60c & 1.35c (0.86) \\
+    \texttt{ar\_background} & 0.00 $[0.00, 0.04]$ & 0.00 $[0.00, 0.04]$ & 0.00 $[0.00, 0.04]$ & 0.00 $[0.00, 0.04]$ & $0.3$ & 0.90c & 0.90c & 1.27c (0.96) \\
+    \texttt{gain\_and\_tilt\_null} & 0.00 $[0.00, 0.04]$ & 1.00 $[0.96, 1.00]$ & 0.00 $[0.00, 0.04]$ & 0.00 $[0.00, 0.04]$ & $0.5$ (mid) & 1.50c & 3.50c & 1.78c (0.98) \\
+    \texttt{gamma\_only\_ramp} & 0.49 $[0.39, 0.59]$ & 1.00 $[0.96, 1.00]$ & 0.01 $[0.00, 0.05]$ & 0.01 $[0.00, 0.05]$ & $0.7$ & 2.10c & 6.10c & 2.31c (0.99) \\
+    \texttt{beta\_only\_ramp} & 0.15 $[0.09, 0.24]$ & 1.00 $[0.96, 1.00]$ & 0.03 $[0.01, 0.09]$ & 0.03 $[0.01, 0.09]$ & $0.8$ (deep) & 3.40c & 7.40c & 2.87c (0.99) \\
+    \texttt{smooth\_random\_profiles} & 0.76 $[0.66, 0.84]$ & 1.00 $[0.96, 1.00]$ & 0.10 $[0.05, 0.18]$ & 0.01 $[0.00, 0.05]$ & \multicolumn{4}{l}{Paired \texttt{phase} TPR: $0.29\text{--}0.80$; \texttt{Ap.\ (perm)} signed bias: $+1.02\text{c}$ to $-2.87\text{c}$} \\
+    \midrule
+    \multicolumn{9}{@{}l}{\textbf{Exact-paired gain-SD sweep at depth $0.5$ ($\sigma_g = 0.0 / 0.2 / 0.4 / 0.6$, $n=100$ identical base probes):} \texttt{vFLIP2} TPR $1.00/0.76/0.25/0.12$ ($\pm 2\text{c}$ $0.76/0.24/0.10/0.02$); \texttt{vFLIP-GI} $\pm 2\text{c}$ $0.02$; \texttt{Ap.\ (perm)} TPR $0.98$ ($\pm 2\text{c}$ $0.55$); \texttt{Ap.\ (phase)} TPR $0.80$ ($\pm 2\text{c}$ $0.44$), invariant to $\le 4.35 \times 10^{-13}$.} \\
+    \multicolumn{9}{@{}l}{\textbf{Exact-paired random-gain depths $0.2/0.5/0.8$ ($\sigma_g = 0.6$, $n=100$):} \texttt{Ap.\ (phase)} TPR $0.29/0.80/0.55$ ($\pm 2\text{c}$ $0.13/0.44/0.27$); \texttt{vFLIP-GI} $\pm 2\text{c}$ $0.90/0.02/0.00$.} \\
+    \multicolumn{9}{@{}l}{\textbf{Illustrative real DANDI~000253 \texttt{VISpm} 10-ch LFP (no histological truth):} \texttt{vFLIP-GI} accepts 0-indexed ch~6 (goodness $-0.59$); \texttt{vFLIP2} and \texttt{vFLIP-Aperiodic-GI} (\texttt{perm}/\texttt{phase}, $p=1.00$ via sign gate) abstain.} \\
     \bottomrule
   \end{tabular}%
   }
@@ -365,13 +365,13 @@ All \texttt{vFLIP-Aperiodic-GI} numbers trace to \texttt{artifacts/benchmarks/ca
 
 \begin{table}[htbp]
   \centering
-  \caption{Tort et al.\ (2010) 8-measure coupling-intensity replication (\texttt{fig8\_no\_noise}, $\chi \in [0.25, 1.00]$), noisy-iEEG gamma/theta SNR confounds ($\chi=0.30, \sigma=0.60$, $n=1$ realization), Condition~1 vs.\ 2 \texttt{stratify\_trials\_by\_power} mitigation ($\chi=0.30$, 40 trials/condition, $\sigma=0.65$), and audited \texttt{ModIndex.m} hazards.}
+  \caption{Tort et al.\ (2010) 8-measure coupling-intensity trends (\texttt{fig8\_no\_noise}, $\chi \in [0.25, 1.00]$), 100-seed synthetic low-SNR PAC sweeps \& two-condition stress test (\texttt{jnwb==0.3.3}, \texttt{p7\_0\_experiments.json}), and audited \texttt{ModIndex.m} hazards.}
   \label{tab:s6_pac}
   \scriptsize\setlength{\tabcolsep}{2.5pt}
   \resizebox{\textwidth}{!}{%
   \begin{tabular}{@{}lcccccccc@{}}
     \toprule
-    \multicolumn{9}{@{}l}{\textbf{A. Tort et al.\ (2010) 8-Measure Coupling-Intensity Replication (\texttt{tort2010\_replication\_raw.json})}} \\
+    \multicolumn{9}{@{}l}{\textbf{A. Tort et al.\ (2010) 8-Measure Coupling-Intensity Trends (\texttt{tort2010\_replication\_raw.json})}} \\
     $\chi$ & MI & HR & MVL & AmpPSD & PLV & ESC & GLM & Coh \\
     \midrule
     1.00 (null) & 0.00000 & 0.0025 & 0.0021 & 0.0000 & 0.0060 & 0.0015 & 0.0117 & 0.0556 \\
@@ -380,11 +380,17 @@ All \texttt{vFLIP-Aperiodic-GI} numbers trace to \texttt{artifacts/benchmarks/ca
     0.50 & 0.00875 & 0.4760 & 0.0601 & 0.0071 & 1.0000 & 0.9971 & 0.9971 & 1.0000 \\
     0.25 & 0.02926 & 0.7198 & 0.0898 & 0.0161 & 1.0000 & 0.9982 & 0.9982 & 1.0000 \\
     \midrule
-    \multicolumn{9}{@{}l}{\textbf{B. Noisy-iEEG Power Confounds ($\chi=0.30, \sigma=0.60$) \& Optimal Power-Matched Stratification ($\sigma=0.65$)}} \\
-    \multicolumn{3}{@{}l}{Gamma sweep $A_{f_A} = 0.15, 0.35, 0.80, 2.00$} & \multicolumn{4}{l}{$\mathrm{MI} = 0.001754, 0.007342, 0.018495, 0.024072$ ($z = 4.23, 3.92, 7.32, 9.63$)} & \multicolumn{2}{r}{$13.73\times$ shift} \\
-    \multicolumn{3}{@{}l}{Theta sweep $A_{f_p} = 0.15, 0.35, 0.80, 2.00$} & \multicolumn{4}{l}{$\mathrm{MI} = 0.010884, 0.014285, 0.014916, 0.011800$ ($z = 7.51, 4.05, 7.10, 5.83$)} & \multicolumn{2}{r}{non-monotonic} \\
-    \multicolumn{3}{@{}l}{Cond.\ 1 vs.\ 2 (unmatched, 40 trials/cond)} & \multicolumn{4}{l}{$\mathrm{MI} = 0.006271$ ($z=5.72$) vs.\ $0.019971$ ($z=5.71$)} & \multicolumn{2}{r}{$3.18\times$ ($z$-ratio $1.00\times$)} \\
-    \multicolumn{3}{@{}l}{Cond.\ 1 vs.\ 2 (stratified, $n=14$ pairs)} & \multicolumn{4}{l}{$\mathrm{MI} = 0.013324$ ($z=5.26$) vs.\ $0.016670$ ($z=6.76$)} & \multicolumn{2}{r}{$1.25\times$ ($z$-ratio $1.29\times$)} \\
+    \multicolumn{9}{@{}l}{\textbf{B. Replicated 100-Seed Synthetic Low-SNR PAC Sweeps ($\chi=0.30, \sigma=0.60$, phase-drifting $\theta$) \& Two-Condition Stress Test ($\sigma=0.65$, \texttt{jnwb==0.3.3})}} \\
+    \multicolumn{3}{@{}l}{Gamma sweep ($A_{f_A}=0.15 \to 2.00$, $R=100$)} & \multicolumn{4}{l}{Med.\ MI: $0.00168 \to 0.00657 \to 0.01856 \to 0.02339$ ($z$: $+0.72 \to +5.44$)} & \multicolumn{2}{r}{$14.42\times$ $[6.62, 55.18]$} \\
+    \multicolumn{3}{@{}l}{Theta sweep ($A_{f_p}=0.15 \to 2.00$, $R=100$)} & \multicolumn{4}{l}{Med.\ MI: $0.01184 \to 0.01441 \to 0.01458 \to 0.01497$ ($z$: $+4.60 \to +5.13$)} & \multicolumn{2}{r}{strictly monotonic} \\
+    \multicolumn{3}{@{}l}{2-cond unmatched (40 trials/cond, $R=100$)} & \multicolumn{4}{l}{Raw MI ratio $2.08\times$; $\mathrm{SMD}_{\max} = 1.39$; per-trial $z$: $2.60 \to 4.64$ ($\delta=+0.49$, FPR $97\%$)} & \multicolumn{2}{r}{MW FPR: $100\%$ $[96, 100]$} \\
+    \multicolumn{3}{@{}l}{2-cond power-matched (caliper $1.00$, med.\ $22$ pairs)} & \multicolumn{4}{l}{Raw MI ratio $1.24\times$; $\mathrm{SMD}_{\max} = 0.78$; Wilcoxon $57\%$; matched-$z$ MW $18\%$} & \multicolumn{2}{r}{MW FPR: $49\%$ $[39, 59]$} \\
+    \multicolumn{3}{@{}l}{2-cond power-matched (caliper $0.75$, med.\ $19$ pairs)} & \multicolumn{4}{l}{Raw MI ratio $1.17\times$; $\mathrm{SMD}_{\max} = 0.54$; Wilcoxon $36\%$; matched-$z$ MW $12\%$} & \multicolumn{2}{r}{MW FPR: $23\%$ $[15, 32]$} \\
+    \multicolumn{3}{@{}l}{2-cond power-matched (caliper $0.50$, med.\ $17$ pairs)} & \multicolumn{4}{l}{Raw MI ratio $1.08\times$; $\mathrm{SMD}_{\max} = 0.26$; Wilcoxon $15\%$; matched-$z$ MW $5\%$} & \multicolumn{2}{r}{MW FPR: $6\%$ $[2, 13]$} \\
+    \multicolumn{3}{@{}l}{2-cond power-matched (caliper $0.25$, med.\ $14$ pairs)} & \multicolumn{4}{l}{Raw MI ratio $1.04\times$; $\mathrm{SMD}_{\max} = 0.07$; Wilcoxon $8\%$; matched-$z$ MW $4\%$} & \multicolumn{2}{r}{MW FPR: $4\%$ $[1, 10]$} \\
+    \multicolumn{3}{@{}l}{2-cond shipped default (Chebyshev $0.50$, med.\ $18$ pairs)} & \multicolumn{4}{l}{$\mathrm{SMD}_{\max} = 0.39$; Wilcoxon $24\%$ $[16, 34]$; matched-$z$ MW $8\%$ $[4, 15]$} & \multicolumn{2}{r}{MW FPR: $12\%$ $[6, 20]$} \\
+    \multicolumn{3}{@{}l}{2-cond OLS log-power regression (all 80 trials)} & \multicolumn{4}{l}{Raw MI: $15\%$ $[9, 24]$; $\log(\mathrm{MI}) \sim \text{cond} + \log_{10} P_\theta + \log_{10} P_\gamma$} & \multicolumn{2}{r}{$\log(\mathrm{MI})$ FPR: $3\%$ $[1, 9]$} \\
+    \multicolumn{3}{@{}l}{Power curve ($\Delta\chi = 0.05 / 0.10 / 0.20$, $R=50$)} & \multicolumn{4}{l}{Cal $0.25$ MW: $32/66/100\%$; Cal $0.50$ MW: $40/92/100\%$; OLS $\log(\mathrm{MI})$: $46/88/100\%$} & \multicolumn{2}{r}{Opposing $-0.10$: $66/78\%$ vs $58\%$} \\
     \midrule
     \multicolumn{9}{@{}l}{\textbf{C. Audited \texttt{ModIndex.m} Hazards:} \texttt{L74} dropped \texttt{Phase == +pi}; \texttt{L75} empty-bin \texttt{NaN} propagation; \texttt{L80} \texttt{ModDepth} zero-min division;} \\
     \multicolumn{9}{@{}l}{\texttt{L98} \texttt{P .* log(P)} zero-bin \texttt{log(0)}; plus missing surrogate nulls, bandwidth-sideband checks, edge trimming, and power stratification.} \\
