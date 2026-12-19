@@ -12,7 +12,8 @@ Read-only peer reviews conducted via `agy --mode plan --add-dir /mnt/e/repos/_jn
 | `p7.2` (Round 3) | **81/100** (MINOR REVISION) | **76/100** (borderline MAJOR REVISION) | Zero/near-zero numerical parity errors; all math verified clean |
 | `p7.3` (Round 4) | **87/100** (MINOR REVISION) | **79/100** (MINOR REVISION) | PAC power curve, per-trial $z$ reconciliation, exact-paired gain-SD sweep |
 | `p7.4` (Round 5) | **82/100** (MINOR REVISION) | **85/100** (MINOR REVISION) | Shipped Chebyshev `0.5` default evaluated, non-saturated PAC power curve ($\Delta\chi \in \{0.05, 0.10, 0.20, -0.10\}$), Fig 3C 95% CIs; 100% digit-for-digit parity (`a5233f30...`) |
-| `p7.5` (Round 6) | **88/100** (MINOR REVISION; *"mid-90s"* after wording fixes) | Quota-interrupted (*"JSON matches main text on every value"*) | Added Subsection 2.1 Reference Research Workflows (9-step dual-gate closed-loop protocol), Fig 2 (`fig_standard_workflows`), Fig 2C overlap fix, Listing 1 finite-orientation filter; all Sonnet wording fixes applied |
+| `p7.5` (Round 6) | **88/100** (MINOR REVISION; *"mid-90s"* after wording fixes) | Quota-interrupted (*"JSON matches main text on every value"*) | Added Subsection 2.1 Reference Research Workflows (9-step dual-gate closed-loop protocol), Fig 2 (`fig_standard_workflows`), Fig 2C overlap fix, Listing 1 finite-orientation filter |
+| **`p7.6` (Round 7, FINAL)** | **93/100 (ACCEPT)** (`agy`) | **96/100 (ACCEPT)** (`claude` CLI fallback; `agy` Opus quota-exhausted) | **100% planar `fig_standard_workflows` (zero edge crossings + colored swatches), Fig 2C spacing polish, Supplement Note S1 version provenance, all `p7.5` wording fixes verified clean** |
 
 ## `p7.2` Category Breakdown (`p7_0_experiments.json` SHA-256 `041516fe84ae0f93...`)
 

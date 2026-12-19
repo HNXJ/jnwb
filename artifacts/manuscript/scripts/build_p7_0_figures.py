@@ -89,16 +89,17 @@ def build_fig2_p7() -> None:
             fig.axes[0].set_title("A. Curated Units (n=246; Grat: 83, Blk: 3)", fontsize=7.4, fontweight="bold")
             fig.axes[1].set_title("B. Unit 249 vs. Comparator Unit 3 PSTH", fontsize=7.4, fontweight="bold")
             fig.axes[2].set_title("C. Period-4 Confound & Swap Control", fontsize=7.4, fontweight="bold")
-            fig.axes[2].set_ylim(0.0, 1.48)
+            fig.axes[2].set_ylim(0.0, 1.50)
             leg2 = fig.axes[2].get_legend()
             if leg2 is not None:
                 leg2.set_bbox_to_anchor((0.99, 0.99))
-                leg2._loc = 1  # upper right, well above 0.98 bars at ylim=1.48
+                leg2._loc = 1
             for txt in fig.axes[2].texts:
                 if "Within-trial swap" in txt.get_text():
                     txt.set_text("Within-trial swap: $p \\leq 0.001$\n(post vs. pre; cond. exch.)")
-                    txt.set_position((0.02, 0.96))
+                    txt.set_position((0.02, 0.97))
                     txt.set_va("top")
+                    txt.set_fontsize(5.7)
 
             # Replace Panel D completely with p7.1 per-contact dB estimands + 95% trial-bootstrap CIs
             ax = fig.axes[3]
@@ -480,10 +481,10 @@ def build_fig_workflows() -> None:
     FC_ORCH, EC_ORCH = "#FDF6EC", C_ORANGE
     FC_HUM, EC_HUM = "#EAF7F1", C_GREEN
 
-    # Top row (y = 3.50..4.95): Steps 1 -> 2 -> 3 -> 4
+    # Top row (y = 3.65..4.90): Steps 1 -> 2 -> 3 -> 4
     box(0.10, 3.65, 1.55, 1.25, "1. Inputs", "Data $D$\nMetadata $M$\nLiterature $L$", FC_IN, EC_IN)
-    diamond(2.45, 4.28, 0.56, 0.52, "2. $D$ in\nNWB?", FC_JNWB, EC_JNWB)
-    box(1.78, 2.38, 1.75, 0.88, "2b. jnwb.devour", "from_arrays / _mat / _mne\nwrite_nwb(verify=True)", FC_JNWB, EC_JNWB, C_BLUE)
+    diamond(2.45, 4.28, 0.56, 0.50, "2. $D$ in\nNWB?", FC_JNWB, EC_JNWB)
+    box(1.78, 2.60, 1.75, 0.78, "2b. jnwb.devour", "from_arrays / _mat / _mne\nwrite_nwb(verify=True)", FC_JNWB, EC_JNWB, C_BLUE)
     box(3.65, 3.65, 2.45, 1.25, "3. Inspect & Initialize State",
         "Read $L, M$; inspect $D$\nForm methods $C$ & hypotheses $H$\n$S_0 = (D, M, L, C, H)$", FC_ORCH, EC_ORCH, "#A04000")
     box(6.65, 3.65, 3.20, 1.25, "4. Analyze & Explore (JNWB)",
@@ -492,22 +493,20 @@ def build_fig_workflows() -> None:
     arrow(1.68, 4.28, 1.88, 4.28)
     arrow(3.03, 4.28, 3.62, 4.28)
     ax.text(3.32, 4.38, "Yes", ha="center", va="bottom", fontsize=6.0, color=C_GREEN, fontweight="bold")
-    arrow(2.45, 3.74, 2.45, 3.30, C_BLUE)
-    ax.text(2.54, 3.52, "No", ha="left", va="center", fontsize=6.0, color=C_ORANGE, fontweight="bold")
-    arrow(3.56, 2.82, 4.25, 3.62, C_BLUE, rad=0.18)
+    arrow(2.45, 3.76, 2.45, 3.41, C_BLUE)
+    ax.text(2.54, 3.58, "No", ha="left", va="center", fontsize=6.0, color=C_ORANGE, fontweight="bold")
+    arrow(3.56, 2.98, 4.25, 3.62, C_BLUE, rad=0.18)
     arrow(6.14, 4.28, 6.62, 4.28)
 
-    # Middle/Bottom row (y = 0.95..2.20): Steps 5 -> 6 -> 7 -> 8 -> 9 (right-to-left or left-to-right; let's go right-to-left under Step 4? No, left-to-right is cleaner!)
-    # Route Step 4 down-left to Step 5 cleanly via an elbow or go right-to-left:
-    # Actually left-to-right on Row 2 (5 -> 6 -> 7 -> 8 -> 9) with clean arrow from Step 4 bottom to Step 5 top:
+    # Row 2 (y = 0.95..2.10): Steps 5 -> 6 -> 7 -> 8 -> 9
     box(0.10, 0.95, 1.75, 1.15, "5. Compose Draft", "Main, supplement,\nappendices, receipts,\nreviewer letter ($\\mathcal{D}_t$)", FC_ORCH, EC_ORCH, "#A04000")
     box(2.15, 0.95, 1.85, 1.15, "6. Reviewer Agents", "$n$ read-only reviewers\n(e.g., $n=3$) inspect\n$\\mathcal{D}_t, R_t \\to E_t$", FC_ORCH, EC_ORCH, "#A04000")
     box(4.30, 0.95, 1.75, 1.15, "7. Update State", "$S_{t+1} \\leftarrow$\nUpdate$(S_t, R_t, \\mathcal{D}_t, E_t)$", FC_ORCH, EC_ORCH, "#A04000")
     diamond(6.95, 1.52, 0.68, 0.56, "8. All $e_i$\nACCEPT?", FC_ORCH, EC_ORCH)
     box(8.05, 0.95, 1.85, 1.15, "9. Human Gate", "Review digest &\ndecision letter.\nAccept $\\to$ release", FC_HUM, EC_HUM, "#006B4F")
 
-    # Step 4 -> Step 5 connector (clean routed line in the middle corridor y=2.60..3.35)
-    ax.plot([8.25, 8.25, 0.98, 0.98], [3.63, 3.38, 3.38, 2.16], color=C_MUTED, lw=1.05, zorder=2)
+    # Planar Step 4 -> Step 5 connector strictly BELOW Step 2b (y=2.36) and LEFT of Step 8 feedback (x=6.72)
+    ax.plot([6.72, 6.72, 0.98, 0.98], [3.63, 2.36, 2.36, 2.16], color=C_MUTED, lw=1.05, zorder=2)
     ax.annotate("", xy=(0.98, 2.13), xytext=(0.98, 2.25),
                 arrowprops=dict(arrowstyle="-|>", color=C_MUTED, lw=1.05), zorder=2)
 
@@ -517,26 +516,29 @@ def build_fig_workflows() -> None:
     arrow(7.65, 1.52, 8.02, 1.52, C_GREEN)
     ax.text(7.83, 1.62, "Yes", ha="center", va="bottom", fontsize=6.0, color=C_GREEN, fontweight="bold")
 
-    # Feedback loop: Step 8 (No) -> Step 4
-    arrow(6.95, 2.10, 7.55, 3.62, C_ORANGE, rad=-0.12)
-    ax.text(6.95, 2.72, "No (revise)", ha="right", va="center", fontsize=6.0, color=C_ORANGE, fontweight="bold")
+    # Feedback loop: Step 8 (No) -> Step 4 (strictly to the RIGHT of x=6.72, zero crossings!)
+    arrow(7.15, 2.02, 7.65, 3.62, C_ORANGE, rad=-0.08)
+    ax.text(7.48, 2.86, "No\n(revise)", ha="left", va="center", fontsize=5.9, color=C_ORANGE, fontweight="bold")
 
     # Feedback loop: Step 9 (Revise) -> Step 4
     arrow(8.98, 2.13, 8.98, 3.62, C_GREEN, rad=0.0)
     ax.text(9.06, 2.86, "Revise\n(update $S$)", ha="left", va="center", fontsize=5.9, color="#006B4F", fontweight="bold")
 
-    # Bottom legend bar
+    # Bottom legend bar with colored square swatches
     leg_bar = patches.FancyBboxPatch(
         (0.10, 0.12), 9.80, 0.56,
         boxstyle="round,pad=0.03,rounding_size=0.07",
         facecolor="#F8F9FA", edgecolor="#CCCCCC", linewidth=0.8, zorder=2,
     )
     ax.add_patch(leg_bar)
-    ax.text(
-        5.00, 0.40,
-        "Blue: JNWB substrate (Steps 2, 4)  ·  Amber: External agent orchestration (Steps 3, 5–8)  ·  Green: Human authority (Step 9)",
-        ha="center", va="center", fontsize=6.0, fontweight="bold", color=C_DARK, zorder=4,
-    )
+    swatches = [
+        (0.45, FC_JNWB, EC_JNWB, "JNWB substrate (Steps 2, 4)"),
+        (3.45, FC_ORCH, EC_ORCH, "External agent orchestration (Steps 3, 5–8)"),
+        (7.35, FC_HUM, EC_HUM, "Human authority (Step 9)"),
+    ]
+    for sx, sfc, sec, slbl in swatches:
+        ax.add_patch(patches.Rectangle((sx, 0.29), 0.22, 0.22, facecolor=sfc, edgecolor=sec, lw=1.0, zorder=4))
+        ax.text(sx + 0.30, 0.40, slbl, ha="left", va="center", fontsize=6.0, fontweight="bold", color=C_DARK, zorder=4)
 
     fig.subplots_adjust(left=0.005, right=0.995, top=0.995, bottom=0.005)
     save(fig, "fig_standard_workflows")
