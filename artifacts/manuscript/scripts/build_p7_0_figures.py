@@ -10,6 +10,7 @@ from pathlib import Path
 
 import matplotlib
 matplotlib.use("Agg")
+import matplotlib.patches as patches
 import matplotlib.pyplot as plt
 import numpy as np
 
@@ -440,8 +441,110 @@ def build_fig5_p7() -> None:
     save(fig, "fig5_agent_benchmarks")
 
 
+def build_fig_workflows() -> None:
+    """Figure 2: Standard JNWB Research Workflows & 9-Step Dual-Gate Closed-Loop Protocol."""
+    fig, ax = plt.subplots(figsize=(PRINT_W, 3.35))
+    ax.set_xlim(0.0, 10.0)
+    ax.set_ylim(0.0, 5.20)
+    ax.axis("off")
+
+    def box(x: float, y: float, w: float, h: float, title: str, body: str, fc: str, ec: str, tc: str = C_DARK) -> None:
+        p = patches.FancyBboxPatch(
+            (x, y), w, h,
+            boxstyle="round,pad=0.04,rounding_size=0.09",
+            facecolor=fc, edgecolor=ec, linewidth=1.05, zorder=3,
+        )
+        ax.add_patch(p)
+        ax.text(x + w / 2, y + h - 0.14, title, ha="center", va="top",
+                fontsize=6.6, fontweight="bold", color=tc, zorder=4)
+        ax.text(x + w / 2, y + h / 2 - 0.14, body, ha="center", va="center",
+                fontsize=6.1, color="#222222", linespacing=1.18, zorder=4)
+
+    def diamond(cx: float, cy: float, rx: float, ry: float, text: str, fc: str, ec: str) -> None:
+        pts = [(cx, cy + ry), (cx + rx, cy), (cx, cy - ry), (cx - rx, cy)]
+        poly = patches.Polygon(pts, closed=True, facecolor=fc, edgecolor=ec, linewidth=1.05, zorder=3)
+        ax.add_patch(poly)
+        ax.text(cx, cy, text, ha="center", va="center", fontsize=6.1, fontweight="bold", color=C_DARK, zorder=4)
+
+    def arrow(x0: float, y0: float, x1: float, y1: float, col: str = C_MUTED, rad: float = 0.0) -> None:
+        ax.annotate(
+            "", xy=(x1, y1), xytext=(x0, y0),
+            arrowprops=dict(arrowstyle="-|>", color=col, lw=1.05,
+                            connectionstyle=f"arc3,rad={rad}"),
+            zorder=2,
+        )
+
+    # Colors: Blue = JNWB software substrate (Steps 2 & 4); Slate = Agent orchestration (Steps 3, 5-8); Green = Human gate (Step 9)
+    FC_IN, EC_IN = "#F4F6F9", "#607080"
+    FC_JNWB, EC_JNWB = "#EBF5FB", C_BLUE
+    FC_ORCH, EC_ORCH = "#FDF6EC", C_ORANGE
+    FC_HUM, EC_HUM = "#EAF7F1", C_GREEN
+
+    # Top row (y = 3.50..4.95): Steps 1 -> 2 -> 3 -> 4
+    box(0.10, 3.65, 1.55, 1.25, "1. Inputs", "Data $D$\nMetadata $M$\nLiterature $L$", FC_IN, EC_IN)
+    diamond(2.45, 4.28, 0.56, 0.52, "2. $D$ in\nNWB?", FC_JNWB, EC_JNWB)
+    box(1.78, 2.38, 1.75, 0.88, "2b. jnwb.devour", "from_arrays / _mat / _mne\nwrite_nwb(verify=True)", FC_JNWB, EC_JNWB, C_BLUE)
+    box(3.65, 3.65, 2.45, 1.25, "3. Inspect & Initialize State",
+        "Read $L, M$; inspect $D$\nForm methods $C$ & hypotheses $H$\n$S_0 = (D, M, L, C, H)$", FC_ORCH, EC_ORCH, "#A04000")
+    box(6.65, 3.65, 3.20, 1.25, "4. Analyze & Explore (JNWB)",
+        "279 ops · 5-layer contracts · 14 skills\nConfound controls & negative checks\nReceipted results $R_t = f(S_t)$", FC_JNWB, EC_JNWB, C_BLUE)
+
+    arrow(1.68, 4.28, 1.88, 4.28)
+    arrow(3.03, 4.28, 3.62, 4.28)
+    ax.text(3.32, 4.38, "Yes", ha="center", va="bottom", fontsize=6.0, color=C_GREEN, fontweight="bold")
+    arrow(2.45, 3.74, 2.45, 3.30, C_BLUE)
+    ax.text(2.54, 3.52, "No", ha="left", va="center", fontsize=6.0, color=C_ORANGE, fontweight="bold")
+    arrow(3.56, 2.82, 4.25, 3.62, C_BLUE, rad=0.18)
+    arrow(6.14, 4.28, 6.62, 4.28)
+
+    # Middle/Bottom row (y = 0.95..2.20): Steps 5 -> 6 -> 7 -> 8 -> 9 (right-to-left or left-to-right; let's go right-to-left under Step 4? No, left-to-right is cleaner!)
+    # Route Step 4 down-left to Step 5 cleanly via an elbow or go right-to-left:
+    # Actually left-to-right on Row 2 (5 -> 6 -> 7 -> 8 -> 9) with clean arrow from Step 4 bottom to Step 5 top:
+    box(0.10, 0.95, 1.75, 1.15, "5. Compose Draft", "Main, supplement,\nappendices, receipts,\nreviewer letter ($\\mathcal{D}_t$)", FC_ORCH, EC_ORCH, "#A04000")
+    box(2.15, 0.95, 1.85, 1.15, "6. Reviewer Agents", "$n$ read-only reviewers\n(e.g., $n=3$) inspect\n$\\mathcal{D}_t, R_t \\to E_t$", FC_ORCH, EC_ORCH, "#A04000")
+    box(4.30, 0.95, 1.75, 1.15, "7. Update State", "$S_{t+1} \\leftarrow$\nUpdate$(S_t, R_t, \\mathcal{D}_t, E_t)$", FC_ORCH, EC_ORCH, "#A04000")
+    diamond(6.95, 1.52, 0.68, 0.56, "8. All $e_i$\nACCEPT?", FC_ORCH, EC_ORCH)
+    box(8.05, 0.95, 1.85, 1.15, "9. Human Gate", "Review digest &\ndecision letter.\nAccept $\\to$ release", FC_HUM, EC_HUM, "#006B4F")
+
+    # Step 4 -> Step 5 connector (clean routed line in the middle corridor y=2.60..3.35)
+    ax.plot([8.25, 8.25, 0.98, 0.98], [3.63, 3.38, 3.38, 2.16], color=C_MUTED, lw=1.05, zorder=2)
+    ax.annotate("", xy=(0.98, 2.13), xytext=(0.98, 2.25),
+                arrowprops=dict(arrowstyle="-|>", color=C_MUTED, lw=1.05), zorder=2)
+
+    arrow(1.88, 1.52, 2.12, 1.52)
+    arrow(4.03, 1.52, 4.27, 1.52)
+    arrow(6.08, 1.52, 6.26, 1.52)
+    arrow(7.65, 1.52, 8.02, 1.52, C_GREEN)
+    ax.text(7.83, 1.62, "Yes", ha="center", va="bottom", fontsize=6.0, color=C_GREEN, fontweight="bold")
+
+    # Feedback loop: Step 8 (No) -> Step 4
+    arrow(6.95, 2.10, 7.55, 3.62, C_ORANGE, rad=-0.12)
+    ax.text(6.95, 2.72, "No (revise)", ha="right", va="center", fontsize=6.0, color=C_ORANGE, fontweight="bold")
+
+    # Feedback loop: Step 9 (Revise) -> Step 4
+    arrow(8.98, 2.13, 8.98, 3.62, C_GREEN, rad=0.0)
+    ax.text(9.06, 2.86, "Revise\n(update $S$)", ha="left", va="center", fontsize=5.9, color="#006B4F", fontweight="bold")
+
+    # Bottom legend bar
+    leg_bar = patches.FancyBboxPatch(
+        (0.10, 0.12), 9.80, 0.56,
+        boxstyle="round,pad=0.03,rounding_size=0.07",
+        facecolor="#F8F9FA", edgecolor="#CCCCCC", linewidth=0.8, zorder=2,
+    )
+    ax.add_patch(leg_bar)
+    ax.text(
+        5.00, 0.40,
+        "Blue: JNWB substrate (Steps 2, 4)  ·  Amber: External agent orchestration (Steps 3, 5–8)  ·  Green: Human authority (Step 9)",
+        ha="center", va="center", fontsize=6.0, fontweight="bold", color=C_DARK, zorder=4,
+    )
+
+    fig.subplots_adjust(left=0.005, right=0.995, top=0.995, bottom=0.005)
+    save(fig, "fig_standard_workflows")
+
+
 if __name__ == "__main__":
     stage_museum_figures()
+    build_fig_workflows()
     build_fig2_p7()
     build_fig3_p7()
     build_fig4_p7()

@@ -84,10 +84,10 @@ Mature open-source ecosystems built on NumPy, SciPy, and scikit-learn \citep{har
   \end{tabularx}
 \end{table}
 
-JNWB's unifying thesis is \emph{estimand-explicit, signal-agnostic electrophysiology}: every operation declares its target quantity, enforces detectable preconditions at runtime, works directly on NWB files, MNE objects, or plain NumPy arrays without container lock-in, and states where identifiability or statistical assumptions remain human responsibility. We present both analytical utilities---including aperiodic-aware spectrolaminar localization (\texttt{vFLIP-Aperiodic-GI}) and caliper-restricted power-matched trial stratification for low-SNR PAC---and rigorous negative results, including period-4 schedule confounding on DANDI~000253, smooth-profile exchangeability failure under default depth permutation, and inconclusive pooled accuracy contrasts across 378 pre-specified \texttt{jnwb==0.3.0} agent-benchmark trials.
+JNWB's unifying thesis is \emph{estimand-explicit, signal-agnostic electrophysiology} organized around standard, reproducible workflows: from conditional raw-data NWB conversion (\texttt{jnwb.devour}) through contract-guarded analysis on NWB, MNE, or plain NumPy arrays to iterative, reviewer-checked, human-gated scientific inquiry. Every operation declares its target quantity, enforces detectable preconditions at runtime, and states where identifiability or statistical assumptions remain human responsibility. We present the toolbox architecture and standard workflows, analytical utilities---including aperiodic-aware spectrolaminar localization (\texttt{vFLIP-Aperiodic-GI}) and caliper-restricted power-matched trial stratification for low-SNR PAC---and rigorous negative results, including period-4 schedule confounding on DANDI~000253, smooth-profile exchangeability failure under default depth permutation, and inconclusive pooled accuracy contrasts across 378 pre-specified \texttt{jnwb==0.3.0} agent-benchmark trials.
 
 % ============================================================================
-\section{Toolbox Architecture and Scientific Contracts}
+\section{Toolbox Architecture, Scientific Contracts, and Standard Workflows}
 % ============================================================================
 
 JNWB (\texttt{jnwb==0.3.3}) exposes 279 lazy-loaded public operations behind a flat namespace (\texttt{jnwb.*}) and logical domain facades (\texttt{jnwb.nwb}, \texttt{jnwb.mne}, \texttt{jnwb.signal}, \texttt{jnwb.spikes}, \texttt{jnwb.spectral}, \texttt{jnwb.laminar}, \texttt{jnwb.connectivity}, \texttt{jnwb.rf}, \texttt{jnwb.statistics}; Figure~\ref{fig:arch}). Core array operations dispatch across CPU (NumPy/SciPy) and optional GPU (JAX) backends while keeping optional dependencies (\texttt{mne}, \texttt{vis}, \texttt{wavemap}) isolated so core imports remain lightweight.
@@ -121,17 +121,18 @@ JNWB (\texttt{jnwb==0.3.3}) exposes 279 lazy-loaded public operations behind a f
   \end{tabularx}
 \end{table}
 
-Listing~1 illustrates both entry paths---an NWB-native Neuropixels extraction and a self-contained signal-agnostic plain-array workflow requiring no NWB container---and executes verbatim as printed.
+Listing~1 illustrates both entry paths---an NWB-native Neuropixels extraction (filtering finite grating presentations rather than pooling blank trials) and a self-contained signal-agnostic plain-array workflow requiring no NWB container---and executes verbatim as printed.
 
 \begin{lstlisting}[style=jnwbpy, caption={Self-contained dual entry paths in \texttt{jnwb==0.3.3}: NWB-native Neuropixels extraction (top) and signal-agnostic plain-array PAC, trial power stratification, and RF mapping (bottom).}]
 import numpy as np
 from pynwb import NWBHDF5IO
 import jnwb
 
-# A. NWB-native Neuropixels access (DANDI 000253 excerpt)
+# A. NWB-native Neuropixels access (DANDI 000253 excerpt; finite gratings only)
 with NWBHDF5IO("examples/data/dandi000253_excerpt.nwb", "r") as io:
     nwb = io.read()
-    onsets = nwb.intervals["init_grating_presentations"].to_dataframe()["start_time"].to_numpy(float)
+    df = nwb.intervals["init_grating_presentations"].to_dataframe()
+    onsets = df.loc[np.isfinite(df["orientation"]), "start_time"].to_numpy(float)
     csr = jnwb.SpikeTrainsCSR.from_nwb(nwb)
     rates = jnwb.bin_spikes(csr.unit_spikes(0), window_s=(-0.2, 0.5), bin_ms=20.0,
                             trial_starts=onsets, output="rate")
@@ -150,6 +151,29 @@ pac = jnwb.phase_amplitude_coupling(c1[strat["indices_a"]], fs=1000.0,
 rf = jnwb.map_rf_grid(resp, x, y, coord_unit="deg", signal_class="generic",
                       baseline=None, n_permutations=49, rng=0)
 \end{lstlisting}
+
+\subsection{Reference Research Workflows}
+To connect JNWB's software primitives to reproducible scientific practice, we organize usage into three composable reference workflows: (i) \textbf{conditional NWB standardization} via \texttt{jnwb.devour} (\texttt{from\_arrays}, \texttt{from\_mat}, \texttt{from\_mne}) and \texttt{jnwb.write\_nwb(..., verify=True)} (alongside \texttt{normalize\_series\_unit} and \texttt{repair\_nwb}; unit-tested in the repository, though the empirical analyses below begin from existing NWB and synthetic inputs); (ii) \textbf{contract-guarded exploratory and confirmatory analysis} directly on NWB, MNE, or NumPy arrays (Sections~3--5); and (iii) an \textbf{iterative, dual-gate agent-assisted research protocol} (Figure~\ref{fig:workflows}) that embeds JNWB inside a closed-loop state-transition cycle with independent agent peer review and mandatory human acceptance:
+\begin{enumerate}\setlength{\itemsep}{1pt}\setlength{\parskip}{0pt}
+  \item \textbf{Inputs:} Let $D$ denote primary electrophysiology data, $M$ experimental and acquisition metadata, and $L$ relevant domain literature.
+  \item \textbf{Conditional NWB conversion:} If $D$ is not in NWB format, execute the JNWB conversion pipeline $(D, M) \mapsto D_{\mathrm{NWB}}$ (\texttt{jnwb.devour} and \texttt{write\_nwb(..., verify=True)}), preserving units and provenance.
+  \item \textbf{Inspection and state initialization:} Agents read $L$ and $M$, inspect $D$, and formulate candidate methods and tests $C$ (grounded in JNWB's 13 domain skills plus 1 routing skill and contract declarations) together with candidate hypotheses and estimands $H$, forming the initial research state $S_0 = (D, M, L, C, H)$.
+  \item \textbf{Analysis and exploration:} Given state $S_t$, execute contract-guarded JNWB analyses, negative controls, and exploratory data mining to produce structured, receipted results $R_t = f(S_t)$.
+  \item \textbf{Internal-review dossier composition:} Compose a complete draft dossier $\mathcal{D}_t$ comprising the main manuscript, supplementary materials, appendices/receipts, and a structured cover letter to reviewer agents.
+  \item \textbf{Independent agent peer review:} A panel of $n$ independent, read-only reviewer agents (e.g., $n = 3$, isolated from the drafting context, while noting that sharing a drafter-written cover letter or same-family models limits true epistemic independence) inspects $\mathcal{D}_t$ and primary receipts $R_t$, returning structured evaluations $E_t = \{e_1, \dots, e_n\}$.
+  \item \textbf{State update:} Update the research state $S_{t+1} = \mathrm{Update}(S_t, R_t, \mathcal{D}_t, E_t)$ from the evaluations, draft, and verified progress.
+  \item \textbf{Unanimous internal acceptance gate:} If every reviewer in $E_t$ issues unconditional acceptance, proceed to Step~9; otherwise return to Step~4. In practice, explicit revision or budget caps escalate the dossier to Step~9 with unresolved objections attached when structural data limits preclude unconditional acceptance.
+  \item \textbf{Human review and decision gate:} Human researchers review the compact digest, primary receipts, and decision letter. If accepted, proceed to release or journal submission; otherwise update $S_{t+1}$ with human rulings and return to Step~4.
+\end{enumerate}
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=\textwidth]{figures/p7_0/fig_standard_workflows.pdf}
+\caption{\textbf{Reference JNWB research workflows and 9-step dual-gate closed-loop protocol.} JNWB provides the executable conversion, analysis, and skill substrate (blue: Steps~2 and~4, plus skill specifications read in Step~3), while external agent orchestration handles literature inspection, drafting, and read-only multi-agent peer review (amber: Steps~3 and~5--8), and human researchers retain final scientific acceptance authority (green: Step~9).}
+\label{fig:workflows}
+\end{figure}
+
+\paragraph{Implementation and governance boundary.} JNWB ships the executable conversion, analysis, contract, and skill substrate (Steps~2 and~4, with skill specifications informing Step~3); orchestration of the multi-agent drafting and peer-review loop (Steps~3 and~5--8) is a proposed reference workflow executed by external agent frameworks and is distinct from the single-task \texttt{jnwb==0.3.0} execution benchmarks in Section~6. Iterative re-analysis on the same dataset across Steps~4--9 introduces circularity and multiplicity risks that remain an explicit Layer~5 human responsibility (e.g., enforcing analysis freezes or held-out splits). Automated internal review is intended to catch numerical drift and missing controls, but does not replace external scientific peer review or human authority at Step~9.
 
 % ============================================================================
 \section{Public Neuropixels Workflow and Confound Controls (DANDI 000253)}
@@ -320,7 +344,7 @@ JNWB contributes an estimand-explicit, signal-agnostic computational framework f
 
 Our evaluations convert methodological failure modes into concrete guidance for neuroscientists. First, on DANDI~000253 \texttt{VISpm} LFP, choosing $D_{\mathrm{arith}}$ ($+0.20\text{ dB}$, CI spanning $0$) over null-unbiased $D_{\mathrm{rom}}$ or $D_{\mathrm{geom}}$ ($-0.75\text{ dB}$) masks a significant gamma decrease, underscoring why \texttt{aggregate\_to\_db} forces an explicit estimand declaration. Second, our paired 24-channel laminar evaluation clarifies estimator selection: \texttt{vFLIP2} is accurate under uniform contact gains but suffers $52\%$ silent mislocalization at $\sigma_g = 0.2$, collapses to TPR $0.06\text{--}0.12$ at $\sigma_g = 0.6$, and accepts $0.15\text{--}0.76$ on single-band/smooth nulls; \texttt{vFLIP-GI} removes scalar gains but accepts $1.00$ of tilts and single-band ramps; and \texttt{vFLIP-Aperiodic-GI} suppresses those false positives ($0.00\text{--}0.03$) and preserves synthetic planted-motif localization under random gains while requiring \texttt{phase\_randomization} ($0.10 \to 0.01$ FPR) on smooth volume-conducted profiles. Third, our population Rician-envelope proof and 100-seed low-SNR stress test confirm prior PAC-confound warnings \citep{aru2015pac,hulsemann2019pac}, show that per-trial surrogate-$z$ normalization does not cure power-driven Type~I inflation ($97\%$), and quantify both the caliper trade-off of power matching ($49\% \to 4\%$ MW / $57\% \to 8\%$ Wilcoxon across Euclidean calipers $1.00 \to 0.25$; shipped Chebyshev $0.5$ default: $12\%$ MW / $24\%$ Wilcoxon) and the complementary strength of $\log(\mathrm{MI})$ OLS regression ($3\%$ FPR, numerically higher power than caliper $0.25$ when aligned, numerically lower when the confound opposes the effect; we recommend Euclidean caliper $\le 0.25$ or OLS $\log(\mathrm{MI})$ over the looser Chebyshev $0.5$ default).
 
-Our 378-trial \texttt{jnwb==0.3.0} agent evaluation reinforces a clear boundary between software engineering and scientific inference. Machine-readable skills reduced per-trial cost relative to API docs alone for \texttt{claude-sonnet-5-5} in Experiment~1 (while its $-21.4\%$ Experiment~2 saving did not survive Holm correction, $p = 0.097$) without establishing a pooled accuracy advantage in either experiment, while timeout sensitivity and smaller-model context overhead dominated practical reliability in Experiment~2. Runtime guards can reject negative power, mixed modalities (for operations declaring a \texttt{signal\_class}), or invalid shapes, yet experimental confounds, exchangeability assumptions, and anatomical calibration remain irreducibly human scientific responsibilities.
+Our 378-trial \texttt{jnwb==0.3.0} agent evaluation reinforces a clear boundary between software engineering and scientific inference. Machine-readable skills reduced per-trial cost relative to API docs alone for \texttt{claude-sonnet-5-5} in Experiment~1 (while its $-21.4\%$ Experiment~2 saving did not survive Holm correction, $p = 0.097$) without establishing a pooled accuracy advantage in either experiment, while timeout sensitivity and smaller-model context overhead dominated practical reliability in Experiment~2. Runtime guards in Step~4 can reject negative power, mixed modalities (for operations declaring a \texttt{signal\_class}), or invalid shapes, and independent read-only review in Step~6 is intended to catch numerical drift and missing controls, yet experimental confounds, exchangeability assumptions, and anatomical calibration remain irreducibly human scientific responsibilities at Step~9.
 
 \paragraph{Limitations and future directions.} Our public Neuropixels analysis uses a single-session excerpt with persistent orientation--sequence confounding; \texttt{vFLIP-Aperiodic-GI} still requires external histological landmarks for absolute laminar depth and lacks bootstrap CI calibration; caliper-restricted PAC matching discards $52\text{--}65\%$ of trials ($40 \to 14\text{--}19$ pairs across calipers $0.25\text{--}0.75$) and leaves residual within-caliper imbalance; and our agent benchmarks reflect fixed turn and time budgets on three model snapshots under \texttt{jnwb==0.3.0}. Future work will validate \texttt{vFLIP-Aperiodic-GI} on histologically verified full-depth laminar recordings, extend multi-session hierarchical inference utilities, and evaluate agentic workflows on longitudinal multi-recording studies.
 

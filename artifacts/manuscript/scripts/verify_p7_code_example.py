@@ -7,7 +7,8 @@ import jnwb
 # A. NWB-native Neuropixels access (DANDI 000253 excerpt)
 with NWBHDF5IO("examples/data/dandi000253_excerpt.nwb", "r") as io:
     nwb = io.read()
-    onsets = nwb.intervals["init_grating_presentations"].to_dataframe()["start_time"].to_numpy(float)
+    df = nwb.intervals["init_grating_presentations"].to_dataframe()
+    onsets = df.loc[np.isfinite(df["orientation"]), "start_time"].to_numpy(float)
     csr = jnwb.SpikeTrainsCSR.from_nwb(nwb)
     rates = jnwb.bin_spikes(csr.unit_spikes(0), window_s=(-0.2, 0.5), bin_ms=20.0,
                             trial_starts=onsets, output="rate")
