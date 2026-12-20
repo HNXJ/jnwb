@@ -836,15 +836,26 @@ def comodulogram(
     if amp_bw_hz is None:
         abw = max(10.0, min_req_abw)
         amp_bw_mode = "auto"
+        max_valid_abw = 2.0 * min(float(np.min(af)), 0.5 * fs - float(np.max(af)))
+        if max_valid_abw > 0.0 and abw >= max_valid_abw:
+            abw_clamped = 0.99 * max_valid_abw
+            warnings.warn(
+                f"comodulogram: auto amp_bw_hz={abw:g} Hz exceeds valid (0, fs/2) margin for "
+                f"amp_freqs_hz; clamping to {abw_clamped:g} Hz (< required {min_req_abw:g} Hz). "
+                "High-frequency PAC sidebands may be attenuated.",
+                UserWarning,
+                stacklevel=2,
+            )
+            abw = abw_clamped
     else:
-        if isinstance(amp_bw_hz, bool):
+        if isinstance(amp_bw_hz, (bool, np.bool_)):
             raise ValueError(f"comodulogram: amp_bw_hz must be finite and > 0; got {amp_bw_hz!r}.")
         abw = float(amp_bw_hz)
         if not np.isfinite(abw) or abw <= 0.0:
             raise ValueError(f"comodulogram: amp_bw_hz must be finite and > 0; got {amp_bw_hz}.")
         amp_bw_mode = "explicit"
     bw_sufficient = bool(abw >= min_req_abw)
-    if not bw_sufficient:
+    if not bw_sufficient and amp_bw_mode == "explicit":
         warnings.warn(
             f"comodulogram: amp_bw_hz={abw:g} Hz is narrower than the minimum sideband bandwidth "
             f"{min_req_abw:g} Hz (= 2 * (max(phase_freqs_hz) + 0.5 * phase_bw_hz)); high-frequency "

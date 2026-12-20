@@ -39,7 +39,7 @@ class TestResolveNJobs:
     def test_require_positive_fs_rejects_bool_and_check_signal_class_names_mixed_pair(self):
         from jnwb._units import _check_signal_class, require_positive_fs
 
-        for bad_fs in (True, False, "1000.0", b"1000.0", 0.0, -10.0, float("nan")):
+        for bad_fs in (True, False, np.bool_(True), "1000.0", b"1000.0", 0.0, -10.0, float("nan")):
             with pytest.raises(ValueError, match="fs"):
                 require_positive_fs(bad_fs, "probe_fn")
         with pytest.raises(ValueError, match="spikes and LFP are never pooled"):

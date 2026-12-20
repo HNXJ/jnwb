@@ -37,7 +37,7 @@ def require_positive_fs(fs, func_name: str) -> float:
     would carry the string into arithmetic below the check.
     """
     try:
-        if isinstance(fs, (bool, str, bytes)):
+        if isinstance(fs, (bool, np.bool_, str, bytes)):
             raise TypeError(fs)
         value = float(fs)
     except (TypeError, ValueError):

@@ -17,12 +17,12 @@ Releases 0.2.21, 0.2.20, 0.2.19, 0.2.18, 0.2.17, 0.2.16, 0.2.15, 0.2.14, 0.2.13,
 
 ### Changed
 
-- Widen `SIGNAL_CLASSES` to 7 classes and name both mixed classes in `_check_signal_class` (`jnwb/_units.py`).
+- [results change: deterministic] Auto-size `comodulogram` `amp_bw_hz=None` (clamps+warns; `jnwb/spectral/_pac.py`).
+- Widen `SIGNAL_CLASSES` (2->7 since v0.3.3) and name both mixed classes (`jnwb/_units.py`).
 
 ### Fixed
 
-- Auto-size `comodulogram` `amp_bw_hz=None` for sidebands; warn on narrow explicit values (`jnwb/spectral/_pac.py`).
-- Reject bools in `require_positive_fs` and bool/float in `resolve_n_jobs` (`jnwb/_units.py`, `jnwb/_parallel.py`).
+- Reject bool/`np.bool_` in `require_positive_fs` and bool/float in `resolve_n_jobs` (`jnwb/_units.py`, `_parallel.py`).
 - Export `jax_cuda_device` and `jax_cuda_available` in `jnwb/_backend.py`.
 - Check `ch_names` order and identity in `jnwb.mne.stratify_trials_by_power` (`jnwb/mne/_analysis.py`).
 

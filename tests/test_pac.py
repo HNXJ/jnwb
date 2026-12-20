@@ -689,3 +689,15 @@ class TestTort2010ReplicationAndNoisyIEEGFlaws:
             )
         assert not [w for w in caught if issubclass(w.category, UserWarning)]
         assert com_ok["diagnostics"]["bandwidth_sufficient"] is True
+
+    def test_comodulogram_auto_bandwidth_clamps_to_open_nyquist_band_with_warning(self):
+        """Auto amp_bw_hz=None clamps instead of crashing on beta-phase / low-gamma grids."""
+        fs = 500.0
+        rng = np.random.default_rng(404)
+        x = rng.normal(size=4000)
+        with pytest.warns(UserWarning, match="clamping"):
+            com = jnwb.comodulogram(x, fs, [4.0, 30.0], [30.0, 80.0], phase_bw_hz=4.0, n_surrogates=0)
+        assert com["matrix"].shape == (2, 2)
+        assert com["diagnostics"]["amp_bw_mode"] == "auto"
+        assert com["diagnostics"]["bandwidth_sufficient"] is False
+        assert 0.0 < com["diagnostics"]["amp_bw_hz"] < 60.0
