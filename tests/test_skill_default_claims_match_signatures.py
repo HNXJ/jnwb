@@ -49,6 +49,7 @@ CLAIMS = [
     ("jnwb-laminar", "(`layer4_thickness_mm`, default vflip2's)", jnwb.xflip,
      "layer4_thickness_mm", None),
     ("jnwb-lfp-spectral", "`robust` defaults to False", jnwb.aperiodic_fit, "robust", False),
+    ("jnwb-lfp-spectral", "With `amp_bw_hz=None` (default)", jnwb.comodulogram, "amp_bw_hz", None),
     ("jnwb-nwb-data", "(default column `codes`)", jnwb.events, "code_column", "codes"),
     ("jnwb-nwb-data", "(default column `codes`)", jnwb.event_onsets, "code_column", "codes"),
     ("jnwb-qc", "neither has a default or a published value", jnwb.waveform_flatness,

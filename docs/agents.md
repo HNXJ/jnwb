@@ -130,5 +130,5 @@ instructions:
 To add an estimator, runtime contract, or documentation page, follow the checklist in
 [CONTRIBUTING.md](https://github.com/HNXJ/jnwb/blob/main/.github/CONTRIBUTING.md): declare
 the public symbol in `jnwb/__init__.py`, add positive/negative/null tests, route the symbol
-in its owning skill under `skills/` (verified automatically by `tests/test_skills_validation.py`),
+in its owning skill under `skills/` (checked automatically),
 add a fragment under `artifacts/changelog.d/`, and run the test suite and docs build.

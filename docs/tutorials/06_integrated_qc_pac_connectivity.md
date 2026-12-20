@@ -16,12 +16,14 @@ This end-to-end example chains seven stages on deterministic synthetic data with
 python examples/tutorials/06_integrated_qc_pac_connectivity.py
 ```
 
+`examples/` ships in neither the wheel nor the sdist, so this line needs a [clone](../install.md#source-checkout), not `pip install jnwb`.
+
 ## Artifact masking and directed connectivity
 
 ![Directed connectivity](../assets/figures/fig09_directed_connectivity.png#only-light)
 ![Directed connectivity](../assets/figures/fig09_directed_connectivity.dark.png#only-dark)
 
-*Synthetic data: directed lag coupling verified with time-reversed Granger causality, paired with channel QC, artifact masking, and comodulogram analysis in the script below.*
+*Synthetic data: directed lag coupling with `granger` and `phase_slope_index`, paired with channel QC, artifact masking, comodulogram analysis, and time-reversed Granger in the script below.*
 
 ## Source
 

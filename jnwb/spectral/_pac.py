@@ -741,6 +741,48 @@ def phase_amplitude_coupling(
     )
 
 
+def _resolve_comodulogram_amp_bw(
+    amp_bw_hz: Optional[float],
+    pf: np.ndarray,
+    af: np.ndarray,
+    pbw: float,
+    fs: float,
+) -> Tuple[float, str, float, bool]:
+    """Resolve explicit or auto AM sideband bandwidth and warn if narrower than required."""
+    min_req_abw = 2.0 * (float(np.max(pf)) + 0.5 * pbw)
+    if amp_bw_hz is None:
+        abw = max(10.0, min_req_abw)
+        mode = "auto"
+        max_valid_abw = 2.0 * min(float(np.min(af)), 0.5 * fs - float(np.max(af)))
+        if max_valid_abw > 0.0 and abw >= max_valid_abw:
+            abw_clamped = 0.99 * max_valid_abw
+            warnings.warn(
+                f"comodulogram: auto amp_bw_hz={abw:g} Hz exceeds valid (0, fs/2) margin for "
+                f"amp_freqs_hz; clamping to {abw_clamped:g} Hz (< required {min_req_abw:g} Hz). "
+                "High-frequency PAC sidebands may be attenuated.",
+                UserWarning,
+                stacklevel=3,
+            )
+            abw = abw_clamped
+    else:
+        if isinstance(amp_bw_hz, (bool, np.bool_)):
+            raise ValueError(f"comodulogram: amp_bw_hz must be finite and > 0; got {amp_bw_hz!r}.")
+        abw = float(amp_bw_hz)
+        if not np.isfinite(abw) or abw <= 0.0:
+            raise ValueError(f"comodulogram: amp_bw_hz must be finite and > 0; got {amp_bw_hz}.")
+        mode = "explicit"
+    sufficient = bool(abw >= min_req_abw)
+    if not sufficient and mode == "explicit":
+        warnings.warn(
+            f"comodulogram: amp_bw_hz={abw:g} Hz is narrower than the minimum sideband bandwidth "
+            f"{min_req_abw:g} Hz (= 2 * (max(phase_freqs_hz) + 0.5 * phase_bw_hz)); high-frequency "
+            "PAC sidebands will be attenuated. Pass amp_bw_hz=None for automatic sizing.",
+            UserWarning,
+            stacklevel=3,
+        )
+    return abw, mode, min_req_abw, sufficient
+
+
 def comodulogram(
     signal_phase: np.ndarray,
     fs: float,
@@ -832,37 +874,9 @@ def comodulogram(
     pbw = float(phase_bw_hz)
     if not np.isfinite(pbw) or pbw <= 0.0:
         raise ValueError(f"comodulogram: phase_bw_hz must be finite and > 0; got {phase_bw_hz}.")
-    min_req_abw = 2.0 * (float(np.max(pf)) + 0.5 * pbw)
-    if amp_bw_hz is None:
-        abw = max(10.0, min_req_abw)
-        amp_bw_mode = "auto"
-        max_valid_abw = 2.0 * min(float(np.min(af)), 0.5 * fs - float(np.max(af)))
-        if max_valid_abw > 0.0 and abw >= max_valid_abw:
-            abw_clamped = 0.99 * max_valid_abw
-            warnings.warn(
-                f"comodulogram: auto amp_bw_hz={abw:g} Hz exceeds valid (0, fs/2) margin for "
-                f"amp_freqs_hz; clamping to {abw_clamped:g} Hz (< required {min_req_abw:g} Hz). "
-                "High-frequency PAC sidebands may be attenuated.",
-                UserWarning,
-                stacklevel=2,
-            )
-            abw = abw_clamped
-    else:
-        if isinstance(amp_bw_hz, (bool, np.bool_)):
-            raise ValueError(f"comodulogram: amp_bw_hz must be finite and > 0; got {amp_bw_hz!r}.")
-        abw = float(amp_bw_hz)
-        if not np.isfinite(abw) or abw <= 0.0:
-            raise ValueError(f"comodulogram: amp_bw_hz must be finite and > 0; got {amp_bw_hz}.")
-        amp_bw_mode = "explicit"
-    bw_sufficient = bool(abw >= min_req_abw)
-    if not bw_sufficient and amp_bw_mode == "explicit":
-        warnings.warn(
-            f"comodulogram: amp_bw_hz={abw:g} Hz is narrower than the minimum sideband bandwidth "
-            f"{min_req_abw:g} Hz (= 2 * (max(phase_freqs_hz) + 0.5 * phase_bw_hz)); high-frequency "
-            "PAC sidebands will be attenuated. Pass amp_bw_hz=None for automatic sizing.",
-            UserWarning,
-            stacklevel=2,
-        )
+    abw, amp_bw_mode, min_req_abw, bw_sufficient = _resolve_comodulogram_amp_bw(
+        amp_bw_hz, pf, af, pbw, fs
+    )
     if method not in PAC_METHODS:
         raise ValueError(f"comodulogram: method must be one of {PAC_METHODS}; got {method!r}.")
     if isinstance(n_bins, bool) or not isinstance(n_bins, (int, np.integer)) or int(n_bins) < 2:
