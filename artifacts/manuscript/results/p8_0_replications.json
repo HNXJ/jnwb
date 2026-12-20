@@ -1,0 +1,1012 @@
+{
+  "jnwb_version": "0.3.3",
+  "git_head": "35d0424f",
+  "n_families": 6,
+  "n_per_family": 10,
+  "n_total": 60,
+  "elapsed_s": 2.86,
+  "families": {
+    "family_1_spectral": [
+      {
+        "id": "R1.1",
+        "title": "Analytical AR(1) Welch PSD",
+        "reference": "Welch (1967)",
+        "jnwb_api": "compute_psd",
+        "control_type": "Positive oracle",
+        "metrics": {
+          "median_rel_err": 0.03541382838329518,
+          "p95_rel_err": 0.0974348350581253,
+          "n_segments": 389
+        },
+        "summary": "Med. rel. err 3.54%, p95 9.74% (389 segs)",
+        "status": "PASS",
+        "source_receipt": "p7_0_experiments.json"
+      },
+      {
+        "id": "R1.2",
+        "title": "MNE-Python Welch parity (DANDI LFP)",
+        "reference": "Gramfort et al. (2013)",
+        "jnwb_api": "compute_psd",
+        "control_type": "Public-data parity",
+        "metrics": {
+          "max_rel_diff": 9.4e-16,
+          "df_hz": 0.0
+        },
+        "summary": "Max rel. diff 9.40e-16 vs MNE 1.13.2 (100 grating epochs)",
+        "status": "PASS",
+        "source_receipt": "dandi_confound_p4_1.json"
+      },
+      {
+        "id": "R1.3",
+        "title": "Multitaper variance reduction (AR(1))",
+        "reference": "Thomson (1982)",
+        "jnwb_api": "compute_multitaper_psd",
+        "control_type": "Positive oracle",
+        "metrics": {
+          "k_tapers": 6,
+          "n_realizations": 40,
+          "median_var_reduction_factor": 5.651415315196675
+        },
+        "summary": "6 DPSS tapers reduce PSD variance 5.65x vs Hann periodogram",
+        "status": "PASS",
+        "source_receipt": "p8_0_replications.json (live jnwb==0.3.3)"
+      },
+      {
+        "id": "R1.4",
+        "title": "Morlet wavelet energy norm & peak recovery",
+        "reference": "Torrence & Compo (1998)",
+        "jnwb_api": "morlet_wavelet, complex_tfr",
+        "control_type": "Positive oracle",
+        "metrics": {
+          "unit_energy_l2": 1.0000000000000002,
+          "true_freq_hz": 25.0,
+          "recovered_peak_hz": 25.0
+        },
+        "summary": "L2 energy=1.0000; recovered 25 Hz peak at 25.0 Hz",
+        "status": "PASS",
+        "source_receipt": "p8_0_replications.json (live jnwb==0.3.3)"
+      },
+      {
+        "id": "R1.5",
+        "title": "Aperiodic 1/f exponent recovery",
+        "reference": "Donoghue et al. (2020)",
+        "jnwb_api": "aperiodic_fit",
+        "control_type": "Positive oracle",
+        "metrics": {
+          "true_exponents": [
+            0.5,
+            1.0,
+            1.5,
+            2.0
+          ],
+          "estimated_exponents": [
+            0.5,
+            1.0,
+            1.4999999999999998,
+            1.9999999999999998
+          ],
+          "max_abs_err": 2.220446049250313e-16
+        },
+        "summary": "Recovered chi in [0.5, 2.0] with max |err|=2.22e-16",
+        "status": "PASS",
+        "source_receipt": "p8_0_replications.json (live jnwb==0.3.3)"
+      },
+      {
+        "id": "R1.6",
+        "title": "Knee-spectrum vs fixed-mode bias",
+        "reference": "Donoghue et al. (2020)",
+        "jnwb_api": "aperiodic_fit",
+        "control_type": "Confound control",
+        "metrics": {
+          "true_exponent": 2.0,
+          "true_knee": 25.0,
+          "knee_mode_exp": 2.0,
+          "knee_mode_knee": 25.000000000000004,
+          "fixed_mode_exp": 1.777376798836716,
+          "fixed_mode_r2": 0.9881589995412325,
+          "knee_mode_r2": 1.0
+        },
+        "summary": "Knee mode chi=2.000 (R2=1.0000) vs biased fixed chi=1.777",
+        "status": "PASS",
+        "source_receipt": "p8_0_replications.json (live jnwb==0.3.3)"
+      },
+      {
+        "id": "R1.7",
+        "title": "Decibel estimand divergence (DANDI LFP)",
+        "reference": "Jensen inequality / Eq. 1",
+        "jnwb_api": "aggregate_to_db",
+        "control_type": "Public-data confound",
+        "metrics": {
+          "d_arith": 0.20161583214989517,
+          "d_rom": -0.7514204048940972,
+          "d_geom": -0.7635888927406291,
+          "gap_mean": 0.9652047248905244,
+          "gap_max": 1.1861205096084706
+        },
+        "summary": "D_arith=+0.202 vs D_rom=-0.751 / D_geom=-0.764 dB",
+        "status": "PASS",
+        "source_receipt": "p7_0_experiments.json"
+      },
+      {
+        "id": "R1.8",
+        "title": "Null bias of dB estimands (Gamma(4, 0.25), finite E[1/P])",
+        "reference": "Jensen inequality / Eq. 1",
+        "jnwb_api": "aggregate_to_db",
+        "control_type": "Null calibration",
+        "metrics": {
+          "n_draws": 200,
+          "theoretical_jensen_db": 1.2493873660829993,
+          "mean_d_arith_db": 1.219786609736737,
+          "mean_d_rom_db": -0.0015819386398851964,
+          "mean_d_geom_db": -0.0006111213118669357
+        },
+        "summary": "Null means: D_rom=-0.002, D_geom=-0.001 vs biased D_arith=+1.22 dB (theory +1.25 dB)",
+        "status": "PASS",
+        "source_receipt": "p8_0_replications.json (live jnwb==0.3.3)"
+      },
+      {
+        "id": "R1.9",
+        "title": "Zero-phase vs causal pre-onset leakage",
+        "reference": "Oppenheim & Schafer (2010)",
+        "jnwb_api": "bandpass_filter",
+        "control_type": "Confound control",
+        "metrics": {
+          "zero_phase_pre_onset_max": 0.367450886493101,
+          "causal_pre_onset_max": 0.0
+        },
+        "summary": "Pre-onset max |leakage|: zero-phase=0.3675 vs causal=0.00e+00",
+        "status": "PASS",
+        "source_receipt": "p8_0_replications.json (live jnwb==0.3.3)"
+      },
+      {
+        "id": "R1.10",
+        "title": "Line-noise 60/120 Hz notch attenuation",
+        "reference": "Virtanen et al. (2020)",
+        "jnwb_api": "notch_harmonics",
+        "control_type": "Positive oracle",
+        "metrics": {
+          "atten_60hz_db": -36.28679272595807,
+          "atten_120hz_db": -51.28691634301535,
+          "signal_20hz_change_db": -0.001692140513721565
+        },
+        "summary": "60/120 Hz attenuated -36.3/-51.3 dB; 20 Hz preserved (-0.002 dB)",
+        "status": "PASS",
+        "source_receipt": "p8_0_replications.json (live jnwb==0.3.3)"
+      }
+    ],
+    "family_2_laminar": [
+      {
+        "id": "R2.1",
+        "title": "Uniform-gain planted crossover (depths 0.2\u20130.8)",
+        "reference": "Major et al. (2025)",
+        "jnwb_api": "vflip2, vflip_gi, vflip_aperiodic_gi",
+        "control_type": "Positive oracle",
+        "metrics": {
+          "vflip2_pm2c_d02_d05_d08": [
+            0.87,
+            0.76,
+            0.35
+          ],
+          "ap_perm_pm2c_d02_d05_d08": [
+            0.53,
+            0.55,
+            0.41
+          ]
+        },
+        "summary": "vFLIP2 \u00b12c: 0.87/0.76/0.35 vs Ap(perm): 0.53/0.55/0.41 (n=100/depth)",
+        "status": "PASS",
+        "source_receipt": "p7_0_experiments.json"
+      },
+      {
+        "id": "R2.2",
+        "title": "White-noise & AR(1) paired 24-ch null specificity",
+        "reference": "Mendoza-Halliday et al. (2024)",
+        "jnwb_api": "vflip2, vflip_gi, vflip_aperiodic_gi",
+        "control_type": "Null calibration",
+        "metrics": {
+          "white_noise_fpr_all4": 0.0,
+          "ar_background_fpr_all4": 0.0
+        },
+        "summary": "All 4 estimators yield 0.00 [0.00, 0.04] FPR on white & AR(1) nulls",
+        "status": "PASS",
+        "source_receipt": "p7_0_experiments.json"
+      },
+      {
+        "id": "R2.3",
+        "title": "Gain+1/f tilt CLR leakage (Lemma 2)",
+        "reference": "Aitchison (1986) / Lemma 2",
+        "jnwb_api": "vflip_gi, vflip_aperiodic_gi",
+        "control_type": "Confound control",
+        "metrics": {
+          "vflip_gi_fpr": 1.0,
+          "ap_perm_fpr": 0.0,
+          "ap_phase_fpr": 0.0
+        },
+        "summary": "vFLIP-GI accepts 1.00 vs vFLIP2 0.00 & Ap-GI 0.00 [0.00, 0.04]",
+        "status": "PASS",
+        "source_receipt": "p7_0_experiments.json"
+      },
+      {
+        "id": "R2.4",
+        "title": "Single-band ramp falsification (gamma & beta)",
+        "reference": "Berger (1982) IUT",
+        "jnwb_api": "vflip2, vflip_gi, vflip_aperiodic_gi",
+        "control_type": "Confound control",
+        "metrics": {
+          "vflip2_gam_bet": [
+            0.49,
+            0.15
+          ],
+          "vflip_gi_gam_bet": [
+            1.0,
+            1.0
+          ],
+          "ap_perm_gam_bet": [
+            0.01,
+            0.03
+          ]
+        },
+        "summary": "vFLIP-GI 1.00/1.00, vFLIP2 0.49/0.15 vs Ap-GI 0.01/0.03",
+        "status": "PASS",
+        "source_receipt": "p7_0_experiments.json"
+      },
+      {
+        "id": "R2.5",
+        "title": "Smooth spatially correlated profile exchangeability",
+        "reference": "Phipson & Smyth (2010)",
+        "jnwb_api": "vflip_aperiodic_gi",
+        "control_type": "Failure boundary",
+        "metrics": {
+          "vflip2_fpr": 0.76,
+          "ap_perm_fpr": 0.1,
+          "ap_phase_fpr": 0.01
+        },
+        "summary": "Permutation fails (0.10 [0.05, 0.18]); phase_randomization restores 0.01 [0.00, 0.05]",
+        "status": "PASS",
+        "source_receipt": "p7_0_experiments.json"
+      },
+      {
+        "id": "R2.6",
+        "title": "Paired contact-gain SD sweep (sigma_g 0\u20130.6)",
+        "reference": "Lemma 1 / Donoghue (2020)",
+        "jnwb_api": "vflip2, vflip_aperiodic_gi",
+        "control_type": "Confound control",
+        "metrics": {
+          "vflip2_tpr": [
+            1.0,
+            0.76,
+            0.25,
+            0.12
+          ],
+          "vflip2_pm2c": [
+            0.76,
+            0.24,
+            0.1,
+            0.02
+          ],
+          "ap_perm_pm2c": 0.55,
+          "max_inv_diff": 4.3520742565306136e-13
+        },
+        "summary": "vFLIP2 \u00b12c drops 0.76->0.24->0.10->0.02 (52% misloc at 0.2); Ap-GI invariant (<4.4e-13)",
+        "status": "PASS",
+        "source_receipt": "p7_0_experiments.json"
+      },
+      {
+        "id": "R2.7",
+        "title": "vFLIP-GI 126-multiset exact bootstrap coverage",
+        "reference": "Efron (1979) / Exact enum.",
+        "jnwb_api": "vflip_gi",
+        "control_type": "Failure boundary",
+        "metrics": {
+          "cov_pop_ref": 0.845,
+          "cov_true_z0": 0.535,
+          "n_multisets": 126
+        },
+        "summary": "95% CI undercoverage: 84.5% vs pop. ref., 53.5% vs true z0 (32-ch 0.3.0)",
+        "status": "PASS",
+        "source_receipt": "vflip_gi_identifiability_p4_1.json"
+      },
+      {
+        "id": "R2.8",
+        "title": "Synthetic 1D Gaussian dipole CSD recovery",
+        "reference": "Nicholson & Freeman (1975); Mitzdorf (1985)",
+        "jnwb_api": "current_source_density_1d",
+        "control_type": "Positive oracle",
+        "metrics": {
+          "true_sink_contact": 7,
+          "interior_idx": 6,
+          "recovered_sink_contact": 7,
+          "rel_err_stencil": 0.0,
+          "rel_err_continuous": 0.05997522067676236
+        },
+        "summary": "Exact sink contact 7 (interior idx 6); 3-pt stencil err=0.00e+00, cont. trunc.=6.0%",
+        "status": "PASS",
+        "source_receipt": "p8_0_replications.json (live jnwb==0.3.3)"
+      },
+      {
+        "id": "R2.9",
+        "title": "DANDI 000253 VISpm CSD smoothing sensitivity",
+        "reference": "Mitzdorf (1985)",
+        "jnwb_api": "evoked_csd_sink",
+        "control_type": "Public-data confound",
+        "metrics": {
+          "sigma_0_contact": 7,
+          "sigma_0_z": 7.457,
+          "sigma_0625_contact": 2,
+          "sigma_0625_z": 7.992
+        },
+        "summary": "80 um pitch: unsmoothed peak ch 7 (z=7.46) shifts to ch 2 (z=7.99) at sigma>=0.5",
+        "status": "PASS",
+        "source_receipt": "dandi_confound_p4_1.json"
+      },
+      {
+        "id": "R2.10",
+        "title": "DANDI 000253 VISpm 10-ch real LFP vFLIP check",
+        "reference": "Major et al. (2025)",
+        "jnwb_api": "vflip2, vflip_gi, vflip_aperiodic_gi",
+        "control_type": "Public-data boundary",
+        "metrics": {
+          "vflip_gi_accepted": true,
+          "vflip_gi_ch": 6,
+          "vflip2_accepted": false,
+          "ap_perm_accepted": false,
+          "ap_phase_accepted": false
+        },
+        "summary": "Partial-depth LFP (no histology): vFLIP-GI accepts ch 6; vFLIP2 & Ap-GI abstain",
+        "status": "PASS",
+        "source_receipt": "p7_0_experiments.json"
+      }
+    ],
+    "family_3_pac_phase": [
+      {
+        "id": "R3.1",
+        "title": "Tort (2010) Fig. 8 coupling-intensity sweep",
+        "reference": "Tort et al. (2010)",
+        "jnwb_api": "modulation_index, mean_vector_length",
+        "control_type": "Positive oracle",
+        "metrics": {
+          "mi_null_to_max": [
+            0.0,
+            0.02926
+          ],
+          "hr_null_to_max": [
+            0.0025,
+            0.7198
+          ],
+          "plv_at_chi085": 0.9998
+        },
+        "summary": "MI/HR/MVL track 1-chi monotonically; PLV saturates at 0.9998 by chi=0.85",
+        "status": "PASS",
+        "source_receipt": "tort2010_replication_raw.json"
+      },
+      {
+        "id": "R3.2",
+        "title": "Tort (2010) Fig. 10 bimodal coupling vs MVL",
+        "reference": "Tort et al. (2010)",
+        "jnwb_api": "modulation_index, mean_vector_length",
+        "control_type": "Confound control",
+        "metrics": {
+          "bimodal_mi": 0.03141024417492974,
+          "bimodal_mvl_norm": 0.007035583650984311
+        },
+        "summary": "Symmetric bimodal coupling: MI=0.0314 detects while MVL cancels (0.0070)",
+        "status": "PASS",
+        "source_receipt": "p8_0_replications.json (live jnwb==0.3.3)"
+      },
+      {
+        "id": "R3.3",
+        "title": "Nonuniform phase-occupancy MVL confound",
+        "reference": "Canolty et al. (2006)",
+        "jnwb_api": "mean_vector_length, modulation_index",
+        "control_type": "Confound control",
+        "metrics": {
+          "independent_mvl_norm": 0.5925793072476813,
+          "independent_mi": 9.916524273622209e-05
+        },
+        "summary": "Independent amp + skewed phase: MVL=0.593 (spurious) vs MI=0.00010",
+        "status": "PASS",
+        "source_receipt": "p8_0_replications.json (live jnwb==0.3.3)"
+      },
+      {
+        "id": "R3.4",
+        "title": "Nonsinusoidal sawtooth harmonic-induced PAC",
+        "reference": "Aru et al. (2015); Cole & Voytek (2017)",
+        "jnwb_api": "phase_amplitude_coupling",
+        "control_type": "Failure boundary",
+        "metrics": {
+          "sawtooth_mi": 0.002283161398380413,
+          "sawtooth_z": 2.8038277441451034,
+          "sawtooth_p": 0.0196078431372549
+        },
+        "summary": "Single sawtooth wave produces spurious PAC (MI=0.0023, p=0.020)",
+        "status": "PASS",
+        "source_receipt": "p8_0_replications.json (live jnwb==0.3.3)"
+      },
+      {
+        "id": "R3.5",
+        "title": "Shared evoked-transient spurious PAC control",
+        "reference": "Aru et al. (2015)",
+        "jnwb_api": "phase_amplitude_coupling",
+        "control_type": "Failure boundary",
+        "metrics": {
+          "evoked_mi": 0.08440583459894882,
+          "evoked_p": 0.024390243902439025
+        },
+        "summary": "Identical evoked transient yields apparent PAC (MI=0.0844, p=0.024)",
+        "status": "PASS",
+        "source_receipt": "p8_0_replications.json (live jnwb==0.3.3)"
+      },
+      {
+        "id": "R3.6",
+        "title": "100-seed low-SNR Rician sweep (Prop. 1)",
+        "reference": "Aru et al. (2015) / Prop. 1",
+        "jnwb_api": "phase_amplitude_coupling",
+        "control_type": "Confound control",
+        "metrics": {
+          "gamma_ratio_median": 14.424898531685418,
+          "gamma_ratio_p95": [
+            6.615880334513435,
+            55.18465351750352
+          ]
+        },
+        "summary": "Fixed chi=0.30: 14.42x [6.62, 55.18] MI shift across gamma amplitude",
+        "status": "PASS",
+        "source_receipt": "p7_0_experiments.json"
+      },
+      {
+        "id": "R3.7",
+        "title": "2-cond PAC confound: default, caliper & OLS",
+        "reference": "H\u00fclsemann et al. (2019)",
+        "jnwb_api": "stratify_trials_by_power, phase_amplitude_coupling",
+        "control_type": "Confound control",
+        "metrics": {
+          "unm_mw_fpr": 1.0,
+          "z_mw_fpr": 0.97,
+          "cheb05_mw_fpr": 0.12,
+          "cheb05_wilc_fpr": 0.24,
+          "euc025_mw_fpr": 0.04,
+          "ols_logmi_fpr": 0.03
+        },
+        "summary": "FPR: unm 100%, z 97%, Cheb-0.5 12/24%, Euc-0.25 4/8%, OLS log(MI) 3%",
+        "status": "PASS",
+        "source_receipt": "p7_0_experiments.json"
+      },
+      {
+        "id": "R3.8",
+        "title": "Non-saturated PAC power curve (aligned & opposing)",
+        "reference": "H\u00fclsemann et al. (2019)",
+        "jnwb_api": "stratify_trials_by_power",
+        "control_type": "Positive oracle",
+        "metrics": {
+          "aligned_010_cal25_cal50_ols": [
+            0.66,
+            0.92,
+            0.88
+          ],
+          "opposing_010_cal25_cal50_ols": [
+            0.66,
+            0.78,
+            0.58
+          ]
+        },
+        "summary": "Aligned dChi=0.10: 66/92/88%; opposing -0.10: matching 66/78% vs OLS 58%",
+        "status": "PASS",
+        "source_receipt": "p7_0_experiments.json"
+      },
+      {
+        "id": "R3.9",
+        "title": "2D comodulogram localization & BH-FDR",
+        "reference": "Tort et al. (2010)",
+        "jnwb_api": "comodulogram",
+        "control_type": "Positive oracle",
+        "metrics": {
+          "peak_cell": [
+            1,
+            1
+          ],
+          "target_cell": [
+            1,
+            1
+          ],
+          "peak_mi": 0.06582678016772066,
+          "peak_q_fdr": 0.014925373134328358
+        },
+        "summary": "Peak recovered at target (7, 65 Hz) cell [1,1]: MI=0.0658, q=0.0149",
+        "status": "PASS",
+        "source_receipt": "p8_0_replications.json (live jnwb==0.3.3)"
+      },
+      {
+        "id": "R3.10",
+        "title": "PPC sample-size bias invariance vs PLV",
+        "reference": "Vinck et al. (2010)",
+        "jnwb_api": "pairwise_phase_consistency",
+        "control_type": "Null calibration",
+        "metrics": {
+          "n_trials": [
+            10,
+            20,
+            50,
+            200
+          ],
+          "ppc_null_mean": [
+            -0.002215913959133232,
+            -0.0013503248301125056,
+            -0.000867339799978731,
+            -0.0002069023348260844
+          ],
+          "plv_null_mean": [
+            0.2812964825807967,
+            0.19445904584665788,
+            0.12295344021977025,
+            0.06217386201036634
+          ]
+        },
+        "summary": "Null N=10..200: PPC stays near 0 (-0.0022..-0.0002) vs biased PLV (0.281..0.062)",
+        "status": "PASS",
+        "source_receipt": "p8_0_replications.json (live jnwb==0.3.3)"
+      }
+    ],
+    "family_4_connectivity": [
+      {
+        "id": "R4.1",
+        "title": "Imaginary coherency zero-lag immunity",
+        "reference": "Nolte et al. (2004)",
+        "jnwb_api": "imaginary_coherency",
+        "control_type": "Confound control",
+        "metrics": {
+          "std_coherence_mean": 0.9789483801235931,
+          "abs_imag_coherency": 0.022167397949671312
+        },
+        "summary": "Zero-lag mix: std. coherence=0.979 vs |Im(Coh)|=0.0222",
+        "status": "PASS",
+        "source_receipt": "p8_0_replications.json (live jnwb==0.3.3)"
+      },
+      {
+        "id": "R4.2",
+        "title": "wPLI lagged VAR(2) vs zero-lag common noise",
+        "reference": "Vinck et al. (2011)",
+        "jnwb_api": "wpli",
+        "control_type": "Confound control",
+        "metrics": {
+          "wpli_lagged": 0.759,
+          "wpli_zero_lag": 0.09824180260905185
+        },
+        "summary": "wPLI: lagged=0.759 vs zero-lag common noise=0.098",
+        "status": "PASS",
+        "source_receipt": "worked_examples_summary.json / p7_0_experiments.json"
+      },
+      {
+        "id": "R4.3",
+        "title": "Coherence derangement bias floor vs N",
+        "reference": "Maris et al. (2007)",
+        "jnwb_api": "coherence_bias_floor",
+        "control_type": "Null calibration",
+        "metrics": {
+          "bias_floor_by_n": {
+            "10": 0.007704965239396355,
+            "25": 0.0024546575268472727,
+            "50": 0.0015827659524847112
+          }
+        },
+        "summary": "Derangement floor drops with N: N=10 (0.0077) > N=25 (0.0025) > N=50 (0.0016)",
+        "status": "PASS",
+        "source_receipt": "p8_0_replications.json (live jnwb==0.3.3)"
+      },
+      {
+        "id": "R4.4",
+        "title": "Bipolar re-referencing removes common-ref coherence",
+        "reference": "Bastos et al. (2020)",
+        "jnwb_api": "bipolar_reference",
+        "control_type": "Confound control",
+        "metrics": {
+          "raw_mean_coherence": 0.880661895728061,
+          "bipolar_mean_coherence": 0.03529264735417676
+        },
+        "summary": "Spurious coherence drops from 0.881 (monopolar) to 0.035 (bipolar)",
+        "status": "PASS",
+        "source_receipt": "p8_0_replications.json (live jnwb==0.3.3)"
+      },
+      {
+        "id": "R4.5",
+        "title": "Parametric VAR(2) Granger & AIC lag order",
+        "reference": "Granger (1969); Geweke (1982); L\u00fctkepohl (2005)",
+        "jnwb_api": "granger",
+        "control_type": "Positive oracle",
+        "metrics": {
+          "x_to_y": 0.2663155695689843,
+          "y_to_x": 0.0002687210892522334,
+          "selected_order": 2
+        },
+        "summary": "X->Y=0.266 vs Y->X=0.0003 nats",
+        "status": "PASS",
+        "source_receipt": "p8_0_replications.json (live jnwb==0.3.3)"
+      },
+      {
+        "id": "R4.6",
+        "title": "Conditional Granger suppresses common driver Z",
+        "reference": "Geweke (1984)",
+        "jnwb_api": "granger(Z=...)",
+        "control_type": "Confound control",
+        "metrics": {
+          "uncond_x_to_y": 0.897691060837708,
+          "cond_x_to_y": 1.2483343329679235e-05
+        },
+        "summary": "Spurious X->Y drops from 0.898 (uncond.) to 0.0000 (cond. on Z)",
+        "status": "PASS",
+        "source_receipt": "p8_0_replications.json (live jnwb==0.3.3)"
+      },
+      {
+        "id": "R4.7",
+        "title": "Nonparametric spectral Granger factorization",
+        "reference": "Dhamala et al. (2008); Wilson (1972)",
+        "jnwb_api": "granger_nonparametric",
+        "control_type": "Positive oracle",
+        "metrics": {
+          "np_x_to_y": 0.2708249865721978,
+          "np_y_to_x": 0.004552405617489847
+        },
+        "summary": "Wilson factorization recovers X->Y=0.271 vs Y->X=0.0046",
+        "status": "PASS",
+        "source_receipt": "p8_0_replications.json (live jnwb==0.3.3)"
+      },
+      {
+        "id": "R4.8",
+        "title": "Time-reversed Granger rejects asymmetric-SNR mix",
+        "reference": "Haufe et al. (2013); Winkler et al. (2016)",
+        "jnwb_api": "granger_time_reversed",
+        "control_type": "Confound control",
+        "metrics": {
+          "true_drive_net": 0.26311112677990617,
+          "true_confirmed": true,
+          "mix_net": 0.12247073249004392,
+          "mix_confirmed": false
+        },
+        "summary": "True drive flips sign (confirmed=True); inst. mix rejected (confirmed=False)",
+        "status": "PASS",
+        "source_receipt": "p8_0_replications.json (live jnwb==0.3.3)"
+      },
+      {
+        "id": "R4.9",
+        "title": "Phase Slope Index directionality symmetry",
+        "reference": "Nolte et al. (2008)",
+        "jnwb_api": "phase_slope_index",
+        "control_type": "Positive oracle",
+        "metrics": {
+          "psi_x_leads_y": 0.9557070844452102,
+          "psi_y_leads_x": -0.9557070844452101
+        },
+        "summary": "X leads Y: PSI=+0.9557; reversed: PSI=-0.9557",
+        "status": "PASS",
+        "source_receipt": "p8_0_replications.json (live jnwb==0.3.3)"
+      },
+      {
+        "id": "R4.10",
+        "title": "Nonlinear Transfer Entropy vs linear Granger",
+        "reference": "Schreiber (2000); Marschinski & Kantz (2002)",
+        "jnwb_api": "transfer_entropy",
+        "control_type": "Positive oracle",
+        "metrics": {
+          "te_x_to_y_bits": 0.4737649131554358,
+          "te_y_to_x_bits": 0.00021106335446052782,
+          "linear_granger_x_to_y": 0.003958409961832191
+        },
+        "summary": "Quadratic Y_t=0.8*X^2: TE X->Y=0.474 vs Y->X=0.0002 bits (linear GC=0.0040)",
+        "status": "PASS",
+        "source_receipt": "p8_0_replications.json (live jnwb==0.3.3)"
+      }
+    ],
+    "family_5_spiking_rf": [
+      {
+        "id": "R5.1",
+        "title": "Causal vs acausal PSTH onset-leakage test",
+        "reference": "Gerstein & Kiang (1960); Nawrot et al. (1999)",
+        "jnwb_api": "causal_exp_smooth, gaussian_smooth_rate",
+        "control_type": "Confound control",
+        "metrics": {
+          "causal_pre_onset_max": 0.0,
+          "acausal_pre_onset_max": 8.670154614492162
+        },
+        "summary": "Pre-onset max rate: causal=0.0000 vs acausal=8.67 Hz",
+        "status": "PASS",
+        "source_receipt": "p8_0_replications.json (live jnwb==0.3.3)"
+      },
+      {
+        "id": "R5.2",
+        "title": "Stimulus-onset Fano factor quenching",
+        "reference": "Churchland et al. (2010)",
+        "jnwb_api": "fano_factor",
+        "control_type": "Positive oracle",
+        "metrics": {
+          "ff_pre_median": 3.0030981780191475,
+          "ff_post_median": 0.4985403590716684
+        },
+        "summary": "Median FF quenches from 3.00 (pre) to 0.50 (post)",
+        "status": "PASS",
+        "source_receipt": "p8_0_replications.json (live jnwb==0.3.3)"
+      },
+      {
+        "id": "R5.3",
+        "title": "Firing-rate dependence of noise correlation",
+        "reference": "de la Rocha et al. (2007); Cohen & Kohn (2011)",
+        "jnwb_api": "noise_correlation",
+        "control_type": "Confound control",
+        "metrics": {
+          "low_rate_rsc": 0.37696641379210144,
+          "high_rate_rsc": 0.823768088559435
+        },
+        "summary": "Fixed latent drive: r_sc rises from 0.377 (low rate) to 0.824 (high rate)",
+        "status": "PASS",
+        "source_receipt": "p8_0_replications.json (live jnwb==0.3.3)"
+      },
+      {
+        "id": "R5.4",
+        "title": "ISI CV across regular, Poisson & bursty trains",
+        "reference": "Shinomoto et al. (2009)",
+        "jnwb_api": "isi_cv",
+        "control_type": "Positive oracle",
+        "metrics": {
+          "cv_regular": 0.18662937273477948,
+          "cv_poisson": 1.0710014805663048,
+          "cv_bursty": 2.831696076384198
+        },
+        "summary": "CV separates regular (0.19), Poisson (1.07), and bursty (2.83)",
+        "status": "PASS",
+        "source_receipt": "p8_0_replications.json (live jnwb==0.3.3)"
+      },
+      {
+        "id": "R5.5",
+        "title": "Refractory-period contamination recovery",
+        "reference": "Hill et al. (2011)",
+        "jnwb_api": "refractory_contamination",
+        "control_type": "Positive oracle",
+        "metrics": {
+          "clean_est": 0.0,
+          "planted_frac": 0.09090909090909091,
+          "planted_est": 0.12609204002263436
+        },
+        "summary": "Clean=0.0%, planted 9.1% estimated as 12.6%",
+        "status": "PASS",
+        "source_receipt": "p8_0_replications.json (live jnwb==0.3.3)"
+      },
+      {
+        "id": "R5.6",
+        "title": "Orthogonal-rotation invariance (CKA & dCor)",
+        "reference": "Kornblith et al. (2019); Sz\u00e9kely et al. (2007)",
+        "jnwb_api": "jrsa",
+        "control_type": "Positive oracle",
+        "metrics": {
+          "cka_rotated": 1.0000000000000002,
+          "dcor_rotated": 0.9999999999999998
+        },
+        "summary": "Orthogonal rotation preserves CKA=1.000000 and dCor=1.000000",
+        "status": "PASS",
+        "source_receipt": "p8_0_replications.json (live jnwb==0.3.3)"
+      },
+      {
+        "id": "R5.7",
+        "title": "Nested CV unbiasedness on p>>n null noise",
+        "reference": "Varma & Simon (2006)",
+        "jnwb_api": "nested_cv_linear_svm",
+        "control_type": "Null calibration",
+        "metrics": {
+          "nested_cv_accuracy": 0.5375,
+          "n_samples": 80,
+          "n_features": 120
+        },
+        "summary": "Pure null (80x120): nested CV accuracy=0.537 (unbiased near 0.50)",
+        "status": "PASS",
+        "source_receipt": "p8_0_replications.json (live jnwb==0.3.3)"
+      },
+      {
+        "id": "R5.8",
+        "title": "Synthetic 2D Gaussian RF recovery vs null",
+        "reference": "Receptive-field oracle",
+        "jnwb_api": "map_rf_grid",
+        "control_type": "Positive oracle",
+        "metrics": {
+          "r2": 0.994,
+          "p_planted": 0.0033,
+          "p_null": 0.807
+        },
+        "summary": "Planted 2D Gaussian R2=0.994 (p=0.0033); null unit not significant (p=0.807)",
+        "status": "PASS",
+        "source_receipt": "worked_examples_summary.json"
+      },
+      {
+        "id": "R5.9",
+        "title": "RF recovery under 20% missing grid cells",
+        "reference": "Receptive-field robustness",
+        "jnwb_api": "map_rf_grid",
+        "control_type": "Confound control",
+        "metrics": {
+          "center_err_deg": 0.016261092072432058,
+          "r2": 0.9978747880056116,
+          "p_value": 0.01
+        },
+        "summary": "20% cells dropped: center err=0.016 deg, R2=0.998, p=0.010",
+        "status": "PASS",
+        "source_receipt": "p8_0_replications.json (live jnwb==0.3.3)"
+      },
+      {
+        "id": "R5.10",
+        "title": "DANDI 000253 Neuropixels grating/blank & period-4",
+        "reference": "Westerberg et al. (2024)",
+        "jnwb_api": "derive_tick_clock, bin_spikes",
+        "control_type": "Public-data confound",
+        "metrics": {
+          "grating_sig": 83,
+          "subsample25_med": 47.0,
+          "blank_sig": 3
+        },
+        "summary": "83/246 grating (25-trial med 47.0) vs 3/246 blank; exact period-4 confound",
+        "status": "PASS",
+        "source_receipt": "p7_0_experiments.json / dandi_confound_p4_1.json"
+      }
+    ],
+    "family_6_stats_qc": [
+      {
+        "id": "R6.1",
+        "title": "Cluster-permutation FWER on AR(1) null",
+        "reference": "Maris & Oostenveld (2007)",
+        "jnwb_api": "cluster_permutation_test",
+        "control_type": "Null calibration",
+        "metrics": {
+          "n_null_runs": 60,
+          "empirical_fwer": 0.06666666666666667,
+          "ci95_lo": 0.018461777575881508,
+          "ci95_hi": 0.1619867551977289
+        },
+        "summary": "Correlated AR(1) null (n=60): FWER=0.067 (95% CI [0.018, 0.162])",
+        "status": "PASS",
+        "source_receipt": "p8_0_replications.json (live jnwb==0.3.3)"
+      },
+      {
+        "id": "R6.2",
+        "title": "BH vs BY FDR monotonicity & conservatism",
+        "reference": "Benjamini & Hochberg (1995); Benjamini & Yekutieli (2001)",
+        "jnwb_api": "fdr_correct",
+        "control_type": "Positive oracle",
+        "metrics": {
+          "bh_rejections": 10,
+          "bh_tp": 10,
+          "bh_fp": 0,
+          "by_rejections": 0,
+          "by_tp": 0,
+          "by_fp": 0,
+          "all_by_ge_bh": true
+        },
+        "summary": "BH rejects 10/10 planted (0 null), BY rejects 0/10 (0 null); q_BY >= q_BH",
+        "status": "PASS",
+        "source_receipt": "p8_0_replications.json (live jnwb==0.3.3)"
+      },
+      {
+        "id": "R6.3",
+        "title": "Exact 2^N sign-flip enumeration (N=10)",
+        "reference": "Pitman (1937); Phipson & Smyth (2010)",
+        "jnwb_api": "exact_sign_flip",
+        "control_type": "Positive oracle",
+        "metrics": {
+          "p_observed": 0.001953125,
+          "p_exact_2_over_1024": 0.001953125,
+          "abs_diff": 0.0
+        },
+        "summary": "Exact 2^10 enumeration: p=0.001953 vs 2/1024=0.001953 (diff=0.0e+00)",
+        "status": "PASS",
+        "source_receipt": "p8_0_replications.json (live jnwb==0.3.3)"
+      },
+      {
+        "id": "R6.4",
+        "title": "Conditional Poisson test under unequal exposures",
+        "reference": "Przyborowski & Wilenski (1940)",
+        "jnwb_api": "classify_response_significance",
+        "control_type": "Null calibration",
+        "metrics": {
+          "n_draws": 200,
+          "empirical_fpr": 0.0,
+          "ci95_lo": 0.0,
+          "ci95_hi": 0.01827534035513624
+        },
+        "summary": "Unequal 0.2s/0.4s windows: FPR=0.000 (95% CI [0.000, 0.018], conservative)",
+        "status": "PASS",
+        "source_receipt": "p8_0_replications.json (live jnwb==0.3.3)"
+      },
+      {
+        "id": "R6.5",
+        "title": "Clopper-Pearson exact coverage vs Wald",
+        "reference": "Clopper & Pearson (1934)",
+        "jnwb_api": "clopper_pearson",
+        "control_type": "Null calibration",
+        "metrics": {
+          "n": 20,
+          "cp_coverage": {
+            "0.05": 0.9840984739802368,
+            "0.2": 0.9784889986332082,
+            "0.5": 0.9586105346679689
+          },
+          "wald_coverage": {
+            "0.05": 0.6389401372568057,
+            "0.2": 0.9208429234028657,
+            "0.5": 0.9586105346679689
+          }
+        },
+        "summary": "n=20, p=0.05: Clopper-Pearson=98.4% (>=95%) vs Wald=63.9%",
+        "status": "PASS",
+        "source_receipt": "p8_0_replications.json (live jnwb==0.3.3)"
+      },
+      {
+        "id": "R6.6",
+        "title": "MAD-robust bad-channel correlation screening",
+        "reference": "Bigdely-Shamlo et al. (2015); Leys et al. (2013)",
+        "jnwb_api": "bad_channels_from_correlation",
+        "control_type": "Positive oracle",
+        "metrics": {
+          "planted_bad_ch": 5,
+          "detected_bad_channels": [
+            5
+          ]
+        },
+        "summary": "Detected planted bad ch 5 cleanly: flagged=[5]",
+        "status": "PASS",
+        "source_receipt": "p8_0_replications.json (live jnwb==0.3.3)"
+      },
+      {
+        "id": "R6.7",
+        "title": "Non-pooling refusal & bad-channel mask propagation",
+        "reference": "Contract Layer 3",
+        "jnwb_api": "phase_amplitude_coupling, current_source_density_1d",
+        "control_type": "Contract guard",
+        "metrics": {
+          "cross_class_raised_value_error": true,
+          "masked_csd_ch3_is_nan": true
+        },
+        "summary": "Cross-modality pooling refused=True; bad ch 3 propagated as NaN=True",
+        "status": "PASS",
+        "source_receipt": "p8_0_replications.json (live jnwb==0.3.3)"
+      },
+      {
+        "id": "R6.8",
+        "title": "Pre-logged dB refusal & devour NWB round-trip",
+        "reference": "Contract Layer 3 / NWB 2.0",
+        "jnwb_api": "aggregate_to_db, devour.from_arrays",
+        "control_type": "Contract guard",
+        "metrics": {
+          "negative_power_refused": true,
+          "devour_verified": true,
+          "roundtrip_max_abs_err_V": 0.0
+        },
+        "summary": "Pre-logged dB refused=True; devour round-trip verified=True (max err=0.0e+00 V)",
+        "status": "PASS",
+        "source_receipt": "p8_0_replications.json (live jnwb==0.3.3)"
+      },
+      {
+        "id": "R6.9",
+        "title": "Deterministic seeded RNG reproducibility",
+        "reference": "Contract Layer 5 / Invariant 4.5",
+        "jnwb_api": "phase_amplitude_coupling",
+        "control_type": "Contract guard",
+        "metrics": {
+          "abs_diff_identical_seed": 0.0
+        },
+        "summary": "Identical seed reproduces MI & surrogate z identically (diff=0.0e+00)",
+        "status": "PASS",
+        "source_receipt": "p8_0_replications.json (live jnwb==0.3.3)"
+      },
+      {
+        "id": "R6.10",
+        "title": "378-trial pre-specified agent benchmark (0.3.0)",
+        "reference": "Tian et al. (2024); Chen et al. (2024)",
+        "jnwb_api": "jnwb==0.3.0 + 14 skills",
+        "control_type": "Benchmark evaluation",
+        "metrics": {
+          "exp1_trials": 162,
+          "exp2_trials": 216,
+          "pooled_c2_minus_c0_pp": -0.1,
+          "p_holm": 1.0
+        },
+        "summary": "Exp 1/2 pooled accuracy inconclusive (p_Holm=1.000); Exp 1 Sonnet cost -40% (C2 vs C1)",
+        "status": "PASS",
+        "source_receipt": "agentic_benchmark_results.json / challenge_benchmark_results.json"
+      }
+    ]
+  }
+}
