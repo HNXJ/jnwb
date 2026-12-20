@@ -1,25 +1,30 @@
-# Reproducibility (`p6.0`)
+# Reproducibility (`p8.2` — Frozen at `2babce77`)
 
 ## 1. Software & Environment
-- **Software & Environment:** Python `>=3.11`; `pip install jnwb==0.3.3` (plus `pynwb scipy matplotlib scikit-learn` for the worked examples and figure generation).
+- **Software & Environment:** Python `>=3.12`; `jnwb` `dev@35d0424f` (reporting `__version__=="0.3.3"`, post-`main@34239c27` release with `signal_class="generic"`; released `jnwb==0.3.3` is on PyPI at `main@34239c27`) plus `pynwb scipy matplotlib scikit-learn` for the worked examples, replication battery, and figure generation.
 - **DANDI 000253 Excerpt:** `examples/data/dandi000253_excerpt.nwb` (`7,999,167` B, SHA-256 `049518a12119162181ace32bc26ca66d800e2fa53748a9cfe0e95dc8d0230aac`, CC-BY-4.0).
 - **Frozen Agent Benchmark Baseline:** `jnwb==0.3.0` (`v0.3.0`, `9a9e2833`).
 
-## 2. Executable Worked Example (`Listing 1`) & Calibration Receipts
+## 2. Unified `p7`/`p8` Experiments, 60-Item Compendium & Parity Verification
 ```bash
-python artifacts/manuscript/scripts/verify_p6_code_example.py
+python artifacts/manuscript/scripts/run_p7_experiments.py
+python artifacts/manuscript/scripts/run_p8_replications.py
+python artifacts/manuscript/scripts/generate_p8_supp_tables.py
+python artifacts/manuscript/scripts/verify_p7_parity.py
+python artifacts/manuscript/scripts/verify_p8_parity.py
 ```
 Expected verified output:
-- `DANDI n_sig=76, fs=1249.9987 Hz, PAC MI=0.0265, RF R2=0.965`
-- `vFLIP-Aperiodic-GI` calibration receipt: `artifacts/benchmarks/calibration/vflip_aperiodic_calibration_raw.json`
-- Tort et al. (2010) replication & noisy-iEEG confound receipt: `artifacts/benchmarks/calibration/tort2010_replication_raw.json`
+- `PARITY CHECKS: 24/24 PASSED (SHA-256 a5233f30113b6b1b...)`
+- `P8 PARITY CHECKS: 71/71 PASSED (SHA-256 b124a279ed03cf25...)` (`git_head=35d0424f`, the commit containing all four generating scripts prior to receipt commit `2babce77`).
+- Calibration receipts: `artifacts/benchmarks/calibration/vflip_aperiodic_calibration_raw.json`, `artifacts/benchmarks/calibration/tort2010_replication_raw.json`.
 
 ## 3. Publication Figures & LaTeX Build
 ```bash
-python artifacts/manuscript/scripts/build_p6_0_figures.py
+python artifacts/manuscript/scripts/build_p7_0_figures.py
 cd artifacts/manuscript && pdflatex main.tex && bibtex main && pdflatex main.tex && pdflatex main.tex
 cd artifacts/manuscript && pdflatex supplement.tex && pdflatex supplement.tex
 ```
+Expected verified output: `main.pdf` (21 pp) and `supplement.pdf` (16 pp) with `0` LaTeX/BibTeX warnings, `0` overfull hboxes, and `0` Type 3 fonts.
 
 ## 4. Immutable Benchmark Protocol & Orchestrator SHA-256 Digests (`jnwb==0.3.0`)
 - `benchmark/tasks.json` (`831a91d7`): `7519a667806f930187bb54cb8f7f2bf4f1049ba5cdb5367cd672e2dd568588ee`

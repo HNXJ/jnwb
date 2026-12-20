@@ -1,19 +1,23 @@
-# Declarations (`p6.0` — Scientifically Frozen at `13190f2e`)
+# Declarations (`p8.2` — Scientifically Frozen at `2babce77`)
 
-- **Software Baseline:** `jnwb==0.3.3` (commit `34239c27`, PyPI `jnwb`, software Zenodo DOI `10.5281/zenodo.22949846`).
-- **Evaluation Version Provenance:** DANDI 000253, `vFLIP-GI`, and 378-trial randomized agent-benchmark receipts derive from frozen `jnwb==0.3.0` (`v0.3.0`, `9a9e2833`); `vFLIP-Aperiodic-GI` calibration derives from `jnwb==0.3.1` (algorithmically preserved in `0.3.3` after complexity refactoring in `c0e37183`); Tort (2010) PAC replication derives from the post-`v0.3.2` development tree (`__version__="0.3.2"` prior to the `0.3.3` bump).
-- **Prior Manuscript Baselines:** `p4.1@bf282e6f` (`archive/p4.1/`), `p5.0@39501e0f` (`archive/p5.0/`), `p5.1@cce86f9b` (`archive/p5.1/`), `p5.2` (`archive/p5.2/`).
-- **Frozen `p6.0@13190f2e` Scientific-Content SHA-256 Digests** (baseline for post-metadata parity verification):
-  - `artifacts/manuscript/main.tex`: `966046888866e7ab30a6c3af5b6abe33f51a21d4f3dcdc3efd370e35f9bb2ed8`
-  - `artifacts/manuscript/supplement.tex`: `5cb924b177b5f59b30e300a3c0b974a9b7b384cf931252921603360fdbfe6dca`
-  - `artifacts/manuscript/references.bib`: `0a4151e28ca7e91f2e604a2c7c2235366d644f63a4c784b77a7ab44fa8e87ba2`
-  - `artifacts/manuscript/main.pdf`: `9b5f4dd546cb7a8a13fdfd5fafe20f01f3630b1f35d2d209601f3ef2884647ac`
-  - `artifacts/manuscript/supplement.pdf`: `cffac99f33a3bb7b1e633aae18b6798ab6182d5b53bbc12db6cbd4f8c0f71876`
-  - `artifacts/manuscript/p6_0_four_reviewer_panel.md`: `254c2ccf238e161dfacbc92830308d9538b6c3b92d29f2ca63c497590b666dab`
+- **Software Baseline:** `jnwb==0.3.3` (`main@34239c27`, PyPI `jnwb`, software Zenodo DOI `10.5281/zenodo.22949846`).
+- **Evaluation Version Provenance:**
+  - Unified `p7.0`–`p8.2` case studies and 40 live cross-domain checks execute on the **`jnwb` `dev` tree at `35d0424f`** (reporting `__version__=="0.3.3"`, post-`main@34239c27` release, which includes `signal_class="generic"`).
+  - 20 frozen historical receipts span `jnwb==0.3.0` (`v0.3.0`, `9a9e2833`: DANDI MNE/CSD, `vFLIP-GI` 126-multiset bootstrap, 378-trial randomized agent benchmarks), post-`v0.3.2` (Tort 2010 Fig. 8 sweep), and `jnwb==0.3.3` (`p7_0_experiments.json`, `worked_examples_summary.json`). Full 60-check classification and preserved failed/superseded check ledger in `artifacts/manuscript/p8_2_qualification_audit.md`.
+- **Prior Manuscript Baselines:** `p4.1@bf282e6f` (`archive/p4.1/`), `p5.0@39501e0f` (`archive/p5.0/`), `p5.1@cce86f9b` (`archive/p5.1/`), `p5.2` (`archive/p5.2/`), `p6.0@13190f2e` (`p6_0_four_reviewer_panel.md`, `p6_0_owner_metadata_decisions.md`), `p7.6@9ce229f2`.
+- **Frozen `p8.2@2babce77` Scientific-Content SHA-256 Digests** (baseline for post-metadata parity verification):
+  - `artifacts/manuscript/main.tex`: `5110132e9c2fb075fba8a097b1f58ae73cf1c6e7ffb952a5645851d453b8e770`
+  - `artifacts/manuscript/supplement.tex`: `39b938385f519ba5e6c021c3b042859df8a105e3b888fec159d5ebb27c11f6a5`
+  - `artifacts/manuscript/supplement_p8_tables.tex`: `e4ac1c7206f556ff88b4c972516d12ee75562efb9a48db56c7dd7928dc99c041`
+  - `artifacts/manuscript/references.bib`: `b6fd35ae114ab53589a95e3076467e57477e6da85f836c711f7611907ddd3e18`
+  - `artifacts/manuscript/results/p7_0_experiments.json`: `a5233f30113b6b1b65ee7647b6c590fdf53c08decb1e368739dde8287c4d2907`
+  - `artifacts/manuscript/results/p8_0_replications.json`: `b124a279ed03cf259514f702b762fc7fd5efe7e0137b21ebfd9081825a3def50`
+  - `artifacts/manuscript/main.pdf`: `db07c65aafd17b5940625d4fbfb815a00cae19356142fe046da2f1835fbebae1`
+  - `artifacts/manuscript/supplement.pdf`: `abf7256a4537f08a0690e125f9052495d965a85c71c3112d9fa839184de121ff`
 - **Owner-Reserved Holds:**
-  - **Stage 10 (Methodological & Scientific Lock):** Closed and frozen at `p6.0@13190f2e` (`artifacts/rulings/2026-12-18.md`, item 10; 4/4 independent reviewers >97/100: `98`, `98`, `99`, `99`).
-  - **Stage 13 (Authorship, Affiliations, Contributions, Funding, Acknowledgements, Disclosures):** Owner-reserved; decision packet in `artifacts/manuscript/p6_0_owner_metadata_decisions.md`.
+  - **Stage 10 (Methodological & Scientific Lock):** Scientific content frozen at `p8.2@2babce77` following bounded qualification (`p8_2_qualification_audit.md`; prior `p6.0@13190f2e` lock preserved).
+  - **Stage 13 (Authorship, Affiliations, Contributions, Funding, Acknowledgements, Disclosures):** Owner-reserved; decision packet in `artifacts/manuscript/p8_2_owner_metadata_decisions.md`.
   - **Stage 15 (Submission & Paper-Archive Zenodo DOI):** Owner-reserved.
 - **Empirical Firewall:** No unpublished Omission experimental outcomes are used for calibration, acceptance criteria, or publication evidence. Public demonstration uses DANDI:000253 (`examples/data/dandi000253_excerpt.nwb`, CC-BY-4.0) and synthetic ground-truth benchmarks.
-- **Frozen Evidence Preservation:** All `p1.0`–`p5.2` archives, frozen benchmark protocols (`008813c4`, `831a91d7`, `10018a28`; full 10-file SHA-256 table in `supplement.tex` Table S12 and `REPRODUCIBILITY.md`), raw trial JSONs, and numerical parity receipts are preserved without modification.
-- **Competing Interests:** `[OWNER FILL — see p6_0_owner_metadata_decisions.md D6]`
+- **Frozen Evidence Preservation:** All `p1.0`–`p7.6` archives, frozen benchmark protocols (`008813c4`, `831a91d7`, `10018a28`; full 10-file SHA-256 table in `supplement.tex` Table S12 and `REPRODUCIBILITY.md`), raw trial JSONs, and numerical parity receipts are preserved without modification.
+- **Competing Interests:** `[OWNER FILL — see p8_2_owner_metadata_decisions.md D6]`
