@@ -1,7 +1,7 @@
 # Publication Package `p8.2` (Scientifically Frozen at `2babce77`)
 
 - **Title:** *JNWB: A Python Toolbox for Reproducible and Agent-Assisted Electrophysiological Analysis*
-- **Software Baseline:** Released `jnwb==0.3.3` (`main@34239c27`, PyPI `jnwb`, DOI `10.5281/zenodo.22949846`); 40 live `p8.2` checks executed on `jnwb` `dev@35d0424f` (reporting `__version__=="0.3.3"`, post-`main@34239c27` release); frozen 378-trial agent benchmarks preserved at `jnwb==0.3.0` (`v0.3.0`, `9a9e2833`)
+- **Software Baseline:** `jnwb==0.3.4` RC (`dev@55b1bf6c`; previous PyPI release `jnwb==0.3.3` at `main@34239c27`, DOI `10.5281/zenodo.22949846`); 40 live `p8.2` checks executed on `jnwb==0.3.4` (`55b1bf6c`); frozen 378-trial agent benchmarks preserved at `jnwb==0.3.0` (`v0.3.0`, `9a9e2833`)
 - **Prior Manuscript Baselines:** `p4.1@bf282e6f` (`archive/p4.1/`), `p5.0@39501e0f` (`archive/p5.0/`), `p5.1@cce86f9b` (`archive/p5.1/`), `p5.2` (`archive/p5.2/`), `p6.0@13190f2e`, `p7.6@9ce229f2`
 - **Author / Metadata Hold:** Author list, affiliations, ORCID, funding, and acknowledgements are intentionally omitted pending explicit owner authorization (`artifacts/manuscript/p8_2_owner_metadata_decisions.md`).
 - **Artifacts:**

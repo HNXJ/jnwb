@@ -36,10 +36,10 @@
 
 ## 3. Reproducibility Access Manifest
 
-- **Released Software (PyPI & Zenodo):** `pip install jnwb==0.3.3` (`main@34239c27`, GitHub `https://github.com/HNXJ/jnwb`, Zenodo DOI `10.5281/zenodo.22949846`).
-- **40 Live Cross-Domain Checks (`dev@35d0424f`):** Executed on the `jnwb` `dev` snapshot at `35d0424f` (which reports `__version__=="0.3.3"` and includes post-release `signal_class="generic"`):
+- **Released Software (PyPI & Zenodo):** Previous release `pip install jnwb==0.3.3` (`main@34239c27`, GitHub `https://github.com/HNXJ/jnwb`, Zenodo DOI `10.5281/zenodo.22949846`); submission-aligned candidate **`jnwb==0.3.4` RC** at `dev@55b1bf6c` (pending owner release authorization).
+- **40 Live Cross-Domain Checks (`jnwb==0.3.4` RC `55b1bf6c`):** Executed cleanly with `signal_class="generic"` and automatic `comodulogram(..., amp_bw_hz=None)` sideband sizing:
   ```bash
-  git clone https://github.com/HNXJ/jnwb.git && cd jnwb && git checkout 35d0424f
+  git clone https://github.com/HNXJ/jnwb.git && cd jnwb && git checkout 55b1bf6c
   python artifacts/manuscript/scripts/run_p8_replications.py
   python artifacts/manuscript/scripts/verify_p7_parity.py   # 24/24 PASS
   python artifacts/manuscript/scripts/verify_p8_parity.py   # 71/71 PASS

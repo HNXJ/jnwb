@@ -1,7 +1,7 @@
-# Reproducibility (`p8.2` — Frozen at `2babce77`)
+# Reproducibility (`p8.2` — Aligned to `jnwb==0.3.4` RC `55b1bf6c`)
 
 ## 1. Software & Environment
-- **Software & Environment:** Python `>=3.12`; `jnwb` `dev@35d0424f` (reporting `__version__=="0.3.3"`, post-`main@34239c27` release with `signal_class="generic"`; released `jnwb==0.3.3` is on PyPI at `main@34239c27`) plus `pynwb scipy matplotlib scikit-learn` for the worked examples, replication battery, and figure generation.
+- **Software & Environment:** Python `>=3.12`; `jnwb==0.3.4` release candidate (`dev@55b1bf6c`; previous PyPI release `jnwb==0.3.3` at `main@34239c27`) plus `pynwb scipy matplotlib scikit-learn` for the worked examples, replication battery, and figure generation.
 - **DANDI 000253 Excerpt:** `examples/data/dandi000253_excerpt.nwb` (`7,999,167` B, SHA-256 `049518a12119162181ace32bc26ca66d800e2fa53748a9cfe0e95dc8d0230aac`, CC-BY-4.0).
 - **Frozen Agent Benchmark Baseline:** `jnwb==0.3.0` (`v0.3.0`, `9a9e2833`).
 
@@ -15,7 +15,7 @@ python artifacts/manuscript/scripts/verify_p8_parity.py
 ```
 Expected verified output:
 - `PARITY CHECKS: 24/24 PASSED (SHA-256 a5233f30113b6b1b...)`
-- `P8 PARITY CHECKS: 71/71 PASSED (SHA-256 b124a279ed03cf25...)` (`git_head=35d0424f`, the commit containing all four generating scripts prior to receipt commit `2babce77`).
+- `P8 PARITY CHECKS: 71/71 PASSED (SHA-256 b95fa52d155ad3d5...)` (`git_head=55b1bf6c`, the `0.3.4` RC commit containing the repaired code and scripts).
 - Calibration receipts: `artifacts/benchmarks/calibration/vflip_aperiodic_calibration_raw.json`, `artifacts/benchmarks/calibration/tort2010_replication_raw.json`.
 
 ## 3. Publication Figures & LaTeX Build
