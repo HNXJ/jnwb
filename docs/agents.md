@@ -72,7 +72,7 @@ against the API it is holding:
 ```python
 import jnwb
 
-jnwb.SKILLS_URL  # 'https://github.com/HNXJ/jnwb/tree/v0.3.3/skills'
+jnwb.SKILLS_URL  # 'https://github.com/HNXJ/jnwb/tree/v0.3.4/skills'
 ```
 
 The sdist leaves out `docs/`, so a skill's repository-relative links resolve
@@ -124,3 +124,11 @@ instructions:
    the tables, `ColumnNotFoundError` names the columns, and an unknown keyword argument names
    the options the function accepts. The fix is always to pass the missing argument, never to
    fall back to a default.
+
+## Extending JNWB (contributors)
+
+To add an estimator, runtime contract, or documentation page, follow the checklist in
+[CONTRIBUTING.md](https://github.com/HNXJ/jnwb/blob/main/.github/CONTRIBUTING.md): declare
+the public symbol in `jnwb/__init__.py`, add positive/negative/null tests, route the symbol
+in its owning skill under `skills/` (verified automatically by `tests/test_skills_validation.py`),
+add a fragment under `artifacts/changelog.d/`, and run the test suite and docs build.

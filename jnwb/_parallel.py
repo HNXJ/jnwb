@@ -64,6 +64,8 @@ def resolve_n_jobs(n_jobs: Optional[int]) -> int:
     """
     if n_jobs is None:
         return 1
+    if isinstance(n_jobs, bool) or not isinstance(n_jobs, (int, np.integer)):
+        raise ValueError(f"n_jobs must be an integer or None; got {n_jobs!r}")
     n_jobs = int(n_jobs)
     if n_jobs > 0:
         return n_jobs

@@ -31,6 +31,22 @@ class TestResolveNJobs:
     def test_absurd_negative_clamps_to_serial(self):
         assert resolve_n_jobs(-10_000) == 1
 
+    def test_bool_and_float_rejected(self):
+        for bad in (True, False, 1.5, 2.0, "2"):
+            with pytest.raises((TypeError, ValueError), match="n_jobs"):
+                resolve_n_jobs(bad)
+
+    def test_require_positive_fs_rejects_bool_and_check_signal_class_names_mixed_pair(self):
+        from jnwb._units import _check_signal_class, require_positive_fs
+
+        for bad_fs in (True, False, "1000.0", b"1000.0", 0.0, -10.0, float("nan")):
+            with pytest.raises(ValueError, match="fs"):
+                require_positive_fs(bad_fs, "probe_fn")
+        with pytest.raises(ValueError, match="spikes and LFP are never pooled"):
+            _check_signal_class("probe_fn", ("spikes", "lfp"), 2)
+        with pytest.raises(ValueError, match="eeg.*meg"):
+            _check_signal_class("probe_fn", ("eeg", "meg"), 2)
+
 
 class TestParallelMap:
     def test_serial_and_parallel_agree_and_preserve_order(self):

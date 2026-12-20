@@ -58,7 +58,7 @@ def main() -> None:
     data = json.loads(raw.decode("utf-8"))
 
     n_live = sum(
-        1 for rows in data["families"].values() for r in rows if "live jnwb==0.3.3" in r.get("source_receipt", "")
+        1 for rows in data["families"].values() for r in rows if f"live jnwb=={data['jnwb_version']}" in r.get("source_receipt", "")
     )
     n_reused = 60 - n_live
 
@@ -71,8 +71,7 @@ def main() -> None:
         "\\texttt{artifacts/manuscript/results/\\allowbreak p8\\_0\\_replications.json} "
         f"(SHA-256 \\texttt{{{sha_wrap}}}, assembled by "
         "\\texttt{artifacts/manuscript/scripts/\\allowbreak run\\_p8\\_replications.py}). "
-        f"Of the 60 items, {n_live} are executed live on the \\texttt{{jnwb}} \\texttt{{dev@35d0424f}} tree "
-        f"(reporting \\texttt{{jnwb=={data['jnwb_version']}}}, post-\\texttt{{main@34239c27}} release, which adds \\texttt{{signal\\_class=\"generic\"}}) "
+        f"Of the 60 items, {n_live} are executed live under \\texttt{{jnwb=={data['jnwb_version']}}} release candidate "
         f"and {n_reused} link directly to "
         "frozen versioned receipts from earlier sections (\\texttt{jnwb==0.3.0}--\\texttt{0.3.3}, including the three deep-dive case studies "
         "and five public-data checks on DANDI~000253). Every item satisfies its pre-declared behavioral criterion, which for negative and "

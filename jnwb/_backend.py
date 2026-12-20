@@ -62,6 +62,8 @@ __all__ = [
     "cupy_available",
     "torch_cuda_available",
     "gpu_available",
+    "jax_cuda_device",
+    "jax_cuda_available",
     "jax_metal_device",
     "jax_metal_available",
     "resolve_device",

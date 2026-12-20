@@ -97,6 +97,7 @@ nav:
       - MNE Interoperability: tutorials/03_mne_interop.md
       - Receptive Field Mapping: tutorials/04_rf_mapping.md
       - Plain NumPy Arrays (No NWB): tutorials/05_plain_arrays.md
+      - Integrated QC, PAC & Connectivity: tutorials/06_integrated_qc_pac_connectivity.md
       - Open Data: tutorials/09_open_data.md
       - WaveMAP: tutorials/10_wavemap.md
 

@@ -363,3 +363,8 @@ def test_mne_pac_comodulogram_and_stratify_parity_and_guards():
 
     with pytest.raises(ValueError, match="BaseEpochs"):
         jnwb.mne.stratify_trials_by_power(raw, ep_b, bands_hz={"theta": (4.0, 8.0)})
+
+    info_rev = mne.create_info(ch_names=["e1", "e0"], sfreq=fs, ch_types="eeg")
+    ep_rev = mne.EpochsArray(data_b, info_rev, verbose="ERROR")
+    with pytest.raises(ValueError, match="channel names"):
+        jnwb.mne.stratify_trials_by_power(ep_a, ep_rev, bands_hz={"theta": (4.0, 8.0)})

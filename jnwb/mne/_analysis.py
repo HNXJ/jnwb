@@ -1145,4 +1145,8 @@ def stratify_trials_by_power(
         raise ValueError(
             f"stratify_trials_by_power: channel counts differ ({view_a.data.shape[1]} vs {view_b.data.shape[1]})"
         )
+    if list(view_a.ch_names) != list(view_b.ch_names):
+        raise ValueError(
+            f"stratify_trials_by_power: channel names/order differ ({list(view_a.ch_names)} vs {list(view_b.ch_names)})"
+        )
     return _core_strat(view_a.data, view_b.data, fs=view_a.fs_hz, bands_hz=bands_hz, **kwargs)

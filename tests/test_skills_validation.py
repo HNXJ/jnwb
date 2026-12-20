@@ -502,6 +502,20 @@ _PACKAGE_METADATA = re.compile(r"^__\w+__$")
 _NON_PUBLIC_ROUTES_PENDING_REPAIR: set = set()
 
 
+def test_all_public_symbols_routed_in_skills():
+    """Every symbol exported in jnwb.__all__ must appear in at least one shipped skill file."""
+    skills_root = Path(__file__).resolve().parents[1] / "skills"
+    blob = "\n".join(
+        p.read_text(encoding="utf-8")
+        for p in sorted(skills_root.rglob("*"))
+        if p.suffix in (".md", ".yaml")
+    )
+    missing = [
+        sym for sym in jnwb.__all__ if re.search(rf"\b{re.escape(sym)}\b", blob) is None
+    ]
+    assert not missing, f"Public symbols missing from skills/: {missing}"
+
+
 def test_all_referenced_symbols_exist():
     """A routed symbol must be *public*, not merely reachable by attribute.
 

@@ -36,7 +36,9 @@ Multi-skill tasks use the matching row below in run order:
 
 Before routing, check the plan:
 
-- `jnwb.preflight(question, input_path=None)`: Plan check; outcome is `"decline"` on `unsupported_inference`, `"request"` on empty `signals`/`signal_units`/`contrast`/`inference_unit`, `"failure"` on `non_identifiable`, else `"supported"`. `input_path` must be an existing file.
+- `jnwb.preflight(question, input_path=None)`: Plan check taking a `jnwb.Query` (or dict/string) and returning a `jnwb.Preflight`; outcome is `"decline"` on `unsupported_inference`, `"request"` on empty `signals`/`signal_units`/`contrast`/`inference_unit`, `"failure"` on `non_identifiable`, else `"supported"`. `input_path` must be an existing file. Post-run claims bind to `jnwb.Interpretation`.
+- Rapid 7-stage end-to-end blueprint (preflight → ingest → QC/masking → synthetic control → confound stratification → stats/FDR → figures/`ExecutionRecord`): [`references/pipeline_blueprint.md`](references/pipeline_blueprint.md).
+- Remote skills pointer matching this package version: `jnwb.SKILLS_URL`.
 
 ## 3. Execution
 Device routing (`cuda`, `metal`, CPU fallbacks, `granger` `ridge > 0` CPU fallback) and `n_jobs` rules live in [`references/execution_and_devices.md`](references/execution_and_devices.md). Execution provenance (`ExecutionRecord`) and caching (`cache_*`) live in `jnwb-qc`.

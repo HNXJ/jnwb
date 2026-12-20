@@ -37,7 +37,7 @@ def require_positive_fs(fs, func_name: str) -> float:
     would carry the string into arithmetic below the check.
     """
     try:
-        if isinstance(fs, (str, bytes)):
+        if isinstance(fs, (bool, str, bytes)):
             raise TypeError(fs)
         value = float(fs)
     except (TypeError, ValueError):
@@ -224,7 +224,12 @@ def _check_signal_class(func_name: str, signal_class: Any, n_inputs: int) -> Non
     if any(c not in SIGNAL_CLASSES for c in pair):
         raise ValueError(f"{func_name}: signal_class must be {allowed}; got {signal_class!r}.")
     if len(set(pair)) > 1:
+        if set(pair) == {"spikes", "lfp"}:
+            raise ValueError(
+                f"{func_name}: spikes and LFP are never pooled; signal_class={signal_class!r} "
+                "names both. Call once for each class."
+            )
         raise ValueError(
-            f"{func_name}: spikes and LFP are never pooled; signal_class={signal_class!r} "
-            "names both. Call once for each class."
+            f"{func_name}: distinct signal classes are never pooled; signal_class={signal_class!r} "
+            f"mixes {pair[0]!r} and {pair[1]!r}. Call once for each class."
         )

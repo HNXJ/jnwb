@@ -7,6 +7,7 @@ Boston University, 2008; Tort et al., PNAS 2008; Tort et al., J. Neurophysiol. 2
 
 from __future__ import annotations
 
+import warnings
 from dataclasses import dataclass, field
 from typing import Any, Dict, Optional, Sequence, Tuple
 
@@ -748,7 +749,7 @@ def comodulogram(
     *,
     signal_amp: Optional[np.ndarray] = None,
     phase_bw_hz: float = 4.0,
-    amp_bw_hz: float = 10.0,
+    amp_bw_hz: Optional[float] = None,
     method: str = "tort_mi",
     n_bins: int = 18,
     filter_order: int = 4,
@@ -775,6 +776,10 @@ def comodulogram(
         signal_amp: Optional finite series matching ``signal_phase.shape`` for cross-site PAC.
         phase_bw_hz: Full bandwidth around each phase frequency in Hz; strictly positive.
         amp_bw_hz: Full bandwidth around each amplitude frequency in Hz; strictly positive.
+            When ``None`` (default), automatically sized as
+            ``max(10.0, 2.0 * (max(phase_freqs_hz) + 0.5 * phase_bw_hz))`` so AM sidebands
+            pass unclipped across the grid. Passing an explicit value narrower than that
+            minimum preserves the requested filter bandwidth and emits a ``UserWarning``.
         method: ``"tort_mi"``, ``"canolty_mvl"``, or ``"heights_ratio"``.
         n_bins: Number of phase bins in ``[0, 2*pi)``.
         filter_order: Butterworth filter order passed to zero-phase ``bandpass_filter``.
@@ -825,11 +830,28 @@ def comodulogram(
     if af.ndim != 1 or af.size == 0 or not np.all(np.isfinite(af)):
         raise ValueError("comodulogram: amp_freqs_hz must be a non-empty 1-D finite sequence.")
     pbw = float(phase_bw_hz)
-    abw = float(amp_bw_hz)
     if not np.isfinite(pbw) or pbw <= 0.0:
         raise ValueError(f"comodulogram: phase_bw_hz must be finite and > 0; got {phase_bw_hz}.")
-    if not np.isfinite(abw) or abw <= 0.0:
-        raise ValueError(f"comodulogram: amp_bw_hz must be finite and > 0; got {amp_bw_hz}.")
+    min_req_abw = 2.0 * (float(np.max(pf)) + 0.5 * pbw)
+    if amp_bw_hz is None:
+        abw = max(10.0, min_req_abw)
+        amp_bw_mode = "auto"
+    else:
+        if isinstance(amp_bw_hz, bool):
+            raise ValueError(f"comodulogram: amp_bw_hz must be finite and > 0; got {amp_bw_hz!r}.")
+        abw = float(amp_bw_hz)
+        if not np.isfinite(abw) or abw <= 0.0:
+            raise ValueError(f"comodulogram: amp_bw_hz must be finite and > 0; got {amp_bw_hz}.")
+        amp_bw_mode = "explicit"
+    bw_sufficient = bool(abw >= min_req_abw)
+    if not bw_sufficient:
+        warnings.warn(
+            f"comodulogram: amp_bw_hz={abw:g} Hz is narrower than the minimum sideband bandwidth "
+            f"{min_req_abw:g} Hz (= 2 * (max(phase_freqs_hz) + 0.5 * phase_bw_hz)); high-frequency "
+            "PAC sidebands will be attenuated. Pass amp_bw_hz=None for automatic sizing.",
+            UserWarning,
+            stacklevel=2,
+        )
     if method not in PAC_METHODS:
         raise ValueError(f"comodulogram: method must be one of {PAC_METHODS}; got {method!r}.")
     if isinstance(n_bins, bool) or not isinstance(n_bins, (int, np.integer)) or int(n_bins) < 2:
@@ -962,5 +984,9 @@ def comodulogram(
             "surrogate_scheme": resolved_surr,
             "surrogate_seed_entropy": seed_entropy,
             "per_trial": bool(per_trial),
+            "amp_bw_hz": float(abw),
+            "amp_bw_mode": amp_bw_mode,
+            "min_required_amp_bw_hz": float(min_req_abw),
+            "bandwidth_sufficient": bw_sufficient,
         },
     }

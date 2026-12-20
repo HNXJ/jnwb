@@ -651,3 +651,41 @@ class TestTort2010ReplicationAndNoisyIEEGFlaws:
         ])
         assert short_mi > 3.0 * long_mi
         assert fine_mi > 2.0 * coarse_mi
+
+    def test_comodulogram_auto_bandwidth_recovers_high_phase_freq_without_warning(self):
+        """Auto amp_bw_hz=None satisfies 2 * p_hi so 10 Hz -> 80 Hz sidebands pass unclipped."""
+        import warnings
+
+        fs = 1000.0
+        x = _tort_unimodal_lfp(fs=fs, duration_s=10.0, fp=10.0, fa=80.0, chi=0.20, noise_sd=0.05)
+        with warnings.catch_warnings(record=True) as caught:
+            warnings.simplefilter("always")
+            com = jnwb.comodulogram(x, fs, [6.0, 10.0, 14.0], [50.0, 80.0, 110.0], n_surrogates=0)
+        assert not [w for w in caught if issubclass(w.category, UserWarning)]
+        peak_idx = np.unravel_index(np.argmax(com["matrix"]), com["matrix"].shape)
+        assert peak_idx == (1, 1)
+        assert com["diagnostics"]["amp_bw_mode"] == "auto"
+        assert com["diagnostics"]["bandwidth_sufficient"] is True
+        assert com["diagnostics"]["amp_bw_hz"] >= 32.0
+
+    def test_comodulogram_explicit_narrow_amp_bw_warns_and_preserves_legacy_value(self):
+        """Explicit narrow amp_bw_hz keeps backward-compatible numerics while emitting UserWarning."""
+        fs = 1000.0
+        x = _tort_unimodal_lfp(fs=fs, duration_s=6.0, fp=7.0, fa=65.0, chi=0.25, noise_sd=0.05)
+        with pytest.warns(UserWarning, match="sideband"):
+            com = jnwb.comodulogram(
+                x, fs, [7.0, 12.0], [65.0], phase_bw_hz=4.0, amp_bw_hz=10.0, n_surrogates=0
+            )
+        assert com["diagnostics"]["amp_bw_mode"] == "explicit"
+        assert com["diagnostics"]["bandwidth_sufficient"] is False
+        assert com["diagnostics"]["amp_bw_hz"] == pytest.approx(10.0)
+        with pytest.raises(ValueError, match="amp_bw_hz"):
+            jnwb.comodulogram(x, fs, [7.0], [65.0], amp_bw_hz=True, n_surrogates=0)
+        import warnings
+        with warnings.catch_warnings(record=True) as caught:
+            warnings.simplefilter("always")
+            com_ok = jnwb.comodulogram(
+                x, fs, [7.0, 12.0], [65.0], phase_bw_hz=4.0, amp_bw_hz=28.0, n_surrogates=0
+            )
+        assert not [w for w in caught if issubclass(w.category, UserWarning)]
+        assert com_ok["diagnostics"]["bandwidth_sufficient"] is True

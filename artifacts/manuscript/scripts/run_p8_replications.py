@@ -37,8 +37,10 @@ def _rec(
     metrics: dict[str, Any],
     summary: str,
     status: str = "PASS",
-    source_receipt: str = "p8_0_replications.json (live jnwb==0.3.3)",
+    source_receipt: str | None = None,
 ) -> dict[str, Any]:
+    if source_receipt is None:
+        source_receipt = f"p8_0_replications.json (live jnwb=={jnwb.__version__})"
     return {
         "id": rid,
         "title": title,
@@ -409,9 +411,9 @@ def run_family_3_pac_phase(p7: dict) -> list[dict]:
     sig_cm = (1.0 + 0.85 * np.cos(phi_cm)) * np.sin(2 * np.pi * 65.0 * t_cm) + 1.5 * np.cos(phi_cm) + 0.15 * rng_cm.normal(size=t_cm.size)
     p_bands = [4.0, 7.0, 12.0]
     a_bands = [40.0, 65.0, 105.0]
-    cm = jnwb.comodulogram(sig_cm, fs=1000.0, phase_freqs_hz=p_bands, amp_freqs_hz=a_bands, amp_bw_hz=26.0, n_surrogates=200, rng=0)
+    cm = jnwb.comodulogram(sig_cm, fs=1000.0, phase_freqs_hz=p_bands, amp_freqs_hz=a_bands, amp_bw_hz=None, n_surrogates=200, rng=0)
     peak_idx = np.unravel_index(int(np.argmax(cm["matrix"])), cm["matrix"].shape)
-    assert list(peak_idx) == [1, 1] and float(cm["q_values"][peak_idx]) < 0.05
+    assert list(peak_idx) == [1, 1] and float(cm["q_values"][peak_idx]) < 0.05 and cm["diagnostics"]["bandwidth_sufficient"] is True
     out.append(_rec(
         "R3.9", "2D comodulogram localization & BH-FDR", "Tort et al. (2010)", "comodulogram",
         "Positive oracle",
