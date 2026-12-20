@@ -544,6 +544,140 @@ def build_fig_workflows() -> None:
     save(fig, "fig_standard_workflows")
 
 
+def build_fig_replications_highlights() -> None:
+    """Figure 6: 6-Panel Highlights from the 6 x 10 = 60 Canonical Replications Battery (p8.0)."""
+    p8 = json.loads((REPO / "artifacts/manuscript/results/p8_0_replications.json").read_text(encoding="utf-8"))
+    fams = p8["families"]
+    by_id = {r["id"]: r for flist in fams.values() for r in flist}
+
+    fig, axes = plt.subplots(2, 3, figsize=(PRINT_W, 4.15), constrained_layout=True)
+
+    # Panel A (Spectral): Donoghue aperiodic_fit exponent recovery & knee bias (R1.5, R1.6)
+    ax = axes[0, 0]
+    r15, r16 = by_id["R1.5"]["metrics"], by_id["R1.6"]["metrics"]
+    t_chi = np.array(r15["true_exponents"])
+    e_chi = np.array(r15["estimated_exponents"])
+    ax.plot([0.3, 2.2], [0.3, 2.2], ":", color="#888888", lw=0.9)
+    ax.plot(t_chi, e_chi, "o-", color=C_BLUE, lw=1.4, ms=4.5, label="Fixed (exact)")
+    ax.scatter([2.0], [r16["knee_mode_exp"]], color=C_GREEN, marker="s", s=30, zorder=5, label=f"Knee ({r16['knee_mode_exp']:.2f})")
+    ax.scatter([2.0], [r16["fixed_mode_exp"]], color=C_ORANGE, marker="X", s=36, zorder=5, label=f"Fixed on knee ({r16['fixed_mode_exp']:.2f})")
+    ax.set_xlabel("True exponent $\\chi$")
+    ax.set_ylabel("Estimated $\\hat{\\chi}$")
+    ax.set_title("A. Spectral: Aperiodic & Knee", fontweight="bold")
+    ax.set_xlim(0.3, 2.25)
+    ax.set_ylim(0.3, 2.25)
+    ax.legend(loc="upper left", frameon=True, facecolor="white", framealpha=0.95, edgecolor="#CCCCCC", fontsize=5.6)
+
+    # Panel B (PAC & Phase): Vinck PPC vs PLV sample-size bias (R3.10) + Tort bimodal inset (R3.2)
+    ax = axes[0, 1]
+    r310 = by_id["R3.10"]["metrics"]
+    r32 = by_id["R3.2"]["metrics"]
+    ns = r310["n_trials"]
+    ax.plot(ns, r310["plv_null_mean"], "o-", color=C_ORANGE, lw=1.4, ms=4.2, label="PLV (biased)")
+    ax.plot(ns, r310["ppc_null_mean"], "s-", color=C_GREEN, lw=1.4, ms=4.2, label="PPC (unbiased)")
+    ax.axhline(0.0, color="#888888", lw=0.7, ls=":")
+    ax.set_xscale("log")
+    ax.set_xticks(ns)
+    ax.set_xticklabels([str(n) for n in ns])
+    ax.set_xlabel("Trials $N$ (uniform null)")
+    ax.set_ylabel("Mean null value")
+    ax.set_ylim(-0.04, 0.36)
+    ax.set_title("B. Phase: PPC vs. PLV & Bimodal", fontweight="bold")
+    ax.legend(loc="upper right", frameon=True, facecolor="white", framealpha=0.95, edgecolor="#CCCCCC", fontsize=5.7)
+    ax.text(0.97, 0.66, f"Bimodal PAC (R3.2):\nMI={r32['bimodal_mi']:.3f} vs MVL={r32['bimodal_mvl_norm']:.3f}",
+            transform=ax.transAxes, ha="right", va="center", fontsize=5.6,
+            bbox=dict(boxstyle="round,pad=0.18", facecolor="#FFF8EE", edgecolor=C_ORANGE, lw=0.65))
+
+    # Panel C (Connectivity): Nolte Im(Coh) (R4.1), Bastos bipolar (R4.4), Schreiber nonlinear TE (R4.10)
+    ax = axes[0, 2]
+    r41, r44, r410 = by_id["R4.1"]["metrics"], by_id["R4.4"]["metrics"], by_id["R4.10"]["metrics"]
+    vals_c = [r41["std_coherence_mean"], r41["abs_imag_coherency"], r44["raw_mean_coherence"], r44["bipolar_mean_coherence"]]
+    cols_c = [C_ORANGE, C_GREEN, C_ORANGE, C_GREEN]
+    ax.bar(np.arange(4), vals_c, width=0.58, color=cols_c, alpha=0.90)
+    for i, v in enumerate(vals_c):
+        ax.text(i, v + 0.03, f"{v:.2f}", ha="center", va="bottom", fontsize=5.7, fontweight="bold")
+    ax.set_xticks(np.arange(4))
+    ax.set_xticklabels(["Coh\n0-lag", "|Im|\n0-lag", "Mono\nref", "Bip.\nref"], fontsize=5.9)
+    ax.set_ylabel("Coherence / |Im(Coh)|")
+    ax.set_ylim(0.0, 1.22)
+    ax.set_title("C. Connectivity Controls", fontweight="bold")
+    ax.text(0.97, 0.94, f"Nonlinear TE (R4.10):\nTE={r410['te_x_to_y_bits']:.2f} vs GC={r410['linear_granger_x_to_y']:.3f}",
+            transform=ax.transAxes, ha="right", va="top", fontsize=5.5,
+            bbox=dict(boxstyle="round,pad=0.16", facecolor="#EBF5FB", edgecolor=C_BLUE, lw=0.65))
+
+    # Panel D (Spiking & Pop): Churchland Fano (R5.2) & Shinomoto ISI CV (R5.4) & Varma-Simon CV (R5.7)
+    ax = axes[1, 0]
+    r52, r54, r57 = by_id["R5.2"]["metrics"], by_id["R5.4"]["metrics"], by_id["R5.7"]["metrics"]
+    vals_d = [r52["ff_pre_median"], r52["ff_post_median"], r54["cv_regular"], r54["cv_poisson"], r54["cv_bursty"]]
+    cols_d = [C_ORANGE, C_GREEN, C_SKY, C_BLUE, C_PURPLE]
+    ax.bar(np.arange(5), vals_d, width=0.58, color=cols_d, alpha=0.90)
+    ax.axhline(1.0, color="#666666", lw=0.75, ls="--")
+    for i, v in enumerate(vals_d):
+        ax.text(i, v + 0.06, f"{v:.2f}", ha="center", va="bottom", fontsize=5.6, fontweight="bold")
+    ax.set_xticks(np.arange(5))
+    ax.set_xticklabels(["FF\npre", "FF\npost", "CV\nreg", "CV\nPoi", "CV\nbur"], fontsize=5.8)
+    ax.set_ylabel("Fano factor / ISI CV")
+    ax.set_ylim(0.0, max(vals_d) * 1.28)
+    ax.set_title("D. Spiking: Fano & ISI CV", fontweight="bold")
+    ax.text(0.03, 0.94, f"Nested CV null (R5.7): {r57['nested_cv_accuracy']:.2f}",
+            transform=ax.transAxes, ha="left", va="top", fontsize=5.5,
+            bbox=dict(boxstyle="round,pad=0.16", facecolor="#EDF8F4", edgecolor=C_GREEN, lw=0.65))
+
+    # Panel E (Statistics): Clopper-Pearson vs Wald coverage (R6.5) + Cluster FWER (R6.1)
+    ax = axes[1, 1]
+    r65, r61 = by_id["R6.5"]["metrics"], by_id["R6.1"]["metrics"]
+    ps = ["0.05", "0.2", "0.5"]
+    x_e = np.arange(3)
+    w_e = 0.34
+    cp_v = [r65["cp_coverage"][p] * 100 for p in ps]
+    wa_v = [r65["wald_coverage"][p] * 100 for p in ps]
+    ax.bar(x_e - w_e / 2, cp_v, w_e, color=C_GREEN, label="Clopper-Pearson")
+    ax.bar(x_e + w_e / 2, wa_v, w_e, color=C_ORANGE, label="Wald")
+    ax.axhline(95.0, color=C_DARK, lw=0.8, ls="--")
+    for i, (vc, vw) in enumerate(zip(cp_v, wa_v)):
+        ax.text(i - w_e / 2, vc + 1.5, f"{vc:.0f}%", ha="center", va="bottom", fontsize=5.5)
+        ax.text(i + w_e / 2, vw + 1.5, f"{vw:.0f}%", ha="center", va="bottom", fontsize=5.5)
+    ax.set_xticks(x_e)
+    ax.set_xticklabels(["p=0.05", "p=0.20", "p=0.50"], fontsize=6.0)
+    ax.set_ylabel("95% CI coverage (n=20)")
+    ax.set_ylim(50, 114)
+    ax.set_title("E. Stats: Coverage & FWER", fontweight="bold")
+    ax.legend(loc="lower right", frameon=True, facecolor="white", framealpha=0.95, edgecolor="#CCCCCC", fontsize=5.6)
+    ax.text(0.03, 0.94, f"Cluster FWER (R6.1): {r61['empirical_fwer']:.3f}",
+            transform=ax.transAxes, ha="left", va="top", fontsize=5.5,
+            bbox=dict(boxstyle="round,pad=0.16", facecolor="#F7F9FC", edgecolor=C_BLUE, lw=0.65))
+
+    # Panel F (Scorecard): 6 x 10 = 60 Replications by Family & Control Type
+    ax = axes[1, 2]
+    fam_labels = ["1. Spectral", "2. Laminar", "3. PAC/Phase", "4. Connect.", "5. Spiking/RF", "6. Stats/QC"]
+    fam_keys = list(fams.keys())
+    cats = ["Positive oracle", "Null calibration", "Confound control", "Boundary / public / contract"]
+    cat_cols = [C_BLUE, C_GREEN, C_ORANGE, C_PURPLE]
+    y_f = np.arange(len(fam_keys))
+    left = np.zeros(len(fam_keys))
+    for cat, col in zip(cats, cat_cols):
+        cnts = []
+        for fk in fam_keys:
+            if cat == "Boundary / public / contract":
+                c = sum(1 for r in fams[fk] if r["control_type"] not in ("Positive oracle", "Null calibration", "Confound control"))
+            else:
+                c = sum(1 for r in fams[fk] if r["control_type"] == cat)
+            cnts.append(c)
+        cnts_arr = np.array(cnts, dtype=float)
+        ax.barh(y_f, cnts_arr, left=left, height=0.60, color=col, alpha=0.90, label=cat.split()[0])
+        left += cnts_arr
+    ax.set_yticks(y_f)
+    ax.set_yticklabels(fam_labels, fontsize=5.9)
+    ax.set_ylim(6.6, -0.6)
+    ax.set_xlim(0, 11.2)
+    ax.set_xticks([0, 5, 10])
+    ax.set_xlabel("Replications per family (60 total)")
+    ax.set_title("F. 6 x 10 Replication Battery", fontweight="bold")
+    ax.legend(loc="lower center", frameon=True, facecolor="white", framealpha=0.95, edgecolor="#CCCCCC", fontsize=5.3, ncol=4, columnspacing=0.45, handlelength=0.8, handletextpad=0.3)
+
+    save(fig, "fig6_replications_highlights")
+
+
 if __name__ == "__main__":
     stage_museum_figures()
     build_fig_workflows()
@@ -551,3 +685,4 @@ if __name__ == "__main__":
     build_fig3_p7()
     build_fig4_p7()
     build_fig5_p7()
+    build_fig_replications_highlights()
