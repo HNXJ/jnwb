@@ -16,6 +16,13 @@ This end-to-end example chains seven stages on deterministic synthetic data with
 python examples/tutorials/06_integrated_qc_pac_connectivity.py
 ```
 
+## Artifact masking and directed connectivity
+
+![Directed connectivity](../assets/figures/fig09_directed_connectivity.png#only-light)
+![Directed connectivity](../assets/figures/fig09_directed_connectivity.dark.png#only-dark)
+
+*Synthetic data: directed lag coupling verified with time-reversed Granger causality, paired with channel QC, artifact masking, and comodulogram analysis in the script below.*
+
 ## Source
 
 The page below is included from the tutorial script; edit the script, not this block.

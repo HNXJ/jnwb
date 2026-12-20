@@ -4,6 +4,7 @@ Release-by-release index of changes that alter numerical outputs, generated from
 
 | Version | Symbol or file | Numerical change | Seed kind |
 |---|---|---|---|
+| `0.3.4` | `comodulogram` (`jnwb/spectral/_pac.py`) | Auto-size `comodulogram` `amp_bw_hz=None` (clamps+warns; `jnwb/spectral/_pac.py`) | `deterministic` |
 | `0.3.2` | `mean_diff` (`jnwb/analyzers.py`) | Compute `mean_diff` in `float64` in `compare_conditions` (`jnwb/analyzers.py`) | `deterministic` |
 | `0.3.2` | `axis` (`jnwb/filtering.py`) | Refuse bad `axis`/`q` and `<2` `bootstrap_ci` (`jnwb/filtering.py`) | `deterministic` |
 | `0.3.1` | `info["bads"]` (`jnwb/mne/_analysis.py`) | Exclude `info["bads"]` by default in MNE `rereference` & QC (`jnwb/mne/_analysis.py`) | `deterministic` |
