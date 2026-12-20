@@ -5,15 +5,15 @@
   - Unified `p7.0`–`p8.2` case studies and 40 live cross-domain checks execute on the **`jnwb` `dev` tree at `35d0424f`** (reporting `__version__=="0.3.3"`, post-`main@34239c27` release, which includes `signal_class="generic"`).
   - 20 frozen historical receipts span `jnwb==0.3.0` (`v0.3.0`, `9a9e2833`: DANDI MNE/CSD, `vFLIP-GI` 126-multiset bootstrap, 378-trial randomized agent benchmarks), post-`v0.3.2` (Tort 2010 Fig. 8 sweep), and `jnwb==0.3.3` (`p7_0_experiments.json`, `worked_examples_summary.json`). Full 60-check classification and preserved failed/superseded check ledger in `artifacts/manuscript/p8_2_qualification_audit.md`.
 - **Prior Manuscript Baselines:** `p4.1@bf282e6f` (`archive/p4.1/`), `p5.0@39501e0f` (`archive/p5.0/`), `p5.1@cce86f9b` (`archive/p5.1/`), `p5.2` (`archive/p5.2/`), `p6.0@13190f2e` (`p6_0_four_reviewer_panel.md`, `p6_0_owner_metadata_decisions.md`), `p7.6@9ce229f2`.
-- **Frozen `p8.2@2babce77` Scientific-Content SHA-256 Digests** (baseline for post-metadata parity verification):
-  - `artifacts/manuscript/main.tex`: `5110132e9c2fb075fba8a097b1f58ae73cf1c6e7ffb952a5645851d453b8e770`
+- **Frozen `p8.2` Scientific-Content SHA-256 Digests** (post-provenance-clarification baseline for Stage 13 parity verification; pre-clarification `2babce77` digests preserved in `p8_2_qualification_audit.md` §1.1):
+  - `artifacts/manuscript/main.tex`: `dd5c7bd7d23d322f1b40e9baaad810bf08b38bf3bea94b4afa95fb730a3491f7`
   - `artifacts/manuscript/supplement.tex`: `39b938385f519ba5e6c021c3b042859df8a105e3b888fec159d5ebb27c11f6a5`
-  - `artifacts/manuscript/supplement_p8_tables.tex`: `e4ac1c7206f556ff88b4c972516d12ee75562efb9a48db56c7dd7928dc99c041`
+  - `artifacts/manuscript/supplement_p8_tables.tex`: `e89289b8363932d5b3b64732faa0b39c4299550f68102b3115f0e11e92227d90`
   - `artifacts/manuscript/references.bib`: `b6fd35ae114ab53589a95e3076467e57477e6da85f836c711f7611907ddd3e18`
   - `artifacts/manuscript/results/p7_0_experiments.json`: `a5233f30113b6b1b65ee7647b6c590fdf53c08decb1e368739dde8287c4d2907`
   - `artifacts/manuscript/results/p8_0_replications.json`: `b124a279ed03cf259514f702b762fc7fd5efe7e0137b21ebfd9081825a3def50`
-  - `artifacts/manuscript/main.pdf`: `db07c65aafd17b5940625d4fbfb815a00cae19356142fe046da2f1835fbebae1`
-  - `artifacts/manuscript/supplement.pdf`: `abf7256a4537f08a0690e125f9052495d965a85c71c3112d9fa839184de121ff`
+  - `artifacts/manuscript/main.pdf`: `fd115f0714c432ad74d4d3d82787f243dc211c13c84e1a906c666edb20ad8a03`
+  - `artifacts/manuscript/supplement.pdf`: `68553cccf9a698ac309a0bf6fbf547ab8180f847475e3c688c2a16d0570db77e`
 - **Owner-Reserved Holds:**
   - **Stage 10 (Methodological & Scientific Lock):** Scientific content frozen at `p8.2@2babce77` following bounded qualification (`p8_2_qualification_audit.md`; prior `p6.0@13190f2e` lock preserved).
   - **Stage 13 (Authorship, Affiliations, Contributions, Funding, Acknowledgements, Disclosures):** Owner-reserved; decision packet in `artifacts/manuscript/p8_2_owner_metadata_decisions.md`.

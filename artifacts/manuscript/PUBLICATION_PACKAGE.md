@@ -13,4 +13,5 @@
   - `artifacts/manuscript/scripts/generate_p8_supp_tables.py` + `artifacts/manuscript/scripts/build_p7_0_figures.py`
   - `artifacts/manuscript/notebooks/jnwb_paper_dandi000253.ipynb`
   - `artifacts/manuscript/p7_0_claude_review_panel.md` + `artifacts/manuscript/p8_2_qualification_audit.md`
-  - `artifacts/manuscript/p8_2_owner_metadata_decisions.md` + `artifacts/manuscript/DECLARATIONS.md` + `artifacts/manuscript/REPRODUCIBILITY.md`
+  - `artifacts/manuscript/p8_2_owner_metadata_decisions.md` + `artifacts/manuscript/SUBMISSION_PACKAGE.md` + `artifacts/manuscript/cover_letter_draft.md`
+  - `artifacts/manuscript/DECLARATIONS.md` + `artifacts/manuscript/REPRODUCIBILITY.md`
