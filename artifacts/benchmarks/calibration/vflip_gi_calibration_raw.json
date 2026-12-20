@@ -1,5 +1,5 @@
 {
-  "declared_version": "0.3.0",
+  "declared_version": "0.3.4",
   "seed": 0,
   "disjoint_streams": true,
   "n_null_per_stream": 500,
@@ -51,8 +51,8 @@
     "64x200": 8.31
   },
   "estimator_sha256": {
-    "vflip2_from_lfp": "f04ea84eaf95c5b342b8ba1a188c1f03351f844d24ea090f205f8ed7fa226540",
-    "vflip_gi_from_lfp": "c0ad53308463b99bf28ab163df9972530199fbb2c13b78c4a768056b3b3867a4"
+    "vflip2_from_lfp": "129575e0d08afc5c91f2d6a8f8717ce3dadb6c11e8911c0dbaaf8bba7a5dabf9",
+    "vflip_gi_from_lfp": "6ac25af11348cc349d63b6f6f6985866ea0b480890a3c51ec14356be5ab881a0"
   },
   "geometry_eval": {
     "16x25": {
@@ -1763,7 +1763,7 @@
     }
   },
   "environment": {
-    "jnwb": "0.3.0",
+    "jnwb": "0.3.4",
     "numpy": "2.5.5",
     "scipy": "1.18.1",
     "python": "3.14.4",
