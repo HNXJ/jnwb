@@ -756,13 +756,22 @@ def _resolve_comodulogram_amp_bw(
         max_valid_abw = 2.0 * min(float(np.min(af)), 0.5 * fs - float(np.max(af)))
         if max_valid_abw > 0.0 and abw >= max_valid_abw:
             abw_clamped = 0.99 * max_valid_abw
-            warnings.warn(
-                f"comodulogram: auto amp_bw_hz={abw:g} Hz exceeds valid (0, fs/2) margin for "
-                f"amp_freqs_hz; clamping to {abw_clamped:g} Hz (< required {min_req_abw:g} Hz). "
-                "High-frequency PAC sidebands may be attenuated.",
-                UserWarning,
-                stacklevel=3,
-            )
+            if abw_clamped < min_req_abw:
+                warnings.warn(
+                    f"comodulogram: auto amp_bw_hz={abw:g} Hz exceeds valid (0, fs/2) margin for "
+                    f"amp_freqs_hz; clamping to {abw_clamped:g} Hz (< required {min_req_abw:g} Hz). "
+                    "High-frequency PAC sidebands may be attenuated.",
+                    UserWarning,
+                    stacklevel=3,
+                )
+            else:
+                warnings.warn(
+                    f"comodulogram: auto amp_bw_hz={abw:g} Hz (10 Hz default floor) exceeds valid "
+                    f"(0, fs/2) margin for amp_freqs_hz; clamping to {abw_clamped:g} Hz "
+                    f"(>= required {min_req_abw:g} Hz; sideband bandwidth remains sufficient).",
+                    UserWarning,
+                    stacklevel=3,
+                )
             abw = abw_clamped
     else:
         if isinstance(amp_bw_hz, (bool, np.bool_)):

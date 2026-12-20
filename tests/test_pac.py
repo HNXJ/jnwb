@@ -701,3 +701,23 @@ class TestTort2010ReplicationAndNoisyIEEGFlaws:
         assert com["diagnostics"]["amp_bw_mode"] == "auto"
         assert com["diagnostics"]["bandwidth_sufficient"] is False
         assert 0.0 < com["diagnostics"]["amp_bw_hz"] < 60.0
+
+    def test_comodulogram_auto_floor_clamp_keeps_sufficient_bandwidth_and_accurate_warning(self):
+        """When the 10 Hz default floor triggers clamping above min_req_abw, warn accurately."""
+        import warnings
+
+        fs = 500.0
+        rng = np.random.default_rng(405)
+        x = rng.normal(size=4000)
+        with warnings.catch_warnings(record=True) as caught:
+            warnings.simplefilter("always")
+            com = jnwb.comodulogram(
+                x, fs, [2.0], [4.5, 20.0], phase_bw_hz=1.0, amp_bw_hz=None, n_surrogates=0
+            )
+        user_warnings = [str(w.message) for w in caught if issubclass(w.category, UserWarning)]
+        assert any("clamping" in msg and ">= required" in msg for msg in user_warnings), user_warnings
+        assert not any("< required" in msg for msg in user_warnings), user_warnings
+        assert com["diagnostics"]["amp_bw_mode"] == "auto"
+        assert com["diagnostics"]["bandwidth_sufficient"] is True
+        assert com["diagnostics"]["amp_bw_hz"] == pytest.approx(0.99 * 9.0)
+        assert com["diagnostics"]["min_required_amp_bw_hz"] == pytest.approx(5.0)
