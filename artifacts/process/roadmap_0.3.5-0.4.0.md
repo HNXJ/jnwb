@@ -83,8 +83,7 @@ only on the rulings omission records (JNWB-017 approved 2026-10-09; the others o
    agent's): consumers take the latest jnwb as a floor. Done the same day: `~/.venvs/jnwb` imports 0.3.4 with
    matching metadata.
 6. **R6** Ruled 2026-12-20 (same file, stale records updated on sight; mapping to R6 is the recording agent's).
-   Done the same day:
-   `/mnt/e/repos/jnwb` is writable again and tracks `dev`.
+   Done the same day: `/mnt/e/repos/jnwb` is writable again and tracks `dev`.
 7. **R7** New public symbols (F2), in consumer priority order: PPC1 (option or symbol), intrinsic timescale,
    reduced-rank regression, functional clustering, microsaccade detector; and which of them omission's manuscript
    needs before submission (whichever it needs moves first).
