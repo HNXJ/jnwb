@@ -1,6 +1,6 @@
 # 0.3.4
 
-Items run in the order listed (`root -> leaves`, `backend -> midend -> frontend`). Items are deleted when done. `0.3.1` (`667b5d44`), `0.3.2` (`ef5c89fb`), and `0.3.3` (`34239c27`) closed (`0.3.x` horizon continues through at least `0.3.14`); `Posture: maintenance_only` pending owner `0.3.4` release and Stage 13/15 metadata/submission decisions (`30-06`).
+Items run in the order listed (`root -> leaves`, `backend -> midend -> frontend`). Items are deleted when done. `0.3.1` (`667b5d44`), `0.3.2` (`ef5c89fb`), `0.3.3` (`34239c27`), and `0.3.4` (`691c9b89`, `2026-12-21`) closed (provisional `0.3.x` ceiling `0.3.11`, not mandatory deliverables); `Posture: maintenance_only` with bounded, evidenced consumer-driven development (`artifacts/rulings/2026-12-21.md`; reconciled plan in `artifacts/process/roadmap_0.3.5-0.4.0.md`). Stage 13/15 metadata/submission decisions remain owner-held (`30-06`).
 
 ## How this stack is executed
 

@@ -10,10 +10,9 @@ this form, and `scripts/fact_gate.py` counts each row's id as a live item. Rows 
 within a theme they run in the order listed, dependencies first. A theme ending in `(validation)`
 marks a validation, which the dashboard lists as not started.
 
-Cycle `0.2.21` closed 2026-12-10 (`artifacts/rulings/2026-12-10.md`). Cycle `0.3.0` closed 2026-12-12 (`artifacts/evidence/0.3.0/release_receipt_0.3.0.md`, `9a9e2833`). Cycles `0.3.1` (`667b5d44`, `2026-12-16`), `0.3.2` (`ef5c89fb`, `2026-12-16`), and `0.3.3` (`34239c27`, `2026-12-17`) closed; the `0.3.x` series continues up to at least `0.3.14` before `0.4.0` opens. Publication items `30-03` (completed `b7e159d0`) and `30-04` (completed `39ce36c8`/`1867d3b7`) are closed; `30-06` remains in `artifacts/todo_stack.md` for the `jnwb==0.3.0` publication programme (`artifacts/rulings/2026-12-12.md`, `artifacts/rulings/2026-12-13.md`); nonessential `0.4.0` feature and breaking-API work remains deferred here.
+Cycle `0.2.21` closed 2026-12-10 (`artifacts/rulings/2026-12-10.md`). Cycle `0.3.0` closed 2026-12-12 (`artifacts/evidence/0.3.0/release_receipt_0.3.0.md`, `9a9e2833`). Cycles `0.3.1` (`667b5d44`, `2026-12-16`), `0.3.2` (`ef5c89fb`, `2026-12-17`), `0.3.3` (`34239c27`, `2026-12-17`), and `0.3.4` (`691c9b89`, `2026-12-21`, `artifacts/evidence/0.3.4/release_receipt_0.3.4.md`) closed; provisional `0.3.x` ceiling is `0.3.11` (`artifacts/rulings/2026-12-14.md`, `artifacts/rulings/2026-12-21.md`; planning constraint, not mandatory deliverables). Publication items `30-03` (completed `b7e159d0`) and `30-04` (completed `39ce36c8`/`1867d3b7`) are closed; `30-06` remains in `artifacts/todo_stack.md` for the `p8.2` manuscript (`0.3.4`-aligned; `20` historical receipts preserved verbatim, Stage 13/15 owner-held); nonessential `0.4.0` feature and breaking-API work remains deferred here.
 
-The proposed release sequence `0.3.5` to `0.4.0` (scope, gates, dependencies, rulings needed; 2026-12-20, not
-authorized) is `artifacts/process/roadmap_0.3.5-0.4.0.md`.
+The reconciled release sequence `0.3.5` to `0.4.0` (three-consumer revalidation, spike-CSR evaluation, migration gates; ruled `2026-12-21` in `artifacts/rulings/2026-12-21.md`) is `artifacts/process/roadmap_0.3.5-0.4.0.md`.
 
 ## 0.4.0: Nonessential feature and API cleanup (deferred)
 

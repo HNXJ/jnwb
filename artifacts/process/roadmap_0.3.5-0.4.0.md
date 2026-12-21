@@ -1,93 +1,92 @@
-# jnwb roadmap 0.3.5 to 0.4.0
+# JNWB Consolidated Roadmap & Execution Plan (`0.3.5` to `0.4.0`)
 
-Proposed 2026-12-20 for Hamm's review; R5 and R6 ruled the same day (`artifacts/rulings/2026-12-20.md`), the
-other rulings open. It authorizes nothing else: Hamm decides each release, tag, `main` push and PyPI
-publication. This file holds each release's theme, scope, gates and dependencies. Item text and checks stay in
-`artifacts/todo_stack.md` (open cycle) and `artifacts/roadmap.md` (deferred rows), named here by id; goals stay in
-`artifacts/goal_stack.md`; problems in `artifacts/open_stack.md`. An item enters a cycle only by the ruling that opens
-it (goal 9).
+Reconciled `2026-12-21` under `artifacts/rulings/2026-12-21.md` (`R1`–`R9` closed/ruled with amendments 1–9). Posture remains **`maintenance_only`** with bounded, evidenced consumer-driven development. Version ceilings (`0.3.11` provisional) and intermediate releases are **provisional planning constraints, not mandatory deliverables**; no release opens automatically and no broad implementation is initiated by this document.
 
-Read at: jnwb `dev` = `main` = tag `v0.3.4` = `691c9b89` (lightweight tag); PyPI `jnwb` 0.3.3 (2026-12-17); remote
-branches `main`, `dev`, `gh-pages` only (every `_temp_*` branch, the 0.3.0 ones included, is gone); 0 open PRs, 0 open
-issues. Consumers: omission `dev` `16fb9e2`; jaxfne-research `dev` `cbf72fc` (pins `jaxfne==0.5.17`); jaxfne `dev`
-`fba5bb01` (roadmap 0.5.18 to 0.5.25).
+## 1. Live Baseline (`2026-12-21`)
 
-## Drift and contradictions found at read time
+- **Released software:** `jnwb==0.3.4` (`main` == tag `v0.3.4` == `691c9b899df8bf37741adb530324ffa8dcf2dd8b`, PyPI wheel SHA-256 `c7113584f1e2fe13b70bf3d997a67f20d456f5eb91c1e39ecb8d97c4ed7552b0`, `gh-pages` `df2240bd`, `artifacts/evidence/0.3.4/release_receipt_0.3.4.md`).
+- **Canonical clone & venv:** `/mnt/e/repos/jnwb` writable on `dev`; `~/.venvs/jnwb` editable at `0.3.4` (`artifacts/rulings/2026-12-20.md`).
+- **Frozen manuscript (`G-3`, `30-06`):** **`p8.2`** (scientifically frozen at `2babce77`, `0.3.4` provenance aligned at `ca5fb899`, `verify_p7_parity.py` `24/24`, `verify_p8_parity.py` `71/71`, `20` historical receipts preserved verbatim). Stage 13 (authorship/declarations) and Stage 15 (submission) remain owner-held (`AUTONOMY: none`).
+- **Consumers checked live (`2026-12-21`):**
+  - `omission` (`/mnt/e/repos/omission`): `context/state/JNWB_REQUESTS.md`, `jnwb_ext/`, `_omission_jnwb_eval/jnwb_ext/spike_counts.py`.
+  - `HumanIeeg-jnwb` (`HNXJ/HumanIeeg-jnwb`, `dev`): `humanieeg_nwb/docs/jnwb_0220_integration_receipt.md`, `artifacts/open_stack.md`, `artifacts/todo_stack.md`.
+  - `jaxfne` (`/mnt/d/repos/jaxfne`, `origin/dev` `c9d1c144`): `pyproject.toml:67` (`jnwb>=0.3.3`), `artifacts/todo_stack.md`.
 
-Evidence as of 2026-12-20. Once git or the stacks change, they take precedence over this table.
+## 2. Drift & Contradictions Disposition (`D1`–`D9`)
 
-| # | Finding | Evidence | Disposition |
+| # | Finding | Disposition (`2026-12-21`) |
+|---|---|---|
+| D1 | `0.3.4` tagged but waiting on PyPI approval | **Resolved (`R1`):** `jnwb==0.3.4` live on PyPI & GitHub Release; `50690593002` `success` (`artifacts/evidence/0.3.4/release_receipt_0.3.4.md`). |
+| D2 | Missing `0.3.2`–`0.3.4` rulings & release receipts | **Resolved (`2026-12-21`):** Backfilled factual receipts in `artifacts/evidence/0.3.{2,3,4}/` and `artifacts/rulings/2026-12-21.md` without inventing historical quotes. |
+| D3 | `0.3.x` horizon discrepancy (`0.3.11` vs `0.3.14`) | **Resolved (`R3`):** Provisional ceiling `0.3.11` (`artifacts/rulings/2026-12-14.md` §4 & `2026-12-21.md`); planning constraint only. |
+| D4 | Stack headers pointed at `0.3.4` active cycle | **Resolved (`2026-12-21`):** `roadmap.md`, `todo_stack.md`, and `open_stack.md` reconciled to `v0.3.4` released + `maintenance_only` (`# 0.3.4` kept until `0.3.5` opens). |
+| D5 | Canonical clone `/mnt/e/repos/jnwb` read-only at `96beafda` | **Resolved (`2026-12-20`, `R6`):** Writable, synced to `dev`. |
+| D6 | `~/.venvs/jnwb` editable install stale (`0.2.16` dist-info) | **Resolved (`2026-12-20`, `R5`):** Reports `0.3.4`, `pip check` clean. Consumer-side pinning remains Omission's own task. |
+| D7 | Filed consumer requests (`JNWB-0xx`) vs `jnwb` `0.3.4` | **Revalidated below (§3):** Split into active library dependencies, historical/shipped checks, consumer-only data ops, and conditional estimators. |
+| D8 | Omission calls deprecated `signal_class` / `DEFAULT_BANDS` APIs | **Active `0.4.0` migration gate (`R8`):** Consumer migration tests required before `0.4.0` qualification. |
+| D9 | Omission references removed `paths.REPO_ROOT` alias in 11 `.py` files | **Active `0.4.0` migration gate (`R8`):** Audit & migrate Omission references before taking `0.4.0`. |
+
+## 3. Three-Consumer Revalidation Matrix (`2026-12-21`)
+
+| Consumer | Item / Request | Classification | Live Evidence & Disposition |
 |---|---|---|---|
-| D1 | 0.3.4 is tagged and on `main`, but not on PyPI: CI/CD run `50690593002` on `v0.3.4` passed every job through "Verify the TestPyPI upload"; "Publish to PyPI" is waiting on the `pypi` environment approval | `gh run view 50690593002`; `pending_deployments` | R1 |
-| D2 | No ruling file records the 0.3.2, 0.3.3 or 0.3.4 release authorization, and only 0.3.1 has a release receipt (`artifacts/evidence/0.3.1/release_receipt_0.3.1.md`); `artifacts/evidence/0.3.3/` and `0.3.4/` do not exist | `ls artifacts/rulings artifacts/evidence` | 0.3.5 records item (R1 supplies the 0.3.4 text) |
-| D3 | The 0.3.x horizon disagrees: `artifacts/rulings/2026-12-14.md` §4 says "`v0.3.1`–`v0.3.11` provisional"; the `artifacts/roadmap.md` header says "up to at least `0.3.14` before `0.4.0` opens", with no ruling cited | both files | R3 |
-| D4 | `artifacts/open_stack.md` and the todo header still say the active cycle is `v0.3.4`, and the `30-06` item is marked `deferred-0.3.5`; posture is `maintenance_only` (ruling 2026-12-14 §3: "demand-driven maintenance") | both files | Cycle 0.3.5 opens by R2/R4 |
-| D5 | The canonical clone (`AGENTS.md` §13, host facts) `/mnt/e/repos/jnwb` is read-only (`dr-xr-xr-x`, 2026-12-08) at `96beafda`, 246 commits behind `dev`, and cannot fetch (`.git/FETCH_HEAD` not writable) | `ls -ld`, `git rev-list --count` | Resolved 2026-12-20 (R6): writable, tracks `dev` |
-| D6 | omission runs jnwb editable from that frozen tree: `~/.venvs/jnwb` has `jnwb-0.2.16.dist-info` (`direct_url.json` `file:///mnt/e/repos/jnwb`) while the tree's `__version__` is `0.2.20`, at a pre-`v0.2.20` commit. Omission's last recorded target is 0.2.16 (Hamm 2026-11-15, "not qualified yet") | dist-info; omission `artifacts/decision_log.md:732` | Resolved 2026-12-20 (R5): editable install reports 0.3.4, `pip check` clean. Open on omission's side: pinning frozen figures to their recorded jnwb version, and omission's identity and results-change gates for reruns on 0.3.4 |
-| D7 | omission's open library requests that jnwb `dev` does not yet cover: JNWB-014 partly (`check_waveform_blocks`, `jnwb/nwb_integrity.py`, detects and refuses blocks it cannot attribute; no repair of block order or of a corrupt `waveform_mean_index`), -029 (extra band tables; removal is `30-01`, 0.4.0), -033 (CSR spike container shipped in 0.2.20; batched GPU logistic and Granger kernels not), -021/-028 (reward edge pairing; eye-timed fixation acquisition), -030 (LFP `unit` vs stored scale), -031 (cross-validated functional clustering), -034 (PPC1), -036 (microsaccades), -037 (intrinsic timescale), -038 (reduced-rank regression); data repairs -017, -018, -019, -032. Present on `dev` (omission's status lines say "filed" or "closed on dev, coverage untested"): -022 `effective_rate`, -023 `gaze_departure_onsets`, -024 `label="right"`, -025 photodiode events, -026 `nwb_fingerprint`, -027 `units_table`, -035 PAC (0.3.3) | omission `context/state/JNWB_REQUESTS.md`; `git grep` on jnwb `dev` (a name match; whether each covers omission's use is untested) | 0.3.6 to 0.3.8; R7 |
-| D8 | omission calls APIs the 0.4.0 removal ledger (`artifacts/process/v0_3_0_candidates.md`) retires: 13 `granger(`/`directed_network(` call lines with no `signal_class` on the line, and 7 `DEFAULT_BANDS`/`TFRAnalyzer.BANDS` lines in `scripts/extract_condition_tfr_maps.py`. Line-level counts; multi-line calls can hide an argument | `git grep` on omission `dev` | 0.4.0 dependency: omission migrates these call sites before it takes 0.4.0 (R5 floor; call sites unaudited) |
-| D9 | omission references the removed `paths.REPO_ROOT` alias in 11 `.py` files, some only in comments. The alias is absent from both the former frozen tree and `dev`, so any live use fails today; whether any use is live is UNKNOWN | `git grep -lE "paths\.REPO_ROOT\|from jnwb(\.paths)? import .*REPO_ROOT" -- '*.py'` on omission; `git grep REPO_ROOT jnwb/` on both jnwb trees | Omission-side; reported, no jnwb change |
-| D10 | jaxfne-research has no direct jnwb dependency. It reaches jnwb through jaxfne (the `jnwb` extra, floor `>=0.2.19`, and `jaxfne.jnwb_view`). jaxfne's roadmap asks for a floor of `>=0.2.20` (its R5) and plans a bridge test against jnwb 0.3.x and a 0.4.0 candidate (its 0.5.22) | jaxfne `roadmap_0.5.18-0.5.25.md` D11 and 0.5.22; jaxfne-research `pyproject.toml` | 0.3.9 and the 0.4.0 candidate |
+| **Omission** | `JNWB-014` (`waveform_mean` order / corrupt `waveform_mean_index`) | **Active — data integrity** | `check_waveform_blocks` detects & refuses; repair of identifiable block order / corrupt index still open → **`0.3.5`**. |
+| **Omission** | `JNWB-030` (LFP `unit` vs stored scale mismatch) | **Active — data integrity** | Refuse/flag contradictory `unit` vs stored scale without inventing physical calibration → **`0.3.5`**. |
+| **Omission** | `JNWB-021` (`intervals/reward_1_detected` pairing ambiguity) | **Active — data integrity** | Report edge-pairing ambiguity without silently resolving polarity → **`0.3.5`**. |
+| **Omission** | `SpikeTrainsCSR` windowing & binning + `JNWB-033` (GPU logistic / Granger) | **Active — performance** | Evaluated in §4 below (`15.5×`/`24.6×` prototype speedups in `_omission_jnwb_eval/jnwb_ext/spike_counts.py`) → **`0.3.6`**. |
+| **Omission** | `D8` (`signal_class`, `DEFAULT_BANDS`, `TFRAnalyzer.BANDS`) & `D9` (`paths.REPO_ROOT`) | **Active — `0.4.0` compat** | 13 `granger`/`directed_network`, 7 `DEFAULT_BANDS`, 11 `paths.REPO_ROOT` lines → mandatory migration test gate before **`0.4.0`**. |
+| **Omission** | `JNWB-020`, `-022`, `-023`, `-024`, `-025`, `-026`, `-027`, `-035` | **Historical / shipped on `0.3.4`** | Present in `jnwb==0.3.4` (`resolve_nwb_path`, `effective_rate`, `gaze_departure_onsets`, `label="right"`, photodiode, `nwb_fingerprint`, `units_table`, PAC). Consumer coverage verification only; no new `jnwb` code unless a gap is filed. |
+| **Omission** | `JNWB-017`, `-018`, `-019`, `-032` | **Consumer data ops (non-release)** | Modify Omission's NWB files via public `repair_nwb`/`verify_nwb`; run outside the `jnwb` release train. |
+| **Omission** | `JNWB-034` (PPC1), `-037` (intrinsic timescale), `-038` (RRR), `-031` (functional clustering), `-036` (microsaccades) | **Conditional analytical expansion** | Gated on confirmed active manuscript/analysis demand; **not** built speculatively (§5). |
+| **HumanIeeg** | `jnwb.audit_electrodes(path)` `Path` handling | **Active — minor API coherence** | `jnwb_0220_integration_receipt.md` showed `TypeError` when given a `Path` (unlike `electrode_inventory(path)`). Verify `jnwb/metadata.py:1124` and accept `Path \| NWBFile \| DataFrame` coherently → **`0.3.5`**. |
+| **HumanIeeg** | `P-1` (`UM1412`/`HF1412`), `P-2` (uV→V amp gain), `P-3` (`UM1403` coords) | **Consumer metadata (not `jnwb`)** | Clinical lab records owned by HumanIeeg; `jnwb` must refuse unconfirmed calibration rather than guess. |
+| **HumanIeeg** | `jnwb==0.2.20` → `0.3.4` integration receipt | **Historical (verified `0.2.20`)** | Re-run existing HumanIeeg integration smoke test against `0.3.4` when HumanIeeg next updates (no `jnwb` blocker). |
+| **JaxFNE** | `pyproject.toml:67` `jnwb` floor bump | **Active — consumer pin** | Currently `jnwb>=0.3.3`; `todo_stack.md:30` explicitly waits to bump to `>=0.3.4` now that PyPI `0.3.4` is live. |
+| **JaxFNE** | `task-jnwb-caminos` (CAMINOS NWB excerpt fixture test) | **Active — interop test** | Open in `jaxfne` `origin/dev:artifacts/todo_stack.md:125` (moved to `jnwb` `tests/`) → **`0.3.6`**. |
+| **JaxFNE** | `jnwb.jaxfne` bridge test vs `jaxfne 0.5.18+` | **Active — compat check** | Validate thin bridge against released `jaxfne 0.5.18`/`0.5.19` wheel → **`0.3.6`**. |
 
-## Gates every release shares
+## 4. Spike Windowing / Binning & `JNWB-033` Upstream Transfer Evaluation
 
-- Local, at the candidate SHA: `bash scripts/jnwb_suite.sh <dir> <log>` 0 failed (stamp at HEAD, through
-  `suite_lock.py`); `python scripts/harness_gate.py` every gate passing; `python scripts/release_gate.py` PASS with 0
-  skipped steps; `python scripts/docs_build.py`; the import and peak-memory baselines (goal 8).
-- Review: an independent blocker-focused closure pass recorded in `artifacts/process/blocker_fixpoint_receipt.md`
-  (`AGENTS.md` §11); for shipped scientific or API behaviour, a non-writer review with a mutant shown killed, and
-  `frozen_validated.json` entries only with isolated-clone `mutation_harness.py` receipts (goal 10, F1).
-- Hosted CI: `workflow.yml` on `main` and the release tag only (no run on `dev`); TestPyPI and PyPI artifacts
-  byte-identical.
-- Records: a release receipt under `artifacts/evidence/<version>/` and a dated ruling file naming the exact SHA.
-- Reserved to Hamm for every release: the `main` push (per SHA), the tag, the PyPI publish (the `pypi` environment
-  approval), any new public symbol (F2: by a ruling that names it), any `[results change]`, goal, fact or acceptance
-  change, and Stage 13/15 of the manuscript.
+- **Live `jnwb` baseline (`jnwb/spiking.py:1217-1420`):** `SpikeTrainsCSR` already provides the immutable contiguous `(spike_times, indptr, unit_ids)` container, `from_nwb`, `window_counts`, and `bin_counts` with strict validation (`refuse_nonfinite_times`, `check_bin_label`, `whole_bin_count`, integer overflow checks). However, `window_counts` (lines `1368-1378`) and `bin_counts` (lines `1407-1419`) still loop in pure Python per unit calling `onset_window` / `onset_locked_counts`.
+- **Omission prototype (`_omission_jnwb_eval/jnwb_ext/spike_counts.py:1-176`):** Implements flat-CSR binary-search windowing (`window_counts_csr`) and uniform/non-uniform binning (`bin_counts_csr`) with an optional `@njit(parallel=True, cache=True)` fast path and pure-NumPy fallback (measured `15.5×` windowing and `24.6×` binning speedups on empirical workloads).
+- **Recommended upstream transfer (`0.3.6`, no new public symbol required):**
+  1. **Accelerate `SpikeTrainsCSR.window_counts` and `bin_counts` in place** with a vectorized/Numba optional kernel (strictly preserving `jnwb`'s half-open/closed edge semantics, `label="center"|"right"`, `dtype` overflow refusal, and deterministic CPU parity against the pure-NumPy reference).
+  2. **Keep Numba optional** (zero new required core dependency); measure speedup and RSS on representative `464`-unit × `351`-trial synthetic workloads.
+  3. **Evaluate the remaining `JNWB-033` GPU kernels** (batched damped-Newton L2 logistic decoder and Schur-complement Granger) *separately*: promote only if benchmarked CPU bottlenecks justify the maintenance cost behind existing `device=` dispatch with CPU/GPU parity receipts.
 
-## Releases
+## 5. Consolidated Provisional Release Sequence & Execution Plan
 
-Dates are earliest targets inferred from the 0.3.1 to 0.3.4 cadence (0.3.1 on PyPI 2026-12-16 to the 0.3.4 tag on 2026-12-20). They are not
-commitments: each release opens only by ruling, a missing dependency moves it, and a release does not open
-before the previous one is published or withdrawn, so a slip moves every later date by the same amount.
+*Provisional planning constraints only (ceiling `0.3.11`, not mandatory deliverables). Every release requires clean local `jnwb_suite.sh`, `harness_gate.py` (`22/22`), `docs_build.py`, `release_gate.py`, non-writer blocker-focused closure review, green `main` CI, TestPyPI/PyPI parity, and Hamm's per-SHA authorization.*
 
-| Release | Earliest | Theme | Scope | Acceptance beyond the shared gates | Depends on | Owner-reserved beyond the default |
-|---|---|---|---|---|---|---|
-| **0.3.4** (tagged) | on R1 | PAC auto-sizing and input validation (shipped content) | as tagged at `691c9b89`; no change | PyPI SHA-256 equal to TestPyPI; release receipt written | R1 | approve the waiting `pypi` deployment, or withdraw |
-| **0.3.5** | 2026-12-22 | Records and consumer handoff (no code change) | 0.3.2 to 0.3.4 rulings and receipts (D2); horizon reconciled (D3); stacks moved to the 0.3.5 cycle (D4); a consumer migration note listing every `[results change]` marker and API removal from 0.2.16 through 0.3.4, addressed to omission's identity gates; `30-06` stays owner-held | `release_gate.py` STEP 0a reads the new cycle; each claim in the note cites a CHANGELOG line | R2, R3 | none beyond default (a records-only release may also be left unpublished: R4) |
-| **0.3.6** | 2026-12-29 | Data integrity for consumer files | JNWB-014 gap only (repair, where intent is identifiable, of out-of-order `waveform_mean` blocks and a corrupt `waveform_mean_index`, beyond what `check_waveform_blocks` already detects and refuses), JNWB-030 (refuse or flag an LFP whose declared `unit` contradicts its stored scale; never pick a unit), JNWB-021 (reward edge pairing ambiguity reported, not resolved) | Red-first test per row on synthetic NWB fixtures plus the omission files named in each request; goal 4 (no invented metadata) and goal 5 (ambiguity detected, never resolved) hold; refusal tests | Hamm approves any new public symbol (F2) | F2 names; any `[results change]` |
-| **0.3.7** | 2027-01-05 | Spike-field and timescale estimators | JNWB-034 PPC1 (across-trial pairs; as an option on `pairwise_phase_consistency` if the ruling prefers no new symbol), JNWB-037 intrinsic timescale (spike-count autocorrelation fit, published reference for condition 2 of `standing.md` §11) | Each estimator: published-reference recovery test with a stated tolerance, a null control, `rng` explicit, skill routing row; mutant killed; omission's PPC1 tolerance (`rtol 1e-10`, its todo `task-suite-vlix`) reproduced | R7 | F2 names |
-| **0.3.8** | 2027-01-12 | Population and oculomotor estimators | JNWB-038 reduced-rank regression (rank by cross-validation), JNWB-031 cross-validated functional clustering (Jamali et al. eLife RP102702 method), JNWB-036 microsaccades (Engbert–Kliegl) | As 0.3.7; RRR rank-recovery on planted low-rank data; clustering stability under a shuffle null; microsaccade detection on the 1 kHz eye stream only after `effective_rate` passes | R7; JNWB-022 already landed | F2 names |
-| **0.3.9** | 2027-01-19 | Consumer compatibility and performance | `jnwb.jaxfne` bridge test against the jaxfne 0.5.18/0.5.19 wheels (D10); the rest of JNWB-033 (batched GPU logistic and Granger kernels behind `device=`, CPU/GPU numbers within a stated tolerance, goal 11); `0.3.x` closure audit listing every deprecation 0.4.0 removes | jaxfne consumer test passes against the jnwb wheel; GPU receipts on vlix via `suite_lock.py --vram-gb`; peak-memory growth within goal 8 | jaxfne 0.5.18 published (its R1) | a GPU default change |
-| **0.4.0rc1** (TestPyPI only) | 2027-01-26 | Breaking cleanup candidate for consumers | `30-01` (deprecation removals), `34-05` (`[all]` extra split), `30-02` (declarative contracts, no runtime wrappers) | `smoke_installed.py` with 0 deprecation warnings; omission and jaxfne bridge tests run against the rc wheel and report | R8 opens 0.4.0; D8 call sites migrated or omission pinned `<0.4` | the pre-release upload |
-| **0.4.0** | 2027-02-02 | Qualified breaking release | `30-09` (runtime-parity validation), `30-05` (package qualification) | `release_gate.py --published` 0 skipped steps; all declared interpreters in CI (major-release matrix, goal 6) | 0.4.0rc1 consumer reports clean | the release |
+| Provisional Release | Scope & Exact Dependencies | Closing Tests & Evidence | Expected Scientific Value | Owner-Held Decisions |
+|---|---|---|---|---|
+| **`0.3.5`** *(records + data integrity)* | Folded records backfill (already landed on `dev`) + `JNWB-014` identifiable repair gap + `JNWB-030` LFP `unit`-vs-scale refusal/flag + `JNWB-021` reward-edge ambiguity report + `audit_electrodes(path)` coherence (`jnwb/metadata.py:1124`). Depends on: Hamm opening `0.3.5` and confirming any `[results change]` refusal behavior. | Red-first synthetic NWB fixtures + refusal tests for corrupt `waveform_mean_index`, contradictory LFP `unit`/scale, ambiguous reward polarity, and `Path` input to `audit_electrodes`; `release_gate.py` `0` skipped. | Eliminates silent data-integrity and unit-scale misinterpretation risks across Omission and HumanIeeg without inventing metadata. | Open `0.3.5`; approve any `[results change]` or new public symbol (`F2`); `main`/tag/PyPI release. |
+| **`0.3.6`** *(performance + JaxFNE interop)* | `SpikeTrainsCSR` fast-path (`window_counts`/`bin_counts`, optional Numba, pure-NumPy fallback) + remaining `JNWB-033` GPU evaluation (promote only where measured ROI warrants) + `task-jnwb-caminos` fixture test + `jnwb.jaxfne` bridge check vs `jaxfne 0.5.18+`. Depends on: `0.3.5` closed and `jaxfne 0.5.18` available. | Exact parity tests vs pure-NumPy reference (edge/label/overflow/RNG), benchmark receipt (windowing/binning speedup & RSS), GPU parity receipt via `suite_lock.py --vram-gb` (if GPU kernel added), CAMINOS + `jaxfne` bridge tests green. | Captures verified `15×–25×` empirical spike-counting speedups cleanly behind existing contracts; hardens simulation–analysis interop. | Approve any GPU default change or new optional dependency; `main`/tag/PyPI release. |
+| **`0.3.7`–`0.3.8`** *(conditional consumer-gated estimators)* | **Only on confirmed active consumer demand:** `JNWB-034` PPC1 (coherent option `kind="ppc0"|"ppc1"` on `pairwise_phase_consistency`), `JNWB-037` intrinsic timescale, `JNWB-038` RRR, `JNWB-031` cross-validated functional clustering, `JNWB-036` Engbert–Kliegl microsaccades. No speculative implementation. | Per estimator: published-reference recovery test with stated tolerance, valid null control, explicit `rng`, skill routing row, mutant killed (`mutation_harness.py`), and non-writer review. | Extends reusable neuroscience primitives only where active manuscripts/analyses require them, using coherent mathematical contracts. | Confirm active demand order; approve public API names/signatures (`F2`) per cycle; `main`/tag/PyPI release. |
+| **`0.4.0rc1` → `0.4.0`** *(breaking cleanup + contracts)* | `30-01` (deprecation removals), `34-05` (`[all]` extra split), `30-02` (static declarative contracts `C_f=(D_f,P_f,Q_f,V_f)`, zero runtime wrappers), `30-09` (runtime parity), `30-05` (qualification). Depends on: `0.3.x` closure + **Omission `D8`/`D9` migration tests** (`signal_class`, `DEFAULT_BANDS`, `paths.REPO_ROOT`). | `smoke_installed.py` with `0` deprecation warnings; Omission/HumanIeeg/JaxFNE migration test suite against `0.4.0rc1` TestPyPI wheel; `release_gate.py --published` `0` skipped; full declared Python matrix (`3.12`–`3.15`). | Retires accumulated deprecated aliases, enforces clean extras separation, and formalizes static mathematical contracts without breaking active consumers. | Open `0.4.0`; authorize TestPyPI `0.4.0rc1` and final `0.4.0` release. |
 
-The manuscript track (`G-3`, `30-06`) runs beside these releases and is not tied to a version: Stage 13 metadata and
-Stage 15 submission stay owner-held, and the frozen `p6.0@13190f2e` scientific content stays unchanged (ruling
-2026-12-18 item 10). A release that would change a number the manuscript reports needs R9 first.
+*Manuscript track (`G-3`, `30-06`):* Runs independently; `p8.2` scientific freeze (`2babce77`), historical receipts, and `jnwb==0.3.4` reference environment remain preserved. Any future defect that alters a number reported in `p8.2` is escalated to Hamm rather than silently patched or suppressed (`R9`).
 
-The NWB data repairs JNWB-017, -018, -019 and -032 change omission's files, not the package. They run as data
-operations through the public `repair_nwb`/`verify_nwb` API with a receipt per file, outside the release train, and
-only on the rulings omission records (JNWB-017 approved 2026-10-09; the others open there).
+## 6. Consumer Migration Summary (`0.2.16` → `0.3.4`)
 
-## Rulings needed (ranked)
+For Omission's identity gates when running on `jnwb==0.3.4` (cited from `CHANGELOG.md` and `artifacts/archive/changelog_archive.md`):
 
-1. **R1** 0.3.4: approve the waiting `pypi` deployment of run `50690593002` at `691c9b89` (recommended; every
-   earlier job passed), or withdraw the tag. Either way, record the 0.3.4 authorization in a ruling file.
-2. **R2** Posture: keep `maintenance_only`, and count consumer requests with a filed JNWB-0xx entry as "demand" under
-   the 2026-12-14 ruling (recommended), or treat this file only as a plan.
-3. **R3** The 0.3.x horizon: up to `0.3.11` (ruling 2026-12-14; recommended, and this plan needs only `0.3.9`) or
-   `0.3.14` (`artifacts/roadmap.md` header). The roadmap and todo headers are corrected after R3.
-4. **R4** Records-only releases: publish 0.3.5 to PyPI, or keep it on `dev` and ship it with 0.3.6 (recommended, as
-   it changes no installed byte).
-5. **R5** Ruled 2026-12-20 (`artifacts/rulings/2026-12-20.md`, "jnwb >= latest"; mapping to R5 is the recording
-   agent's): consumers take the latest jnwb as a floor. Done the same day: `~/.venvs/jnwb` imports 0.3.4 with
-   matching metadata.
-6. **R6** Ruled 2026-12-20 (same file, stale records updated on sight; mapping to R6 is the recording agent's).
-   Done the same day: `/mnt/e/repos/jnwb` is writable again and tracks `dev`.
-7. **R7** New public symbols (F2), in consumer priority order: PPC1 (option or symbol), intrinsic timescale,
-   reduced-rank regression, functional clustering, microsaccade detector; and which of them omission's manuscript
-   needs before submission (whichever it needs moves first).
-8. **R8** Open 0.4.0: after 0.3.9 (recommended) or earlier; and whether 0.4.0rc1 is published to TestPyPI for
-   consumer tests.
-9. **R9** Whether any 0.3.x `[results change]` may touch a function behind a number in the frozen manuscript
-   `p6.0`, or such changes wait until after submission.
+- **`0.3.4`:** `[results change: deterministic]` Auto-size `comodulogram` `amp_bw_hz=None` (clamps+warns; `jnwb/spectral/_pac.py`); `SIGNAL_CLASSES` widened (`2->7`); `require_positive_fs` / `resolve_n_jobs` reject bools/non-int floats; `stratify_trials_by_power` checks `ch_names`.
+- **`0.3.3`:** `[results change: deterministic]` `mean_diff` computed in `float64` in `compare_conditions` (`jnwb/analyzers.py`); added PAC (`Tort MI`, `ModIndex.m` port, `Canolty MVL`) and trial-matching helpers.
+- **`0.3.2`:** `[results change: deterministic]` Refuse bad `axis`/`q` and `<2` `bootstrap_ci` (`jnwb/filtering.py`); performance optimizations with parity.
+- **`0.3.1`:** `[results change: deterministic]` Exclude `info["bads"]` by default in MNE `rereference`/QC (`exclude_bads=False` preserves legacy); `repair_lfp_trials` zero-MAD fallback for `<50%` minority channels & unflagged donors; `curate_and_label` edge-zone & `vflip2` gap guards; `vflip` excludes masked bad edges.
+- **`0.2.17`–`0.2.21` (archived):** `repair_lfp_trials` per-channel MAD & checks; `SpikeTrainsCSR` non-finite/corrupt refusal; `evoked_csd_sink` default C1+C2+C3; `wpli` segment detrending; `_granger` AIC VAR order; `paired=True`+`groups` block scheme; PSI FDR pair count `N(N-1)/2`; `response_zscore` `ddof=1`; `detect_trial_cycles` positive gaps; `compare_conditions` plain dict (removed `RenamedKeyDict`); removed `TFRAnalyzer.LEGACY_VIZ_BANDS`, `StatisticalAnalysis.ALPHA_FDR`, `StatisticalAnalysis.clopper_pearson_ci`, `granger_causality`, `MADELANE_*`, `nwb_read_io(mode=)`.
+
+## 7. Rulings Status (`R1`–`R9`)
+
+| Ruling | Status | Summary |
+|---|---|---|
+| **R1** | Closed (`2026-12-21`) | `v0.3.4` (`691c9b89`) approved, published to PyPI, and verified (`artifacts/evidence/0.3.4/release_receipt_0.3.4.md`). |
+| **R2** | Ruled (`2026-12-21`) | `maintenance_only` with bounded, evidenced consumer-driven development. |
+| **R3** | Ruled (`2026-12-21`) | Provisional `0.3.x` ceiling `0.3.11` (planning constraint, not mandatory deliverables). |
+| **R4** | Ruled (`2026-12-21`) | Consolidate records reconciliation + data-integrity repairs into proposed `0.3.5`. |
+| **R5** | Ruled (`2026-12-20`) | Consumers floor at `jnwb >= latest` (`~/.venvs/jnwb` at `0.3.4`). |
+| **R6** | Ruled (`2026-12-20`) | Stale records updated on sight (`/mnt/e/repos/jnwb` writable on `dev`). |
+| **R7** | Ruled (`2026-12-21`) | Correctness/integrity/performance first; coherent mathematical contracts (not arbitrary symbol caps); conditional estimators gated on active need. |
+| **R8** | Ruled (`2026-12-21`) | `0.4.0` requires `0.3.x` closure + consumer migration tests (`signal_class`, `DEFAULT_BANDS`, `paths.REPO_ROOT`); `0.4.0rc1` TestPyPI first. |
+| **R9** | Ruled (`2026-12-21`) | Preserve `p8.2`, historical receipts, and `0.3.4` reference environment; do not suppress correctness fixes; escalate manuscript-impacting defects. |
