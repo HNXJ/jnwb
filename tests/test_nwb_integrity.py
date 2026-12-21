@@ -1309,3 +1309,84 @@ class TestNwbIntegrityV032:
         with pytest.raises(ValueError, match="expected integer"):
             unit_waveforms(path, [0], check_index=False)
 
+
+class TestRepairRaggedIndexBlockSizesJNWB014:
+    """Red-first checks for JNWB-014: block_sizes repair gated by amplitude ownership."""
+
+    @staticmethod
+    def _write_wf_file(path, *, amps: list[float], block_sizes: list[int], bad_index: list[int],
+                       swap_blocks: bool = False):
+        blocks = []
+        for idx_u, (amp, sz) in enumerate(zip(amps, block_sizes)):
+            blk = np.zeros((sz, 8), dtype=np.float64)
+            blk[0, 1] = -0.5 * amp
+            blk[0, 4] = 0.5 * amp
+            if sz > 1:
+                blk[1, 1] = -0.1 * amp
+                blk[1, 4] = 0.1 * amp
+            blocks.append(blk)
+        if swap_blocks and len(blocks) >= 2:
+            blocks[0], blocks[1] = blocks[1], blocks[0]
+        flat = np.vstack(blocks)
+        with h5py.File(path, "w") as f:
+            g = f.create_group("units")
+            g.create_dataset("id", data=np.arange(len(amps), dtype=np.int64))
+            g.create_dataset("amplitude", data=np.asarray(amps, dtype=np.float64))
+            g.create_dataset("waveform_mean", data=flat)
+            g.create_dataset("waveform_mean_index", data=np.asarray(bad_index, dtype=np.int64))
+            g.attrs["colnames"] = np.array([b"amplitude", b"waveform_mean"])
+
+    def test_block_sizes_dry_run_and_write_when_blocks_are_owned(self, tmp_path):
+        from jnwb.nwb_integrity import check_waveform_blocks
+
+        p = tmp_path / "wf_corrupt.nwb"
+        out = tmp_path / "wf_repaired.nwb"
+        sizes = [2, 3, 2]
+        amps = [100.0, 250.0, 400.0]
+        # Restarted/corrupt index NOT matching the multi-probe offset formula
+        self._write_wf_file(p, amps=amps, block_sizes=sizes, bad_index=[2, 1, 3])
+        dry = repair_ragged_index(
+            p, "waveform_mean", block_sizes=sizes, verify_amplitudes_rtol=1e-6, dry_run=True
+        )
+        assert dry.written is False and dry.rows_changed == 2
+        np.testing.assert_array_equal(dry.new_index, [2, 5, 7])
+        assert not out.exists()
+
+        res = repair_ragged_index(
+            p, "waveform_mean", block_sizes=sizes, verify_amplitudes_rtol=1e-6,
+            dry_run=False, output_path=out,
+        )
+        assert res.written is True and out.exists()
+        assert check_ragged_indices(out).ok
+        assert check_waveform_blocks(out, rtol=1e-6).ok
+
+    def test_block_sizes_refuses_swapped_out_of_order_blocks_and_writes_nothing(self, tmp_path):
+        p = tmp_path / "wf_swapped.nwb"
+        out = tmp_path / "wf_out.nwb"
+        # Same sizes [2, 2, 2] so sum matches, yet blocks 0 & 1 are swapped!
+        self._write_wf_file(
+            p, amps=[100.0, 250.0, 400.0], block_sizes=[2, 2, 2],
+            bad_index=[2, 1, 3], swap_blocks=True,
+        )
+        with pytest.raises(RaggedIndexRepairRefused, match="unowned"):
+            repair_ragged_index(
+                p, "waveform_mean", block_sizes=[2, 2, 2], verify_amplitudes_rtol=1e-6,
+                dry_run=False, output_path=out,
+            )
+        assert not out.exists()
+
+    def test_block_sizes_refusal_controls(self, tmp_path):
+        p = tmp_path / "wf_ctrl.nwb"
+        self._write_wf_file(p, amps=[100.0, 250.0], block_sizes=[2, 2], bad_index=[2, 1])
+        with pytest.raises(ValueError, match="not with"):
+            repair_ragged_index(p, "waveform_mean", probe_starts=[0, 1], block_sizes=[2, 2])
+        with pytest.raises(RaggedIndexRepairRefused, match="length"):
+            repair_ragged_index(p, "waveform_mean", block_sizes=[2])
+        with pytest.raises(RaggedIndexRepairRefused, match="non-negative"):
+            repair_ragged_index(p, "waveform_mean", block_sizes=[2, -1])
+        with pytest.raises(RaggedIndexRepairRefused, match="sum"):
+            repair_ragged_index(p, "waveform_mean", block_sizes=[2, 3])
+        with pytest.raises(RaggedIndexRepairRefused, match="waveform_mean"):
+            repair_ragged_index(p, "spike_times", verify_amplitudes_rtol=1e-6)
+
+

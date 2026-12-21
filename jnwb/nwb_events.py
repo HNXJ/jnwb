@@ -897,6 +897,57 @@ def _window_bounds(window_s: tuple[float, float]) -> tuple[float, float]:
     return before_s, after_s
 
 
+def _event_state_columns(
+    times: np.ndarray,
+    values: np.ndarray,
+    rising: np.ndarray,
+    falling: np.ndarray,
+    centers: np.ndarray,
+    threshold: float,
+    after_s: float,
+) -> dict[str, Any]:
+    """Analog level at each event and polarity-ambiguity diagnostic across events."""
+    n = centers.size
+    event_value = np.full(n, np.nan, dtype=np.float64)
+    event_is_high: list[bool | None] = [None] * n
+    first_post: list[str] = ["none"] * n
+    t_min = float(times[0]) if times.size else np.inf
+    t_max = float(times[-1]) if times.size else -np.inf
+    for i in range(n):
+        c = float(centers[i])
+        if not np.isfinite(c):
+            continue
+        if times.size > 0 and t_min <= c <= t_max:
+            idx = int(np.searchsorted(times, c, side="right")) - 1
+            val = float(values[idx])
+            event_value[i] = val
+            event_is_high[i] = None if np.isnan(val) else bool(val >= threshold)
+        r_j = int(np.searchsorted(rising, c, side="left"))
+        f_j = int(np.searchsorted(falling, c, side="left"))
+        r_t = float(rising[r_j]) if r_j < rising.size and rising[r_j] <= c + after_s else np.inf
+        f_t = float(falling[f_j]) if f_j < falling.size and falling[f_j] <= c + after_s else np.inf
+        if np.isfinite(r_t) and np.isfinite(f_t):
+            if r_t < f_t:
+                first_post[i] = "rising"
+            elif f_t < r_t:
+                first_post[i] = "falling"
+            else:
+                first_post[i] = "both"
+        elif np.isfinite(r_t):
+            first_post[i] = "rising"
+        elif np.isfinite(f_t):
+            first_post[i] = "falling"
+    has_r = any(x in ("rising", "both") for x in first_post)
+    has_f = any(x in ("falling", "both") for x in first_post)
+    ambiguous = bool(has_r and has_f)
+    return {
+        "event_value": event_value,
+        "event_is_high": event_is_high,
+        "first_post_edge": first_post,
+        "polarity_ambiguous": [ambiguous] * n,
+    }
+
+
 def edges_near_events(
     path_or_nwb: NWBInput,
     series_path: str,
@@ -904,6 +955,7 @@ def edges_near_events(
     *,
     threshold: float,
     window_s: tuple[float, float],
+    include_state: bool = False,
 ) -> pd.DataFrame:
     """Return the rising and falling edge nearest each event of a TimeSeries.
 
@@ -925,14 +977,19 @@ def edges_near_events(
     window_s:
         ``(before_s, after_s)``: edges within ``before_s`` before and ``after_s`` after each event
         are candidates. Both must be finite and non-negative.
+    include_state:
+        When ``True``, add ``event_value``, ``event_is_high``, ``first_post_edge``, and
+        ``polarity_ambiguous`` columns to expose analog line level and mixed-polarity edge
+        ambiguity across events without silently selecting a polarity. Defaults to ``False``.
 
     Returns
     -------
     pandas.DataFrame
         One row per event, in input order, with columns ``event_s``, ``rising_edge_s``,
-        ``rising_lag_s``, ``falling_edge_s`` and ``falling_lag_s``. The edge is the candidate
-        nearest the event (ties to the earlier one); a lag is ``edge_s - event_s``, so negative
-        means the edge came first. NaN where the window holds no edge of that kind.
+        ``rising_lag_s``, ``falling_edge_s`` and ``falling_lag_s`` (plus state diagnostics when
+        ``include_state=True``). The edge is the candidate nearest the event (ties to the earlier
+        one); a lag is ``edge_s - event_s``, so negative means the edge came first. NaN where the
+        window holds no edge of that kind.
 
     Raises
     ------
@@ -943,10 +1000,12 @@ def edges_near_events(
     KeyError
         `series_path` does not resolve to an object in the file.
     TypeError
-        The object at `series_path` is not a `TimeSeries`.
+        The object at `series_path` is not a `TimeSeries`, or `include_state` is not a `bool`.
     ValueError
         `threshold` is not finite.
     """
+    if not isinstance(include_state, (bool, np.bool_)):
+        raise TypeError(f"edges_near_events: include_state must be a bool; got {type(include_state).__name__}")
     before_s, after_s = _window_bounds(window_s)
     if not np.isfinite(float(threshold)):
         raise ValueError(f"edges_near_events: threshold must be finite; got {threshold!r}")
@@ -963,14 +1022,17 @@ def edges_near_events(
         rising, falling = _edge_times(times, values, threshold)
         rising_edge = _nearest_in_window(rising, centers, before_s, after_s)
         falling_edge = _nearest_in_window(falling, centers, before_s, after_s)
-        return pd.DataFrame(
-            {
-                "event_s": centers,
-                "rising_edge_s": rising_edge,
-                "rising_lag_s": rising_edge - centers,
-                "falling_edge_s": falling_edge,
-                "falling_lag_s": falling_edge - centers,
-            }
-        )
+        data: dict[str, Any] = {
+            "event_s": centers,
+            "rising_edge_s": rising_edge,
+            "rising_lag_s": rising_edge - centers,
+            "falling_edge_s": falling_edge,
+            "falling_lag_s": falling_edge - centers,
+        }
+        if include_state:
+            data.update(
+                _event_state_columns(times, values, rising, falling, centers, float(threshold), after_s)
+            )
+        return pd.DataFrame(data)
 
     return _with_nwb(path_or_nwb, _build)

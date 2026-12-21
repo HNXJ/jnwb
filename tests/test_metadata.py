@@ -203,6 +203,51 @@ class TestAuditElectrodes:
         assert result["units_assigned"] == 0
         assert result["assignment_rate"] == 0.0
 
+    def test_empty_units_df_gives_zero_assignment_rate(self):
+        elec_df = pd.DataFrame({"location": ["V1"]})
+        units_df = pd.DataFrame({"peak_channel_id": pd.Series(dtype=float)})
+        result = audit_electrodes(elec_df, units_df)
+        assert result["units_assigned"] == 0
+        assert result["assignment_rate"] == 0.0
+
+    def test_accepts_nwb_path_str_and_open_file(self, tmp_path):
+        from datetime import datetime, timezone
+        from pynwb import NWBFile, NWBHDF5IO
+
+        path = tmp_path / "audit_elec.nwb"
+        nwb = NWBFile(
+            session_description="audit elec fixture",
+            identifier="audit-elec-1",
+            session_start_time=datetime(2026, 1, 1, tzinfo=timezone.utc),
+        )
+        dev = nwb.create_device(name="dev0")
+        grp = nwb.create_electrode_group(name="probeA", description="g", location="V1", device=dev)
+        nwb.add_electrode(x=0.0, y=0.0, z=0.0, imp=1.0, location="V1", filtering="none", group=grp)
+        nwb.add_electrode(x=0.0, y=1.0, z=0.0, imp=1.0, location="PFC", filtering="none", group=grp)
+        nwb.add_unit_column("peak_channel_id", "peak channel")
+        nwb.add_unit(spike_times=[0.1, 0.2], peak_channel_id=0.0)
+        nwb.add_unit(spike_times=[0.3], peak_channel_id=float("nan"))
+        with NWBHDF5IO(str(path), "w") as io:
+            io.write(nwb)
+
+        with NWBHDF5IO(str(path), "r") as io:
+            nwb_read = io.read()
+            elec_df = nwb_read.electrodes.to_dataframe().copy()
+            elec_df["group"] = elec_df["group"].map(lambda g: getattr(g, "name", g))
+            units_df = nwb_read.units.to_dataframe()
+            ref = audit_electrodes(elec_df, units_df)
+            from_open = audit_electrodes(nwb_read)
+
+        assert audit_electrodes(path) == ref
+        assert audit_electrodes(str(path)) == ref
+        assert from_open == ref
+
+    def test_missing_path_and_invalid_type_raise(self, tmp_path):
+        with pytest.raises(FileNotFoundError):
+            audit_electrodes(tmp_path / "missing.nwb")
+        with pytest.raises(TypeError, match="expected a pandas DataFrame"):
+            audit_electrodes(123)
+
 
 class TestFilterByCriteria:
     def test_scalar_equality(self):

@@ -11,7 +11,7 @@ import logging
 import operator
 import warnings
 from pathlib import Path
-from typing import Collection, Literal, Optional, List, Dict, Sequence, Tuple, Union
+from typing import Any, Collection, Literal, Optional, List, Dict, Sequence, Tuple, Union
 import numpy as np
 import pandas as pd
 from pynwb import NWBFile
@@ -1121,14 +1121,49 @@ def audit_units(
     return result
 
 
-def audit_electrodes(elec_df: pd.DataFrame, units_df: Optional[pd.DataFrame] = None) -> Dict:
+def _resolve_audit_tables(
+    elec_df: Any, units_df: Optional[pd.DataFrame]
+) -> Tuple[pd.DataFrame, Optional[pd.DataFrame]]:
+    """Resolve DataFrame, NWB path, or open NWBFile into ``(elec_df, units_df)``."""
+    if isinstance(elec_df, pd.DataFrame):
+        return elec_df, units_df
+    from pynwb import NWBFile
+    from jnwb.nwb_io import _with_nwb
+
+    if not isinstance(elec_df, (str, Path, NWBFile)):
+        raise TypeError(
+            "audit_electrodes: expected a pandas DataFrame, NWB path (str or Path), "
+            f"or pynwb.NWBFile; got {type(elec_df).__name__}."
+        )
+
+    def _extract(nwb: NWBFile) -> Tuple[pd.DataFrame, Optional[pd.DataFrame]]:
+        if nwb.electrodes is None:
+            e_df = pd.DataFrame()
+        else:
+            e_df = nwb.electrodes.to_dataframe().copy()
+            if "group" in e_df.columns:
+                e_df["group"] = e_df["group"].map(lambda g: getattr(g, "name", g))
+        u_df = units_df
+        if u_df is None and nwb.units is not None:
+            u_df = nwb.units.to_dataframe()
+        return e_df, u_df
+
+    return _with_nwb(elec_df, _extract)
+
+
+def audit_electrodes(
+    elec_df: Union[pd.DataFrame, str, Path, Any],
+    units_df: Optional[pd.DataFrame] = None,
+) -> Dict:
     """
     Audit electrode configuration and unit-to-electrode mapping coverage.
 
+    Accepts an electrodes DataFrame directly, or an NWB file path / open ``NWBFile``
+    (in which case ``units_df`` defaults to the file's ``units`` table when present).
     Operates on electrodes-table ``location`` and units-table ``peak_channel_id`` when present.
 
     Args:
-        elec_df: electrodes DataFrame.
+        elec_df: electrodes DataFrame, path to an NWB file, or open ``pynwb.NWBFile``.
         units_df: optional units DataFrame, to compute unit-assignment coverage.
 
     Returns:
@@ -1137,9 +1172,12 @@ def audit_electrodes(elec_df: pd.DataFrame, units_df: Optional[pd.DataFrame] = N
         An infinite peak_channel_id is refused.
 
     Raises:
+        FileNotFoundError: ``elec_df`` is a path that does not exist.
+        TypeError: ``elec_df`` is not a DataFrame, path (``str`` or ``Path``), or ``NWBFile``.
         ValueError: ``units_df['peak_channel_id']`` contains an infinite value, or a
             multi-area ``location`` lacks a probe column or matching probe key.
     """
+    elec_df, units_df = _resolve_audit_tables(elec_df, units_df)
     if units_df is not None and "peak_channel_id" in units_df.columns:
         peak = pd.to_numeric(units_df["peak_channel_id"], errors="coerce")
         refuse_infinite(peak.to_numpy(dtype=float), "audit_electrodes",
@@ -1163,7 +1201,7 @@ def audit_electrodes(elec_df: pd.DataFrame, units_df: Optional[pd.DataFrame] = N
         result['areas_represented'] = area_counts.to_dict()
 
     # Unit assignments
-    if units_df is not None and 'peak_channel_id' in units_df.columns:
+    if units_df is not None and 'peak_channel_id' in units_df.columns and len(units_df) > 0:
         assigned = units_df['peak_channel_id'].notna().sum()
         result['units_assigned'] = int(assigned)
         result['assignment_rate'] = float(assigned / len(units_df))

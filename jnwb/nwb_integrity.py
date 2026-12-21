@@ -278,12 +278,98 @@ def check_ragged_indices(path: str | Path, *, table: str = "units",
     return RaggedIndexReport(path.name, table, n_rows, cols, unlisted)
 
 
+def _resolve_block_sizes_index(
+    block_sizes: Sequence[int], n_rows: int, data_len: int, column: str, old: np.ndarray
+) -> np.ndarray:
+    """Build a verified cumulative index from explicit per-row ``block_sizes``."""
+    if isinstance(block_sizes, (str, bytes, bytearray)):
+        raise RaggedIndexRepairRefused("block_sizes must be a sequence of non-negative integers")
+    sizes_list = []
+    for item in block_sizes:
+        if isinstance(item, (bool, np.bool_)) or not isinstance(item, (int, np.integer)):
+            raise RaggedIndexRepairRefused(
+                f"block_sizes elements must be integers, not {type(item).__name__}"
+            )
+        sizes_list.append(int(item))
+    if len(sizes_list) != n_rows:
+        raise RaggedIndexRepairRefused(
+            f"block_sizes length {len(sizes_list)} does not match {column}_index length {n_rows}"
+        )
+    sizes = np.asarray(sizes_list, dtype=np.int64)
+    if np.any(sizes < 0):
+        raise RaggedIndexRepairRefused("block_sizes must be non-negative")
+    total = int(sizes.sum()) if sizes.size else 0
+    if total != data_len:
+        raise RaggedIndexRepairRefused(
+            f"block_sizes sum {total} does not equal {column} data length {data_len}"
+        )
+    new = np.cumsum(sizes, dtype=np.int64)
+    if np.array_equal(old.astype(np.int64), new):
+        raise RaggedIndexRepairRefused(
+            f"{column}_index already equals the cumulative sum of block_sizes; refusing no-op write"
+        )
+    return new
+
+
+def _verify_waveform_ownership_on_copy(
+    tmp: Path, *, table: str, rtol: float, atol: float, scale: float
+) -> None:
+    """Refuse a repaired ``waveform_mean_index`` if any unit block fails amplitude ownership."""
+    report = check_waveform_blocks(tmp, table=table, rtol=rtol, atol=atol, amplitude_scale=scale)
+    unowned = [u.index for u in report.units if u.status == "unowned"]
+    if unowned:
+        raise RaggedIndexRepairRefused(
+            f"repaired waveform_mean_index failed amplitude ownership verification: "
+            f"{len(unowned)} unowned unit(s) (first: {unowned[:5]}); nothing was replaced"
+        )
+
+
+def _plan_ragged_index_repair(
+    path: Path,
+    column: str,
+    *,
+    table: str,
+    probe_starts: Sequence[int] | None,
+    probe_column: str | None,
+    block_sizes: Sequence[int] | None,
+    verify_amplitudes_rtol: float | None,
+) -> tuple[np.ndarray, np.ndarray]:
+    if block_sizes is not None and (probe_starts is not None or probe_column is not None):
+        raise ValueError("give block_sizes alone, not with probe_starts or probe_column")
+    if verify_amplitudes_rtol is not None and column != "waveform_mean":
+        raise RaggedIndexRepairRefused(
+            f"verify_amplitudes_rtol applies only to column 'waveform_mean', not {column!r}"
+        )
+    report = check_ragged_indices(path, table=table, probe_starts=probe_starts,
+                                  probe_column=probe_column)
+    check = next((c for c in report.columns if c.column == column), None)
+    if check is None:
+        raise RaggedIndexRepairRefused(f"{table} has no ragged column {column!r}")
+    if not check.length_fits:
+        raise RaggedIndexRepairRefused(f"data length {check.data_len} does not fit "
+                                       f"{check.index_type}")
+    with h5py.File(path, "r") as f:
+        old = f[f"{table}/{column}_index"][()]
+    if block_sizes is not None:
+        new = _resolve_block_sizes_index(block_sizes, check.n_rows, check.data_len, column, old)
+        return old, new
+    if check.offset_bug != "detected" or check.corrected_index is None:
+        raise RaggedIndexRepairRefused(
+            f"{column}_index is not the known offset defect (status {check.offset_bug!r}); "
+            "refusing to write")
+    return old, check.corrected_index
+
+
 def repair_ragged_index(path: str | Path, column: str, *, table: str = "units",
                         probe_starts: Sequence[int] | None = None,
                         probe_column: str | None = None, dry_run: bool = True,
                         output_path: str | Path | None = None, in_place: bool = False,
-                        backup_path: str | Path | None = None) -> RaggedIndexRepair:
-    """Correct one ragged index that carries the multi-probe offset defect.
+                        backup_path: str | Path | None = None,
+                        block_sizes: Sequence[int] | None = None,
+                        verify_amplitudes_rtol: float | None = None,
+                        verify_amplitudes_atol: float = 0.0,
+                        verify_amplitudes_scale: float = 1.0) -> RaggedIndexRepair:
+    """Correct one ragged index carrying the multi-probe offset defect or from explicit ``block_sizes``.
 
     Defaults to a dry run, which returns the planned change and writes nothing. With
     ``dry_run=False`` the input is copied, only ``<column>_index`` of the copy is overwritten
@@ -304,20 +390,24 @@ def repair_ragged_index(path: str | Path, column: str, *, table: str = "units",
     backup_path : str or Path, optional
         With ``in_place=True`` only: receives the old index as ``.npz`` (key ``old_index``) at
         exactly this path, which must not exist.
+    block_sizes : sequence of int, optional
+        Explicit per-row lengths for repairing a corrupt index whose cumulative sum equals the
+        data length (mutually exclusive with ``probe_starts`` and ``probe_column``).
+    verify_amplitudes_rtol : float, optional
+        For ``column="waveform_mean"``, run :func:`check_waveform_blocks` on the repaired copy
+        before moving it into place and refuse if any unit is ``"unowned"``.
+    verify_amplitudes_atol, verify_amplitudes_scale : float
+        Forwarded to :func:`check_waveform_blocks` when ``verify_amplitudes_rtol`` is given.
 
     Raises
     ------
     RaggedIndexRepairRefused
-        Before any write, when: the table has no such ragged column; the column's
-        ``offset_bug`` is not ``"detected"`` (so the old index is not exactly the defect's
-        formula); the corrected values do not fit the index dtype; ``dry_run=False`` without
-        ``output_path`` or ``in_place=True``, or with both; ``in_place=True`` without
-        ``backup_path``; ``backup_path`` without ``in_place=True``; ``output_path`` or
-        ``backup_path`` exists (a dry run skips the two backup checks); or the input is not writable under ``in_place=True``. After the
-        write to the copy and before anything is replaced, when the re-read index is not the
-        corrected index or does not pass ``check_ragged_indices``.
+        Before any write, when preconditions fail or ``block_sizes`` / ``verify_amplitudes_rtol``
+        checks refuse. After the write to the copy and before anything is replaced, when the
+        re-read index does not pass ``check_ragged_indices`` or amplitude ownership fails.
     TableNotFoundError, KeyError, ValueError
-        As ``check_ragged_indices``.
+        As ``check_ragged_indices``, or when ``block_sizes`` is combined with ``probe_starts``
+        or ``probe_column``.
     OSError
         From h5py or the file system, after the copy and backup are removed.
 
@@ -334,20 +424,16 @@ def repair_ragged_index(path: str | Path, column: str, *, table: str = "units",
         raise RaggedIndexRepairRefused("in_place=True needs backup_path")
     if backup_path is not None and not in_place:
         raise RaggedIndexRepairRefused("backup_path applies only with in_place=True")
+    wf_check: tuple[float, float, float] | None = None
+    if verify_amplitudes_rtol is not None:
+        wf_check = _validate_waveform_cutoffs(
+            verify_amplitudes_rtol, verify_amplitudes_atol, verify_amplitudes_scale
+        )
     path = Path(path)
-    report = check_ragged_indices(path, table=table, probe_starts=probe_starts,
-                                  probe_column=probe_column)
-    check = next((c for c in report.columns if c.column == column), None)
-    if check is None:
-        raise RaggedIndexRepairRefused(f"{table} has no ragged column {column!r}")
-    if check.offset_bug != "detected" or check.corrected_index is None:
-        raise RaggedIndexRepairRefused(
-            f"{column}_index is not the known offset defect (status {check.offset_bug!r}); "
-            "refusing to write")
-    new = check.corrected_index
-    if not check.length_fits:
-        raise RaggedIndexRepairRefused(f"data length {check.data_len} does not fit "
-                                       f"{check.index_type}")
+    old, new = _plan_ragged_index_repair(
+        path, column, table=table, probe_starts=probe_starts, probe_column=probe_column,
+        block_sizes=block_sizes, verify_amplitudes_rtol=verify_amplitudes_rtol,
+    )
     dest = path if in_place else (Path(output_path) if output_path is not None else None)
     backup = Path(backup_path) if backup_path is not None else None
     if output_path is not None and dest.exists():
@@ -356,19 +442,18 @@ def repair_ragged_index(path: str | Path, column: str, *, table: str = "units",
         raise RaggedIndexRepairRefused(f"backup_path {backup} exists; not overwriting it")
     if in_place and not os.access(path, os.W_OK):
         raise RaggedIndexRepairRefused(f"{path} is not writable; in-place repair refused")
-    with h5py.File(path, "r") as f:
-        old = f[f"{table}/{column}_index"][()]
     rows_changed = int(np.count_nonzero(old.astype(np.int64) != new))
     if dry_run:
         return RaggedIndexRepair(column, False, rows_changed, old, new.astype(old.dtype))
     _write_verified(path, dest, backup, old, new, table=table, column=column,
-                    probe_starts=probe_starts, probe_column=probe_column)
+                    probe_starts=probe_starts, probe_column=probe_column,
+                    wf_check=wf_check)
     return RaggedIndexRepair(column, True, rows_changed, old, new.astype(old.dtype), str(dest))
 
 
 def _write_verified(src: Path, dest: Path, backup: Path | None, old: np.ndarray,
                     new: np.ndarray, *, table: str, column: str, probe_starts,
-                    probe_column) -> None:
+                    probe_column, wf_check: tuple[float, float, float] | None = None) -> None:
     """Copy ``src``, write ``new`` into the copy's index, verify the copy by re-reading it, then
     ``os.replace`` it onto ``dest``. On any failure nothing but the copy and the backup this
     call created is touched, and both are removed."""
@@ -389,6 +474,10 @@ def _write_verified(src: Path, dest: Path, backup: Path | None, old: np.ndarray,
             raise RaggedIndexRepairRefused(
                 f"the written {column}_index did not verify (status {recheck.offset_bug!r}, "
                 f"ok={recheck.ok}); nothing was replaced")
+        if wf_check is not None:
+            _verify_waveform_ownership_on_copy(
+                tmp, table=table, rtol=wf_check[0], atol=wf_check[1], scale=wf_check[2]
+            )
         if dest == src:
             shutil.copymode(src, tmp)
         if backup is not None:

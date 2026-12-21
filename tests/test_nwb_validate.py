@@ -265,3 +265,53 @@ def test_nwbinspector_layer_classifies_critical_as_fail_and_best_practice_as_war
     lay_pass = rep_pass.layer("nwbinspector")
     assert lay_pass.status == "pass" and lay_pass.n_errors == 0 and lay_pass.n_warnings == 2
     assert rep_pass.ok
+
+
+def test_integrity_warns_on_default_and_fails_strict_for_volts_unit_scale_contradiction(tmp_path):
+    """JNWB-030: ElectricalSeries declaring 'volts' with microvolt-scale samples (~200)."""
+    p = tmp_path / "scale_bad.nwb"
+    _make_nwb(p)
+    rng = np.random.default_rng(30)
+    with h5py.File(p, "r+") as f:
+        ds = f["acquisition/raw/data"]
+        ds[...] = (200.0 * rng.normal(size=ds.shape)).astype(ds.dtype)
+        ds.attrs["unit"] = "volts"
+        ds.attrs["conversion"] = 1.0
+
+    # Default stays backward compatible (pass with warning, no inferred rescaling)
+    rep_default = validate_nwb(p, layers=("integrity",))
+    lay_default = rep_default.layer("integrity")
+    assert lay_default.status == "pass"
+    assert lay_default.n_warnings >= 1
+    assert any("volts" in m and "does not infer a gain" in m for m in lay_default.messages)
+
+    # Strict explicit ceiling fails the integrity layer
+    rep_strict = validate_nwb(p, layers=("integrity",), max_plausible_volts=0.05)
+    lay_strict = rep_strict.layer("integrity")
+    assert lay_strict.status == "fail" and lay_strict.n_errors >= 1
+    assert not rep_strict.ok
+    assert any("/acquisition/raw" in m and "0.05" in m for m in lay_strict.messages)
+
+
+def test_integrity_accepts_properly_scaled_volts_electrical_series(tmp_path):
+    p = tmp_path / "scale_ok.nwb"
+    _make_nwb(p)
+    rng = np.random.default_rng(31)
+    with h5py.File(p, "r+") as f:
+        ds = f["acquisition/raw/data"]
+        ds[...] = (200.0 * rng.normal(size=ds.shape)).astype(ds.dtype)
+        ds.attrs["unit"] = "volts"
+        ds.attrs["conversion"] = 1e-6  # physical p95 ~ 4e-4 V
+
+    rep = validate_nwb(p, layers=("integrity",), max_plausible_volts=0.05)
+    lay = rep.layer("integrity")
+    assert lay.status == "pass" and lay.n_errors == 0 and lay.n_warnings == 0
+
+
+@pytest.mark.parametrize("bad", [0.0, -1.0, float("nan"), float("inf"), True])
+def test_validate_nwb_rejects_invalid_max_plausible_volts(tmp_path, bad):
+    p = tmp_path / "ok.nwb"
+    _make_nwb(p)
+    with pytest.raises(ValueError, match="max_plausible_volts"):
+        validate_nwb(p, layers=("integrity",), max_plausible_volts=bad)
+

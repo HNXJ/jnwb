@@ -877,3 +877,81 @@ class TestNwbEventsMemoryBoundsV032:
         assert onsets.size == 5
         assert "stop_time" not in cols_read
 
+
+class TestEdgesNearEventsStateDiagnostics:
+    """Red-first checks for JNWB-021: analog level and polarity-ambiguity diagnostics."""
+
+    @staticmethod
+    def _write_analog(path, values: np.ndarray, rate: float = 1000.0):
+        from datetime import datetime, timezone
+
+        nwb = pynwb.NWBFile(
+            session_description="reward polarity fixture",
+            identifier="rw-pol-1",
+            session_start_time=datetime(2026, 1, 1, tzinfo=timezone.utc),
+        )
+        nwb.add_acquisition(
+            pynwb.TimeSeries(name="reward", data=values, unit="V", rate=rate, starting_time=0.0)
+        )
+        with pynwb.NWBHDF5IO(str(path), "w") as io:
+            io.write(nwb)
+
+    def test_default_returns_legacy_five_columns(self, tmp_path):
+        path = tmp_path / "rw_legacy.nwb"
+        vals = np.zeros(2000)
+        vals[510:620] = 5.0
+        self._write_analog(path, vals)
+        df = edges_near_events(
+            path, "acquisition/reward", [0.5], threshold=2.5, window_s=(0.05, 0.2)
+        )
+        assert list(df.columns) == [
+            "event_s", "rising_edge_s", "rising_lag_s", "falling_edge_s", "falling_lag_s"
+        ]
+
+    def test_include_state_consistent_low_to_high_pulse(self, tmp_path):
+        path = tmp_path / "rw_consistent.nwb"
+        vals = np.zeros(2000)
+        vals[510:620] = 5.0
+        vals[1510:1620] = 5.0
+        self._write_analog(path, vals)
+        df = edges_near_events(
+            path, "acquisition/reward", [0.5, 1.5], threshold=2.5,
+            window_s=(0.05, 0.2), include_state=True,
+        )
+        assert list(df["event_value"]) == pytest.approx([0.0, 0.0])
+        assert list(df["event_is_high"]) == [False, False]
+        assert list(df["first_post_edge"]) == ["rising", "rising"]
+        assert list(df["polarity_ambiguous"]) == [False, False]
+
+    def test_include_state_detects_flipped_polarity_without_resolving(self, tmp_path):
+        path = tmp_path / "rw_flipped.nwb"
+        vals = np.zeros(2500)
+        # Trial 1 at 0.5 s: starts low, rising edge at +10 ms
+        vals[510:620] = 5.0
+        # Trial 2 at 1.5 s: starts high, falling edge at +10 ms (flipped polarity)
+        vals[1200:1510] = 5.0
+        vals[1620:1900] = 5.0
+        self._write_analog(path, vals)
+        df = edges_near_events(
+            path, "acquisition/reward", [0.5, 1.5, 10.0], threshold=2.5,
+            window_s=(0.05, 0.2), include_state=True,
+        )
+        assert df["event_value"].iloc[0] == pytest.approx(0.0)
+        assert df["event_value"].iloc[1] == pytest.approx(5.0)
+        assert np.isnan(df["event_value"].iloc[2])
+        assert df["event_is_high"].iloc[0] is False or df["event_is_high"].iloc[0] == False  # noqa: E712
+        assert df["event_is_high"].iloc[1] is True or df["event_is_high"].iloc[1] == True  # noqa: E712
+        assert df["event_is_high"].iloc[2] is None
+        assert list(df["first_post_edge"]) == ["rising", "falling", "none"]
+        assert list(df["polarity_ambiguous"]) == [True, True, True]
+
+    def test_include_state_rejects_non_bool(self, tmp_path):
+        path = tmp_path / "rw_bad.nwb"
+        self._write_analog(path, np.zeros(100))
+        with pytest.raises(TypeError, match="include_state"):
+            edges_near_events(
+                path, "acquisition/reward", [0.05], threshold=0.5,
+                window_s=(0.01, 0.01), include_state=1,  # type: ignore[arg-type]
+            )
+
+

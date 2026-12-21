@@ -1,0 +1,4 @@
+- Accept NWB path or open `NWBFile` in `audit_electrodes` and guard empty `units_df` (`jnwb/metadata.py`).
+- Add `include_state=False` polarity-ambiguity diagnostics to `edges_near_events` (`jnwb/nwb_events.py`).
+- Add `max_plausible_volts` `ElectricalSeries` unit-scale check to `validate_nwb` (`jnwb/nwb_validate.py`).
+- Add `block_sizes` & `verify_amplitudes_rtol` guarded repair to `repair_ragged_index` (`jnwb/nwb_integrity.py`).

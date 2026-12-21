@@ -194,7 +194,7 @@ All 279 core functions, classes, and constants exported in the top-level jnwb na
 | Symbol | Type | Signature / Description |
 |---|---|---|
 | jnwb.assign_quality_tier | function | `(quality: pandas.Series, trial_presence_fraction: pandas.Series, snr: pandas.Series, presence_threshold: float = 0.98, snr_threshold: float = 0.5, *, stable_threshold: float = 1.0, stable_labels: Collection[str] = ('good', 'sua', 'single', 'stable', 'clean')) -> pandas.Series`<br>*Tier units 'mua' / 'stable' / 'unstable' / 'unknown' from quality, presence and SNR.* |
-| jnwb.audit_electrodes | function | `(elec_df: pandas.DataFrame, units_df: pandas.DataFrame | None = None) -> Dict`<br>*Audit electrode configuration and unit-to-electrode mapping coverage.* |
+| jnwb.audit_electrodes | function | `(elec_df: pandas.DataFrame | str | pathlib.Path | typing.Any, units_df: pandas.DataFrame | None = None) -> Dict`<br>*Audit electrode configuration and unit-to-electrode mapping coverage.* |
 | jnwb.audit_units | function | `(units_df: pandas.DataFrame, *, quality_threshold: float = 1.0, snr_threshold: float = 1.0, stable_labels: Collection[str] = ('good',)) -> Dict`<br>*Audit unit quality and completeness: spike-time coverage, and quality/SNR/firing-rate summary statistics.* |
 | jnwb.classify_unit_quality | function | `(units_df: pandas.DataFrame, thresholds: Dict[str, float] | None = None) -> pandas.DataFrame`<br>*Classify units by quality based on metrics.* |
 | jnwb.electrode_inventory | function | `(nwb_paths: str | pathlib.Path | List[str | pathlib.Path], on_read_error: Literal['skip', 'raise'] = 'skip') -> pandas.DataFrame`<br>*Build inventory of electrodes, mapping to units and areas.* |
@@ -214,7 +214,7 @@ All 279 core functions, classes, and constants exported in the top-level jnwb na
 | jnwb.IntervalTableNotFoundError | class | *The requested interval table does not exist.* |
 | jnwb.InvalidOnsetValueError | class | *A selected row has a missing or non-finite onset timestamp.* |
 | jnwb.NWBEventError | class | *Base class for event/onset extraction errors.* |
-| jnwb.edges_near_events | function | `(path_or_nwb: NWBInput, series_path: str, events: Sequence[float] | np.ndarray, *, threshold: float, window_s: tuple[float, float]) -> pd.DataFrame`<br>*Return the rising and falling edge nearest each event of a TimeSeries.* |
+| jnwb.edges_near_events | function | `(path_or_nwb: NWBInput, series_path: str, events: Sequence[float] | np.ndarray, *, threshold: float, window_s: tuple[float, float], include_state: bool = False) -> pd.DataFrame`<br>*Return the rising and falling edge nearest each event of a TimeSeries.* |
 | jnwb.event_onsets | function | `(path_or_nwb: NWBInput, *, table: str | None = None, codes: CodeSequence | None = None, code_column: str | None = 'codes', onset_column: str = 'start_time') -> np.ndarray`<br>*Return onset timestamps (seconds) for rows matching ``codes``.* |
 | jnwb.events | function | `(path_or_nwb: NWBInput, *, table: str | None = None, code_column: str | None = 'codes', onset_column: str = 'start_time') -> EventTable`<br>*Read event codes and onset timestamps from one interval table.* |
 | jnwb.resolve_interval_table | function | `(path_or_nwb: NWBInput, table: str | None = None) -> str`<br>*Resolve an interval table name using jnwb addressing rules.* |
@@ -245,7 +245,7 @@ All 279 core functions, classes, and constants exported in the top-level jnwb na
 | jnwb.WaveformBlockReport | class | *Every unit's waveform block of one table. ``ok`` is every unit ``"owned"``: an ``"unknown"`` is explicit uncertainty, not a pass. ``rtol``/``atol`` echo the tolerances the verdicts were computed with, and ``amplitude_scale`` the factor applied to each stored amplitude.* |
 | jnwb.check_ragged_indices | function | `(path: str | Path, *, table: str = 'units', probe_starts: Sequence[int] | None = None, probe_column: str | None = None) -> RaggedIndexReport`<br>*Check every ``<column>_index`` of one table of an NWB file, without writing.* |
 | jnwb.check_waveform_blocks | function | `(path: str | Path, *, table: str = 'units', rtol: float, atol: float = 0.0, amplitude_scale: float = 1.0) -> WaveformBlockReport`<br>*Check every unit's ``waveform_mean`` block against its stored ``amplitude``.* |
-| jnwb.repair_ragged_index | function | `(path: str | Path, column: str, *, table: str = 'units', probe_starts: Sequence[int] | None = None, probe_column: str | None = None, dry_run: bool = True, output_path: str | Path | None = None, in_place: bool = False, backup_path: str | Path | None = None) -> RaggedIndexRepair`<br>*Correct one ragged index that carries the multi-probe offset defect.* |
+| jnwb.repair_ragged_index | function | `(path: str | Path, column: str, *, table: str = 'units', probe_starts: Sequence[int] | None = None, probe_column: str | None = None, dry_run: bool = True, output_path: str | Path | None = None, in_place: bool = False, backup_path: str | Path | None = None, block_sizes: Sequence[int] | None = None, verify_amplitudes_rtol: float | None = None, verify_amplitudes_atol: float = 0.0, verify_amplitudes_scale: float = 1.0) -> RaggedIndexRepair`<br>*Correct one ragged index carrying the multi-probe offset defect or from explicit ``block_sizes``.* |
 | jnwb.unit_waveforms | function | `(nwb: str | Path | NWBFile, unit_indices: Sequence[int] | None = None, *, table: str = 'units', check_index: bool = True) -> list[np.ndarray]`<br>*Read per-unit ``waveform_mean`` blocks as ``(n_channels, n_samples)`` arrays.* |
 
 ## Module: jnwb.nwb_io
@@ -265,7 +265,7 @@ All 279 core functions, classes, and constants exported in the top-level jnwb na
 |---|---|---|
 | jnwb.NWBValidationReport | class | *All layers of one file, plus the versions that produced them.* |
 | jnwb.ValidationLayer | class | *Outcome of one layer. ``messages`` holds at most ``max_messages`` strings; the counts are complete. ``n_warnings`` counts findings that do not fail the layer. ``detail`` states why a layer was skipped, or what it ran.* |
-| jnwb.validate_nwb | function | `(path: str | Path, *, layers: Sequence[str] | None = None, dandi_ignore: Sequence[str] = ('DANDI.NO_DANDISET_FOUND',), max_messages: int = 50) -> NWBValidationReport`<br>*Validate one NWB file and report every layer. Read-only; nothing is written.* |
+| jnwb.validate_nwb | function | `(path: str | Path, *, layers: Sequence[str] | None = None, dandi_ignore: Sequence[str] = ('DANDI.NO_DANDISET_FOUND',), max_messages: int = 50, max_plausible_volts: float | None = None) -> NWBValidationReport`<br>*Validate one NWB file and report every layer. Read-only; nothing is written.* |
 
 ## Module: jnwb.nwb_write
 

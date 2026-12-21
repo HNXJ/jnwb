@@ -149,25 +149,85 @@ def _electrode_region_problems(f: h5py.File) -> list[str]:
     return out
 
 
-def _layer_integrity(path: Path, cap: int) -> ValidationLayer:
+def _decode_attr_str(raw: object) -> str | None:
+    if raw is None:
+        return None
+    if isinstance(raw, bytes):
+        return raw.decode("utf-8", errors="replace")
+    return str(raw)
+
+
+def _electrical_scale_findings(f: h5py.File, limit_v: float) -> list[str]:
+    """Flag ElectricalSeries declaring volts whose strided physical p95 exceeds ``limit_v``."""
+    out: list[str] = []
+
+    def visit(name: str, obj) -> None:
+        if not isinstance(obj, h5py.Group):
+            return
+        ndt = _decode_attr_str(obj.attrs.get("neurodata_type"))
+        if ndt != "ElectricalSeries" or "data" not in obj:
+            return
+        ds = obj["data"]
+        if not isinstance(ds, h5py.Dataset) or ds.shape == () or ds.shape[0] == 0:
+            return
+        if not np.issubdtype(ds.dtype, np.number):
+            return
+        unit = _decode_attr_str(ds.attrs.get("unit"))
+        if unit is None or unit.strip().lower() not in ("volts", "v"):
+            return
+        conv = float(ds.attrs.get("conversion", 1.0))
+        off = float(ds.attrs.get("offset", 0.0))
+        step = max(1, int(np.ceil(ds.shape[0] / 4096)))
+        sample = np.asarray(ds[::step], dtype=np.float64)
+        phys = sample * conv + off
+        if "channel_conversion" in obj and isinstance(obj["channel_conversion"], h5py.Dataset):
+            cc = np.asarray(obj["channel_conversion"][:], dtype=np.float64)
+            if phys.ndim == 2 and cc.ndim == 1 and cc.size == phys.shape[1]:
+                phys = sample * (conv * cc[None, :]) + off
+        finite = phys[np.isfinite(phys)]
+        if finite.size == 0:
+            return
+        p95 = float(np.percentile(np.abs(finite), 95))
+        if p95 > limit_v:
+            out.append(
+                f"/{name}: declared unit '{unit}' (conversion={conv:g}) contradicts physical "
+                f"sample scale (p95 |value|={p95:.3g} V > {limit_v:g} V); jnwb does not infer "
+                "a gain or rescale"
+            )
+
+    f.visititems(visit)
+    return out
+
+
+def _layer_integrity(
+    path: Path, cap: int, max_plausible_volts: float | None = None
+) -> ValidationLayer:
     from jnwb.nwb_integrity import check_ragged_indices
-    msgs: list[str] = []
+    errors: list[str] = []
+    warns: list[str] = []
     try:
         with h5py.File(path, "r") as f:
             has_units = "units" in f
-            msgs.extend(_electrode_region_problems(f))
+            errors.extend(_electrode_region_problems(f))
+            if max_plausible_volts is not None:
+                errors.extend(_electrical_scale_findings(f, max_plausible_volts))
+            else:
+                warns.extend(_electrical_scale_findings(f, 10.0))
         if has_units:
             rep = check_ragged_indices(path)
             for c in rep.columns:
                 if not c.ok:
-                    msgs.append(f"units/{c.column}_index: monotonic={c.monotonic} nonnegative={c.nonnegative} "
-                                f"ends_at_data_len={c.ends_at_data_len} "
-                                f"length_fits={c.length_fits} offset_bug={c.offset_bug}")
-            msgs.extend(f"units/{c}: ragged column missing from colnames" for c in rep.unlisted_ragged_columns)
+                    errors.append(f"units/{c.column}_index: monotonic={c.monotonic} nonnegative={c.nonnegative} "
+                                  f"ends_at_data_len={c.ends_at_data_len} "
+                                  f"length_fits={c.length_fits} offset_bug={c.offset_bug}")
+            errors.extend(f"units/{c}: ragged column missing from colnames" for c in rep.unlisted_ragged_columns)
     except Exception as exc:
-        msgs.append(f"{type(exc).__name__}: {exc}"[:500])
-    return ValidationLayer("integrity", "fail" if msgs else "pass", len(msgs), 0, tuple(msgs[:cap]),
-                           "ragged indices of units, electrode regions")
+        errors.append(f"{type(exc).__name__}: {exc}"[:500])
+    msgs = tuple((errors + warns)[:cap])
+    return ValidationLayer(
+        "integrity", "fail" if errors else "pass", len(errors), len(warns), msgs,
+        "ragged indices of units, electrode regions, electrical unit scale",
+    )
 
 
 def _layer_inspector(path: Path, cap: int) -> ValidationLayer:
@@ -222,7 +282,8 @@ def _layer_dandi(path: Path, ignore: Sequence[str], cap: int) -> ValidationLayer
 
 def validate_nwb(path: str | Path, *, layers: Sequence[str] | None = None,
                  dandi_ignore: Sequence[str] = DEFAULT_DANDI_IGNORE,
-                 max_messages: int = 50) -> NWBValidationReport:
+                 max_messages: int = 50,
+                 max_plausible_volts: float | None = None) -> NWBValidationReport:
     """Validate one NWB file and report every layer. Read-only; nothing is written.
 
     Parameters
@@ -236,6 +297,10 @@ def validate_nwb(path: str | Path, *, layers: Sequence[str] | None = None,
         no-dandiset-found notice).
     max_messages : int
         Messages kept per layer; the counts stay complete.
+    max_plausible_volts : float, optional
+        When set (finite positive), fail the ``integrity`` layer if any ``ElectricalSeries``
+        declaring ``volts`` has physical ``p95 |value| > max_plausible_volts`` V. When ``None``
+        (default), values above ``10.0`` V are reported as warnings without failing or rescaling.
 
     Returns
     -------
@@ -248,8 +313,17 @@ def validate_nwb(path: str | Path, *, layers: Sequence[str] | None = None,
     FileNotFoundError
         ``path`` does not exist.
     ValueError
-        ``layers`` is empty or names something not in ``LAYERS``.
+        ``layers`` is empty or names something not in ``LAYERS``, or ``max_plausible_volts``
+        is not a finite positive number.
     """
+    if max_plausible_volts is not None:
+        if isinstance(max_plausible_volts, (bool, np.bool_)):
+            raise ValueError(f"max_plausible_volts must be finite and > 0; got {max_plausible_volts!r}")
+        limit_v = float(max_plausible_volts)
+        if not (np.isfinite(limit_v) and limit_v > 0.0):
+            raise ValueError(f"max_plausible_volts must be finite and > 0; got {max_plausible_volts!r}")
+    else:
+        limit_v = None
     path = Path(path)
     if not path.is_file():
         raise FileNotFoundError(path)
@@ -264,7 +338,7 @@ def validate_nwb(path: str | Path, *, layers: Sequence[str] | None = None,
         "read": lambda: _layer_read(path, max_messages),
         "pynwb_schema": lambda: _layer_pynwb(path, "pynwb_schema", max_messages),
         "pynwb_core": lambda: _layer_pynwb(path, "pynwb_core", max_messages),
-        "integrity": lambda: _layer_integrity(path, max_messages),
+        "integrity": lambda: _layer_integrity(path, max_messages, max_plausible_volts=limit_v),
         "nwbinspector": lambda: _layer_inspector(path, max_messages),
         "dandi": lambda: _layer_dandi(path, tuple(dandi_ignore), max_messages),
     }
