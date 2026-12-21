@@ -11,7 +11,7 @@ import logging
 import operator
 import warnings
 from pathlib import Path
-from typing import Any, Collection, Literal, Optional, List, Dict, Sequence, Tuple, Union
+from typing import Collection, Literal, Optional, List, Dict, Sequence, Tuple, Union
 import numpy as np
 import pandas as pd
 from pynwb import NWBFile
@@ -1122,12 +1122,11 @@ def audit_units(
 
 
 def _resolve_audit_tables(
-    elec_df: Any, units_df: Optional[pd.DataFrame]
+    elec_df: Union[pd.DataFrame, str, Path, NWBFile], units_df: Optional[pd.DataFrame]
 ) -> Tuple[pd.DataFrame, Optional[pd.DataFrame]]:
     """Resolve DataFrame, NWB path, or open NWBFile into ``(elec_df, units_df)``."""
     if isinstance(elec_df, pd.DataFrame):
         return elec_df, units_df
-    from pynwb import NWBFile
     from jnwb.nwb_io import _with_nwb
 
     if not isinstance(elec_df, (str, Path, NWBFile)):
@@ -1152,7 +1151,7 @@ def _resolve_audit_tables(
 
 
 def audit_electrodes(
-    elec_df: Union[pd.DataFrame, str, Path, Any],
+    elec_df: Union[pd.DataFrame, str, Path, NWBFile],
     units_df: Optional[pd.DataFrame] = None,
 ) -> Dict:
     """
@@ -1173,6 +1172,7 @@ def audit_electrodes(
 
     Raises:
         FileNotFoundError: ``elec_df`` is a path that does not exist.
+        MissingRequiredNWBFieldError: an NWB file lacks a required field (such as ``session_description``).
         TypeError: ``elec_df`` is not a DataFrame, path (``str`` or ``Path``), or ``NWBFile``.
         ValueError: ``units_df['peak_channel_id']`` contains an infinite value, or a
             multi-area ``location`` lacks a probe column or matching probe key.

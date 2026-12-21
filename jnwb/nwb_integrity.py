@@ -405,9 +405,9 @@ def repair_ragged_index(path: str | Path, column: str, *, table: str = "units",
         Before any write, when preconditions fail or ``block_sizes`` / ``verify_amplitudes_rtol``
         checks refuse. After the write to the copy and before anything is replaced, when the
         re-read index does not pass ``check_ragged_indices`` or amplitude ownership fails.
-    TableNotFoundError, KeyError, ValueError
-        As ``check_ragged_indices``, or when ``block_sizes`` is combined with ``probe_starts``
-        or ``probe_column``.
+    TableNotFoundError, KeyError, TypeError, ValueError
+        As ``check_ragged_indices`` and ``check_waveform_blocks``, or when ``block_sizes`` is
+        combined with ``probe_starts`` or ``probe_column``.
     OSError
         From h5py or the file system, after the copy and backup are removed.
 
