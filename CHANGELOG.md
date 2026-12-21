@@ -8,6 +8,15 @@ Releases 0.2.21, 0.2.20, 0.2.19, 0.2.18, 0.2.17, 0.2.16, 0.2.15, 0.2.14, 0.2.13,
 
 ## [Unreleased]
 
+## [0.3.5] - 2026-12-21
+
+### Added
+
+- Accept NWB path or open `NWBFile` in `audit_electrodes` and guard empty `units_df` (`jnwb/metadata.py`).
+- Add `include_state=False` polarity-ambiguity diagnostics to `edges_near_events` (`jnwb/nwb_events.py`).
+- Add `max_plausible_volts` `ElectricalSeries` unit-scale check to `validate_nwb` (`jnwb/nwb_validate.py`).
+- Add `block_sizes` & `verify_amplitudes_rtol` guarded repair to `repair_ragged_index` (`jnwb/nwb_integrity.py`).
+
 ## [0.3.4] - 2026-12-20
 
 ### Added
@@ -88,20 +97,4 @@ Releases 0.2.21, 0.2.20, 0.2.19, 0.2.18, 0.2.17, 0.2.16, 0.2.15, 0.2.14, 0.2.13,
 - Exclude `±inf` in `_robust_z_std_fallback` and cascade high-`fs` decimation (`jnwb/laminar_curation.py`).
 - Validate `ndim` and `corr_arr` in correlation bad-channel helpers (`jnwb/artifact_detection.py`).
 - Refuse non-finite inputs in `voltage_curvature_1d` (`jnwb/spectral/_reference.py`).
-
-## [0.3.0] - 2026-12-11
-
-### Added
-
-- Add spatial/spatiotemporal receptive field mapping (`jnwb/rf.py`) and visualization (`jnwb/vis/rf.py`).
-- Add gain-invariant `vflip_gi`, `vflip_gi_from_lfp`, and `gain_invariant_psd` (`jnwb/laminar/_vflip_gi.py`).
-- Add `plot_rf_map` (`jnwb/vis/rf.py`) and module `__dir__` discovery helper (`jnwb/__init__.py`) (errata).
-
-### Changed
-
-- Add `axis_order`; square `rel_power` with `None` raises `ValueError` (`jnwb/vis/laminar.py`) (errata).
-
-### Fixed
-
-- Fix fresh-import submodule bindings (`jnwb/_lazy_exports.py`) (errata).
 
