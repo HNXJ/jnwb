@@ -1,6 +1,7 @@
 # jnwb roadmap 0.3.5 to 0.4.0
 
-Proposed 2026-12-20 for Hamm's review. It authorizes nothing: Hamm decides each release, tag, `main` push and PyPI
+Proposed 2026-12-20 for Hamm's review; R5 and R6 ruled the same day (`artifacts/rulings/2026-12-20.md`), the
+other rulings open. It authorizes nothing else: Hamm decides each release, tag, `main` push and PyPI
 publication. This file holds each release's theme, scope, gates and dependencies. Item text and checks stay in
 `artifacts/todo_stack.md` (open cycle) and `artifacts/roadmap.md` (deferred rows), named here by id; goals stay in
 `artifacts/goal_stack.md`; problems in `artifacts/open_stack.md`. An item enters a cycle only by the ruling that opens
@@ -22,10 +23,10 @@ Evidence as of 2026-12-20. Once git or the stacks change, they take precedence o
 | D3 | The 0.3.x horizon disagrees: `artifacts/rulings/2026-12-14.md` §4 says "`v0.3.1`–`v0.3.11` provisional"; the `artifacts/roadmap.md` header says "up to at least `0.3.14` before `0.4.0` opens", with no ruling cited | both files | R3 |
 | D4 | `artifacts/open_stack.md` and the todo header still say the active cycle is `v0.3.4`, and the `30-06` item is marked `deferred-0.3.5`; posture is `maintenance_only` (ruling 2026-12-14 §3: "demand-driven maintenance") | both files | Cycle 0.3.5 opens by R2/R4 |
 | D5 | The canonical clone (`AGENTS.md` §13, host facts) `/mnt/e/repos/jnwb` is read-only (`dr-xr-xr-x`, 2026-12-08) at `96beafda`, 246 commits behind `dev`, and cannot fetch (`.git/FETCH_HEAD` not writable) | `ls -ld`, `git rev-list --count` | Resolved 2026-12-20 (R6): writable, tracks `dev` |
-| D6 | omission runs jnwb editable from that frozen tree: `~/.venvs/jnwb` has `jnwb-0.2.16.dist-info` (`direct_url.json` `file:///mnt/e/repos/jnwb`) while the tree's `__version__` is `0.2.20`, at a pre-`v0.2.20` commit. Omission's last recorded target is 0.2.16 (Hamm 2026-11-15, "not qualified yet") | dist-info; omission `artifacts/decision_log.md:732` | Resolved 2026-12-20 (R5): editable install reports 0.3.4, `pip check` clean |
+| D6 | omission runs jnwb editable from that frozen tree: `~/.venvs/jnwb` has `jnwb-0.2.16.dist-info` (`direct_url.json` `file:///mnt/e/repos/jnwb`) while the tree's `__version__` is `0.2.20`, at a pre-`v0.2.20` commit. Omission's last recorded target is 0.2.16 (Hamm 2026-11-15, "not qualified yet") | dist-info; omission `artifacts/decision_log.md:732` | Resolved 2026-12-20 (R5): editable install reports 0.3.4, `pip check` clean. Open on omission's side: pinning frozen figures to their recorded jnwb version, and omission's identity and results-change gates for reruns on 0.3.4 |
 | D7 | omission's open library requests that jnwb `dev` does not yet cover: JNWB-014 partly (`check_waveform_blocks`, `jnwb/nwb_integrity.py`, detects and refuses blocks it cannot attribute; no repair of block order or of a corrupt `waveform_mean_index`), -029 (extra band tables; removal is `30-01`, 0.4.0), -033 (CSR spike container shipped in 0.2.20; batched GPU logistic and Granger kernels not), -021/-028 (reward edge pairing; eye-timed fixation acquisition), -030 (LFP `unit` vs stored scale), -031 (cross-validated functional clustering), -034 (PPC1), -036 (microsaccades), -037 (intrinsic timescale), -038 (reduced-rank regression); data repairs -017, -018, -019, -032. Present on `dev` (omission's status lines say "filed" or "closed on dev, coverage untested"): -022 `effective_rate`, -023 `gaze_departure_onsets`, -024 `label="right"`, -025 photodiode events, -026 `nwb_fingerprint`, -027 `units_table`, -035 PAC (0.3.3) | omission `context/state/JNWB_REQUESTS.md`; `git grep` on jnwb `dev` (a name match; whether each covers omission's use is untested) | 0.3.6 to 0.3.8; R7 |
-| D8 | omission calls APIs the 0.4.0 removal ledger (`artifacts/process/v0_3_0_candidates.md`) retires: 13 `granger(`/`directed_network(` call lines with no `signal_class` on the line, and 7 `DEFAULT_BANDS`/`TFRAnalyzer.BANDS` lines in `scripts/extract_condition_tfr_maps.py`. Line-level counts; multi-line calls can hide an argument | `git grep` on omission `dev` | 0.4.0 dependency; R5 |
-| D9 | omission references the removed `paths.REPO_ROOT` alias in 11 `.py` files, some only in comments. The alias is absent from both the frozen tree and `dev`, so any live use fails today; whether any use is live is UNKNOWN | `git grep -lE "paths\.REPO_ROOT\|from jnwb(\.paths)? import .*REPO_ROOT" -- '*.py'` on omission; `git grep REPO_ROOT jnwb/` on both jnwb trees | Omission-side; reported, no jnwb change |
+| D8 | omission calls APIs the 0.4.0 removal ledger (`artifacts/process/v0_3_0_candidates.md`) retires: 13 `granger(`/`directed_network(` call lines with no `signal_class` on the line, and 7 `DEFAULT_BANDS`/`TFRAnalyzer.BANDS` lines in `scripts/extract_condition_tfr_maps.py`. Line-level counts; multi-line calls can hide an argument | `git grep` on omission `dev` | 0.4.0 dependency: omission migrates these call sites before it takes 0.4.0 (R5 floor; call sites unaudited) |
+| D9 | omission references the removed `paths.REPO_ROOT` alias in 11 `.py` files, some only in comments. The alias is absent from both the former frozen tree and `dev`, so any live use fails today; whether any use is live is UNKNOWN | `git grep -lE "paths\.REPO_ROOT\|from jnwb(\.paths)? import .*REPO_ROOT" -- '*.py'` on omission; `git grep REPO_ROOT jnwb/` on both jnwb trees | Omission-side; reported, no jnwb change |
 | D10 | jaxfne-research has no direct jnwb dependency. It reaches jnwb through jaxfne (the `jnwb` extra, floor `>=0.2.19`, and `jaxfne.jnwb_view`). jaxfne's roadmap asks for a floor of `>=0.2.20` (its R5) and plans a bridge test against jnwb 0.3.x and a 0.4.0 candidate (its 0.5.22) | jaxfne `roadmap_0.5.18-0.5.25.md` D11 and 0.5.22; jaxfne-research `pyproject.toml` | 0.3.9 and the 0.4.0 candidate |
 
 ## Gates every release shares
@@ -78,9 +79,11 @@ only on the rulings omission records (JNWB-017 approved 2026-10-09; the others o
    `0.3.14` (`artifacts/roadmap.md` header). The roadmap and todo headers are corrected after R3.
 4. **R4** Records-only releases: publish 0.3.5 to PyPI, or keep it on `dev` and ship it with 0.3.6 (recommended, as
    it changes no installed byte).
-5. **R5** Ruled 2026-12-20 (`artifacts/rulings/2026-12-20.md`): consumers run `jnwb >= latest`. Done the same day:
-   `~/.venvs/jnwb` imports 0.3.4 with matching metadata.
-6. **R6** Ruled 2026-12-20: stale trees and records are brought up to date on sight. Done the same day:
+5. **R5** Ruled 2026-12-20 (`artifacts/rulings/2026-12-20.md`, "jnwb >= latest"; mapping to R5 is the recording
+   agent's): consumers take the latest jnwb as a floor. Done the same day: `~/.venvs/jnwb` imports 0.3.4 with
+   matching metadata.
+6. **R6** Ruled 2026-12-20 (same file, stale records updated on sight; mapping to R6 is the recording agent's).
+   Done the same day:
    `/mnt/e/repos/jnwb` is writable again and tracks `dev`.
 7. **R7** New public symbols (F2), in consumer priority order: PPC1 (option or symbol), intrinsic timescale,
    reduced-rank regression, functional clustering, microsaccade detector; and which of them omission's manuscript
