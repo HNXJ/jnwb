@@ -1,7 +1,7 @@
 {
   "generated": {
-    "commit": "691c9b899df8bf37741adb530324ffa8dcf2dd8b",
-    "date": "2026-12-20T20:55:26Z"
+    "commit": "ee081318dfd1745f1a0e858be7c8f098eb38fc21",
+    "date": "2026-12-22T00:45:51Z"
   },
   "sources": {
     "generated": [
@@ -104,8 +104,8 @@
     ]
   },
   "release": {
-    "version": "0.3.4",
-    "date": "2026-12-20",
+    "version": "0.3.5",
+    "date": "2026-12-21",
     "python": [
       "Programming Language :: Python :: 3",
       "Programming Language :: Python :: 3.12",
@@ -114,13 +114,38 @@
       "Programming Language :: Python :: 3.15"
     ],
     "links": {
-      "pypi": "https://pypi.org/project/jnwb/0.3.4/",
+      "pypi": "https://pypi.org/project/jnwb/0.3.5/",
       "docs": "https://jnwb.readthedocs.io/en/latest/",
       "repo": "https://github.com/HNXJ/jnwb",
       "changelog": "https://github.com/HNXJ/jnwb/blob/main/CHANGELOG.md"
     }
   },
   "releases": [
+    {
+      "version": "0.3.5",
+      "date": "2026-12-21",
+      "counts": {
+        "Added": 4
+      },
+      "entries": [
+        {
+          "kind": "Added",
+          "text": "Accept NWB path or open `NWBFile` in `audit_electrodes` and guard empty `units_df` (`jnwb/metadata.py`)."
+        },
+        {
+          "kind": "Added",
+          "text": "Add `include_state=False` polarity-ambiguity diagnostics to `edges_near_events` (`jnwb/nwb_events.py`)."
+        },
+        {
+          "kind": "Added",
+          "text": "Add `max_plausible_volts` `ElectricalSeries` unit-scale check to `validate_nwb` (`jnwb/nwb_validate.py`)."
+        },
+        {
+          "kind": "Added",
+          "text": "Add `block_sizes` & `verify_amplitudes_rtol` guarded repair to `repair_ragged_index` (`jnwb/nwb_integrity.py`)."
+        }
+      ]
+    },
     {
       "version": "0.3.4",
       "date": "2026-12-20",
@@ -375,7 +400,8 @@
           "kind": "Fixed",
           "text": "Fix fresh-import submodule bindings (`jnwb/_lazy_exports.py`) (errata)."
         }
-      ]
+      ],
+      "archived": true
     },
     {
       "version": "0.2.21",
@@ -6496,8 +6522,8 @@
       "epistemic_limitation": "Performance, latency, and memory footprints are empirical measurements under the recorded benchmark environment and host configuration, not portable intrinsic properties of the jnwb library."
     },
     "peak_memory": {
-      "jnwb_version": "0.3.4",
-      "commit": "dbcf74d44fa4ea1a265e1158dfa76a3450b3440d",
+      "jnwb_version": "0.3.5",
+      "commit": "c01a83f94433e807658728e69c38868046a40726",
       "working_tree_clean": true,
       "python": "3.14.4",
       "platform": "Linux x86_64",
@@ -6505,20 +6531,20 @@
       "operations": [
         {
           "name": "control_256mib",
-          "peak_mib": 293.3,
+          "peak_mib": 293.4,
           "added_mib": 255.9,
           "added_is": "exact"
         },
         {
           "name": "complex_tfr_16x4000_40freqs",
-          "peak_mib": 107.3,
-          "added_mib": 69.3,
+          "peak_mib": 107.6,
+          "added_mib": 69.4,
           "added_is": "exact"
         },
         {
           "name": "compute_multitaper_psd_64x8192",
-          "peak_mib": 129.2,
-          "added_mib": 87.6,
+          "peak_mib": 128.5,
+          "added_mib": 86.9,
           "added_is": "exact"
         },
         {
@@ -6529,20 +6555,20 @@
         },
         {
           "name": "wpli_600000",
-          "peak_mib": 152.2,
-          "added_mib": 105.5,
+          "peak_mib": 152.0,
+          "added_mib": 105.1,
           "added_is": "exact"
         },
         {
           "name": "cluster_permutation_test_20x500_200perm",
-          "peak_mib": 134.1,
-          "added_mib": 96.2,
+          "peak_mib": 134.0,
+          "added_mib": 96.1,
           "added_is": "exact"
         },
         {
           "name": "jrsa_200x40_200perm",
-          "peak_mib": 134.1,
-          "added_mib": 96.3,
+          "peak_mib": 134.4,
+          "added_mib": 96.6,
           "added_is": "exact"
         }
       ]
@@ -6550,21 +6576,21 @@
     "import": {
       "python": "3.14.4",
       "platform": "Linux-7.0.0-48-generic-x86_64-with-glibc2.43",
-      "version": "0.3.4",
+      "version": "0.3.5",
       "symbols": 279,
       "runs": 10,
-      "cold_ms": 20.35867900121957,
-      "warm_median_ms": 3.513825504342094,
-      "warm_peak_mb": 0.6033525466918945,
+      "cold_ms": 23.447989020496607,
+      "warm_median_ms": 3.8063745014369488,
+      "warm_peak_mb": 0.6032505035400391,
       "modules": 16,
       "top_modules": [
         {
           "name": "jnwb",
-          "ms": 8.36
+          "ms": 9.625
         },
         {
           "name": "jnwb._lazy_exports",
-          "ms": 0.402
+          "ms": 0.443
         }
       ]
     }
@@ -9168,8 +9194,8 @@
       "evidence_class": "current-version equivalence",
       "title": "Curation calibration: defaults of `curate_and_label`",
       "path": "artifacts/benchmarks/calibration/curation_calibration_0.2.14.md",
-      "commit": "228ec10b4dab46843275cbeacbf6e458c71baf1d",
-      "sha256": "c3fab354feb03bac48e1217269c3cc2495b3745cb33b3f51af8aae728161b444",
+      "commit": "331ef2a6267811d77856b90148fbcdcba75f4648",
+      "sha256": "4bde521f4fab0e18013714018a1310def8591b6ac0eeae0144f8fa6491dbd1d5",
       "fields": {
         "estimator_digest": "710bb8ad91b64238",
         "summary": "Trials: 2784; planted 1392, null 1392; refused 0."
@@ -9182,8 +9208,8 @@
       "evidence_class": "current-version equivalence",
       "title": "vFLIP-vFLIP2 separation agreement threshold",
       "path": "artifacts/benchmarks/calibration/vflip2_separation_0.2.14.md",
-      "commit": "228ec10b4dab46843275cbeacbf6e458c71baf1d",
-      "sha256": "27ea3cf93938a1514b23cdc93a437689b05201847017d79d655c1692b0d7a8f4",
+      "commit": "1fdc6eb364422fd11fce22ad1036dfee1de33d95",
+      "sha256": "9f95b7150e31a2a44f18bfd40e91f4ff1d1139a84cc074e17130ca703e4320c8",
       "fields": {
         "estimator_digest": "2950dec6ee9bf2f6",
         "summary": "Draws: 400; defined gaps 117; undefined 283."
@@ -9207,10 +9233,10 @@
       "evidence_class": "current-version equivalence",
       "title": "Calibration raw receipt: pooled_laminar_contrast_0.2.18_raw",
       "path": "artifacts/benchmarks/calibration/pooled_laminar_contrast_0.2.18_raw.json",
-      "commit": "6c0ca862d938c9b5e93c442b823b1c276867448a",
-      "sha256": "43d40a5a2b91f80205f5cc73cc1065a934392ba112df3df92ca741368a77cc2a",
+      "commit": "f1e30d6cbe3bd0850378f7b06008553619d59aff",
+      "sha256": "1e5b50746d19f810d98ef7ec37f6a8c72cd1a907b1b52c9b050ad11f45905459",
       "fields": {
-        "stated_commit": "073c86a9863090695fd8ba03d39108683566dc6f",
+        "stated_commit": "331ef2a6267811d77856b90148fbcdcba75f4648",
         "estimator_digest": "35b77e28cdd55685",
         "summary": "release 0.2.18 (2 estimators)"
       },
@@ -9235,13 +9261,13 @@
       "evidence_class": "current-version equivalence",
       "title": "Peak memory",
       "path": "artifacts/benchmarks/performance/peak_memory.json",
-      "commit": "02e51f26d685ccc73543d2769b6c8cca3b0c9be5",
-      "sha256": "7e8c22f0c6b6d80c90e3a54cc5a86c3111cbb59ffe0d07bec5238f51760dc54c",
+      "commit": "3a61379af28059538d75d224d26caec88feeb02c",
+      "sha256": "4378f5a55ffa8d564767f4bf410d06a4007e4a033274e92e26020cf387a1088c",
       "fields": {
         "operations": 7
       },
       "html": null,
-      "recorded_commit": "dbcf74d44fa4ea1a265e1158dfa76a3450b3440d"
+      "recorded_commit": "c01a83f94433e807658728e69c38868046a40726"
     },
     {
       "id": "import_breakdown",
@@ -9249,10 +9275,10 @@
       "evidence_class": "current-version equivalence",
       "title": "Import cost",
       "path": "artifacts/benchmarks/performance/import_breakdown.json",
-      "commit": "55b1bf6c00334dc0097208f92510e25d6cef584b",
-      "sha256": "98d03f0b7ec3992d6aea96d378191be8d34498d31416d3040dd14cac0659e2eb",
+      "commit": "b57efb6338bdb95c2acc0eab3d3d6f5d6c178cdf",
+      "sha256": "798e9725103c882ae565fa6b41bb24b5c1fc30071eb8ef471fc6cfe28e6bda87",
       "fields": {
-        "version": "0.3.4",
+        "version": "0.3.5",
         "python": "3.14.4",
         "warm_median_ms": 4,
         "runs": 10
@@ -9408,15 +9434,15 @@
       "id": "blocker_fixpoint_receipt",
       "section": "closure",
       "evidence_class": "current-version equivalence",
-      "title": "Blocker fixpoint receipt, 0.3.4 release candidate",
+      "title": "Blocker fixpoint receipt, 0.3.5 release candidate",
       "path": "artifacts/process/blocker_fixpoint_receipt.md",
-      "commit": "691c9b899df8bf37741adb530324ffa8dcf2dd8b",
-      "sha256": "9ff135080c0ae2e68499d04538782eb6566ec5da76d3acd3964748b6d90109ea",
+      "commit": "ee081318dfd1745f1a0e858be7c8f098eb38fc21",
+      "sha256": "f562beacc962889a3bf2d157553c69c8faad7df079a1d314405ec391d615d51e",
       "fields": {
         "new_blockers": 0
       },
       "html": null,
-      "recorded_commit": "02e51f26d685ccc73543d2769b6c8cca3b0c9be5"
+      "recorded_commit": "1fdc6eb364422fd11fce22ad1036dfee1de33d95"
     }
   ],
   "deferred": [
