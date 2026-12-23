@@ -1,6 +1,6 @@
 # Analyzing with an Agent
 
-`pip install jnwb` installs the library and `pip install "jnwb[mcp]"` adds the read-only MCP server;
+`pip install jnwb` installs the library and `pip install "jnwb[mcp]"` adds the optional dependencies for the read-only MCP server;
 the scientific routing skills live in the repository (`jnwb.SKILLS_URL`). This page covers what
 ships in the wheel, how to connect the MCP server and skills, and how to run from plain arrays.
 [Architecture](architecture.md) diagrams both entry paths and the four routing outcomes.

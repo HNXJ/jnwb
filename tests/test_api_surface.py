@@ -100,14 +100,12 @@ def _api_module_anchors() -> set[str]:
     return anchors
 
 
-def _module_map_rows() -> dict[str, str]:
-    text = MODULE_MAP_PAGE.read_text(encoding="utf-8")
+def _parse_module_map_rows(text: str, api_modules: set[str]) -> dict[str, str]:
     heading = re.search(r"^## [^\n]*Module Map[^\n]*$", text, re.M)
     assert heading, f"{MODULE_MAP_PAGE.name} has no Module Map section"
     section = text[heading.end():]
     following = re.search(r"^## ", section, re.M)
     section = section[: following.start()] if following else section
-    api_modules = _api_module_anchors()
     rows: dict[str, str] = {}
     for line in section.splitlines():
         if not line.startswith("| ["):
@@ -130,6 +128,19 @@ def _module_map_rows() -> dict[str, str]:
             )
         rows[mod] = cells[1].strip()
     return rows
+
+
+def _module_map_rows() -> dict[str, str]:
+    return _parse_module_map_rows(
+        MODULE_MAP_PAGE.read_text(encoding="utf-8"),
+        _api_module_anchors(),
+    )
+
+
+def test_module_map_rejects_omitted_api_anchor():
+    sample = "## 7. Module Map\n\n| Module | Core Responsibility |\n|---|---|\n| [`spectral`](api.md) | Spectra |\n"
+    with pytest.raises(AssertionError, match="omits #module-jnwbspectral"):
+        _parse_module_map_rows(sample, {"spectral"})
 
 
 def test_the_module_map_has_a_row_for_every_module_that_owns_an_export():

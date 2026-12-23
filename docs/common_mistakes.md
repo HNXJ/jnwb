@@ -13,13 +13,13 @@ Failure modes in neuronal data analysis, and how `jnwb` guards against each.
 | PSI returns `nan` or near-zero z on a narrowband signal | [7. Narrowband PSI](#7-misinterpreting-phase-slope-index-on-narrowband-signals) |
 | Estimated onset shifts across filters or smoothing widths | [8. Causal Filter Group Delay](#8-ignoring-causal-filter-group-delay-in-onset-latency) |
 | `AmbiguousIntervalTableError` or `ColumnNotFoundError` | [9. Assumed Schema](#9-assuming-a-schema-the-file-does-not-have) |
-| Empty selection silently returns `0.0` instead of unavailable | [10. Zero Never Estimated](#10-reading-a-zero-that-was-never-estimated) |
+| A `0.0` may mean nothing was selected instead of a measured zero | [10. Zero Never Estimated](#10-reading-a-zero-that-was-never-estimated) |
 | Epochs are all-`NaN` with the right shape and dtype | [11. Onsets on a Different Clock](#11-onsets-on-a-different-clock-from-the-data) |
 | Treating sorter `good` labels as confirmed single neurons | [12. Sorter Labels](#12-sorter-labels-read-as-ground-truth) |
 | Coherence graph is dense only among neighboring contacts | [13. Unnormalized Coherence Graph](#13-a-coherence-graph-thresholded-without-distance) |
 | Unexpected CSD sinks at shaft ends or on null probes | [14. `evoked_csd_sink` Limits](#14-reading-evoked_csd_sink-near-shaft-ends-early-onsets-or-null-probes) |
 | PAC differs between conditions with unequal band power | [15. PAC Power & Harmonics](#15-phase-amplitude-coupling-under-differing-band-power-harmonics) |
-| Common reference, volume conduction, SNR asymmetry, or filtering before Granger | [Coupling and Direction Pitfalls](#interpretational-pitfalls-of-coupling-and-direction) |
+| Common reference, volume conduction, common input, SNR asymmetry, sample-size bias, filtering before Granger, or non-stationarity | [Coupling and Direction Pitfalls](#interpretational-pitfalls-of-coupling-and-direction) |
 | Paired cluster permutations, wPLI detrending, 3D TE, or zero-MAD channels | [Additional Analysis Pitfalls](#additional-analysis-pitfalls) |
 
 ---
