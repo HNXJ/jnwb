@@ -24,7 +24,7 @@ longer synthetic session.
 |---|---|---|
 | Quick baseline crossover with range normalization | `vflip` | Fixed default bands; not the published FLIP/vFLIP procedure |
 | Reproducing published Major et al. (2025) | `vflip2` / `vflip2_from_lfp` | Sensitive to per-contact gain; default `omega_cut=6` accepts 24/100 noise-only probes at 100 micrometers SNR 0 (37–39 at 150–200 micrometers; accepted = candidate only) |
-| Contact gains vary (impedance/amplification) | `vflip_gi` / `vflip_gi_from_lfp` | Measures relative composition; accepts pure `1/f` tilt or single-band ramps (1.000 in synthetic sweeps), recovers within 1 contact on 18–26% of probes; cross-check with `vflip2` or `diagnose_vflip_gi(..., compare_vflip2=True)` |
+| Contact gains vary (impedance/amplification) | `vflip_gi` / `vflip_gi_from_lfp` | Measures relative composition; accepts pure `1/f` tilt or single-band ramps (1.000 in synthetic sweeps), recovers within 1 contact on 18–26% of planted probes at 100 micrometers; inspect `diagnose_vflip_gi` heuristic flags (`aperiodic_tilt_flag`, `single_band_flag`); `vflip2` rejects tilt (0/500) but accepts 63–93% of single-band ramps and is gain-sensitive |
 | Contact gains *and* `1/f` spectral tilt vary | `vflip_aperiodic_gi` / `vflip_aperiodic_gi_from_lfp` | Permutation null anti-conservative on smooth random profiles; see [§2](#vflip_aperiodic_gi-aperiodic-aware-gain-and-tilt-invariant-estimation) |
 | Contiguous correlated contact blocks | `xflip` | Pass `contact_spacing_um` to set the minimum block to layer-4 thickness; otherwise it is 2 contacts |
 | Inter-contact phase delay | `zflip` | Reports apparent phase velocity, not conduction speed or causality |

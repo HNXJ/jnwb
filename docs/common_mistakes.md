@@ -19,7 +19,7 @@ Failure modes in neuronal data analysis, and how `jnwb` guards against each.
 | Coherence graph is dense only among neighboring contacts | [13. Unnormalized Coherence Graph](#13-a-coherence-graph-thresholded-without-distance) |
 | Unexpected CSD sinks at shaft ends or on null probes | [14. `evoked_csd_sink` Limits](#14-reading-evoked_csd_sink-near-shaft-ends-early-onsets-or-null-probes) |
 | PAC differs between conditions with unequal band power | [15. PAC Power & Harmonics](#15-phase-amplitude-coupling-under-differing-band-power-harmonics) |
-| Common reference, volume conduction, common input, SNR asymmetry, sample-size bias, filtering before Granger, or non-stationarity | [Coupling and Direction Pitfalls](#interpretational-pitfalls-of-coupling-and-direction) |
+| Common reference, volume conduction, common input, bivariate vs conditional Granger, SNR asymmetry, sample-size bias, phase slope as direction, filtering before Granger, or non-stationarity | [Coupling and Direction Pitfalls](#interpretational-pitfalls-of-coupling-and-direction) |
 | Paired cluster permutations, wPLI detrending, 3D TE, or zero-MAD channels | [Additional Analysis Pitfalls](#additional-analysis-pitfalls) |
 
 ---
