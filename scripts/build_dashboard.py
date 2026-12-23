@@ -28,6 +28,7 @@ or the entry's ``methods_verdict`` when narrower.
 from __future__ import annotations
 
 import argparse
+import ast
 import hashlib
 import importlib.util
 import json
@@ -68,6 +69,8 @@ EVIDENCE_CLASSES = (
 REFERENCES = REPO_ROOT / "docs" / "references.md"
 ASSETS = REPO_ROOT / "docs" / "assets"
 FIGURES = ASSETS / "figures"
+FIGURE_SCRIPTS = REPO_ROOT / "scripts" / "figures"
+FIGURE_REGISTRY = FIGURE_SCRIPTS / "figure_registry.toml"
 DOCS = REPO_ROOT / "docs"
 ORDER_RECORD = REPO_ROOT / "artifacts" / "evidence" / "0.2.6" / "computational_order.md"
 SHOWCASE_RECORD = REPO_ROOT / "artifacts" / "showcases" / "openscope_glo.json"
@@ -513,6 +516,18 @@ def _explaining_page(light_name: str,
     return None
 
 
+def _generator_captions() -> dict[str, str]:
+    """Figure name -> first sentence of its generator's docstring, without the "Figure N: kind." lead."""
+    captions = {}
+    for path in sorted(FIGURE_SCRIPTS.glob("_figs_*.py")):
+        for node in ast.parse(_read(path)).body:
+            if not isinstance(node, ast.FunctionDef) or not (doc := ast.get_docstring(node)):
+                continue
+            text = re.sub(r"^Figure \d+: [^.]*\.\s*", "", " ".join(doc.split()))
+            captions[node.name] = text.split(". ")[0].rstrip(".")
+    return captions
+
+
 def figures_section(docs_pages: list[tuple[Path, str]] | None = None,
                     base: str | None = None) -> list[dict]:
     if not FIGURES.is_dir():
@@ -520,6 +535,8 @@ def figures_section(docs_pages: list[tuple[Path, str]] | None = None,
     pairs: list[dict] = []
     pages = docs_pages if docs_pages is not None else _load_docs_pages()
     base = base if base is not None else docs_base()
+    registry = tomllib.loads(_read(FIGURE_REGISTRY))
+    captions = _generator_captions()
     for light in sorted(FIGURES.glob("*.png")):
         if light.name.endswith(".dark.png"):
             continue
@@ -528,8 +545,19 @@ def figures_section(docs_pages: list[tuple[Path, str]] | None = None,
             _note(f"{light.name} has no dark twin; left out")
             continue
         page = _explaining_page(light.name, pages)
-        pairs.append({"id": light.stem, "title": light.stem, "light": f"assets/{light.name}",
-                      "dark": f"assets/{dark.name}",
+        text = dict(pages)[page] if page else ""
+        alt = re.search(rf"!\[([^\]]+)\]\([^)\s]*assets/figures/{re.escape(light.name)}#only-light\)", text)
+        heading = re.search(r"^# +(.+?)\s*$", text, re.MULTILINE)
+        entry = registry.get(light.name)
+        # The interactive copy is published under figures/ only when every panel converts.
+        interactive = f"figures/{light.stem}.html" if entry and not entry["unconvertible"] else None
+        pairs.append({"id": light.stem, "title": alt.group(1) if alt else captions.get(light.stem, light.stem),
+                      "topic": heading.group(1) if heading else None,
+                      "status": entry["status"] if entry else None,
+                      "n": entry["n"] if entry else None,
+                      "n_unit": entry["n_unit"] if entry else None,
+                      "light": f"assets/{light.name}", "dark": f"assets/{dark.name}",
+                      "interactive": interactive,
                       "docs_page": f"{base}{page.stem}/" if page and base else None})
     return pairs
 
@@ -1125,7 +1153,7 @@ def build_data() -> dict:
         "performance": _present(BASELINE, PEAK_MEMORY, IMPORT_BREAKDOWN) if performance else [],
         "order": _present(ORDER_RECORD) if order is not None else [],
         "references": _present(REFERENCES) if references is not None else [],
-        "figures": [_rel(FIGURES), *pages],
+        "figures": [_rel(FIGURES), _rel(FIGURE_REGISTRY), *pages],
         "showcases": _present(SHOWCASE_RECORD) if showcases else [],
         "related": _present(RELATED_RECORD) if related is not None else [],
         "validations": list(dict.fromkeys(card["path"] for card in validations)),

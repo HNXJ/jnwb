@@ -11,6 +11,7 @@ import importlib
 import json
 import re
 import sys
+import tomllib
 from collections import Counter
 from pathlib import Path
 
@@ -127,6 +128,17 @@ def test_docs_links_carry_the_read_the_docs_version_path(data):
     pages = [f["docs_page"] for f in data["figures"] if f["docs_page"]]
     assert pages, "fixture must link at least one figure to its page"
     assert all(page.startswith(docs) and page.endswith("/") for page in pages), pages
+
+
+def test_figures_carry_their_docs_caption_and_registry_record(data):
+    registry = (REPO_ROOT / "scripts" / "figures" / "figure_registry.toml").read_text(encoding="utf-8")
+    entries = tomllib.loads(registry)
+    for figure in data["figures"]:
+        entry = entries[f"{figure['id']}.png"]
+        assert figure["status"] == entry["status"] and figure["n"] == entry["n"], figure["id"]
+        assert (figure["interactive"] is None) == bool(entry["unconvertible"]), figure["id"]
+    slugs = [f["id"] for f in data["figures"] if f["title"] == f["id"]]
+    assert not slugs, f"figures with no caption in a docs page or a generator docstring: {slugs}"
 
 
 def test_every_source_is_a_path_in_the_repository(data):

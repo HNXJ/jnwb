@@ -207,7 +207,8 @@
     return {
       bg: get('--bg'), surface: get('--surface'), border: get('--border'),
       text: get('--text'), muted: get('--muted'), accent: get('--accent'),
-      accent2: get('--accent-2'), ok: get('--ok'), warn: get('--warn')
+      accent2: get('--accent-2'), ok: get('--ok'), warn: get('--warn'),
+      categorical: [1, 2, 3, 4, 5, 6].map((i) => get(`--cat-${i}`))
     };
   }
 
@@ -575,18 +576,17 @@
     const box = document.getElementById('chart-release-counts');
     if (!Array.isArray(releases) || !releases.length) { setEmpty(box); return; }
     const oldestFirst = releases.slice().reverse();
-    const kinds = [];
-    for (const r of oldestFirst) {
-      for (const k of Object.keys(r.counts || {})) if (!kinds.includes(k)) kinds.push(k);
-    }
+    const named = ['Added', 'Changed', 'Deprecated', 'Removed', 'Fixed', 'Breaking'];
+    const inGroup = (kind, group) => (group === 'Other' ? !named.includes(kind) : kind === group);
+    const count = (r, group) => Object.entries(r.counts || {}).reduce((sum, [kind, n]) => sum + (inGroup(kind, group) ? n : 0), 0);
+    const groups = [...named, 'Other'].filter((g) => oldestFirst.some((r) => count(r, g) > 0));
     addChart(box, (c) => {
-      const pal = [c.accent, c.ok, c.warn, c.accent2, c.muted];
       return {
-        data: kinds.map((k, i) => ({
-          type: 'bar', name: k,
+        data: groups.map((g) => ({
+          type: 'bar', name: g,
           x: oldestFirst.map((r) => r.version),
-          y: oldestFirst.map((r) => (r.counts && r.counts[k]) || 0),
-          marker: { color: pal[i % pal.length] }
+          y: oldestFirst.map((r) => count(r, g)),
+          marker: { color: g === 'Other' ? c.muted : c.categorical[named.indexOf(g)] }
         })),
         layout: baseLayout(c, {
           barmode: 'stack', title: 'Changelog entries per release',
@@ -760,18 +760,45 @@
 
   // ---- figures ------------------------------------------------------------
 
+  function openFigure(title, img) {
+    const dialog = document.getElementById('figure-dialog');
+    const large = dialog.querySelector('img');
+    large.src = img.src;
+    large.alt = title;
+    dialog.querySelector('figcaption').textContent = title;
+    if (typeof dialog.showModal === 'function') dialog.showModal();
+  }
+
   function renderFigures(data) {
     const gallery = document.getElementById('figure-gallery');
+    const search = document.getElementById('figures-search');
+    const topic = document.getElementById('figures-topic');
     const figures = lookup(data, 'figures');
     figureImages = [];
     if (!Array.isArray(figures) || !figures.length) { setEmpty(gallery); return; }
-    gallery.replaceChildren(...figures.map((fig) => {
+    const cards = figures.map((fig) => {
       const img = el('img', { alt: fig.title, loading: 'lazy', 'data-light': fig.light, 'data-dark': fig.dark });
       figureImages.push(img);
-      const cap = el('figcaption', null, fig.title);
-      if (fig.docs_page && isSafeUrl(fig.docs_page)) cap.append(' ', el('a', { href: fig.docs_page }, 'docs'));
-      return el('figure', null, img, cap);
-    }));
+      const zoom = el('button', { type: 'button', className: 'zoom', 'aria-label': `Enlarge: ${fig.title}`, onclick: () => openFigure(fig.title, img) }, img);
+      const unit = fig.n === 1 ? String(fig.n_unit).replace(/s$/, '') : fig.n_unit;
+      const meta = [fig.status, isMissing(fig.n) ? null : `n = ${fig.n} ${unit}`].filter(Boolean).join(` ${MIDDOT} `);
+      const links = el('p', 'links-row');
+      if (fig.interactive && isSafeUrl(fig.interactive)) links.append(el('a', { href: fig.interactive }, 'interactive'));
+      if (fig.docs_page && isSafeUrl(fig.docs_page)) links.append(el('a', { href: fig.docs_page }, 'docs'));
+      const cap = el('figcaption', null, el('strong', null, fig.title), el('span', 'meta', meta), links);
+      const words = `${fig.title} ${fig.id} ${fig.topic || ''} ${fig.status || ''}`.toLowerCase();
+      return { node: el('figure', null, zoom, cap), topic: fig.topic || '', words };
+    });
+    gallery.replaceChildren(...cards.map((c) => c.node));
+    for (const name of [...new Set(cards.map((c) => c.topic).filter(Boolean))].sort()) {
+      topic.append(el('option', { value: name }, name));
+    }
+    const filter = () => {
+      const q = search.value.trim().toLowerCase();
+      for (const c of cards) c.node.hidden = (!!topic.value && c.topic !== topic.value) || (!!q && !c.words.includes(q));
+    };
+    search.addEventListener('input', filter);
+    topic.addEventListener('change', filter);
   }
 
   // ---- OpenScope GLO showcases --------------------------------------------
