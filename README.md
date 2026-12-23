@@ -10,7 +10,7 @@
 
 # jnwb
 
-`jnwb` is a dataset-agnostic Python toolbox for Neurodata Without Borders (NWB 2.0+) and MNE-Python (`jnwb.mne`) electrophysiology data. Scientific choices (units, signal class, aggregation order, RNG) are explicit arguments, and invalid inputs are refused rather than silently coerced. Researchers call operations directly; AI agents compose them through [the agent entry page](https://github.com/HNXJ/jnwb/blob/main/artifacts/agents.md) and fourteen [skills](https://github.com/HNXJ/jnwb/tree/main/skills). Spike sorting belongs in SpikeInterface; source modeling belongs in MNE-Python.
+`jnwb` is a dataset-agnostic Python toolbox for Neurodata Without Borders (NWB 2.0+) and MNE-Python (`jnwb.mne`) electrophysiology data. Scientific choices (units, signal class, aggregation order, RNG) are explicit arguments, and detectably invalid inputs are refused rather than silently coerced. Researchers call operations directly; AI agents compose them through [the agent entry page](https://github.com/HNXJ/jnwb/blob/main/artifacts/agents.md) and fourteen [skills](https://github.com/HNXJ/jnwb/tree/main/skills). Spike sorting belongs in SpikeInterface; source modeling belongs in MNE-Python.
 
 Requires Python **3.12 or newer**. Tested in CI on 3.12 and 3.15 on Linux. This checkout is `0.3.5`.
 
@@ -37,7 +37,7 @@ spikes = jnwb.unit_spike_times("session.nwb", unit_index=0)
 
 ### Plain arrays (no NWB required)
 
-Spectral, PAC, connectivity, and statistical calls accept plain NumPy arrays (EEG, iEEG, MEG, LFP, binned rates, or synthetic):
+Spectral, PAC, connectivity, and statistical calls accept plain `(n_trials, n_times)` or 1-D NumPy arrays (EEG, iEEG, MEG, LFP, binned rates, or synthetic):
 
 ```python
 import jnwb, numpy as np

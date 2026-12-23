@@ -1,5 +1,5 @@
 site_name: jnwb
-site_description: Dataset-agnostic Python toolbox for Neurodata Without Borders (NWB 2.0+) electrophysiology analysis
+site_description: Dataset-agnostic Python toolbox for Neurodata Without Borders (NWB 2.0+) and MNE-Python electrophysiology analysis
 site_url: https://jnwb.readthedocs.io/
 
 repo_url: https://github.com/HNXJ/jnwb
@@ -81,8 +81,8 @@ markdown_extensions:
 
 # Top-level groups are named for the question a reader arrives with, not for the material
 # they contain -- rule N4 of docs/documentation_form.md. The order is the order readers arrive:
-# a new user, a user with data and a question, one who wants a runnable script, an agent or
-# its builder, one with an error, one who knows the name.
+# a new user, one who wants a runnable script, one loading/cleaning data, one analyzing it,
+# an agent or its builder, one with an error, one who knows the name.
 nav:
   - Start:
       - Welcome: index.md

@@ -20,6 +20,7 @@ DOCS = REPO_ROOT / "docs"
 #: fig21 draws the open-data tutorial's analysis of its DANDI 000253 excerpt.
 EMPIRICAL = {
     "../assets/figures/fig21_open_data_psth_db.png#only-light": "DANDI 000253 excerpt, examples/data/",
+    "assets/figures/fig21_open_data_psth_db.png#only-light": "DANDI 000253 excerpt, examples/data/",
 }
 #: Images that are not figures, by path.
 DECORATION = {"assets/jnwb-logo.png": "the project logo on the landing page"}

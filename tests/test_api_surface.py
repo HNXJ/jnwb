@@ -106,8 +106,15 @@ def _module_map_rows() -> dict[str, str]:
             continue
         cells = stack_parse.cells(line)
         assert len(cells) == 2, f"expected 2 columns in module-map row: {line!r}"
-        match = re.fullmatch(r"\[`([A-Za-z_]\w*)`\]\(api\.md\)", cells[0].strip())
+        match = re.fullmatch(
+            r"\[`([A-Za-z_]\w*)`\]\(api\.md(?:#module-jnwb([A-Za-z_]\w*))?\)",
+            cells[0].strip(),
+        )
         assert match, f"unexpected module-map link cell: {cells[0]!r}"
+        if match.group(2) is not None:
+            assert match.group(2) == match.group(1), (
+                f"module-map anchor {match.group(2)!r} does not match row {match.group(1)!r}"
+            )
         rows[match.group(1)] = cells[1].strip()
     return rows
 

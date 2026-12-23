@@ -218,8 +218,9 @@ class TestFitExponentialOnset:
 
 class TestANoiseOnlyPSTH:
     """`bound_status` checks t0 alone, so a fit to a PSTH with no response usually reads
-    None; what marks it is `tau` at an end of its bounds and `r2` near 0. The docs state
-    this for the quickstart's PSTH and for noise PSTHs in general; these tests hold both.
+    None; what marks it is `tau` at an end of its bounds and `r2` near 0. The quickstart
+    now plants a smooth exponential onset (t0=50 ms, tau=35 ms); the noise test below
+    holds the pure-noise contract directly.
     """
 
     ONSETS = np.array([1.0, 3.0, 5.0, 7.0])
@@ -253,8 +254,9 @@ class TestANoiseOnlyPSTH:
         fit = namespace["onset_fit"]
 
         assert fit["bound_status"] is None
-        assert self._tau_at_a_bound(fit), fit["tau"]
-        assert abs(fit["r2"]) < 0.05, fit["r2"]
+        assert not self._tau_at_a_bound(fit), fit["tau"]
+        assert abs(fit["t0"] - 50.0) <= 25.0, fit["t0"]
+        assert fit["r2"] > 0.5, fit["r2"]
 
     def test_noise_psths_usually_read_none_with_tau_at_a_bound_and_r2_near_zero(self):
         fits = [self._fit(np.sort(np.random.default_rng(seed).uniform(0, 10, 200)))

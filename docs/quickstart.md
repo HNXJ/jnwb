@@ -114,10 +114,16 @@ Calculate a PSTH with its standard error and fit a parametric latency model:
 
 ```python
 onset_rng = np.random.default_rng(7)
-event_onsets = np.arange(1.0, 20.0, 1.0)
-# Plant a baseline (10 Hz) plus an evoked step (50 Hz) starting 50 ms after each onset
-bg = onset_rng.uniform(0.0, 20.5, 205)
-evoked = np.concatenate([o + 0.05 + onset_rng.uniform(0.0, 0.25, 12) for o in event_onsets])
+event_onsets = np.arange(1.0, 41.0, 1.0)
+# Plant a 10 Hz baseline plus an exponential onset at t0=50 ms (tau=35 ms, +60 Hz)
+bg = onset_rng.uniform(0.0, 41.5, 415)
+t_ev = np.linspace(0.05, 0.4, 3500)
+lam = 60.0 * (1.0 - np.exp(-(t_ev - 0.05) / 0.035))
+evoked = np.concatenate([
+    o + onset_rng.choice(t_ev, size=onset_rng.poisson(lam.mean() * 0.35),
+                         p=lam / lam.sum(), replace=True)
+    for o in event_onsets
+])
 spk_times = np.sort(np.concatenate([bg, evoked]))
 
 time_bins, rate, sem = jnwb.raster_psth(spk_times, event_onsets, win_ms=(-100.0, 400.0), bin_ms=10.0)
@@ -126,7 +132,7 @@ print(f"t0: {onset_fit['t0']:.2f} ms, tau: {onset_fit['tau']:.1f} ms, "
       f"R2: {onset_fit['r2']:.3f}, bound_status: {onset_fit['bound_status']}")
 ```
 
-Inspect both `r2` and `bound_status`: `bound_status=None` checks only that $t_0$ lies inside `t0_bounds_ms`. On pure noise without an evoked step, `r2` stays near 0 and `tau` typically hits a bound.
+Inspect `r2` and `tau` alongside `bound_status`: `bound_status` checks only whether $t_0$ lies inside `t0_bounds_ms`. On pure noise without an evoked response, `r2` stays near 0 and `tau` typically hits a bound.
 
 ### 5. Non-Parametric Statistical Testing
 
