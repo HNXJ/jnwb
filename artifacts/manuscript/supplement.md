@@ -1,10 +1,7 @@
-# Supplementary Information: JNWB (`p6.0`)
+# Supplementary Information: JNWB
 
-*(Markdown index of `artifacts/manuscript/supplement.tex` / `supplement.pdf`, version `p6.0`. Author, institutional, and acknowledgement metadata intentionally omitted pending owner authorization.)*
+This file is a pointer only; the authoritative, scientifically frozen `p8.2` supplement is `artifacts/manuscript/supplement.tex` (with its compiled PDF and provenance audit in `artifacts/manuscript/p8_2_qualification_audit.md`).
 
-- **Supplementary Note S1:** DANDI 000253 dual schedule controls, matched-convention MNE Welch parity ($9.40 \times 10^{-16}$), and $80~\mu\text{m}$ CSD smoothing grid (Table S1).
-- **Supplementary Note S2:** `vFLIP-GI` 5-estimator null specificity, target discrepancy, true-GI known-band oracles, $2 \times 2$ surrogate ablation, exact-enumeration 126-multiset bootstrap, and frequency band registry (Figure S1A, Tables S2–S7).
-- **Supplementary Note S3:** Experiment 1 three-construct summary and 5-rule adjudication sensitivity (Table S8).
-- **Supplementary Note S4:** Experiment 2 complete $12 \times 9$ matrix, dual-LLM blinded consensus, Holm multiplicity sensitivity, and 378-trial failure taxonomy (Figure S1B, Tables S9–S11).
-- **Supplementary Note S5:** Self-contained agent benchmark methods, task batteries, statistical inference, and immutable SHA-256 protocol digests (Table S12).
-- **Supplementary Note S6:** `vFLIP-Aperiodic-GI` held-out (`0x31A9E2`) and unseen-stream (`0x5A7E01`) calibration tables, Tort et al. (2010) 8-measure replication + noisy-iEEG power-confound mitigation + `ModIndex.m` hazards, and five-layer contract & 7-class `SIGNAL_CLASSES` provenance (Tables S13–S15).
+- Parity checks: `artifacts/manuscript/scripts/verify_p7_parity.py` (`24/24`) and `artifacts/manuscript/scripts/verify_p8_parity.py` (`71/71`).
+- Stage 13 (authorship/declarations) and Stage 15 (submission) remain owner-held (`30-06`, `AUTONOMY: none`).
+- Replaced the stale `p6.0` markdown mirror per `artifacts/rulings/2026-12-23.md` so no second copy drifts from `supplement.tex`.

@@ -127,3 +127,30 @@ def test_causal_smoothing_delays_the_onset_by_what_the_skill_states(
     page = (SKILLS / "jnwb-spiking" / "SKILL.md").read_text(encoding="utf-8")
     assert f"`tau_ms={tau_ms:.0f}`" in page, f"the skill does not state the tau_ms={tau_ms} case"
     assert f"+{stated_ms} ms" in page, f"the skill does not state the {stated_ms} ms shift"
+
+
+def test_router_preflight_documents_question_not_query() -> None:
+    """`jnwb.preflight` accepts only `jnwb.Question`; skills must not name Query/dict/str."""
+    router = (SKILLS / "jnwb" / "SKILL.md").read_text(encoding="utf-8")
+    blueprint = (SKILLS / "jnwb" / "references" / "pipeline_blueprint.md").read_text(
+        encoding="utf-8"
+    )
+    for name, text in (("SKILL.md", router), ("pipeline_blueprint.md", blueprint)):
+        assert "jnwb.Question" in text, f"{name} must name jnwb.Question for preflight"
+        assert "taking a `jnwb.Query`" not in text, f"{name} says preflight takes jnwb.Query"
+        assert "(with `jnwb.Query`)" not in text, f"{name} says preflight uses jnwb.Query"
+    assert "dict/string" not in router, "SKILL.md must not claim preflight accepts dict/string"
+
+    q = jnwb.Question(
+        hypothesis="Condition A differs from B in evoked LFP power.",
+        signals=("lfp",),
+        signal_units={"lfp": "V"},
+        contrast="A vs B",
+        inference_unit="trial",
+    )
+    res = jnwb.preflight(q)
+    assert res.outcome == "supported"
+    with pytest.raises(TypeError):
+        jnwb.preflight("not a Question")  # type: ignore[arg-type]
+    with pytest.raises(TypeError):
+        jnwb.preflight({"signals": ("lfp",)})  # type: ignore[arg-type]
