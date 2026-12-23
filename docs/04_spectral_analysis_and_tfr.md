@@ -11,6 +11,7 @@ Single-channel power spectra, band power, decibel formation, spectral tilt, refe
 One band table, shared across modules:
 
 ```python
+import numpy as np
 import jnwb
 
 bands = jnwb.CANONICAL_BANDS
@@ -20,6 +21,15 @@ bands = jnwb.CANONICAL_BANDS
 # - beta: (14.0, 30.0) Hz
 # - low_gamma: (30.0, 50.0) Hz
 # - high_gamma: (50.0, 80.0) Hz
+
+# Seeded synthetic inputs shared by the examples on this page
+rng = np.random.default_rng(0)
+t = np.arange(2000) / 1000.0
+lfp_trace = np.sin(2 * np.pi * 20.0 * t) + 0.5 * rng.normal(size=t.size)
+baseline = rng.uniform(1.0, 2.0, size=(4, 10))
+power = baseline * rng.uniform(1.2, 2.5, size=(4, 10))
+lfp_multichannel = rng.normal(size=(6, 2000))
+lfp_probe = 1e-4 * lfp_multichannel  # Volts, ordered along probe depth
 ```
 
 ### Power Spectral Density (`compute_psd`, `compute_multitaper_psd`) & Band Power (`band_power`)
@@ -182,7 +192,7 @@ because the fit removes no peaks; `robust=True` lessens a peak's bias without re
 -exponent. `aperiodic_fit` returns that exponent, near +2 for this trace. `spectral_tilt`
 returns the slope, near -2, under the key `slope`.
 
-### Digital Filtering (`bandpass_filter`, `notch_filter`)
+## 2. Digital Filtering (`jnwb.filtering`)
 
 Zero-phase (`zero_phase=True`, acausal forward-backward) and causal (`zero_phase=False`) filtering via Second-Order Sections (SOS):
 

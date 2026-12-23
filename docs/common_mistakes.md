@@ -2,6 +2,24 @@
 
 Failure modes in neuronal data analysis, and how `jnwb` guards against each.
 
+| Symptom | Section |
+|---|---|
+| Condition dB average seems biased or disagrees with pooled ratio | [1. Averaging Decibels](#1-averaging-decibels-instead-of-power-jensens-inequality) |
+| Firing rates double-count spikes on bin boundaries | [2. Inclusive Bin Boundaries](#2-inclusive-bin-boundaries-double-counting-spikes) |
+| Permutation p-values look too small on blocked/nested trials | [3. Global Shuffling](#3-global-shuffling-on-structured-trials-exchangeability-violations) |
+| Cross-validation decoding accuracy collapses out-of-sample | [4. Pre-Split Feature Scaling](#4-pre-split-feature-scaling-cross-validation-leakage) |
+| Area/layer lookup returns the wrong contact or `KeyError` | [5. Hardware Channel ID](#5-conflating-hardware-channel-id-with-dataframe-row-index) |
+| Granger, PSI, or TE interpreted as causal mechanism | [6. Predictability vs Causality](#6-conflating-statistical-predictability-with-physical-causality) |
+| PSI returns `nan` or near-zero z on a narrowband signal | [7. Narrowband PSI](#7-misinterpreting-phase-slope-index-on-narrowband-signals) |
+| Onset latency shifts across filters or smoothing widths | [8. Causal Filter Group Delay](#8-ignoring-causal-filter-group-delay-in-onset-latency) |
+| `AmbiguousIntervalTableError` or `ColumnNotFoundError` | [9. Assumed Schema](#9-assuming-a-schema-the-file-does-not-have) |
+| Empty selection silently returns `0.0` instead of unavailable | [10. Zero Never Estimated](#10-reading-a-zero-that-was-never-estimated) |
+| Epochs are all-`NaN` with the right shape and dtype | [11. Onsets on a Different Clock](#11-onsets-on-a-different-clock-from-the-data) |
+| Treating sorter `good` labels as confirmed single neurons | [12. Sorter Labels](#12-sorter-labels-read-as-ground-truth) |
+| Coherence graph is dense only among neighboring contacts | [13. Unnormalized Coherence Graph](#13-a-coherence-graph-thresholded-without-distance) |
+| Unexpected CSD sinks at shaft ends or on null probes | [14. `evoked_csd_sink` Limits](#14-reading-evoked_csd_sink-near-shaft-ends-early-onsets-or-null-probes) |
+| PAC differs between conditions with unequal band power | [15. PAC Power & Harmonics](#15-phase-amplitude-coupling-under-differing-band-power-harmonics) |
+
 ---
 
 ## 1. Averaging Decibels Instead of Power (Jensen's Inequality)

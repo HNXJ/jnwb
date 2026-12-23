@@ -93,6 +93,11 @@ def _owner(name: str) -> str | None:
     return None
 
 
+def _api_module_anchors() -> set[str]:
+    api_text = (MODULE_MAP_PAGE.parent / "api.md").read_text(encoding="utf-8")
+    return set(re.findall(r"^## Module: jnwb\.([A-Za-z_]\w*)$", api_text, re.M))
+
+
 def _module_map_rows() -> dict[str, str]:
     text = MODULE_MAP_PAGE.read_text(encoding="utf-8")
     heading = re.search(r"^## [^\n]*Module Map[^\n]*$", text, re.M)
@@ -100,6 +105,7 @@ def _module_map_rows() -> dict[str, str]:
     section = text[heading.end():]
     following = re.search(r"^## ", section, re.M)
     section = section[: following.start()] if following else section
+    api_modules = _api_module_anchors()
     rows: dict[str, str] = {}
     for line in section.splitlines():
         if not line.startswith("| ["):
@@ -111,11 +117,16 @@ def _module_map_rows() -> dict[str, str]:
             cells[0].strip(),
         )
         assert match, f"unexpected module-map link cell: {cells[0]!r}"
-        if match.group(2) is not None:
-            assert match.group(2) == match.group(1), (
-                f"module-map anchor {match.group(2)!r} does not match row {match.group(1)!r}"
+        mod, anchor = match.group(1), match.group(2)
+        if anchor is not None:
+            assert anchor == mod, (
+                f"module-map anchor {anchor!r} does not match row {mod!r}"
             )
-        rows[match.group(1)] = cells[1].strip()
+        elif mod in api_modules:
+            raise AssertionError(
+                f"module-map row {mod!r} omits #module-jnwb{mod} though docs/api.md has its heading"
+            )
+        rows[mod] = cells[1].strip()
     return rows
 
 

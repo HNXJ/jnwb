@@ -1,11 +1,9 @@
 # Analyzing with an Agent
 
-`jnwb` separates into a scientific core (`operations + documentation + verification`) and an
-AI-native routing layer (`core + skills`). Every skill task ends in one of four outcomes:
-compose and execute, request a missing input, report a non-identifiable failure, or decline
-an unsupported inference. This page says what reaches your machine from `pip install jnwb`,
-what does not, and how to supply the rest. [Architecture](architecture.md) diagrams both
-entry paths and the routing outcomes.
+`pip install jnwb` installs the library and read-only MCP server (`jnwb[mcp]`); the scientific
+routing skills live in the repository (`jnwb.SKILLS_URL`). This page covers what ships in the
+wheel, how to connect the MCP server and skills, and how to run from plain arrays.
+[Architecture](architecture.md) diagrams both entry paths and the four routing outcomes.
 
 ## What the installed package gives you
 
@@ -127,8 +125,6 @@ instructions:
 
 ## Extending JNWB (contributors)
 
-To add an estimator, runtime contract, or documentation page, follow the checklist in
-[CONTRIBUTING.md](https://github.com/HNXJ/jnwb/blob/main/.github/CONTRIBUTING.md): declare
-the public symbol in `jnwb/__init__.py`, add positive/negative/null tests, route the symbol
-in its owning skill under `skills/` (checked automatically),
-add a fragment under `artifacts/changelog.d/`, and run the test suite and docs build.
+Follow the checklist in
+[CONTRIBUTING.md](https://github.com/HNXJ/jnwb/blob/main/.github/CONTRIBUTING.md) to add an
+estimator, runtime contract, or documentation page.

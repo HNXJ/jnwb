@@ -316,3 +316,14 @@ class TestDocsSmokeFixtures:
         # Two-sided, B = 100 permutations: 2 * (1 + 0) / (100 + 1). The observed alignment is the largest.
         np.testing.assert_allclose(float(jrsa_res.p), 2 / 101, rtol=1e-12)
         assert jrsa_res.parameters["permutations"] == 100
+
+    def test_doc04_blocks_run_in_order(self):
+        """Execute all Python blocks on docs/04_spectral_analysis_and_tfr.md sequentially."""
+        doc04 = Path(__file__).resolve().parents[1] / "docs" / "04_spectral_analysis_and_tfr.md"
+        blocks = _PYTHON_BLOCK.findall(doc04.read_text(encoding="utf-8"))
+        assert len(blocks) >= 6, f"only {len(blocks)} Python blocks on doc04"
+        namespace = {"__name__": "__doc04_page__"}
+        for block in blocks:
+            exec(compile(block, "docs/04_spectral_analysis_and_tfr.md", "exec"), namespace)  # noqa: S102
+        assert "beta_lfp" in namespace and "clean_lfp" in namespace
+        assert "csd" in namespace and "fit_res" in namespace

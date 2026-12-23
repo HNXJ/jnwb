@@ -18,6 +18,19 @@ longer synthetic session.
 | `xflip` | channels-by-time data or a correlation matrix | contiguous blocks of correlated contacts, tested against surrogates |
 | `zflip` | channels-by-time LFP in depth order | the phase-delay gradient across contacts, and an apparent velocity |
 
+### Which variant should I use?
+
+| Question / nuisance condition | Use | Key caveat |
+|---|---|---|
+| Quick baseline crossover with range normalization | `vflip` | Fixed default bands; not the published FLIP/vFLIP procedure |
+| Reproducing published Major et al. (2025) | `vflip2` / `vflip2_from_lfp` | Sensitive to overall contact gain; fixed `omega_cut=6` |
+| Contact gains vary (impedance/amplification) | `vflip_gi` / `vflip_gi_from_lfp` | Measures relative composition; flags `1/f` tilt via `diagnose_vflip_gi` |
+| Contact gains *and* `1/f` spectral tilt vary | `vflip_aperiodic_gi` / `vflip_aperiodic_gi_from_lfp` | Permutation null anti-conservative on smooth random profiles; see §2 |
+| Contiguous correlated contact blocks | `xflip` | Needs `contact_spacing_um` or `rows` for layer-4 thickness |
+| Inter-contact phase delay / traveling wave | `zflip` | Reports apparent phase velocity, not conduction speed or causality |
+| Epoched LFP with bad-channel curation + layer labels | `curate_and_label` | Grades A/B carry laminar claims; C/D are sensitivity checks |
+| Stimulus-evoked current sink depth | `evoked_csd_sink` | Unadjusted `min_sink_z=3.0` fires on global noise nulls; see §7 |
+
 ## 1. One call each
 
 ```python
