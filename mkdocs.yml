@@ -1,5 +1,5 @@
 site_name: jnwb
-site_description: Dataset-agnostic Python library for Neurodata Without Borders (NWB 2.0+) electrophysiology analysis
+site_description: Dataset-agnostic Python toolbox for Neurodata Without Borders (NWB 2.0+) electrophysiology analysis
 site_url: https://jnwb.readthedocs.io/
 
 repo_url: https://github.com/HNXJ/jnwb
@@ -101,23 +101,25 @@ nav:
       - Open Data: tutorials/09_open_data.md
       - WaveMAP: tutorials/10_wavemap.md
 
-  - Analyze:
+  - Load and prepare:
       - Reading NWB: reading_nwb.md
       - Writing NWB: writing_nwb.md
       - Addressing & Metadata: 02_paths_addressing_metadata.md
       - Artifact Detection & Repair: 05_artifact_detection_and_repair.md
+      - MNE-Python Interoperability: mne.md
+      - Run Records & Cache: execution.md
+
+  - Analyze:
       - Spikes & Onset Dynamics: 06_spikes_psth_and_onset_dynamics.md
-      - Receptive Field Mapping: rf.md
+      - RF Mapping Guide: rf.md
       - Spectra & Decibels: 04_spectral_analysis_and_tfr.md
       - Coherence & TFR: coherence_and_tfr.md
       - Laminar Depth: laminar.md
-      - MNE-Python Interoperability: mne.md
       - Statistical Inference & Nulls: 07_statistical_inference_and_nulls.md
       - Directed Connectivity: 08_directed_connectivity_and_information.md
       - Decoding & Unit-Quality Plots: 09_decoding_and_visual_qc.md
       - Representational Similarity: 03_representational_similarity_jrsa.md
       - Plotly Figures: vis.md
-      - Run Records & Cache: execution.md
 
   # The agent and design readers share one group: rule N2 forbids a group of one page, and
   # each arrival has one page of its own.

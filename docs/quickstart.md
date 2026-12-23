@@ -11,9 +11,11 @@ For a new session, use the [Tutorials](tutorials/01_end_to_end_analysis.md) sequ
 2. [Laminar Analysis](tutorials/02_laminar.md): CSD, `vflip2_from_lfp`, `zflip`, and `xflip`.
 3. [MNE Interoperability](tutorials/03_mne_interop.md): `jnwb.mne.inspect`, `to_nwb`, lazy `from_nwb`, and direct wrappers.
 4. [Receptive Field Mapping](tutorials/04_rf_mapping.md): `map_rf_grid`, `map_rf_spikes`, `map_rf_continuous`, `fit_rf_gaussian_2d`, and `rf_overlap`.
-5. [Open Data](tutorials/09_open_data.md) and [WaveMAP](tutorials/10_wavemap.md): real DANDI 000253 excerpt workflows.
+5. [Plain NumPy Arrays](tutorials/05_plain_arrays.md): spectral, PAC, connectivity, and stats workflows without an NWB file.
+6. [Integrated QC, PAC & Connectivity](tutorials/06_integrated_qc_pac_connectivity.md): end-to-end QC, confound stratification, PAC, and connectivity.
+7. [Open Data](tutorials/09_open_data.md) and [WaveMAP](tutorials/10_wavemap.md): real DANDI 000253 excerpt workflows.
 
-Run locally: `python examples/tutorials/00_your_own_file.py` (add your own file path as an argument), then `01_end_to_end_analysis.py`, `02_laminar.py`, `03_mne_interop.py`, `04_rf_mapping.py`, `09_open_data.py`, and `10_wavemap.py`. `examples/` ships in neither the wheel nor the sdist, so these need a [clone](install.md#source-checkout), not `pip install jnwb`.
+Run locally: `python examples/tutorials/00_your_own_file.py` (add your own file path as an argument), then `01_end_to_end_analysis.py`, `02_laminar.py`, `03_mne_interop.py`, `04_rf_mapping.py`, `05_plain_arrays.py`, `06_integrated_qc_pac_connectivity.py`, `09_open_data.py`, and `10_wavemap.py`. `examples/` ships in neither the wheel nor the sdist, so these need a [clone](install.md#source-checkout), not `pip install jnwb`.
 
 ## Install & Import
 
@@ -94,7 +96,7 @@ print(f"Mean raw power: {tfr.power.mean():.4f}")
 
 ### 3. Directed Interaction (Phase Slope Index)
 
-Phase slope index between two time series. `p_x_to_y` tests a lead; the surrogate p tests coupling only. Below 7 trials the surrogate circularly shifts each trial of the second series; from 7 it pairs each trial with another. `params['surrogate_scheme']` records which ran:
+Phase slope index between two time series. `p_x_to_y` tests a lead; the surrogate p tests coupling only (`params['surrogate_scheme']` records the scheme; see [Directed Connectivity](08_directed_connectivity_and_information.md) for trial-count rules):
 
 ```python
 sig_a = rng.normal(size=1000)
@@ -111,8 +113,12 @@ print(f"coupling p: {psi.diagnostics['p_coupling_surrogate']:.4f}")
 Calculate a PSTH with its standard error and fit a parametric latency model:
 
 ```python
-spk_times = np.sort(rng.uniform(0, 10, 200))
-event_onsets = np.array([1.0, 3.0, 5.0, 7.0])
+onset_rng = np.random.default_rng(7)
+event_onsets = np.arange(1.0, 20.0, 1.0)
+# Plant a baseline (10 Hz) plus an evoked step (50 Hz) starting 50 ms after each onset
+bg = onset_rng.uniform(0.0, 20.5, 205)
+evoked = np.concatenate([o + 0.05 + onset_rng.uniform(0.0, 0.25, 12) for o in event_onsets])
+spk_times = np.sort(np.concatenate([bg, evoked]))
 
 time_bins, rate, sem = jnwb.raster_psth(spk_times, event_onsets, win_ms=(-100.0, 400.0), bin_ms=10.0)
 onset_fit = jnwb.fit_exponential_onset(time_bins, rate, t0_bounds_ms=(0.0, 250.0))
@@ -120,9 +126,7 @@ print(f"t0: {onset_fit['t0']:.2f} ms, tau: {onset_fit['tau']:.1f} ms, "
       f"R2: {onset_fit['r2']:.3f}, bound_status: {onset_fit['bound_status']}")
 ```
 
-These spikes are uniform noise with no response, and `bound_status` usually still reads `None`:
-it says only that $t_0$ is inside `t0_bounds_ms`. Here `tau` sits at an end of its bounds and
-`R2` is near 0, which is what marks the fit as having found no onset.
+Inspect both `r2` and `bound_status`: `bound_status=None` checks only that $t_0$ lies inside `t0_bounds_ms`. On pure noise without an evoked step, `r2` stays near 0 and `tau` typically hits a bound.
 
 ### 5. Non-Parametric Statistical Testing
 

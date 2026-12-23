@@ -41,12 +41,6 @@ sit outside that relation and act on it. A skill names an operation and quotes i
 signature; the documentation defines it, and a test checks every quoted signature against the
 code, so a skill carries no second copy of the operation's scientific interface.
 
-Across the package, responsibilities separate into three layers:
-
-- **Frontend (human-facing):** Public documentation, worked tutorials, publication figures, and the dashboard.
-- **Scientific semantics & routing:** Public API namespaces (`jnwb.*`), typed results, `Question`/`Preflight`/`Provenance` ontology contracts, operation declarations, and skill routing.
-- **Backend (computational engines):** Verified numerical kernels, CPU/GPU execution engines, and storage readers.
-
 ## 3. Routing outcomes
 
 Every task a skill receives ends in one of four outcomes:
@@ -185,48 +179,48 @@ Every public symbol and its signature live in [Public API](api.md).
 
 | Module | Core Responsibility |
 |--------|---------------------|
-| [`paths`](api.md) | Data root discovery & volume remap management |
+| [`paths`](api.md#module-jnwbpaths) | Data root discovery & volume remap management |
 | [`nwb`](api.md) | Logical NWB namespace facade (inspection, I/O, validation, events, metadata, addressing) |
 | [`signal`](api.md) | Logical signal-processing namespace facade (continuous, filtering, artifacts, referencing) |
 | [`spikes`](api.md) | Logical spiking namespace facade (spike metrics, onset fitting, unit quality, WaveMAP) |
-| [`nwb_inspect`](api.md) | NWB file discovery: acquisitions, units, electrodes and interval tables |
-| [`nwb_integrity`](api.md) | Read-only ragged-index and waveform-block checks of an NWB table and one guarded index repair |
-| [`nwb_validate`](api.md) | Layered NWB validation: read, pynwb schema (cached and installed core), integrity, NWB Inspector, DANDI |
-| [`nwb_write`](api.md) | Writing, transforming, repairing and verifying one NWB file, each reporting a `MutationReport` |
+| [`nwb_inspect`](api.md#module-jnwbnwb_inspect) | NWB file discovery: acquisitions, units, electrodes and interval tables |
+| [`nwb_integrity`](api.md#module-jnwbnwb_integrity) | Read-only ragged-index and waveform-block checks of an NWB table and one guarded index repair |
+| [`nwb_validate`](api.md#module-jnwbnwb_validate) | Layered NWB validation: read, pynwb schema (cached and installed core), integrity, NWB Inspector, DANDI |
+| [`nwb_write`](api.md#module-jnwbnwb_write) | Writing, transforming, repairing and verifying one NWB file, each reporting a `MutationReport` |
 | [`devour`](api.md) | Conversion of extracellular electrophysiology and iEEG arrays to NWB through `write_nwb` |
 | [`jaxfne`](api.md) | Conversion of duck-typed simulation views and trials to NWB `TimeSeries` and `units` through `write_nwb` |
-| [`nwb_events`](api.md) | Event codes and onsets from a named interval table |
-| [`nwb_io`](api.md) | NWB reads with scoped builder repairs; a missing required field is refused unless named in `allow_missing` |
-| [`continuous`](api.md) | Epoching a continuous signal around event onsets |
-| [`io`](api.md) | Slices of NPZ arrays read without loading the whole archive |
-| [`addressing`](api.md) | Spatial channel-to-area addressing and a geometric depth class |
-| [`metadata`](api.md) | Unit quality classification, census, & SNR auditing |
-| [`unit_quality`](api.md) | Waveform and spike-train quality measures of one sorted unit |
-| [`wavemap`](api.md) | WaveMAP: Louvain clustering of normalized mean waveforms on the UMAP graph (`wavemap` extra) |
-| [`filtering`](api.md) | Zero-phase & causal Butterworth bandpass and notch SOS filters |
-| [`ontology`](api.md) | Structured query objects and event referencing |
-| [`jrsa`](api.md) | Representational Similarity Analysis (RDMs, metrics) |
-| [`rsa`](api.md) | Representational dissimilarity matrices and their comparison |
-| [`spectral`](api.md) | Welch and multitaper PSD, decibels, coherence, PAC, comodulograms, trial stratification, CAR/CMR referencing, CSD, and aperiodic fit |
-| [`tfr`](api.md) | Complex Morlet time-frequency representation |
-| [`laminar`](api.md) | Depth profiles along a probe shaft from spectra, correlation blocks and phase gradients, and layer labels from an accepted profile |
-| [`laminar_curation`](api.md) | Bad contacts, interpolation, evoked CSD sink and graded layer labels for a laminar LFP recording |
-| [`tfr_accumulator`](api.md) | Streaming trial-wise TFR accumulation |
-| [`compression`](api.md) | NWB on-disk fp32 conversion (`compress_fp32` path I/O) |
-| [`analyzers`](api.md) | High-level session analyzers |
-| [`connectivity`](api.md) | Directed connectivity, Granger, PSI, Transfer Entropy, MI |
-| [`artifact_detection`](api.md) | Channel and trial correlation matrix artifact detection |
-| [`artifact_repair`](api.md) | Cross-channel synchrony & cross-trial median repair |
-| [`channel_qc`](api.md) | Multichannel LFP quality assessment across flatline, clipping, bridging, line noise, neighbor correlation, and band power |
-| [`spiking`](api.md) | Spike metrics, significance testing, phase locking & PPC |
-| [`rf`](api.md) | Spatial and spatiotemporal receptive-field mapping, 2D Gaussian fitting & overlap ([Receptive Field Mapping](rf.md)) |
-| [`onset_fitting`](api.md) | Causal exponential smoothing & bounded onset latency fitting |
-| [`trajectory`](api.md) | State-space neural population trajectories |
-| [`statistics`](api.md) | Bootstrap CIs, permutation nulls, paired fire tests, cluster tests, FDR |
-| [`permutation`](api.md) | Grouped (`within_group`) and global label permutation |
-| [`decoding`](api.md) | Nested cross-validated linear SVM population decoding |
+| [`nwb_events`](api.md#module-jnwbnwb_events) | Event codes and onsets from a named interval table |
+| [`nwb_io`](api.md#module-jnwbnwb_io) | NWB reads with scoped builder repairs; a missing required field is refused unless named in `allow_missing` |
+| [`continuous`](api.md#module-jnwbcontinuous) | Epoching a continuous signal around event onsets |
+| [`io`](api.md#module-jnwbio) | Slices of NPZ arrays read without loading the whole archive |
+| [`addressing`](api.md#module-jnwbaddressing) | Spatial channel-to-area addressing and a geometric depth class |
+| [`metadata`](api.md#module-jnwbmetadata) | Unit quality classification, census, & SNR auditing |
+| [`unit_quality`](api.md#module-jnwbunit_quality) | Waveform and spike-train quality measures of one sorted unit |
+| [`wavemap`](api.md#module-jnwbwavemap) | WaveMAP: Louvain clustering of normalized mean waveforms on the UMAP graph (`wavemap` extra) |
+| [`filtering`](api.md#module-jnwbfiltering) | Zero-phase & causal Butterworth bandpass and notch SOS filters |
+| [`ontology`](api.md#module-jnwbontology) | Structured query objects and event referencing |
+| [`jrsa`](api.md#module-jnwbjrsa) | Representational Similarity Analysis (RDMs, metrics) |
+| [`rsa`](api.md#module-jnwbrsa) | Representational dissimilarity matrices and their comparison |
+| [`spectral`](api.md#module-jnwbspectral) | Welch and multitaper PSD, decibels, coherence, PAC, comodulograms, trial stratification, CAR/CMR referencing, CSD, and aperiodic fit |
+| [`tfr`](api.md#module-jnwbtfr) | Complex Morlet time-frequency representation |
+| [`laminar`](api.md#module-jnwblaminar) | Depth profiles along a probe shaft from spectra, correlation blocks and phase gradients, and layer labels from an accepted profile |
+| [`laminar_curation`](api.md#module-jnwblaminar_curation) | Bad contacts, interpolation, evoked CSD sink and graded layer labels for a laminar LFP recording |
+| [`tfr_accumulator`](api.md#module-jnwbtfr_accumulator) | Streaming trial-wise TFR accumulation |
+| [`compression`](api.md#module-jnwbcompression) | NWB on-disk fp32 conversion (`compress_fp32` path I/O) |
+| [`analyzers`](api.md#module-jnwbanalyzers) | High-level session analyzers |
+| [`connectivity`](api.md#module-jnwbconnectivity) | Directed connectivity, Granger, PSI, Transfer Entropy, MI |
+| [`artifact_detection`](api.md#module-jnwbartifact_detection) | Channel and trial correlation matrix artifact detection |
+| [`artifact_repair`](api.md#module-jnwbartifact_repair) | Cross-channel synchrony & cross-trial median repair |
+| [`channel_qc`](api.md#module-jnwbchannel_qc) | Multichannel LFP quality assessment across flatline, clipping, bridging, line noise, neighbor correlation, and band power |
+| [`spiking`](api.md#module-jnwbspiking) | Spike metrics, significance testing, phase locking & PPC |
+| [`rf`](api.md#module-jnwbrf) | Spatial and spatiotemporal receptive-field mapping, 2D Gaussian fitting & overlap ([Receptive Field Mapping](rf.md)) |
+| [`onset_fitting`](api.md#module-jnwbonset_fitting) | Causal exponential smoothing & bounded onset latency fitting |
+| [`trajectory`](api.md#module-jnwbtrajectory) | State-space neural population trajectories |
+| [`statistics`](api.md#module-jnwbstatistics) | Bootstrap CIs, permutation nulls, paired fire tests, cluster tests, FDR |
+| [`permutation`](api.md#module-jnwbpermutation) | Grouped (`within_group`) and global label permutation |
+| [`decoding`](api.md#module-jnwbdecoding) | Nested cross-validated linear SVM population decoding |
 | [`visual_qc`](api.md) | Multi-panel unit waveform and session QC figures |
-| [`viz`](api.md) | Publication vector graphics standards & multi-panel saving |
+| [`viz`](api.md#module-jnwbviz) | Publication vector graphics standards & multi-panel saving |
 | [`vis`](api.md) | Plotly figures; needs the optional `vis` extra ([Plotly Figures](vis.md)) |
 | [`mne`](api.md) | MNE-Python interoperability and direct analysis wrappers; needs the optional `mne` extra |
-| [`execution`](api.md) | Caller-held records of what ran where, and a filesystem result cache ([Execution](execution.md)) |
+| [`execution`](api.md#module-jnwbexecution) | Caller-held records of what ran where, and a filesystem result cache ([Execution](execution.md)) |

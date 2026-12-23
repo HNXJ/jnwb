@@ -33,6 +33,17 @@ def test_readme_python_block_symbols_exist():
         assert hasattr(jnwb, symbol), f"README.md references missing jnwb.{symbol}"
 
 
+def test_readme_plain_array_block_executes_and_refuses_invalid_fs(capsys):
+    """The plain-array quickstart block in README.md must run self-contained and show a refusal."""
+    text = README.read_text(encoding="utf-8")
+    blocks = re.findall(r"^```python\n(.*?)^```", text, re.M | re.S)
+    array_blocks = [b for b in blocks if "band_power" in b]
+    assert len(array_blocks) == 1, f"expected 1 plain-array block, found {len(array_blocks)}"
+    exec(compile(array_blocks[0], "README.md", "exec"), {"__name__": "__readme_array__"})  # noqa: S102
+    out = capsys.readouterr().out
+    assert "beta=" in out and "refused:" in out, f"unexpected README block output: {out!r}"
+
+
 def test_readme_links_resolve_from_the_page_that_renders_it():
     """`readme = "README.md"` makes this file the PyPI long description.
 
