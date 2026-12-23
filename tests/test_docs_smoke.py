@@ -327,3 +327,7 @@ class TestDocsSmokeFixtures:
             exec(compile(block, "docs/04_spectral_analysis_and_tfr.md", "exec"), namespace)  # noqa: S102
         assert "beta_lfp" in namespace and "clean_lfp" in namespace
         assert "csd" in namespace and "fit_res" in namespace
+        assert namespace["beta_lfp"].shape == namespace["lfp_trace"].shape
+        assert namespace["clean_lfp"].shape == namespace["lfp_trace"].shape
+        assert np.all(np.isfinite(namespace["csd"]))
+        assert namespace["fit_res"].accepted

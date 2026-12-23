@@ -95,7 +95,9 @@ def _owner(name: str) -> str | None:
 
 def _api_module_anchors() -> set[str]:
     api_text = (MODULE_MAP_PAGE.parent / "api.md").read_text(encoding="utf-8")
-    return set(re.findall(r"^## Module: jnwb\.([A-Za-z_]\w*)$", api_text, re.M))
+    anchors = set(re.findall(r"^## Module: jnwb\.([A-Za-z_]\w*)$", api_text, re.M))
+    assert {"spectral", "laminar"} <= anchors and len(anchors) >= 30, sorted(anchors)
+    return anchors
 
 
 def _module_map_rows() -> dict[str, str]:

@@ -9,9 +9,9 @@ Failure modes in neuronal data analysis, and how `jnwb` guards against each.
 | Permutation p-values look too small on blocked/nested trials | [3. Global Shuffling](#3-global-shuffling-on-structured-trials-exchangeability-violations) |
 | Cross-validation decoding accuracy collapses out-of-sample | [4. Pre-Split Feature Scaling](#4-pre-split-feature-scaling-cross-validation-leakage) |
 | Area/layer lookup returns the wrong contact or `KeyError` | [5. Hardware Channel ID](#5-conflating-hardware-channel-id-with-dataframe-row-index) |
-| Granger, PSI, or TE interpreted as causal mechanism | [6. Predictability vs Causality](#6-conflating-statistical-predictability-with-physical-causality) |
+| Directed metric (Granger, PSI, or TE) read as a mechanism | [6. Predictability vs Causality](#6-conflating-statistical-predictability-with-physical-causality) |
 | PSI returns `nan` or near-zero z on a narrowband signal | [7. Narrowband PSI](#7-misinterpreting-phase-slope-index-on-narrowband-signals) |
-| Onset latency shifts across filters or smoothing widths | [8. Causal Filter Group Delay](#8-ignoring-causal-filter-group-delay-in-onset-latency) |
+| Estimated onset shifts across filters or smoothing widths | [8. Causal Filter Group Delay](#8-ignoring-causal-filter-group-delay-in-onset-latency) |
 | `AmbiguousIntervalTableError` or `ColumnNotFoundError` | [9. Assumed Schema](#9-assuming-a-schema-the-file-does-not-have) |
 | Empty selection silently returns `0.0` instead of unavailable | [10. Zero Never Estimated](#10-reading-a-zero-that-was-never-estimated) |
 | Epochs are all-`NaN` with the right shape and dtype | [11. Onsets on a Different Clock](#11-onsets-on-a-different-clock-from-the-data) |
@@ -19,6 +19,8 @@ Failure modes in neuronal data analysis, and how `jnwb` guards against each.
 | Coherence graph is dense only among neighboring contacts | [13. Unnormalized Coherence Graph](#13-a-coherence-graph-thresholded-without-distance) |
 | Unexpected CSD sinks at shaft ends or on null probes | [14. `evoked_csd_sink` Limits](#14-reading-evoked_csd_sink-near-shaft-ends-early-onsets-or-null-probes) |
 | PAC differs between conditions with unequal band power | [15. PAC Power & Harmonics](#15-phase-amplitude-coupling-under-differing-band-power-harmonics) |
+| Common reference, volume conduction, SNR asymmetry, or filtering before Granger | [Coupling and Direction Pitfalls](#interpretational-pitfalls-of-coupling-and-direction) |
+| Paired cluster permutations, wPLI detrending, 3D TE, or zero-MAD channels | [Additional Analysis Pitfalls](#additional-analysis-pitfalls) |
 
 ---
 
