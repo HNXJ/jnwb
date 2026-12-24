@@ -1217,8 +1217,6 @@ def network_burst_index(
 _HAS_NUMBA: bool | None = None
 _NUMBA_WINDOW_FN: Any = None
 _NUMBA_BIN_FN: Any = None
-_CSR_EPS = float(np.finfo(np.float64).eps)
-_CSR_SEARCH_PAD_ULPS = 8.0
 
 
 def _window_counts_numba_impl(
@@ -1307,7 +1305,7 @@ def _window_counts_numba_impl(
     return out
 
 
-def _bin_counts_numba_impl(
+def _bin_counts_numba_side(
     st: np.ndarray,
     indptr: np.ndarray,
     onsets: np.ndarray,
@@ -1318,6 +1316,7 @@ def _bin_counts_numba_impl(
     high_clip: float,
     right: bool,
 ) -> np.ndarray:
+    """Module-level closure-free binning kernel (wrapper for left/right dispatchers)."""
     n_units = indptr.size - 1
     n_onsets = onsets.size
     n_bins = edges.size - 1
@@ -1332,11 +1331,9 @@ def _bin_counts_numba_impl(
             continue
         for j in range(n_onsets):
             onset = onsets[j]
-            # Inlined _first_not_below_scalar for start_s (inclusive=right)
             pad_lo = eps_pad * (abs(onset) + abs(start_s))
             x_lo = onset + start_s - pad_lo
-            lo_a = p0
-            hi_a = p1
+            lo_a, hi_a = p0, p1
             while lo_a < hi_a:
                 mid = (lo_a + hi_a) >> 1
                 if st[mid] < x_lo:
@@ -1344,31 +1341,26 @@ def _bin_counts_numba_impl(
                 else:
                     hi_a = mid
             x_hi = onset + start_s + pad_lo
-            lo_b = lo_a
-            hi_b = p1
+            lo_b, hi_b = lo_a, p1
             while lo_b < hi_b:
                 mid = (lo_b + hi_b) >> 1
                 if st[mid] <= x_hi:
                     lo_b = mid + 1
                 else:
                     hi_b = mid
-            lo_i = lo_a
-            hi_i = lo_b
+            lo_i, hi_i = lo_a, lo_b
             while lo_i < hi_i:
                 mid = (lo_i + hi_i) >> 1
                 rel = st[mid] - onset
-                below = (rel <= start_s) if right else (rel < start_s)
-                if below:
+                if (rel <= start_s) if right else (rel < start_s):
                     lo_i = mid + 1
                 else:
                     hi_i = mid
             lo = lo_i
 
-            # Inlined _first_not_below_scalar for stop_s (inclusive=right)
             pad_hi = eps_pad * (abs(onset) + abs(stop_s))
             x_lo2 = onset + stop_s - pad_hi
-            lo_a2 = lo
-            hi_a2 = p1
+            lo_a2, hi_a2 = lo, p1
             while lo_a2 < hi_a2:
                 mid = (lo_a2 + hi_a2) >> 1
                 if st[mid] < x_lo2:
@@ -1376,21 +1368,18 @@ def _bin_counts_numba_impl(
                 else:
                     hi_a2 = mid
             x_hi2 = onset + stop_s + pad_hi
-            lo_b2 = lo_a2
-            hi_b2 = p1
+            lo_b2, hi_b2 = lo_a2, p1
             while lo_b2 < hi_b2:
                 mid = (lo_b2 + hi_b2) >> 1
                 if st[mid] <= x_hi2:
                     lo_b2 = mid + 1
                 else:
                     hi_b2 = mid
-            lo_i2 = lo_a2
-            hi_i2 = lo_b2
+            lo_i2, hi_i2 = lo_a2, lo_b2
             while lo_i2 < hi_i2:
                 mid = (lo_i2 + hi_i2) >> 1
                 rel = st[mid] - onset
-                below = (rel <= stop_s) if right else (rel < stop_s)
-                if below:
+                if (rel <= stop_s) if right else (rel < stop_s):
                     lo_i2 = mid + 1
                 else:
                     hi_i2 = mid
@@ -1402,26 +1391,16 @@ def _bin_counts_numba_impl(
                     rel = low_clip
                 elif rel > high_clip:
                     rel = high_clip
-                e_lo = 0
-                e_hi = n_bins + 1
-                if right:
-                    while e_lo < e_hi:
-                        mid = (e_lo + e_hi) >> 1
-                        if edges[mid] < rel:
-                            e_lo = mid + 1
-                        else:
-                            e_hi = mid
-                    bi = e_lo - 1
-                else:
-                    while e_lo < e_hi:
-                        mid = (e_lo + e_hi) >> 1
-                        if edges[mid] <= rel:
-                            e_lo = mid + 1
-                        else:
-                            e_hi = mid
-                    bi = e_lo - 1
-                    if bi >= n_bins:
-                        bi = n_bins - 1
+                e_lo, e_hi = 0, n_bins + 1
+                while e_lo < e_hi:
+                    mid = (e_lo + e_hi) >> 1
+                    if (edges[mid] < rel) if right else (edges[mid] <= rel):
+                        e_lo = mid + 1
+                    else:
+                        e_hi = mid
+                bi = e_lo - 1
+                if not right and bi >= n_bins:
+                    bi = n_bins - 1
                 if 0 <= bi < n_bins:
                     out[u_i, j, bi] += 1
     return out
@@ -1447,7 +1426,7 @@ def _ensure_csr_numba() -> bool:
 
     use_cache = os.access(Path(__file__).resolve().parent, os.W_OK)
     _NUMBA_WINDOW_FN = njit(parallel=False, cache=use_cache)(_window_counts_numba_impl)
-    _NUMBA_BIN_FN = njit(parallel=False, cache=use_cache)(_bin_counts_numba_impl)
+    _NUMBA_BIN_FN = njit(parallel=False, cache=use_cache)(_bin_counts_numba_side)
     _HAS_NUMBA = True
     return True
 

@@ -136,6 +136,144 @@ class SimulationView:
         return self.t0_s + np.arange(self.n_steps, dtype=np.float64) * (self.dt_ms / 1000.0)
 
 
+def _parse_nwb_notes(nwb: Any) -> dict[str, Any]:
+    notes_raw = getattr(nwb, "notes", None)
+    if not (isinstance(notes_raw, str) and notes_raw.strip()):
+        return {}
+    try:
+        parsed = json.loads(notes_raw)
+    except json.JSONDecodeError as exc:
+        raise ValueError(f"read_simulation_view_nwb: corrupt JSON in nwb.notes: {exc}") from exc
+    if not isinstance(parsed, dict):
+        raise ValueError(
+            f"read_simulation_view_nwb: nwb.notes must decode to a JSON object, got {type(parsed).__name__}."
+        )
+    return parsed
+
+
+def _read_nwb_acquisitions(nwb: Any) -> tuple[dict[str, np.ndarray | None], dict[str, str], float | None, float, int | None, bool]:
+    series_map: dict[str, np.ndarray | None] = {name: None for name in _ALL_SERIES_FIELDS}
+    series_units: dict[str, str] = {}
+    fs_hz: float | None = None
+    t0_s = 0.0
+    n_steps: int | None = None
+    saw_starting_time = False
+    acq = getattr(nwb, "acquisition", {}) or {}
+    for name in _ALL_SERIES_FIELDS:
+        if name not in acq:
+            continue
+        ts = acq[name]
+        data = np.asarray(ts.data[:], dtype=np.float64)
+        data.setflags(write=False)
+        series_map[name] = data
+        if getattr(ts, "unit", None):
+            series_units[f"{name}_unit"] = str(ts.unit)
+        if fs_hz is None and getattr(ts, "rate", None) is not None:
+            fs_hz = float(ts.rate)
+        if getattr(ts, "starting_time", None) is not None:
+            saw_starting_time = True
+            if n_steps is None:
+                t0_s = float(ts.starting_time)
+        if n_steps is None and data.ndim >= 1:
+            n_steps = int(data.shape[0])
+    return series_map, series_units, fs_hz, t0_s, n_steps, saw_starting_time
+
+
+def _read_nwb_trials(nwb: Any) -> list[dict[str, Any]] | None:
+    trials_table = getattr(nwb, "trials", None)
+    if trials_table is None or len(trials_table) == 0:
+        return None
+    trial_cols = list(trials_table.colnames)
+    return [
+        {str(col): _json_safe(trials_table[col][ti]) for col in trial_cols}
+        for ti in range(len(trials_table))
+    ]
+
+
+def _read_nwb_units(nwb: Any, neuron_metadata: Any) -> tuple[tuple[np.ndarray, ...], list[int] | None, Any]:
+    units = getattr(nwb, "units", None)
+    if units is None or len(units) == 0:
+        return (), None, neuron_metadata
+    unit_ids_list = [int(u) for u in units.id[:]] if hasattr(units, "id") and units.id is not None else None
+    spike_times_list: list[np.ndarray] = []
+    for idx in range(len(units)):
+        st = np.asarray(units["spike_times"][idx], dtype=np.float64).ravel()
+        st.setflags(write=False)
+        spike_times_list.append(st)
+    if neuron_metadata is None:
+        extra_cols = [
+            c
+            for c in units.colnames
+            if c not in ("spike_times", "obs_intervals", "electrodes", "waveform_mean", "waveform_sd")
+        ]
+        if extra_cols:
+            neuron_metadata = {c: list(units[c][:]) for c in extra_cols}
+    return tuple(spike_times_list), unit_ids_list, neuron_metadata
+
+
+def _extract_simulation_view(nwb: Any) -> SimulationView:
+    notes = _parse_nwb_notes(nwb)
+    series_map, series_units, fs_hz, t0_s, n_steps, saw_starting_time = _read_nwb_acquisitions(nwb)
+    if fs_hz is None and notes.get("fs_hz") is not None:
+        fs_hz = float(notes["fs_hz"])
+    if fs_hz is None and notes.get("dt_ms") is not None:
+        fs_hz = 1000.0 / float(notes["dt_ms"])
+    if fs_hz is None:
+        raise ValueError("read_simulation_view_nwb: could not determine fs_hz from NWB acquisitions or notes.")
+    fs_hz = require_positive_fs(fs_hz, "read_simulation_view_nwb")
+    dt_ms = float(notes["dt_ms"]) if notes.get("dt_ms") is not None else 1000.0 / fs_hz
+    if n_steps is None and notes.get("n_steps") is not None:
+        n_steps = int(notes["n_steps"])
+    if not saw_starting_time and notes.get("t0_s") is not None:
+        t0_s = float(notes["t0_s"])
+
+    spike_times_s, unit_ids_list, neuron_metadata = _read_nwb_units(nwb, notes.get("neuron_metadata"))
+    if n_steps is None:
+        if spike_times_s:
+            max_t = max((float(s.max()) for s in spike_times_s if s.size), default=0.0)
+            n_steps = max(1, int(math.ceil((max_t - t0_s) * fs_hz)) + 1)
+        else:
+            n_steps = 0
+
+    contact_depths_raw = notes.get("contact_depths")
+    contact_depths = _readonly_array(
+        np.asarray(contact_depths_raw, dtype=np.float64) if contact_depths_raw is not None else None
+    )
+    metadata: dict[str, Any] = dict(notes["metadata"]) if isinstance(notes.get("metadata"), Mapping) else {}
+    for k, v in series_units.items():
+        metadata.setdefault(k, v)
+    if unit_ids_list is not None:
+        metadata.setdefault("unit_ids", unit_ids_list)
+    trials_rows = _read_nwb_trials(nwb)
+    if trials_rows is not None:
+        metadata.setdefault("trials", trials_rows)
+
+    return SimulationView(
+        fs_hz=fs_hz,
+        dt_ms=dt_ms,
+        t0_s=t0_s,
+        n_steps=int(n_steps),
+        spike_times_s=spike_times_s,
+        V_m=series_map["V_m"],
+        sources=series_map["sources"],
+        lfp_proxy=series_map["lfp_proxy"],
+        csd_proxy=series_map["csd_proxy"],
+        phi_e_proxy=series_map["phi_e_proxy"],
+        contact_depths=contact_depths,
+        field_level=notes.get("field_level"),
+        field_calibration=notes.get("field_calibration"),
+        representation=notes.get("representation"),
+        neuron_metadata=neuron_metadata,
+        metadata=metadata,
+        V_d=series_map["V_d"],
+        I_ax_solved=series_map["I_ax_solved"],
+        I_ax_raw=series_map["I_ax_raw"],
+        I_ax_active=series_map["I_ax_active"],
+        I_reset=series_map["I_reset"],
+        q=series_map["q"],
+    )
+
+
 def read_simulation_view_nwb(path_or_nwb: str | Path | Any) -> SimulationView:
     """Read a simulation-view NWB file produced by :func:`write_simulation_view_nwb`.
 
@@ -147,138 +285,13 @@ def read_simulation_view_nwb(path_or_nwb: str | Path | Any) -> SimulationView:
         FileNotFoundError: If ``path_or_nwb`` is a path that does not exist.
         ValueError: If required sampling metadata cannot be inferred.
     """
-
-    def _extract(nwb: Any) -> SimulationView:
-        notes_raw = getattr(nwb, "notes", None)
-        notes: dict[str, Any] = {}
-        if isinstance(notes_raw, str) and notes_raw.strip():
-            try:
-                parsed = json.loads(notes_raw)
-            except json.JSONDecodeError as exc:
-                raise ValueError(f"read_simulation_view_nwb: corrupt JSON in nwb.notes: {exc}") from exc
-            if not isinstance(parsed, dict):
-                raise ValueError(
-                    f"read_simulation_view_nwb: nwb.notes must decode to a JSON object, got {type(parsed).__name__}."
-                )
-            notes = parsed
-
-        series_map: dict[str, np.ndarray | None] = {name: None for name in _ALL_SERIES_FIELDS}
-        series_units: dict[str, str] = {}
-        fs_hz: float | None = None
-        t0_s: float = 0.0
-        n_steps: int | None = None
-
-        acq = getattr(nwb, "acquisition", {}) or {}
-        for name in _ALL_SERIES_FIELDS:
-            if name not in acq:
-                continue
-            ts = acq[name]
-            data = np.asarray(ts.data[:], dtype=np.float64)
-            data.setflags(write=False)
-            series_map[name] = data
-            if getattr(ts, "unit", None):
-                series_units[f"{name}_unit"] = str(ts.unit)
-            if fs_hz is None and getattr(ts, "rate", None) is not None:
-                fs_hz = float(ts.rate)
-            if getattr(ts, "starting_time", None) is not None and n_steps is None:
-                t0_s = float(ts.starting_time)
-            if n_steps is None and data.ndim >= 1:
-                n_steps = int(data.shape[0])
-
-        if fs_hz is None and notes.get("fs_hz") is not None:
-            fs_hz = float(notes["fs_hz"])
-        if fs_hz is None and notes.get("dt_ms") is not None:
-            fs_hz = 1000.0 / float(notes["dt_ms"])
-        if fs_hz is None:
-            raise ValueError("read_simulation_view_nwb: could not determine fs_hz from NWB acquisitions or notes.")
-        fs_hz = require_positive_fs(fs_hz, "read_simulation_view_nwb")
-        dt_ms = float(notes["dt_ms"]) if notes.get("dt_ms") is not None else 1000.0 / fs_hz
-        if n_steps is None and notes.get("n_steps") is not None:
-            n_steps = int(notes["n_steps"])
-        if t0_s == 0.0 and notes.get("t0_s") is not None and not any(
-            getattr(acq[name], "starting_time", None) is not None for name in _ALL_SERIES_FIELDS if name in acq
-        ):
-            t0_s = float(notes["t0_s"])
-
-        spike_times_list: list[np.ndarray] = []
-        unit_ids_list: list[int] | None = None
-        neuron_metadata = notes.get("neuron_metadata")
-        units = getattr(nwb, "units", None)
-        if units is not None and len(units) > 0:
-            if hasattr(units, "id") and units.id is not None:
-                unit_ids_list = [int(u) for u in units.id[:]]
-            for idx in range(len(units)):
-                st = np.asarray(units["spike_times"][idx], dtype=np.float64).ravel()
-                st.setflags(write=False)
-                spike_times_list.append(st)
-            if neuron_metadata is None:
-                extra_cols = [
-                    c for c in units.colnames if c not in ("spike_times", "obs_intervals", "electrodes", "waveform_mean", "waveform_sd")
-                ]
-                if extra_cols:
-                    neuron_metadata = {c: list(units[c][:]) for c in extra_cols}
-            if n_steps is None:
-                max_t = max((float(s.max()) for s in spike_times_list if s.size), default=0.0)
-                n_steps = max(1, int(math.ceil((max_t - t0_s) * fs_hz)) + 1)
-
-        if n_steps is None:
-            n_steps = 0
-
-        contact_depths_raw = notes.get("contact_depths")
-        contact_depths = _readonly_array(
-            np.asarray(contact_depths_raw, dtype=np.float64) if contact_depths_raw is not None else None
-        )
-        metadata: dict[str, Any] = {}
-        if isinstance(notes.get("metadata"), Mapping):
-            metadata.update(dict(notes["metadata"]))
-        for k, v in series_units.items():
-            metadata.setdefault(k, v)
-        if unit_ids_list is not None:
-            metadata.setdefault("unit_ids", unit_ids_list)
-        trials_table = getattr(nwb, "trials", None)
-        if trials_table is not None and len(trials_table) > 0:
-            trial_cols = list(trials_table.colnames)
-            trials_rows: list[dict[str, Any]] = []
-            for ti in range(len(trials_table)):
-                row: dict[str, Any] = {}
-                for col in trial_cols:
-                    val = trials_table[col][ti]
-                    row[str(col)] = _json_safe(val)
-                trials_rows.append(row)
-            metadata.setdefault("trials", trials_rows)
-
-        return SimulationView(
-            fs_hz=fs_hz,
-            dt_ms=dt_ms,
-            t0_s=t0_s,
-            n_steps=int(n_steps),
-            spike_times_s=tuple(spike_times_list),
-            V_m=series_map["V_m"],
-            sources=series_map["sources"],
-            lfp_proxy=series_map["lfp_proxy"],
-            csd_proxy=series_map["csd_proxy"],
-            phi_e_proxy=series_map["phi_e_proxy"],
-            contact_depths=contact_depths,
-            field_level=notes.get("field_level"),
-            field_calibration=notes.get("field_calibration"),
-            representation=notes.get("representation"),
-            neuron_metadata=neuron_metadata,
-            metadata=metadata,
-            V_d=series_map["V_d"],
-            I_ax_solved=series_map["I_ax_solved"],
-            I_ax_raw=series_map["I_ax_raw"],
-            I_ax_active=series_map["I_ax_active"],
-            I_reset=series_map["I_reset"],
-            q=series_map["q"],
-        )
-
     if isinstance(path_or_nwb, (str, Path)):
         p = Path(path_or_nwb)
         if not p.exists():
             raise FileNotFoundError(f"read_simulation_view_nwb: file not found: {p}")
         with NWBHDF5IO(str(p), "r") as io:
-            return _extract(io.read())
-    return _extract(path_or_nwb)
+            return _extract_simulation_view(io.read())
+    return _extract_simulation_view(path_or_nwb)
 
 
 @dataclass(frozen=True)

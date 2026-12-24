@@ -667,6 +667,8 @@ ACCEPTED_CHAIN_ELSE = {
 }
 
 ACCEPTED_HANDLER_RECOVERY = {
+    ("spiking.py", "_ensure_csr_numba", "ImportError", (), True, 1):
+        "Optional Numba acceleration: when numba is not installed, returns False so SpikeTrainsCSR uses the exact pure-NumPy fallback.",
     ("vis/canvas.py", "_is_written", "ValueError", (), True, 1):
         "A sidecar that does not parse as JSON returns False, and _verify_written raises on it, "
         "so the handler turns a corrupt file into a refusal, never into a substitute value.",

@@ -137,6 +137,11 @@ def test_the_qc_rows_live_in_one_skill() -> None:
 NWB_IO_ROUTES = (
     "jnwb.check_ragged_indices", "jnwb.check_waveform_blocks", "jnwb.compress_fp32",
     "jnwb.devour.from_arrays", "jnwb.devour.from_mat", "jnwb.devour.from_mne",
+    "jnwb.jaxfne.agsdr_optimize", "jnwb.jaxfne.extract_lfp_target",
+    "jnwb.jaxfne.extract_raster_target", "jnwb.jaxfne.fit_lfp_agsdr",
+    "jnwb.jaxfne.fit_multimodal_agsdr", "jnwb.jaxfne.fit_raster_agsdr",
+    "jnwb.jaxfne.make_jaxfne_simulator", "jnwb.jaxfne.read_simulation_view_nwb",
+    "jnwb.jaxfne.score_lfp_fit", "jnwb.jaxfne.score_raster_fit",
     "jnwb.jaxfne.write_simulation_view_nwb",
     "jnwb.normalize_series_unit", "jnwb.nwb_fingerprint",
     "jnwb.repair_nwb", "jnwb.repair_ragged_index", "jnwb.transform_nwb",

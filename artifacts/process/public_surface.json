@@ -286,6 +286,7 @@
     "_bins",
     "_declarations",
     "_dictlike",
+    "_jaxfne_fit",
     "_layout",
     "_lazy_exports",
     "_nwb_common",
