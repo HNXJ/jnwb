@@ -233,12 +233,14 @@ def _build_notes_payload(
     view: Any,
     trial_views: list[Any],
     trials_obj: Any | None = None,
+    *,
+    has_trials: bool | None = None,
 ) -> dict[str, Any]:
-    has_trials = trials_obj is not None or len(trial_views) > 1
-    note_t0_s = 0.0 if has_trials else getattr(ref_view, "t0_s", None)
+    resolved_has_trials = (trials_obj is not None or len(trial_views) > 1) if has_trials is None else bool(has_trials)
+    note_t0_s = 0.0 if resolved_has_trials else getattr(ref_view, "t0_s", None)
     note_n_steps = (
         int(sum(int(getattr(tv, "n_steps", 0)) for tv in trial_views))
-        if has_trials
+        if resolved_has_trials
         else getattr(ref_view, "n_steps", None)
     )
     payload: dict[str, Any] = {
@@ -723,7 +725,9 @@ def write_simulation_view_nwb(
 
     norm_desc = _normalize_session_description(session_description)
     field_level = _validate_trial_views(ref_view, trial_views, trials_obj, fs_hz)
-    notes_payload = _build_notes_payload(ref_view, view, trial_views, trials_obj=trials_obj)
+    notes_payload = _build_notes_payload(
+        ref_view, view, trial_views, trials_obj=trials_obj, has_trials=has_trials
+    )
     resolved_start = _resolve_session_start_time(
         session_start_time, getattr(ref_view, "metadata", None)
     )

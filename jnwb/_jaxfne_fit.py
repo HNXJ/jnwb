@@ -570,6 +570,9 @@ def score_raster_fit(
         if unknown:
             raise ValueError(f"score_raster_fit: unknown weight key(s) {unknown}; expected {sorted(w)}")
         w.update({k: float(v) for k, v in weights.items()})
+        bad_w = {k: v for k, v in w.items() if not (math.isfinite(v) and v >= 0.0)}
+        if bad_w:
+            raise ValueError(f"score_raster_fit: weights must be finite and non-negative, got {bad_w!r}.")
 
     win = target.window_s if window_s is None else window_s
     sim_target = extract_raster_target(
@@ -866,6 +869,9 @@ def score_lfp_fit(
         if unknown:
             raise ValueError(f"score_lfp_fit: unknown weight key(s) {unknown}; expected {sorted(w)}")
         w.update({k: float(v) for k, v in weights.items()})
+        bad_w = {k: v for k, v in w.items() if not (math.isfinite(v) and v >= 0.0)}
+        if bad_w:
+            raise ValueError(f"score_lfp_fit: weights must be finite and non-negative, got {bad_w!r}.")
         if not allow_amplitude_loss and w["amplitude"] > 0.0:
             raise ValueError("score_lfp_fit: nonzero 'amplitude' weight requires allow_amplitude_loss=True.")
 

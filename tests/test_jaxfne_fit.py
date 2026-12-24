@@ -499,6 +499,13 @@ def test_review_p1_regressions(tmp_path: Path) -> None:
     assert loaded_tr.n_steps == 2000
     assert len(loaded_tr.metadata["trials"]) == 2
 
+    # 9b. Single-element trials=[tv0] list also re-bases t0_s to 0.0
+    tr1_path = tmp_path / "spike_trial_one.nwb"
+    jj.write_simulation_view_nwb(tv0, trials=[tv0], dst=tr1_path, verify=True)
+    loaded_tr1 = jj.read_simulation_view_nwb(tr1_path)
+    assert loaded_tr1.t0_s == 0.0
+    assert loaded_tr1.n_steps == 1000
+
     # 10. CALIBRATED jaxfne view accepts matching sim_unit and metadata['lfp_proxy_unit'], refuses conflict
     cal_view = jj.SimulationView(
         fs_hz=1000.0,
