@@ -77,7 +77,13 @@ def aggregate_to_db(
             ``(n_freqs, n_times)`` power is ``baseline[:, None]``.
         how: which estimand to form, named explicitly -- no default. ``"mean_of_ratios"``
             weights every unit equally; ``"ratio_of_means"`` weights each unit by its own
-            baseline power (see :data:`DB_AGGREGATIONS`). Geometric mean is deliberately not
+            baseline power (see :data:`DB_AGGREGATIONS`). ``"mean_of_ratios"`` reads high
+            when each unit's baseline is a noisy estimate, because ``E[1 / b] > 1 / E[b]``:
+            for a baseline averaged over ``K`` independent spectral estimates (trials x
+            tapers) of Gaussian noise the expected ratio is inflated by ``K / (K - 1)``,
+            +3 dB at ``K = 2``, +0.5 dB at ``K = 10``, unbounded at ``K = 1``. Aggregating
+            over more units does not remove it. Average each unit's baseline first, or use
+            ``"ratio_of_means"``. Geometric mean is deliberately not
             offered: ``10*log10(geomean(r)) == mean(10*log10(r))`` identically, so it is
             mean-of-decibels -- the defect itself -- under a respectable name.
         aggregate_over: axis or tuple of axes to aggregate the ratios over. ``None`` performs

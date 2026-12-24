@@ -28,6 +28,7 @@ or the entry's ``methods_verdict`` when narrower.
 from __future__ import annotations
 
 import argparse
+import ast
 import hashlib
 import importlib.util
 import json
@@ -68,6 +69,8 @@ EVIDENCE_CLASSES = (
 REFERENCES = REPO_ROOT / "docs" / "references.md"
 ASSETS = REPO_ROOT / "docs" / "assets"
 FIGURES = ASSETS / "figures"
+FIGURE_SCRIPTS = REPO_ROOT / "scripts" / "figures"
+FIGURE_REGISTRY = FIGURE_SCRIPTS / "figure_registry.toml"
 DOCS = REPO_ROOT / "docs"
 ORDER_RECORD = REPO_ROOT / "artifacts" / "evidence" / "0.2.6" / "computational_order.md"
 SHOWCASE_RECORD = REPO_ROOT / "artifacts" / "showcases" / "openscope_glo.json"
@@ -103,6 +106,8 @@ SECTIONS = ("generated", "release", "releases", "ci", "api", "verified", "perfor
 
 _VERSION_LINE = re.compile(r"^## \[(?P<version>[^\]]+)\](?: - (?P<date>\S+))?$")
 _INIT_VERSION = re.compile(r"^__version__\s*=\s*['\"]([^'\"]+)['\"]", re.MULTILINE)
+#: The kinds the release chart shows, in its order; every other subsection heading is "Other".
+_CHANGE_KINDS = ("Added", "Changed", "Deprecated", "Removed", "Fixed", "Breaking")
 _METHOD_COLUMNS = ["Reference", "Result implemented", "Functions"]
 _RULE_CELL = re.compile(r":?-{3,}:?")
 _ORDER_COLUMNS = ["spec", "parameter", "sizes", "median times (ms)", "exp", "r2", "t-span",
@@ -166,6 +171,12 @@ def generated_section() -> dict:
             "date": committed.astimezone(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")}
 
 
+def _change_kind(heading: str) -> str:
+    """The heading's leading word when it is one of ``_CHANGE_KINDS``, otherwise "Other"."""
+    word = re.match(r"\w*", heading).group()
+    return word if word in _CHANGE_KINDS else "Other"
+
+
 def parse_changelog(path: Path) -> list[dict]:
     """``releases`` from a CHANGELOG, newest first, ``[Unreleased]`` left out.
 
@@ -200,7 +211,7 @@ def parse_changelog(path: Path) -> list[dict]:
             if match["date"] is None:
                 raise ValueError(f"{_rel(path)}:{number}: release {match['version']} has no date")
             release = {"version": match["version"], "date": match["date"], "counts": {},
-                       "entries": []}
+                       "counts_by_kind": {}, "entries": []}
             releases.append(release)
         elif release is None:
             continue
@@ -226,6 +237,8 @@ def parse_changelog(path: Path) -> list[dict]:
     close_bullet()
     for release in releases:
         release["counts"] = dict(Counter(entry["kind"] for entry in release["entries"]))
+        by_kind = Counter(_change_kind(entry["kind"]) for entry in release["entries"])
+        release["counts_by_kind"] = {kind: by_kind[kind] for kind in (*_CHANGE_KINDS, "Other")}
     return releases
 
 
@@ -513,6 +526,38 @@ def _explaining_page(light_name: str,
     return None
 
 
+def _docs_caption(light_name: str, text: str) -> str | None:
+    """The alt text a docs page gives the figure, or None when it embeds it without one."""
+    alt = re.search(rf"!\[([^\]]+)\]\([^)\s]*assets/figures/{re.escape(light_name)}#only-light\)", text)
+    return alt.group(1) if alt else None
+
+
+def _generator_captions() -> dict[str, tuple[str, Path]]:
+    """Figure name -> first sentence of its generator's docstring, without the "Figure N: kind."
+    lead, and the file that holds it."""
+    captions = {}
+    for path in sorted(FIGURE_SCRIPTS.glob("_figs_*.py")):
+        for node in ast.parse(_read(path)).body:
+            if not isinstance(node, ast.FunctionDef) or not (doc := ast.get_docstring(node)):
+                continue
+            text = re.sub(r"^Figure \d+: [^.]*\.\s*", "", " ".join(doc.split()))
+            captions[node.name] = (text.split(". ")[0].rstrip("."), path)
+    return captions
+
+
+def _caption_sources(figures: list[dict], docs_pages: list[tuple[Path, str]]) -> list[str]:
+    """The generator files whose docstring titles a figure that no docs page captions."""
+    captions = _generator_captions()
+    texts = dict(docs_pages)
+    used = set()
+    for figure in figures:
+        name = Path(figure["light"]).name
+        page = _explaining_page(name, docs_pages)
+        if figure["id"] in captions and _docs_caption(name, texts.get(page, "")) is None:
+            used.add(_rel(captions[figure["id"]][1]))
+    return sorted(used)
+
+
 def figures_section(docs_pages: list[tuple[Path, str]] | None = None,
                     base: str | None = None) -> list[dict]:
     if not FIGURES.is_dir():
@@ -520,6 +565,8 @@ def figures_section(docs_pages: list[tuple[Path, str]] | None = None,
     pairs: list[dict] = []
     pages = docs_pages if docs_pages is not None else _load_docs_pages()
     base = base if base is not None else docs_base()
+    registry = tomllib.loads(_read(FIGURE_REGISTRY))
+    captions = _generator_captions()
     for light in sorted(FIGURES.glob("*.png")):
         if light.name.endswith(".dark.png"):
             continue
@@ -528,8 +575,19 @@ def figures_section(docs_pages: list[tuple[Path, str]] | None = None,
             _note(f"{light.name} has no dark twin; left out")
             continue
         page = _explaining_page(light.name, pages)
-        pairs.append({"id": light.stem, "title": light.stem, "light": f"assets/{light.name}",
-                      "dark": f"assets/{dark.name}",
+        text = dict(pages)[page] if page else ""
+        caption = _docs_caption(light.name, text) or captions.get(light.stem, (light.stem,))[0]
+        heading = re.search(r"^# +(.+?)\s*$", text, re.MULTILINE)
+        entry = registry.get(light.name)
+        # The interactive copy is published under figures/ only when every panel converts.
+        interactive = f"figures/{light.stem}.html" if entry and not entry["unconvertible"] else None
+        pairs.append({"id": light.stem, "title": caption,
+                      "topic": heading.group(1) if heading else None,
+                      "status": entry["status"] if entry else None,
+                      "n": entry["n"] if entry else None,
+                      "n_unit": entry["n_unit"] if entry else None,
+                      "light": f"assets/{light.name}", "dark": f"assets/{dark.name}",
+                      "interactive": interactive,
                       "docs_page": f"{base}{page.stem}/" if page and base else None})
     return pairs
 
@@ -1125,7 +1183,8 @@ def build_data() -> dict:
         "performance": _present(BASELINE, PEAK_MEMORY, IMPORT_BREAKDOWN) if performance else [],
         "order": _present(ORDER_RECORD) if order is not None else [],
         "references": _present(REFERENCES) if references is not None else [],
-        "figures": [_rel(FIGURES), *pages],
+        "figures": [_rel(FIGURES), _rel(FIGURE_REGISTRY), *pages,
+                    *_caption_sources(figures, docs_pages)],
         "showcases": _present(SHOWCASE_RECORD) if showcases else [],
         "related": _present(RELATED_RECORD) if related is not None else [],
         "validations": list(dict.fromkeys(card["path"] for card in validations)),

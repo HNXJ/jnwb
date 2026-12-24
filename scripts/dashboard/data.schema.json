@@ -39,12 +39,18 @@
       "description": "CHANGELOG.md sections, newest first; [Unreleased] excluded",
       "items": {
         "type": "object",
-        "required": ["version", "date", "counts", "entries"],
+        "required": ["version", "date", "counts", "counts_by_kind", "entries"],
         "properties": {
           "version": {"type": "string"},
           "date": {"type": "string"},
           "archived": {"type": "boolean"},
           "counts": {"type": "object", "additionalProperties": {"type": "integer"}, "description": "subsection heading -> bullet count"},
+          "counts_by_kind": {
+            "type": "object",
+            "description": "bullet count per heading's leading word; a heading that starts with none of the six kinds is under Other",
+            "required": ["Added", "Changed", "Deprecated", "Removed", "Fixed", "Breaking", "Other"],
+            "additionalProperties": {"type": "integer"}
+          },
           "entries": {
             "type": "array",
             "items": {
@@ -192,6 +198,10 @@
         "properties": {
           "id": {"type": "string"}, "title": {"type": "string"},
           "light": {"type": "string"}, "dark": {"type": "string"},
+          "topic": {"type": ["string", "null"], "description": "Heading of the docs page that embeds the figure"},
+          "status": {"type": ["string", "null"], "description": "From the figure registry: synthetic or real data"},
+          "n": {"type": ["integer", "null"]}, "n_unit": {"type": ["string", "null"]},
+          "interactive": {"type": ["string", "null"], "description": "Interactive HTML copy, relative to the built site"},
           "docs_page": {"type": ["string", "null"], "description": "Read the Docs page that explains the figure"}
         }
       }
