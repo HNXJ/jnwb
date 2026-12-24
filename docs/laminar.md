@@ -164,8 +164,9 @@ Scientific scope and limitations:
   contact, a single-band depth gradient (e.g., gamma-only or beta-only) or a pure aperiodic
   $1/f^{\chi(i)}$ tilt manufactures an opposing gradient in the complementary band (`1.000`
   acceptance in synthetic sweeps). Inspect `diagnose_vflip_gi` heuristic flags (`aperiodic_tilt_flag`,
-  `single_band_flag`); unnormalized `vflip2` rejects pure $1/f$ tilt (0/500) but accepts 63–93% of
-  single-band ramps and is gain-sensitive.
+  `single_band_flag`; an unset flag does not clear a fit); unnormalized `vflip2` rejects pure
+  $1/f$ tilt (0/500) but accepts 63–93% of single-band ramps in 32-contact, 100 micrometers synthetic
+  sweeps and is gain-sensitive.
 - **Crossover localization:** In 100 micrometers planted-motif sweeps, `vflip_gi`
   recovers within 1 contact on `18–26%` of probes (`median_abs_err = 3.0` contacts, P90 `5–6` contacts) and can
   diverge from `vflip2` when low and high bands have unequal bandwidths. For downstream `xflip`/`zflip`, pass

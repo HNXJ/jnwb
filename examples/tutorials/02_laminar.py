@@ -35,7 +35,7 @@ def main() -> None:
     assert not vflip2_res.accepted, "unstratified white noise must be rejected by vFLIP2"
     print(f"vFLIP2 rejection path: accepted={vflip2_res.accepted}, omega={vflip2_res.omega}, omega_cut={vflip2_res.omega_cut}")
 
-    # 4. zFLIP inter-contact traveling wave
+    # 4. zFLIP inter-contact phase gradient and apparent phase velocity
     zflip_res = jnwb.zflip(
         lfp, fs=fs, orientation="superficial_to_deep", pitch_um=100.0,
         freq_range_hz=(15.0, 25.0), n_surrogates=20, rng=42,
