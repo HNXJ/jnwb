@@ -234,14 +234,21 @@ def _build_notes_payload(
     trial_views: list[Any],
     trials_obj: Any | None = None,
 ) -> dict[str, Any]:
+    has_trials = trials_obj is not None or len(trial_views) > 1
+    note_t0_s = 0.0 if has_trials else getattr(ref_view, "t0_s", None)
+    note_n_steps = (
+        int(sum(int(getattr(tv, "n_steps", 0)) for tv in trial_views))
+        if has_trials
+        else getattr(ref_view, "n_steps", None)
+    )
     payload: dict[str, Any] = {
         "schema": "jnwb.jaxfne.v2",
         "source_type": type(view).__name__,
         "n_trials": len(trial_views),
         "synthetic": True,
         "field_level": getattr(ref_view, "field_level", None),
-        "t0_s": _to_jsonable(getattr(ref_view, "t0_s", None)),
-        "n_steps": _to_jsonable(getattr(ref_view, "n_steps", None)),
+        "t0_s": _to_jsonable(note_t0_s),
+        "n_steps": _to_jsonable(note_n_steps),
         "dt_ms": _to_jsonable(getattr(ref_view, "dt_ms", None)),
         "fs_hz": _to_jsonable(getattr(ref_view, "fs_hz", None)),
         "representation": _to_jsonable(getattr(ref_view, "representation", None)),

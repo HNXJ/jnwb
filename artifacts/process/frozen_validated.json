@@ -443,7 +443,7 @@
       "file": "jnwb/spiking.py",
       "qualname": "SpikeTrainsCSR.window_counts",
       "sha256": "e717789a9effa5bf90b3a1fa04d61beb38e366495e7e7f23c14ff31e57bd676a",
-      "verified_at": "6244e7e0b04b1faa3cf0dd98196cbd4914db3c3d",
+      "verified_at": "0ab434c074eb94e84eb98177f152d0dcc4bf83be",
       "killed_by": [
         "tests/test_connectivity.py::TestGranger::test_spike_trains_csr_refuses_corrupt_inputs_and_missing_units"
       ]
@@ -1065,7 +1065,7 @@
       "file": "jnwb/spiking.py",
       "qualname": "SpikeTrainsCSR.bin_counts",
       "sha256": "a400add2023f197c9a0b8058dcc205150a73d4fc441b8fcfb40db88efe2faebd",
-      "verified_at": "a92cc105b13b5cd4ef1bdb5475d794e59fc75131",
+      "verified_at": "0ab434c074eb94e84eb98177f152d0dcc4bf83be",
       "killed_by": [
         "tests/test_connectivity.py::TestGranger::test_spike_trains_csr_and_bin_spikes_compact_dtype"
       ],

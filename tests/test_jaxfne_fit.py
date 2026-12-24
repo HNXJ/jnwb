@@ -463,5 +463,64 @@ def test_review_p1_regressions(tmp_path: Path) -> None:
     assert "gen_best_parameters" in run_log.history[0]
     assert "gen_best_seed" in run_log.history[0]
 
+    # 9. Spike-only trial file round-trips concatenated t0_s=0.0 and summed n_steps
+    @dataclass(frozen=True)
+    class _TrialsWrap:
+        fs_hz: float
+        dt_ms: float
+        t0_s: float
+        n_steps: int
+        trial_ids: tuple[str, ...]
+        condition_labels: tuple[str, ...]
+        views: tuple[jj.SimulationView, ...]
 
+    tv0 = jj.SimulationView(
+        fs_hz=1000.0, dt_ms=1.0, t0_s=-0.5, n_steps=1000, spike_times_s=(np.array([-0.2, 0.1]),)
+    )
+    tv1 = jj.SimulationView(
+        fs_hz=1000.0, dt_ms=1.0, t0_s=-0.5, n_steps=1000, spike_times_s=(np.array([-0.1, 0.2]),)
+    )
+    tr_path = tmp_path / "spike_trials.nwb"
+    jj.write_simulation_view_nwb(
+        _TrialsWrap(
+            fs_hz=1000.0,
+            dt_ms=1.0,
+            t0_s=-0.5,
+            n_steps=1000,
+            trial_ids=("t0", "t1"),
+            condition_labels=("a", "b"),
+            views=(tv0, tv1),
+        ),
+        dst=tr_path,
+        verify=True,
+    )
+    loaded_tr = jj.read_simulation_view_nwb(tr_path)
+    assert loaded_tr.t0_s == 0.0
+    assert loaded_tr.n_steps == 2000
+    assert len(loaded_tr.metadata["trials"]) == 2
 
+    # 10. CALIBRATED jaxfne view accepts matching sim_unit and metadata['lfp_proxy_unit'], refuses conflict
+    cal_view = jj.SimulationView(
+        fs_hz=1000.0,
+        dt_ms=1.0,
+        t0_s=0.0,
+        n_steps=1000,
+        spike_times_s=(np.array([], dtype=np.float64),),
+        lfp_proxy=sig,
+        field_level="CALIBRATED",
+        metadata={"lfp_proxy_unit": "V"},
+    )
+    ev_cal_meta = jj.score_lfp_fit(cal_view, tgt_v, allow_amplitude_loss=True)
+    assert ev_cal_meta.amplitude_loss_used is True
+    ev_cal_kw = jj.score_lfp_fit(cal_view, tgt_v, allow_amplitude_loss=True, sim_unit="V")
+    assert ev_cal_kw.amplitude_loss_used is True
+    with pytest.raises(ValueError, match="conflicting simulation units"):
+        jj.score_lfp_fit(cal_view, tgt_v, allow_amplitude_loss=True, sim_unit="mV")
+
+    # 11. Zero positively weighted finite components must raise (never return perfect 0.0)
+    with pytest.raises(ValueError, match="no positively weighted scoring component is finite"):
+        jj.score_raster_fit(
+            [np.array([0.1, 0.2]), np.array([0.3])],
+            tgt_1tr,
+            weights={"psth": 0.0, "unit_rates": 0.0, "cv_isi": 0.0, "fano": 1.0},
+        )

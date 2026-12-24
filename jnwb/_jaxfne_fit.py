@@ -627,7 +627,13 @@ def score_raster_fit(
         "fano": fano_err,
         "cv_isi": cv_err,
     }
-    loss = float(sum(w[k] * components[k] for k in w if math.isfinite(components[k])))
+    active_finite = [k for k in w if w[k] > 0.0 and math.isfinite(components[k])]
+    if not active_finite:
+        raise ValueError(
+            "score_raster_fit: no positively weighted scoring component is finite "
+            f"(omitted_target_components={omitted_target})."
+        )
+    loss = float(sum(w[k] * components[k] for k in active_finite))
     return FitEvaluation(
         loss=loss,
         components=components,
@@ -779,6 +785,8 @@ def score_lfp_fit(
             ``waveform`` lengths mismatch, or if inputs are invalid.
     """
     field_level: str | None = None
+    sim_meta: Mapping[str, Any] | None = None
+    sim_cal: Any = None
     if hasattr(sim_or_lfp, "lfp_proxy") and getattr(sim_or_lfp, "lfp_proxy") is not None:
         arr = np.asarray(getattr(sim_or_lfp, "lfp_proxy"), dtype=np.float64)
         fs = require_positive_fs(
@@ -786,34 +794,64 @@ def score_lfp_fit(
             "score_lfp_fit",
         )
         field_level = getattr(sim_or_lfp, "field_level", None)
+        raw_meta = getattr(sim_or_lfp, "metadata", None)
+        if isinstance(raw_meta, Mapping):
+            sim_meta = raw_meta
+        sim_cal = getattr(sim_or_lfp, "field_calibration", None)
         ch_axis = -1  # SimulationViewLike stores time on axis 0
     else:
         arr = np.asarray(sim_or_lfp, dtype=np.float64)
         fs = require_positive_fs(fs_hz if fs_hz is not None else target.fs_hz, "score_lfp_fit")
         ch_axis = channel_axis
 
-    resolved_sim_unit = field_level if field_level is not None else sim_unit
     if allow_amplitude_loss:
-        if (resolved_sim_unit is not None and str(resolved_sim_unit).upper() == "RELATIVE_PROXY") or (
+        if (field_level is not None and str(field_level).upper() == "RELATIVE_PROXY") or (
             str(target.unit).upper() == "RELATIVE_PROXY"
         ):
             raise ValueError(
                 "score_lfp_fit: allow_amplitude_loss=True is refused on uncalibrated RELATIVE_PROXY fields."
             )
-        if resolved_sim_unit is None:
+        meta_unit = None if sim_meta is None else sim_meta.get("lfp_proxy_unit")
+        cal_unit = (
+            sim_cal.get("unit") or sim_cal.get("units")
+            if isinstance(sim_cal, Mapping)
+            else None
+        )
+        field_level_unit = (
+            field_level
+            if field_level is not None and str(field_level).strip().lower() in _CANONICAL_VOLT_UNITS
+            else None
+        )
+        candidates = [
+            (label, val)
+            for label, val in (
+                ("sim_unit", sim_unit),
+                ("metadata['lfp_proxy_unit']", meta_unit),
+                ("field_calibration['unit']", cal_unit),
+                ("field_level", field_level_unit),
+            )
+            if val is not None
+        ]
+        if not candidates:
             raise ValueError(
                 "score_lfp_fit: allow_amplitude_loss=True requires an explicit calibrated unit on both "
-                "simulation (field_level or sim_unit) and target."
+                "simulation (sim_unit, metadata['lfp_proxy_unit'], or voltage field_level) and target."
             )
-        sim_u_key = str(resolved_sim_unit).strip().lower()
-        tgt_u_key = str(target.unit).strip().lower()
-        sim_u_canon = _CANONICAL_VOLT_UNITS.get(sim_u_key)
-        tgt_u_canon = _CANONICAL_VOLT_UNITS.get(tgt_u_key)
+        resolved_sim_label, resolved_sim_unit = candidates[0]
+        sim_u_canon = _CANONICAL_VOLT_UNITS.get(str(resolved_sim_unit).strip().lower())
+        tgt_u_canon = _CANONICAL_VOLT_UNITS.get(str(target.unit).strip().lower())
         if sim_u_canon is None or tgt_u_canon is None:
             raise ValueError(
                 f"score_lfp_fit: allow_amplitude_loss=True requires recognized voltage units; "
-                f"got sim={resolved_sim_unit!r}, target={target.unit!r}."
+                f"got sim ({resolved_sim_label})={resolved_sim_unit!r}, target={target.unit!r}."
             )
+        for other_label, other_val in candidates[1:]:
+            other_canon = _CANONICAL_VOLT_UNITS.get(str(other_val).strip().lower())
+            if other_canon is None or other_canon != sim_u_canon:
+                raise ValueError(
+                    f"score_lfp_fit: conflicting simulation units between {resolved_sim_label}={resolved_sim_unit!r} "
+                    f"and {other_label}={other_val!r}."
+                )
         if sim_u_canon != tgt_u_canon:
             raise ValueError(
                 f"score_lfp_fit: amplitude loss unit mismatch between sim ({resolved_sim_unit!r}) "
@@ -898,7 +936,10 @@ def score_lfp_fit(
         "waveform": wave_err,
         "amplitude": amp_err,
     }
-    loss = float(sum(w[k] * components[k] for k in w if math.isfinite(components[k])))
+    active_finite_lfp = [k for k in w if w[k] > 0.0 and math.isfinite(components[k])]
+    if not active_finite_lfp:
+        raise ValueError("score_lfp_fit: no positively weighted scoring component is finite.")
+    loss = float(sum(w[k] * components[k] for k in active_finite_lfp))
     return FitEvaluation(
         loss=loss,
         components=components,
