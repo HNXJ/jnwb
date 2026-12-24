@@ -16,7 +16,7 @@ All 279 core functions, classes, and constants exported in the top-level jnwb na
 | jnwb.SKILLS_URL | constant | str |
 | jnwb.devour | module | *Convert array, MATLAB, and MNE electrophysiology data to NWB via ``jnwb.write_nwb``.* |
 | jnwb.io | module | *Streaming array slice reader for NPZ archives without full-file RAM allocation.* |
-| jnwb.jaxfne | module | *Bridge from duck-typed simulation views to validated NWB files.* |
+| jnwb.jaxfne | module | *Bidirectional bridge between duck-typed simulation views and validated NWB files.* |
 | jnwb.mne | module | *First-class MNE-Python interoperability and direct ``jnwb`` analysis wrappers.* |
 | jnwb.nwb | module | *Logical NWB namespace facade (`jnwb.nwb`).* |
 | jnwb.paths | module | *Central path resolution for jnwb.* |
