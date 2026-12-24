@@ -577,8 +577,7 @@
     if (!Array.isArray(releases) || !releases.length) { setEmpty(box); return; }
     const oldestFirst = releases.slice().reverse();
     const named = ['Added', 'Changed', 'Deprecated', 'Removed', 'Fixed', 'Breaking'];
-    const inGroup = (kind, group) => (group === 'Other' ? !named.includes(kind) : kind === group);
-    const count = (r, group) => Object.entries(r.counts || {}).reduce((sum, [kind, n]) => sum + (inGroup(kind, group) ? n : 0), 0);
+    const count = (r, group) => r.counts_by_kind[group];
     const groups = [...named, 'Other'].filter((g) => oldestFirst.some((r) => count(r, g) > 0));
     document.getElementById('release-counts-table').replaceChildren(
       el('thead', null, el('tr', null, el('th', { scope: 'col' }, 'Release'), ...groups.map((g) => el('th', { scope: 'col' }, g)))),
@@ -797,9 +796,13 @@
     for (const name of [...new Set(cards.map((c) => c.topic).filter(Boolean))].sort()) {
       topic.append(el('option', { value: name }, name));
     }
+    const undocumented = '(none)';
+    if (cards.some((c) => !c.topic)) topic.append(el('option', { value: undocumented }, 'Not in a docs page'));
     const filter = () => {
       const q = search.value.trim().toLowerCase();
-      for (const c of cards) c.node.hidden = (!!topic.value && c.topic !== topic.value) || (!!q && !c.words.includes(q));
+      const wanted = topic.value === undocumented ? '' : topic.value;
+      for (const c of cards) c.node.hidden = (!!topic.value && c.topic !== wanted) || (!!q && !c.words.includes(q));
+      document.getElementById('figures-status').textContent = cards.every((c) => c.node.hidden) ? 'No figures match.' : '';
     };
     search.addEventListener('input', filter);
     topic.addEventListener('change', filter);

@@ -120,6 +120,18 @@ def test_release_counts_equal_entries_per_kind(data):
         assert release["counts"] == per_kind, release["version"]
 
 
+def test_release_counts_by_kind_cover_every_entry_once(data):
+    kinds = ("Added", "Changed", "Deprecated", "Removed", "Fixed", "Breaking")
+    headings = {entry["kind"] for release in data["releases"] for entry in release["entries"]}
+    assert any(h.startswith(kinds) and h not in kinds for h in headings), \
+        "the changelog must hold a heading that qualifies a kind"
+    for release in data["releases"]:
+        by_kind = release["counts_by_kind"]
+        assert sum(by_kind.values()) == len(release["entries"]), release["version"]
+        other = [e["kind"] for e in release["entries"] if not e["kind"].startswith(kinds)]
+        assert by_kind["Other"] == len(other), release["version"]
+
+
 def test_docs_links_carry_the_read_the_docs_version_path(data):
     """The bare Read the Docs host serves only its root; a page link built on it, or relative to
     the dashboard, is a 404."""
@@ -145,6 +157,8 @@ def test_every_source_is_a_path_in_the_repository(data):
     sources = [path for paths in data["sources"].values() for path in paths]
     assert any(path.startswith("docs/") and path.endswith(".md") for path in sources), \
         "fixture must name a docs page among its sources"
+    assert any(path.startswith("scripts/figures/_figs_") for path in data["sources"]["figures"]), \
+        "a generator file that titles a figure must be among its sources"
     missing = [path for path in sources if not (REPO_ROOT / path).exists()]
     assert not missing, missing
 

@@ -39,12 +39,18 @@
       "description": "CHANGELOG.md sections, newest first; [Unreleased] excluded",
       "items": {
         "type": "object",
-        "required": ["version", "date", "counts", "entries"],
+        "required": ["version", "date", "counts", "counts_by_kind", "entries"],
         "properties": {
           "version": {"type": "string"},
           "date": {"type": "string"},
           "archived": {"type": "boolean"},
           "counts": {"type": "object", "additionalProperties": {"type": "integer"}, "description": "subsection heading -> bullet count"},
+          "counts_by_kind": {
+            "type": "object",
+            "description": "bullet count per heading's leading word; a heading that starts with none of the six kinds is under Other",
+            "required": ["Added", "Changed", "Deprecated", "Removed", "Fixed", "Breaking", "Other"],
+            "additionalProperties": {"type": "integer"}
+          },
           "entries": {
             "type": "array",
             "items": {

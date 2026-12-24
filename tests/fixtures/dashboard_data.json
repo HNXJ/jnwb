@@ -34,6 +34,7 @@
       "version": "0.0.0",
       "date": "2000-01-02",
       "counts": {"Added": 2, "Fixed": 1},
+      "counts_by_kind": {"Added": 2, "Changed": 0, "Deprecated": 0, "Removed": 0, "Fixed": 1, "Breaking": 0, "Other": 0},
       "entries": [
         {"kind": "Added", "text": "Adds `op_a` with **bold** text and a [link](https://example.invalid/a)."},
         {"kind": "Added", "text": "Adds `op_b`."},
@@ -44,6 +45,7 @@
       "version": "0.0.0rc1",
       "date": "1999-12-31",
       "counts": {"Changed": 1},
+      "counts_by_kind": {"Added": 0, "Changed": 1, "Deprecated": 0, "Removed": 0, "Fixed": 0, "Breaking": 0, "Other": 0},
       "entries": [
         {"kind": "Changed", "text": "Renames `op_b` to `op_c`."}
       ]
