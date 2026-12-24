@@ -1,9 +1,12 @@
-"""Bridge from duck-typed simulation views to validated NWB files.
+"""Bidirectional bridge between duck-typed simulation views and validated NWB files.
 
 Converts single-run or trial-grouped simulation views into ``pynwb.NWBFile``
 objects using ``TimeSeries`` containers for continuous proxies and ``units`` /
 ``trials`` tables for spikes and trial intervals, persisted via
-:func:`jnwb.write_nwb`.
+:func:`jnwb.write_nwb`. Also reads simulation-view NWB files back into
+immutable :class:`SimulationView` instances, extracts empirical raster and LFP
+targets, scores simulated outputs with strict spike/LFP separation, and runs
+bounded multi-``alpha`` Adaptive Genetic Stochastic Delta Rule (AGSDR) fits.
 """
 
 from __future__ import annotations
@@ -237,6 +240,8 @@ def _build_notes_payload(
         "n_trials": len(trial_views),
         "synthetic": True,
         "field_level": getattr(ref_view, "field_level", None),
+        "t0_s": _to_jsonable(getattr(ref_view, "t0_s", None)),
+        "n_steps": _to_jsonable(getattr(ref_view, "n_steps", None)),
         "dt_ms": _to_jsonable(getattr(ref_view, "dt_ms", None)),
         "fs_hz": _to_jsonable(getattr(ref_view, "fs_hz", None)),
         "representation": _to_jsonable(getattr(ref_view, "representation", None)),

@@ -1,4 +1,4 @@
-"""Tests for bidirectional jnwb.jaxfne round-trip, targets, and multi-alpha AGSDR fitting (36-02, 36-03)."""
+"""Tests for bidirectional jnwb.jaxfne round-trip, targets, and multi-alpha AGSDR fitting."""
 
 from __future__ import annotations
 
@@ -338,5 +338,130 @@ def test_score_lfp_fit_weak_beside_strong_channel_is_finite() -> None:
     ev = jj.score_lfp_fit(lfp, target, fs_hz=1000.0, channel_axis=1)
     assert math.isfinite(ev.loss)
     assert all(math.isfinite(v) for v in ev.components.values())
+
+
+def test_review_p1_regressions(tmp_path: Path) -> None:
+    import datetime
+    import pynwb
+
+    # 1. Corrupt JSON in nwb.notes must raise ValueError (S9)
+    nwb = pynwb.NWBFile(
+        session_description="corrupt notes",
+        identifier="corrupt-notes-1",
+        session_start_time=datetime.datetime(2026, 1, 1, tzinfo=datetime.timezone.utc),
+        notes="{not valid json",
+    )
+    corrupt_path = tmp_path / "corrupt.nwb"
+    with pynwb.NWBHDF5IO(str(corrupt_path), "w") as io:
+        io.write(nwb)
+    with pytest.raises(ValueError, match="corrupt JSON"):
+        jj.read_simulation_view_nwb(corrupt_path)
+
+    # 2. Spike-only round-trip preserves t0_s, n_steps, unit_ids; SimulationView freezes arrays
+    raw_spike = np.array([0.5, 0.7])
+    view = jj.SimulationView(
+        fs_hz=1000.0,
+        dt_ms=1.0,
+        t0_s=0.25,
+        n_steps=1200,
+        spike_times_s=(raw_spike,),
+        lfp_proxy=None,
+    )
+    assert not view.spike_times_s[0].flags.writeable
+    sp_path = tmp_path / "spike_only.nwb"
+    jj.write_simulation_view_nwb(view, dst=sp_path, verify=True)
+    loaded_sp = jj.read_simulation_view_nwb(sp_path)
+    assert loaded_sp.t0_s == 0.25
+    assert loaded_sp.n_steps == 1200
+    assert loaded_sp.metadata["unit_ids"] == [0]
+
+    # 3. Fail-closed amplitude guard on field_level=None, missing sim_unit, and unit mismatch
+    t = np.arange(1000, dtype=np.float64) / 1000.0
+    sig = np.sin(2.0 * np.pi * 20.0 * t)[:, None]
+    tgt_v = jj.extract_lfp_target(sig, 1000.0, freq_range_hz=(5.0, 80.0), nperseg=256, unit="V", channel_axis=1)
+    assert tgt_v.nperseg == 256
+    # Same data with nperseg=256 must score 0.0 (not mismatched nperseg=1024)
+    ev_self = jj.score_lfp_fit(sig, tgt_v, fs_hz=1000.0, channel_axis=1)
+    assert ev_self.loss < 1e-12
+
+    untyped_view = jj.SimulationView(
+        fs_hz=1000.0, dt_ms=1.0, t0_s=0.0, n_steps=1000, spike_times_s=(np.array([], dtype=np.float64),), lfp_proxy=sig, field_level=None
+    )
+    with pytest.raises(ValueError, match="calibrated unit"):
+        jj.score_lfp_fit(untyped_view, tgt_v, allow_amplitude_loss=True)
+    with pytest.raises(ValueError, match="calibrated unit"):
+        jj.score_lfp_fit(sig, tgt_v, fs_hz=1000.0, allow_amplitude_loss=True, channel_axis=1)
+    with pytest.raises(ValueError, match="unit mismatch"):
+        jj.score_lfp_fit(sig, tgt_v, fs_hz=1000.0, allow_amplitude_loss=True, sim_unit="uV", channel_axis=1)
+    ev_amp_ok = jj.score_lfp_fit(sig, tgt_v, fs_hz=1000.0, allow_amplitude_loss=True, sim_unit="volts", channel_axis=1)
+    assert ev_amp_ok.amplitude_loss_used is True
+    assert ev_amp_ok.components["amplitude"] < 1e-12
+
+    # 4. Out-of-range frequency grid & mismatched waveform length must raise
+    short_sig = sig[:100]
+    with pytest.raises(ValueError, match="does not cover target grid"):
+        jj.score_lfp_fit(short_sig, tgt_v, fs_hz=1000.0, channel_axis=1)
+    with pytest.raises(ValueError, match="matching lengths"):
+        jj.score_lfp_fit(sig[:512], tgt_v, fs_hz=1000.0, weights={"waveform": 0.5}, channel_axis=1)
+
+    # 5. Undefined raster components: silent sim penalized, undefined target omitted (not 0.0)
+    dense = [np.linspace(0.05, 0.95, 20), np.linspace(0.07, 0.97, 20)]
+    tgt_1tr = jj.extract_raster_target(dense, window_s=(0.0, 1.0), bin_ms=50.0)
+    ev_silent = jj.score_raster_fit([np.array([]), np.array([])], tgt_1tr)
+    assert math.isnan(ev_silent.components["fano"])
+    assert "fano" in ev_silent.diagnostics["omitted_target_components"]
+    assert ev_silent.components["cv_isi"] >= 1.0
+    assert "cv_isi" in ev_silent.diagnostics["undefined_sim_components"]
+
+    # 6. Event-locked fit_raster_agsdr and matched total random-null budget
+    ev_spikes = [np.array([0.45, 0.55, 0.65, 1.45, 1.55, 1.65])]
+    ev_target = jj.extract_raster_target(ev_spikes, window_s=(-0.1, 0.3), bin_ms=50.0, onsets_s=[0.5, 1.5])
+    sim_fn = jj.make_jaxfne_simulator(_FakeModel(), _FakeSim(n_steps=2000, n_units=4))
+    res_ev = jj.fit_raster_agsdr(
+        sim_fn,
+        ev_target,
+        parameters={"rate_hz": (5.0, 40.0)},
+        alpha_levels=(0.25, 0.75),
+        generations=3,
+        population_size=4,
+        window_s=(-0.1, 0.3),
+        onsets_s=[0.5, 1.5],
+        common_random_numbers=True,
+        include_random_null=True,
+        rng=99,
+    )
+    assert res_ev.diagnostics["random_null_evals"] == res_ev.diagnostics["total_agsdr_evals"]
+    assert res_ev.diagnostics["total_agsdr_evals"] == sum(r.n_evals for r in res_ev.alpha_runs)
+
+    # 7. Raw Signals without converter raises TypeError naming to_jnwb_fn
+    @dataclass
+    class _RawSignals:
+        time_ms: np.ndarray
+        spikes: np.ndarray
+
+    class _RawModel:
+        def with_parameters(self, _params: dict[str, float]) -> "_RawModel":
+            return self
+
+        def simulate(self, _sim: Any) -> _RawSignals:
+            return _RawSignals(time_ms=np.array([0.0, 1.0]), spikes=np.zeros((2, 1)))
+
+    raw_sim_fn = jj.make_jaxfne_simulator(_RawModel(), _FakeSim())
+    with pytest.raises(TypeError, match="to_jnwb_fn"):
+        raw_sim_fn({"rate_hz": 10.0}, 1)
+
+    # 8. Log bounds never exceed hi by 1 ulp
+    run_log = jj.agsdr_optimize(
+        lambda p, _s: 0.0 if p["x"] <= 10.0 else 1e9,
+        {"x": (0.1, 10.0, "log")},
+        generations=4,
+        population_size=5,
+        rng=3,
+    )
+    assert run_log.best_parameters["x"] <= 10.0
+    assert run_log.best_parameters["x"] >= 0.1
+    assert "gen_best_parameters" in run_log.history[0]
+    assert "gen_best_seed" in run_log.history[0]
+
 
 

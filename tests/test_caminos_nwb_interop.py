@@ -1,4 +1,4 @@
-"""End-to-end synthetic E/I laminar circuit NWB excerpt & AGSDR interop test (36-04, task-jnwb-caminos)."""
+"""End-to-end synthetic E/I laminar circuit NWB excerpt & AGSDR interop test."""
 
 from __future__ import annotations
 

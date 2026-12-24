@@ -1221,130 +1221,233 @@ _CSR_EPS = float(np.finfo(np.float64).eps)
 _CSR_SEARCH_PAD_ULPS = 8.0
 
 
+def _window_counts_numba_impl(
+    st: np.ndarray,
+    indptr: np.ndarray,
+    onsets: np.ndarray,
+    start_s: float,
+    stop_s: float,
+    right_closed: bool,
+) -> np.ndarray:
+    n_units = indptr.size - 1
+    n_onsets = onsets.size
+    out = np.empty((n_units, n_onsets), dtype=np.int64)
+    eps_pad = 8.0 * 2.220446049250313e-16
+    for u_i in range(n_units):
+        p0 = indptr[u_i]
+        p1 = indptr[u_i + 1]
+        if p1 <= p0:
+            for j in range(n_onsets):
+                out[u_i, j] = 0
+            continue
+        for j in range(n_onsets):
+            onset = onsets[j]
+            # Inlined _first_not_below_scalar for start_s (inclusive=False)
+            pad_lo = eps_pad * (abs(onset) + abs(start_s))
+            x_lo = onset + start_s - pad_lo
+            lo_a = p0
+            hi_a = p1
+            while lo_a < hi_a:
+                mid = (lo_a + hi_a) >> 1
+                if st[mid] < x_lo:
+                    lo_a = mid + 1
+                else:
+                    hi_a = mid
+            x_hi = onset + start_s + pad_lo
+            lo_b = lo_a
+            hi_b = p1
+            while lo_b < hi_b:
+                mid = (lo_b + hi_b) >> 1
+                if st[mid] <= x_hi:
+                    lo_b = mid + 1
+                else:
+                    hi_b = mid
+            lo_i = lo_a
+            hi_i = lo_b
+            while lo_i < hi_i:
+                mid = (lo_i + hi_i) >> 1
+                if (st[mid] - onset) < start_s:
+                    lo_i = mid + 1
+                else:
+                    hi_i = mid
+            lo = lo_i
+
+            # Inlined _first_not_below_scalar for stop_s (inclusive=right_closed)
+            pad_hi = eps_pad * (abs(onset) + abs(stop_s))
+            x_lo2 = onset + stop_s - pad_hi
+            lo_a2 = lo
+            hi_a2 = p1
+            while lo_a2 < hi_a2:
+                mid = (lo_a2 + hi_a2) >> 1
+                if st[mid] < x_lo2:
+                    lo_a2 = mid + 1
+                else:
+                    hi_a2 = mid
+            x_hi2 = onset + stop_s + pad_hi
+            lo_b2 = lo_a2
+            hi_b2 = p1
+            while lo_b2 < hi_b2:
+                mid = (lo_b2 + hi_b2) >> 1
+                if st[mid] <= x_hi2:
+                    lo_b2 = mid + 1
+                else:
+                    hi_b2 = mid
+            lo_i2 = lo_a2
+            hi_i2 = lo_b2
+            while lo_i2 < hi_i2:
+                mid = (lo_i2 + hi_i2) >> 1
+                rel = st[mid] - onset
+                below = (rel <= stop_s) if right_closed else (rel < stop_s)
+                if below:
+                    lo_i2 = mid + 1
+                else:
+                    hi_i2 = mid
+            hi = lo_i2
+            out[u_i, j] = hi - lo if hi > lo else 0
+    return out
+
+
+def _bin_counts_numba_impl(
+    st: np.ndarray,
+    indptr: np.ndarray,
+    onsets: np.ndarray,
+    start_s: float,
+    stop_s: float,
+    edges: np.ndarray,
+    low_clip: float,
+    high_clip: float,
+    right: bool,
+) -> np.ndarray:
+    n_units = indptr.size - 1
+    n_onsets = onsets.size
+    n_bins = edges.size - 1
+    out = np.zeros((n_units, n_onsets, n_bins), dtype=np.int64)
+    if n_bins <= 0:
+        return out
+    eps_pad = 8.0 * 2.220446049250313e-16
+    for u_i in range(n_units):
+        p0 = indptr[u_i]
+        p1 = indptr[u_i + 1]
+        if p1 <= p0:
+            continue
+        for j in range(n_onsets):
+            onset = onsets[j]
+            # Inlined _first_not_below_scalar for start_s (inclusive=right)
+            pad_lo = eps_pad * (abs(onset) + abs(start_s))
+            x_lo = onset + start_s - pad_lo
+            lo_a = p0
+            hi_a = p1
+            while lo_a < hi_a:
+                mid = (lo_a + hi_a) >> 1
+                if st[mid] < x_lo:
+                    lo_a = mid + 1
+                else:
+                    hi_a = mid
+            x_hi = onset + start_s + pad_lo
+            lo_b = lo_a
+            hi_b = p1
+            while lo_b < hi_b:
+                mid = (lo_b + hi_b) >> 1
+                if st[mid] <= x_hi:
+                    lo_b = mid + 1
+                else:
+                    hi_b = mid
+            lo_i = lo_a
+            hi_i = lo_b
+            while lo_i < hi_i:
+                mid = (lo_i + hi_i) >> 1
+                rel = st[mid] - onset
+                below = (rel <= start_s) if right else (rel < start_s)
+                if below:
+                    lo_i = mid + 1
+                else:
+                    hi_i = mid
+            lo = lo_i
+
+            # Inlined _first_not_below_scalar for stop_s (inclusive=right)
+            pad_hi = eps_pad * (abs(onset) + abs(stop_s))
+            x_lo2 = onset + stop_s - pad_hi
+            lo_a2 = lo
+            hi_a2 = p1
+            while lo_a2 < hi_a2:
+                mid = (lo_a2 + hi_a2) >> 1
+                if st[mid] < x_lo2:
+                    lo_a2 = mid + 1
+                else:
+                    hi_a2 = mid
+            x_hi2 = onset + stop_s + pad_hi
+            lo_b2 = lo_a2
+            hi_b2 = p1
+            while lo_b2 < hi_b2:
+                mid = (lo_b2 + hi_b2) >> 1
+                if st[mid] <= x_hi2:
+                    lo_b2 = mid + 1
+                else:
+                    hi_b2 = mid
+            lo_i2 = lo_a2
+            hi_i2 = lo_b2
+            while lo_i2 < hi_i2:
+                mid = (lo_i2 + hi_i2) >> 1
+                rel = st[mid] - onset
+                below = (rel <= stop_s) if right else (rel < stop_s)
+                if below:
+                    lo_i2 = mid + 1
+                else:
+                    hi_i2 = mid
+            hi = lo_i2
+
+            for k in range(lo, hi):
+                rel = st[k] - onset
+                if rel < low_clip:
+                    rel = low_clip
+                elif rel > high_clip:
+                    rel = high_clip
+                e_lo = 0
+                e_hi = n_bins + 1
+                if right:
+                    while e_lo < e_hi:
+                        mid = (e_lo + e_hi) >> 1
+                        if edges[mid] < rel:
+                            e_lo = mid + 1
+                        else:
+                            e_hi = mid
+                    bi = e_lo - 1
+                else:
+                    while e_lo < e_hi:
+                        mid = (e_lo + e_hi) >> 1
+                        if edges[mid] <= rel:
+                            e_lo = mid + 1
+                        else:
+                            e_hi = mid
+                    bi = e_lo - 1
+                    if bi >= n_bins:
+                        bi = n_bins - 1
+                if 0 <= bi < n_bins:
+                    out[u_i, j, bi] += 1
+    return out
+
+
 def _ensure_csr_numba() -> bool:
-    """Lazily compile optional Numba CSR kernels without adding import-time overhead."""
+    """Lazily compile optional single-thread Numba CSR kernels with cache-hit safety.
+
+    Uses module-level closure-free kernels and ``parallel=False`` so on-disk caching
+    hits reliably across processes and Linux ``fork()`` pools stay safe.
+    """
     global _HAS_NUMBA, _NUMBA_WINDOW_FN, _NUMBA_BIN_FN
     if _HAS_NUMBA is not None:
         return _HAS_NUMBA
     try:
-        from numba import njit, prange
+        from numba import njit
     except ImportError:  # pragma: no cover - optional dependency
         _HAS_NUMBA = False
         return False
 
-    @njit(cache=True)
-    def _bisect_left_f64(arr: np.ndarray, lo: int, hi: int, x: float) -> int:
-        while lo < hi:
-            mid = (lo + hi) >> 1
-            if arr[mid] < x:
-                lo = mid + 1
-            else:
-                hi = mid
-        return lo
+    import os
+    from pathlib import Path
 
-    @njit(cache=True)
-    def _bisect_right_f64(arr: np.ndarray, lo: int, hi: int, x: float) -> int:
-        while lo < hi:
-            mid = (lo + hi) >> 1
-            if arr[mid] <= x:
-                lo = mid + 1
-            else:
-                hi = mid
-        return lo
-
-    @njit(cache=True)
-    def _first_not_below_scalar(
-        st: np.ndarray,
-        p0: int,
-        p1: int,
-        onset: float,
-        w: float,
-        inclusive: bool,
-    ) -> int:
-        pad = _CSR_SEARCH_PAD_ULPS * _CSR_EPS * (abs(onset) + abs(w))
-        lo = _bisect_left_f64(st, p0, p1, onset + w - pad)
-        hi = _bisect_right_f64(st, lo, p1, onset + w + pad)
-        while lo < hi:
-            mid = (lo + hi) >> 1
-            rel = st[mid] - onset
-            below = (rel <= w) if inclusive else (rel < w)
-            if below:
-                lo = mid + 1
-            else:
-                hi = mid
-        return lo
-
-    @njit(parallel=True, cache=True)
-    def _window_counts_numba(
-        st: np.ndarray,
-        indptr: np.ndarray,
-        onsets: np.ndarray,
-        start_s: float,
-        stop_s: float,
-        right_closed: bool,
-    ) -> np.ndarray:
-        n_units = indptr.size - 1
-        n_onsets = onsets.size
-        out = np.empty((n_units, n_onsets), dtype=np.int64)
-        for u_i in prange(n_units):
-            p0 = indptr[u_i]
-            p1 = indptr[u_i + 1]
-            if p1 <= p0:
-                for j in range(n_onsets):
-                    out[u_i, j] = 0
-                continue
-            for j in range(n_onsets):
-                onset = onsets[j]
-                lo = _first_not_below_scalar(st, p0, p1, onset, start_s, False)
-                hi = _first_not_below_scalar(st, lo, p1, onset, stop_s, right_closed)
-                out[u_i, j] = hi - lo if hi > lo else 0
-        return out
-
-    @njit(parallel=True, cache=True)
-    def _bin_counts_numba(
-        st: np.ndarray,
-        indptr: np.ndarray,
-        onsets: np.ndarray,
-        start_s: float,
-        stop_s: float,
-        edges: np.ndarray,
-        low_clip: float,
-        high_clip: float,
-        right: bool,
-    ) -> np.ndarray:
-        n_units = indptr.size - 1
-        n_onsets = onsets.size
-        n_bins = edges.size - 1
-        out = np.zeros((n_units, n_onsets, n_bins), dtype=np.int64)
-        if n_bins <= 0:
-            return out
-        for u_i in prange(n_units):
-            p0 = indptr[u_i]
-            p1 = indptr[u_i + 1]
-            if p1 <= p0:
-                continue
-            for j in range(n_onsets):
-                onset = onsets[j]
-                lo = _first_not_below_scalar(st, p0, p1, onset, start_s, right)
-                hi = _first_not_below_scalar(st, lo, p1, onset, stop_s, right)
-                for k in range(lo, hi):
-                    rel = st[k] - onset
-                    if rel < low_clip:
-                        rel = low_clip
-                    elif rel > high_clip:
-                        rel = high_clip
-                    if right:
-                        bi = _bisect_left_f64(edges, 0, n_bins + 1, rel) - 1
-                    else:
-                        bi = _bisect_right_f64(edges, 0, n_bins + 1, rel) - 1
-                        if bi >= n_bins:
-                            bi = n_bins - 1
-                    if 0 <= bi < n_bins:
-                        out[u_i, j, bi] += 1
-        return out
-
-    _NUMBA_WINDOW_FN = _window_counts_numba
-    _NUMBA_BIN_FN = _bin_counts_numba
+    use_cache = os.access(Path(__file__).resolve().parent, os.W_OK)
+    _NUMBA_WINDOW_FN = njit(parallel=False, cache=use_cache)(_window_counts_numba_impl)
+    _NUMBA_BIN_FN = njit(parallel=False, cache=use_cache)(_bin_counts_numba_impl)
     _HAS_NUMBA = True
     return True
 

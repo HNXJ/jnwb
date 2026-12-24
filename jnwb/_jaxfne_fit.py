@@ -11,7 +11,7 @@ import json
 import math
 import sys
 from collections.abc import Callable, Mapping, Sequence
-from dataclasses import dataclass, field, is_dataclass, replace, is_dataclass, replace
+from dataclasses import dataclass, field, is_dataclass, replace
 from pathlib import Path
 from typing import Any
 
@@ -22,7 +22,7 @@ from jnwb._bins import bin_edges, check_bin_label, refuse_nonfinite_times, whole
 from jnwb._rng import recorded_rng
 from jnwb._units import require_positive_fs
 from jnwb.spectral import CANONICAL_BANDS, compute_psd, spectral_tilt
-from jnwb.spiking import SpikeTrainsCSR
+from jnwb.spiking import SpikeTrainsCSR, _count_fano
 
 _PROXY_FIELDS = ("lfp_proxy", "csd_proxy", "phi_e_proxy")
 _DECLARED_UNIT_SERIES_FIELDS = (
@@ -38,6 +38,17 @@ _ALL_SERIES_FIELDS = (*_PROXY_FIELDS, *_OPTIONAL_SERIES_FIELDS)
 
 _DEFAULT_ALPHA_LEVELS = (0.2, 0.4, 0.65, 0.85)
 _LOG_EPS = 1e-30
+_CANONICAL_VOLT_UNITS = {
+    "v": "V",
+    "volt": "V",
+    "volts": "V",
+    "mv": "mV",
+    "millivolt": "mV",
+    "millivolts": "mV",
+    "uv": "uV",
+    "microvolt": "uV",
+    "microvolts": "uV",
+}
 
 
 def _readonly_array(x: Any) -> np.ndarray | None:
@@ -98,6 +109,27 @@ class SimulationView:
     I_reset: np.ndarray | None = None
     q: np.ndarray | None = None
 
+    def __post_init__(self) -> None:
+        frozen_spikes = tuple(_readonly_array(np.asarray(st, dtype=np.float64).ravel()) for st in self.spike_times_s)
+        object.__setattr__(self, "spike_times_s", frozen_spikes)
+        for name in (
+            "V_m",
+            "sources",
+            "lfp_proxy",
+            "csd_proxy",
+            "phi_e_proxy",
+            "contact_depths",
+            "V_d",
+            "I_ax_solved",
+            "I_ax_raw",
+            "I_ax_active",
+            "I_reset",
+            "q",
+        ):
+            val = getattr(self, name)
+            if val is not None:
+                object.__setattr__(self, name, _readonly_array(val))
+
     @property
     def time_s(self) -> np.ndarray:
         """Sample times in seconds (float64), rebuilt from ``t0_s`` and ``dt_ms``."""
@@ -122,10 +154,13 @@ def read_simulation_view_nwb(path_or_nwb: str | Path | Any) -> SimulationView:
         if isinstance(notes_raw, str) and notes_raw.strip():
             try:
                 parsed = json.loads(notes_raw)
-                if isinstance(parsed, dict):
-                    notes = parsed
-            except json.JSONDecodeError:
-                notes = {}
+            except json.JSONDecodeError as exc:
+                raise ValueError(f"read_simulation_view_nwb: corrupt JSON in nwb.notes: {exc}") from exc
+            if not isinstance(parsed, dict):
+                raise ValueError(
+                    f"read_simulation_view_nwb: nwb.notes must decode to a JSON object, got {type(parsed).__name__}."
+                )
+            notes = parsed
 
         series_map: dict[str, np.ndarray | None] = {name: None for name in _ALL_SERIES_FIELDS}
         series_units: dict[str, str] = {}
@@ -158,11 +193,20 @@ def read_simulation_view_nwb(path_or_nwb: str | Path | Any) -> SimulationView:
             raise ValueError("read_simulation_view_nwb: could not determine fs_hz from NWB acquisitions or notes.")
         fs_hz = require_positive_fs(fs_hz, "read_simulation_view_nwb")
         dt_ms = float(notes["dt_ms"]) if notes.get("dt_ms") is not None else 1000.0 / fs_hz
+        if n_steps is None and notes.get("n_steps") is not None:
+            n_steps = int(notes["n_steps"])
+        if t0_s == 0.0 and notes.get("t0_s") is not None and not any(
+            getattr(acq[name], "starting_time", None) is not None for name in _ALL_SERIES_FIELDS if name in acq
+        ):
+            t0_s = float(notes["t0_s"])
 
         spike_times_list: list[np.ndarray] = []
+        unit_ids_list: list[int] | None = None
         neuron_metadata = notes.get("neuron_metadata")
         units = getattr(nwb, "units", None)
         if units is not None and len(units) > 0:
+            if hasattr(units, "id") and units.id is not None:
+                unit_ids_list = [int(u) for u in units.id[:]]
             for idx in range(len(units)):
                 st = np.asarray(units["spike_times"][idx], dtype=np.float64).ravel()
                 st.setflags(write=False)
@@ -189,6 +233,19 @@ def read_simulation_view_nwb(path_or_nwb: str | Path | Any) -> SimulationView:
             metadata.update(dict(notes["metadata"]))
         for k, v in series_units.items():
             metadata.setdefault(k, v)
+        if unit_ids_list is not None:
+            metadata.setdefault("unit_ids", unit_ids_list)
+        trials_table = getattr(nwb, "trials", None)
+        if trials_table is not None and len(trials_table) > 0:
+            trial_cols = list(trials_table.colnames)
+            trials_rows: list[dict[str, Any]] = []
+            for ti in range(len(trials_table)):
+                row: dict[str, Any] = {}
+                for col in trial_cols:
+                    val = trials_table[col][ti]
+                    row[str(col)] = _json_safe(val)
+                trials_rows.append(row)
+            metadata.setdefault("trials", trials_rows)
 
         return SimulationView(
             fs_hz=fs_hz,
@@ -275,6 +332,7 @@ class LFPTarget:
     bands_hz: dict[str, tuple[float, float]]
     contact_depths_um: np.ndarray | None = None
     unit: str = "V"
+    nperseg: int | None = None
     signal_class: str = "lfp"
 
     def to_dict(self) -> dict[str, Any]:
@@ -285,6 +343,7 @@ class LFPTarget:
                 "freq_range_hz": list(self.freq_range_hz),
                 "bands_hz": {k: list(v) for k, v in self.bands_hz.items()},
                 "unit": self.unit,
+                "nperseg": self.nperseg,
                 "band_powers": self.band_powers,
                 "band_ratios": self.band_ratios,
                 "aperiodic_slope": self.aperiodic_slope,
@@ -462,10 +521,9 @@ def extract_raster_target(
         per_unit_trial = np.sum(counts, axis=2).astype(np.float64)
         unit_rates = np.mean(per_unit_trial, axis=1) / dur_s
         if onsets.size >= 2:
-            means = np.mean(per_unit_trial, axis=1)
-            vars_ = np.var(per_unit_trial, axis=1, ddof=1)
-            valid = means > 0.0
-            fano = float(np.mean(vars_[valid] / means[valid])) if np.any(valid) else float("nan")
+            fano_u = _count_fano(per_unit_trial)
+            finite_fano = fano_u[np.isfinite(fano_u)]
+            fano = float(np.mean(finite_fano)) if finite_fano.size > 0 else float("nan")
         else:
             fano = float("nan")
         cv_isi = _compute_cv_isi(csr, onsets, t0, t1)
@@ -541,16 +599,27 @@ def score_raster_fit(
     else:
         rate_err = 0.0 if target.n_units == sim_target.n_units else 1.0
 
-    fano_err = (
-        float((sim_target.fano_factor - target.fano_factor) ** 2)
-        if math.isfinite(target.fano_factor) and math.isfinite(sim_target.fano_factor)
-        else 0.0
-    )
-    cv_err = (
-        float((sim_target.cv_isi - target.cv_isi) ** 2)
-        if math.isfinite(target.cv_isi) and math.isfinite(sim_target.cv_isi)
-        else 0.0
-    )
+    omitted_target: list[str] = []
+    undefined_sim: list[str] = []
+    if math.isfinite(target.fano_factor):
+        if math.isfinite(sim_target.fano_factor):
+            fano_err = float((sim_target.fano_factor - target.fano_factor) ** 2)
+        else:
+            fano_err = float(max(1.0, float(target.fano_factor) ** 2))
+            undefined_sim.append("fano")
+    else:
+        fano_err = float("nan")
+        omitted_target.append("fano")
+
+    if math.isfinite(target.cv_isi):
+        if math.isfinite(sim_target.cv_isi):
+            cv_err = float((sim_target.cv_isi - target.cv_isi) ** 2)
+        else:
+            cv_err = float(max(1.0, float(target.cv_isi) ** 2))
+            undefined_sim.append("cv_isi")
+    else:
+        cv_err = float("nan")
+        omitted_target.append("cv_isi")
 
     components = {
         "psth": psth_err,
@@ -558,7 +627,7 @@ def score_raster_fit(
         "fano": fano_err,
         "cv_isi": cv_err,
     }
-    loss = float(sum(w[k] * components[k] for k in w))
+    loss = float(sum(w[k] * components[k] for k in w if math.isfinite(components[k])))
     return FitEvaluation(
         loss=loss,
         components=components,
@@ -571,6 +640,8 @@ def score_raster_fit(
             "match_units": match_units,
             "sim_mean_rate_hz": float(np.mean(sim_target.unit_rates_hz)) if sim_target.n_units else 0.0,
             "target_mean_rate_hz": float(np.mean(target.unit_rates_hz)) if target.n_units else 0.0,
+            "omitted_target_components": omitted_target,
+            "undefined_sim_components": undefined_sim,
         },
     )
 
@@ -593,7 +664,7 @@ def _extract_lfp_stats(
     bands_hz: Mapping[str, tuple[float, float]],
     nperseg: int | None,
     channel_axis: int,
-) -> tuple[np.ndarray, np.ndarray, np.ndarray, dict[str, float], dict[str, float], float, np.ndarray]:
+) -> tuple[np.ndarray, np.ndarray, np.ndarray, dict[str, float], dict[str, float], float, np.ndarray, int]:
     data = _as_2d_time_first(lfp, channel_axis)
     if not np.all(np.isfinite(data)):
         raise ValueError("LFP array must contain only finite values.")
@@ -610,8 +681,8 @@ def _extract_lfp_stats(
         )
     f_sel = freqs[mask]
     p_sel = np.maximum(psd_mean[mask], _LOG_EPS)
-    log_p = np.log10(p_sel)
-    rel_log_psd = log_p - float(np.mean(log_p))
+    # Log-last gain-invariant normalization: divide by linear mean power before taking log10.
+    rel_log_psd = np.log10(p_sel / float(np.mean(p_sel)))
 
     band_powers: dict[str, float] = {}
     for bname, (blo, bhi) in bands_hz.items():
@@ -630,7 +701,7 @@ def _extract_lfp_stats(
 
     std = float(np.std(mean_trace))
     z_wave = (mean_trace - float(np.mean(mean_trace))) / std if std > 0.0 else np.zeros_like(mean_trace)
-    return f_sel, p_sel, rel_log_psd, band_powers, band_ratios, slope, z_wave
+    return f_sel, p_sel, rel_log_psd, band_powers, band_ratios, slope, z_wave, int(seg)
 
 
 def extract_lfp_target(
@@ -651,7 +722,7 @@ def extract_lfp_target(
     """
     fs = require_positive_fs(fs_hz, "extract_lfp_target")
     bands = {str(k): (float(v[0]), float(v[1])) for k, v in (CANONICAL_BANDS if bands_hz is None else bands_hz).items()}
-    f_sel, p_sel, rel_log, bp, br, slope, z_wave = _extract_lfp_stats(
+    f_sel, p_sel, rel_log, bp, br, slope, z_wave, resolved_seg = _extract_lfp_stats(
         np.asarray(lfp, dtype=np.float64),
         fs,
         freq_range_hz=freq_range_hz,
@@ -679,6 +750,7 @@ def extract_lfp_target(
         bands_hz=bands,
         contact_depths_um=depths,
         unit=str(unit),
+        nperseg=resolved_seg,
         signal_class="lfp",
     )
 
@@ -690,16 +762,21 @@ def score_lfp_fit(
     fs_hz: float | None = None,
     weights: Mapping[str, float] | None = None,
     allow_amplitude_loss: bool = False,
+    sim_unit: str | None = None,
     channel_axis: int = -1,
 ) -> FitEvaluation:
     """Score a simulated LFP or ``SimulationViewLike`` proxy against an :class:`LFPTarget`.
 
     Uncalibrated ``RELATIVE_PROXY`` fields refuse ``allow_amplitude_loss=True`` and are
     scored strictly on gain-invariant relative spectral shape, band ratios, slope, and
-    optionally z-scored waveform correlation.
+    optionally z-scored waveform correlation. When ``allow_amplitude_loss=True``, both
+    the simulation (via ``field_level`` or ``sim_unit``) and target must declare matching
+    calibrated voltage units.
 
     Raises:
-        ValueError: If ``allow_amplitude_loss=True`` on an uncalibrated proxy or inputs are invalid.
+        ValueError: If ``allow_amplitude_loss=True`` on an uncalibrated proxy or mismatched/missing
+            units, if simulation frequency coverage does not span ``target.freqs_hz``, if weighted
+            ``waveform`` lengths mismatch, or if inputs are invalid.
     """
     field_level: str | None = None
     if hasattr(sim_or_lfp, "lfp_proxy") and getattr(sim_or_lfp, "lfp_proxy") is not None:
@@ -715,13 +792,33 @@ def score_lfp_fit(
         fs = require_positive_fs(fs_hz if fs_hz is not None else target.fs_hz, "score_lfp_fit")
         ch_axis = channel_axis
 
-    is_proxy = (field_level is not None and str(field_level).upper() == "RELATIVE_PROXY") or (
-        str(target.unit).upper() == "RELATIVE_PROXY"
-    )
-    if allow_amplitude_loss and is_proxy:
-        raise ValueError(
-            "score_lfp_fit: allow_amplitude_loss=True is refused on uncalibrated RELATIVE_PROXY fields."
-        )
+    resolved_sim_unit = field_level if field_level is not None else sim_unit
+    if allow_amplitude_loss:
+        if (resolved_sim_unit is not None and str(resolved_sim_unit).upper() == "RELATIVE_PROXY") or (
+            str(target.unit).upper() == "RELATIVE_PROXY"
+        ):
+            raise ValueError(
+                "score_lfp_fit: allow_amplitude_loss=True is refused on uncalibrated RELATIVE_PROXY fields."
+            )
+        if resolved_sim_unit is None:
+            raise ValueError(
+                "score_lfp_fit: allow_amplitude_loss=True requires an explicit calibrated unit on both "
+                "simulation (field_level or sim_unit) and target."
+            )
+        sim_u_key = str(resolved_sim_unit).strip().lower()
+        tgt_u_key = str(target.unit).strip().lower()
+        sim_u_canon = _CANONICAL_VOLT_UNITS.get(sim_u_key)
+        tgt_u_canon = _CANONICAL_VOLT_UNITS.get(tgt_u_key)
+        if sim_u_canon is None or tgt_u_canon is None:
+            raise ValueError(
+                f"score_lfp_fit: allow_amplitude_loss=True requires recognized voltage units; "
+                f"got sim={resolved_sim_unit!r}, target={target.unit!r}."
+            )
+        if sim_u_canon != tgt_u_canon:
+            raise ValueError(
+                f"score_lfp_fit: amplitude loss unit mismatch between sim ({resolved_sim_unit!r}) "
+                f"and target ({target.unit!r})."
+            )
 
     w = {"rel_log_psd": 1.0, "band_ratios": 0.5, "aperiodic_slope": 0.25, "waveform": 0.0, "amplitude": 0.0}
     if allow_amplitude_loss:
@@ -734,26 +831,51 @@ def score_lfp_fit(
         if not allow_amplitude_loss and w["amplitude"] > 0.0:
             raise ValueError("score_lfp_fit: nonzero 'amplitude' weight requires allow_amplitude_loss=True.")
 
-    f_sim, p_sim, rel_sim, _bp_sim, br_sim, slope_sim, z_sim = _extract_lfp_stats(
+    f_sim, p_sim, rel_sim, _bp_sim, br_sim, slope_sim, z_sim, _seg_sim = _extract_lfp_stats(
         arr,
         fs,
         freq_range_hz=target.freq_range_hz,
         bands_hz=target.bands_hz,
-        nperseg=None,
+        nperseg=target.nperseg,
         channel_axis=ch_axis,
     )
+    if f_sim[0] > target.freqs_hz[0] + 1e-9 or f_sim[-1] < target.freqs_hz[-1] - 1e-9:
+        raise ValueError(
+            f"score_lfp_fit: simulation frequency grid [{f_sim[0]:.4g}, {f_sim[-1]:.4g}] Hz "
+            f"does not cover target grid [{target.freqs_hz[0]:.4g}, {target.freqs_hz[-1]:.4g}] Hz."
+        )
     rel_sim_interp = np.interp(target.freqs_hz, f_sim, rel_sim)
     rel_psd_err = float(np.mean((rel_sim_interp - target.rel_log_psd) ** 2))
 
-    br_errs = [
-        (br_sim[k] - target.band_ratios[k]) ** 2
-        for k in target.band_ratios
-        if math.isfinite(br_sim.get(k, float("nan"))) and math.isfinite(target.band_ratios[k])
-    ]
-    br_err = float(np.mean(br_errs)) if br_errs else 0.0
-    slope_err = float((slope_sim - target.aperiodic_slope) ** 2)
+    finite_tgt_bands = [k for k, v in target.band_ratios.items() if math.isfinite(v)]
+    if finite_tgt_bands:
+        br_errs = [
+            (br_sim[k] - target.band_ratios[k]) ** 2
+            if math.isfinite(br_sim.get(k, float("nan")))
+            else 1.0
+            for k in finite_tgt_bands
+        ]
+        br_err = float(np.mean(br_errs))
+    elif w["band_ratios"] > 0.0:
+        raise ValueError("score_lfp_fit: no finite band ratios in target.")
+    else:
+        br_err = float("nan")
 
-    if w["waveform"] > 0.0 and z_sim.size == target.z_waveform.size and z_sim.size >= 2:
+    if math.isfinite(target.aperiodic_slope):
+        slope_err = (
+            float((slope_sim - target.aperiodic_slope) ** 2)
+            if math.isfinite(slope_sim)
+            else float(max(1.0, target.aperiodic_slope ** 2))
+        )
+    else:
+        slope_err = float("nan")
+
+    if w["waveform"] > 0.0:
+        if z_sim.size != target.z_waveform.size or z_sim.size < 2:
+            raise ValueError(
+                f"score_lfp_fit: waveform loss requires matching lengths >= 2; "
+                f"got sim={z_sim.size}, target={target.z_waveform.size}."
+            )
         std_prod = float(np.std(z_sim) * np.std(target.z_waveform))
         corr = float(np.corrcoef(z_sim, target.z_waveform)[0, 1]) if std_prod > 0.0 else 0.0
         wave_err = float(1.0 - corr)
@@ -762,7 +884,10 @@ def score_lfp_fit(
 
     if allow_amplitude_loss:
         p_sim_interp = np.interp(target.freqs_hz, f_sim, np.maximum(p_sim, _LOG_EPS))
-        amp_err = float(np.mean((np.log10(p_sim_interp) - np.log10(np.maximum(target.psd, _LOG_EPS))) ** 2))
+        # Log-last broadband power ratio squared: linear mean before log10.
+        amp_err = float(
+            math.log10(float(np.mean(p_sim_interp)) / float(np.mean(np.maximum(target.psd, _LOG_EPS)))) ** 2
+        )
     else:
         amp_err = 0.0
 
@@ -773,7 +898,7 @@ def score_lfp_fit(
         "waveform": wave_err,
         "amplitude": amp_err,
     }
-    loss = float(sum(w[k] * components[k] for k in w))
+    loss = float(sum(w[k] * components[k] for k in w if math.isfinite(components[k])))
     return FitEvaluation(
         loss=loss,
         components=components,
@@ -850,6 +975,11 @@ def make_jaxfne_simulator(
             fn = getattr(mod, "to_jnwb", None) if mod is not None else None
             if callable(fn):
                 return fn(signals)
+        if hasattr(signals, "time_ms") and hasattr(signals, "spikes"):
+            raise TypeError(
+                "make_jaxfne_simulator: raw Signals object returned without a converter; "
+                "pass to_jnwb_fn=jaxfne.jnwb_view.to_jnwb."
+            )
         return signals
 
     return _simulate
@@ -887,11 +1017,22 @@ def _parse_param_bounds(
     return names, np.asarray(los, dtype=np.float64), np.asarray(his, dtype=np.float64), is_log
 
 
-def _vec_to_params(names: list[str], u: np.ndarray, is_log: list[bool]) -> dict[str, float]:
-    return {
-        name: (float(math.exp(u[i])) if is_log[i] else float(u[i]))
-        for i, name in enumerate(names)
-    }
+def _vec_to_params(
+    names: list[str],
+    u: np.ndarray,
+    is_log: list[bool],
+    orig_los: np.ndarray | None = None,
+    orig_his: np.ndarray | None = None,
+) -> dict[str, float]:
+    out: dict[str, float] = {}
+    for i, name in enumerate(names):
+        val = float(math.exp(u[i])) if is_log[i] else float(u[i])
+        if orig_los is not None and val < float(orig_los[i]):
+            val = float(orig_los[i])
+        if orig_his is not None and val > float(orig_his[i]):
+            val = float(orig_his[i])
+        out[name] = val
+    return out
 
 
 def _eval_objective(
@@ -909,6 +1050,119 @@ def _eval_objective(
     if not math.isfinite(loss):
         raise ValueError(f"AGSDR objective returned non-finite loss {loss!r} for params={params!r}")
     return loss, ev
+
+
+def _orig_bounds(parameters: Mapping[str, Sequence[Any]], names: list[str]) -> tuple[np.ndarray, np.ndarray]:
+    orig_los = np.asarray([float(parameters[n][0]) for n in names], dtype=np.float64)
+    orig_his = np.asarray([float(parameters[n][1]) for n in names], dtype=np.float64)
+    return orig_los, orig_his
+
+
+def _agsdr_optimize_core(
+    objective_fn: Callable[[dict[str, float], int], Any],
+    parameters: Mapping[str, Sequence[Any]],
+    *,
+    alpha: float,
+    exploration: float,
+    generations: int,
+    population_size: int,
+    elitism: int,
+    adaptive_exploration: bool,
+    common_random_numbers: bool,
+    rng: Any,
+    shared_crn_seed: int | None,
+    func_name: str,
+) -> AGSDRAlphaRun:
+    a = float(alpha)
+    if not (math.isfinite(a) and 0.0 < a <= 1.0):
+        raise ValueError(f"{func_name}: alpha must be in (0, 1], got {alpha!r}")
+    exp_scale = float(exploration)
+    if not (math.isfinite(exp_scale) and exp_scale > 0.0):
+        raise ValueError(f"{func_name}: exploration must be > 0, got {exploration!r}")
+    gens = int(generations)
+    pop = int(population_size)
+    if gens < 1 or pop < 1:
+        raise ValueError(f"{func_name}: generations ({gens}) and population_size ({pop}) must be >= 1")
+    names, los, his, is_log = _parse_param_bounds(parameters)
+    orig_los, orig_his = _orig_bounds(parameters, names)
+    span = his - los
+
+    gen, seed_entropy = recorded_rng(rng, func_name)
+    crn_seed = int(shared_crn_seed) if shared_crn_seed is not None else int(gen.integers(0, 2**31 - 1))
+
+    center = 0.5 * (los + his)
+    sigma = exp_scale * span
+    best_u = center.copy()
+    best_loss = math.inf
+    best_params: dict[str, float] = _vec_to_params(names, center, is_log, orig_los, orig_his)
+    best_eval: FitEvaluation | None = None
+    history: list[dict[str, Any]] = []
+    n_evals = 0
+
+    for g in range(gens):
+        candidates: list[np.ndarray] = []
+        if g == 0:
+            candidates.append(center.copy())
+        elif elitism >= 1:
+            candidates.append(best_u.copy())
+            if len(candidates) < pop:
+                candidates.append(center.copy())
+        while len(candidates) < pop:
+            cand = np.clip(center + gen.normal(0.0, sigma), los, his)
+            candidates.append(cand)
+
+        gen_losses: list[float] = []
+        gen_evals: list[FitEvaluation | None] = []
+        gen_seeds: list[int] = []
+        gen_params: list[dict[str, float]] = []
+        for cand in candidates:
+            c_seed = crn_seed if common_random_numbers else int(gen.integers(0, 2**31 - 1))
+            params = _vec_to_params(names, cand, is_log, orig_los, orig_his)
+            loss, ev = _eval_objective(objective_fn, params, c_seed)
+            n_evals += 1
+            gen_losses.append(loss)
+            gen_evals.append(ev)
+            gen_seeds.append(c_seed)
+            gen_params.append(params)
+
+        best_idx = int(np.argmin(gen_losses))
+        gen_best_u = candidates[best_idx]
+        gen_best_loss = gen_losses[best_idx]
+        gen_best_params = gen_params[best_idx]
+        gen_best_seed = gen_seeds[best_idx]
+        improved = gen_best_loss < best_loss
+        if improved:
+            best_loss = gen_best_loss
+            best_u = gen_best_u.copy()
+            best_params = dict(gen_best_params)
+            best_eval = gen_evals[best_idx]
+
+        center = np.clip(center + a * (gen_best_u - center), los, his)
+        if adaptive_exploration:
+            sigma = np.maximum(span * 1e-4, sigma * (0.85 if improved else 0.72))
+
+        history.append(
+            {
+                "generation": g,
+                "gen_best_loss": gen_best_loss,
+                "gen_best_parameters": dict(gen_best_params),
+                "gen_best_seed": gen_best_seed,
+                "best_loss": best_loss,
+                "alpha": a,
+                "mean_sigma_frac": float(np.mean(sigma / span)),
+                "improved": improved,
+            }
+        )
+
+    return AGSDRAlphaRun(
+        alpha=a,
+        best_parameters=best_params,
+        best_loss=best_loss,
+        history=tuple(history),
+        best_evaluation=best_eval,
+        n_evals=n_evals,
+        seed_entropy=seed_entropy,
+    )
 
 
 def agsdr_optimize(
@@ -935,80 +1189,19 @@ def agsdr_optimize(
         ValueError: If ``alpha``, ``exploration``, ``generations``, ``population_size``,
             or bounds are invalid, or if the objective returns a non-finite loss.
     """
-    a = float(alpha)
-    if not (math.isfinite(a) and 0.0 < a <= 1.0):
-        raise ValueError(f"agsdr_optimize: alpha must be in (0, 1], got {alpha!r}")
-    exp_scale = float(exploration)
-    if not (math.isfinite(exp_scale) and exp_scale > 0.0):
-        raise ValueError(f"agsdr_optimize: exploration must be > 0, got {exploration!r}")
-    gens = int(generations)
-    pop = int(population_size)
-    if gens < 1 or pop < 1:
-        raise ValueError(f"agsdr_optimize: generations ({gens}) and population_size ({pop}) must be >= 1")
-    names, los, his, is_log = _parse_param_bounds(parameters)
-    span = his - los
-
-    gen, seed_entropy = recorded_rng(rng, "agsdr_optimize")
-    crn_seed = int(gen.integers(0, 2**31 - 1))
-
-    center = 0.5 * (los + his)
-    sigma = exp_scale * span
-    best_loss = math.inf
-    best_params: dict[str, float] = _vec_to_params(names, center, is_log)
-    best_eval: FitEvaluation | None = None
-    history: list[dict[str, Any]] = []
-    n_evals = 0
-
-    for g in range(gens):
-        candidates: list[np.ndarray] = []
-        if g == 0 or elitism >= 1:
-            candidates.append(center.copy())
-        while len(candidates) < pop:
-            cand = np.clip(center + gen.normal(0.0, sigma), los, his)
-            candidates.append(cand)
-
-        gen_losses: list[float] = []
-        gen_evals: list[FitEvaluation | None] = []
-        for cand in candidates:
-            c_seed = crn_seed if common_random_numbers else int(gen.integers(0, 2**31 - 1))
-            params = _vec_to_params(names, cand, is_log)
-            loss, ev = _eval_objective(objective_fn, params, c_seed)
-            n_evals += 1
-            gen_losses.append(loss)
-            gen_evals.append(ev)
-
-        best_idx = int(np.argmin(gen_losses))
-        gen_best_u = candidates[best_idx]
-        gen_best_loss = gen_losses[best_idx]
-        improved = gen_best_loss < best_loss
-        if improved:
-            best_loss = gen_best_loss
-            best_params = _vec_to_params(names, gen_best_u, is_log)
-            best_eval = gen_evals[best_idx]
-
-        center = np.clip(center + a * (gen_best_u - center), los, his)
-        if adaptive_exploration:
-            sigma = np.maximum(span * 1e-4, sigma * (0.85 if improved else 0.72))
-
-        history.append(
-            {
-                "generation": g,
-                "gen_best_loss": gen_best_loss,
-                "best_loss": best_loss,
-                "alpha": a,
-                "mean_sigma_frac": float(np.mean(sigma / span)),
-                "improved": improved,
-            }
-        )
-
-    return AGSDRAlphaRun(
-        alpha=a,
-        best_parameters=best_params,
-        best_loss=best_loss,
-        history=tuple(history),
-        best_evaluation=best_eval,
-        n_evals=n_evals,
-        seed_entropy=seed_entropy,
+    return _agsdr_optimize_core(
+        objective_fn,
+        parameters,
+        alpha=alpha,
+        exploration=exploration,
+        generations=generations,
+        population_size=population_size,
+        elitism=elitism,
+        adaptive_exploration=adaptive_exploration,
+        common_random_numbers=common_random_numbers,
+        rng=rng,
+        shared_crn_seed=None,
+        func_name="agsdr_optimize",
     )
 
 
@@ -1033,37 +1226,44 @@ def _run_multi_alpha(
         if not (math.isfinite(a) and 0.0 < a <= 1.0):
             raise ValueError(f"{func_name}: each alpha must be in (0, 1], got {a!r}")
     names, los, his, is_log = _parse_param_bounds(parameters)
+    orig_los, orig_his = _orig_bounds(parameters, names)
 
     root_gen, root_entropy = recorded_rng(rng, func_name)
+    shared_crn_seed = int(root_gen.integers(0, 2**31 - 1)) if common_random_numbers else None
     child_seeds = [int(root_gen.integers(0, 2**31 - 1)) for _ in alphas]
     null_seed = int(root_gen.integers(0, 2**31 - 1))
 
     runs: list[AGSDRAlphaRun] = []
     for a, c_seed in zip(alphas, child_seeds):
-        run = agsdr_optimize(
+        run = _agsdr_optimize_core(
             objective_fn,
             parameters,
             alpha=a,
             exploration=exploration,
             generations=generations,
             population_size=population_size,
+            elitism=1,
+            adaptive_exploration=True,
             common_random_numbers=common_random_numbers,
             rng=np.random.default_rng(c_seed),
+            shared_crn_seed=shared_crn_seed,
+            func_name=func_name,
         )
         runs.append(run)
 
     best_run = min(runs, key=lambda r: (r.best_loss, r.alpha))
+    total_evals = int(sum(r.n_evals for r in runs))
     null_best: float | None = None
     improvement: float | None = None
+    null_evals = 0
     if include_random_null:
         null_gen = np.random.default_rng(null_seed)
-        budget = best_run.n_evals
-        crn_seed = int(null_gen.integers(0, 2**31 - 1))
+        null_evals = total_evals
         losses = []
-        for _ in range(budget):
+        for _ in range(null_evals):
             u = null_gen.uniform(los, his)
-            s = crn_seed if common_random_numbers else int(null_gen.integers(0, 2**31 - 1))
-            loss, _ = _eval_objective(objective_fn, _vec_to_params(names, u, is_log), s)
+            s = shared_crn_seed if shared_crn_seed is not None else int(null_gen.integers(0, 2**31 - 1))
+            loss, _ = _eval_objective(objective_fn, _vec_to_params(names, u, is_log, orig_los, orig_his), s)
             losses.append(loss)
         null_best = float(min(losses))
         improvement = float(null_best - best_run.best_loss)
@@ -1083,6 +1283,8 @@ def _run_multi_alpha(
             "generations": int(generations),
             "population_size": int(population_size),
             "common_random_numbers": bool(common_random_numbers),
+            "total_agsdr_evals": total_evals,
+            "random_null_evals": null_evals,
         },
     )
 
@@ -1098,6 +1300,8 @@ def fit_raster_agsdr(
     exploration: float = 0.18,
     weights: Mapping[str, float] | None = None,
     match_units: str = "quantile",
+    window_s: tuple[float, float] | None = None,
+    onsets_s: Sequence[float] | np.ndarray | None = None,
     common_random_numbers: bool = False,
     include_random_null: bool = True,
     rng: Any = None,
@@ -1106,7 +1310,14 @@ def fit_raster_agsdr(
 
     def _obj(params: dict[str, float], seed: int) -> FitEvaluation:
         sim_out = simulate_fn(params, seed)
-        return score_raster_fit(sim_out, target, weights=weights, match_units=match_units)
+        return score_raster_fit(
+            sim_out,
+            target,
+            weights=weights,
+            match_units=match_units,
+            window_s=window_s,
+            onsets_s=onsets_s,
+        )
 
     return _run_multi_alpha(
         _obj,
@@ -1134,6 +1345,7 @@ def fit_lfp_agsdr(
     exploration: float = 0.18,
     weights: Mapping[str, float] | None = None,
     allow_amplitude_loss: bool = False,
+    sim_unit: str | None = None,
     common_random_numbers: bool = False,
     include_random_null: bool = True,
     rng: Any = None,
@@ -1143,7 +1355,11 @@ def fit_lfp_agsdr(
     def _obj(params: dict[str, float], seed: int) -> FitEvaluation:
         sim_out = simulate_fn(params, seed)
         return score_lfp_fit(
-            sim_out, target, weights=weights, allow_amplitude_loss=allow_amplitude_loss
+            sim_out,
+            target,
+            weights=weights,
+            allow_amplitude_loss=allow_amplitude_loss,
+            sim_unit=sim_unit,
         )
 
     return _run_multi_alpha(
@@ -1176,7 +1392,10 @@ def fit_multimodal_agsdr(
     raster_weights: Mapping[str, float] | None = None,
     lfp_weights: Mapping[str, float] | None = None,
     match_units: str = "quantile",
+    window_s: tuple[float, float] | None = None,
+    onsets_s: Sequence[float] | np.ndarray | None = None,
     allow_amplitude_loss: bool = False,
+    sim_unit: str | None = None,
     common_random_numbers: bool = False,
     include_random_null: bool = True,
     rng: Any = None,
@@ -1193,8 +1412,21 @@ def fit_multimodal_agsdr(
 
     def _obj(params: dict[str, float], seed: int) -> FitEvaluation:
         sim_out = simulate_fn(params, seed)
-        r_ev = score_raster_fit(sim_out, raster_target, weights=raster_weights, match_units=match_units)
-        l_ev = score_lfp_fit(sim_out, lfp_target, weights=lfp_weights, allow_amplitude_loss=allow_amplitude_loss)
+        r_ev = score_raster_fit(
+            sim_out,
+            raster_target,
+            weights=raster_weights,
+            match_units=match_units,
+            window_s=window_s,
+            onsets_s=onsets_s,
+        )
+        l_ev = score_lfp_fit(
+            sim_out,
+            lfp_target,
+            weights=lfp_weights,
+            allow_amplitude_loss=allow_amplitude_loss,
+            sim_unit=sim_unit,
+        )
         total = rw * r_ev.loss + lw * l_ev.loss
         return FitEvaluation(
             loss=float(total),

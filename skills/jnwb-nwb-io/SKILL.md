@@ -36,7 +36,7 @@ Detailed parameter contracts live in [`references/io_and_validation.md`](referen
 1. **No silent overwrite:** `write_nwb`, `transform_nwb`, `repair_nwb`, `normalize_series_unit`, and `compress_fp32` refuse an existing `dst` unless `overwrite=True`.
 2. **Irreversible cast:** `compress_fp32` casts `select=` datasets to float32 irreversibly; verify with `verify=True` before deleting sources.
 3. **Repair preconditions:** `repair_nwb` and `repair_ragged_index` refuse when preconditions do not hold rather than writing a no-op copy.
-4. **Simulator interop (`jaxfne >= 0.5.19`):** `make_jaxfne_simulator` keeps `Simulation.seed` and non-zero `runtime.seed` synchronized and finds loaded `jaxfne.jnwb_view.to_jnwb` (or `to_jnwb_trials` for batches) without importing `jaxfne`; `common_random_numbers=True` is exact on CPU, not guaranteed bit-identical on GPU.
+4. **Simulator interop (`jaxfne >= 0.5.19`):** `make_jaxfne_simulator` keeps `Simulation.seed` and non-zero `runtime.seed` synchronized and resolves loaded `jaxfne.jnwb_view.to_jnwb` (passing `to_jnwb_fn=` explicitly if `jnwb_view` is not yet imported); `common_random_numbers=True` is exact on CPU, not guaranteed bit-identical on GPU.
 
 ## 4. Minimal Workflow
 ```python

@@ -1,4 +1,4 @@
-"""Parity, edge-case, and fallback tests for SpikeTrainsCSR fast-path kernels (36-01)."""
+"""Parity, edge-case, and fallback tests for SpikeTrainsCSR fast-path kernels."""
 
 from __future__ import annotations
 
@@ -109,6 +109,8 @@ def test_empty_units_and_empty_onsets() -> None:
 def test_numpy_and_numba_fast_paths_agree(monkeypatch) -> None:
     import jnwb.spiking as sp
 
+    if not sp._ensure_csr_numba():
+        pytest.skip("numba not installed")
     csr, onsets = _build_fixture()
     win_default = csr.window_counts(onsets, -0.1, 0.27, right_closed=False)
     win_closed = csr.window_counts(onsets, -0.1, 0.27, right_closed=True)
