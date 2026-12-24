@@ -1214,6 +1214,141 @@ def network_burst_index(
     }
 
 
+_HAS_NUMBA: bool | None = None
+_NUMBA_WINDOW_FN: Any = None
+_NUMBA_BIN_FN: Any = None
+_CSR_EPS = float(np.finfo(np.float64).eps)
+_CSR_SEARCH_PAD_ULPS = 8.0
+
+
+def _ensure_csr_numba() -> bool:
+    """Lazily compile optional Numba CSR kernels without adding import-time overhead."""
+    global _HAS_NUMBA, _NUMBA_WINDOW_FN, _NUMBA_BIN_FN
+    if _HAS_NUMBA is not None:
+        return _HAS_NUMBA
+    try:
+        from numba import njit, prange
+    except ImportError:  # pragma: no cover - optional dependency
+        _HAS_NUMBA = False
+        return False
+
+    @njit(cache=True)
+    def _bisect_left_f64(arr: np.ndarray, lo: int, hi: int, x: float) -> int:
+        while lo < hi:
+            mid = (lo + hi) >> 1
+            if arr[mid] < x:
+                lo = mid + 1
+            else:
+                hi = mid
+        return lo
+
+    @njit(cache=True)
+    def _bisect_right_f64(arr: np.ndarray, lo: int, hi: int, x: float) -> int:
+        while lo < hi:
+            mid = (lo + hi) >> 1
+            if arr[mid] <= x:
+                lo = mid + 1
+            else:
+                hi = mid
+        return lo
+
+    @njit(cache=True)
+    def _first_not_below_scalar(
+        st: np.ndarray,
+        p0: int,
+        p1: int,
+        onset: float,
+        w: float,
+        inclusive: bool,
+    ) -> int:
+        pad = _CSR_SEARCH_PAD_ULPS * _CSR_EPS * (abs(onset) + abs(w))
+        lo = _bisect_left_f64(st, p0, p1, onset + w - pad)
+        hi = _bisect_right_f64(st, lo, p1, onset + w + pad)
+        while lo < hi:
+            mid = (lo + hi) >> 1
+            rel = st[mid] - onset
+            below = (rel <= w) if inclusive else (rel < w)
+            if below:
+                lo = mid + 1
+            else:
+                hi = mid
+        return lo
+
+    @njit(parallel=True, cache=True)
+    def _window_counts_numba(
+        st: np.ndarray,
+        indptr: np.ndarray,
+        onsets: np.ndarray,
+        start_s: float,
+        stop_s: float,
+        right_closed: bool,
+    ) -> np.ndarray:
+        n_units = indptr.size - 1
+        n_onsets = onsets.size
+        out = np.empty((n_units, n_onsets), dtype=np.int64)
+        for u_i in prange(n_units):
+            p0 = indptr[u_i]
+            p1 = indptr[u_i + 1]
+            if p1 <= p0:
+                for j in range(n_onsets):
+                    out[u_i, j] = 0
+                continue
+            for j in range(n_onsets):
+                onset = onsets[j]
+                lo = _first_not_below_scalar(st, p0, p1, onset, start_s, False)
+                hi = _first_not_below_scalar(st, lo, p1, onset, stop_s, right_closed)
+                out[u_i, j] = hi - lo if hi > lo else 0
+        return out
+
+    @njit(parallel=True, cache=True)
+    def _bin_counts_numba(
+        st: np.ndarray,
+        indptr: np.ndarray,
+        onsets: np.ndarray,
+        start_s: float,
+        stop_s: float,
+        edges: np.ndarray,
+        low_clip: float,
+        high_clip: float,
+        right: bool,
+    ) -> np.ndarray:
+        n_units = indptr.size - 1
+        n_onsets = onsets.size
+        n_bins = edges.size - 1
+        out = np.zeros((n_units, n_onsets, n_bins), dtype=np.int64)
+        if n_bins <= 0:
+            return out
+        for u_i in prange(n_units):
+            p0 = indptr[u_i]
+            p1 = indptr[u_i + 1]
+            if p1 <= p0:
+                continue
+            for j in range(n_onsets):
+                onset = onsets[j]
+                lo = _first_not_below_scalar(st, p0, p1, onset, start_s, right)
+                hi = _first_not_below_scalar(st, lo, p1, onset, stop_s, right)
+                for k in range(lo, hi):
+                    rel = st[k] - onset
+                    if rel < low_clip:
+                        rel = low_clip
+                    elif rel > high_clip:
+                        rel = high_clip
+                    if right:
+                        bi = _bisect_left_f64(edges, 0, n_bins + 1, rel) - 1
+                    else:
+                        bi = _bisect_right_f64(edges, 0, n_bins + 1, rel) - 1
+                        if bi >= n_bins:
+                            bi = n_bins - 1
+                    if 0 <= bi < n_bins:
+                        out[u_i, j, bi] += 1
+        return out
+
+    _NUMBA_WINDOW_FN = _window_counts_numba
+    _NUMBA_BIN_FN = _bin_counts_numba
+    _HAS_NUMBA = True
+    return True
+
+
 class SpikeTrainsCSR:
     """Read-only Compressed Sparse Row (CSR) multi-unit spike-train container.
 
@@ -1364,6 +1499,23 @@ class SpikeTrainsCSR:
         dt = np.float64 if dtype is None else np.dtype(dtype)
         is_int = np.issubdtype(dt, np.integer)
         max_allowed = int(np.iinfo(dt).max) if is_int else None
+        if self.n_units == 0 or onsets_arr.size == 0:
+            return np.empty((self.n_units, onsets_arr.size), dtype=dt)
+        if _ensure_csr_numba():
+            c_i64 = _NUMBA_WINDOW_FN(
+                self.spike_times,
+                self.indptr,
+                np.ascontiguousarray(onsets_arr, dtype=np.float64),
+                s0,
+                s1,
+                bool(right_closed),
+            )
+            if is_int and c_i64.size and int(c_i64.max()) > max_allowed:
+                raise OverflowError(
+                    f"SpikeTrainsCSR.window_counts: max spike count {int(c_i64.max())} overflows "
+                    f"dtype={dt.name} (max {max_allowed})."
+                )
+            return c_i64.astype(dt, copy=False)
         out = np.empty((self.n_units, onsets_arr.size), dtype=dt)
         for u_i in range(self.n_units):
             st = self.unit_spikes(u_i)
@@ -1403,6 +1555,28 @@ class SpikeTrainsCSR:
         dt = np.float64 if dtype is None else np.dtype(dtype)
         is_int = np.issubdtype(dt, np.integer)
         max_allowed = int(np.iinfo(dt).max) if is_int else None
+        if self.n_units == 0 or onsets_arr.size == 0 or n_bins == 0:
+            return np.zeros((self.n_units, onsets_arr.size, n_bins), dtype=dt)
+        if _ensure_csr_numba():
+            is_right = label == "right"
+            low_clip = float(np.nextafter(edges[0], np.inf)) if is_right else float(edges[0])
+            c_i64 = _NUMBA_BIN_FN(
+                self.spike_times,
+                self.indptr,
+                np.ascontiguousarray(onsets_arr, dtype=np.float64),
+                t0,
+                t1,
+                np.ascontiguousarray(edges, dtype=np.float64),
+                low_clip,
+                float(edges[-1]),
+                is_right,
+            )
+            if is_int and c_i64.size and int(c_i64.max()) > max_allowed:
+                raise OverflowError(
+                    f"SpikeTrainsCSR.bin_counts: max spike count {int(c_i64.max())} overflows "
+                    f"dtype={dt.name} (max {max_allowed})."
+                )
+            return c_i64.astype(dt, copy=False)
         out = np.empty((self.n_units, onsets_arr.size, n_bins), dtype=dt)
         for u_i in range(self.n_units):
             st = self.unit_spikes(u_i)
