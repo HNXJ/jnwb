@@ -580,6 +580,10 @@
     const inGroup = (kind, group) => (group === 'Other' ? !named.includes(kind) : kind === group);
     const count = (r, group) => Object.entries(r.counts || {}).reduce((sum, [kind, n]) => sum + (inGroup(kind, group) ? n : 0), 0);
     const groups = [...named, 'Other'].filter((g) => oldestFirst.some((r) => count(r, g) > 0));
+    document.getElementById('release-counts-table').replaceChildren(
+      el('thead', null, el('tr', null, el('th', { scope: 'col' }, 'Release'), ...groups.map((g) => el('th', { scope: 'col' }, g)))),
+      el('tbody', null, ...releases.map((r) => el('tr', null, el('th', { scope: 'row' }, r.version), ...groups.map((g) => el('td', null, String(count(r, g)))))))
+    );
     addChart(box, (c) => {
       return {
         data: groups.map((g) => ({
