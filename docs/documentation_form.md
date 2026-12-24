@@ -157,7 +157,7 @@ Fifteen pages sit over their ceiling, and each owes the one sentence the rule as
 | `09_decoding_and_visual_qc` | 1487 | combines population decoding, unit-quality plots, vector graphics standards, and the merged unit-quality notebook example with its waveform figure |
 | `laminar` | 3126 | holds vFLIP, vFLIP2, vFLIP-GI, `vflip_aperiodic_gi`, xFLIP, `curate_and_label`, `zflip`, the variant decision table, and §7 evoked CSD |
 | `repairing_nwb` | 1260 | documents ragged-index repair, waveform-block checks, `unit_waveforms`, `validate_nwb`, and their refusal/error tables |
-| `writing_nwb` | 1449 | documents NWB container writing, `write_nwb`, `transform_nwb`, `repair_nwb`, `verify_nwb`, and round-trip provenance checks |
+| `writing_nwb` | 1591 | documents NWB container writing, `write_nwb`, `transform_nwb`, `repair_nwb`, `verify_nwb`, and round-trip provenance checks |
 | `architecture` | 1904 | two pages merged: the module map is a reference table linking to the API, and the prose states the boundary, the invariants and the claim table once each |
 | `errors` | 2290 | nineteen error classes, each with its verbatim message, the table of what a read returns for each on-disk state of `session_description`, the sixteen ragged-index check and repair messages, and the table of the two write errors, the repair refusal, and the active mutation error subclasses. The messages are pinned to the source, so they are not paraphrasable |
 | `agents` | 1004 | adds the plain-array (no NWB) workflow alongside MCP server setup, the skill routing table, and the wheel-only checklist |

@@ -18,13 +18,47 @@ from typing import Any, Protocol, runtime_checkable
 import numpy as np
 from pynwb import NWBHDF5IO, NWBFile, TimeSeries
 
+from jnwb._jaxfne_fit import (
+    AGSDRAlphaRun,
+    AGSDRFitResult,
+    FitEvaluation,
+    LFPTarget,
+    RasterTarget,
+    SimulationView,
+    agsdr_optimize,
+    extract_lfp_target,
+    extract_raster_target,
+    fit_lfp_agsdr,
+    fit_multimodal_agsdr,
+    fit_raster_agsdr,
+    make_jaxfne_simulator,
+    read_simulation_view_nwb,
+    score_lfp_fit,
+    score_raster_fit,
+)
 from jnwb._units import require_positive_fs
 from jnwb.nwb_write import MutationReport, UndeclaredUnitError, write_nwb
 
 __all__ = [
     "SimulationViewLike",
     "SimulationTrialsLike",
+    "SimulationView",
     "write_simulation_view_nwb",
+    "read_simulation_view_nwb",
+    "RasterTarget",
+    "LFPTarget",
+    "FitEvaluation",
+    "AGSDRAlphaRun",
+    "AGSDRFitResult",
+    "extract_raster_target",
+    "score_raster_fit",
+    "extract_lfp_target",
+    "score_lfp_fit",
+    "make_jaxfne_simulator",
+    "agsdr_optimize",
+    "fit_raster_agsdr",
+    "fit_lfp_agsdr",
+    "fit_multimodal_agsdr",
 ]
 
 _PROXY_FIELDS = ("lfp_proxy", "csd_proxy", "phi_e_proxy")

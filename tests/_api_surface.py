@@ -35,6 +35,7 @@ MODULE_DISPOSITION: Dict[str, Disposition] = {
     "filtering": "public",
     "io": "public",
     "jaxfne": "public",
+    "_jaxfne_fit": "module-internal",
     "jrsa": "public",
     "laminar": "public",
     "laminar_curation": "public",

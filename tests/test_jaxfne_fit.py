@@ -1,0 +1,342 @@
+"""Tests for bidirectional jnwb.jaxfne round-trip, targets, and multi-alpha AGSDR fitting (36-02, 36-03)."""
+
+from __future__ import annotations
+
+import math
+from dataclasses import dataclass
+from pathlib import Path
+from typing import Any
+
+import numpy as np
+import pytest
+
+import jnwb
+import jnwb.jaxfne as jj
+
+
+@dataclass
+class _FakeSignals:
+    spikes: np.ndarray
+    lfp: np.ndarray
+    fs_hz: float
+    field_level: str = "RELATIVE_PROXY"
+
+    def to_jnwb(self) -> jj.SimulationView:
+        n_steps = self.lfp.shape[0]
+        dt_ms = 1000.0 / self.fs_hz
+        spike_times = tuple(
+            np.nonzero(self.spikes[:, u])[0].astype(np.float64) * (dt_ms / 1000.0)
+            for u in range(self.spikes.shape[1])
+        )
+        return jj.SimulationView(
+            fs_hz=self.fs_hz,
+            dt_ms=dt_ms,
+            t0_s=0.0,
+            n_steps=n_steps,
+            spike_times_s=spike_times,
+            lfp_proxy=self.lfp,
+            field_level=self.field_level,
+            representation="fake_signals",
+        )
+
+
+class _FakeModel:
+    def __init__(self, params: dict[str, float] | None = None) -> None:
+        self.params = {"rate_hz": 10.0, "freq_hz": 20.0} if params is None else dict(params)
+
+    def with_parameters(self, params: dict[str, float]) -> "_FakeModel":
+        merged = dict(self.params)
+        merged.update(params)
+        return _FakeModel(merged)
+
+    def simulate(self, simulation: "_FakeSim") -> _FakeSignals:
+        rng = np.random.default_rng(simulation.seed)
+        dt_s = 1.0 / simulation.fs_hz
+        n_steps = simulation.n_steps
+        t = np.arange(n_steps, dtype=np.float64) * dt_s
+        p_spk = np.clip(self.params["rate_hz"] * dt_s, 0.0, 1.0)
+        spikes = (rng.uniform(size=(n_steps, simulation.n_units)) < p_spk).astype(np.int64)
+        freq = self.params["freq_hz"]
+        # Unknown scalar contact gain on RELATIVE_PROXY field
+        gain = simulation.contact_gain
+        lfp = gain * (
+            np.sin(2.0 * np.pi * freq * t)[:, None]
+            + 0.25 * rng.normal(size=(n_steps, simulation.n_channels))
+        )
+        return _FakeSignals(spikes=spikes, lfp=lfp, fs_hz=simulation.fs_hz, field_level=simulation.field_level)
+
+
+@dataclass
+class _FakeSim:
+    fs_hz: float = 1000.0
+    n_steps: int = 1000
+    n_units: int = 8
+    n_channels: int = 4
+    seed: int = 0
+    contact_gain: float = 1.0
+    field_level: str = "RELATIVE_PROXY"
+
+    def with_seed(self, seed: int) -> "_FakeSim":
+        return _FakeSim(
+            fs_hz=self.fs_hz,
+            n_steps=self.n_steps,
+            n_units=self.n_units,
+            n_channels=self.n_channels,
+            seed=int(seed),
+            contact_gain=self.contact_gain,
+            field_level=self.field_level,
+        )
+
+
+def test_simulation_view_nwb_roundtrip_lossless(tmp_path: Path) -> None:
+    rng = np.random.default_rng(11)
+    n, u, ch = 100, 3, 4
+    lfp = rng.normal(size=(n, ch))
+    v_d = rng.normal(-65.0, 2.0, size=(n, u))
+    view = jj.SimulationView(
+        fs_hz=1000.0,
+        dt_ms=1.0,
+        t0_s=0.0,
+        n_steps=n,
+        spike_times_s=(
+            np.array([0.01, 0.05]),
+            np.array([], dtype=np.float64),
+            np.array([0.02, 0.03, 0.08]),
+        ),
+        lfp_proxy=lfp,
+        V_d=v_d,
+        contact_depths=np.array([0.0, 100.0, 200.0, 300.0]),
+        field_level="RELATIVE_PROXY",
+        field_calibration={"scale": 1.0},
+        representation="roundtrip_test",
+        neuron_metadata={"layer": ["L2/3", "L4", "L5"]},
+        metadata={"V_d_unit": "mV", "origin": "unit_test"},
+    )
+    assert isinstance(view, jj.SimulationViewLike)
+    dst = tmp_path / "sim_rt.nwb"
+    rep = jj.write_simulation_view_nwb(view, dst=dst, verify=True)
+    assert rep.ok
+
+    loaded = jj.read_simulation_view_nwb(dst)
+    assert isinstance(loaded, jj.SimulationView)
+    assert isinstance(loaded, jj.SimulationViewLike)
+    assert loaded.fs_hz == 1000.0
+    assert loaded.dt_ms == 1.0
+    assert loaded.n_steps == n
+    assert loaded.field_level == "RELATIVE_PROXY"
+    assert loaded.representation == "roundtrip_test"
+    assert loaded.metadata["V_d_unit"] == "mV"
+    assert loaded.metadata["origin"] == "unit_test"
+    assert loaded.neuron_metadata == {"layer": ["L2/3", "L4", "L5"]}
+    np.testing.assert_allclose(loaded.lfp_proxy, lfp, rtol=1e-12)
+    np.testing.assert_allclose(loaded.V_d, v_d, rtol=1e-12)
+    np.testing.assert_allclose(loaded.contact_depths, [0.0, 100.0, 200.0, 300.0])
+    assert len(loaded.spike_times_s) == 3
+    for got, exp in zip(loaded.spike_times_s, view.spike_times_s):
+        np.testing.assert_allclose(got, exp, rtol=1e-12)
+    assert not loaded.lfp_proxy.flags.writeable
+    with pytest.raises(FileNotFoundError):
+        jj.read_simulation_view_nwb(tmp_path / "missing.nwb")
+
+
+def test_make_jaxfne_simulator_and_raster_agsdr_multi_alpha() -> None:
+    true_model = _FakeModel({"rate_hz": 32.0, "freq_hz": 20.0})
+    ref_view = true_model.simulate(_FakeSim(seed=100, n_steps=1000, n_units=12)).to_jnwb()
+    target = jj.extract_raster_target(ref_view, window_s=(0.0, 1.0), bin_ms=50.0)
+    assert target.signal_class == "spikes"
+    assert target.n_units == 12
+
+    sim_fn = jj.make_jaxfne_simulator(_FakeModel(), _FakeSim(n_steps=1000, n_units=12))
+    res = jj.fit_raster_agsdr(
+        sim_fn,
+        target,
+        parameters={"rate_hz": (5.0, 60.0)},
+        alpha_levels=(0.2, 0.5, 0.85),
+        generations=6,
+        population_size=6,
+        common_random_numbers=True,
+        include_random_null=True,
+        rng=42,
+    )
+    assert res.signal_class == "spikes"
+    assert len(res.alpha_runs) == 3
+    assert [r.alpha for r in res.alpha_runs] == [0.2, 0.5, 0.85]
+    assert res.best_alpha in (0.2, 0.5, 0.85)
+    assert abs(res.best_parameters["rate_hz"] - 32.0) < 8.0
+    assert res.random_null_best_loss is not None
+    assert math.isfinite(res.best_loss)
+    # Determinism check
+    res2 = jj.fit_raster_agsdr(
+        sim_fn,
+        target,
+        parameters={"rate_hz": (5.0, 60.0)},
+        alpha_levels=(0.2, 0.5, 0.85),
+        generations=6,
+        population_size=6,
+        common_random_numbers=True,
+        include_random_null=True,
+        rng=42,
+    )
+    assert res2.best_parameters == res.best_parameters
+    assert res2.best_loss == res.best_loss
+    assert res.to_dict()["best_alpha"] == res.best_alpha
+
+
+def test_lfp_agsdr_gain_invariant_and_relative_proxy_refuses_amplitude() -> None:
+    true_model = _FakeModel({"rate_hz": 12.0, "freq_hz": 42.0})
+    # Target generated at gain = 1.0, simulator uses gain = 17.5 (uncalibrated RELATIVE_PROXY)
+    ref_view = true_model.simulate(_FakeSim(seed=7, n_steps=1000, contact_gain=1.0)).to_jnwb()
+    target = jj.extract_lfp_target(
+        ref_view.lfp_proxy, ref_view.fs_hz, freq_range_hz=(5.0, 100.0), unit="RELATIVE_PROXY", channel_axis=1
+    )
+    assert target.signal_class == "lfp"
+
+    # Amplitude loss MUST be refused on RELATIVE_PROXY
+    with pytest.raises(ValueError, match="RELATIVE_PROXY"):
+        jj.score_lfp_fit(ref_view, target, allow_amplitude_loss=True)
+
+    sim_fn = jj.make_jaxfne_simulator(
+        _FakeModel(), _FakeSim(n_steps=1000, contact_gain=17.5, field_level="RELATIVE_PROXY")
+    )
+    res = jj.fit_lfp_agsdr(
+        sim_fn,
+        target,
+        parameters={"freq_hz": (10.0, 80.0)},
+        alpha_levels=(0.25, 0.65, 0.9),
+        generations=6,
+        population_size=6,
+        common_random_numbers=True,
+        include_random_null=True,
+        rng=123,
+    )
+    assert res.signal_class == "lfp"
+    assert len(res.alpha_runs) == 3
+    assert abs(res.best_parameters["freq_hz"] - 42.0) < 6.0
+    assert res.best_evaluation is not None
+    assert res.best_evaluation.amplitude_loss_used is False
+    assert res.best_evaluation.field_level == "RELATIVE_PROXY"
+
+
+def test_multimodal_agsdr_keeps_modalities_separate() -> None:
+    true_model = _FakeModel({"rate_hz": 28.0, "freq_hz": 30.0})
+    ref_view = true_model.simulate(_FakeSim(seed=9, n_steps=1000, n_units=10, contact_gain=3.0)).to_jnwb()
+    r_target = jj.extract_raster_target(ref_view, window_s=(0.0, 1.0), bin_ms=50.0)
+    l_target = jj.extract_lfp_target(
+        ref_view.lfp_proxy, ref_view.fs_hz, freq_range_hz=(5.0, 80.0), unit="RELATIVE_PROXY", channel_axis=1
+    )
+    sim_fn = jj.make_jaxfne_simulator(_FakeModel(), _FakeSim(n_steps=1000, n_units=10, contact_gain=7.0))
+    res = jj.fit_multimodal_agsdr(
+        sim_fn,
+        r_target,
+        l_target,
+        parameters={"rate_hz": (5.0, 60.0), "freq_hz": (10.0, 70.0)},
+        raster_weight=0.5,
+        lfp_weight=0.5,
+        alpha_levels=(0.3, 0.7),
+        generations=5,
+        population_size=6,
+        common_random_numbers=True,
+        rng=77,
+    )
+    assert res.signal_class == "multimodal_scalar_loss"
+    assert res.best_evaluation is not None
+    assert set(res.best_evaluation.components.keys()) == {"raster", "lfp"}
+    assert res.best_evaluation.diagnostics["raster_eval"]["signal_class"] == "spikes"
+    assert res.best_evaluation.diagnostics["lfp_eval"]["signal_class"] == "lfp"
+    assert abs(res.best_parameters["freq_hz"] - 30.0) < 10.0
+
+
+def test_agsdr_optimize_log_scale_and_validation_guards() -> None:
+    def _obj(params: dict[str, float], _seed: int) -> float:
+        return (math.log(params["gain"]) - math.log(0.05)) ** 2
+
+    run = jj.agsdr_optimize(
+        _obj,
+        {"gain": (0.001, 1.0, "log")},
+        alpha=0.65,
+        generations=10,
+        population_size=8,
+        rng=5,
+    )
+    assert abs(run.best_parameters["gain"] - 0.05) < 0.02
+
+    with pytest.raises(ValueError, match="alpha"):
+        jj.agsdr_optimize(_obj, {"gain": (0.01, 1.0)}, alpha=0.0)
+    with pytest.raises(ValueError, match="alpha"):
+        jj.agsdr_optimize(_obj, {"gain": (0.01, 1.0)}, alpha=1.5)
+    with pytest.raises(ValueError, match="lo > 0"):
+        jj.agsdr_optimize(_obj, {"gain": (0.0, 1.0, "log")})
+    with pytest.raises(ValueError, match="lo < hi"):
+        jj.agsdr_optimize(_obj, {"gain": (2.0, 1.0)})
+    with pytest.raises(ValueError, match="non-finite"):
+        jj.agsdr_optimize(lambda _p, _s: float("nan"), {"x": (0.0, 1.0)})
+
+    # Indexed unit-count mismatch must raise
+    tgt = jj.extract_raster_target([np.array([0.1, 0.2]), np.array([0.3])], window_s=(0.0, 0.5), bin_ms=50.0)
+    with pytest.raises(ValueError, match="indexed"):
+        jj.score_raster_fit([np.array([0.1])], tgt, match_units="indexed")
+
+
+def test_make_jaxfne_simulator_frozen_dataclass_and_emitter_params() -> None:
+    @dataclass(frozen=True)
+    class _FrozenRuntime:
+        seed: int = 0
+
+    @dataclass(frozen=True)
+    class _FrozenSim:
+        seed: int = 0
+        fs_hz: float = 1000.0
+        n_steps: int = 100
+        runtime: _FrozenRuntime | None = None
+
+        def __post_init__(self) -> None:
+            if self.runtime is not None and self.runtime.seed not in (0, self.seed):
+                raise ValueError(
+                    f"runtime.seed ({self.runtime.seed}) != simulation.seed ({self.seed})"
+                )
+
+    class _EmitterModel:
+        def __init__(self, rate_hz: float = 10.0) -> None:
+            self.rate_hz = rate_hz
+
+        def with_emitter_parameters(self, **params: float) -> "_EmitterModel":
+            return _EmitterModel(rate_hz=float(params.get("rate_hz", self.rate_hz)))
+
+        def simulate(self, simulation: _FrozenSim) -> dict[str, Any]:
+            rt_seed = None if simulation.runtime is None else simulation.runtime.seed
+            return {
+                "seed": simulation.seed,
+                "rt_seed": rt_seed,
+                "rate_hz": self.rate_hz,
+                "fs_hz": simulation.fs_hz,
+            }
+
+    sim_fn = jj.make_jaxfne_simulator(_EmitterModel(), _FrozenSim(seed=1))
+    out_a = sim_fn({"rate_hz": 25.0}, 11)
+    out_b = sim_fn({"rate_hz": 40.0}, 29)
+    assert out_a == {"seed": 11, "rt_seed": None, "rate_hz": 25.0, "fs_hz": 1000.0}
+    assert out_b == {"seed": 29, "rt_seed": None, "rate_hz": 40.0, "fs_hz": 1000.0}
+    out_default = sim_fn({"rate_hz": 15.0}, None)
+    assert out_default["seed"] == 1
+    assert out_default["rate_hz"] == 15.0
+
+    # Sync non-zero runtime.seed alongside simulation.seed (jaxfne >= 0.5.19 contract)
+    sim_rt_fn = jj.make_jaxfne_simulator(
+        _EmitterModel(), _FrozenSim(seed=7, runtime=_FrozenRuntime(seed=7))
+    )
+    out_rt = sim_rt_fn({"rate_hz": 20.0}, 42)
+    assert out_rt == {"seed": 42, "rt_seed": 42, "rate_hz": 20.0, "fs_hz": 1000.0}
+
+
+def test_score_lfp_fit_weak_beside_strong_channel_is_finite() -> None:
+    rng = np.random.default_rng(19)
+    t = np.arange(1000, dtype=np.float64) / 1000.0
+    strong = 1e2 * np.sin(2.0 * np.pi * 20.0 * t)
+    weak = 1e-12 * (np.sin(2.0 * np.pi * 40.0 * t) + 0.1 * rng.normal(size=t.size))
+    lfp = np.column_stack([strong, weak])
+    target = jj.extract_lfp_target(lfp, 1000.0, freq_range_hz=(5.0, 100.0), unit="RELATIVE_PROXY", channel_axis=1)
+    ev = jj.score_lfp_fit(lfp, target, fs_hz=1000.0, channel_axis=1)
+    assert math.isfinite(ev.loss)
+    assert all(math.isfinite(v) for v in ev.components.values())
+
+
