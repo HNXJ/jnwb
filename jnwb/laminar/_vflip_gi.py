@@ -402,7 +402,8 @@ def vflip_gi(
            whether *relative band power* varies across depth. Because normalized log power
            sums to zero per contact, a single-band biological gradient (e.g., gamma-only)
            or a pure :math:`1/f` tilt manufactures an opposing gradient in the complementary
-           band; cross-check against :func:`vflip2` when raw band-power gradients matter.
+           band; inspect :func:`diagnose_vflip_gi` heuristic flags (:func:`vflip2` rejects
+           pure tilt 0/500 but accepts 63-93% of single-band ramps and is gain-sensitive).
         2. **Crossover localization and anatomical landmarks:** In synthetic planted-motif
            benchmarks at 100 um spacing, ``vflip_gi`` recovers the planted crossover within
            1 contact on ~16-32% of probes (median absolute error ~3 contacts = 300 um),

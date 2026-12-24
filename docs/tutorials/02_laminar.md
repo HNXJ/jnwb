@@ -1,7 +1,7 @@
 # Laminar Electrophysiology
 
 One-dimensional current source density (CSD), spectrolaminar alignment rejection with vFLIP2,
-inter-contact phase gradient and traveling wave estimation with zFLIP, and contiguous
+inter-contact phase gradient and apparent phase-velocity estimation with zFLIP, and contiguous
 correlation blocks with xFLIP, all on synthetic signals.
 
 Run the executable tutorial:

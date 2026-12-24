@@ -163,8 +163,9 @@ Scientific scope and limitations:
 - **Single-band and $1/f$ slope segregation:** Because normalized log power sums to zero per
   contact, a single-band depth gradient (e.g., gamma-only or beta-only) or a pure aperiodic
   $1/f^{\chi(i)}$ tilt manufactures an opposing gradient in the complementary band (`1.000`
-  acceptance in synthetic sweeps). Cross-check against unnormalized `vflip2` when raw band-power
-  gradients matter.
+  acceptance in synthetic sweeps). Inspect `diagnose_vflip_gi` heuristic flags (`aperiodic_tilt_flag`,
+  `single_band_flag`); unnormalized `vflip2` rejects pure $1/f$ tilt (0/500) but accepts 63–93% of
+  single-band ramps and is gain-sensitive.
 - **Crossover localization:** In 100 micrometers planted-motif sweeps, `vflip_gi`
   recovers within 1 contact on `18–26%` of probes (`median_abs_err = 3.0` contacts, P90 `5–6` contacts) and can
   diverge from `vflip2` when low and high bands have unequal bandwidths. For downstream `xflip`/`zflip`, pass
