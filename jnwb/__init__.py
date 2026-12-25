@@ -86,8 +86,8 @@ def __getattr__(name: str):
         module = importlib.import_module(f".{mod_name}", __name__)
         value = getattr(module, name)
         globals()[name] = value
-        # Importing .jrsa or .wavemap binds jnwb.<mod_name> to the submodule in globals();
-        # rebind the exported function so jnwb.jrsa / jnwb.wavemap stay callable functions.
+        # Importing .jrsa, .physmap or .wavemap binds jnwb.<mod_name> to the submodule in
+        # globals(); rebind the exported function so those names stay callable functions.
         if mod_name in EXPORT_MODULES and mod_name != name:
             globals()[mod_name] = getattr(module, mod_name)
         return value
@@ -95,10 +95,10 @@ def __getattr__(name: str):
 
 
 class _JnwbModule(types.ModuleType):
-    """Keep top-level callable exports (`jrsa`, `wavemap`) bound as functions on submodule import."""
+    """Keep top-level callable exports (`jrsa`, `physmap`, `wavemap`) bound as functions."""
 
     def __setattr__(self, name: str, value) -> None:
-        if name in ("jrsa", "wavemap") and isinstance(value, types.ModuleType):
+        if name in ("jrsa", "physmap", "wavemap") and isinstance(value, types.ModuleType):
             fn = getattr(value, name, None)
             if callable(fn):
                 value = fn
@@ -328,6 +328,12 @@ __all__ = [
     'normalize_waveforms',
     'wavemap',
     'wavemap_resolution_sweep',
+
+    # Multimodal cell-type graph (PhysMAP; the graph and Louvain need the wavemap extra)
+    'PhysMAPResult',
+    'modality_weights',
+    'physmap',
+    'prepare_modality',
 
     # Digital filtering
     'bandpass_filter',

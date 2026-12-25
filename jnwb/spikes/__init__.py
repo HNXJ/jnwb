@@ -1,6 +1,6 @@
 """Logical spiking namespace facade (`jnwb.spikes`).
 
-Lazily re-exports spike-train, onset-fitting, unit-quality, WaveMAP, binning,
+Lazily re-exports spike-train, onset-fitting, unit-quality, WaveMAP, PhysMAP, binning,
 and firing-window operations without duplicating implementations.
 """
 from __future__ import annotations
@@ -44,6 +44,11 @@ _EXPORT_MODULES: dict[str, str] = {
     "normalize_waveforms": "wavemap",
     "wavemap": "wavemap",
     "wavemap_resolution_sweep": "wavemap",
+    # physmap
+    "PhysMAPResult": "physmap",
+    "modality_weights": "physmap",
+    "physmap": "physmap",
+    "prepare_modality": "physmap",
     # connectivity spike helpers
     "bin_spikes": "connectivity",
     "spike_mutual_information": "connectivity",

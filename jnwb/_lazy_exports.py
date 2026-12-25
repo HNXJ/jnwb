@@ -218,6 +218,11 @@ EXPORT_MODULES: dict[str, str] = {
     "normalize_waveforms": "wavemap",
     "wavemap": "wavemap",
     "wavemap_resolution_sweep": "wavemap",
+    # physmap
+    "PhysMAPResult": "physmap",
+    "modality_weights": "physmap",
+    "physmap": "physmap",
+    "prepare_modality": "physmap",
     # tfr_accumulator
     "TFRAccumulator": "tfr_accumulator",
     "assert_mergeable": "tfr_accumulator",

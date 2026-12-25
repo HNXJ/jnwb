@@ -51,6 +51,7 @@ MODULE_DISPOSITION: Dict[str, Disposition] = {
     "ontology": "public",
     "paths": "public",
     "permutation": "public",
+    "physmap": "public",
     "rf": "public",
     "rsa": "public",
     "signal": "public",
