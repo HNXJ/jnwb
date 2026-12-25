@@ -38,13 +38,21 @@ neighbors; a unit with fewer than 20 units sharing a neighbor uses all of them; 
 the cross-modality affinity of the M-modality equations carries the subscript of the
 two-modality example; the bandwidth of modality m is used.
 
-`physmap` differs from the published PhysMAP analysis, which runs Seurat v4: clustering is
-Louvain where the article uses Leiden; the graph follows Hao et al. (the ``n_neighbors`` most
-similar units among the union of each modality's ``knn_range`` nearest) and is then
-symmetrized by the fuzzy union of Lee et al. (2026, eq. 7), where Lee et al. describe
-symmetrizing all pairs before a neighbor search with k = 200; and `prepare_modality` does not
-apply the centered log-ratio transform the article lists, which is undefined for signed
-measures such as waveforms.
+The module differs from the published PhysMAP analysis, which runs Seurat v4:
+
+* affinity ratio: Lee et al. (2026, eqs. 3-4) print the denominator in the space of the other
+  modality, ``theta_n(i, prediction from m)`` for the row of modality n predicted from the
+  neighbors found in m. The ratio here is that of Hao et al., above, whose denominator stays in
+  the space of modality m;
+* clustering is Louvain where the article uses Leiden;
+* the graph follows Hao et al. (the ``n_neighbors`` most similar units among the union of each
+  modality's ``knn_range`` nearest) and is then symmetrized by the fuzzy union of Lee et al.
+  (2026, eq. 7), where Lee et al. describe symmetrizing all pairs before a neighbor search with
+  k = 200;
+* `prepare_modality` keeps all principal components by default, where the article reduces every
+  modality to the smallest input dimension;
+* `prepare_modality` does not apply the centered log-ratio transform the article lists, which
+  is undefined for signed measures such as waveforms.
 
 The resolution follows `jnwb.wavemap`: a larger resolution gives fewer, larger clusters. It
 is the reciprocal of the gamma of Lee et al. (2026, eq. 8).
@@ -108,6 +116,19 @@ def _integer(value, label: str, func_name: str, minimum: int) -> int:
     return int(value)
 
 
+def _real_array(value, label: str, func_name: str) -> np.ndarray:
+    """`value` as a float array; ValueError rather than reading a masked or imaginary part."""
+    a = np.ma.asarray(value)
+    if np.ma.is_masked(a):
+        raise ValueError(
+            f"{func_name}: {label} holds masked values, which would be read as data; drop those "
+            "units or features."
+        )
+    if np.iscomplexobj(a):
+        raise ValueError(f"{func_name}: {label} is complex; pass real values.")
+    return np.asarray(a.data, dtype=float)
+
+
 def _normalized_modalities(modalities, n_neighbors: int, func_name: str) -> Tuple[tuple, List[np.ndarray]]:
     """Names and L2-normalized ``(n_units, n_features)`` arrays of `modalities`, or ValueError."""
     if not isinstance(modalities, Mapping) or len(modalities) < 2:
@@ -118,7 +139,7 @@ def _normalized_modalities(modalities, n_neighbors: int, func_name: str) -> Tupl
     names = tuple(modalities)
     out: List[np.ndarray] = []
     for name in names:
-        x = np.asarray(modalities[name], dtype=float)
+        x = _real_array(modalities[name], f"modalities[{name!r}]", func_name)
         if x.ndim != 2 or x.shape[1] < 2:
             raise ValueError(
                 f"{func_name}: modalities[{name!r}] must be (n_units, n_features) with two or "
@@ -208,7 +229,9 @@ def modality_weights(modalities, *, n_neighbors: int = 20, eps: float = 1e-4) ->
     predict the unit's row better than neighbors found in the other modalities do; the
     equations are in the module docstring. The weights of a unit are non-negative and sum
     to 1. They say how the modalities compare for that unit, not how much either says about
-    a cell type.
+    a cell type. Units at exactly equal distance are ranked by row order, so data with exact
+    ties can give different weights when the rows are reordered. Each modality holds two dense
+    ``(n_units, n_units)`` arrays, its distances and their order.
 
     Args:
         modalities: Mapping of name to ``(n_units, n_features)`` finite array, two or more
@@ -224,7 +247,7 @@ def modality_weights(modalities, *, n_neighbors: int = 20, eps: float = 1e-4) ->
 
     Raises:
         ValueError: If `modalities` is not a mapping of two or more 2-D arrays with matching
-            rows, or holds a NaN, an infinity or a row of zeros; if `n_neighbors` is not a
+            rows, or holds a NaN, an infinity, a masked or complex value or a row of zeros; if `n_neighbors` is not a
             positive int below ``n_units``; if `eps` is not finite and positive; or if a unit
             shares no neighbor with any other, which leaves it without a bandwidth.
 
@@ -265,15 +288,15 @@ def prepare_modality(x, *, n_components: Optional[int] = None, scale: bool = Tru
         ``(n_units, n_components)`` float array of component scores.
 
     Raises:
-        ValueError: If `x` is not 2-D with two or more rows, holds a NaN or an infinity
-            (nothing is filled in) or has no feature that varies, or if `n_components` is out
+        ValueError: If `x` is not 2-D with two or more rows, holds a NaN, an infinity or a
+            masked value (nothing is filled in), is complex or has no feature that varies, or if `n_components` is out
             of range.
 
     References:
         Lee, E. K., et al. (2026). Nat. Commun. 17, 5241. doi:10.1038/s41467-026-71331-0
     """
     name = "prepare_modality"
-    a = np.asarray(x, dtype=float)
+    a = _real_array(x, "x", name)
     if a.ndim != 2 or a.shape[0] < 2 or a.shape[1] < 1:
         raise ValueError(
             f"{name}: x must be (n_units, n_features) with two or more units; got {a.shape}."
@@ -364,6 +387,10 @@ def physmap(modalities, *, resolution: float, n_neighbors: int = 20, knn_range: 
     weights of each unit sum to 1. Clusters are groups of units with similar measures, not
     proven cell types.
 
+    Exact ties are broken by row order: units at equal distance in a modality, or with equal
+    affinity in the joint graph, are ranked lower row first, so data with exact ties can give
+    different results when the rows are reordered.
+
     Each modality holds two dense ``(n_units, n_units)`` arrays, its distances and their order.
 
     Args:
@@ -372,8 +399,9 @@ def physmap(modalities, *, resolution: float, n_neighbors: int = 20, knn_range: 
             ``n_units > n_neighbors``. Rows are L2-normalized here; scale features first
             (`prepare_modality`).
         resolution: Louvain resolution (Markov time), finite and positive.
-        n_neighbors: Neighbors per unit, in each modality and in the joint graph. Default 20
-            (Hao et al.; Lee et al. 2026).
+        n_neighbors: Neighbors per unit, in each modality and in the joint graph. Default 20,
+            the per-modality value of Hao et al. and of Lee et al. (2026). Hao et al. use it
+            for the joint graph too; Lee et al. state 200 there.
         knn_range: Candidates each modality contributes, at least `n_neighbors`; capped at
             ``n_units - 1``. Default 200 (Hao et al.).
         embedding: Also compute the 2-d layout, for display; it does not enter the clustering.

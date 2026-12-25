@@ -126,6 +126,25 @@ def test_graph_equals_the_equations_written_out_unit_by_unit(extra):
     np.testing.assert_allclose(out.graph.toarray(), expected, atol=1e-9)
 
 
+def test_knn_range_limits_the_candidates_to_each_modalitys_nearest(extra):
+    """With `knn_range` equal to `n_neighbors`, the best units over all of them differ from the
+    best within the union, so a graph that ignores `knn_range` is told apart."""
+    mods = _random_modalities(seed=1)
+    k, n = 5, 60
+    _, knn, similarity, _ = _reference(mods, k=k)
+    within, over_all = [], []
+    for i in range(n):
+        union = sorted(set().union(*(knn[m][i][:k] for m in range(3))))
+        within.append(sorted(union, key=lambda j: -similarity(i, j))[:k])
+        over_all.append(sorted((j for j in range(n) if j != i), key=lambda j: -similarity(i, j))[:k])
+    assert within != over_all, "knn_range does not matter on these data: the test is vacuous"
+
+    out = physmap(mods, resolution=1.0, n_neighbors=k, knn_range=k, embedding=False, rng=0)
+
+    assert np.array_equal(out.neighbors, within)
+    assert out.parameters["knn_range"] == k
+
+
 # ----------------------------------------------------------------------------- the weights
 
 def test_weights_are_non_negative_and_sum_to_one_per_unit():
@@ -154,6 +173,24 @@ def test_units_that_are_all_alike_give_finite_equal_weights():
     """Every distance is 0, so the kernel width is 0 and the kernel is its limit."""
     x = np.ones((30, 4))
     np.testing.assert_allclose(modality_weights({"a": x, "b": x}), 0.5, atol=1e-12)
+
+
+def test_units_that_are_all_alike_are_linked_with_weight_one(extra):
+    """The limit of a zero-width kernel is 1 at distance 0, not 0."""
+    x = np.ones((30, 4))
+    out = physmap({"a": x, "b": x}, resolution=1.0, embedding=False, rng=0)
+    assert out.graph.nnz > 0
+    np.testing.assert_allclose(out.graph.data, 1.0, atol=1e-12)
+
+
+@pytest.mark.parametrize("factor", [1e300, 1e-300])
+def test_extreme_input_scales_change_nothing(factor):
+    """Squaring 1e300 overflows and squaring 1e-300 underflows unless rows are pre-scaled."""
+    mods = _random_modalities(seed=6)
+    huge = {name: x * factor for name, x in mods.items()}
+    np.testing.assert_allclose(modality_weights(huge), modality_weights(mods), atol=1e-9)
+    np.testing.assert_allclose(prepare_modality(mods["m0"] * factor), prepare_modality(mods["m0"]),
+                               atol=1e-9)
 
 
 def test_a_very_large_affinity_ratio_does_not_overflow():
@@ -299,6 +336,34 @@ def test_bad_modalities_are_refused(modalities, message):
         modality_weights(modalities)
     with pytest.raises(ValueError, match=message):
         physmap(modalities, resolution=1.0)
+
+
+def _masked():
+    mask = np.zeros((30, 4), dtype=bool)
+    mask[2, 1] = True
+    return np.ma.masked_array(_good(), mask=mask)
+
+
+@pytest.mark.parametrize("bad, message", [
+    (_masked(), "masked"),
+    (list(_masked()), "masked"),
+    (_good() + 1j * _good(), "complex"),
+    (_good().astype(complex), "complex"),
+])
+def test_masked_and_complex_input_is_refused(bad, message):
+    """Converting to float would read the masked value and drop the imaginary part."""
+    with pytest.raises(ValueError, match=f"x .*{message}"):
+        prepare_modality(bad)
+    for call in (modality_weights, lambda m: physmap(m, resolution=1.0)):
+        with pytest.raises(ValueError, match=f"'b'.*{message}"):
+            call({"a": _good(), "b": bad})
+
+
+def test_a_masked_array_with_nothing_masked_is_accepted():
+    x = np.ma.masked_array(_good(), mask=False)
+    np.testing.assert_array_equal(prepare_modality(x), prepare_modality(_good()))
+    np.testing.assert_array_equal(modality_weights({"a": x, "b": x ** 2}),
+                                  modality_weights({"a": _good(), "b": _good() ** 2}))
 
 
 def test_a_unit_without_a_shared_neighbor_is_refused():

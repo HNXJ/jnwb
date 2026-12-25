@@ -276,8 +276,8 @@ assert np.allclose(result.weights.sum(axis=1), 1.0)
 ```
 
 The bandwidth of each unit's kernel is the mean distance to the 20 units of lowest non-zero
-Jaccard similarity of neighbor sets, so distances are held as one dense `(n_units, n_units)`
-array per measure. Clustering is Louvain in the resolution convention of `wavemap`: larger
+Jaccard similarity of neighbor sets. Each measure holds two dense `(n_units, n_units)`
+arrays, its distances and their order. Clustering is Louvain in the resolution convention of `wavemap`: larger
 gives fewer clusters. A cluster is a group of units with similar measures, not a proven cell
 type.
 
