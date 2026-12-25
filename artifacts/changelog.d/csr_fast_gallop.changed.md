@@ -1,0 +1,1 @@
+- Accelerate `SpikeTrainsCSR` Numba windowing and uniform binning with exact parity (`jnwb/spiking.py`).

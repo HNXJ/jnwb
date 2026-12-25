@@ -1,6 +1,6 @@
 # 0.3.6
 
-Items run in the order listed (`root -> leaves`, `backend -> midend -> frontend`). Items are deleted when done. `0.3.1` (`667b5d44`), `0.3.2` (`ef5c89fb`), `0.3.3` (`34239c27`), `0.3.4` (`691c9b89`, `2026-12-21`), and `0.3.5` (`ee081318`, `2026-12-23`) closed (provisional `0.3.x` ceiling `0.3.11`, not mandatory deliverables); `0.3.6` opened `2026-12-24` (`artifacts/rulings/2026-12-24.md`) for `SpikeTrainsCSR` fast-path and bidirectional `jnwb.jaxfne` AGSDR fitting interop. Stage 13/15 metadata/submission decisions remain owner-held (`30-06`).
+Items run in the order listed (`root -> leaves`, `backend -> midend -> frontend`). Items are deleted when done. `0.3.1` (`667b5d44`), `0.3.2` (`ef5c89fb`), `0.3.3` (`34239c27`), `0.3.4` (`691c9b89`, `2026-12-21`), `0.3.5` (`ee081318`, `2026-12-23`), and `0.3.6` (`645f9683`, `2026-12-25`) closed (provisional `0.3.x` ceiling `0.3.11`, not mandatory deliverables); maintenance and discovery mode on `dev` with no release until `2026-12-31` (`artifacts/rulings/2026-12-25.md`). Stage 13/15 metadata/submission decisions remain owner-held (`30-06`).
 
 ## How this stack is executed
 

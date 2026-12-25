@@ -1217,6 +1217,45 @@ def network_burst_index(
 _HAS_NUMBA: bool | None = None
 _NUMBA_WINDOW_FN: Any = None
 _NUMBA_BIN_FN: Any = None
+_NUMBA_SEARCH_FN: Any = None
+_NUMBA_UNIFORM_FN: Any = None
+
+
+def _search_rel_bound_impl(
+    st: np.ndarray,
+    lo_start: int,
+    hi_end: int,
+    onset: float,
+    target: float,
+    inclusive: bool,
+) -> int:
+    """IEEE-754 monotone lower-bound on ``st[k] - onset`` starting at ``lo_start`` with galloping."""
+    lo = lo_start
+    if lo >= hi_end:
+        return hi_end
+    rel = st[lo] - onset
+    if not ((rel <= target) if inclusive else (rel < target)):
+        return lo
+    step = 1
+    hi = lo + step
+    while hi < hi_end:
+        rel = st[hi] - onset
+        if not ((rel <= target) if inclusive else (rel < target)):
+            break
+        lo = hi
+        step <<= 1
+        hi = lo + step
+    if hi > hi_end:
+        hi = hi_end
+    lo += 1
+    while lo < hi:
+        mid = (lo + hi) >> 1
+        rel = st[mid] - onset
+        if (rel <= target) if inclusive else (rel < target):
+            lo = mid + 1
+        else:
+            hi = mid
+    return lo
 
 
 def _window_counts_numba_impl(
@@ -1227,10 +1266,10 @@ def _window_counts_numba_impl(
     stop_s: float,
     right_closed: bool,
 ) -> np.ndarray:
+    """Module-level closure-free Numba windowing kernel for SpikeTrainsCSR.window_counts."""
     n_units = indptr.size - 1
     n_onsets = onsets.size
     out = np.empty((n_units, n_onsets), dtype=np.int64)
-    eps_pad = 8.0 * 2.220446049250313e-16
     for u_i in range(n_units):
         p0 = indptr[u_i]
         p1 = indptr[u_i + 1]
@@ -1238,71 +1277,38 @@ def _window_counts_numba_impl(
             for j in range(n_onsets):
                 out[u_i, j] = 0
             continue
+        prev_onset = 0.0
+        prev_lo = p0
+        prev_hi = p0
         for j in range(n_onsets):
             onset = onsets[j]
-            # Inlined _first_not_below_scalar for start_s (inclusive=False)
-            pad_lo = eps_pad * (abs(onset) + abs(start_s))
-            x_lo = onset + start_s - pad_lo
-            lo_a = p0
-            hi_a = p1
-            while lo_a < hi_a:
-                mid = (lo_a + hi_a) >> 1
-                if st[mid] < x_lo:
-                    lo_a = mid + 1
-                else:
-                    hi_a = mid
-            x_hi = onset + start_s + pad_lo
-            lo_b = lo_a
-            hi_b = p1
-            while lo_b < hi_b:
-                mid = (lo_b + hi_b) >> 1
-                if st[mid] <= x_hi:
-                    lo_b = mid + 1
-                else:
-                    hi_b = mid
-            lo_i = lo_a
-            hi_i = lo_b
-            while lo_i < hi_i:
-                mid = (lo_i + hi_i) >> 1
-                if (st[mid] - onset) < start_s:
-                    lo_i = mid + 1
-                else:
-                    hi_i = mid
-            lo = lo_i
-
-            # Inlined _first_not_below_scalar for stop_s (inclusive=right_closed)
-            pad_hi = eps_pad * (abs(onset) + abs(stop_s))
-            x_lo2 = onset + stop_s - pad_hi
-            lo_a2 = lo
-            hi_a2 = p1
-            while lo_a2 < hi_a2:
-                mid = (lo_a2 + hi_a2) >> 1
-                if st[mid] < x_lo2:
-                    lo_a2 = mid + 1
-                else:
-                    hi_a2 = mid
-            x_hi2 = onset + stop_s + pad_hi
-            lo_b2 = lo_a2
-            hi_b2 = p1
-            while lo_b2 < hi_b2:
-                mid = (lo_b2 + hi_b2) >> 1
-                if st[mid] <= x_hi2:
-                    lo_b2 = mid + 1
-                else:
-                    hi_b2 = mid
-            lo_i2 = lo_a2
-            hi_i2 = lo_b2
-            while lo_i2 < hi_i2:
-                mid = (lo_i2 + hi_i2) >> 1
-                rel = st[mid] - onset
-                below = (rel <= stop_s) if right_closed else (rel < stop_s)
-                if below:
-                    lo_i2 = mid + 1
-                else:
-                    hi_i2 = mid
-            hi = lo_i2
+            if j > 0 and onset >= prev_onset:
+                lo_hint = prev_lo
+                hi_hint = prev_hi
+            else:
+                lo_hint = p0
+                hi_hint = p0
+            lo = _NUMBA_SEARCH_FN(st, lo_hint, p1, onset, start_s, False)
+            hi_start = lo if lo > hi_hint else hi_hint
+            hi = _NUMBA_SEARCH_FN(st, hi_start, p1, onset, stop_s, right_closed)
             out[u_i, j] = hi - lo if hi > lo else 0
+            prev_onset = onset
+            prev_lo = lo
+            prev_hi = hi
     return out
+
+
+def _bin_counts_uniform_check(edges: np.ndarray, n_bins: int) -> bool:
+    e0 = edges[0]
+    e_last = edges[n_bins]
+    if not (e_last > e0):
+        return False
+    w0 = edges[1] - e0
+    tol = 1e-12 * (abs(w0) if abs(w0) > 1.0 else 1.0)
+    for b in range(1, n_bins):
+        if abs((edges[b + 1] - edges[b]) - w0) > tol:
+            return False
+    return True
 
 
 def _bin_counts_numba_side(
@@ -1323,84 +1329,65 @@ def _bin_counts_numba_side(
     out = np.zeros((n_units, n_onsets, n_bins), dtype=np.int64)
     if n_bins <= 0:
         return out
-    eps_pad = 8.0 * 2.220446049250313e-16
+    e0 = edges[0]
+    e_last = edges[n_bins]
+    uniform = _NUMBA_UNIFORM_FN(edges, n_bins)
+    inv_w = n_bins / (e_last - e0) if uniform else 0.0
     for u_i in range(n_units):
         p0 = indptr[u_i]
         p1 = indptr[u_i + 1]
         if p1 <= p0:
             continue
+        prev_onset = 0.0
+        prev_lo = p0
+        prev_hi = p0
         for j in range(n_onsets):
             onset = onsets[j]
-            pad_lo = eps_pad * (abs(onset) + abs(start_s))
-            x_lo = onset + start_s - pad_lo
-            lo_a, hi_a = p0, p1
-            while lo_a < hi_a:
-                mid = (lo_a + hi_a) >> 1
-                if st[mid] < x_lo:
-                    lo_a = mid + 1
-                else:
-                    hi_a = mid
-            x_hi = onset + start_s + pad_lo
-            lo_b, hi_b = lo_a, p1
-            while lo_b < hi_b:
-                mid = (lo_b + hi_b) >> 1
-                if st[mid] <= x_hi:
-                    lo_b = mid + 1
-                else:
-                    hi_b = mid
-            lo_i, hi_i = lo_a, lo_b
-            while lo_i < hi_i:
-                mid = (lo_i + hi_i) >> 1
-                rel = st[mid] - onset
-                if (rel <= start_s) if right else (rel < start_s):
-                    lo_i = mid + 1
-                else:
-                    hi_i = mid
-            lo = lo_i
-
-            pad_hi = eps_pad * (abs(onset) + abs(stop_s))
-            x_lo2 = onset + stop_s - pad_hi
-            lo_a2, hi_a2 = lo, p1
-            while lo_a2 < hi_a2:
-                mid = (lo_a2 + hi_a2) >> 1
-                if st[mid] < x_lo2:
-                    lo_a2 = mid + 1
-                else:
-                    hi_a2 = mid
-            x_hi2 = onset + stop_s + pad_hi
-            lo_b2, hi_b2 = lo_a2, p1
-            while lo_b2 < hi_b2:
-                mid = (lo_b2 + hi_b2) >> 1
-                if st[mid] <= x_hi2:
-                    lo_b2 = mid + 1
-                else:
-                    hi_b2 = mid
-            lo_i2, hi_i2 = lo_a2, lo_b2
-            while lo_i2 < hi_i2:
-                mid = (lo_i2 + hi_i2) >> 1
-                rel = st[mid] - onset
-                if (rel <= stop_s) if right else (rel < stop_s):
-                    lo_i2 = mid + 1
-                else:
-                    hi_i2 = mid
-            hi = lo_i2
-
+            if j > 0 and onset >= prev_onset:
+                lo_hint = prev_lo
+                hi_hint = prev_hi
+            else:
+                lo_hint = p0
+                hi_hint = p0
+            lo = _NUMBA_SEARCH_FN(st, lo_hint, p1, onset, start_s, right)
+            hi_start = lo if lo > hi_hint else hi_hint
+            hi = _NUMBA_SEARCH_FN(st, hi_start, p1, onset, stop_s, right)
+            prev_onset = onset
+            prev_lo = lo
+            prev_hi = hi
             for k in range(lo, hi):
                 rel = st[k] - onset
                 if rel < low_clip:
                     rel = low_clip
                 elif rel > high_clip:
                     rel = high_clip
-                e_lo, e_hi = 0, n_bins + 1
-                while e_lo < e_hi:
-                    mid = (e_lo + e_hi) >> 1
-                    if (edges[mid] < rel) if right else (edges[mid] <= rel):
-                        e_lo = mid + 1
+                if uniform:
+                    bi = int((rel - e0) * inv_w)
+                    if bi < 0:
+                        bi = 0
+                    elif bi >= n_bins:
+                        bi = n_bins - 1
+                    if right:
+                        while bi > 0 and rel <= edges[bi]:
+                            bi -= 1
+                        while bi + 1 < n_bins and rel > edges[bi + 1]:
+                            bi += 1
                     else:
-                        e_hi = mid
-                bi = e_lo - 1
-                if not right and bi >= n_bins:
-                    bi = n_bins - 1
+                        while bi > 0 and rel < edges[bi]:
+                            bi -= 1
+                        while bi + 1 < n_bins and rel >= edges[bi + 1]:
+                            bi += 1
+                else:
+                    e_lo, e_hi = 0, n_bins + 1
+                    while e_lo < e_hi:
+                        mid = (e_lo + e_hi) >> 1
+                        if (edges[mid] < rel) if right else (edges[mid] <= rel):
+                            e_lo = mid + 1
+                        else:
+                            e_hi = mid
+                    bi = e_lo - 1
+                    if not right and bi >= n_bins:
+                        bi = n_bins - 1
                 if 0 <= bi < n_bins:
                     out[u_i, j, bi] += 1
     return out
@@ -1412,7 +1399,7 @@ def _ensure_csr_numba() -> bool:
     Uses module-level closure-free kernels and ``parallel=False`` so on-disk caching
     hits reliably across processes and Linux ``fork()`` pools stay safe.
     """
-    global _HAS_NUMBA, _NUMBA_WINDOW_FN, _NUMBA_BIN_FN
+    global _HAS_NUMBA, _NUMBA_WINDOW_FN, _NUMBA_BIN_FN, _NUMBA_SEARCH_FN, _NUMBA_UNIFORM_FN
     if _HAS_NUMBA is not None:
         return _HAS_NUMBA
     try:
@@ -1425,6 +1412,8 @@ def _ensure_csr_numba() -> bool:
     from pathlib import Path
 
     use_cache = os.access(Path(__file__).resolve().parent, os.W_OK)
+    _NUMBA_SEARCH_FN = njit(parallel=False, cache=use_cache)(_search_rel_bound_impl)
+    _NUMBA_UNIFORM_FN = njit(parallel=False, cache=use_cache)(_bin_counts_uniform_check)
     _NUMBA_WINDOW_FN = njit(parallel=False, cache=use_cache)(_window_counts_numba_impl)
     _NUMBA_BIN_FN = njit(parallel=False, cache=use_cache)(_bin_counts_numba_side)
     _HAS_NUMBA = True
