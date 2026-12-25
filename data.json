@@ -1,7 +1,7 @@
 {
   "generated": {
-    "commit": "ee081318dfd1745f1a0e858be7c8f098eb38fc21",
-    "date": "2026-12-22T00:45:51Z"
+    "commit": "645f9683b5b3e60c5de05ec612c7e3ecd1a1b1fd",
+    "date": "2026-12-25T11:16:38Z"
   },
   "sources": {
     "generated": [
@@ -38,6 +38,7 @@
     ],
     "figures": [
       "docs/assets/figures",
+      "scripts/figures/figure_registry.toml",
       "docs/02_paths_addressing_metadata.md",
       "docs/03_representational_similarity_jrsa.md",
       "docs/04_spectral_analysis_and_tfr.md",
@@ -52,6 +53,11 @@
       "docs/reading_nwb.md",
       "docs/repairing_nwb.md",
       "docs/rf.md",
+      "docs/tutorials/00_your_own_file.md",
+      "docs/tutorials/01_end_to_end_analysis.md",
+      "docs/tutorials/02_laminar.md",
+      "docs/tutorials/09_open_data.md",
+      "docs/tutorials/10_wavemap.md",
       "docs/writing_nwb.md"
     ],
     "showcases": [
@@ -104,8 +110,8 @@
     ]
   },
   "release": {
-    "version": "0.3.5",
-    "date": "2026-12-21",
+    "version": "0.3.6",
+    "date": "2026-12-24",
     "python": [
       "Programming Language :: Python :: 3",
       "Programming Language :: Python :: 3.12",
@@ -114,7 +120,7 @@
       "Programming Language :: Python :: 3.15"
     ],
     "links": {
-      "pypi": "https://pypi.org/project/jnwb/0.3.5/",
+      "pypi": "https://pypi.org/project/jnwb/0.3.6/",
       "docs": "https://jnwb.readthedocs.io/en/latest/",
       "repo": "https://github.com/HNXJ/jnwb",
       "changelog": "https://github.com/HNXJ/jnwb/blob/main/CHANGELOG.md"
@@ -122,10 +128,54 @@
   },
   "releases": [
     {
+      "version": "0.3.6",
+      "date": "2026-12-24",
+      "counts": {
+        "Added": 1,
+        "Changed": 3
+      },
+      "counts_by_kind": {
+        "Added": 1,
+        "Changed": 3,
+        "Deprecated": 0,
+        "Removed": 0,
+        "Fixed": 0,
+        "Breaking": 0,
+        "Other": 0
+      },
+      "entries": [
+        {
+          "kind": "Added",
+          "text": "Added `jnwb.jaxfne` read-back, raster/LFP targets, and multi-alpha AGSDR fitting (`jnwb/_jaxfne_fit.py`)."
+        },
+        {
+          "kind": "Changed",
+          "text": "Warn that `aggregate_to_db(how=\"mean_of_ratios\")` reads high with noisy baselines (`jnwb/spectral/_decibels.py`)."
+        },
+        {
+          "kind": "Changed",
+          "text": "Accelerated `SpikeTrainsCSR.window_counts` and `bin_counts` with optional Numba CSR kernels (`jnwb/spiking.py`)."
+        },
+        {
+          "kind": "Changed",
+          "text": "Include `t0_s` and `n_steps` in simulation-view notes, changing auto `simview-` IDs (`jnwb/jaxfne.py`)."
+        }
+      ]
+    },
+    {
       "version": "0.3.5",
       "date": "2026-12-21",
       "counts": {
         "Added": 4
+      },
+      "counts_by_kind": {
+        "Added": 4,
+        "Changed": 0,
+        "Deprecated": 0,
+        "Removed": 0,
+        "Fixed": 0,
+        "Breaking": 0,
+        "Other": 0
       },
       "entries": [
         {
@@ -153,6 +203,15 @@
         "Added": 2,
         "Changed": 2,
         "Fixed": 3
+      },
+      "counts_by_kind": {
+        "Added": 2,
+        "Changed": 2,
+        "Deprecated": 0,
+        "Removed": 0,
+        "Fixed": 3,
+        "Breaking": 0,
+        "Other": 0
       },
       "entries": [
         {
@@ -191,6 +250,15 @@
       "counts": {
         "Added": 2
       },
+      "counts_by_kind": {
+        "Added": 2,
+        "Changed": 0,
+        "Deprecated": 0,
+        "Removed": 0,
+        "Fixed": 0,
+        "Breaking": 0,
+        "Other": 0
+      },
       "entries": [
         {
           "kind": "Added",
@@ -208,6 +276,15 @@
       "counts": {
         "Changed": 5,
         "Fixed": 4
+      },
+      "counts_by_kind": {
+        "Added": 0,
+        "Changed": 5,
+        "Deprecated": 0,
+        "Removed": 0,
+        "Fixed": 4,
+        "Breaking": 0,
+        "Other": 0
       },
       "entries": [
         {
@@ -255,6 +332,15 @@
         "Added": 17,
         "Changed": 8,
         "Fixed": 3
+      },
+      "counts_by_kind": {
+        "Added": 17,
+        "Changed": 8,
+        "Deprecated": 0,
+        "Removed": 0,
+        "Fixed": 3,
+        "Breaking": 0,
+        "Other": 0
       },
       "entries": [
         {
@@ -369,7 +455,8 @@
           "kind": "Fixed",
           "text": "Refuse non-finite inputs in `voltage_curvature_1d` (`jnwb/spectral/_reference.py`)."
         }
-      ]
+      ],
+      "archived": true
     },
     {
       "version": "0.3.0",
@@ -378,6 +465,15 @@
         "Added": 3,
         "Changed": 1,
         "Fixed": 1
+      },
+      "counts_by_kind": {
+        "Added": 3,
+        "Changed": 1,
+        "Deprecated": 0,
+        "Removed": 0,
+        "Fixed": 1,
+        "Breaking": 0,
+        "Other": 0
       },
       "entries": [
         {
@@ -409,6 +505,15 @@
       "counts": {
         "Changed": 6,
         "Fixed": 6
+      },
+      "counts_by_kind": {
+        "Added": 0,
+        "Changed": 6,
+        "Deprecated": 0,
+        "Removed": 0,
+        "Fixed": 6,
+        "Breaking": 0,
+        "Other": 0
       },
       "entries": [
         {
@@ -469,6 +574,15 @@
         "Added": 13,
         "Changed": 3,
         "Fixed": 7
+      },
+      "counts_by_kind": {
+        "Added": 13,
+        "Changed": 3,
+        "Deprecated": 0,
+        "Removed": 0,
+        "Fixed": 7,
+        "Breaking": 0,
+        "Other": 0
       },
       "entries": [
         {
@@ -576,6 +690,15 @@
         "Deprecated": 2,
         "Fixed": 6
       },
+      "counts_by_kind": {
+        "Added": 7,
+        "Changed": 3,
+        "Deprecated": 2,
+        "Removed": 0,
+        "Fixed": 6,
+        "Breaking": 1,
+        "Other": 0
+      },
       "entries": [
         {
           "kind": "Breaking",
@@ -665,6 +788,15 @@
         "Changed": 7,
         "Fixed": 2
       },
+      "counts_by_kind": {
+        "Added": 4,
+        "Changed": 7,
+        "Deprecated": 0,
+        "Removed": 0,
+        "Fixed": 2,
+        "Breaking": 3,
+        "Other": 0
+      },
       "entries": [
         {
           "kind": "Breaking",
@@ -742,6 +874,15 @@
         "Deprecated": 8,
         "Removed": 1,
         "Fixed": 3
+      },
+      "counts_by_kind": {
+        "Added": 0,
+        "Changed": 25,
+        "Deprecated": 8,
+        "Removed": 1,
+        "Fixed": 3,
+        "Breaking": 1,
+        "Other": 0
       },
       "entries": [
         {
@@ -907,6 +1048,15 @@
         "Added": 13,
         "Changed": 2,
         "Fixed": 21
+      },
+      "counts_by_kind": {
+        "Added": 13,
+        "Changed": 2,
+        "Deprecated": 0,
+        "Removed": 0,
+        "Fixed": 21,
+        "Breaking": 7,
+        "Other": 0
       },
       "entries": [
         {
@@ -1094,6 +1244,15 @@
         "Deprecated": 1,
         "Fixed": 2
       },
+      "counts_by_kind": {
+        "Added": 8,
+        "Changed": 5,
+        "Deprecated": 1,
+        "Removed": 0,
+        "Fixed": 2,
+        "Breaking": 2,
+        "Other": 0
+      },
       "entries": [
         {
           "kind": "Breaking",
@@ -1179,6 +1338,15 @@
         "Deprecated": 2,
         "Removed": 4,
         "Fixed": 1
+      },
+      "counts_by_kind": {
+        "Added": 22,
+        "Changed": 79,
+        "Deprecated": 2,
+        "Removed": 4,
+        "Fixed": 1,
+        "Breaking": 0,
+        "Other": 0
       },
       "entries": [
         {
@@ -1626,6 +1794,15 @@
         "Removed": 2,
         "Fixed": 67
       },
+      "counts_by_kind": {
+        "Added": 12,
+        "Changed": 12,
+        "Deprecated": 2,
+        "Removed": 2,
+        "Fixed": 67,
+        "Breaking": 0,
+        "Other": 0
+      },
       "entries": [
         {
           "kind": "Added",
@@ -2019,6 +2196,15 @@
         "Deprecated": 2,
         "Fixed": 9
       },
+      "counts_by_kind": {
+        "Added": 22,
+        "Changed": 21,
+        "Deprecated": 2,
+        "Removed": 0,
+        "Fixed": 9,
+        "Breaking": 0,
+        "Other": 0
+      },
       "entries": [
         {
           "kind": "Added",
@@ -2247,6 +2433,15 @@
         "Changed": 3,
         "Fixed": 15
       },
+      "counts_by_kind": {
+        "Added": 8,
+        "Changed": 3,
+        "Deprecated": 0,
+        "Removed": 0,
+        "Fixed": 15,
+        "Breaking": 0,
+        "Other": 0
+      },
       "entries": [
         {
           "kind": "Added",
@@ -2364,6 +2559,15 @@
         "Changed": 18,
         "Removed": 3,
         "Fixed": 38
+      },
+      "counts_by_kind": {
+        "Added": 9,
+        "Changed": 18,
+        "Deprecated": 0,
+        "Removed": 3,
+        "Fixed": 38,
+        "Breaking": 4,
+        "Other": 0
       },
       "entries": [
         {
@@ -2666,6 +2870,15 @@
         "Changed": 5,
         "Fixed": 13
       },
+      "counts_by_kind": {
+        "Added": 3,
+        "Changed": 5,
+        "Deprecated": 0,
+        "Removed": 0,
+        "Fixed": 13,
+        "Breaking": 9,
+        "Other": 0
+      },
       "entries": [
         {
           "kind": "Breaking",
@@ -2798,6 +3011,15 @@
         "Changed": 3,
         "Fixed": 6
       },
+      "counts_by_kind": {
+        "Added": 5,
+        "Changed": 3,
+        "Deprecated": 0,
+        "Removed": 0,
+        "Fixed": 6,
+        "Breaking": 0,
+        "Other": 0
+      },
       "entries": [
         {
           "kind": "Added",
@@ -2867,6 +3089,15 @@
         "Deprecated": 4,
         "Removed": 3,
         "Fixed": 37
+      },
+      "counts_by_kind": {
+        "Added": 12,
+        "Changed": 51,
+        "Deprecated": 4,
+        "Removed": 3,
+        "Fixed": 37,
+        "Breaking": 0,
+        "Other": 0
       },
       "entries": [
         {
@@ -3308,6 +3539,15 @@
         "Deprecated": 1,
         "Fixed": 2
       },
+      "counts_by_kind": {
+        "Added": 0,
+        "Changed": 8,
+        "Deprecated": 1,
+        "Removed": 0,
+        "Fixed": 2,
+        "Breaking": 0,
+        "Other": 0
+      },
       "entries": [
         {
           "kind": "Changed",
@@ -3364,6 +3604,15 @@
         "Changed": 18,
         "Fixed": 33,
         "Deprecated": 4
+      },
+      "counts_by_kind": {
+        "Added": 9,
+        "Changed": 18,
+        "Deprecated": 4,
+        "Removed": 0,
+        "Fixed": 33,
+        "Breaking": 0,
+        "Other": 0
       },
       "entries": [
         {
@@ -3634,6 +3883,15 @@
         "Fixed": 68,
         "Changed": 28,
         "Deprecated": 1
+      },
+      "counts_by_kind": {
+        "Added": 19,
+        "Changed": 28,
+        "Deprecated": 1,
+        "Removed": 4,
+        "Fixed": 68,
+        "Breaking": 0,
+        "Other": 0
       },
       "entries": [
         {
@@ -4127,6 +4385,15 @@
         "Changed": 2,
         "Fixed": 46
       },
+      "counts_by_kind": {
+        "Added": 4,
+        "Changed": 2,
+        "Deprecated": 0,
+        "Removed": 0,
+        "Fixed": 46,
+        "Breaking": 0,
+        "Other": 0
+      },
       "entries": [
         {
           "kind": "Added",
@@ -4348,6 +4615,15 @@
         "Fixed (final independent audit)": 8,
         "Closure (second audit RG)": 3
       },
+      "counts_by_kind": {
+        "Added": 0,
+        "Changed": 3,
+        "Deprecated": 0,
+        "Removed": 0,
+        "Fixed": 16,
+        "Breaking": 0,
+        "Other": 3
+      },
       "entries": [
         {
           "kind": "Fixed",
@@ -4446,6 +4722,15 @@
       "counts": {
         "Changed": 4
       },
+      "counts_by_kind": {
+        "Added": 0,
+        "Changed": 4,
+        "Deprecated": 0,
+        "Removed": 0,
+        "Fixed": 0,
+        "Breaking": 0,
+        "Other": 0
+      },
       "entries": [
         {
           "kind": "Changed",
@@ -4472,6 +4757,15 @@
       "counts": {
         "Fixed": 1,
         "Added": 6
+      },
+      "counts_by_kind": {
+        "Added": 6,
+        "Changed": 0,
+        "Deprecated": 0,
+        "Removed": 0,
+        "Fixed": 1,
+        "Breaking": 0,
+        "Other": 0
       },
       "entries": [
         {
@@ -4513,6 +4807,15 @@
         "Added": 1,
         "Changed": 4
       },
+      "counts_by_kind": {
+        "Added": 1,
+        "Changed": 4,
+        "Deprecated": 0,
+        "Removed": 0,
+        "Fixed": 0,
+        "Breaking": 2,
+        "Other": 0
+      },
       "entries": [
         {
           "kind": "Breaking",
@@ -4553,6 +4856,15 @@
         "Fixed": 6,
         "Added": 4,
         "Changed": 7
+      },
+      "counts_by_kind": {
+        "Added": 4,
+        "Changed": 7,
+        "Deprecated": 0,
+        "Removed": 0,
+        "Fixed": 6,
+        "Breaking": 4,
+        "Other": 0
       },
       "entries": [
         {
@@ -4650,6 +4962,15 @@
         "Changed": 3,
         "Fixed": 4
       },
+      "counts_by_kind": {
+        "Added": 3,
+        "Changed": 3,
+        "Deprecated": 0,
+        "Removed": 0,
+        "Fixed": 4,
+        "Breaking": 0,
+        "Other": 0
+      },
       "entries": [
         {
           "kind": "Added",
@@ -4699,6 +5020,15 @@
       "date": "2026-09-01",
       "counts": {
         "Added": 10
+      },
+      "counts_by_kind": {
+        "Added": 10,
+        "Changed": 0,
+        "Deprecated": 0,
+        "Removed": 0,
+        "Fixed": 0,
+        "Breaking": 0,
+        "Other": 0
       },
       "entries": [
         {
@@ -4750,6 +5080,15 @@
       "counts": {
         "Added": 8,
         "Fixed": 3
+      },
+      "counts_by_kind": {
+        "Added": 8,
+        "Changed": 0,
+        "Deprecated": 0,
+        "Removed": 0,
+        "Fixed": 3,
+        "Breaking": 0,
+        "Other": 0
       },
       "entries": [
         {
@@ -5717,7 +6056,7 @@
       {
         "file": "jnwb/spiking.py",
         "qualname": "SpikeTrainsCSR.window_counts",
-        "verified_at": "6244e7e0b04b1faa3cf0dd98196cbd4914db3c3d",
+        "verified_at": "0ab434c074eb94e84eb98177f152d0dcc4bf83be",
         "tests": [
           "tests/test_connectivity.py::TestGranger::test_spike_trains_csr_refuses_corrupt_inputs_and_missing_units"
         ]
@@ -6142,7 +6481,7 @@
       {
         "file": "jnwb/spiking.py",
         "qualname": "SpikeTrainsCSR.bin_counts",
-        "verified_at": "a92cc105b13b5cd4ef1bdb5475d794e59fc75131",
+        "verified_at": "0ab434c074eb94e84eb98177f152d0dcc4bf83be",
         "tests": [
           "tests/test_connectivity.py::TestGranger::test_spike_trains_csr_and_bin_spikes_compact_dtype"
         ]
@@ -6522,8 +6861,8 @@
       "epistemic_limitation": "Performance, latency, and memory footprints are empirical measurements under the recorded benchmark environment and host configuration, not portable intrinsic properties of the jnwb library."
     },
     "peak_memory": {
-      "jnwb_version": "0.3.5",
-      "commit": "c01a83f94433e807658728e69c38868046a40726",
+      "jnwb_version": "0.3.6",
+      "commit": "28172df18e206e13987ac06821eb4f07fe47d7fe",
       "working_tree_clean": true,
       "python": "3.14.4",
       "platform": "Linux x86_64",
@@ -6531,43 +6870,43 @@
       "operations": [
         {
           "name": "control_256mib",
-          "peak_mib": 293.4,
+          "peak_mib": 293.3,
           "added_mib": 255.9,
           "added_is": "exact"
         },
         {
           "name": "complex_tfr_16x4000_40freqs",
           "peak_mib": 107.6,
-          "added_mib": 69.4,
+          "added_mib": 69.5,
           "added_is": "exact"
         },
         {
           "name": "compute_multitaper_psd_64x8192",
-          "peak_mib": 128.5,
-          "added_mib": 86.9,
+          "peak_mib": 128.7,
+          "added_mib": 87.0,
           "added_is": "exact"
         },
         {
           "name": "bandpass_filter_64x60000",
-          "peak_mib": 221.4,
-          "added_mib": 154.5,
+          "peak_mib": 221.9,
+          "added_mib": 154.8,
           "added_is": "exact"
         },
         {
           "name": "wpli_600000",
-          "peak_mib": 152.0,
-          "added_mib": 105.1,
+          "peak_mib": 152.5,
+          "added_mib": 105.6,
           "added_is": "exact"
         },
         {
           "name": "cluster_permutation_test_20x500_200perm",
-          "peak_mib": 134.0,
-          "added_mib": 96.1,
+          "peak_mib": 134.2,
+          "added_mib": 96.3,
           "added_is": "exact"
         },
         {
           "name": "jrsa_200x40_200perm",
-          "peak_mib": 134.4,
+          "peak_mib": 134.3,
           "added_mib": 96.6,
           "added_is": "exact"
         }
@@ -6576,21 +6915,21 @@
     "import": {
       "python": "3.14.4",
       "platform": "Linux-7.0.0-48-generic-x86_64-with-glibc2.43",
-      "version": "0.3.5",
+      "version": "0.3.6",
       "symbols": 279,
       "runs": 10,
-      "cold_ms": 23.447989020496607,
-      "warm_median_ms": 3.8063745014369488,
-      "warm_peak_mb": 0.6032505035400391,
+      "cold_ms": 79.97079903725535,
+      "warm_median_ms": 9.864123479928821,
+      "warm_peak_mb": 0.6036291122436523,
       "modules": 16,
       "top_modules": [
         {
           "name": "jnwb",
-          "ms": 9.625
+          "ms": 37.705
         },
         {
           "name": "jnwb._lazy_exports",
-          "ms": 0.443
+          "ms": 2.393
         }
       ]
     }
@@ -8332,212 +8671,362 @@
   "figures": [
     {
       "id": "fig01_addressing_laminar",
-      "title": "fig01_addressing_laminar",
+      "title": "Area and Depth-Class Addressing",
+      "topic": "Addressing & Metadata",
+      "status": "synthetic",
+      "n": 24,
+      "n_unit": "channels",
       "light": "assets/fig01_addressing_laminar.png",
       "dark": "assets/fig01_addressing_laminar.dark.png",
+      "interactive": "figures/fig01_addressing_laminar.html",
       "docs_page": "https://jnwb.readthedocs.io/en/latest/02_paths_addressing_metadata/"
     },
     {
       "id": "fig02_raster_psth",
-      "title": "fig02_raster_psth",
+      "title": "Spike Raster and PSTH",
+      "topic": "Spikes & Onset Dynamics",
+      "status": "synthetic",
+      "n": 30,
+      "n_unit": "trials",
       "light": "assets/fig02_raster_psth.png",
       "dark": "assets/fig02_raster_psth.dark.png",
+      "interactive": "figures/fig02_raster_psth.html",
       "docs_page": "https://jnwb.readthedocs.io/en/latest/06_spikes_psth_and_onset_dynamics/"
     },
     {
       "id": "fig03_onset_fitting",
-      "title": "fig03_onset_fitting",
+      "title": "Causal Exponential Smoothing and Onset Latency Fit",
+      "topic": "Spikes & Onset Dynamics",
+      "status": "synthetic",
+      "n": 1,
+      "n_unit": "signals",
       "light": "assets/fig03_onset_fitting.png",
       "dark": "assets/fig03_onset_fitting.dark.png",
+      "interactive": "figures/fig03_onset_fitting.html",
       "docs_page": "https://jnwb.readthedocs.io/en/latest/06_spikes_psth_and_onset_dynamics/"
     },
     {
       "id": "fig04_psd_spectral_tilt",
-      "title": "fig04_psd_spectral_tilt",
+      "title": "Power Spectral Density and Aperiodic Tilt",
+      "topic": "Spectra & Decibels",
+      "status": "synthetic",
+      "n": 1,
+      "n_unit": "signals",
       "light": "assets/fig04_psd_spectral_tilt.png",
       "dark": "assets/fig04_psd_spectral_tilt.dark.png",
+      "interactive": "figures/fig04_psd_spectral_tilt.html",
       "docs_page": "https://jnwb.readthedocs.io/en/latest/04_spectral_analysis_and_tfr/"
     },
     {
       "id": "fig05_complex_tfr_coi",
-      "title": "fig05_complex_tfr_coi",
+      "title": "Complex Morlet TFR and Cone of Influence",
+      "topic": "Coherence & Time-Frequency Representations (TFR)",
+      "status": "synthetic",
+      "n": 1,
+      "n_unit": "signals",
       "light": "assets/fig05_complex_tfr_coi.png",
       "dark": "assets/fig05_complex_tfr_coi.dark.png",
+      "interactive": null,
       "docs_page": "https://jnwb.readthedocs.io/en/latest/coherence_and_tfr/"
     },
     {
       "id": "fig06_aggregate_to_db",
-      "title": "fig06_aggregate_to_db",
+      "title": "Power Ratio Aggregation and Log-Last Rule",
+      "topic": "Spectra & Decibels",
+      "status": "synthetic",
+      "n": 40,
+      "n_unit": "units",
       "light": "assets/fig06_aggregate_to_db.png",
       "dark": "assets/fig06_aggregate_to_db.dark.png",
+      "interactive": "figures/fig06_aggregate_to_db.html",
       "docs_page": "https://jnwb.readthedocs.io/en/latest/04_spectral_analysis_and_tfr/"
     },
     {
       "id": "fig07_population_decoding",
-      "title": "fig07_population_decoding",
+      "title": "Nested Cross-Validated Population Decoding",
+      "topic": "Decoding & Unit-Quality Plots",
+      "status": "synthetic",
+      "n": 80,
+      "n_unit": "trials",
       "light": "assets/fig07_population_decoding.png",
       "dark": "assets/fig07_population_decoding.dark.png",
+      "interactive": "figures/fig07_population_decoding.html",
       "docs_page": "https://jnwb.readthedocs.io/en/latest/09_decoding_and_visual_qc/"
     },
     {
       "id": "fig08_permutation_null",
-      "title": "fig08_permutation_null",
+      "title": "Exchangeable Permutation Null Distribution",
+      "topic": "Statistical Inference & Nulls",
+      "status": "synthetic",
+      "n": 60,
+      "n_unit": "pairs",
       "light": "assets/fig08_permutation_null.png",
       "dark": "assets/fig08_permutation_null.dark.png",
+      "interactive": "figures/fig08_permutation_null.html",
       "docs_page": "https://jnwb.readthedocs.io/en/latest/07_statistical_inference_and_nulls/"
     },
     {
       "id": "fig09_directed_connectivity",
-      "title": "fig09_directed_connectivity",
+      "title": "Directed Connectivity and Phase Slope Index",
+      "topic": "Directed Connectivity",
+      "status": "synthetic",
+      "n": 30,
+      "n_unit": "trials",
       "light": "assets/fig09_directed_connectivity.png",
       "dark": "assets/fig09_directed_connectivity.dark.png",
+      "interactive": "figures/fig09_directed_connectivity.html",
       "docs_page": "https://jnwb.readthedocs.io/en/latest/08_directed_connectivity_and_information/"
     },
     {
       "id": "fig10_artifact_repair",
-      "title": "fig10_artifact_repair",
+      "title": "Multichannel LFP Artifact Detection and Repair",
+      "topic": "Artifact Detection & Repair",
+      "status": "synthetic",
+      "n": 30,
+      "n_unit": "trials",
       "light": "assets/fig10_artifact_repair.png",
       "dark": "assets/fig10_artifact_repair.dark.png",
+      "interactive": "figures/fig10_artifact_repair.html",
       "docs_page": "https://jnwb.readthedocs.io/en/latest/05_artifact_detection_and_repair/"
     },
     {
       "id": "fig11_spectra_canonical_bands",
-      "title": "fig11_spectra_canonical_bands",
+      "title": "Welch and multitaper PSDs with the canonical bands shaded",
+      "topic": "Spectra & Decibels",
+      "status": "synthetic",
+      "n": 1,
+      "n_unit": "signals",
       "light": "assets/fig11_spectra_canonical_bands.png",
       "dark": "assets/fig11_spectra_canonical_bands.dark.png",
+      "interactive": "figures/fig11_spectra_canonical_bands.html",
       "docs_page": "https://jnwb.readthedocs.io/en/latest/04_spectral_analysis_and_tfr/"
     },
     {
       "id": "fig12_coherence_zero_lag",
-      "title": "fig12_coherence_zero_lag",
+      "title": "Coherence, imaginary coherency and wPLI against frequency, at zero lag (A) and with a fixed lag (B)",
+      "topic": "Coherence & Time-Frequency Representations (TFR)",
+      "status": "synthetic",
+      "n": 1,
+      "n_unit": "signal pairs",
       "light": "assets/fig12_coherence_zero_lag.png",
       "dark": "assets/fig12_coherence_zero_lag.dark.png",
+      "interactive": null,
       "docs_page": "https://jnwb.readthedocs.io/en/latest/coherence_and_tfr/"
     },
     {
       "id": "fig14_causal_vs_gaussian_step",
-      "title": "fig14_causal_vs_gaussian_step",
+      "title": "A noiseless rate step smoothed causally and with a Gaussian kernel",
+      "topic": "Common Mistakes",
+      "status": "synthetic",
+      "n": 1,
+      "n_unit": "signals",
       "light": "assets/fig14_causal_vs_gaussian_step.png",
       "dark": "assets/fig14_causal_vs_gaussian_step.dark.png",
+      "interactive": "figures/fig14_causal_vs_gaussian_step.html",
       "docs_page": "https://jnwb.readthedocs.io/en/latest/common_mistakes/"
     },
     {
       "id": "fig15_spike_phase_locking",
-      "title": "fig15_spike_phase_locking",
+      "title": "Phase-locked and uniform-phase spike histograms on polar axes",
+      "topic": "Spikes & Onset Dynamics",
+      "status": "synthetic",
+      "n": 400,
+      "n_unit": "spikes",
       "light": "assets/fig15_spike_phase_locking.png",
       "dark": "assets/fig15_spike_phase_locking.dark.png",
+      "interactive": "figures/fig15_spike_phase_locking.html",
       "docs_page": "https://jnwb.readthedocs.io/en/latest/06_spikes_psth_and_onset_dynamics/"
     },
     {
       "id": "fig16_cluster_permutation",
-      "title": "fig16_cluster_permutation",
+      "title": "Planted time-frequency difference and the significant cluster from the permutation test",
+      "topic": "Statistical Inference & Nulls",
+      "status": "synthetic",
+      "n": 20,
+      "n_unit": "trials",
       "light": "assets/fig16_cluster_permutation.png",
       "dark": "assets/fig16_cluster_permutation.dark.png",
+      "interactive": null,
       "docs_page": "https://jnwb.readthedocs.io/en/latest/07_statistical_inference_and_nulls/"
     },
     {
       "id": "fig17_spectral_granger",
-      "title": "fig17_spectral_granger",
+      "title": "Spectral Granger causality in both directions for a simulated pair",
+      "topic": "Directed Connectivity",
+      "status": "synthetic",
+      "n": 1,
+      "n_unit": "signal pairs",
       "light": "assets/fig17_spectral_granger.png",
       "dark": "assets/fig17_spectral_granger.dark.png",
+      "interactive": "figures/fig17_spectral_granger.html",
       "docs_page": "https://jnwb.readthedocs.io/en/latest/08_directed_connectivity_and_information/"
     },
     {
       "id": "fig18_psi_narrowband_trap",
-      "title": "fig18_psi_narrowband_trap",
+      "title": "Phase slope index over a narrowband and a broadband band of one delayed pair",
+      "topic": "Common Mistakes",
+      "status": "synthetic",
+      "n": 1,
+      "n_unit": "signal pairs",
       "light": "assets/fig18_psi_narrowband_trap.png",
       "dark": "assets/fig18_psi_narrowband_trap.dark.png",
+      "interactive": "figures/fig18_psi_narrowband_trap.html",
       "docs_page": "https://jnwb.readthedocs.io/en/latest/common_mistakes/"
     },
     {
       "id": "fig19_rdms_and_jrsa",
-      "title": "fig19_rdms_and_jrsa",
+      "title": "Synthetic RDMs and windowed jRSA trace",
+      "topic": "Representational Similarity",
+      "status": "synthetic",
+      "n": 12,
+      "n_unit": "conditions",
       "light": "assets/fig19_rdms_and_jrsa.png",
       "dark": "assets/fig19_rdms_and_jrsa.dark.png",
+      "interactive": "figures/fig19_rdms_and_jrsa.html",
       "docs_page": "https://jnwb.readthedocs.io/en/latest/03_representational_similarity_jrsa/"
     },
     {
       "id": "fig20_bad_channels_and_trials",
-      "title": "fig20_bad_channels_and_trials",
+      "title": "Synthetic probe: bad channels and trials",
+      "topic": "Artifact Detection & Repair",
+      "status": "synthetic",
+      "n": 40,
+      "n_unit": "trials",
       "light": "assets/fig20_bad_channels_and_trials.png",
       "dark": "assets/fig20_bad_channels_and_trials.dark.png",
+      "interactive": null,
       "docs_page": "https://jnwb.readthedocs.io/en/latest/05_artifact_detection_and_repair/"
     },
     {
       "id": "fig21_open_data_psth_db",
-      "title": "fig21_open_data_psth_db",
+      "title": "PSTH of good cortical units by layer, and 50 to 80 Hz LFP power by depth, from the DANDI 000253 excerpt",
+      "topic": "Open Data",
+      "status": "real data",
+      "n": 125,
+      "n_unit": "units",
       "light": "assets/fig21_open_data_psth_db.png",
       "dark": "assets/fig21_open_data_psth_db.dark.png",
-      "docs_page": null
+      "interactive": "figures/fig21_open_data_psth_db.html",
+      "docs_page": "https://jnwb.readthedocs.io/en/latest/tutorials/09_open_data/"
     },
     {
       "id": "fig25_laminar_csd_flips",
-      "title": "fig25_laminar_csd_flips",
+      "title": "Synthetic laminar signals: current source density, vFLIP band profiles, zFLIP wPLI and xFLIP contact correlation",
+      "topic": "Laminar Electrophysiology",
+      "status": "synthetic",
+      "n": 16,
+      "n_unit": "channels",
       "light": "assets/fig25_laminar_csd_flips.png",
       "dark": "assets/fig25_laminar_csd_flips.dark.png",
-      "docs_page": null
+      "interactive": "figures/fig25_laminar_csd_flips.html",
+      "docs_page": "https://jnwb.readthedocs.io/en/latest/tutorials/02_laminar/"
     },
     {
       "id": "fig29_laminar_one_call",
-      "title": "fig29_laminar_one_call",
+      "title": "vFLIP band profiles with layer labels and crossover, xFLIP contact blocks, zFLIP adjacent-contact wPLI",
+      "topic": "Laminar Depth",
+      "status": "synthetic",
+      "n": 24,
+      "n_unit": "channels",
       "light": "assets/fig29_laminar_one_call.png",
       "dark": "assets/fig29_laminar_one_call.dark.png",
+      "interactive": "figures/fig29_laminar_one_call.html",
       "docs_page": "https://jnwb.readthedocs.io/en/latest/laminar/"
     },
     {
       "id": "fig30_unit_quality_waveforms",
-      "title": "fig30_unit_quality_waveforms",
+      "title": "Mean waveforms of five made-up units down an eight-contact probe, and presence ratio against refractory contamination per unit",
+      "topic": "Decoding & Unit-Quality Plots",
+      "status": "synthetic",
+      "n": 5,
+      "n_unit": "units",
       "light": "assets/fig30_unit_quality_waveforms.png",
       "dark": "assets/fig30_unit_quality_waveforms.dark.png",
+      "interactive": "figures/fig30_unit_quality_waveforms.html",
       "docs_page": "https://jnwb.readthedocs.io/en/latest/09_decoding_and_visual_qc/"
     },
     {
       "id": "fig31_table_alignment",
-      "title": "fig31_table_alignment",
+      "title": "One synthetic unit's PSTH aligned to the task table, with a response 10 ms after onset, and aligned to the photodiode table, which is flat",
+      "topic": "Your Own NWB File",
+      "status": "synthetic",
+      "n": 10,
+      "n_unit": "onsets",
       "light": "assets/fig31_table_alignment.png",
       "dark": "assets/fig31_table_alignment.dark.png",
-      "docs_page": null
+      "interactive": "figures/fig31_table_alignment.html",
+      "docs_page": "https://jnwb.readthedocs.io/en/latest/tutorials/00_your_own_file/"
     },
     {
       "id": "fig32_interval_tables",
-      "title": "fig32_interval_tables",
+      "title": "Onsets of each interval table of the synthetic session on a time axis in seconds, and the spacing between onsets",
+      "topic": "Reading NWB Data",
+      "status": "synthetic",
+      "n": 5,
+      "n_unit": "interval tables",
       "light": "assets/fig32_interval_tables.png",
       "dark": "assets/fig32_interval_tables.dark.png",
+      "interactive": "figures/fig32_interval_tables.html",
       "docs_page": "https://jnwb.readthedocs.io/en/latest/reading_nwb/"
     },
     {
       "id": "fig34_end_to_end_synthetic",
-      "title": "fig34_end_to_end_synthetic",
+      "title": "PSTH of one synthetic unit by condition, and beta band power before and after condition A onsets, which rises after onset",
+      "topic": "End-to-End Analysis",
+      "status": "synthetic",
+      "n": 40,
+      "n_unit": "trials",
       "light": "assets/fig34_end_to_end_synthetic.png",
       "dark": "assets/fig34_end_to_end_synthetic.dark.png",
-      "docs_page": null
+      "interactive": "figures/fig34_end_to_end_synthetic.html",
+      "docs_page": "https://jnwb.readthedocs.io/en/latest/tutorials/01_end_to_end_analysis/"
     },
     {
       "id": "fig35_ragged_index_defect",
-      "title": "fig35_ragged_index_defect",
+      "title": "Index and data spans by row, correct and defective",
+      "topic": "Repairing NWB Files",
+      "status": "synthetic",
+      "n": 9,
+      "n_unit": "rows",
       "light": "assets/fig35_ragged_index_defect.png",
       "dark": "assets/fig35_ragged_index_defect.dark.png",
+      "interactive": "figures/fig35_ragged_index_defect.html",
       "docs_page": "https://jnwb.readthedocs.io/en/latest/repairing_nwb/"
     },
     {
       "id": "fig36_wavemap_steps",
-      "title": "fig36_wavemap_steps",
+      "title": "Twelve synthetic mean waveforms in two trough widths, as recorded and after the Align and Normalize steps",
+      "topic": "WaveMAP",
+      "status": "synthetic",
+      "n": 12,
+      "n_unit": "waveforms",
       "light": "assets/fig36_wavemap_steps.png",
       "dark": "assets/fig36_wavemap_steps.dark.png",
-      "docs_page": null
+      "interactive": "figures/fig36_wavemap_steps.html",
+      "docs_page": "https://jnwb.readthedocs.io/en/latest/tutorials/10_wavemap/"
     },
     {
       "id": "fig37_verify_written_nwb",
-      "title": "fig37_verify_written_nwb",
+      "title": "Standalone checks of a written copy, and the comparison of its recast copy against the source",
+      "topic": "Writing NWB",
+      "status": "synthetic",
+      "n": 4,
+      "n_unit": "checks",
       "light": "assets/fig37_verify_written_nwb.png",
       "dark": "assets/fig37_verify_written_nwb.dark.png",
+      "interactive": "figures/fig37_verify_written_nwb.html",
       "docs_page": "https://jnwb.readthedocs.io/en/latest/writing_nwb/"
     },
     {
       "id": "fig38_rf_map",
-      "title": "fig38_rf_map",
+      "title": "Spatial RF map and fitted 2D Gaussian",
+      "topic": "Receptive Field Mapping",
+      "status": "synthetic",
+      "n": 324,
+      "n_unit": "trials",
       "light": "assets/fig38_rf_map.png",
       "dark": "assets/fig38_rf_map.dark.png",
+      "interactive": "figures/fig38_rf_map.html",
       "docs_page": "https://jnwb.readthedocs.io/en/latest/rf/"
     }
   ],
@@ -9194,8 +9683,8 @@
       "evidence_class": "current-version equivalence",
       "title": "Curation calibration: defaults of `curate_and_label`",
       "path": "artifacts/benchmarks/calibration/curation_calibration_0.2.14.md",
-      "commit": "331ef2a6267811d77856b90148fbcdcba75f4648",
-      "sha256": "4bde521f4fab0e18013714018a1310def8591b6ac0eeae0144f8fa6491dbd1d5",
+      "commit": "3064fe2d98b7b2824df5b4ac79f81d873d88414a",
+      "sha256": "7aaec921b97692fc763ab6f53e5834966f2f90b4936fa1e92b48f6a6178ea843",
       "fields": {
         "estimator_digest": "710bb8ad91b64238",
         "summary": "Trials: 2784; planted 1392, null 1392; refused 0."
@@ -9208,8 +9697,8 @@
       "evidence_class": "current-version equivalence",
       "title": "vFLIP-vFLIP2 separation agreement threshold",
       "path": "artifacts/benchmarks/calibration/vflip2_separation_0.2.14.md",
-      "commit": "1fdc6eb364422fd11fce22ad1036dfee1de33d95",
-      "sha256": "9f95b7150e31a2a44f18bfd40e91f4ff1d1139a84cc074e17130ca703e4320c8",
+      "commit": "28172df18e206e13987ac06821eb4f07fe47d7fe",
+      "sha256": "426047675b46faf9c57862d2a7febd68017bd2909bb845fba0661e59f0fd500d",
       "fields": {
         "estimator_digest": "2950dec6ee9bf2f6",
         "summary": "Draws: 400; defined gaps 117; undefined 283."
@@ -9233,10 +9722,10 @@
       "evidence_class": "current-version equivalence",
       "title": "Calibration raw receipt: pooled_laminar_contrast_0.2.18_raw",
       "path": "artifacts/benchmarks/calibration/pooled_laminar_contrast_0.2.18_raw.json",
-      "commit": "f1e30d6cbe3bd0850378f7b06008553619d59aff",
-      "sha256": "1e5b50746d19f810d98ef7ec37f6a8c72cd1a907b1b52c9b050ad11f45905459",
+      "commit": "1a682ac3cb9b412838b003c16edf35def7781b48",
+      "sha256": "f92b314565091fff59ec0abd309902ec6dad2bf449f0a90f47f968de524eb302",
       "fields": {
-        "stated_commit": "331ef2a6267811d77856b90148fbcdcba75f4648",
+        "stated_commit": "f1c294915e8d6dbfe083bc376a208f77f94fa854",
         "estimator_digest": "35b77e28cdd55685",
         "summary": "release 0.2.18 (2 estimators)"
       },
@@ -9261,13 +9750,13 @@
       "evidence_class": "current-version equivalence",
       "title": "Peak memory",
       "path": "artifacts/benchmarks/performance/peak_memory.json",
-      "commit": "3a61379af28059538d75d224d26caec88feeb02c",
-      "sha256": "4378f5a55ffa8d564767f4bf410d06a4007e4a033274e92e26020cf387a1088c",
+      "commit": "1a7ebf51faf13b7793c6657e0c78bc094feb3c3c",
+      "sha256": "8b7b3d95ff3f100cb333f29ae0695ce7a8fdb76525b15f9ca4f2ee6e3de7492e",
       "fields": {
         "operations": 7
       },
       "html": null,
-      "recorded_commit": "c01a83f94433e807658728e69c38868046a40726"
+      "recorded_commit": "28172df18e206e13987ac06821eb4f07fe47d7fe"
     },
     {
       "id": "import_breakdown",
@@ -9275,12 +9764,12 @@
       "evidence_class": "current-version equivalence",
       "title": "Import cost",
       "path": "artifacts/benchmarks/performance/import_breakdown.json",
-      "commit": "b57efb6338bdb95c2acc0eab3d3d6f5d6c178cdf",
-      "sha256": "798e9725103c882ae565fa6b41bb24b5c1fc30071eb8ef471fc6cfe28e6bda87",
+      "commit": "6c6ed97f9891929e10f5f9ab4dc0a1c365545836",
+      "sha256": "ae29cb11567e4ac107f549918f72fb80f1e6f7f2d5e2a9a6572d63f9dd7c282a",
       "fields": {
-        "version": "0.3.5",
+        "version": "0.3.6",
         "python": "3.14.4",
-        "warm_median_ms": 4,
+        "warm_median_ms": 10,
         "runs": 10
       },
       "html": null
@@ -9336,8 +9825,8 @@
       "evidence_class": "current-version equivalence",
       "title": "Independently verified functions",
       "path": "artifacts/process/frozen_validated.json",
-      "commit": "0ad712ba42bf95725371eb4bd7778942db93e3a2",
-      "sha256": "e584287098a4f9043f0453af5b14f6b5e6277d95fc5717d7f65c6c18bc567493",
+      "commit": "ae0cac752d0cc8736202874dac34d0430f109086",
+      "sha256": "37ffdf26fc4363ecc703ae71f7b578617e1d6bec0605a922e1db31f0afb36665",
       "fields": {
         "functions": 124
       },
@@ -9434,15 +9923,15 @@
       "id": "blocker_fixpoint_receipt",
       "section": "closure",
       "evidence_class": "current-version equivalence",
-      "title": "Blocker fixpoint receipt, 0.3.5 release candidate",
+      "title": "Blocker fixpoint receipt, 0.3.6 release candidate",
       "path": "artifacts/process/blocker_fixpoint_receipt.md",
-      "commit": "ee081318dfd1745f1a0e858be7c8f098eb38fc21",
-      "sha256": "f562beacc962889a3bf2d157553c69c8faad7df079a1d314405ec391d615d51e",
+      "commit": "645f9683b5b3e60c5de05ec612c7e3ecd1a1b1fd",
+      "sha256": "3ed9ac3f8fd03e1eb68c6e6f4a205691665d03dbb82627265356dc80f7923845",
       "fields": {
         "new_blockers": 0
       },
       "html": null,
-      "recorded_commit": "1fdc6eb364422fd11fce22ad1036dfee1de33d95"
+      "recorded_commit": "1a682ac3cb9b412838b003c16edf35def7781b48"
     }
   ],
   "deferred": [
