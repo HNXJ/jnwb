@@ -531,3 +531,16 @@ def test_review_p1_regressions(tmp_path: Path) -> None:
             tgt_1tr,
             weights={"psth": 0.0, "unit_rates": 0.0, "cv_isi": 0.0, "fano": 1.0},
         )
+
+
+@pytest.mark.parametrize("bad_weight", [-1.0, float("nan"), float("inf")])
+def test_score_rejects_invalid_weights(bad_weight: float) -> None:
+    tgt_r = jj.extract_raster_target([np.array([0.1, 0.2])], window_s=(0.0, 0.5), bin_ms=50.0)
+    with pytest.raises(ValueError, match="finite and non-negative"):
+        jj.score_raster_fit([np.array([0.1, 0.2])], tgt_r, weights={"psth": bad_weight})
+
+    t = np.arange(500, dtype=np.float64) / 1000.0
+    lfp = np.sin(2.0 * np.pi * 20.0 * t)[:, None]
+    tgt_l = jj.extract_lfp_target(lfp, 1000.0, freq_range_hz=(5.0, 80.0), unit="RELATIVE_PROXY", channel_axis=1)
+    with pytest.raises(ValueError, match="finite and non-negative"):
+        jj.score_lfp_fit(lfp, tgt_l, fs_hz=1000.0, weights={"rel_log_psd": bad_weight}, channel_axis=1)

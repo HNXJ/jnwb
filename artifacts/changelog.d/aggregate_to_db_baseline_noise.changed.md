@@ -1,1 +1,0 @@
-- Warn that `aggregate_to_db(how="mean_of_ratios")` reads high with noisy baselines (`jnwb/spectral/_decibels.py`).

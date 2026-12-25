@@ -1,1 +1,0 @@
-- Accelerated `SpikeTrainsCSR.window_counts` and `bin_counts` with optional Numba CSR kernels (`jnwb/spiking.py`).

@@ -792,8 +792,9 @@ def score_lfp_fit(
     Uncalibrated ``RELATIVE_PROXY`` fields refuse ``allow_amplitude_loss=True`` and are
     scored strictly on gain-invariant relative spectral shape, band ratios, slope, and
     optionally z-scored waveform correlation. When ``allow_amplitude_loss=True``, both
-    the simulation (via ``field_level`` or ``sim_unit``) and target must declare matching
-    calibrated voltage units.
+    the simulation (via ``sim_unit``, ``metadata['lfp_proxy_unit']``,
+    ``field_calibration['unit']``, or voltage ``field_level``) and target must declare
+    matching calibrated voltage units.
 
     Raises:
         ValueError: If ``allow_amplitude_loss=True`` on an uncalibrated proxy or mismatched/missing

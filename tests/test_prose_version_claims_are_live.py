@@ -98,6 +98,7 @@ EXTERNAL_MENTIONS = {
     ("docs/tutorials/09_open_data.md", "Version 0.240503.0152"),
     ("docs/tutorials/09_open_data.md", "10.48324/dandi.000253/0.240503.0152"),
     ("docs/writing_nwb.md", "jaxfne >= 0.5.19"),
+    ("docs/writing_nwb.md", "jnwb>=0.3.5"),
 }
 
 # Mentions of a version not yet released: a plan or a removal date. Each is excused only while

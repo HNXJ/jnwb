@@ -1316,7 +1316,7 @@ def _bin_counts_numba_side(
     high_clip: float,
     right: bool,
 ) -> np.ndarray:
-    """Module-level closure-free binning kernel (wrapper for left/right dispatchers)."""
+    """Module-level closure-free Numba binning kernel for SpikeTrainsCSR.bin_counts."""
     n_units = indptr.size - 1
     n_onsets = onsets.size
     n_bins = edges.size - 1

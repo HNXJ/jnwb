@@ -1,1 +1,0 @@
-- Added `jnwb.jaxfne` read-back, raster/LFP targets, and multi-alpha AGSDR fitting (`jnwb/_jaxfne_fit.py`).

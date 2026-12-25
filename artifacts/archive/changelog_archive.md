@@ -1,4 +1,43 @@
-# Changelog archive: releases 0.3.0, 0.2.21, 0.2.20, 0.2.19, 0.2.18, 0.2.17, 0.2.16, 0.2.15, 0.2.14, 0.2.13, 0.2.12, 0.2.11, 0.2.10, 0.2.9, 0.2.8, 0.2.7, 0.2.6.1, 0.2.6, 0.2.5, 0.2.4, 0.1.8 and 0.1.7 to 0.1.0
+# Changelog archive: releases 0.3.1, 0.3.0, 0.2.21, 0.2.20, 0.2.19, 0.2.18, 0.2.17, 0.2.16, 0.2.15, 0.2.14, 0.2.13, 0.2.12, 0.2.11, 0.2.10, 0.2.9, 0.2.8, 0.2.7, 0.2.6.1, 0.2.6, 0.2.5, 0.2.4, 0.1.8 and 0.1.7 to 0.1.0
+
+## [0.3.1] - 2026-12-15
+
+### Added
+
+- Support `method="vflip_gi"` in `jnwb.mne.laminar` (`jnwb/mne/_analysis.py`).
+- Accept `VFlipGIResult` directly in `_resolve_window_rows` (`jnwb/laminar/_vflip2.py`).
+- Guard `vflip_gi` against out-of-band zeros and narrow frequency axes (`jnwb/laminar/_vflip_gi.py`).
+- Add `assess_channel_quality` and `ChannelQualityReport` for six-criterion LFP QC (`jnwb/channel_qc.py`).
+- Add `common_average_reference` and `common_median_reference` with `bad_channel_mask` (`jnwb/spectral/_reference.py`).
+- Add `aperiodic_excess_psd`, `vflip_aperiodic_gi`, `vflip_aperiodic_gi_from_lfp` (`jnwb/laminar/_vflip_aperiodic.py`).
+- Add `groups`, `donor_mask`, and `action='mask'` to LFP and band artifact repair (`jnwb/artifact_repair.py`).
+- Add `donor_mask` to `detect_band_outliers` (`jnwb/artifact_repair.py`).
+- Add composition-contract fields to `Question` and `Provenance` (`jnwb/ontology.py`, `jnwb/_declarations.py`).
+- Add `notch_harmonics` harmonic line-noise filter (`jnwb/filtering.py`).
+- Add `detect_continuous_artifacts` transient detector (`jnwb/artifact_detection.py`).
+- Add `diagnose_vflip_gi` and `VFlipGIDiagnosis` (`jnwb/laminar/_vflip_gi.py`).
+- Add `mode`/`demean` to `bad_trials_single_channel` (`jnwb/artifact_detection.py`).
+- Add `transform`/`axis`/`method` repair options (`jnwb/artifact_repair.py`).
+- Add `scope='continuous'` to `detect_artifacts` (`jnwb/mne/_analysis.py`).
+- `jnwb/laminar/_vflip_aperiodic.py`: opt-in `null_method="phase_randomization"` (`"permutation"` default).
+- `jnwb/filtering.py`: `notch_harmonics` rejects float `axis` with `ValueError`.
+
+### Changed
+
+- [results change: deterministic] Exclude `info["bads"]` by default in MNE `rereference` & QC (`jnwb/mne/_analysis.py`).
+- [results change: deterministic] Apply zero-MAD fallback to `<50%` minority channels (`jnwb/artifact_repair.py`).
+- [results change: deterministic] Use unflagged donors & median/`max_trial_fraction` (`jnwb/artifact_repair.py`).
+- [results change: deterministic] Fix `curate_and_label` edge zone & skip `vflip2` on gaps (`jnwb/laminar_curation.py`).
+- [results change: deterministic] Exclude masked bad edges from `vflip` peak selection (`jnwb/laminar/_vflip.py`).
+- Add `bad_channel_mask` to referencing, CSD, and `vflip_gi` (`jnwb/laminar/_vflip_gi.py`).
+- Add `interpolated_mask` to `evoked_csd_sink` (`jnwb/laminar_curation.py`).
+- Add `method='cmr'` and `'vflip_aperiodic_gi'` to MNE `rereference` and `laminar` (`jnwb/mne/_analysis.py`).
+
+### Fixed
+
+- Exclude `±inf` in `_robust_z_std_fallback` and cascade high-`fs` decimation (`jnwb/laminar_curation.py`).
+- Validate `ndim` and `corr_arr` in correlation bad-channel helpers (`jnwb/artifact_detection.py`).
+- Refuse non-finite inputs in `voltage_curvature_1d` (`jnwb/spectral/_reference.py`).
 
 ## [0.3.0] - 2026-12-11
 
