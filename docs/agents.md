@@ -91,7 +91,7 @@ the skill that covers it:
 | Linear SVM decoding, trajectories, jRSA, population geometry | `jnwb-population` |
 | Directed coupling (Granger, PSI, transfer entropy) | `jnwb-connectivity` |
 | Matplotlib figures, equal-trial rasters, vector export | `jnwb-figures` |
-| Quality control: channel QC (`assess_channel_quality`), unit metrics/classes, WaveMAP, table audits, visual QC, result records | `jnwb-qc` |
+| Quality control: channel QC (`assess_channel_quality`), unit metrics/classes, WaveMAP, PhysMAP, table audits, visual QC, result records | `jnwb-qc` |
 | Plotly multi-panel figures, SVG/PNG/HTML export, sidecar (`vis` extra) | `jnwb-landmark-viz` |
 | MNE-Python inspection, bidirectional NWB conversion, direct analysis (`mne` extra) | `jnwb-mne` |
 

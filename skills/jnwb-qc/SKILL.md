@@ -1,6 +1,6 @@
 ---
 name: jnwb-qc
-description: Quality control of unit and electrode tables and of results -- unit-quality measures and classes, WaveMAP waveform clustering, table audits, unit-quality plots for inspection, and the record of what ran, on what inputs, with which parameters.
+description: Quality control of unit and electrode tables and of results -- unit-quality measures and classes, WaveMAP waveform clustering, PhysMAP multimodal unit graphs, table audits, unit-quality plots for inspection, and the record of what ran, on what inputs, with which parameters.
 ---
 
 # `jnwb-qc` — Table Audits, Unit-Quality Plots & Result Records
@@ -12,6 +12,7 @@ Measuring or classifying unit quality, assessing multichannel LFP channel qualit
 
 - Unit-quality measures, classes, tiers, and diagnostic plots: [`references/unit_quality.md`](references/unit_quality.md)
 - Waveform clustering (WaveMAP): [`references/waveform_clustering.md`](references/waveform_clustering.md)
+- Multimodal unit graph (PhysMAP): [`references/multimodal_cell_types.md`](references/multimodal_cell_types.md)
 - Channel QC, table audits, and provenance/result records (`assess_channel_quality`, `ChannelQualityReport`, `Result`, `Provenance`, `Lineage`, `ExecutionRecord`, `cache_*`): [`references/audits_and_records.md`](references/audits_and_records.md)
 
 ## 3. Invariants & Safeguards
@@ -20,8 +21,8 @@ Measuring or classifying unit quality, assessing multichannel LFP channel qualit
 3. **What ran is observed, not claimed**: report `jnwb_version` and `jnwb_path` as executed; `version_claim_matches_execution=False` is reported as a failure, not corrected by hand.
 4. **A record does not judge its contents**: `Result`, `Provenance`, and `Lineage` hold no verdict; a request to certify correctness or table validity from records or audit counts alone is declined.
 5. **Sorter labels are an input, never ground truth**: quality measures never prove single-neuron identity, and a request to call a unit a single neuron from quality measures alone is declined. Unestimable metrics (`NaN`, `'Unknown'`) are reported as not estimable, except `classify_unit_quality`, which assigns `'Poor'` on measured `quality` or `snr` failure. State cut-offs with every class or flag.
-6. **A waveform cluster is not a cell type**: WaveMAP groups waveforms on one dataset/resolution/seed; resample with `wavemap_resolution_sweep` before naming clusters, and decline cell-type or cross-dataset equivalence claims from shape alone.
-7. **Outcomes**: execute when inputs and cut-offs are at hand; request missing `Result` fields (`provenance`, `lineage`), `fs`, or `resolution`; report unestimable metrics or version mismatches; decline single-neuron or cell-type claims from QC/WaveMAP alone.
+6. **A waveform cluster is not a cell type**: WaveMAP groups waveforms on one dataset/resolution/seed; resample with `wavemap_resolution_sweep` before naming clusters, and decline cell-type or cross-dataset equivalence claims from shape alone. The same holds for a `physmap` cluster, which groups units by several measures.
+7. **Outcomes**: execute when inputs and cut-offs are at hand; request missing `Result` fields (`provenance`, `lineage`), `fs`, or `resolution`; report unestimable metrics or version mismatches; decline single-neuron or cell-type claims from QC, WaveMAP or PhysMAP alone.
 
 ## 4. Minimal Workflow
 ```python

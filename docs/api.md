@@ -1,6 +1,6 @@
 # Complete API Reference
 
-All 279 core functions, classes, and constants exported in the top-level jnwb namespace.
+All 283 core functions, classes, and constants exported in the top-level jnwb namespace.
 
 > Generated from `jnwb.__all__`, `inspect.signature`, and runtime docstrings. Do not edit by hand — run `python scripts/generate_api_md.py --write`.
 
@@ -324,6 +324,15 @@ All 279 core functions, classes, and constants exported in the top-level jnwb na
 | jnwb.matched_empty_time_null | function | `(event_times: np.ndarray, recording_span: Tuple[float, float], *, exclude_windows: Optional[Sequence[Tuple[float, float]]] = None, n_events: Optional[int] = None, min_gap_s: float = 0.0, rng: RNGLike = <required>) -> np.ndarray`<br>*Draw sorted uniform timestamps from the admissible subset of ``recording_span``.* |
 | jnwb.permute_labels | function | `(y, *, groups = None, scheme: str, rng: RNGLike)`<br>*Permute labels under an explicitly named exchangeability scheme.* |
 | jnwb.trial_block_permutation | function | `(labels: Iterable[object], blocks: Iterable[object], *, groups: Optional[Iterable[object]] = None, rng: RNGLike = <required>) -> np.ndarray`<br>*Permute intact blocks of labels while preserving block and group structure.* |
+
+## Module: jnwb.physmap
+
+| Symbol | Type | Signature / Description |
+|---|---|---|
+| jnwb.PhysMAPResult | class | *What `physmap` returns.* |
+| jnwb.modality_weights | function | `(modalities, *, n_neighbors: int = 20, eps: float = 0.0001) -> np.ndarray`<br>*Per-unit weight of each modality (Hao et al. 2021, STAR Methods).* |
+| jnwb.physmap | function | `(modalities, *, resolution: float, n_neighbors: int = 20, knn_range: int = 200, embedding: bool = True, rng: RNGLike = 42) -> PhysMAPResult`<br>*Cluster units on the weighted-nearest-neighbor graph of several measures (PhysMAP).* |
+| jnwb.prepare_modality | function | `(x, *, n_components: Optional[int] = None, scale: bool = True) -> np.ndarray`<br>*Z-score each feature of one modality and project onto its principal components.* |
 
 ## Module: jnwb.rf
 

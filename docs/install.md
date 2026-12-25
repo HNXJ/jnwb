@@ -32,7 +32,7 @@ Install an extra with `pip install "jnwb[<extra>]"`; combine them as `"jnwb[torc
 | `test` | pytest and pytest-xdist, plus the packaging and notebook tooling used to test a build and the tutorials |
 | `all` | every extra above |
 
-`import jnwb` succeeds without any optional extra. Accessing `jnwb.vis` without `vis` or `jnwb.mne` / `jnwb.devour.from_mne` without `mne`/`devour` raises `ImportError` (including `from jnwb import *`, because `vis` and `mne` are in `jnwb.__all__`); `jnwb.wavemap` raises `ImportError` without `wavemap`; and `jnwb.validate_nwb` marks Inspector/DANDI layers skipped without `validate`. [Plotly Figures](vis.md) shows a canvas end to end.
+`import jnwb` succeeds without any optional extra. Accessing `jnwb.vis` without `vis` or `jnwb.mne` / `jnwb.devour.from_mne` without `mne`/`devour` raises `ImportError` (including `from jnwb import *`, because `vis` and `mne` are in `jnwb.__all__`); `jnwb.wavemap` and `jnwb.physmap` raise `ImportError` without `wavemap`; and `jnwb.validate_nwb` marks Inspector/DANDI layers skipped without `validate`. [Plotly Figures](vis.md) shows a canvas end to end.
 
 kaleido 1.x exports SVG and PNG through a Chrome or Chromium it does not install. Without one,
 an export raises `RuntimeError` ("Kaleido requires Google Chrome to be installed"); run

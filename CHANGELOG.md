@@ -8,6 +8,10 @@ Releases 0.3.1, 0.3.0, 0.2.21, 0.2.20, 0.2.19, 0.2.18, 0.2.17, 0.2.16, 0.2.15, 0
 
 ## [Unreleased]
 
+### Added
+
+- Add PhysMAP: `physmap`, `modality_weights`, `prepare_modality`, `PhysMAPResult` (`jnwb/physmap.py`).
+
 ## [0.3.6] - 2026-12-24
 
 ### Added

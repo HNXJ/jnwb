@@ -77,7 +77,7 @@ vis = [
     "plotly>=6.1.1",
     "kaleido>=1.0.0",
 ]
-# jnwb.wavemap and jnwb.wavemap_resolution_sweep: the UMAP graph and Louvain partition.
+# jnwb.wavemap, jnwb.wavemap_resolution_sweep and jnwb.physmap: UMAP and Louvain.
 wavemap = [
     "umap-learn>=0.5.6",
     "networkx>=3.0",

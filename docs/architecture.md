@@ -182,7 +182,7 @@ Every public symbol and its signature live in [Public API](api.md).
 | [`paths`](api.md#module-jnwbpaths) | Data root discovery & volume remap management |
 | [`nwb`](api.md) | Logical NWB namespace facade (inspection, I/O, validation, events, metadata, addressing) |
 | [`signal`](api.md) | Logical signal-processing namespace facade (continuous, filtering, artifacts, referencing) |
-| [`spikes`](api.md) | Logical spiking namespace facade (spike metrics, onset fitting, unit quality, WaveMAP) |
+| [`spikes`](api.md) | Logical spiking namespace facade (spike metrics, onset fitting, unit quality, WaveMAP, PhysMAP) |
 | [`nwb_inspect`](api.md#module-jnwbnwb_inspect) | NWB file discovery: acquisitions, units, electrodes and interval tables |
 | [`nwb_integrity`](api.md#module-jnwbnwb_integrity) | Read-only ragged-index and waveform-block checks of an NWB table and one guarded index repair |
 | [`nwb_validate`](api.md#module-jnwbnwb_validate) | Layered NWB validation: read, pynwb schema (cached and installed core), integrity, NWB Inspector, DANDI |
@@ -197,6 +197,7 @@ Every public symbol and its signature live in [Public API](api.md).
 | [`metadata`](api.md#module-jnwbmetadata) | Unit quality classification, census, & SNR auditing |
 | [`unit_quality`](api.md#module-jnwbunit_quality) | Waveform and spike-train quality measures of one sorted unit |
 | [`wavemap`](api.md#module-jnwbwavemap) | WaveMAP: Louvain clustering of normalized mean waveforms on the UMAP graph (`wavemap` extra) |
+| [`physmap`](api.md#module-jnwbphysmap) | PhysMAP: weighted-nearest-neighbor graph over several measures of each unit (`wavemap` extra for the graph) |
 | [`filtering`](api.md#module-jnwbfiltering) | Zero-phase & causal Butterworth bandpass and notch SOS filters |
 | [`ontology`](api.md#module-jnwbontology) | Structured query objects and event referencing |
 | [`jrsa`](api.md#module-jnwbjrsa) | Representational Similarity Analysis (RDMs, metrics) |

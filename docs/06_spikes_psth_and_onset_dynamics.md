@@ -243,9 +243,49 @@ every cluster above 20 units) to the sweep. Fine clusters can change with the se
 labels across `rng` values before naming one. Waveforms filtered differently separate by
 pipeline (Lee et al. 2023), so cluster such datasets apart.
 
+## 7. Several measures at once with PhysMAP (`jnwb.physmap`)
+
+PhysMAP (Lee et al. 2026) applies weighted-nearest-neighbor analysis (Hao et al. 2021) to
+units measured in several ways, such as waveform shape, interval distribution and
+autocorrelogram. Each unit gets one weight per measure, from how well its neighbors in that
+measure predict it compared with its neighbors in the others. Sources are in
+[References](references.md#multimodal-unit-graphs); the graph needs the `wavemap` extra.
+
+| Function | Input | Returns |
+|---|---|---|
+| `prepare_modality(x, *, n_components=None, scale=True)` | `(n_units, n_features)`, finite | principal-component scores of the scaled features |
+| `modality_weights(modalities, ...)` | name to `(n_units, n_features)`, two or more | `(n_units, n_modalities)`, rows summing to 1 |
+| `physmap(modalities, *, resolution, ...)` | as `modality_weights` | `PhysMAPResult`: labels, weights, graph, neighbors, embedding |
+
+Three synthetic groups follow, of which each measure separates only one from the other two:
+
+```python
+import numpy as np
+
+import jnwb
+
+gen = np.random.default_rng(0)
+truth = np.repeat([0, 1, 2], 50)
+u, v = np.eye(8)[0] * 4, np.eye(8)[1] * 4
+shape = np.where((truth == 0)[:, None], u, v) + 0.5 * gen.standard_normal((150, 8))
+timing = np.where((truth == 2)[:, None], v, u) + 0.5 * gen.standard_normal((150, 8))
+
+result = jnwb.physmap({"shape": shape, "timing": timing}, resolution=1.0, embedding=False, rng=0)
+assert result.n_clusters == 3
+assert np.allclose(result.weights.sum(axis=1), 1.0)
+```
+
+The bandwidth of each unit's kernel is the mean distance to the 20 units of lowest non-zero
+Jaccard similarity of neighbor sets, so distances are held as one dense `(n_units, n_units)`
+array per measure. Clustering is Louvain in the resolution convention of `wavemap`: larger
+gives fewer clusters. A cluster is a group of units with similar measures, not a proven cell
+type.
+
 ## References
 
 - Vinck et al. (2010)
 - Lee et al. (2021)
 - Lambiotte et al. (2008)
 - Lee et al. (2023)
+- Hao et al. (2021)
+- Lee et al. (2026)
