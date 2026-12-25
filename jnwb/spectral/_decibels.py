@@ -79,10 +79,15 @@ def aggregate_to_db(
             weights every unit equally; ``"ratio_of_means"`` weights each unit by its own
             baseline power (see :data:`DB_AGGREGATIONS`). ``"mean_of_ratios"`` reads high
             when each unit's baseline is a noisy estimate, because ``E[1 / b] > 1 / E[b]``:
-            for a baseline averaged over ``K`` independent spectral estimates (trials x
-            tapers) of Gaussian noise the expected ratio is inflated by ``K / (K - 1)``,
-            +3 dB at ``K = 2``, +0.5 dB at ``K = 10``, unbounded at ``K = 1``. Aggregating
-            over more units does not remove it. Average each unit's baseline first, or use
+            for a baseline averaged over ``K`` independent, equal-variance spectral
+            estimates (trials x tapers) of Gaussian noise, and independent of ``power``, the
+            expected ratio is inflated by ``K / (K - 1)``, +3 dB at ``K = 2``, +0.5 dB at
+            ``K = 10``, unbounded at ``K = 1``. At 0 Hz and Nyquist the estimates are real
+            and the factor is ``K / (K - 2)``, unbounded up to ``K = 2``. Multitaper bins
+            within the half-bandwidth of 0 Hz or Nyquist, or on a steep spectrum, break these
+            conditions and read higher still: +4 dB at 1 Hz, not +1 dB, for one trial of a
+            random walk with 5 tapers and ``nw=3``. Aggregating over more units does not
+            remove it. Average each unit's baseline first, or use
             ``"ratio_of_means"``. Geometric mean is deliberately not
             offered: ``10*log10(geomean(r)) == mean(10*log10(r))`` identically, so it is
             mean-of-decibels -- the defect itself -- under a respectable name.

@@ -102,10 +102,14 @@ default would pick one of these for you.
 
 **`"mean_of_ratios"` reads high when the baselines are noisy.** Dividing by a noisy estimate
 inflates the average ratio, because `E[1/b] > 1/E[b]`. For Gaussian noise and a baseline averaged
-over `K` independent spectral estimates (trials x tapers), the expected ratio is multiplied by
-`K / (K - 1)`: +3 dB at `K = 2`, +0.5 dB at `K = 10`, and no finite value at `K = 1` (one trial,
-one taper). Aggregating over more units does not remove it. Average each unit's baseline over
-enough trials and tapers before forming the ratio, or use `"ratio_of_means"`.
+over `K` independent, equal-variance spectral estimates (trials x tapers), and independent of the
+signal interval, the expected ratio is multiplied by `K / (K - 1)`: +3 dB at `K = 2`, +0.5 dB at
+`K = 10`, and no finite value at `K = 1` (one trial, one taper). At 0 Hz and Nyquist the estimates
+are real, so the factor is `K / (K - 2)`, with no finite value up to `K = 2`. Multitaper bins within
+the half-bandwidth of 0 Hz or Nyquist, or on a steep spectrum, break these conditions and read higher
+still: +4 dB at 1 Hz, not +1 dB, for one trial of a random walk with 5 tapers and `nw=3`. Aggregating
+over more units does not remove it. Average each unit's baseline over enough trials and tapers before
+forming the ratio, or use `"ratio_of_means"`.
 
 **Geometric mean is deliberately rejected** rather than offered as a third option, because
 `10*log10(geomean(r))` is *identically* `mean(10*log10(r))`: the same number as

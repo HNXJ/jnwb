@@ -153,12 +153,36 @@ def test_figures_carry_their_docs_caption_and_registry_record(data):
     assert not slugs, f"figures with no caption in a docs page or a generator docstring: {slugs}"
 
 
+def test_a_figure_embedded_by_a_tutorial_carries_that_page(data):
+    tutorials = {page: page.read_text(encoding="utf-8")
+                 for page in sorted((REPO_ROOT / "docs" / "tutorials").glob("*.md"))}
+    checked = 0
+    for figure in data["figures"]:
+        name = f"assets/figures/{figure['id']}.png#only-light"
+        top = any(name in page.read_text(encoding="utf-8")
+                  for page in (REPO_ROOT / "docs").glob("*.md") if page.name != "index.md")
+        pages = [page for page, text in tutorials.items() if name in text]
+        if top or not pages:
+            continue
+        checked += 1
+        assert figure["topic"], f"{figure['id']} is shown as being in no docs page"
+        assert figure["docs_page"].endswith(f"/tutorials/{pages[0].stem}/"), figure["id"]
+        assert pages[0].relative_to(REPO_ROOT).as_posix() in data["sources"]["figures"]
+    assert checked, "a figure embedded only by a tutorial must exist for this test to mean anything"
+
+
+def test_a_generator_file_that_titles_a_figure_is_a_source():
+    builder = _builder()
+    figures = builder.figures_section([], None)
+    sources = builder._caption_sources(figures, [])
+    assert sources, "with no docs page, generator docstrings title the figures"
+    assert all(path.startswith("scripts/figures/_figs_") for path in sources), sources
+
+
 def test_every_source_is_a_path_in_the_repository(data):
     sources = [path for paths in data["sources"].values() for path in paths]
     assert any(path.startswith("docs/") and path.endswith(".md") for path in sources), \
         "fixture must name a docs page among its sources"
-    assert any(path.startswith("scripts/figures/_figs_") for path in data["sources"]["figures"]), \
-        "a generator file that titles a figure must be among its sources"
     missing = [path for path in sources if not (REPO_ROOT / path).exists()]
     assert not missing, missing
 

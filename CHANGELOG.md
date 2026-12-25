@@ -18,6 +18,7 @@ Releases 0.3.1, 0.3.0, 0.2.21, 0.2.20, 0.2.19, 0.2.18, 0.2.17, 0.2.16, 0.2.15, 0
 
 - Warn that `aggregate_to_db(how="mean_of_ratios")` reads high with noisy baselines (`jnwb/spectral/_decibels.py`).
 - Accelerated `SpikeTrainsCSR.window_counts` and `bin_counts` with optional Numba CSR kernels (`jnwb/spiking.py`).
+- Include `t0_s` and `n_steps` in simulation-view notes, changing auto `simview-` IDs (`jnwb/jaxfne.py`).
 
 ## [0.3.5] - 2026-12-21
 

@@ -249,7 +249,8 @@ def _load_pyproject() -> dict:
 def _load_docs_pages() -> list[tuple[Path, str]]:
     if not DOCS.is_dir():
         return []
-    return [(page, _read(page)) for page in sorted(DOCS.glob("*.md")) if page.name != "index.md"]
+    pages = [page for page in sorted(DOCS.glob("*.md")) if page.name != "index.md"]
+    return [(page, _read(page)) for page in pages + sorted(DOCS.glob("tutorials/*.md"))]
 
 
 def docs_base(project: dict | None = None) -> str | None:
@@ -517,8 +518,8 @@ def order_section() -> list[dict] | None:
 
 def _explaining_page(light_name: str,
                      docs_pages: list[tuple[Path, str]] | None = None) -> Path | None:
-    """The first docs page, in name order, that embeds the figure. The landing page links several
-    figures without explaining them, so it is not searched."""
+    """The first docs page that embeds the figure, top-level pages before tutorials. The landing
+    page links several figures without explaining them, so it is not searched."""
     pages = docs_pages if docs_pages is not None else _load_docs_pages()
     for page, content in pages:
         if light_name in content:
@@ -588,7 +589,8 @@ def figures_section(docs_pages: list[tuple[Path, str]] | None = None,
                       "n_unit": entry["n_unit"] if entry else None,
                       "light": f"assets/{light.name}", "dark": f"assets/{dark.name}",
                       "interactive": interactive,
-                      "docs_page": f"{base}{page.stem}/" if page and base else None})
+                      "docs_page": f"{base}{page.relative_to(DOCS).with_suffix('').as_posix()}/"
+                                   if page and base else None})
     return pairs
 
 
