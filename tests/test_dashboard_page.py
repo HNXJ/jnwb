@@ -593,3 +593,30 @@ def test_hash_routes_focus_and_responsive_layout(browser, base_url):
     finally:
         context.close()
     assert not problems, "\n".join(problems)
+
+
+def test_the_release_counts_table_breaks_no_word_on_a_narrow_screen(browser, base_url):
+    """With all seven kinds the columns do not fit 390 px: the table scrolls, the words stay whole."""
+    data = json.loads(FIXTURE.read_text(encoding="utf-8"))
+    for release in data["releases"]:
+        release["counts_by_kind"] = dict.fromkeys(release["counts_by_kind"], 11)
+    context = browser.new_context(viewport={"width": 390, "height": 900})
+    try:
+        page = context.new_page()
+        page.route("**/data.json", lambda route: route.fulfill(json=data))
+        page.goto(f"{base_url}/index.html#overview", wait_until="networkidle")
+        page.locator("#release-counts-table").wait_for(state="attached", timeout=10000)
+        page.locator("summary", has_text="Table of these counts").click()
+        lines = page.eval_on_selector_all(
+            "#release-counts-table th, #release-counts-table td",
+            """cells => cells.map((cell) => {
+                 const range = document.createRange();
+                 range.selectNodeContents(cell);
+                 return [cell.textContent, range.getClientRects().length];
+               })""")
+        assert len(lines) == 8 * (len(data["releases"]) + 1), lines
+        broken = [text for text, count in lines if count != 1]
+        assert not broken, f"cells wrapped inside a word: {broken}"
+        assert page.evaluate("document.documentElement.scrollWidth <= window.innerWidth")
+    finally:
+        context.close()
