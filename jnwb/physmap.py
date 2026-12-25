@@ -292,8 +292,9 @@ def prepare_modality(x, *, n_components: Optional[int] = None, scale: bool = Tru
         raise ValueError(f"{name}: no feature of x varies across units.")
     z = np.where(varies, a - a.mean(axis=0), 0.0)
     if scale:
-        sd = a.std(axis=0, ddof=1)
-        z = z / np.where(varies, sd, 1.0)
+        peak = np.where(varies, np.max(np.abs(z), axis=0), 1.0)
+        z = z / peak  # before the deviation, so that squaring cannot underflow to zero
+        z = z / np.where(varies, z.std(axis=0, ddof=1), 1.0)
     u, s, vt = np.linalg.svd(z, full_matrices=False)
     sign = np.sign(vt[np.arange(vt.shape[0]), np.argmax(np.abs(vt), axis=1)])
     return (u * (s * sign))[:, :keep]
@@ -320,6 +321,10 @@ class PhysMAPResult:
         parameters: ``modalities``, ``n_neighbors``, ``knn_range`` (as applied), ``eps``,
             ``min_dist`` and the two integer seeds drawn from `rng` (``umap_seed``,
             ``louvain_seed``).
+
+    References:
+        Lee, E. K., et al. (2026). Nat. Commun. 17, 5241. doi:10.1038/s41467-026-71331-0
+        Hao, Y., et al. (2021). Cell 184(13), 3573-3587. doi:10.1016/j.cell.2021.04.048
     """
 
     labels: np.ndarray
@@ -333,14 +338,14 @@ class PhysMAPResult:
     parameters: Dict[str, Any]
 
 
-def _layout(graph, data: np.ndarray, seed: int) -> np.ndarray:
+def _layout(graph, data: np.ndarray, rng: np.random.RandomState) -> np.ndarray:
     """UMAP's force-directed layout of a precomputed graph; `data` places separate components."""
     from umap.umap_ import find_ab_params, simplicial_set_embedding
 
     a, b = find_ab_params(1.0, _MIN_DIST)
     embedding, _ = simplicial_set_embedding(
         np.asarray(data, dtype=np.float32), graph.astype(np.float32).tocoo(), 2, 1.0, a, b, 1.0,
-        5, None, "spectral", np.random.RandomState(seed), "euclidean", {}, False, {}, False)
+        5, None, "spectral", rng, "euclidean", {}, False, {}, False)
     return np.asarray(embedding)
 
 
@@ -354,10 +359,12 @@ def physmap(modalities, *, resolution: float, n_neighbors: int = 20, knn_range: 
     ``A``, weighted by the affinity, is symmetrized as ``A + A^T - A * A^T`` (Lee et al.
     2026, eq. 7) and partitioned by Louvain at `resolution` in the convention of
     `jnwb.wavemap` (larger, fewer clusters). There is no default resolution: compare several
-    and report the one used. The module docstring lists where this departs from the published
-    analysis. Clusters are groups of units with similar measures, not proven cell types.
+    and report the one used; neither article fixes one (Lee et al. scanned their gamma from 0.1
+    to 3.0). The module docstring lists where this departs from the published analysis. The
+    weights of each unit sum to 1. Clusters are groups of units with similar measures, not
+    proven cell types.
 
-    Distances are held as dense ``(n_units, n_units)`` arrays, one per modality.
+    Each modality holds two dense ``(n_units, n_units)`` arrays, its distances and their order.
 
     Args:
         modalities: Mapping of name to ``(n_units, n_features)`` finite array, two or more
@@ -416,7 +423,7 @@ def physmap(modalities, *, resolution: float, n_neighbors: int = 20, knn_range: 
     graph.eliminate_zeros()
 
     labels, q = _louvain(graph, resolution, louvain_seed)
-    emb = _layout(graph, np.hstack(xs), umap_seed) if embedding else None
+    emb = _layout(graph, np.hstack(xs), np.random.RandomState(umap_seed)) if embedding else None
     return PhysMAPResult(labels=labels, n_clusters=int(labels.max()) + 1, modularity=q,
                          resolution=resolution, weights=weights, graph=graph, embedding=emb,
                          neighbors=neighbors,
@@ -436,5 +443,4 @@ class _CallablePhysMAPModule(_types.ModuleType):
 _this_mod = _sys.modules[__name__]
 if not isinstance(_this_mod, _CallablePhysMAPModule):
     _this_mod.__class__ = _CallablePhysMAPModule
-    _this_mod.__doc__ = physmap.__doc__
 del _this_mod

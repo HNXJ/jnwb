@@ -186,6 +186,7 @@ LEAF = {
     'mann_whitney_p_floor': 'n1',
     'matched_empty_time_null': 'event_times',
     'mean_vector_length': 'phase',
+    'modality_weights': 'modalities[a]',
     'modulation_index': 'phase',
     'morlet_wavelet': 'f0_hz',
     'nested_cv_linear_svm': 'X',
@@ -203,7 +204,9 @@ LEAF = {
     'stratify_trials_by_power': 'signals_a',
     'phase_locking_index': 'lfp_phase',
     'phase_slope_index': 'X',
+    'physmap': 'modalities[a]',
     'pooled_laminar_contrast': 'a',
+    'prepare_modality': 'x',
     'presence_ratio': 'spike_times',
     'probe_geometry': 'electrodes_table[x]',
     'raster_psth': 'onsets',
@@ -664,6 +667,11 @@ def _overrides(rng):
             "rf_a": {"center": (0.0, 0.0), "sigma": (1.0, 1.0), "angle_rad": 0.0, "coord_unit": "deg", "converged": True},
             "rf_b": (1.0, 0.0),
             "n_sigma": 1.5},
+        "modality_weights": {"modalities": {"a": rng.standard_normal((30, 6)),
+                                            "b": rng.standard_normal((30, 4))}},
+        "physmap": {"modalities": {"a": rng.standard_normal((30, 6)),
+                                   "b": rng.standard_normal((30, 4))}, "resolution": 1.0},
+        "prepare_modality": {"x": rng.standard_normal((30, 6))},
         "wavemap": {"waveforms": rng.standard_normal((30, 48)) + 5.0},
         "wavemap_resolution_sweep": {
             "waveforms": rng.standard_normal((30, 48)) + 5.0,
@@ -783,7 +791,7 @@ def _plain_functions():
 
 def test_examined_set_covers_every_plain_function():
     names = _plain_functions()
-    assert len(names) == 196, f"expected 196 plain functions, saw {len(names)}"
+    assert len(names) == 199, f"expected 199 plain functions, saw {len(names)}"
     assert set(EXEMPT) | set(LEAF) | set(NAN_PROPAGATES) == set(names)
     assert set(LEAF) & set(EXEMPT) == set()
     assert set(LEAF) & set(NAN_PROPAGATES) == set()

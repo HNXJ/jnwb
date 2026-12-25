@@ -237,6 +237,19 @@ class TestAperiodicAndReferenceShapes:
         assert out["power_b"].shape == (5, 2)
 
 
+class TestPhysmapShapes:
+    def test_modality_weights_is_units_by_modalities(self):
+        assert ("n_units", "n_modalities") in declared_shapes(jnwb.modality_weights)
+        x = np.random.default_rng(0).standard_normal((30, 4))
+        assert jnwb.modality_weights({"a": x, "b": x ** 2, "c": x ** 3}).shape == (30, 3)
+
+    def test_prepare_modality_is_units_by_components(self):
+        assert ("n_units", "n_components") in declared_shapes(jnwb.prepare_modality)
+        x = np.random.default_rng(0).standard_normal((9, 4))
+        assert jnwb.prepare_modality(x, n_components=2).shape == (9, 2)
+        assert jnwb.prepare_modality(x.T).shape == (4, 3)
+
+
 class TestTheListOfDeclaringFunctionsIsComplete:
     def test_every_function_declaring_a_return_shape_is_accounted_for(self):
         """A new declaration must be covered or named, not silently join the gap."""
@@ -244,7 +257,8 @@ class TestTheListOfDeclaringFunctionsIsComplete:
                    "spike_count_correlation", "noise_correlation", "fano_factor", "normalize_waveforms",
                    "wavemap_resolution_sweep", "resample_to_crossover_grid", "gain_invariant_psd",
                    "aperiodic_excess_psd", "common_average_reference", "common_median_reference",
-                   "comodulogram", "stratify_trials_by_power", *NEEDS_A_SESSION}
+                   "comodulogram", "stratify_trials_by_power", "modality_weights",
+                   "prepare_modality", *NEEDS_A_SESSION}
         declaring = declaring_functions()
         assert declaring <= covered, (
             f"{sorted(declaring - covered)} declare a return shape that nothing checks"

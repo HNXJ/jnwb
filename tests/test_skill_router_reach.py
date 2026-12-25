@@ -116,6 +116,7 @@ QC_ROUTES = (
     "jnwb.waveform_features", "jnwb.waveform_flatness", "jnwb.waveform_snr",
     "jnwb.align_waveforms", "jnwb.normalize_waveforms", "jnwb.wavemap",
     "jnwb.wavemap_resolution_sweep", "jnwb.WaveMAPResult",
+    "jnwb.modality_weights", "jnwb.physmap", "jnwb.PhysMAPResult", "jnwb.prepare_modality",
     "jnwb.waveform_halfwidth", "jnwb.repolarization_slope", "jnwb.waveform_spread",
     "jnwb.amplitude_cutoff", "jnwb.screen_units_against_labels", "jnwb.unit_waveforms",
 )

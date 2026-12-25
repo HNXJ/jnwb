@@ -426,6 +426,9 @@ def _rng_probes():
         "testing.build_ground_truth_nwb": lambda r: build_ground_truth_nwb(
             GroundTruthSpec(fs_hz=200.0, duration_s=0.1, n_channels=4), rng=r),
         "testing.write_ground_truth_nwb": _write_gt_probe,
+        "physmap": lambda r: _without_the_extra(
+            lambda: jnwb.physmap({"a": w30, "b": w30[:, ::-1]}, resolution=1.0, embedding=False,
+                                 rng=r)),
         "wavemap": lambda r: _without_the_extra(
             lambda: jnwb.wavemap(w30, resolution=1.5, embedding=False, rng=r)),
         "wavemap_resolution_sweep": lambda r: _without_the_extra(
