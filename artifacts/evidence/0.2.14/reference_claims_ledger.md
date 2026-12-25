@@ -20,10 +20,10 @@ no cell, so those 7 are among the `unrecorded` lines unless a later record names
 
 Source read names the commit whose diff of the cell was read, or the ruling, or `none`. A cell read against its text names the URL read and the quote (at most 15 words) that decides it; `none: <what was tried>` when no text was reachable or the text cannot decide the claim.
 
-- claim cells: 98
+- claim cells: 100
 - cut: 59
 - reworded: 6
-- confirmed: 16
+- confirmed: 18
 - kept: 14
 - unrecorded: 3
 
@@ -90,6 +90,8 @@ Source read names the commit whose diff of the cell was read, or the ruling, or 
 | Waveform clustering | McInnes, L., Healy, J., & Melville, J. (2018) | claim | cut | 3ba28202 diff: claim cut to what the title, abstract and code decide |
 | Waveform clustering | Blondel, V. D., Guillaume, J.-L., Lambiotte, R., & Lefebvre, E. (2008) | claim | cut | 3ba28202 diff: claim cut to what the title, abstract and code decide |
 | Waveform clustering | Lambiotte, R., Delvenne, J.-C., & Barahona, M. (2008) | claim | reworded | https://arxiv.org/pdf/0812.1770 "is equivalent up to a linear transformation to the tuneable Hamiltonian" |
+| Multimodal unit graphs | Hao, Y., et al. (2021) | claim | confirmed | https://doi.org/10.1016/j.cell.2021.04.048 "identify the 20 cells in the dataset with the lowest non-zero Jaccard similarity" |
+| Multimodal unit graphs | Lee, E. K., et al. (2026) | claim | confirmed | https://doi.org/10.1038/s41467-026-71331-0 "the pair-wise affinities are symmetrized by calculating the fuzzy union" |
 | Representational analysis | Kriegeskorte, N., et al. (2008) | claim | cut | 3ba28202 diff: claim cut to what the title, abstract and code decide |
 | Representational analysis | Gretton, A., et al. (2005) | claim | cut | 3ba28202 diff: claim cut to what the title, abstract and code decide |
 | Representational analysis | Kornblith, S., et al. (2019) | claim | cut | 3ba28202 diff: claim cut to what the title, abstract and code decide |
