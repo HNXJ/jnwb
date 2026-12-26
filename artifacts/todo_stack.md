@@ -23,3 +23,24 @@ Release: deferred-0.3.7.
 Role: jnwb-developer. AUTONOMY: max. Skill: none. Blocked by: none.
 Writes: `scripts/vflip2_recovery.py`, `artifacts/skills/jnwb-sim-benchmark/SKILL.md`, `artifacts/evidence/0.2.13/vflip2_recovery.json`, `artifacts/evidence/0.2.13/vflip2_nuisance.json`.
 - 36-06: the recovery receipt does not say the oracle was loaded with `--oracle-file`, and safeguard 6 of `artifacts/skills/jnwb-sim-benchmark/SKILL.md` says that command must reproduce the frozen oracle while it only loads it. Check: `artifacts/evidence/0.2.13/vflip2_recovery.json` `provenance` names the oracle source and safeguard 6 states that the command loads it.
+
+### 37-01 Laminar CSD and cortical-depth alignment docs and spatial-CV guard tests
+
+Release: deferred-0.3.7.
+Role: jnwb-developer. AUTONOMY: max. Skill: none. Blocked by: none.
+Writes: `docs/`, `tests/`.
+- 37-01: edge cases for laminar CSD/depth alignment in agranular/dysgranular regions, folded sulci, and AR(1) spatial-block CV leakage lack dedicated regression tests and concise reference docs. Check: doc page and red-first pytest suite pass covering all three edge cases.
+
+### 37-02 Deterministic multi-stage unit/session census provenance summary
+
+Release: deferred-0.3.7.
+Role: jnwb-developer. AUTONOMY: max. Skill: none. Blocked by: none.
+Writes: `jnwb/`, `tests/`.
+- 37-02: separate screening scripts can emit divergent raw -> valid-contact -> quality-screened counts without a single machine-readable receipt. Check: helper emits one canonical JSON census receipt with stage-by-stage exclusion totals and passes roundtrip tests.
+
+### 37-03 Session-stratified MDE and power-bound utility for null contrasts
+
+Release: deferred-0.3.7.
+Role: jnwb-developer. AUTONOMY: max. Skill: none. Blocked by: none.
+Writes: `jnwb/`, `tests/`.
+- 37-03: null contrasts need reproducible analytical/bootstrap minimum-detectable-effect (MDE) bounds at declared power (e.g., 80%). Check: utility returns verified MDE bounds on planted positive and null fixtures and passes pytest.
