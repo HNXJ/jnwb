@@ -147,3 +147,83 @@ def test_overflow_and_nonfinite_guards() -> None:
         csr.window_counts(onsets, 0.2, 0.2)
     with pytest.raises(ValueError, match="label"):
         csr.bin_counts(onsets, (-0.1, 0.1), 100.0, label="left")
+
+
+@pytest.mark.parametrize("right_closed", [False, True])
+def test_window_counts_unsorted_and_duplicate_onsets(right_closed: bool) -> None:
+    csr, _ = _build_fixture()
+    onsets = np.array([5.0, 1.0, 1.0, 7.5, 2.0, 0.03, 2.0], dtype=np.float64)
+    got = csr.window_counts(onsets, -0.1, 0.27, right_closed=right_closed)
+    exp = _ref_window_counts(csr, onsets, -0.1, 0.27, right_closed=right_closed)
+    np.testing.assert_array_equal(got, exp)
+
+
+@pytest.mark.parametrize("label", ["center", "right"])
+def test_bin_counts_unsorted_and_duplicate_onsets(label: str) -> None:
+    csr, _ = _build_fixture()
+    onsets = np.array([5.0, 1.0, 1.0, 7.5, 2.0, 0.03, 2.0], dtype=np.float64)
+    got = csr.bin_counts(onsets, (-0.1, 0.3), 25.0, label=label)
+    exp = _ref_bin_counts(csr, onsets, (-0.1, 0.3), 25.0, label=label)
+    np.testing.assert_array_equal(got, exp)
+
+
+@pytest.mark.parametrize("label", ["center", "right"])
+@pytest.mark.parametrize("n_bins", [1, 100])
+def test_bin_counts_exact_edge_and_ulp_boundaries(label: str, n_bins: int, monkeypatch) -> None:
+    import jnwb.spiking as sp
+
+    onset = 3.0
+    t0, t1 = -0.1, 0.3
+    bin_ms = (t1 - t0) * 1000.0 / n_bins
+    edges = bin_edges(t0, bin_ms / 1000.0, n_bins)
+    probe_edges = np.unique(np.array([edges[0], edges[len(edges) // 2], edges[-1]]))
+    spikes = []
+    for e in probe_edges:
+        spikes.extend(
+            [
+                onset + np.nextafter(e, -np.inf),
+                onset + e,
+                onset + np.nextafter(e, np.inf),
+            ]
+        )
+    csr = SpikeTrainsCSR.from_trains([np.sort(np.asarray(spikes, dtype=np.float64))])
+    onsets = np.array([onset, onset + 1.0, onset], dtype=np.float64)
+
+    got = csr.bin_counts(onsets, (t0, t1), bin_ms, label=label)
+    exp = _ref_bin_counts(csr, onsets, (t0, t1), bin_ms, label=label)
+    np.testing.assert_array_equal(got, exp)
+
+    monkeypatch.setattr(sp, "_HAS_NUMBA", False)
+    got_np = csr.bin_counts(onsets, (t0, t1), bin_ms, label=label)
+    np.testing.assert_array_equal(got_np, got)
+
+
+@pytest.mark.parametrize("right_closed", [False, True])
+def test_window_counts_exact_edge_and_ulp_boundaries(right_closed: bool, monkeypatch) -> None:
+    import jnwb.spiking as sp
+
+    onset = 3.0
+    start_s, stop_s = -0.1, 0.27
+    spikes = np.sort(
+        np.array(
+            [
+                onset + np.nextafter(start_s, -np.inf),
+                onset + start_s,
+                onset + np.nextafter(start_s, np.inf),
+                onset + np.nextafter(stop_s, -np.inf),
+                onset + stop_s,
+                onset + np.nextafter(stop_s, np.inf),
+            ],
+            dtype=np.float64,
+        )
+    )
+    csr = SpikeTrainsCSR.from_trains([spikes])
+    onsets = np.array([onset, onset - 0.5, onset], dtype=np.float64)
+
+    got = csr.window_counts(onsets, start_s, stop_s, right_closed=right_closed)
+    exp = _ref_window_counts(csr, onsets, start_s, stop_s, right_closed=right_closed)
+    np.testing.assert_array_equal(got, exp)
+
+    monkeypatch.setattr(sp, "_HAS_NUMBA", False)
+    got_np = csr.window_counts(onsets, start_s, stop_s, right_closed=right_closed)
+    np.testing.assert_array_equal(got_np, got)
