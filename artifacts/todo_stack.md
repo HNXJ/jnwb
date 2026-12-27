@@ -28,19 +28,13 @@ Writes: `scripts/vflip2_recovery.py`, `artifacts/skills/jnwb-sim-benchmark/SKILL
 
 Release: deferred-0.3.7.
 Role: jnwb-developer. AUTONOMY: max. Skill: none. Blocked by: none.
-Writes: `docs/`, `tests/`.
+Writes: `docs/laminar_csd_alignment.md`, `tests/test_laminar_csd_cv.py`.
 - 37-01: edge cases for laminar CSD/depth alignment in agranular/dysgranular regions, folded sulci, and AR(1) spatial-block CV leakage lack dedicated regression tests and concise reference docs. Check: doc page and red-first pytest suite pass covering all three edge cases.
 
 ### 37-02 Deterministic multi-stage unit/session census provenance summary
 
 Release: deferred-0.3.7.
 Role: jnwb-developer. AUTONOMY: max. Skill: none. Blocked by: none.
-Writes: `jnwb/`, `tests/`.
+Writes: `jnwb/unit_quality.py`, `tests/test_unit_census_receipt.py`.
 - 37-02: separate screening scripts can emit divergent raw -> valid-contact -> quality-screened counts without a single machine-readable receipt. Check: helper emits one canonical JSON census receipt with stage-by-stage exclusion totals and passes roundtrip tests.
 
-### 37-03 Session-stratified MDE and power-bound utility for null contrasts
-
-Release: deferred-0.3.7.
-Role: jnwb-developer. AUTONOMY: max. Skill: none. Blocked by: none.
-Writes: `jnwb/`, `tests/`.
-- 37-03: null contrasts need reproducible analytical/bootstrap minimum-detectable-effect (MDE) bounds at declared power (e.g., 80%). Check: utility returns verified MDE bounds on planted positive and null fixtures and passes pytest.

@@ -57,6 +57,11 @@ from ._cluster import (
     cluster_permutation_test,
 )
 from ._autocorrelation import effective_sample_size
+from ._mde import (
+    paired_t_mde,
+    required_n_paired,
+    session_stratified_mde,
+)
 
 
 # Public classes keep the module path they had before the split, so pickles and reprs
