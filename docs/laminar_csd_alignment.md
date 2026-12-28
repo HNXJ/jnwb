@@ -5,6 +5,8 @@ This page documents three anatomical and statistical failure modes that break na
 ![Synthetic laminar signals: current source density, vFLIP band profiles, zFLIP wPLI and xFLIP contact correlation](assets/figures/fig25_laminar_csd_flips.png#only-light)
 ![Synthetic laminar signals: current source density, vFLIP band profiles, zFLIP wPLI and xFLIP contact correlation](assets/figures/fig25_laminar_csd_flips.dark.png#only-dark)
 
+Synthetic: seeded linear-probe signals showing current source density (`jnwb.current_source_density_1d`), vFLIP band profiles (`jnwb.vflip`), zFLIP adjacent-contact wPLI (`jnwb.zflip`), and xFLIP contact correlation (`jnwb.xflip`).
+
 ## 1. Agranular and Dysgranular Regions
 
 Canonical laminar alignment assumes a distinct granular layer 4 (L4) marked by an early stimulus-evoked current sink and a superficial-gamma / deep-alpha-beta spectral crossover. Agranular and dysgranular cortical areas (for example, motor and parts of prefrontal cortex) lack or attenuate the classical L4 sink and may produce flat or weak depth profiles.

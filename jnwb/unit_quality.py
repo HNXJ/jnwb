@@ -19,7 +19,7 @@ from __future__ import annotations
 
 import hashlib
 import json
-from typing import Any, Dict, Iterable, Mapping, Optional, Sequence, Tuple
+from typing import Any, Dict, Mapping, Optional, Sequence, Tuple
 
 import numpy as np
 import pandas as pd
@@ -1233,7 +1233,4 @@ def verify_unit_census_receipt(receipt: Mapping[str, Any]) -> bool:
         return False
     expected = receipt["payload_sha256"]
     body = {k: v for k, v in receipt.items() if k != "payload_sha256"}
-    try:
-        return _canonical_census_sha256(body) == expected
-    except (TypeError, ValueError):
-        return False
+    return _canonical_census_sha256(body) == expected
