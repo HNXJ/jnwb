@@ -1346,11 +1346,13 @@ def main(argv=None) -> int:
         # tell a stale receipt from a current one without rerunning the probes.
         payload = {"entropy": ENTROPY, "n": args.n, "frozen_count": chosen,
                    "measures": measures, "probes": outs}
+        oracle_source = "loaded (--oracle-file)" if args.oracle_file else "built"
         payload["provenance"] = {"producer": "scripts/vflip2_recovery.py",
                                  "producer_sha256": sha256_of(pathlib.Path(__file__)),
                                  "dependencies": {"jnwb": dependency_sha256()},
                                  "oracle": ORACLE_PATH.relative_to(ROOT).as_posix(),
                                  "oracle_sha256": sha256_of(ORACLE_PATH),
+                                 "oracle_source": oracle_source,
                                  "probes_sha256": canonical_sha256(outs),
                                  "payload_sha256": canonical_sha256(payload),
                                  "md_sha256": hashlib.sha256(text.encode("utf-8")).hexdigest()}

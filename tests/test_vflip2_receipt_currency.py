@@ -184,8 +184,8 @@ def test_the_package_digest_counts_a_checkout_under_a_pycache_directory(tmp_path
 def test_the_provenance_blocks_hold_exactly_the_recorded_keys():
     """A key added to or dropped from a provenance block is a change the payload hash does not see."""
     assert set(_recovery()["provenance"]) == {
-        "producer", "producer_sha256", "oracle", "oracle_sha256", "probes_sha256", "md_sha256",
-        "payload_sha256", "dependencies"}
+        "producer", "producer_sha256", "oracle", "oracle_sha256", "oracle_source", "probes_sha256",
+        "md_sha256", "payload_sha256", "dependencies"}
     assert set(_nuisance()["provenance"]) == {
         "producer", "producer_sha256", "recovery", "recovery_sha256", "md_sha256", "payload_sha256",
         "dependencies"}
@@ -270,3 +270,17 @@ def test_write_refuses_an_oracle_file_off_the_canonical_path(tmp_path):
     with pytest.raises(SystemExit) as refused:
         rec.main(["--write", "--oracle-file", str(other)])
     assert refused.value.code == 2
+
+
+def test_recovery_receipt_records_oracle_source_and_skill_safeguard_matches():
+    """The recovery receipt records whether the oracle was loaded with --oracle-file or built,
+    and safeguard 6 of jnwb-sim-benchmark describes loading rather than rebuilding."""
+    prov = _recovery()["provenance"]
+    assert prov.get("oracle_source") == "loaded (--oracle-file)"
+    skill_text = (ROOT / "artifacts" / "skills" / "jnwb-sim-benchmark" / "SKILL.md").read_text(
+        encoding="utf-8"
+    )
+    safeguard = [line for line in skill_text.splitlines() if line.startswith("6. **Frozen oracle:**")]
+    assert len(safeguard) == 1
+    assert "loads" in safeguard[0].lower()
+    assert "reproduce the frozen oracle identically" not in safeguard[0].lower()

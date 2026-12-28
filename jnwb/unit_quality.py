@@ -17,7 +17,9 @@ never read as 0.
 
 from __future__ import annotations
 
-from typing import Any, Dict
+import hashlib
+import json
+from typing import Any, Dict, Iterable, Mapping, Optional, Sequence, Tuple
 
 import numpy as np
 import pandas as pd
@@ -1075,3 +1077,163 @@ def screen_units_against_labels(
         "unaudited_columns": absent,
         "seed": seed,
     }
+
+
+def _validate_stage_mask(mask: Any, n_rows: int, stage_name: str) -> np.ndarray:
+    """Return a strict 1-D bool array of length ``n_rows``, refusing non-boolean entries."""
+    arr = np.asarray(mask)
+    if arr.ndim != 1 or arr.shape[0] != n_rows:
+        raise ValueError(
+            f"unit_census_receipt: stage {stage_name!r} mask must be 1-D with length "
+            f"{n_rows}; got shape {arr.shape}."
+        )
+    if arr.dtype != np.bool_:
+        # Reject floats (including NaN), ints, strings, or object arrays containing non-bools.
+        if arr.dtype == object and all(isinstance(v, (bool, np.bool_)) for v in arr.tolist()):
+            arr = arr.astype(np.bool_)
+        else:
+            raise ValueError(
+                f"unit_census_receipt: stage {stage_name!r} mask must contain only boolean "
+                f"values; got dtype {arr.dtype}."
+            )
+    return arr
+
+
+def _canonical_census_sha256(payload: Mapping[str, Any]) -> str:
+    text = json.dumps(payload, sort_keys=True, separators=(",", ":"), allow_nan=False)
+    return hashlib.sha256(text.encode("utf-8")).hexdigest()
+
+
+def unit_census_receipt(
+    units_df: pd.DataFrame,
+    stages: Sequence[Tuple[str, Any]],
+    *,
+    session_col: Optional[str] = None,
+    area_col: Optional[str] = None,
+    metadata: Optional[Mapping[str, Any]] = None,
+) -> Dict[str, Any]:
+    """Build a deterministic, hash-verified multi-stage unit/session census receipt.
+
+    Evaluates ordered boolean keep-masks sequentially against ``units_df`` so that
+    ``n_raw == n_final + sum(stage["n_excluded"])`` holds identically, and attaches a
+    canonical JSON SHA-256 digest (``payload_sha256``) over every field except itself.
+
+    Args:
+        units_df: DataFrame with one row per raw unit.
+        stages: Ordered sequence of ``(stage_name, keep_mask)`` pairs. Each mask must be
+            a strictly boolean 1-D sequence with length ``len(units_df)``. Stage names
+            must be unique non-empty strings.
+        session_col: Optional column name for per-session census stratification.
+        area_col: Optional column name for per-session-by-area stratification (requires
+            ``session_col``).
+        metadata: Optional JSON-serializable dict recorded verbatim in the receipt.
+
+    Returns:
+        JSON-serializable dict with ``schema_version``, ``n_raw``, ``n_final``,
+        ``total_excluded``, ``stages``, optional ``by_session`` and ``by_session_area``,
+        ``metadata``, and ``payload_sha256``.
+
+    Raises:
+        ValueError: ``units_df`` is not a DataFrame; ``stages`` contains a duplicate or
+            empty name, a mismatched mask length, or a non-boolean/NaN mask value;
+            ``session_col`` or ``area_col`` is absent from ``units_df``; or ``area_col``
+            is passed without ``session_col``.
+    """
+    if not isinstance(units_df, pd.DataFrame):
+        raise ValueError(
+            f"unit_census_receipt: units_df must be a pandas DataFrame; got {type(units_df).__name__}."
+        )
+    if area_col is not None and session_col is None:
+        raise ValueError("unit_census_receipt: area_col requires session_col.")
+    if session_col is not None and session_col not in units_df.columns:
+        raise ValueError(
+            f"unit_census_receipt: session_col {session_col!r} is not in units_df columns."
+        )
+    if area_col is not None and area_col not in units_df.columns:
+        raise ValueError(
+            f"unit_census_receipt: area_col {area_col!r} is not in units_df columns."
+        )
+
+    n_raw = int(len(units_df))
+    seen_names: set[str] = set()
+    active = np.ones(n_raw, dtype=bool)
+    stage_rows: list[Dict[str, Any]] = []
+
+    for name, raw_mask in stages:
+        if not isinstance(name, str) or not name.strip():
+            raise ValueError(
+                f"unit_census_receipt: stage name must be a non-empty string; got {name!r}."
+            )
+        if name in seen_names:
+            raise ValueError(f"unit_census_receipt: duplicate stage name {name!r}.")
+        seen_names.add(name)
+        mask = _validate_stage_mask(raw_mask, n_raw, name)
+        n_in = int(np.sum(active))
+        next_active = active & mask
+        n_kept = int(np.sum(next_active))
+        n_excluded = n_in - n_kept
+        stage_rows.append({
+            "name": name,
+            "n_in": n_in,
+            "n_kept": n_kept,
+            "n_excluded": n_excluded,
+            "exclusion_fraction": (float(n_excluded) / float(n_in)) if n_in > 0 else 0.0,
+        })
+        active = next_active
+
+    n_final = int(np.sum(active))
+    payload: Dict[str, Any] = {
+        "schema_version": 1,
+        "n_raw": n_raw,
+        "n_final": n_final,
+        "total_excluded": n_raw - n_final,
+        "stages": stage_rows,
+        "metadata": dict(metadata) if metadata is not None else {},
+    }
+
+    if session_col is not None:
+        s_vals = units_df[session_col].astype(str).to_numpy()
+        by_session = []
+        for s in sorted(set(s_vals.tolist())):
+            in_s = s_vals == s
+            nr = int(np.sum(in_s))
+            nf = int(np.sum(in_s & active))
+            by_session.append({
+                session_col: s,
+                "n_raw": nr,
+                "n_final": nf,
+                "total_excluded": nr - nf,
+            })
+        payload["by_session"] = by_session
+
+        if area_col is not None:
+            a_vals = units_df[area_col].astype(str).to_numpy()
+            pairs = sorted(set(zip(s_vals.tolist(), a_vals.tolist())))
+            by_sa = []
+            for s, a in pairs:
+                in_sa = (s_vals == s) & (a_vals == a)
+                nr = int(np.sum(in_sa))
+                nf = int(np.sum(in_sa & active))
+                by_sa.append({
+                    session_col: s,
+                    area_col: a,
+                    "n_raw": nr,
+                    "n_final": nf,
+                    "total_excluded": nr - nf,
+                })
+            payload["by_session_area"] = by_sa
+
+    payload["payload_sha256"] = _canonical_census_sha256(payload)
+    return payload
+
+
+def verify_unit_census_receipt(receipt: Mapping[str, Any]) -> bool:
+    """Return True iff ``receipt`` is a dict whose ``payload_sha256`` matches its body."""
+    if not isinstance(receipt, Mapping) or "payload_sha256" not in receipt:
+        return False
+    expected = receipt["payload_sha256"]
+    body = {k: v for k, v in receipt.items() if k != "payload_sha256"}
+    try:
+        return _canonical_census_sha256(body) == expected
+    except (TypeError, ValueError):
+        return False

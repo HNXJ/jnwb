@@ -115,6 +115,7 @@ nav:
       - Spectra & Decibels: 04_spectral_analysis_and_tfr.md
       - Coherence & TFR: coherence_and_tfr.md
       - Laminar Depth: laminar.md
+      - Laminar CSD Alignment: laminar_csd_alignment.md
       - Statistical Inference & Nulls: 07_statistical_inference_and_nulls.md
       - Directed Connectivity: 08_directed_connectivity_and_information.md
       - Decoding & Unit-Quality Plots: 09_decoding_and_visual_qc.md

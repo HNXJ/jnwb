@@ -18,7 +18,7 @@ Checking whether a method recovers planted synthetic structure (band-power cross
 3. **Draw order preservation:** `synth_vflip2_crossover` draws background, low-band, then high-band sources in fixed order even when `snr=0` or `background=False`, enabling paired comparisons.
 4. **Report full generator context:** State generator name, `snr`, probe count, and `rng` seed alongside any recovery count; a single fit does not establish recovery.
 5. **Explicit refusals:** `synth_vflip2_crossover` raises on `< 4` contacts, `< 64` samples, Nyquist violations for 60–90 Hz, invalid/bool/float `z0`, `snr < 0`, or `tau_s <= 0`. Report refusals rather than substituting probes.
-6. **Frozen oracle:** `scripts/vflip2_recovery.py --oracle-file artifacts/evidence/0.2.13/vflip2_oracle.json --write` must reproduce the frozen oracle identically.
+6. **Frozen oracle:** `scripts/vflip2_recovery.py --oracle-file artifacts/evidence/0.2.13/vflip2_oracle.json --write` loads the frozen oracle from disk rather than rebuilding it (`provenance.oracle_source = "loaded (--oracle-file)"`); use `--verify` to independently rederive every frozen depth from its stored PSD.
 
 ## 4. Minimal Workflow
 ```python
