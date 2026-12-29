@@ -360,10 +360,12 @@ def test_masked_and_complex_input_is_refused(bad, message):
 
 
 def test_a_masked_array_with_nothing_masked_is_accepted():
-    x = np.ma.masked_array(_good(), mask=False)
-    np.testing.assert_array_equal(prepare_modality(x), prepare_modality(_good()))
-    np.testing.assert_array_equal(modality_weights({"a": x, "b": x ** 2}),
-                                  modality_weights({"a": _good(), "b": _good() ** 2}))
+    raw = _good()
+    x = np.ma.masked_array(raw, mask=False)
+    x2 = np.ma.masked_array(raw ** 2, mask=False)
+    np.testing.assert_array_equal(prepare_modality(x), prepare_modality(raw))
+    np.testing.assert_array_equal(modality_weights({"a": x, "b": x2}),
+                                  modality_weights({"a": raw, "b": raw ** 2}))
 
 
 def test_a_unit_without_a_shared_neighbor_is_refused():
