@@ -1,0 +1,1 @@
+- Add session-stratified MDE, required-N, and TOST utilities in `jnwb.statistics` (`jnwb/statistics/_mde.py`).

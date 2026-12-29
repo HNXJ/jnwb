@@ -1,0 +1,1 @@
+- Add cross-validated laminar CSD alignment guide (`docs/laminar_csd_alignment.md`).

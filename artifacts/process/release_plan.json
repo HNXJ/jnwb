@@ -1,5 +1,5 @@
 {
-  "note": "Release plan past 0.3.0. 0.3.0 released 2026-12-12 (9a9e2833, vFLIP-GI and jnwb.rf); the single manuscript ('JNWB: A Python Toolbox for Reproducible and Agent-Assisted Electrophysiological Analysis', 30-06) is pinned to jnwb==0.3.0 with C0/C1/C2 benchmarks completed; 0.4.0 is scoped strictly to package cleanup and validation.",
+  "note": "Release plan past 0.3.6. 0.3.6 released 2026-12-25 (645f9683, artifacts/evidence/0.3.6/release_receipt_0.3.6.md; no release until 2026-12-31 per artifacts/rulings/2026-12-25.md); the single manuscript (30-06) remains owner-held; 0.4.0 is scoped strictly to package cleanup and validation.",
   "releases": [
     {
       "version": "0.4.0",
