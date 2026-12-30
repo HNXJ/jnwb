@@ -1,0 +1,29 @@
+{
+  "schema": "jnwb.p8_4.stat_qual_powered.v1",
+  "timestamp_utc": "2026-12-30T21:31:12Z",
+  "jnwb_version": "0.3.6",
+  "elapsed_s": 26.65,
+  "R6_1_cluster_fwer": {
+    "n_null_runs": 400,
+    "n_permutations": 200,
+    "n_false_positives": 21,
+    "empirical_fwer": 0.0525,
+    "ci95_lo": 0.03278842457715371,
+    "ci95_hi": 0.07913463048694427,
+    "criterion": "95% CP CI covers 0.05 and ci95_hi <= 0.09 (rules out >2x inflation)",
+    "passed": true
+  },
+  "R5_7_nested_cv_null": {
+    "n_realizations": 100,
+    "n_samples": 80,
+    "n_features": 120,
+    "mean_accuracy": 0.49749999999999994,
+    "sd_accuracy": 0.068326865917153,
+    "se_accuracy": 0.006832686591715301,
+    "ci95_lo": 0.48410793428023796,
+    "ci95_hi": 0.510892065719762,
+    "ci95_width": 0.026784131439524017,
+    "criterion": "|mean - 0.50| <= 2*SE and 95% CI width <= 0.03",
+    "passed": true
+  }
+}

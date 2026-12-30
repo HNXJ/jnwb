@@ -25,6 +25,8 @@ REPO = Path(__file__).resolve().parents[4]
 IN_JSON = REPO / "artifacts/manuscript/p8_3_proposal/results/v036_40live_verification.json"
 P7_JSON = REPO / "artifacts/manuscript/results/p7_0_experiments.json"
 R55_JSON = REPO / "artifacts/manuscript/p8_3_proposal/results/r55_hill_diagnosis_v036.json"
+LAM_JSON = REPO / "artifacts/manuscript/p8_3_proposal/results/laminar_composite_null_audit_v036.json"
+SQ_JSON = REPO / "artifacts/manuscript/p8_3_proposal/results/stat_qual_powered_v036.json"
 OUT_JSON = REPO / "artifacts/manuscript/p8_3_proposal/results/compendium_criteria_audit_v036.json"
 
 IMPL_VERIF_IDS = {
@@ -76,7 +78,7 @@ def _run_provenance(source_receipt: str) -> str:
     return "live_v036" if "live jnwb==0.3.6" in source_receipt else "frozen_v030_033"
 
 
-def evaluate_all(by_id: dict[str, dict], p7: dict) -> list[dict]:
+def evaluate_all(by_id: dict[str, dict], p7: dict, lam: dict, sq: dict) -> list[dict]:
     items: list[dict] = []
 
     def check(rid: str, criterion: str, status: str, observed: str, note: str = "") -> None:
@@ -99,10 +101,15 @@ def evaluate_all(by_id: dict[str, dict], p7: dict) -> list[dict]:
     def M(rid: str) -> dict:
         return by_id[rid]["metrics"]
 
-    # Extract exact Ap.(phase) rates for R2.1 & Euc-0.25 Wilcoxon CI for R3.7 from p7_0_experiments.json
+    # Extract exact Ap.(phase) rates for R2.1 & R2.4, plus Euc-0.25 Wilcoxon CI for R3.7
     pp_by_d = {r["depth_frac"]: r for r in p7["exp_b_laminar_paired"]["paired_planted_rows"]}
     ap_phase_pm2c = [float(pp_by_d[d]["ap_phase"]["uncond_pm2c_rate"]) for d in (0.2, 0.5, 0.8)]
+    pn_by_f = {r["family"]: r for r in p7["exp_b_laminar_paired"]["paired_null_rows"]}
+    ap_phase_gam_bet = [float(pn_by_f[f]["ap_phase"]["fpr"]) for f in ("gamma_only_ramp", "beta_only_ramp")]
     c25_wilc = p7["exp_a_pac_montecarlo"]["two_condition_stress_test"]["caliper_sweep"][0]["type1_error_matched_wilcoxon"]
+    lam_ar1 = next(r for r in lam["null_rows"] if r["family"] == "true_td_ar1_welch")
+    r61_pw = sq["R6_1_cluster_fwer"]
+    r57_pw = sq["R5_7_nested_cv_null"]
 
     # --- Family 1: Spectral & Aperiodic ---
     m = M("R1.1")
@@ -152,17 +159,18 @@ def evaluate_all(by_id: dict[str, dict], p7: dict) -> list[dict]:
           f"vFLIP2={m['vflip2_pm2c_d02_d05_d08']}, Ap(perm)={m['ap_perm_pm2c_d02_d05_d08']}, Ap(phase)={ap_phase_pm2c}",
           note="PARTIAL: recommended Ap.(phase) at depth 0.2 (0.13) falls below 0.21 uniform chance.")
     m = M("R2.2")
-    check("R2.2", "FPR <= 0.05 on white & AR(1) (n=100)",
-          "PASS" if (m["white_noise_fpr_all4"] <= 0.05 and m["ar_background_fpr_all4"] <= 0.05) else "FAIL",
-          f"white={m['white_noise_fpr_all4']:.2f}, AR(1)={m['ar_background_fpr_all4']:.2f}")
+    ar1_fprs = {k: lam_ar1["fpr"][k]["rate"] for k in ("vflip2", "vflip_gi", "ap_perm", "ap_phase")}
+    check("R2.2", "FPR <= 0.05 on power-law white (n=100) & true td-AR(1) Welch (n=200)",
+          "PASS" if (m["white_noise_fpr_all4"] <= 0.05 and all(v <= 0.05 for v in ar1_fprs.values())) else "FAIL",
+          f"white={m['white_noise_fpr_all4']:.2f}, tdAR1: v2={ar1_fprs['vflip2']:.3f}, GI/perm/ph={ar1_fprs['vflip_gi']:.2f}")
     m = M("R2.3")
     check("R2.3", "vFLIP-GI FPR > 0.50 (failure mode) & Ap-GI <= 0.05",
           "REPRODUCED" if (m["vflip_gi_fpr"] > 0.50 and m["ap_perm_fpr"] <= 0.05 and m["ap_phase_fpr"] <= 0.05) else "FAIL",
           f"GI={m['vflip_gi_fpr']:.2f}, Ap(perm)={m['ap_perm_fpr']:.2f}, Ap(phase)={m['ap_phase_fpr']:.2f}")
     m = M("R2.4")
-    check("R2.4", "Ap-GI <= 0.05 on single-band ramps & vFLIP-GI > 0.50",
-          "REPRODUCED" if (all(x <= 0.05 for x in m["ap_perm_gam_bet"]) and all(x > 0.50 for x in m["vflip_gi_gam_bet"])) else "FAIL",
-          f"GI={m['vflip_gi_gam_bet']}, vFLIP2={m['vflip2_gam_bet']}, Ap={m['ap_perm_gam_bet']}")
+    check("R2.4", "Ap-GI (perm & phase) <= 0.05 on single-band ramps & vFLIP-GI > 0.50",
+          "REPRODUCED" if (all(x <= 0.05 for x in m["ap_perm_gam_bet"]) and all(x <= 0.05 for x in ap_phase_gam_bet) and all(x > 0.50 for x in m["vflip_gi_gam_bet"])) else "FAIL",
+          f"GI={m['vflip_gi_gam_bet']}, vFLIP2={m['vflip2_gam_bet']}, perm={m['ap_perm_gam_bet']}, phase={ap_phase_gam_bet}")
     m = M("R2.5")
     check("R2.5", "perm FPR > 0.05 (documents failure) & phase FPR <= 0.05",
           "REPRODUCED" if (m["ap_perm_fpr"] > 0.05 and m["ap_phase_fpr"] <= 0.05) else "FAIL",
@@ -172,9 +180,9 @@ def evaluate_all(by_id: dict[str, dict], p7: dict) -> list[dict]:
           "REPRODUCED" if (m["max_inv_diff"] < 1e-9 and (m["vflip2_pm2c"][0] - m["vflip2_pm2c"][-1]) > 0.50) else "FAIL",
           f"inv_diff={m['max_inv_diff']:.2e}, vFLIP2={m['vflip2_pm2c']}")
     m = M("R2.7")
-    check("R2.7", "exact 126 multisets & 95% CI undercoverage (< 0.90 vs z0)",
+    check("R2.7", "exact 126 multisets/probe & 95% CI undercoverage (< 0.90 vs z0)",
           "REPRODUCED" if (m["n_multisets"] == 126 and m["cov_true_z0"] < 0.90) else "FAIL",
-          f"cov_pop={m['cov_pop_ref']:.3f}, cov_z0={m['cov_true_z0']:.3f} (n={m['n_multisets']})")
+          f"cov_pop={m['cov_pop_ref']:.3f}, cov_z0={m['cov_true_z0']:.3f} (n=200 probes, 126 ms/probe)")
     m = M("R2.8")
     check("R2.8", "contact == 7 & 3-pt stencil rel err < 1e-12",
           "PASS" if (m["recovered_sink_contact"] == 7 and m["rel_err_stencil"] < 1e-12) else "FAIL",
@@ -310,11 +318,9 @@ def evaluate_all(by_id: dict[str, dict], p7: dict) -> list[dict]:
     check("R5.6", "|CKA - 1| < 1e-12 & |dCor - 1| < 1e-12",
           "PASS" if (abs(m["cka_rotated"] - 1.0) < 1e-12 and abs(m["dcor_rotated"] - 1.0) < 1e-12) else "FAIL",
           f"CKA={m['cka_rotated']:.15f}, dCor={m['dcor_rotated']:.15f}")
-    m = M("R5.7")
-    se = (0.25 / m["n_samples"]) ** 0.5
-    check("R5.7", "acc within 0.50 +/- 2*SE ([0.388, 0.612])",
-          "PASS" if abs(m["nested_cv_accuracy"] - 0.50) <= 2.0 * se else "FAIL",
-          f"acc={m['nested_cv_accuracy']:.3f} (n={m['n_samples']})")
+    check("R5.7", "|mean - 0.50| <= 2*SE & 95% CI width <= 0.03 (R=100 powered)",
+          "PASS" if r57_pw["passed"] else "FAIL",
+          f"mean={r57_pw['mean_accuracy']:.4f} [{r57_pw['ci95_lo']:.4f}, {r57_pw['ci95_hi']:.4f}] (R=100)")
     m = M("R5.8")
     check("R5.8", "R^2 > 0.95, p_planted < 0.05, p_null > 0.05",
           "PASS" if (m["r2"] > 0.95 and m["p_planted"] < 0.05 and m["p_null"] > 0.05) else "FAIL",
@@ -329,10 +335,9 @@ def evaluate_all(by_id: dict[str, dict], p7: dict) -> list[dict]:
           f"grat={m['grating_sig']}, sub25={m['subsample25_med']:.0f}, blank={m['blank_sig']}")
 
     # --- Family 6: Stats, QC & Contracts ---
-    m = M("R6.1")
-    check("R6.1", "95% CP CI covers nominal 0.05 (n=60)",
-          "PASS" if (m["ci95_lo"] <= 0.05 <= m["ci95_hi"]) else "FAIL",
-          f"FWER={m['empirical_fwer']:.3f} [{m['ci95_lo']:.3f}, {m['ci95_hi']:.3f}]")
+    check("R6.1", "95% CP CI covers 0.05 & ci95_hi <= 0.09 (n=400 powered)",
+          "PASS" if r61_pw["passed"] else "FAIL",
+          f"FWER={r61_pw['empirical_fwer']:.4f} [{r61_pw['ci95_lo']:.4f}, {r61_pw['ci95_hi']:.4f}] (n=400)")
     m = M("R6.2")
     check("R6.2", "BH tp==10, fp==0 & q_BY >= q_BH - 1e-12",
           "PASS" if (m["bh_tp"] == 10 and m["bh_fp"] == 0 and m["all_by_ge_bh"] is True) else "FAIL",
@@ -376,8 +381,10 @@ def main() -> int:
     data = json.loads(IN_JSON.read_text(encoding="utf-8"))
     p7 = json.loads(P7_JSON.read_text(encoding="utf-8"))
     r55_diag = json.loads(R55_JSON.read_text(encoding="utf-8"))
+    lam = json.loads(LAM_JSON.read_text(encoding="utf-8"))
+    sq = json.loads(SQ_JSON.read_text(encoding="utf-8"))
     by_id = {r["id"]: r for fl in data["families"].values() for r in fl}
-    items = evaluate_all(by_id, p7)
+    items = evaluate_all(by_id, p7, lam, sq)
     assert len(items) == 60, len(items)
 
     # Exact mutually exclusive counts & live/frozen provenance assertions

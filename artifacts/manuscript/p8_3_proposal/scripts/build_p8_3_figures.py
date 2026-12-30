@@ -188,7 +188,7 @@ def build_fig1_p83() -> None:
     ax.add_patch(bot)
     ax.text(
         5.00, 0.57,
-        "279 Lazy-Loaded Ops  ·  CPU / CUDA (CuPy, PyTorch) & Metal (JAX f32*)  ·  Typed Results  ·  14 Skills",
+        "279 Public Symbols (268 Lazy)  ·  CPU / CUDA (CuPy, PyTorch) & Metal (JAX f32*)  ·  Typed Results  ·  14 Skills",
         ha="center", va="center", fontsize=6.6, fontweight="bold", color=C_DARK, zorder=4,
     )
     ax.text(
@@ -252,7 +252,7 @@ def build_fig_workflows_p84() -> None:
     box(3.62, 3.68, 2.48, 1.28, "3. Inspect & Init State",
         "Read $L, M$; inspect $D$\nSelect skills $C$ & hyp. $H$\n$S_0 = (D, M, L, C, H)$", FC_ORCH, EC_ORCH, "#A04000")
     box(6.62, 3.68, 3.26, 1.28, "4. Analyze & Explore (JNWB)",
-        "279 ops · 5-layer contracts · 14 skills\nConfound & negative controls\nReceipted results $R_t = f(S_t)$", FC_JNWB, EC_JNWB, C_BLUE)
+        "279 public (268 lazy) · 5-layer contracts · 14 skills\nConfound & negative controls\nReceipted results $R_t = f(S_t)$", FC_JNWB, EC_JNWB, C_BLUE)
 
     arrow(1.65, 4.32, 1.84, 4.32)
     arrow(3.03, 4.32, 3.59, 4.32)
@@ -719,42 +719,42 @@ def build_fig4_p84() -> None:
     ax.set_title("B. Low-SNR PAC (R=100)", fontweight="bold")
     ax.set_ylim(0, 32.5)
 
-    # Panel C: Matched-alpha=0.05 Power & GLM-CFC (when pac_size_matched_glmcic_v036.json exists),
-    # else fallback cleanly to C1/C2 without clipped title.
-    pac_sm_path = REPO / "artifacts/manuscript/p8_3_proposal/results/pac_size_matched_glmcic_v036.json"
-    if pac_sm_path.exists():
-        psm = json.loads(pac_sm_path.read_text(encoding="utf-8"))
+    # Panel C: Equalized full-2000-sample matched-alpha=0.05 Power (ALL primary comparators incl. MW)
+    pac_eq_path = REPO / "artifacts/manuscript/p8_3_proposal/results/pac_equalized_benchmark_v036.json"
+    if pac_eq_path.exists():
+        peq = json.loads(pac_eq_path.read_text(encoding="utf-8"))
         ax = fig.add_subplot(gs[0, 2:4])
-        by_reg = {r["regime"]: r["methods"] for r in psm["power_curve"]}
+        by_reg = {r["regime"]: r["methods"] for r in peq["power_curve"]}
         m_specs = [
-            ("euc025_wilc", "Euc 0.25\n(Wilc.)", C_ORANGE),
-            ("euc050_wilc", "Euc 0.50\n(Wilc.)", C_YELLOW),
+            ("euc025_mw", "Euc .25\nMW", C_ORANGE),
+            ("euc050_mw", "Euc .50\nMW", C_YELLOW),
+            ("euc025_wilc", "Euc .25\nWilc.", C_PURPLE),
             ("ols_logmi", "OLS\nlog(MI)", C_BLUE),
-            ("glm_cfc_ols_log", "GLM-CFC\n(adj.)", C_GREEN),
+            ("glm_cfc_1h_ols_log", "GLM-1h\nadj.", C_GREEN),
         ]
         xm = np.arange(len(m_specs))
         wm = 0.36
         for ri, (rkey, rlbl, hatch_v, alpha_v) in enumerate([
-            ("aligned_0.10", "Aligned Δχ=+0.10", None, 0.92),
-            ("opposing_0.10", "Opposing Δχ=-0.10", "//", 0.55),
+            ("aligned_dInt_+0.10", "Aligned Δ(1-χ)=+0.10", None, 0.92),
+            ("opposing_dInt_-0.10", "Opposing Δ(1-χ)=-0.10", "//", 0.55),
         ]):
             ys = [by_reg[rkey][mk]["size_matched_power"]["rate"] * 100 for mk, _, _ in m_specs]
             lo_e = [ys[j] - by_reg[rkey][m_specs[j][0]]["size_matched_power"]["ci95"][0] * 100 for j in range(len(m_specs))]
             hi_e = [by_reg[rkey][m_specs[j][0]]["size_matched_power"]["ci95"][1] * 100 - ys[j] for j in range(len(m_specs))]
             cols_m = [c for _, _, c in m_specs]
             ax.bar(
-                xm + (ri - 0.5) * wm, ys, wm, yerr=[lo_e, hi_e], capsize=1.6,
+                xm + (ri - 0.5) * wm, ys, wm, yerr=[lo_e, hi_e], capsize=1.4,
                 color=cols_m, alpha=alpha_v, hatch=hatch_v, edgecolor=C_DARK, linewidth=0.5,
-                label=rlbl, error_kw={"lw": 0.7},
+                label=rlbl, error_kw={"lw": 0.65},
             )
         ax.set_xticks(xm)
-        ax.set_xticklabels([ml for _, ml, _ in m_specs], fontsize=5.8)
+        ax.set_xticklabels([ml for _, ml, _ in m_specs], fontsize=5.2)
         ax.set_ylabel("Size-matched power (%)")
-        ax.set_ylim(0, 118)
+        ax.set_ylim(0, 120)
         ax.set_yticks([0, 25, 50, 75, 100])
-        ax.set_title("C. Matched-α=0.05 Power", fontweight="bold", fontsize=7.4)
+        ax.set_title("C. Matched-α=0.05 Power (R=100)", fontweight="bold", fontsize=7.0)
         ax.legend(loc="upper left", frameon=True, facecolor="white", framealpha=0.95,
-                  edgecolor="#CCCCCC", fontsize=5.4, handlelength=1.1)
+                  edgecolor="#CCCCCC", fontsize=5.0, handlelength=1.0)
     else:
         # Fallback: RF & wPLI and VAR(2) GC with unclipped title
         ax = fig.add_subplot(gs[0, 2])
@@ -882,6 +882,11 @@ def build_fig6_p84() -> None:
     ax.bar(x_e + w_e / 2, wa_v, w_e, color=C_ORANGE, label="Wald 95% CI")
     ax.axhline(95.0, color=C_DARK, lw=0.8, ls="--", zorder=2, label="95% nom.")
     ax.axhline(5.0, color=C_BLUE, lw=0.7, ls=":", zorder=2, label="5% α")
+    sq_path = REPO / "artifacts/manuscript/p8_3_proposal/results/stat_qual_powered_v036.json"
+    if sq_path.exists():
+        r61 = json.loads(sq_path.read_text(encoding="utf-8"))["R6_1_cluster_fwer"]
+    else:
+        r61 = by_id["R6.1"]["metrics"]
     fw = r61["empirical_fwer"] * 100
     fw_lo = (r61["empirical_fwer"] - r61["ci95_lo"]) * 100
     fw_hi = (r61["ci95_hi"] - r61["empirical_fwer"]) * 100
@@ -891,11 +896,11 @@ def build_fig6_p84() -> None:
             fontsize=5.3, fontweight="bold", color=C_BLUE)
 
     for i, (vc, vw) in enumerate(zip(cp_v, wa_v)):
-        if i == 1:  # p=0.20: CP=98%, Wald=92% — stagger 92% above dashed line with tiny leader so no overlap
+        if i == 1:  # p=0.20: CP=98%, Wald=92% — place 92% cleanly inside its bar below the 95% dashed line
             ax.text(i - w_e / 2 - 0.04, vc + 3.0, f"{vc:.0f}%", ha="center", va="bottom",
                     fontsize=5.0, fontweight="bold", color=C_DARK)
-            ax.text(i + w_e / 2 + 0.06, 97.5, f"{vw:.0f}%", ha="center", va="bottom",
-                    fontsize=5.0, fontweight="bold", color=C_ORANGE)
+            ax.text(i + w_e / 2, vw - 10.0, f"{vw:.0f}%", ha="center", va="center",
+                    fontsize=5.0, fontweight="bold", color="white")
         elif i == 2:
             ax.text(i - w_e / 2 - 0.05, vc + 3.0, f"{vc:.0f}%", ha="center", va="bottom",
                     fontsize=5.0, fontweight="bold", color=C_DARK)
@@ -1059,14 +1064,15 @@ def build_fig5_p84() -> None:
     for i, a in enumerate(arms):
         lats, lo, hi, to_ci_hi = [], [], [], []
         for m in models:
-            vals = np.array([tr["elapsed_s"] for tr in raw["trials"] if tr["model"] == m and tr["arm"] == a], dtype=float)
-            mv = float(np.mean(vals))
-            boot = np.mean(vals[rng_l.integers(0, len(vals), size=(10000, len(vals)))], axis=1)
-            blo, bhi = np.percentile(boot, [2.5, 97.5])
+            tv_lat = {
+                tid: [float(tr["elapsed_s"]) for tr in raw["trials"] if tr["task_id"] == tid and tr["model"] == m and tr["arm"] == a]
+                for tid in tids_e2
+            }
+            mv, elo, ehi = _task_bootstrap_ci(tv_lat, n_boot=10000, seed=20261213)
             lats.append(mv)
-            lo.append(mv - float(blo))
-            hi.append(float(bhi) - mv)
-            to_ci_hi.append(float(bhi))
+            lo.append(elo)
+            hi.append(ehi)
+            to_ci_hi.append(mv + ehi)
         ax2.bar(np.arange(3) + (i - 1) * w, lats, w, yerr=[lo, hi], capsize=2.0,
                 color=c_arms[i], label=a, error_kw={"lw": 0.8})
         for mi, m in enumerate(models):
