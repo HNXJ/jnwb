@@ -1,0 +1,13 @@
+{
+  "reviewer": "Blind Publication Reviewer B (inherit, b87e45e3-52ab-44a0-8c6c-5c2f2eb212bb)",
+  "stage": "p8.3 round 1 (pre-v0.3.6 re-verification)",
+  "weighted_total": 84.16,
+  "blocker_count": 0,
+  "blockers": [],
+  "figures_seen": true,
+  "scores": {
+    "title": 90, "abstract": 82, "intro": 88, "results": 84, "methods": 84,
+    "discussion": 86, "references": 76, "figures": 86, "captions": 85, "supplement": 82, "availability": 83
+  },
+  "status": {"authors": "BLOCKED", "funding": "BLOCKED", "statements": "BLOCKED"}
+}

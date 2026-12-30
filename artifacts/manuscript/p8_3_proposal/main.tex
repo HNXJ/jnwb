@@ -1,0 +1,433 @@
+\documentclass[11pt,letterpaper]{article}
+
+\usepackage[margin=0.9in]{geometry}
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage{lmodern}
+\usepackage{amsmath,amssymb,amsthm}
+\usepackage{booktabs}
+\usepackage[skip=6pt]{caption}
+\usepackage{array}
+\usepackage{tabularx}
+\usepackage{graphicx}
+\usepackage{xcolor}
+\usepackage{listings}
+\usepackage{hyperref}
+\usepackage[numbers,sort&compress]{natbib}
+
+\emergencystretch=2em
+\newtheorem{lemma}{Lemma}
+\newtheorem{proposition}{Proposition}
+
+\hypersetup{
+  colorlinks=true,
+  linkcolor=blue!55!black,
+  citecolor=blue!55!black,
+  urlcolor=blue!55!black,
+  pdftitle={JNWB: A Python Toolbox for Reproducible and Agent-Assisted Electrophysiological Analysis},
+  pdfauthor={}
+}
+
+\lstdefinestyle{jnwbpy}{
+  language=Python,
+  basicstyle=\ttfamily\scriptsize,
+  keywordstyle=\color{blue!65!black}\bfseries,
+  commentstyle=\color{gray!75!black}\itshape,
+  stringstyle=\color{teal!65!black},
+  backgroundcolor=\color{blue!2!white},
+  frame=single,
+  rulecolor=\color{blue!18!black},
+  breaklines=true,
+  showstringspaces=false,
+  aboveskip=6pt,
+  belowskip=6pt
+}
+
+\title{\textbf{JNWB: A Python Toolbox for Reproducible and Agent-Assisted Electrophysiological Analysis}}
+\author{}
+\date{}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+Neurodata Without Borders (NWB) standardizes neurophysiological storage, yet container schemas do not enforce physical units, estimand consistency, or safe multi-step composition. We present \textbf{JNWB}, an open-source, signal-agnostic Python toolbox operating across NWB files, MNE-Python objects, and NumPy arrays (evaluations span \texttt{jnwb==0.3.0}--\texttt{0.3.6}, with RTX~A4000 CUDA float64 parity receipts from \texttt{v0.2.5} and all 40 live compendium checks reproduced with zero diffs on released \texttt{v0.3.6}). JNWB pairs 279 lazy-loaded operations and 124 body-hash-pinned core primitives with a five-layer contract taxonomy separating development-time checks, runtime precondition guards, and human-owned statistical assumptions. Across five evaluations, we show: (i) a single-session DANDI~000253 Neuropixels workflow separating grating from blank responses, showing that $D_{\mathrm{arith}}$ ($+0.20\text{ dB}$) masks a gamma decrease detected by null-unbiased $D_{\mathrm{rom}}$ ($-0.75\text{ dB}$), and diagnosing period-4 schedule confounding; (ii) a paired 24-channel synthetic spectrolaminar evaluation where \texttt{vFLIP2} excels under uniform gains but degrades at $\sigma_g = 0.2\text{--}0.6$ (depth~$0.5$: TPR $0.12$, $\pm 2\text{c}$ $0.02$ at $\sigma_g = 0.6$), whereas \texttt{vFLIP-Aperiodic-GI} suppresses gain-tilt and single-band FPR ($0.00\text{--}0.03$), restores smooth-profile FPR ($0.10 \to 0.01$) under phase randomization ($\pm 2\text{c}$ $0.13\text{--}0.44$ across $\sigma_g = 0.6$ crossovers), and lacks bootstrap CI calibration or histological truth; (iii) a Rician-envelope proof and 100-seed low-SNR PAC stress test where unmatched raw MI ($100\%$ FPR) and per-trial surrogate-$z$ ($97\%$) inflate Type~I error, whereas Euclidean caliper $0.25$ ($4\%$ MW / $8\%$ Wilcoxon, $66\%$ aligned power at $\Delta\chi=0.10$) and $\log(\mathrm{MI})$ OLS ($3\%$ FPR, $88\%$ power) restore control (looser caliper $0.50$ gives $92\%$ MW power at $6\%$ MW / $15\%$ paired Wilcoxon FPR); (iv) a 60-item cross-domain validation compendium across six method families; and (v) a 378-trial \texttt{jnwb==0.3.0} agent benchmark showing inconclusive pooled accuracy contrasts ($p_{\mathrm{Holm}} = 1.000$) alongside model-conditioned cost and timeout trade-offs.
+\end{abstract}
+
+\noindent\textbf{Keywords:} Neurodata Without Borders (NWB); electrophysiology; reproducible analysis; scientific contracts; spectrolaminar analysis; phase-amplitude coupling; agent-assisted workflows.
+
+% ============================================================================
+\section{Introduction}
+% ============================================================================
+
+Reproducible systems neuroscience requires aligning heterogeneous measurements---extracellular spike trains, multi-contact local field potentials (LFPs), intracranial EEG (iEEG), scalp EEG/MEG, stimulus tables, and probe geometry---under explicit mathematical and statistical assumptions. Data standards such as Neurodata Without Borders (NWB) \citep{teeters2015nwb,rubel2022nwb} solve container portability by uniting these modalities inside self-describing HDF5 and Zarr schemas. Yet format standardization leaves analytical semantics unspecified: a valid NWB file does not prevent a pipeline from passing pre-logged decibels into a linear-power aggregator, pooling discrete spike counts with continuous voltages, ignoring multiplicative contact-gain or $1/f$-tilt confounds, or attributing power-driven shifts in phase-amplitude coupling (PAC) to genuine neural interaction \citep{aru2015pac,hulsemann2019pac}.
+
+Mature open-source ecosystems built on NumPy, SciPy, and scikit-learn \citep{harris2020numpy,virtanen2020scipy,pedregosa2011sklearn} cover major stages of electrophysiology and neural modeling (Table~\ref{tab:landscape}). PyNWB and HDMF provide canonical NWB schema authoring and I/O \citep{rubel2022nwb}. Pynapple offers object-oriented time-series primitives (\texttt{Ts}, \texttt{Tsd}, \texttt{IntervalSet}), native NWB loading, and tuning-curve workflows \citep{viejo2023pynapple}. Neo provides multi-format data models with runtime physical-unit tracking \citep{garcia2014neo}, complemented by Elephant for spike-train, CSD, and spectral analyses \citep{denker2018elephant}. MNE-Python provides comprehensive MEG, EEG, and intracranial spectral, time--frequency, surface-Laplacian CSD, and cluster-permutation pipelines \citep{gramfort2013mne}. SpikeInterface unifies spike sorting and quality metrics \citep{buccino2020spikeinterface}, FieldTrip provides MATLAB-based M/EEG and LFP analysis including cross-frequency coupling \citep{oostenveld2011fieldtrip}, Tensorpac specializes in tensor-based PAC \citep{combrisson2020tensorpac}, \texttt{specparam}/FOOOF parameterizes aperiodic spectra \citep{donoghue2020fooof}, and DynaSim demonstrates declarative separation of neural model specification from execution \citep{sherfey2018dynasim}. Meanwhile, scientific coding benchmarks \citep{tian2024scicode,chen2024scienceagentbench} document specification and implementation errors when AI agents chain scientific libraries autonomously.
+
+\begin{table}[htbp]
+  \centering
+  \caption{Representative electrophysiology analysis ecosystems alongside JNWB's scope (qualitative summary; specialized single-domain packages such as Tensorpac \citep{combrisson2020tensorpac}, \texttt{specparam} \citep{donoghue2020fooof}, and modeling frameworks such as DynaSim \citep{sherfey2018dynasim} complement this table).}
+  \label{tab:landscape}
+  \footnotesize\setlength{\tabcolsep}{3pt}
+  \begin{tabularx}{\textwidth}{@{} >{\raggedright\arraybackslash}p{0.19\textwidth} >{\raggedright\arraybackslash}p{0.18\textwidth} >{\raggedright\arraybackslash}p{0.17\textwidth} >{\raggedright\arraybackslash}p{0.23\textwidth} >{\raggedright\arraybackslash}X @{}}
+    \toprule
+    Framework & Primary Scope & Data Entry & Laminar / PAC / RF & Contract / Unit Guards \\
+    \midrule
+    PyNWB / HDMF \citep{rubel2022nwb} & Schema I/O & NWB canonical & --- & Schema / dtype \\
+    Pynapple \citep{viejo2023pynapple} & Time-series \& tuning & NWB + arrays & --- & \texttt{time\_support} intervals \\
+    Neo / Elephant \citep{garcia2014neo,denker2018elephant} & Data model \& spike/LFP & Multi-format I/O & CSD, spectral, Granger & \texttt{quantities} SI units \\
+    MNE-Python \citep{gramfort2013mne} & MEG / EEG / iEEG & Native + external & Surface-Laplacian CSD & \texttt{Info} / SI units \\
+    SpikeInterface \citep{buccino2020spikeinterface} & Spike sorting \& QC & Extractors & Probe geometry & Sorting / Recording \\
+    FieldTrip \citep{oostenveld2011fieldtrip} & M/EEG \& LFP (MATLAB) & Native + external & CSD, \texttt{ft\_crossfreq.} & \texttt{cfg} structs \\
+    \textbf{JNWB (0.3.4)} & \textbf{Signal-agnostic ephys} & \textbf{NWB, MNE, NumPy} & \textbf{vFLIP2/GI/Ap., PAC, RF} & \textbf{5-layer contracts + 14 skills} \\
+    \bottomrule
+  \end{tabularx}
+\end{table}
+
+JNWB's unifying thesis is \emph{estimand-explicit, signal-agnostic electrophysiology} organized around standard, reproducible workflows: from conditional raw-data NWB conversion (\texttt{jnwb.devour}) through contract-guarded analysis on NWB, MNE, or plain NumPy arrays to iterative, reviewer-checked, human-gated scientific inquiry. Every operation declares its target quantity, enforces detectable preconditions at runtime, and states where identifiability or statistical assumptions remain human responsibility. We present the toolbox architecture and standard workflows, analytical utilities---including aperiodic-aware spectrolaminar localization (\texttt{vFLIP-Aperiodic-GI}) and caliper-restricted power-matched trial stratification for low-SNR PAC---and rigorous negative results, including period-4 schedule confounding on DANDI~000253, smooth-profile exchangeability failure under default depth permutation, and inconclusive pooled accuracy contrasts across 378 pre-specified \texttt{jnwb==0.3.0} agent-benchmark trials.
+
+% ============================================================================
+\section{Toolbox Architecture, Scientific Contracts, and Standard Workflows}
+% ============================================================================
+
+JNWB (\texttt{jnwb==0.3.4}, current release \texttt{v0.3.6}) exposes 279 lazy-loaded public operations behind a flat namespace (\texttt{jnwb.*}) and logical domain facades (\texttt{jnwb.nwb}, \texttt{jnwb.mne}, \texttt{jnwb.signal}, \texttt{jnwb.spikes}, \texttt{jnwb.spectral}, \texttt{jnwb.laminar}, \texttt{jnwb.connectivity}, \texttt{jnwb.rf}, \texttt{jnwb.statistics}; Figure~\ref{fig:arch}). Core array operations dispatch across CPU (NumPy/SciPy), NVIDIA CUDA (9 CuPy exports plus 1 PyTorch export, \texttt{compute\_population\_trajectory}, whose internal SVD helper is \texttt{gpu\_pca}; verified RTX~A4000 float64 parity receipts with H2D/D2H transfer counts in Table~\ref{tab:gpu_bench}, with no wall-clock speedup claim), and an experimental Metal (JAX \texttt{float32}, \texttt{complex\_tfr} only, unverified on Apple Silicon hardware) backend while keeping optional dependencies (\texttt{mne}, \texttt{vis}, \texttt{wavemap}) isolated so core imports remain lightweight.
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=\textwidth]{figures/fig1_architecture.pdf}
+\caption{\textbf{Signal-agnostic architecture and scientific contract boundaries of \texttt{jnwb==0.3.4}.} Researchers and AI agents enter identical core operations from NWB 2.0+ files, MNE-Python objects (\texttt{jnwb.mne}), or plain NumPy arrays across seven non-poolable signal classes. Five contract layers separate development-time checks (\texttt{L1}, \texttt{L4}), runtime precondition guards (\texttt{L3}), and declared or human-owned scientific semantics (\texttt{L2}, \texttt{L5}). Bottom bar reflects actual backend routing: CPU, CUDA (CuPy, PyTorch), and experimental Metal (JAX \texttt{float32}, unverified on hardware).}
+\label{fig:arch}
+\end{figure}
+
+\paragraph{Signal-agnostic design with strict non-pooling.} Every analytical operation accepts plain NumPy arrays (LFP, iEEG, EEG, MEG, firing rates, MUAe, or generic trial-by-sample series) alongside NWB and MNE wrappers. Operations that declare a \texttt{signal\_class} accept seven distinct classes (\texttt{spikes}, \texttt{lfp}, \texttt{ieeg}, \texttt{eeg}, \texttt{meg}, \texttt{muae}, \texttt{generic}) and refuse any cross-class pooling at runtime, ensuring discrete spike trains and continuous field potentials are never silently mixed.
+
+\paragraph{Five-layer scientific contract taxonomy.} Rather than claiming software alone guarantees scientific validity, JNWB partitions enforcement into five explicit layers across three operational tiers (Table~\ref{tab:contracts}; module and test mappings appear in Supplement Table~S15). Development-time checks (\texttt{L1}, \texttt{L4}) verify that all 14 skill packages (13 domain skills plus 1 routing skill) match runtime signatures and that 124 body-hash-pinned core primitives each carry at least one verified mutant-killing regression test (124/124 pinned functions verified). Runtime guards (\texttt{L3}) reject invalid inputs such as negative linear power, cross-modality pooling, unapplied MNE SSP projectors, or non-finite bad contacts, while propagating bad-channel and repair masks downstream. Declared metadata (\texttt{L2}) and human-owned statistical assumptions (\texttt{L5}---exchangeability, experimental design, and unit of inference) are documented explicitly rather than silently guessed.
+
+\begin{table}[htbp]
+  \centering
+  \caption{Five-layer taxonomy (three operational tiers) of JNWB contract boundaries and explicit enforcement limits.}
+  \label{tab:contracts}
+  \footnotesize\setlength{\tabcolsep}{3pt}
+  \begin{tabularx}{\textwidth}{@{} >{\raggedright\arraybackslash}p{0.21\textwidth} >{\raggedright\arraybackslash}p{0.23\textwidth} >{\raggedright\arraybackslash}p{0.27\textwidth} >{\raggedright\arraybackslash}X @{}}
+    \toprule
+    Layer (Tier) & Mechanism in \texttt{jnwb==0.3.4} & What It Enforces & What Escapes / Remains Human \\
+    \midrule
+    1. Signature parity (Dev-time) & AST skill-to-signature checks & 14 skill specs match runtime signatures & Semantic misuse of valid arguments \\
+    2. Static declarations (Declared) & Operation metadata registry & Documents signal class, estimand, units & Passive audit; not runtime blocking \\
+    3. Runtime preconditions (Runtime) & Input, unit, mask \& view guards & Non-negative power, non-pooling, masks & Detached copies; positive dB arrays \\
+    4. Mutation sensitivity (Dev-time) & 124 body-pinned core primitives & $\ge 1$ mutant-killing test per pinned op & Model misspecification; global fidelity \\
+    5. Statistical assumptions (Human) & Seeded \texttt{rng}, FDR \& null APIs & Reproducible nulls and multiplicity tools & Exchangeability, circularity, inference unit \\
+    \bottomrule
+  \end{tabularx}
+\end{table}
+
+\begin{table}[htbp]
+  \centering
+  \caption{Verified CPU-vs-CUDA float64 numerical-parity receipts on NVIDIA RTX A4000 (CUDA 12.9, CuPy 14.0.1, PyTorch 2.12.0+cu126; \texttt{cuda\_parity\_0.2.4.md}, re-measured for \texttt{jnwb==0.2.5}, plus \texttt{granger} from \texttt{tests/test\_execution\_switch.py}). Non-zero H2D/D2H counts confirm GPU execution rather than CPU fallback. No wall-clock speedup or multi-GPU throughput claim is made; a bundled CPU/CUDA timing script is included in the repository for local benchmarking.}
+  \label{tab:gpu_bench}
+  \footnotesize\setlength{\tabcolsep}{3pt}
+  \begin{tabularx}{\textwidth}{@{} >{\raggedright\arraybackslash}p{0.28\textwidth} l c c c >{\raggedright\arraybackslash}X @{}}
+    \toprule
+    Primitive & Backend & H2D / D2H & Max Abs.\ Diff.\ vs.\ CPU & Tol. & Notes \\
+    \midrule
+    \texttt{complex\_tfr} & CuPy & 26 / 25 & $7.89 \times 10^{-16}$ & $10^{-10}$ & $16 \times 5{,}000$, 25 freqs \\
+    \texttt{cross\_area\_coherence} & CuPy & 4 / 0 & $1.11 \times 10^{-16}$ & $10^{-10}$ & $16{,}384$ samp., \texttt{nperseg=1024} \\
+    \texttt{spectral\_tilt} & CuPy & 2 / 0 & $5.69 \times 10^{-16}$ & $10^{-10}$ & $16{,}384$ samp., \texttt{nperseg=1024} \\
+    \texttt{relative\_power}$^\ast$ & CuPy & 2 / 1 & $6.66 \times 10^{-16}$ & $10^{-12}$ & $(8,25,200)$ vs.\ $(8,25,1)$ \\
+    \texttt{fit\_var\_bivariate} (\texttt{ridge=0}) & CuPy & 4 / 0 & $2.22 \times 10^{-16}$ & $10^{-10}$ & $2{,}000$ samp., lag 3 \\
+    \texttt{granger}$^\dagger$ & CuPy & --- & $1.2 \times 10^{-13}$ (rel.) & $10^{-9}$ & $2.2 \times 10^{-11}$ w/ cond.\ \& 20-tr.\ surr. \\
+    \texttt{compute\_pop.\_traj.} (\texttt{gpu\_pca}) & PyTorch & 1 / 0 & \shortstack{\texttt{gpu\_pca}: $1.91\!\times\!10^{-12}$\\ \texttt{pop\_traj}: $9.41\!\times\!10^{-13}$} & $10^{-10}$ & $(4{,}000, 60)$, sign-pinned SVD \\
+    \texttt{wpli} & CuPy & 2 / 0 & $2.05 \times 10^{-15}$ & $10^{-10}$ & $16{,}384$ samp., \texttt{nperseg=1024} \\
+    \texttt{imaginary\_coherency} & CuPy & 2 / 0 & $1.74 \times 10^{-17}$ & $10^{-10}$ & $16{,}384$ samp., \texttt{nperseg=1024} \\
+    \bottomrule
+  \end{tabularx}
+  \vspace{2pt}
+  {\scriptsize $^\ast$In \texttt{jnwb==0.3.4}, bare-return \texttt{relative\_power} and \texttt{band\_power} intentionally run on CPU with an explicit warning (as they have nowhere to record \texttt{device\_used}); \texttt{tests/test\_execution\_switch.py} enforces 10 \texttt{CUDA\_CAPABLE} vs.\ 6 CPU-only exports. $^\dagger$Measured on RTX A4000 per \texttt{tests/test\_execution\_switch.py} docstring; Metal (JAX \texttt{float32}, \texttt{complex\_tfr} only) is exercised on JAX CPU and remains unverified on Apple Silicon hardware.}
+\end{table}
+
+Listing~1 illustrates both entry paths---an NWB-native Neuropixels extraction (filtering finite grating presentations rather than pooling blank trials) and a self-contained signal-agnostic plain-array workflow requiring no NWB container---and executes verbatim as printed.
+
+\noindent\begin{minipage}{\textwidth}
+\begin{lstlisting}[style=jnwbpy, caption={Self-contained dual entry paths in \texttt{jnwb==0.3.4}: NWB-native Neuropixels extraction (top) and signal-agnostic plain-array PAC, trial power stratification, and RF mapping (bottom).}]
+import numpy as np
+from pynwb import NWBHDF5IO
+import jnwb
+
+# A. NWB-native Neuropixels access (DANDI 000253 excerpt; finite gratings only)
+with NWBHDF5IO("examples/data/dandi000253_excerpt.nwb", "r") as io:
+    nwb = io.read()
+    df = nwb.intervals["init_grating_presentations"].to_dataframe()
+    onsets = df.loc[np.isfinite(df["orientation"]), "start_time"].to_numpy(float)
+    csr = jnwb.SpikeTrainsCSR.from_nwb(nwb)
+    rates = jnwb.bin_spikes(csr.unit_spikes(0), window_s=(-0.2, 0.5), bin_ms=20.0,
+                            trial_starts=onsets, output="rate")
+
+# B. Signal-agnostic plain-array workflow (LFP, iEEG, EEG, MEG, or generic arrays)
+rng = np.random.default_rng(0)
+c1, c2 = rng.normal(size=(20, 2000)), rng.normal(scale=1.1, size=(20, 2000))
+gx, gy = np.meshgrid(np.linspace(-2, 2, 5), np.linspace(-2, 2, 5))
+x, y = gx.ravel(), gy.ravel()
+resp = np.exp(-0.5 * ((x - 0.5)**2 + (y + 0.5)**2)) + rng.normal(scale=0.05, size=x.size)
+
+strat = jnwb.stratify_trials_by_power(c1, c2, fs=1000.0,
+                                      bands_hz={"theta": (4, 8), "gamma": (50, 90)})
+pac = jnwb.phase_amplitude_coupling(c1[strat["indices_a"]], fs=1000.0,
+                                    phase_band_hz=(4, 8), amp_band_hz=(50, 90), rng=0)
+rf = jnwb.map_rf_grid(resp, x, y, coord_unit="deg", signal_class="generic",
+                      baseline=None, n_permutations=49, rng=0)
+\end{lstlisting}
+\end{minipage}
+\vspace{4pt}
+
+\subsection{Reference Research Workflows}
+To connect JNWB's software primitives to reproducible scientific practice, we organize usage into three composable reference workflows: (i) \textbf{conditional NWB standardization} via \texttt{jnwb.devour} (\texttt{from\_arrays}, \texttt{from\_mat}, \texttt{from\_mne}) and \texttt{jnwb.write\_nwb(..., verify=True)} (alongside \texttt{normalize\_series\_unit} and \texttt{repair\_nwb}; unit-tested in the repository, though the empirical analyses below begin from existing NWB and synthetic inputs); (ii) \textbf{contract-guarded exploratory and confirmatory analysis} directly on NWB, MNE, or NumPy arrays (Sections~3--5); and (iii) an \textbf{iterative, dual-gate agent-assisted research protocol} (Figure~\ref{fig:workflows}) that embeds JNWB inside a closed-loop state-transition cycle with independent agent peer review and mandatory human acceptance:
+\begin{enumerate}\setlength{\itemsep}{1pt}\setlength{\parskip}{0pt}
+  \item \textbf{Inputs:} Let $D$ denote primary electrophysiology data, $M$ experimental and acquisition metadata, and $L$ relevant domain literature.
+  \item \textbf{Conditional NWB conversion:} If $D$ is not in NWB format, execute the JNWB conversion pipeline $(D, M) \mapsto D_{\mathrm{NWB}}$ (\texttt{jnwb.devour} and \texttt{write\_nwb(..., verify=True)}), preserving units and provenance.
+  \item \textbf{Inspection and state initialization:} Agents read $L$ and $M$, inspect $D$, and formulate candidate methods and tests $C$ (grounded in JNWB's 13 domain skills plus 1 routing skill and contract declarations) together with candidate hypotheses and estimands $H$, forming the initial research state $S_0 = (D, M, L, C, H)$.
+  \item \textbf{Analysis and exploration:} Given state $S_t$, execute contract-guarded JNWB analyses, negative controls, and exploratory data mining to produce structured, receipted results $R_t = f(S_t)$.
+  \item \textbf{Internal-review dossier composition:} Compose a complete draft dossier $\mathcal{D}_t$ comprising the main manuscript, supplementary materials, appendices/receipts, and a structured cover letter to reviewer agents.
+  \item \textbf{Independent agent peer review:} A panel of $n$ independent, read-only reviewer agents (e.g., $n = 3$, isolated from the drafting context, while noting that sharing a drafter-written cover letter or same-family models limits true epistemic independence) inspects $\mathcal{D}_t$ and primary receipts $R_t$, returning structured evaluations $E_t = \{e_1, \dots, e_n\}$.
+  \item \textbf{State update:} Update the research state $S_{t+1} = \mathrm{Update}(S_t, R_t, \mathcal{D}_t, E_t)$ from the evaluations, draft, and verified progress.
+  \item \textbf{Unanimous internal acceptance gate:} If every reviewer in $E_t$ issues unconditional acceptance, proceed to Step~9; otherwise return to Step~4. In practice, explicit revision or budget caps escalate the dossier to Step~9 with unresolved objections attached when structural data limits preclude unconditional acceptance.
+  \item \textbf{Human review and decision gate:} Human researchers review the compact digest, primary receipts, and decision letter. If accepted, proceed to release or journal submission; otherwise update $S_{t+1}$ with human rulings and return to Step~4.
+\end{enumerate}
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=\textwidth]{figures/fig_standard_workflows.pdf}
+\caption{\textbf{Reference JNWB research workflows and 9-step dual-gate closed-loop protocol.} JNWB provides the executable conversion, analysis, and skill substrate (blue: Steps~2 and~4, plus skill specifications read in Step~3), while external agent orchestration handles literature inspection, drafting, and read-only multi-agent peer review (amber: Steps~3 and~5--8), and human researchers retain final scientific acceptance authority (green: Step~9).}
+\label{fig:workflows}
+\end{figure}
+
+\paragraph{Implementation and governance boundary.} JNWB ships the executable conversion, analysis, contract, and skill substrate (Steps~2 and~4, with skill specifications informing Step~3); orchestration of the multi-agent drafting and peer-review loop (Steps~3 and~5--8) is a proposed reference workflow executed by external agent frameworks and is distinct from the single-task \texttt{jnwb==0.3.0} execution benchmarks in Section~7. Iterative re-analysis on the same dataset across Steps~4--9 introduces circularity and multiplicity risks that remain an explicit Layer~5 human responsibility (e.g., enforcing analysis freezes or held-out splits). Automated internal review is intended to catch numerical drift and missing controls, but does not replace external scientific peer review or human authority at Step~9.
+
+% ============================================================================
+\section{Public Neuropixels Workflow and Confound Controls (DANDI 000253)}
+% ============================================================================
+
+To demonstrate practical utility on public multi-modal recordings, we analyze the CC-BY-4.0 excerpt of the Allen Institute OpenScope Global/Local Oddball dataset (\texttt{DANDI:000253}, version \texttt{0.240503.0152}, session \texttt{sub-649323\_ses-1232959154}, probe~B \texttt{VISpm}) \citep{westerberg2024openscope}, containing 297 units (246 curated \texttt{good}), 125 stimulus presentations (100 grating, 25 blank), and 10 concurrent \texttt{VISpm} LFP channels across 159,507 samples.
+
+\paragraph{Clock alignment and grating vs.\ blank responsiveness.} Source metadata declares a $30{,}000.0\text{ Hz}$ acquisition clock, $1250.0\text{ Hz}$ LFP sampling, and a $24$-tick step; \texttt{derive\_tick\_clock} recovers $f_s = 1249.9987\text{ Hz}$ across the session. As a cross-segment drift check, spike--LFP cross-correlation peak lags on channel~\texttt{1274} remain within $2.4\text{ ms}$ ($3$ samples at $1250\text{ Hz}$) across the \texttt{start}, \texttt{window}, and \texttt{end} segments ($+6.4$, $+6.4$, and $+8.8\text{ ms}$; reflecting physiological phase plus any constant offset). Separating the 100 grating presentations from the 25 blank presentations (descriptive single-session unit-level paired $t$-tests with BH-FDR \citep{benjamini1995fdr}), $83/246$ ($33.7\%$) curated units show significant grating-evoked modulation (population mean $+1.47\text{ Hz}$ across all 246 units), and matching trial count via $R = 50$ random 25-trial grating subsamples still yields a median of $47.0$ (95\% inter-seed spread $[40.2, 55.0]$) significant units, whereas only $3/246$ ($1.2\%$, mean $-0.05\text{ Hz}$) cross threshold on blank negative-control trials (pooling all 125 rows yields $76/246$, mean $+1.16\text{ Hz}$; Figure~\ref{fig:dandi}A). Figure~\ref{fig:dandi}B shows post-hoc maximal-modulation Unit~249 (\texttt{cluster\_permutation\_test} \citep{maris2007nonparametric}, $p \le 0.001$) beside nonresponsive comparator Unit~3 ($p = 1.0$) strictly as illustrative temporal profiles.
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=\textwidth]{figures/fig2_dandi_workflow.pdf}
+\caption{\textbf{Public Neuropixels workflow on DANDI~000253 \texttt{VISpm} (single session, $n = 246$ curated \texttt{good} units, $n = 10$ LFP contacts).} \textbf{A,} Separated evoked$-$baseline firing-rate modulation distributions across $100$ grating presentations ($83/246$ BH-FDR $q < 0.05$, mean $+1.47\text{ Hz}$; 25-trial subsample median $47.0$) versus $25$ \texttt{NaN} blank negative-control trials ($3/246$, mean $-0.05\text{ Hz}$). \textbf{B,} Illustrative data-selected Unit~249 versus comparator Unit~3 post-stimulus time histograms (PSTHs; shaded bands: $\pm\text{SEM}$ across $100$ grating trials). \textbf{C,} 5-fold CV balanced accuracy (point estimates) for dual schedule controls (\texttt{full\_table mod 4} $= 0.50$, \texttt{grating\_ord mod 4} $= 1.00$), prestimulus/evoked/matched decoding, and one-sided within-trial swap test ($p \le 0.001$). \textbf{D,} 10-channel \texttt{VISpm} LFP ($80~\mu\text{m}$ pitch) gamma ($30\text{--}80\text{ Hz}$) power change under three aggregation estimands (Eq.~\ref{eq:jensen_estimands}; per-contact point estimates across 100 grating trials): $D_{\mathrm{arith}} = +0.202$ vs.\ $D_{\mathrm{rom}} = -0.751$ and $D_{\mathrm{geom}} = -0.764\text{ dB}$ (mean Jensen gap $+0.965\text{ dB}$, 95\% trial-bootstrap CI $[+0.840, +1.082]\text{ dB}$).}
+\label{fig:dandi}
+\end{figure}
+
+\paragraph{Period-4 schedule confounding.} The excerpt follows the deterministic Global/Local Oddball sequence $(45^\circ, 45^\circ, 45^\circ, 135^\circ, \text{blank}) \times 25$, making orientation, sequence position, and oddball status collinear by design. Excluding the 25 \texttt{NaN} blanks leaves 100 grating trials ($75$ at $45^\circ$, $25$ at $135^\circ$; lag-1 $r = -0.329$). Evaluating 5-fold stratified logistic regression across four diagnostic controls (Figure~\ref{fig:dandi}C; Supplement Table~S1): (1) full-table indexing (\texttt{finite\_idx mod 4}) yields chance balanced accuracy ($0.500$, since $\gcd(5,4)=1$), whereas grating-ordinal indexing (\texttt{ord mod 4}) recovers exact deterministic decoding ($1.000$); (2) prestimulus firing ($[-200, 0)\text{ ms}$) yields $0.607$ balanced accuracy, whereas poststimulus evoked ($[0, 300]\text{ ms}$) and baseline-subtracted increment ($\Delta X$) reach $0.980$; (3) conditioning on \texttt{prev\_ori} $= 45^\circ$ ($n = 75$) yields $0.580$ prestimulus vs.\ $0.980$ evoked (though lag-3 history still fixes orientation); and (4) a one-sided within-trial swap test ($1{,}000$ permutations, preserved under equal $200\text{ ms}$ windows) tests whether confounded stimulus labels decode better post-onset than prestimulus ($\Delta_{\mathrm{obs}} = 0.980 - 0.607 = +0.373$, $p \le 0.001$, conditional on exchangeability). Thus stimulus-locked neural activity is strong, yet pure orientation cannot be disentangled from sequence position or oddball context in this recording.
+
+\paragraph{PSD verification, decibel estimands, and CSD smoothing.} Against the exact analytical spectrum of a synthetic AR(1) process ($\phi = 0.7$, $f_s = 1000\text{ Hz}$, $200{,}000$ samples, $389$ Hann 50\%-overlap Welch segments), \texttt{jnwb.compute\_psd} achieves $3.54\%$ median relative error ($9.74\%$ 95th percentile), and on the 100 grating-trial \texttt{VISpm} LFP epochs it matches \texttt{mne.time\_frequency.psd\_array\_welch} (MNE-Python 1.13.2) under identical Hann-window conventions to $9.40 \times 10^{-16}$ max relative difference. For single-trial gamma ($30\text{--}80\text{ Hz}$) power ratios $R = P_{\mathrm{evoked}}/P_{\mathrm{base}} > 0$ a.s.\ with finite moments ($\mathbb{E}[R], \mathbb{E}[|\log_{10} R|], \mathbb{E}[P_{\mathrm{evoked}}] < \infty$, $0 < \mathbb{E}[P_{\mathrm{base}}] < \infty$), three distinct decibel estimands exist:
+\begin{equation}
+  \begin{aligned}
+    D_{\mathrm{arith}} &= 10\log_{10}\mathbb{E}[R], \qquad D_{\mathrm{rom}} = 10\log_{10}\frac{\mathbb{E}[P_{\mathrm{evoked}}]}{\mathbb{E}[P_{\mathrm{base}}]}, \\
+    D_{\mathrm{geom}} &= 10\,\mathbb{E}[\log_{10} R], \qquad D_{\mathrm{arith}} \ge D_{\mathrm{geom}},
+  \end{aligned}
+  \label{eq:jensen_estimands}
+\end{equation}
+with strict inequality whenever $R$ is non-constant a.s., while $\mathbb{E}[P_{\mathrm{evoked}}]/\mathbb{E}[P_{\mathrm{base}}] = \mathbb{E}[R] + \operatorname{Cov}(P_{\mathrm{base}}, R)/\mathbb{E}[P_{\mathrm{base}}]$. Under the null $P_{\mathrm{evoked}}, P_{\mathrm{base}} \stackrel{\text{i.i.d.}}{\sim} F$, both population estimands $D_{\mathrm{rom}} = 0$ and $D_{\mathrm{geom}} = 0$ are null-unbiased, whereas $D_{\mathrm{arith}} = 10\log_{10}(\mathbb{E}[P]\mathbb{E}[1/P]) > 0$ is positively biased by noisy single-trial baseline denominators. Across the 10 \texttt{VISpm} contacts ($[-250, 0)$ vs.\ $[0, 250]\text{ ms}$; 1,000-draw trial-bootstrap 95\% CIs across trials of the 10 correlated contacts in this single session; Figure~\ref{fig:dandi}D), this estimand choice changes both the point-estimate sign and statistical conclusion: $D_{\mathrm{rom}} = -0.751$ ($[-1.153, -0.344]\text{ dB}$) and $D_{\mathrm{geom}} = -0.764$ ($[-1.155, -0.379]\text{ dB}$) show a significant gamma decrease, whereas $D_{\mathrm{arith}} = +0.202$ ($[-0.190, +0.547]\text{ dB}$, spanning $0$) masks that decrease and sits $+0.965\text{ dB}$ ($[+0.840, +1.082]\text{ dB}$) above $D_{\mathrm{geom}}$ (max $+1.186\text{ dB}$). Rather than silently choosing one, \texttt{aggregate\_to\_db} requires an explicit estimand (\texttt{ratio\_of\_means} recommended as the null-unbiased population power ratio) and refuses passing pre-logged decibels into a linear-power aggregator. Finally, \texttt{evoked\_csd\_sink} at the $80~\mu\text{m}$ physical pitch demonstrates smoothing sensitivity (uncorrected peak $z$, \texttt{fwer\_correction="none"}): unsmoothed CSD ($\sigma = 0$) peaks at contact~7 ($z = 7.46$), whereas $\sigma \ge 0.5$ shifts the sink to contact~2 (\texttt{VISpm5}, onset $68.5\text{ ms}$; $z = 7.99$ at $\sigma = 0.625$; Supplement Table~S1).
+
+% ============================================================================
+\section{Spectrolaminar Identifiability and Aperiodic-Aware Localization}
+% ============================================================================
+
+We next examine multi-contact laminar spectral localization \citep{mendoza2024spectrolaminar,mackey2025spectrolaminar,major2025vflip2}, which estimates the cortical crossover depth $z_0$ where superficial gamma power and deep alpha/beta power invert. When contact-wise electrode impedance or tissue gain varies multiplicatively as $(c \cdot P)_i(f) = c_i P_i(f)$ for unconstrained $c \in \mathbb{R}_{>0}^N$, standard amplitude normalization (\texttt{vFLIP2}) can shift the apparent crossover. To remove $c_i$, \texttt{gain\_invariant\_psd} applies the centered log-ratio (CLR) projection \citep{aitchison1986statistical} on the uniform $1\text{ Hz}$ grid $\mathcal{F}_{\mathrm{norm}} = \{5, 6, \dots, 149\}\text{ Hz}$ ($K = 145$ bins):
+\begin{equation}
+  P_i^{\mathrm{GI}}(P) = \exp(H x_i), \qquad x_i = \log P_i, \qquad H = I_K - \frac{1}{K}\mathbf{1}\mathbf{1}^\top,
+  \label{eq:vflip_gi}
+\end{equation}
+with disjoint bands $B_L = [10, 30]\text{ Hz}$ ($\pi_L = 21/145$), $B_H = [60, 90]\text{ Hz}$ ($\pi_H = 31/145$), and $B_0 = \mathcal{F}_{\mathrm{norm}} \setminus (B_L \cup B_H)$.
+
+\subsection{CLR Equivalence Classes and Compositional Leakage}
+Two standard algebraic properties of the CLR projection ($\ker H = \operatorname{span}\{\mathbf{1}\}$) govern any unconstrained gain-invariant estimator (noting that smoothness or bounded-gain priors can restore identifiability):
+\begin{lemma}[Maximal invariance and two-band equivalence]
+For $P, Q \in \mathbb{R}_{>0}^{N \times K}$ on $\mathcal{F}_{\mathrm{norm}}$ ($K \ge 2$), $P^{\mathrm{GI}}(P) = P^{\mathrm{GI}}(Q) \iff \forall i,\ \exists c_i > 0$ such that $Q_i(f) = c_i P_i(f)$. Hence for any $a(f) \in \mathbb{R}$ and non-constant $u_i \in \mathbb{R}$, the opposing two-band motif $\log Q^{(1)}_i(f) = a(f) + u_i \mathbf{1}_{B_L} - u_i \mathbf{1}_{B_H}$ maps under $c_i = \exp(u_i)$ to $\log Q^{(2)}_i(f) = a(f) + 2u_i \mathbf{1}_{B_L} + u_i \mathbf{1}_{B_0}$, which has zero high-band contact gradient yet identical $P^{\mathrm{GI}}$.
+\end{lemma}
+\begin{proof}
+Since $H v = 0 \iff v \in \operatorname{span}\{\mathbf{1}\}$ and $\exp, \log$ are bijective on $\mathbb{R}_{>0}^K$, letting $y_i = \log Q_i$, we have $P^{\mathrm{GI}}(P) = P^{\mathrm{GI}}(Q) \iff y_i - x_i = (\log c_i)\mathbf{1}$. Setting $\log Q^{(2)}_i = \log Q^{(1)}_i + u_i \mathbf{1}$ cancels $-u_i \mathbf{1}_{B_H}$ while preserving $P^{\mathrm{GI}}$.
+\end{proof}
+Frequency-independent gains cancel identically, whereas frequency-dependent impedance $Z_i(f) \propto f^{-\alpha_i}$ ($\alpha_i \neq 0$, scaling PSD as $|Z_i(f)|^{\pm 2}$) does not cancel because $\log |Z_i| \notin \ker H$.
+
+\begin{lemma}[Zero-sum leakage and $1/f$ pivot]
+On $\mathcal{F}_{\mathrm{norm}} = \{5, \dots, 149\}\text{ Hz}$, adding $u_i \mathbf{1}_{B_L} + v_i \mathbf{1}_{B_H}$ shifts $H x_i$ by $(1-\pi_L)u_i - \pi_H v_i$ on $B_L$, $-\pi_L u_i + (1-\pi_H)v_i$ on $B_H$, and $-\pi_L u_i - \pi_H v_i$ on $B_0$. A pure log-linear tilt $-\beta_i \log f$ maps to $-\beta_i(\log f - \log f_*\mathbf{1})$ with discrete geometric-mean pivot $f_* = \exp(\frac{1}{K}\sum_{f} \log f) = 61.32\text{ Hz} \in B_H$.
+\end{lemma}
+\begin{proof}
+Follows directly from linearity of $H$: $H(u_i \mathbf{1}_{B_L} + v_i \mathbf{1}_{B_H}) = u_i \mathbf{1}_{B_L} + v_i \mathbf{1}_{B_H} - (\pi_L u_i + \pi_H v_i)\mathbf{1}$ and $H(-\beta_i \log f) = -\beta_i(\log f - \log f_*\mathbf{1})$.
+\end{proof}
+
+As summarized in Table~\ref{tab:vflip_levels}, \texttt{vFLIP-GI} separates into three limitation levels: intrinsic gain equivalence, CLR zero-sum leakage, and adaptive-search target discrepancy. Decomposing $\hat{z} - z_0 = (\hat{z} - T_{\mathrm{GI}}(\mathbb{E}[P])) + (T_{\mathrm{GI}}(\mathbb{E}[P]) - z_0)$ under i.i.d.\ random gains ($\mathrm{SNR}=1\text{--}8$, $n=200$; Supplement Tables~S2--S6) shows that \texttt{vFLIP-GI} achieves $0.220\text{--}0.255$ $\pm 1\text{c}$ recovery against $z_0$ ($3.0\text{c}$ MedAE) versus $0.560\text{--}0.645$ ($1.0\text{c}$ MedAE) against its Monte Carlo population reference $\tilde{z}_{\mathrm{pop},M}$. Exact 126-multiset 5-trial bootstrap enumeration yields $84.5\%$ 95\% CI coverage against $\tilde{z}_{\mathrm{pop},M}$ and $53.5\%$ against $z_0$.
+
+\begin{table}[htbp]
+  \centering
+  \caption{Three levels of spectrolaminar limitation under multiplicative contact gains.}
+  \label{tab:vflip_levels}
+  \footnotesize\setlength{\tabcolsep}{3pt}
+  \begin{tabularx}{\textwidth}{@{} >{\raggedright\arraybackslash}p{0.21\textwidth} >{\raggedright\arraybackslash}p{0.39\textwidth} >{\raggedright\arraybackslash}X @{}}
+    \toprule
+    Level & Mechanism & Practical Consequence \\
+    \midrule
+    1. Observation model & Unknown contact gains $c_i > 0$ form equivalence classes & No unconstrained gain-invariant estimator separates $Q^{(1)}$ from $Q^{(2)}$ \\
+    2. CLR normalization & $H = I - \frac{1}{K}\mathbf{1}\mathbf{1}^\top$ enforces $\sum \log P_i^{\mathrm{GI}} = 0$ & Single-band or $1/f$ variation leaks into all other bins \\
+    3. Adaptive estimator & \texttt{vflip\_gi} runs \texttt{vflip2} band search on $P^{\mathrm{GI}}$ & Induces $1.00$ paired FPR on tilts/ramps and target discrepancy \\
+    \bottomrule
+  \end{tabularx}
+\end{table}
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=\textwidth]{figures/fig3_vflip_progression.pdf}
+\caption{\textbf{Spectrolaminar identifiability and paired 24-channel resolution (\texttt{vFLIP-GI} $\to$ \texttt{vFLIP-Aperiodic-GI}).} \textbf{A,} Lemma~2 CLR leakage: a gamma-only ramp spills $-\pi_H$ into $B_L$, while a pure $1/f^{\beta}$ tilt pivots at $f_* = 61.3\text{ Hz}$. \textbf{B,} \emph{Paired} 24-channel null false-positive rates ($n = 100$ identical probes per family, 95\% Clopper--Pearson CI; dashed line: $\alpha = 0.05$) across \texttt{vFLIP2}, \texttt{vFLIP-GI}, \texttt{vFLIP-Aperiodic-GI (perm)}, and \texttt{vFLIP-Aperiodic-GI (phase)}. \textbf{C,} Exact-paired unconditional $\pm 2\text{c}$ accuracy (with 95\% Clopper--Pearson CIs) at depth $0.5$ across contact-gain log-SD $\sigma_g \in \{0.0, 0.2, 0.4, 0.6\}$ ($n = 100$ identical base probes).}
+\label{fig:vflip}
+\end{figure}
+
+\subsection{Aperiodic-Aware Resolution, Paired 24-Channel Evaluation, and Real LFP}
+To suppress \texttt{vFLIP-GI}'s false acceptance on $1/f$ tilts and single-band ramps, \texttt{vflip\_aperiodic\_gi} combines two steps. First, \texttt{aperiodic\_excess\_psd} fits each contact's log--log spectrum on $[4, 150]\text{ Hz}$ via an octave-weighted quantile-$L_1$ warm start followed by asymmetric Tukey biweight regression \citep{donoghue2020fooof} (hyperparameters in Supplement Note~S6). Because this robust fit is shift-and-tilt equivariant on $\operatorname{span}\{1, \log f\}$, both scalar gains $c_i$ and $1/f^{\delta_i}$ tilts cancel ($\le 4.35 \times 10^{-13}$ across paired planted streams; physiological laminar $1/f^{\delta_i}$ gradients are removed alongside impedance tilts). Second, \texttt{vflip\_aperiodic\_gi} tests the composite null $H_0 = H_{0,L} \cup H_{0,H}$ via Berger's Intersection-Union Test \citep{berger1982iut} with sign-gated rejection $R_{\mathrm{auto}} = \{p_{L,2} \le \alpha\} \cap \{p_{H,2} \le \alpha\} \cap \{r_L r_H < 0\}$ ($r_L, r_H$: depth-rank Pearson correlations; $p_{L,2}, p_{H,2}$: two-sided Phipson--Smyth $p$-values \citep{phipson2010permutation}) across low ($8\text{--}30\text{ Hz}$) and high ($50\text{--}150\text{ Hz}$) excess-power bands.
+
+\paragraph{Paired 24-channel specificity and localization (uniform vs.\ random contact gains).} On a paired 24-channel null suite ($n = 100$ identical probes per family under \texttt{jnwb==0.3.3}, $n_{\mathrm{perm}} = 200$; Figure~\ref{fig:vflip}B; Supplement Table~S13), all four estimators yield $0.00$ FPR ($[0.00, 0.04]$) on white noise and AR background, whereas on structured nulls \texttt{vFLIP-GI} accepts $1.00$ ($[0.96, 1.00]$) across \texttt{gain\_and\_tilt\_null}, \texttt{gamma\_only\_ramp}, \texttt{beta\_only\_ramp}, and \texttt{smooth\_random\_profiles}, and \texttt{vFLIP2} accepts $0.49$ ($[0.39, 0.59]$), $0.15$ ($[0.09, 0.24]$), and $0.76$ ($[0.66, 0.84]$) on the latter three. In contrast, \texttt{vflip\_aperiodic\_gi} with default depth permutation yields $0.00$ ($[0.00, 0.04]$, reflecting exact residual invariance on $\operatorname{span}\{1, \log f\}$ combined with the conservative IUT) on \texttt{gain\_and\_tilt\_null} and $0.01$ ($[0.00, 0.05]$) / $0.03$ ($[0.01, 0.09]$) on gamma-only / beta-only ramps. Crucially, depth permutation requires \emph{joint contact-exchangeability}, which fails for smooth spatially correlated profiles (FPR $0.10$ $[0.05, 0.18]$; $0.125$ on the 200-probe held-out stream in \texttt{vflip\_aperiodic\_calibration\_raw.json}); because real volume-conducted LFP fields are spatially smooth, we recommend \texttt{null\_method="phase\_randomization"} (Fourier phase randomization along the spatial depth axis, preserving each band's spatial autocorrelation), which restores smooth-profile FPR to $0.01$ ($[0.00, 0.05]$; $0.035$ on the 200-probe unseen stream) at the cost of lower sensitivity (TPR $0.29\text{--}0.80$ vs.\ $0.86\text{--}0.99$ for permutation). On exact-paired 24-channel planted crossovers ($100~\mu\text{m}$ pitch, $n = 100$ identical base probes/depth, canonical narrowband opposing-sign Gaussian motif, of which $25.1\%$ / $41.3\%$ of $18\text{ Hz}$ / $80\text{ Hz}$ energy projects onto $\operatorname{span}\{1, \log f\}$ under OLS; Figure~\ref{fig:vflip}C; Supplement Table~S13), estimator ranking depends critically on contact-gain uniformity: under \emph{uniform gains} ($\sigma_g = 0$), \texttt{vFLIP2} achieves TPR $1.00$ and outperforms \texttt{vflip\_aperiodic\_gi} (\texttt{permutation}) at depths $0.2\text{--}0.5$ (MedAE $0.60\text{--}1.50\text{c}$ vs.\ $1.27\text{--}1.78\text{c}$; unconditional $\pm 2\text{c}$ accuracy $0.87, 0.89, 0.76$ vs.\ $0.53, 0.68, 0.55$), is mixed at depth~$0.7$ (MedAE $2.10\text{c}$ vs.\ $2.31\text{c}$; $\pm 2\text{c}$ $0.38$ vs.\ $0.42$), and trails slightly at depth~$0.8$ ($3.40\text{c}$ vs.\ $2.87\text{c}$; $\pm 2\text{c}$ $0.35$ vs.\ $0.41$; signed bias $+1.02\text{c}$ to $-2.87\text{c}$). Sweeping random contact gains $\exp(\mathcal{N}(0, \sigma_g^2))$ on the exact same depth-$0.5$ base probes ($\sigma_g \in \{0.0, 0.2, 0.4, 0.6\}$; Figure~\ref{fig:vflip}C) shows \texttt{vFLIP2} failing first by increased silent mislocalization at $\sigma_g = 0.2$ (TPR $0.76$, $\pm 2\text{c}$ $0.24$, i.e.\ $52\%$ mislocalized vs.\ $24\%$ at $\sigma_g = 0$) and then predominantly by abstention at $\sigma_g \ge 0.4$ (TPR $0.25 \to 0.12$; $\pm 2\text{c}$ $0.10 \to 0.02$), whereas \texttt{vflip\_aperiodic\_gi} remains invariant by construction ($< 4.4 \times 10^{-13}$) for both \texttt{permutation} (TPR $0.98$, $\pm 2\text{c}$ $0.55$, $43\%$ mislocalized) and \texttt{phase\_randomization} (TPR $0.80$, $\pm 2\text{c}$ $0.44$, $36\%$ mislocalized; across depths $0.2/0.5/0.8$ at $\sigma_g = 0.6$: \texttt{phase} TPR $0.29/0.80/0.55$, $\pm 2\text{c}$ $0.13/0.44/0.27$; \texttt{vFLIP-GI} $\pm 2\text{c}$ $0.90/0.02/0.00$). Consistent with Lemma~1, this gain-invariant recovery applies specifically to narrowband opposing-sign oscillatory motifs. Bootstrap CI calibration has not yet been performed for \texttt{vFLIP-Aperiodic-GI}.
+
+\paragraph{Sequential aperiodic-subtraction comparators.} On the exact same paired 24-channel null and planted probes (Supplement Table~S13c; \texttt{sequential\_aperiodic\_vflip2.json}, executed on \texttt{jnwb==0.3.6}; external \texttt{specparam} iterative peak removal not installed), feeding residual PSDs directly into \texttt{vflip2} eliminates scalar gain/tilt false positives ($0.00$ $[0.00, 0.04]$) and achieves exact gain invariance ($\Delta = 0.0$), yet fails single-band and smooth-profile nulls because \texttt{vflip2}'s uncalibrated $\omega$ threshold lacks an opposing-sign IUT gate: \texttt{aperiodic\_fit(mode="fixed")}+\texttt{vflip2} accepts $1.00$ ($[0.96, 1.00]$) on gamma-only, beta-only, and smooth random profiles (random-gain $\pm 2\text{c}$ $0.25/0.01/0.00$ at depths $0.2/0.5/0.8$), and IRLS \texttt{aperiodic\_excess\_psd}+\texttt{vflip2} accepts $0.30$ ($[0.21, 0.40]$) on gamma-only, $0.19$ ($[0.12, 0.28]$) on beta-only, and $0.84$ ($[0.75, 0.91]$) on smooth random profiles (random-gain $\pm 2\text{c}$ $0.55/0.39/0.28$, TPR $1.00/1.00/0.99$). Thus, the robust IRLS fit removes gain/tilt leakage, while the composite IUT gate and spatial phase randomization in \texttt{vflip\_aperiodic\_gi} are what suppress single-band and smooth-profile false positives.
+
+\paragraph{Illustrative real public LFP check (DANDI 000253 \texttt{VISpm}).} Evaluating all four estimators on the real 10-channel \texttt{VISpm} LFP excerpt ($80~\mu\text{m}$ pitch, 1-indexed contacts $1\text{--}10$, partial cortical depth without histological ground truth; CSD sink at contact~7 when $\sigma=0$ and contact~2 when $\sigma \ge 0.5$) illustrates differential abstention in practice: \texttt{vFLIP-GI} accepts a putative crossover at 0-indexed contact~$6$ (goodness $-0.59$), whereas \texttt{vFLIP2} and \texttt{vFLIP-Aperiodic-GI} (both \texttt{permutation} and \texttt{phase\_randomization}, returning $p = 1.00$ because the opposing-sign gate fails) abstain. Without histological ground truth, abstention alone cannot distinguish true absence of a laminar crossover from reduced estimator sensitivity.
+
+% ============================================================================
+\section{Signal-Agnostic Phase-Amplitude Coupling and Spatial Controls}
+% ============================================================================
+
+Just as contact gains confound laminar spectra, band-power differences across conditions confound cross-frequency phase-amplitude coupling (PAC), a pitfall documented in prior methodological reviews \citep{aru2015pac,dvorak2014pac,vandriel2015pac,hulsemann2019pac}. JNWB implements Tort's Kullback--Leibler Modulation Index (\texttt{modulation\_index}, ported from Adriano B.\ L.\ Tort's \texttt{ModIndex.m} \citep{tort2008pnas,tort2010pac} and unit-tested to $< 10^{-12}$ against reference formulas), Canolty's Mean Vector Length \citep{canolty2006pac}, full-pipeline \texttt{phase\_amplitude\_coupling}, and BH-FDR-corrected \texttt{comodulogram} across plain arrays, NWB, and MNE objects.
+
+\subsection{Qualitative Reproduction of Tort et al.\ (2010) and Implementation Audit}
+Across the core synthetic coupling-intensity and bimodal benchmarks of Tort et al.\ \citep{tort2010pac} (specifically Fig.~8 in Figure~\ref{fig:pac}A and Supplement Table~S14A, plus Fig.~10 bimodal coupling in Supplement Table~S18~\texttt{R3.2}; Figs.~9, 12, and 13 are not presented in this manuscript), \texttt{jnwb} reproduces the qualitative monotonic trends: PLV, ESC, GLM, and Coherence saturate near $1.0$ across noise-free coupled regimes, whereas Tort MI ($0.00000 \to 0.02926$), Heights Ratio ($0.0025 \to 0.7198$), MVL ($0.0021 \to 0.0898$), and Amplitude PSD ($0.0000 \to 0.0161$) track coupling intensity ($1 - \chi$) monotonically. Auditing legacy \texttt{ModIndex.m} also identified four numerical hazards addressed in \texttt{jnwb}: exclusion of exact $\phi = +\pi$ samples, empty-bin \texttt{NaN} propagation (retained intentionally under \texttt{per\_trial=True} and omitted when pooling), zero-minimum division in \texttt{ModDepth}, and $0 \log 0$ \texttt{NaN} propagation, alongside missing surrogate-null, sideband-bandwidth, and edge-trimming guards.
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=\textwidth]{figures/fig4_pac_and_rf.pdf}
+\caption{\textbf{Signal-agnostic PAC trends, 100-seed low-SNR confound stress test, and RF/wPLI/Granger controls.} \textbf{A,} Qualitative reproduction of Tort et al.\ (2010) Fig.~8 across coupling intensity ($1 - \chi$; deterministic noise-free point values): raw phase-locking value (PLV) saturates near $1.0$ while max-normalized Modulation Index (MI), Heights Ratio (HR), and Mean Vector Length (MVL) track coupling monotonically. \textbf{B,} Synthetic low-SNR gamma-amplitude sweep ($R = 100$ phase-drifting seeds, fixed $\chi = 0.30$; error bars: 95\% inter-seed spread around median): Rician contraction inflates Tort MI by $14.42\times$ median ($[6.62\times, 55.18\times]$); inset reports 100-seed two-condition Mann--Whitney (MW) false-positive rates ($\sigma = 0.65$, 40 trials/cond) for unmatched raw MI (\texttt{Unm}, $100\%$), per-trial surrogate-$z$ ($z$, $97\%$), Euclidean calipers $0.75/0.25$ (\texttt{Cal}, $23\%/4\%$), and $\log(\mathrm{MI})$ OLS regression (\texttt{OLS}, $3\%$). \textbf{C,} Ground-truth controls (single-dataset point estimates): left axis shows 2D receptive-field (RF) recovery ($R^2 = 0.99$, $n = 392$ grid trials) and phase-lagged weighted phase lag index (\texttt{wPLI}, $0.76$, 30 trials) vs.\ zero-lag common-noise control ($0.10$); right axis (blue) shows clean VAR(2) Granger causality (GC; $X \to Y = 0.42$ vs.\ $Y \to X = 0.00\text{ nats}$; distinct run from Table~S19~\texttt{R4.5}).}
+\label{fig:pac}
+\end{figure}
+
+\subsection{Population Rician-Envelope Confound and 100-Seed Stratification Stress Test}
+To formalize the population-level mechanism behind power-driven PAC bias \citep{aru2015pac,hulsemann2019pac} (noting that finite-sample estimator bias moves oppositely at very low SNR), we prove:
+\begin{proposition}[Population power-driven bias in KL Modulation Index under additive noise]
+Let $P$ denote the true binned amplitude distribution across $N$ phase bins, $U$ the uniform distribution, and $\mathrm{MI}(P) = D_{\mathrm{KL}}(P \,\|\, U) / \log N$.
+\begin{enumerate}
+  \item \emph{Phase-jitter contraction:} Under independent circular phase jitter with discrete bin-shift kernel $K$ (induced by a continuous jitter density on $[-\pi, \pi)$), uniform true phase marginal $p(\phi) = 1/(2\pi)$, and an amplitude profile piecewise-constant on the $N$ analysis bins, $D_{\mathrm{KL}}(P * K \,\|\, U) \le D_{\mathrm{KL}}(P \,\|\, U)$, with strict inequality whenever $P \neq U$ and $|\hat{K}_m| < 1$ for some $m \neq 0$ with $\hat{P}_m \neq 0$.
+  \item \emph{Amplitude-SNR Rician contraction:} For a complex analytic signal $z(t) = z_{\mathrm{sig}}(t) + z_{\mathrm{noise}}(t)$ with phase-independent circular Gaussian noise of variance $\sigma_A^2$ per quadrature component and deterministic bin envelopes $s_j = \lambda \mu_j$ (non-constant $\mu_j > 0$, SNR $\kappa = \lambda/\sigma_A > 0$), the population Rician profile $P_j(\kappa) = g(\kappa \mu_j)/\sum_\ell g(\kappa \mu_\ell)$ strictly inflates $\mathrm{MI}(P(\kappa))$ with $\kappa$.
+\end{enumerate}
+\end{proposition}
+\begin{proof}
+(1) Circular convolution by a doubly stochastic kernel $K$ ($U = U * K$) is a Markov transition; by KL contraction for Markov chains \citep{cover2006information} (Section~4.4), $D_{\mathrm{KL}}(P * K \,\|\, U) \le D_{\mathrm{KL}}(P \,\|\, U)$, with equality iff $P * K$ is a permutation of $P$ (by Parseval's identity $\|P * K\|_2^2 = \frac{1}{N}\sum |\hat{P}_m|^2 |\hat{K}_m|^2$, requiring $|\hat{K}_m| = 1$ for all $m \neq 0$ with $\hat{P}_m \neq 0$). (2) Given $|z_{\mathrm{sig}}| = s$, $|z|$ is Rician with exact mean $\mathbb{E}[|z| \mid s] = \sigma_A g(s/\sigma_A)$, where $g(t) = \sqrt{\pi/2}\, L_{1/2}(-t^2/2)$. Setting $u = t^2/4 > 0$ and $r(u) = I_1(u)/I_0(u)$, the identity $L_{1/2}(-2u) = e^{-u}[(1+2u)I_0(u) + 2u I_1(u)]$ yields $g'(t) = \sqrt{\pi/2}\,(t/2)e^{-u}[I_0(u)+I_1(u)] > 0$ and elasticity $\varepsilon_g(t) = t g'(t)/g(t) = 1 - [1 + 2u(1+r(u))]^{-1}$. Since $I_0(u) - I_1(u) = \frac{1}{\pi}\int_0^\pi e^{u\cos\theta}(1-\cos\theta)\,d\theta > 0$ and $I_1(u) > 0$, we have $0 < r(u) < 1$ and $[u(1+r(u))]' = 1 + u(1 - r(u)^2) > 1 > 0$, so $\varepsilon_g(t)$ is strictly increasing on $(0, \infty)$. Because $g' > 0$, both $P(\kappa_1)$ and $P(\kappa_2)$ are identically ordered with $\mu_j$, and $g(\kappa_2 \mu_j)/g(\kappa_1 \mu_j)$ is strictly increasing in $\mu_j$ for $\kappa_2 > \kappa_1$ (monotone likelihood-ratio order), implying strict majorization $P(\kappa_1) \prec P(\kappa_2)$ and $D_{\mathrm{KL}}(P(\kappa_1) \,\|\, U) < D_{\mathrm{KL}}(P(\kappa_2) \,\|\, U)$ by strict Schur-convexity of $D_{\mathrm{KL}}(\cdot \,\|\, U)$. (For mean band power $\mathbb{E}[|z|^2 \mid s] = s^2 + 2\sigma_A^2$, the exact additive floor $c = 2\sigma_A^2$ gives the closed-form convex-mixture contraction $P \mapsto (1-\alpha)P + \alpha U$.)
+\end{proof}
+
+To evaluate this confound quantitatively under \texttt{jnwb==0.3.3} (\texttt{p7\_0\_experiments.json}; distinct from the 40 live compendium checks re-verified on \texttt{v0.3.6}), we ran $R = 100$ independent synthetic low-SNR realizations with a phase-drifting $7\text{ Hz}$ theta carrier ($\sigma_{\mathrm{drift}} = 0.04\text{ rad}$, breaking exact periodicity so circular time-shift surrogates remain valid; Figure~\ref{fig:pac}B; Supplement Table~S14). Holding true coupling fixed ($\chi = 0.30$, broadband $\sigma_{\mathrm{noise}} = 0.60$, in-band $\sigma_A \approx 0.170$), sweeping gamma amplitude $A_{f_A}$ from $0.15$ (near the finite-sample bias floor, $z \approx 0.72$) to $2.00$ inflates Tort MI monotonically from $0.00168$ (95\% inter-seed spread $[0.00044, 0.00353]$) to $0.02339$ ($[0.02041, 0.02653]$)---a median $14.42\times$ shift (95\% inter-seed spread $[6.62\times, 55.18\times]$; median surrogate $z$: $+0.72 \to +5.44$)---while sweeping theta amplitude $A_{f_p}$ increases MI strictly monotonically from $0.01184$ ($0.15$) to $0.01497$ ($2.00$, median $z$: $+4.60 \to +5.13$). In a 100-seed two-condition stress test (40 trials/condition, identical $\chi = 0.30$, trial-level lognormal power differing between conditions, $\sigma_{\mathrm{noise}} = 0.65$), unmatched comparison yields a $2.08\times$ median raw MI ratio ($[1.62\times, 2.67\times]$) and $100\%$ ($[96\%, 100\%]$) empirical Type~I error (two-sided Mann--Whitney $p < 0.05$). Notably, per-trial surrogate-$z$ normalization does \emph{not} remove this confound (unmatched Mann--Whitney Type~I error $97\%$ $[91\%, 99\%]$; median per-trial $z$ rises from $2.60$ to $4.64$, ratio $1.79\times$, Cliff's $\delta = +0.489$, whereas the pooled 40-trial $z$-ratio $1.05\times$ sits near the finite-surrogate variance ceiling). Caliper-restricted 1-to-1 trial matching (\texttt{stratify\_trials\_by\_power} in standardized $(\log_{10} P_\theta, \log_{10} P_\gamma)$ space; Supplement Table~S14) exposes an explicit bias--sample-size trade-off: the shipped default (\texttt{max\_z\_distance=0.5}, Chebyshev metric) retains $18$ pairs ($\mathrm{SMD}_{\max} = 0.39$) and remains anti-conservative under this strong lognormal confound ($12\%$ $[6\%, 20\%]$ Mann--Whitney, $24\%$ $[16\%, 34\%]$ Wilcoxon, $8\%$ $[4\%, 15\%]$ matched-$z$ MW). Tightening the Euclidean caliper across $1.00 \to 0.75 \to 0.50 \to 0.25$ reduces median $\mathrm{SMD}_{\max}$ from $1.39$ (unmatched) to $0.78 \to 0.54 \to 0.26 \to 0.07$, reduces Mann--Whitney Type~I error from $100\%$ to $49\% \to 23\% \to 6\% \to 4\%$ (paired Wilcoxon: $57\% \to 36\% \to 15\% \to 8\%$; matched-$z$ Mann--Whitney: $18\% \to 12\% \to 5\% \to 4\%$), and retains $22 \to 19 \to 17 \to 14$ matched pairs from $40$ trials/condition (shifting the estimand to the common-support subpopulation and assuming comparable noise variance). By comparison, OLS log-power regression on all 80 trials yields $15\%$ ($[9\%, 24\%]$) Type~I error on raw MI and nominal $3\%$ ($[1\%, 9\%]$) on $\log(\mathrm{MI})$. Under a true coupling difference ($R = 50$ seeds with the same power confound; Supplement Table~S14), power rises smoothly below ceiling: at aligned $\Delta\chi = 0.05$ / $0.10$ / $0.20$, Euclidean caliper $0.25$ Mann--Whitney achieves $32\%$ / $66\%$ / $100\%$ (Wilcoxon $38\%$ / $74\%$ / $100\%$), caliper $0.50$ MW achieves $40\%$ / $92\%$ / $100\%$, and OLS $\log(\mathrm{MI})$ achieves $46\%$ / $88\%$ / $100\%$; notably, when the power confound \emph{opposes} the true coupling effect ($\Delta\chi = -0.10$, Condition~2 higher power but lower coupling), nonparametric matching achieves numerically higher power than OLS $\log(\mathrm{MI})$ ($66\%$ $[51\%, 79\%]$ at caliper $0.25$ and $78\%$ $[64\%, 88\%]$ at $0.50$ vs.\ $58\%$ $[43\%, 72\%]$ for OLS, with overlapping 50-seed CIs). In practice, we recommend Euclidean caliper $\le 0.25$ (or matched-$z$ / OLS $\log(\mathrm{MI})$) rather than the looser Chebyshev $0.5$ default when band power differs strongly across conditions.
+
+\subsection{Synthetic Receptive-Field Mapping and Directed Connectivity Controls}
+Under known ground truth (Figure~\ref{fig:pac}C), \texttt{map\_rf\_grid} on a $7 \times 7$ grid ($n = 392$, 300 permutations) recovers a planted elliptical 2D Gaussian RF centered at $(1.5, -1.0)^\circ$ as $(1.56, -1.02)^\circ$ ($R^2 = 0.994$, $p = 0.0033$, $1/301$ floor) while finding no significant tuning on a uniform-rate null unit ($p = 0.807$). On a bivariate VAR(2) process (30 trials), detrended \texttt{wpli} \citep{vinck2011wpli} under shared zero-lag common noise ($\sigma = 0.8$) recovers phase-lagged coupling ($\text{mean} = 0.759$) compared with $0.098$ under a pure zero-lag common-noise control, while AIC \texttt{granger} \citep{barnett2014mvgc} on this clean VAR(2) worked example separates planted $X \to Y$ drive ($0.416\text{ nats}$, $p_{\mathrm{FDR}} = 0.0198$) from reverse null $Y \to X$ ($0.00018\text{ nats}$, $p_{\mathrm{FDR}} = 0.1188$). (Supplement Table~S19~\texttt{R4.5} evaluates a separate, independently parameterized synthetic VAR(2) run yielding $0.266$ vs.\ $0.0003\text{ nats}$.)
+
+% ============================================================================
+\section{Cross-Domain Validation and Replication Highlights (60 Items)}
+% ============================================================================
+
+To establish breadth across the toolbox, we assembled a systematic 60-item validation and replication compendium: \textbf{10 canonical checks across each of 6 core method families} (published-paper oracles, null calibrations, confound controls, and five public-data checks on DANDI~000253; Table~\ref{tab:rep60}, Figure~\ref{fig:rep60}). Of the 60 items, 40 ran historically against commit \texttt{55b1bf6c} (two-file delta from released \texttt{jnwb==0.3.4} at \texttt{691c9b89}: \texttt{np.bool\_} rejection in \texttt{jnwb/\_units.py::require\_positive\_fs} and PAC bandwidth-warning semantics in \texttt{jnwb/spectral/\_pac.py}), and all 40 live checks were subsequently re-verified on exact released \texttt{jnwb==0.3.6} (\texttt{645f9683}, \texttt{v036\_40live\_verification.json}: 60/60 passed, zero metric differences). The remaining 20 items link directly to frozen versioned receipts from earlier sections (\texttt{jnwb==0.3.0}--\texttt{0.3.3}, including the three deep-dive case studies above). Every item satisfies its pre-declared behavioral criterion, which for negative and confound controls includes reproducing documented failure boundaries rather than claiming universal immunity. All 60 items are deterministically archived and tabulated individually in Supplement Note~S7 (Tables~S16--S21, \texttt{R1.1--R6.10}).
+
+\begin{table}[htbp]
+  \centering
+  \caption{Summary of the $6 \times 10 = 60$ cross-domain validation and replication compendium (40 live re-verified on exact released \texttt{jnwb==0.3.6} with zero metric diffs vs.\ archived receipts; 20 linked to frozen versioned receipts; all 60 items in Supplement Tables~S16--S21).}
+  \label{tab:rep60}
+  \footnotesize\setlength{\tabcolsep}{3pt}
+  \begin{tabularx}{\textwidth}{@{} >{\raggedright\arraybackslash}p{0.23\textwidth} c >{\raggedright\arraybackslash}X >{\raggedright\arraybackslash}p{0.10\textwidth} @{}}
+    \toprule
+    Core Method Family & $n$ & Representative Highlights (Main Text \& Figure~\ref{fig:rep60}) & Supp.\ Table \\
+    \midrule
+    1. Spectral \& Aperiodic & 10 & AR(1) Welch PSD, MNE parity ($9.40 \times 10^{-16}$), 6-taper DPSS variance reduction, Morlet energy norm, Donoghue \texttt{aperiodic\_fit} knee ($2.00$) vs.\ biased fixed ($1.78$), dB estimands & S16 \\
+    2. Laminar \& CSD & 10 & Paired 24-ch uniform/random-gain crossovers, CLR tilt/ramp nulls, smooth-profile phase null, 1D Gaussian dipole CSD, DANDI CSD grid \& real LFP & S17 \\
+    3. PAC \& Phase Sync. & 10 & Tort Fig.~8 \& bimodal coupling (MI $0.031$ vs.\ cancelled MVL $0.007$), nonuniform-phase MVL confound, sawtooth/evoked false PAC, 100-seed caliper/OLS/power curve, Vinck PPC vs.\ biased PLV & S18 \\
+    4. Connectivity & 10 & Nolte $|\mathrm{Im}(\mathrm{Coh})| = 0.02$ vs.\ $0.98$, wPLI, Maris bias floor, Bastos bipolar ($0.88 \to 0.04$), conditional \& nonparametric Granger, Haufe/Winkler time-reversal, PSI, Schreiber nonlinear TE ($0.47$ vs.\ GC $0.004$) & S19 \\
+    5. Spiking, Pop.\ \& RF & 10 & Causal vs.\ acausal PSTH, Churchland Fano quenching ($3.00 \to 0.50$), de la Rocha rate-dependent $r_{sc}$, Shinomoto ISI CV ($0.19/1.07/2.83$), Hill contamination, CKA rotation invariance, Varma--Simon nested CV ($0.54$), 2D RF & S20 \\
+    6. Stats, QC \& Contracts & 10 & Maris--Oostenveld cluster FWER ($0.067$, 95\% CI $[0.018, 0.162]$), BH/BY FDR, Pitman exact $2^{10}$ sign-flip, conditional Poisson, Clopper--Pearson ($95.9\text{--}98.4\%$) vs.\ Wald ($64\%$), MAD bad-ch QC, non-pooling, \texttt{devour} round-trip, 378-trial benchmark & S21 \\
+    \bottomrule
+  \end{tabularx}
+\end{table}
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=\textwidth]{figures/fig6_replications_highlights.pdf}
+\caption{\textbf{Cross-domain highlights from the $6 \times 10 = 60$ validation and replication compendium (40 live re-verified identically on exact released \texttt{jnwb==0.3.6}, 60/60 pass, 0 diffs; 20 frozen versioned receipts; single-run point estimates unless CIs noted).} \textbf{A,} Donoghue et al.\ (2020) \texttt{aperiodic\_fit} exponent recovery ($\chi \in [0.5, 2.0]$) and knee-mode ($2.00$) vs.\ biased fixed-mode ($1.78$) diagnostic (\texttt{R1.5--R1.6}). \textbf{B,} Vinck et al.\ (2010) unbiased pairwise phase consistency (PPC) vs.\ sample-size-biased phase-locking value (PLV) under uniform null ($N = 10\text{--}200$ trials, \texttt{R3.10}) and Tort Fig.~10 bimodal PAC where MI ($0.031$) detects while normalized MVL ($0.007$) cancels (\texttt{R3.2}). \textbf{C,} Nolte $|\mathrm{Im}(\mathrm{Coh})|$ zero-lag immunity ($0.02$ vs.\ standard coherence $0.98$, \texttt{R4.1}), Bastos bipolar re-referencing (\texttt{Bip.\ ref} $0.04$ vs.\ monopolar \texttt{Mono ref} $0.88$, \texttt{R4.4}), and Schreiber nonlinear transfer entropy (TE: $0.47$ bits) vs.\ linear GC ($0.004$, \texttt{R4.10}). \textbf{D,} Churchland stochastic Fano factor (FF) quenching (pre $3.00 \to$ post $0.50$, \texttt{R5.2}), Shinomoto inter-spike-interval coefficient of variation (ISI CV) regimes (regular \texttt{reg} $0.19$, Poisson \texttt{Poi} $1.07$, bursty \texttt{bur} $2.83$, \texttt{R5.4}), and Varma--Simon nested CV null ($0.54$, \texttt{R5.7}). \textbf{E,} Clopper--Pearson ($\ge 95\%$ nominal; empirical $96\text{--}98\%$ across $p \in \{0.05, 0.20, 0.50\}$) vs.\ Wald ($64\%$ at $p=0.05$, $92\%$ at $p=0.20$) 95\% CI coverage ($n = 20$, \texttt{R6.5}) and Maris--Oostenveld cluster family-wise error rate (FWER: $0.067$, 95\% CI $[0.018, 0.162]$, $n = 60$, \texttt{R6.1}). \textbf{F,} Breakdown of all 60 items (10 per family) grouped into Positive oracle, Null calibration, Confound control, and Boundary / public / contract.}
+\label{fig:rep60}
+\end{figure}
+
+Across all six families, the compendium pairs positive analytical oracles with explicit failure-mode controls: in spectral analysis (Welch, multitaper, Morlet wavelet, and filtering checks \texttt{R1.1--R1.4, R1.9--R1.10} \citep{welch1967psd,thomson1982multitaper,torrence1998wavelet,oppenheim2010dsp}), omitting a spectral knee biases the estimated $1/f$ exponent from $2.00$ to $1.78$ (\texttt{R1.6} \citep{donoghue2020fooof}); in laminar analysis \citep{nicholson1975csd,mitzdorf1985csd}, \texttt{current\_source\_density\_1d} matches the 3-point stencil identically with $6.0\%$ continuous truncation error (\texttt{R2.8}), while exact-enumeration bootstrap coverage diagnostics (\texttt{R2.7} \citep{efron1979bootstrap}) expose \texttt{vFLIP-GI} undercoverage; in phase coupling, symmetric bimodal modulation is detected by Tort's MI ($0.031$) while Canolty's MVL cancels to $0.007$ (\texttt{R3.2}), and PPC \citep{vinck2010ppc} eliminates PLV's $O(N^{-1/2})$ finite-sample bias (\texttt{R3.10}); in connectivity \citep{bastos2016pitfalls}, imaginary coherency \citep{nolte2004imagcoh} ($0.02$ vs.\ $0.98$, \texttt{R4.1}), coherence derangement floor \citep{maris2007coherence} (\texttt{R4.3}), and bipolar re-referencing \citep{bastos2020predictive} ($0.04$ vs.\ $0.88$, \texttt{R4.4}) suppress volume-conduction and common-reference artifacts, parametric/conditional/nonparametric Granger \citep{granger1969causality,geweke1982feedback,geweke1984conditional,lutkepohl2005var,wilson1972factorization,dhamala2008nonparametric} and time-reversed Granger \citep{haufe2013critical,winkler2016reversal} (\texttt{R4.5--R4.8}) reject instantaneous zero-lag mixtures and flip sign on directed drives, phase slope index \citep{nolte2008psi} preserves exact antisymmetry (\texttt{R4.9}), and transfer entropy \citep{schreiber2000te,marschinski2002ete} recovers quadratic drive missed by linear Granger ($0.47$ bits vs.\ $0.004$, \texttt{R4.10}); in spiking and population decoding, causal smoothing avoids pre-onset leakage \citep{gerstein1960psth,nawrot1999rate} (\texttt{R5.1}), Fano factor quenches post-onset \citep{churchland2010fano} (\texttt{R5.2}), noise correlation scales with firing rate \citep{delarocha2007correlation,cohen2011correlations} (\texttt{R5.3}), ISI CV separates firing regimes \citep{shinomoto2009isi} (\texttt{R5.4}), refractory contamination recovers planted violations \citep{hill2011quality} (\texttt{R5.5}), CKA/dCor preserve orthogonal-rotation invariance \citep{kornblith2019cka,szekely2007dcor} (\texttt{R5.6}), and nested CV stays unbiased on null noise \citep{varma2006nestedcv} (\texttt{R5.7}); and in statistics and contracts, BY FDR \citep{benjamini2001by} (\texttt{R6.2}), exact sign-flip enumeration \citep{pitman1937significance} (\texttt{R6.3}), conditional Poisson testing \citep{przyborowski1940poisson} (\texttt{R6.4}), Clopper--Pearson intervals \citep{clopper1934binomial} ($\ge 95\%$ nominal; empirical $95.9\text{--}98.4\%$ vs.\ Wald $64\%$, \texttt{R6.5}), and MAD bad-channel screening \citep{bigdelyshamlo2015prep,leys2013mad} (\texttt{R6.6}) hold, while \texttt{jnwb.devour.from\_arrays} round-trips microvolt arrays through verified NWB 2.0 storage to machine precision (\texttt{R6.8}). All failed or superseded intermediate checks from earlier revisions (\texttt{p8.0--p8.1}, including \texttt{R3.9} AM sideband sizing, \texttt{R1.8} $\mathrm{Exp}(1)$ heavy-tail null, and \texttt{R2.8} stencil offset) are preserved verbatim in Supplement Table~S22.
+
+% ============================================================================
+\section{Agent-Assisted Analysis Evaluation (\texttt{jnwb==0.3.0} Benchmark)}
+% ============================================================================
+
+To test whether machine-readable operation contracts reduce analysis errors when AI agents execute electrophysiological pipelines autonomously, two pre-specified, repository-frozen randomized benchmarks (executed on \texttt{jnwb==0.3.0}; protocols and SHA-256 digests in Supplement Note~S5) compared three arms in separate virtual environments with the \textbf{task} as the inferential unit: $C_0$ (standard NWB/scientific stack), $C_1$ ($+$\texttt{jnwb} and API reference), and $C_2$ ($+14$ skill packages). We preserve all primary \textbf{Oracle Conformity} endpoints untouched and report separately labeled exploratory \textbf{Conservative Consensus} (85-item stratified dual-LLM audit with no human rater and \texttt{oracle\_reference} retained in the packet, $\kappa = 0.563$: Rater~1 \texttt{gemini-4-pro-preview}, instruction-isolated only, caught $12/12$ planted corrupted controls; Rater~2 \texttt{claude-sonnet-5-5}, the benchmarked model snapshot, directory-isolated, caught $9/12$, and equals the \texttt{min} consensus on all 73 real items) and \textbf{Execution Reliability} (Table~\ref{tab:bench}, Figure~\ref{fig:bench}).
+
+\begin{table}[htbp]
+  \centering
+  \caption{Summary of pre-specified agent-assisted analysis benchmarks (378 total trials on \texttt{jnwb==0.3.0}). All primary accuracy contrasts are inconclusive ($p_{\mathrm{Holm}} = 1.000$).}
+  \label{tab:bench}
+  \footnotesize\setlength{\tabcolsep}{2pt}
+  \begin{tabularx}{\textwidth}{@{} >{\raggedright\arraybackslash}p{0.19\textwidth} >{\raggedright\arraybackslash}p{0.18\textwidth} ccc >{\raggedright\arraybackslash}p{0.23\textwidth} >{\raggedright\arraybackslash}X @{}}
+    \toprule
+    Benchmark (Tasks $\times$ Trials) & Construct & $C_0$ & $C_1$ & $C_2$ & Key Contrast (95\% CI) & $p_{\mathrm{Holm}}$ \\
+    \midrule
+    Exp.~1: Sonnet ($18 \times 162$) & Oracle conformity & 0.880 & 0.954 & 0.972 & $C_2-C_0$: $+0.093$ $[0.000, +0.222]$ & 1.000 \\
+    Exp.~1: Sonnet ($18 \times 162$) & Conserv.\ consensus (R2) & 0.954 & 0.981 & 1.000 & $C_2-C_0$: $+0.046$ ($n_{\mathrm{nz}}=2$) & 1.000 \\
+    Exp.~1: Sonnet ($18 \times 162$) & Execution reliability & 0.963 & 0.981 & 1.000 & 3 non-TO missing JSONs & --- \\
+    Exp.~1: Sonnet ($18 \times 162$) & Cost / trial (USD) & \$0.034 & \$0.112 & \$0.067 & $C_2-C_1$: $-\$0.045$ $[-0.062, -0.029]$ & 0.00014$^\dagger$ \\
+    \midrule
+    Exp.~2: Pooled ($12 \times 216$) & Oracle conformity & 0.823 & 0.832 & 0.822 & $C_2-C_0$: $-0.1$ $[-6.6, +7.4]\text{ pp}$ & 1.000 \\
+    Exp.~2: Pooled ($12 \times 216$) & Conserv.\ consensus (R2) & 0.812 & 0.825 & 0.818 & $C_2-C_0$: $+0.7$ $[-5.6, +8.1]\text{ pp}$ & 1.000 \\
+    Exp.~2: Reliability & Completion (Anth./Gem.) & 100/70.8\% & 100/58.3\% & 100/62.5\% & Gem.\ completed-only: 0.95/1.00/1.00 & --- \\
+    \bottomrule
+  \end{tabularx}
+  \vspace{2pt}
+  {\scriptsize $^\dagger$ Exact $2^{18}$ sign-flip $p_{\mathrm{Holm}} = 0.00014$ ($m=3$, \texttt{confirmatory\_audit.json}); 10{,}000-draw MC $p_{\mathrm{Holm}} = 0.00030$.}
+\end{table}
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=\textwidth]{figures/fig5_agent_benchmarks.pdf}
+\caption{\textbf{Pre-specified agent-assisted analysis benchmarks (378 total trials, \texttt{jnwb==0.3.0}).} Arms: $C_0$ (standard NWB/scientific stack), $C_1$ ($+$\texttt{jnwb} and API docs), $C_2$ ($+14$ skills). \textbf{A,} Experiment~1 (\texttt{claude-sonnet-5-5}, $n = 18$ tasks $\times 3$ reps $\times 3$ arms $= 162$ trials; bar point means, no error bars): oracle conformity, dual-rater consensus, execution reliability, and mean per-trial USD cost. \textbf{B,} Experiment~2 ($n = 12$ tasks $\times 2$ reps $\times 3$ models $\times 3$ arms $= 216$ trials; point means): oracle conformity (bars) versus dual-rater consensus (diamonds) for \texttt{Son.} (\texttt{claude-sonnet-5-5}), \texttt{Hai.} (\texttt{claude-haiku-5-5}), \texttt{Gem.} (\texttt{gemini-4-carbon-medium}), and \texttt{Pool.} (pooled across models). \textbf{C,} Experiment~2 mean wall-clock latency (error bars: 95\% bootstrap CI, $4{,}000$ resamples for latency display; primary contrast CIs in Note~S5 use $10{,}000$ task-level resamples; timed-out runs right-censored at $300\text{ s}$) and timeout rates (\texttt{\%TO} in red; Gemini: 29--42\%).}
+\label{fig:bench}
+\end{figure}
+
+In Experiment~1 (\texttt{claude-sonnet-5-5}, 18 tasks, 162 trials), oracle conformity was near ceiling ($0.880$, $0.954$, $0.972$; $n_{\mathrm{nz}} = 2$, capping the exact two-sided sign-flip $p$-value at $2^{1-2} = 0.500$, $p_{\mathrm{Holm}} = 1.000$---underpowered and statistically inconclusive rather than equivalence, compounded by one task \texttt{T04} whose null onset capped every arm at $0.5$, and noting potential self-adjudication bias where Rater~2 equals the benchmarked model snapshot). Adding skills ($C_2$) significantly reduced per-trial cost relative to API docs alone ($C_2$: $\$0.067$ vs.\ $C_1$: $\$0.112$, $-40\%$, exact $p_{\mathrm{Holm}} = 0.00014$, $m=3$), though both exceeded $C_0$ ($\$0.034$: $+97\%$ for $C_2$, $+229\%$ for $C_1$).
+
+In Experiment~2 (12 challenge tasks, 216 trials across \texttt{claude-sonnet-5-5}, \texttt{claude-haiku-5-5}, and \texttt{gemini-4-carbon-medium}), pooled oracle conformity ($0.823$, $0.832$, $0.822$; $C_2 - C_0 = -0.1\text{ pp}$, 95\% bootstrap CI $[-6.6, +7.4]\text{ pp}$, $p_{\mathrm{Holm}} = 1.000$) and dual-rater consensus ($+0.7\text{ pp}$, $[-5.6, +8.1]\text{ pp}$, $p_{\mathrm{Holm}} = 1.000$) showed no detectable accuracy advantage (without establishing formal equivalence). Practical performance revealed two model-conditioned patterns: (i) under the non-degenerate 15-contrast resource family (excluding 3 structurally zero Gemini cost contrasts; full sensitivity $m \in \{3, 12, 15, 18\}$ in Supplement Table~S11), \texttt{claude-haiku-5-5} incurred significant cost ($+42.4\%$, $p_{\mathrm{Holm},15} = 0.0254$) and latency ($+46.4\%$, $p_{\mathrm{Holm},15} = 0.0293$) penalties under $C_2$ relative to $C_1$, whereas \texttt{claude-sonnet-5-5}'s $-21.4\%$ cost saving did not survive multiplicity ($p_{\mathrm{Holm},15} = 0.0967$); and (ii) execution reliability separated Anthropic ($100\%$ completion, $0$ timeouts) from Gemini ($58.3\text{--}70.8\%$ completion; $29\text{--}42\%$ timeouts, confounding model capability with CLI harness). Restricting to completed Gemini trials yields $0.946$ ($C_0$, $17/24$), $1.000$ ($C_1$, $14/24$), and $1.000$ ($C_2$, $15/24$), but because Gemini timeouts occurred heavily on \texttt{CH01}, \texttt{CH04}, \texttt{CH07}, and \texttt{CH10} (plus \texttt{CH03}, \texttt{CH08}, \texttt{CH12})---the same four tasks where Anthropic models scored $<1.0$---this completed-only rate reflects selection onto easier tasks rather than proof of error-free execution. Across all three distinct dual-rater aggregation rules, minimum Holm-adjusted $p$-values remained $1.000$ (Supplement Notes~S3--S5).
+
+% ============================================================================
+% ============================================================================
+\section{Methods}
+% ============================================================================
+
+\paragraph{Public data and preprocessing (Section~3).} Analyses run deterministically on the bundled CC-BY-4.0 excerpt of \texttt{DANDI:000253} (\texttt{examples/data/dandi000253\_excerpt.nwb}, $7{,}999{,}167$~B, SHA-256 in Note~S1): 297 units (246 \texttt{good}), 125 stimulus rows (100 grating, 25 \texttt{NaN} blank), and 10 \texttt{VISpm} LFP channels ($80~\mu\text{m}$ pitch, $1250\text{ Hz}$). Paired $t$-tests with BH-FDR compare evoked vs.\ baseline firing rates per unit across the 100 grating trials, $R=50$ random 25-trial grating subsamples, and 25 blank controls. Period-4 schedule controls fit 5-fold stratified standardized logistic regression on full-table index mod~4, grating ordinal mod~4, prestimulus ($[-200,0)\text{ ms}$), evoked ($[0,300]\text{ ms}$), and equal-window ($200\text{ ms}$) within-trial swap nulls ($1{,}000$ permutations). Welch PSDs use Hann windows ($n_{\mathrm{perseg}}=256$, overlap $128$, DC removed) matching \texttt{mne.time\_frequency.psd\_array\_welch}.
+
+\paragraph{Laminar aperiodic-excess estimator (Section~4).} For each contact $i$, \texttt{aperiodic\_excess\_psd} fits $\log P_i(f) = a_i - b_i \log f$ over $f \in [4, 150]\text{ Hz}$ with octave quadrature weights via a quantile-$L_1$ warm start followed by asymmetric Tukey biweight IRLS ($\tau = 0.30$, $c_{\mathrm{pos}} = 1.5$, $c_{\mathrm{neg}} = 4.685$). Subtracting the fitted plane yields residual excess log-power $e_i(f)$ invariant to $\operatorname{span}\{1, \log f\}$ (exact cancellation of scalar gains $c_i$ and pure $1/f^{\delta_i}$ tilts). Low ($8\text{--}30\text{ Hz}$) and high ($50\text{--}150\text{ Hz}$) band averages are correlated against contact depth ($r_L, r_H$) and tested under Berger's IUT ($R_{\mathrm{auto}} = \{p_{L,2} \le \alpha\} \cap \{p_{H,2} \le \alpha\} \cap \{r_L r_H < 0\}$) with two-sided Phipson--Smyth $p$-values under either depth permutation or Fourier spatial phase randomization ($n_{\mathrm{perm}} = 200$ in the paired 24-channel suite; default $400$). Crossover depth $z_0$ is localized where the standardized opposing profiles cross zero.
+
+\paragraph{Low-SNR PAC, power matching, and validation scripts (Sections~5--6).} Synthetic low-SNR PAC sweeps generate $R = 100$ independent trials with a phase-drifting $7\text{ Hz}$ theta carrier ($\sigma_{\mathrm{drift}} = 0.04\text{ rad}$, breaking exact periodicity for circular-shift surrogates), fixed coupling $\chi = 0.30$, and broadband noise $\sigma = 0.60$ ($\sigma = 0.65$ in the 40-trial/condition two-condition stress test; $R = 50$ for the power curve). Trial matching (\texttt{stratify\_trials\_by\_power}) pairs trials 1-to-1 without replacement in standardized $(\log_{10} P_\theta, \log_{10} P_\gamma)$ space across Euclidean calipers $\{1.00, 0.75, 0.50, 0.25\}$ and the shipped Chebyshev $0.50$ default. In the \texttt{jnwb==0.3.0} agent benchmark (Section~7, Note~S5), Anthropic trials used pinned CLI flags with turn/USD caps and verified directory isolation, whereas Gemini (\texttt{agy}) lacked \texttt{-{}-system-prompt}, turn/USD caps, and automated isolation auditing, and the 85-item dual-LLM audit retained \texttt{oracle\_reference} with no human rater. Complete generative parameters, filter settings, and RNG seeds for all sections are consolidated in Supplement Table~S23.
+
+\section{Discussion}
+% ============================================================================
+
+JNWB contributes an estimand-explicit, signal-agnostic computational framework for electrophysiology that serves human researchers directly across NWB, MNE-Python, and plain NumPy arrays while exposing machine-readable operation contracts for AI agents. Rather than duplicating container I/O (PyNWB), spike sorting (SpikeInterface), or M/EEG preprocessing (MNE-Python), JNWB complements these ecosystems by formalizing the mathematical contracts, failure boundaries, and confound controls between raw data extraction and scientific inference.
+
+Our evaluations convert methodological failure modes into concrete guidance for neuroscientists. First, on DANDI~000253 \texttt{VISpm} LFP, choosing $D_{\mathrm{arith}}$ ($+0.20\text{ dB}$, CI spanning $0$) over null-unbiased $D_{\mathrm{rom}}$ or $D_{\mathrm{geom}}$ ($-0.75\text{ dB}$) masks a significant gamma decrease, underscoring why \texttt{aggregate\_to\_db} forces an explicit estimand declaration. Second, our paired 24-channel laminar evaluation clarifies estimator selection: \texttt{vFLIP2} is accurate under uniform contact gains but suffers $52\%$ silent mislocalization at $\sigma_g = 0.2$, collapses to TPR $0.12$ ($\pm 2\text{c}$ $0.02$) at $\sigma_g = 0.6$ at depth~$0.5$ (Supplement Table~S13b), and accepts $0.15\text{--}0.76$ on single-band/smooth nulls; \texttt{vFLIP-GI} removes scalar gains but accepts $1.00$ of tilts and single-band ramps; and \texttt{vFLIP-Aperiodic-GI} suppresses those false positives ($0.00\text{--}0.03$) and preserves synthetic planted-motif localization under random gains while requiring \texttt{phase\_randomization} ($0.10 \to 0.01$ FPR, $\pm 2\text{c}$ $0.13\text{--}0.44$) on smooth volume-conducted profiles. Compared against two sequential per-contact aperiodic-subtraction baselines fed directly into \texttt{vFLIP2} on the exact same paired 24-channel probes (Supplement Table~S13c; external \texttt{specparam} iterative peak removal was not installed), \texttt{vFLIP-Aperiodic-GI} yields far lower false-positive rates on single-band and smooth profiles: \texttt{aperiodic\_fit(fixed)}+\texttt{vFLIP2} accepts $1.00$ on gamma-only, beta-only, and smooth profiles, and IRLS \texttt{aperiodic\_excess\_psd}+\texttt{vFLIP2} accepts $0.30$, $0.19$, and $0.84$, respectively (versus $0.01$, $0.03$, and $0.01$ for \texttt{vFLIP-Aperiodic-GI (phase)}), demonstrating that the composite IUT sign gate and spatial phase randomization---not aperiodic subtraction alone---control structured false acceptance. Third, our population Rician-envelope proof and 100-seed low-SNR stress test confirm prior PAC-confound warnings \citep{aru2015pac,hulsemann2019pac}, show that per-trial surrogate-$z$ normalization does not cure power-driven Type~I inflation ($97\%$), and quantify both the caliper trade-off of power matching ($49\% \to 4\%$ MW / $57\% \to 8\%$ Wilcoxon across Euclidean calipers $1.00 \to 0.25$; shipped Chebyshev $0.5$ default: $12\%$ MW / $24\%$ Wilcoxon) and the complementary strength of $\log(\mathrm{MI})$ OLS regression ($3\%$ FPR, numerically higher power than caliper $0.25$ when aligned, numerically lower when the confound opposes the effect). The shipped Chebyshev $0.5$ default was retained for backward compatibility and higher pair retention on moderate power imbalances, but under strong lognormal power differences we recommend tightening to Euclidean caliper $\le 0.25$ or using OLS $\log(\mathrm{MI})$ regression (alongside alternative debiasers such as partial-correlation or generalized-linear PAC models \citep{hulsemann2019pac}).
+
+Our 378-trial \texttt{jnwb==0.3.0} agent evaluation reinforces a clear boundary between software engineering and scientific inference. Machine-readable skills reduced per-trial cost relative to API docs alone for \texttt{claude-sonnet-5-5} in Experiment~1 (while its $-21.4\%$ Experiment~2 saving did not survive Holm correction, $p = 0.097$) without establishing a pooled accuracy advantage in either experiment, while timeout sensitivity and smaller-model context overhead dominated practical reliability in Experiment~2. Runtime guards in Step~4 can reject negative power, mixed modalities (for operations declaring a \texttt{signal\_class}), or invalid shapes, and independent read-only review in Step~6 is intended to catch numerical drift and missing controls, yet experimental confounds, exchangeability assumptions, and anatomical calibration remain irreducibly human scientific responsibilities at Step~9.
+
+\paragraph{Limitations and future directions.} Our public Neuropixels analysis uses a single-session excerpt with persistent orientation--sequence confounding; \texttt{vFLIP-Aperiodic-GI} removes physiological laminar $1/f^{\delta_i}$ gradients alongside impedance tilts, requires external histological landmarks for absolute laminar depth, and lacks bootstrap CI calibration; caliper-restricted PAC matching discards $52\text{--}65\%$ of trials ($40 \to 14\text{--}19$ pairs across calipers $0.25\text{--}0.75$) and leaves residual within-caliper imbalance; and our \texttt{jnwb==0.3.0} agent benchmarks reflect fixed turn and time budgets on three model snapshots with harness asymmetry (\texttt{agy}) and exploratory dual-LLM adjudication that retained \texttt{oracle\_reference} and used the benchmarked model snapshot as Rater~2 (no human rater). Future work will validate \texttt{vFLIP-Aperiodic-GI} on histologically verified full-depth laminar recordings, extend multi-session hierarchical inference utilities, and evaluate agentic workflows on longitudinal multi-recording studies.
+
+% ============================================================================
+\section{Code, Data, and Provenance Availability}
+% ============================================================================
+
+{\sloppy JNWB is open-source under the MIT license (\url{https://github.com/HNXJ/jnwb}; PyPI releases \texttt{jnwb==0.3.3} at \texttt{main@34239c27}, DOI \texttt{10.5281/zenodo.22949846}, \texttt{jnwb==0.3.4} at \texttt{691c9b89}, and current \texttt{jnwb==0.3.6} at \texttt{645f9683}). The 40 live cross-domain checks originally executed at \texttt{55b1bf6c} (two-file diff relative to released \texttt{jnwb==0.3.4} at \texttt{691c9b89}: \texttt{np.bool\_} rejection in \texttt{jnwb/\_units.py::require\_positive\_fs} and PAC bandwidth-warning semantics in \texttt{jnwb/spectral/\_pac.py}) and were re-verified identically against exact released \texttt{jnwb==0.3.6} (\texttt{645f9683}: 60/60 passed, zero metric differences, archived in \texttt{v036\_40live\_verification.json}). Public neural data derive from the CC-BY-4.0 DANDI~000253 excerpt \citep{westerberg2024openscope} (\texttt{examples/data/\allowbreak dandi000253\_\allowbreak excerpt.nwb}). All unified \texttt{jnwb==0.3.3} experiment scripts, figure builders, calibration receipts, RTX~A4000 CPU/CUDA parity receipts and local timing script, and frozen \texttt{jnwb==0.3.0} agent-benchmark protocols, raw trial JSONs, and dual-LLM adjudication archives are archived in the repository with SHA-256 digests and exact CLI reproduction commands in Supplementary Notes~S5--S8.\par}
+
+\bibliographystyle{plainnat}
+\bibliography{references}
+
+\end{document}

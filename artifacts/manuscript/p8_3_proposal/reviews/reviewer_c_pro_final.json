@@ -1,0 +1,16 @@
+{
+  "reviewer": "Blind Publication Reviewer C (pro, ceb37d56-d4ba-4c1f-ad30-bfabd515108d)",
+  "stage": "p8.3 round 2 (post-v0.3.6 re-verification & polish)",
+  "weighted_total": 78.14,
+  "blocker_count": 1,
+  "blockers": [
+    "Abstract (main.tex:54) claims Euclidean caliper 0.50 '(6% MW, 92% power)' restores Type I error control alongside caliper 0.25 and log(MI) OLS, omitting the 15% paired Wilcoxon FPR at caliper 0.50 reported in main.tex:321 and Table S14 (supplement.tex:421)—3x nominal alpha=0.05 on the naturally paired 1-to-1 matched design."
+  ],
+  "figures_seen": true,
+  "scores": {
+    "title": 88, "abstract": 76, "intro": 84, "results": 75, "methods": 72,
+    "discussion": 84, "references": 76, "figures": 84, "captions": 86, "supplement": 66, "availability": 79
+  },
+  "status": {"authors": "BLOCKED", "funding": "BLOCKED", "statements": "BLOCKED"},
+  "next": "Correct the abstract's caliper-0.50 'restore control' claim to include its 15% paired Wilcoxon FPR (main.tex:54), and add a quantitative sequential specparam+vFLIP2 baseline on the paired 24-channel suite (ideally paired with a histologically verified full-depth laminar recording) so vFLIP-Aperiodic-GI's claimed advantage rests on direct evidence."
+}

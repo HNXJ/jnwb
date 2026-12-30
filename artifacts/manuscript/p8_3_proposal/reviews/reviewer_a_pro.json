@@ -1,0 +1,16 @@
+{
+  "reviewer": "Blind Publication Reviewer A (pro, 56168413-ea9f-4c1d-bea3-cc9e1a263c46)",
+  "stage": "p8.3 round 1 (pre-v0.3.6 re-verification)",
+  "weighted_total": 75.20,
+  "blocker_count": 1,
+  "blockers": [
+    "Undisclosed code delta between executed validation commit and released package (main.tex:54,330,334,423; supplement_p8_tables.tex:5): the 40 live cross-domain checks claimed for 'jnwb==0.3.4 release candidate' actually executed at 55b1bf6c, which differs from released jnwb==0.3.4 (691c9b89) in jnwb/_units.py and jnwb/spectral/_pac.py, and zero checks executed on cited current release jnwb==0.3.6 (645f9683)."
+  ],
+  "figures_seen": true,
+  "scores": {
+    "title": 88, "abstract": 72, "intro": 86, "results": 74, "methods": 66,
+    "discussion": 80, "references": 76, "figures": 75, "captions": 80, "supplement": 72, "availability": 78
+  },
+  "status": {"authors": "BLOCKED", "funding": "BLOCKED", "statements": "BLOCKED"},
+  "resolution": "Resolved in p8.3 round 2 by re-running all 40 live checks on exact released jnwb==0.3.6 (645f9683): 60/60 PASSED, 0 metric diffs (results/v036_40live_verification.json)."
+}

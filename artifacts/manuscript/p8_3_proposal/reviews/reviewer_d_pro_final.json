@@ -1,0 +1,14 @@
+{
+  "reviewer": "Blind Publication Reviewer D (pro, f5c2fc41-cd8a-4965-829a-e92cef34f49d)",
+  "stage": "p8.3 round 3 (post-v0.3.6, sequential aperiodic+vFLIP2 baseline, Table S13c/S14a-b, abstract caliper 0.50 fix)",
+  "weighted_total": 78.63,
+  "blocker_count": 0,
+  "blockers": [],
+  "figures_seen": true,
+  "scores": {
+    "title": 90, "abstract": 80, "intro": 83, "results": 75, "methods": 70,
+    "discussion": 82, "references": 76, "figures": 84, "captions": 86, "supplement": 80, "availability": 84
+  },
+  "status": {"authors": "BLOCKED", "funding": "BLOCKED", "statements": "BLOCKED"},
+  "next": "Validate vFLIP-Aperiodic-GI (with bootstrap CI calibration and a threshold-matched ROC/risk-coverage comparison against IRLS+vFLIP2) on at least one public full-depth laminar recording with histological ground truth, while simultaneously completing the self-contained Methods equations/parameters and filling the missing authors, funding, and disclosure statements."
+}
