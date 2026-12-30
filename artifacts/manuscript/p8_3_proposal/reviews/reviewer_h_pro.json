@@ -1,0 +1,29 @@
+{
+  "reviewer": "Reviewer H",
+  "weighted_total": 72.74,
+  "n_blockers": 3,
+  "blockers": [
+    "Factually wrong Abstract comparator claim (main.tex:54 vs. Table S13c, supplement.tex:409-412): the Abstract states that vFLIP-Aperiodic-GI 'suppresses gain-tilt and single-band FPR (0.00--0.03, vs. external specparam+vFLIP2 0.63--1.00)'. In Table S13c, specparam+vFLIP2 achieves 0.00 [0.00, 0.04] on gain_and_tilt_null (not 0.63--1.00), while 1.00 is smooth_random_profiles (not single-band; gamma-only is 0.63, beta-only is 0.91).",
+    "Compendium headline claim ('59/60 PASS under independently declared numeric criteria') is compromised by non-independent/tautological/selective criteria and directly contradicted by Availability (main.tex:456): Section 10 asserts '645f9683: 60/60 passed, zero metric differences' (contradicting 59/60 PASS, 1/60 FAIL on R5.5 and the 40-live/20-frozen split). Moreover, R6.10 passes purely for reporting an inconclusive benchmark (p_Holm==1.0), R2.3/R2.4/R2.5/R2.7/R3.4/R3.5/R3.7 score known failure modes or false-positive triggers as PASS, R2.1 omits the recommended Ap.(phase) estimator whose depth-0.2 ±2c accuracy (0.13, Table S13b) falls below 0.21 uniform chance, R3.7 omits Euc-0.25 paired Wilcoxon FPR (0.08), and Tables S16--S21 do not mark which 40 items ran live on v0.3.6 versus 20 frozen v0.3.0--0.3.3 receipts.",
+    "Headline external GLM-CFC and specparam comparative claims are not independently verifiable or reproducible from Methods + Table S23 (main.tex:325, 439; supplement.tex:467-470, 536-539): Table S23 omits the model formula, covariates, and test statistic for 'power-adjusted GLM-CFC' (unclear whether power covariates enter the Gamma log-link GLM or a separate OLS on log(R_glm)), omits the 4x decimation method, calibrated p_crit thresholds, and exact '20000+...' power-stream seed formula (while R=100 calibration leaves residual held-out size mismatch of 1%--5%), omits the specparam residual extraction formula and peak_threshold, and omits core generative parameters for Table S13 nulls, vFLIP2 thresholds/algorithm, PAC signal generation, and most individual compendium checks (including R5.5's firing rate and exact Hill equation)."
+  ],
+  "scores": {
+    "title": 88,
+    "abstract": 66,
+    "intro": 82,
+    "results": 71,
+    "methods": 60,
+    "discussion": 80,
+    "references": 80,
+    "figures": 75,
+    "captions": 82,
+    "supplement": 72,
+    "availability": 73
+  },
+  "status": {
+    "authors": "BLOCKED",
+    "funding": "BLOCKED",
+    "statements": "BLOCKED"
+  },
+  "note": "All 3 blockers were addressed immediately post-review in main.tex (Abstract comparator attribution, Availability 59/60 vs 40-live parity equality, post-hoc-encoded criteria label, stale Fig. 5C RF ref, r_k^-^2 typo), supplement.tex (Table S13c peak_width_limits caveat + max crossover diff, Table S14a casing, exact GLM-CFC & specparam formulas in Table S23), and build_p8_3_figures.py (Fig. 4C Chance ~21% label)."
+}

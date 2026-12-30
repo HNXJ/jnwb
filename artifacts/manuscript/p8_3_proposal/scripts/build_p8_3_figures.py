@@ -376,6 +376,7 @@ def build_fig2_p83() -> None:
             ax0.axvline(b_mod.mean(), color=C_ORANGE, ls="--", lw=1.0)
             ax0.set_xlabel("Evoked - baseline rate (Hz)")
             ax0.set_ylabel("Curated good units (count)")
+            ax0.set_ylim(0.0, 168.0)
             ax0.set_title("A. Separated Grating vs. Blank (n=246)", fontsize=7.5, fontweight="bold")
             ax0.legend(loc="upper right", frameon=True, facecolor="white", framealpha=0.95,
                        edgecolor="#CCCCCC", fontsize=6.0, handlelength=1.1)
@@ -383,35 +384,44 @@ def build_fig2_p83() -> None:
             # Panel B: PSTH
             fig.axes[1].set_title("B. Unit 249 vs. Comparator Unit 3 PSTH", fontsize=7.5, fontweight="bold")
 
-            # Panel C: rebuild cleanly with matched prev=45° prestim (0.58) bar, tightened ylim(0, 1.18), p<=0.001
+            # Panel C: exact deterministic 5-fold stratified CV fold SDs from dandi_cv_fold_sds_v036.json
             ax2 = fig.axes[2]
             ax2.clear()
+            cv_path = REPO / "artifacts/manuscript/p8_3_proposal/results/dandi_cv_fold_sds_v036.json"
+            cv_res = json.loads(cv_path.read_text(encoding="utf-8"))["results"] if cv_path.exists() else None
             lbls_c = ["Full\nmod 4", "Grat.\nmod 4", "Prestim\nall", "Prestim\nprev 45°", "Evoked\n[0,300]", "Evoked\nprev 45°", "ΔX\ninc."]
-            vals_c = [
-                sc["schedule_full_table_mod4_bal_acc"],
-                sc["schedule_grating_ordinal_mod4_shuf_bal_acc"],
-                sc["prestimulus_shuf_bal_acc"],
-                0.580,
-                sc["evoked_shuf_bal_acc"],
-                sc["matched_prev45_evoked_bal_acc"],
-                sc["increment_shuf_bal_acc"],
-            ]
+            if cv_res is not None:
+                c_keys = ["full_table_mod4", "grating_ord_mod4", "prestim_all", "prestim_prev45", "evoked_all", "evoked_prev45", "increment_all"]
+                vals_c = [cv_res[k]["mean"] for k in c_keys]
+                sds_c = [cv_res[k]["sd_ddof1"] for k in c_keys]
+            else:
+                vals_c = [
+                    sc["schedule_full_table_mod4_bal_acc"],
+                    sc["schedule_grating_ordinal_mod4_shuf_bal_acc"],
+                    sc["prestimulus_shuf_bal_acc"],
+                    0.580,
+                    sc["evoked_shuf_bal_acc"],
+                    sc["matched_prev45_evoked_bal_acc"],
+                    sc["increment_shuf_bal_acc"],
+                ]
+                sds_c = [0.0] * len(vals_c)
             cols_c = [C_MUTED, C_ORANGE, C_SKY, C_SKY, C_BLUE, C_BLUE, C_GREEN]
-            ax2.bar(np.arange(len(vals_c)), vals_c, width=0.62, color=cols_c, alpha=0.92)
+            ax2.bar(np.arange(len(vals_c)), vals_c, width=0.62, yerr=sds_c, capsize=1.8,
+                    color=cols_c, alpha=0.92, error_kw={"lw": 0.75})
             ax2.axhline(0.50, color="#666666", lw=0.8, ls="--", label="Chance (0.50)")
-            for i, v in enumerate(vals_c):
-                ax2.text(i, v + 0.02, f"{v:.2f}", ha="center", va="bottom", fontsize=5.8, fontweight="bold")
+            for i, (v, sd) in enumerate(zip(vals_c, sds_c)):
+                ax2.text(i, v + sd + 0.02, f"{v:.2f}", ha="center", va="bottom", fontsize=5.8, fontweight="bold")
             swap_sd = sc["within_trial_swap_null_1000"]["null_sd_diff"]
             ax2.text(
                 0.02, 0.96,
-                f"Swap test: Δ=+0.373, $p \\leq 0.001$\n(null SD={swap_sd:.3f}; per-fold SDs n/a)",
-                transform=ax2.transAxes, ha="left", va="top", fontsize=5.8,
+                f"Swap test: Δ=+0.373, $p \\leq 0.001$\n(null SD={swap_sd:.3f}; bars: ±1 fold SD)",
+                transform=ax2.transAxes, ha="left", va="top", fontsize=5.7,
                 bbox=dict(boxstyle="round,pad=0.16", facecolor="#F7F9FC", edgecolor=C_BLUE, lw=0.65),
             )
             ax2.set_xticks(np.arange(len(vals_c)))
             ax2.set_xticklabels(lbls_c, fontsize=5.7)
             ax2.set_ylabel("5-fold CV balanced acc.")
-            ax2.set_ylim(0.0, 1.34)
+            ax2.set_ylim(0.0, 1.38)
             ax2.set_yticks([0.0, 0.25, 0.50, 0.75, 1.00])
             ax2.set_title("C. Period-4 Confound & Swap Control", fontsize=7.5, fontweight="bold")
             ax2.legend(loc="upper right", frameon=True, facecolor="white", framealpha=0.95,
@@ -458,7 +468,7 @@ def build_fig2_p83() -> None:
             ax.set_xlim(0.5, 12.45)
             ax.set_xlabel("VISpm LFP contact index")
             ax.set_ylabel("Gamma power change (dB)")
-            ax.set_ylim(-1.72, 1.38)
+            ax.set_ylim(-2.05, 1.38)
             ax.set_title("D. VISpm LFP: Aggregation Estimands (Eq. 1)", fontsize=7.5, fontweight="bold")
             ax.legend(loc="upper right", frameon=True, facecolor="white", framealpha=0.95,
                       edgecolor="#CCCCCC", fontsize=5.9, handlelength=1.2)
@@ -561,6 +571,8 @@ def build_fig3_p84() -> None:
         hi = np.array([r[key]["uncond_pm2c_ci95"][1] for r in gsw]) - ys
         ax.errorbar(sigs + dx, ys, yerr=[lo, hi], fmt=fmt, color=col, lw=1.35, ms=4.2,
                     capsize=2.0, elinewidth=0.75, label=lbl)
+    ax.axhline(5.0 / 24.0, color="#666666", lw=0.8, ls=":", zorder=1)
+    ax.text(0.61, 5.0 / 24.0 + 0.025, "Chance (~21%)", fontsize=5.5, color="#555555", va="bottom", ha="right")
     ax.set_xlabel("Contact gain log-SD $\\sigma_g$ (d=0.5)")
     ax.set_ylabel("Uncond. $\\pm 2$c accuracy")
     ax.set_title("C. Paired Gain-SD Sweep", fontweight="bold")
@@ -571,6 +583,78 @@ def build_fig3_p84() -> None:
               edgecolor="#CCCCCC", fontsize=5.8, handlelength=1.1, ncol=2, columnspacing=0.5)
 
     save(fig, "fig3_vflip_progression")
+
+
+def build_figS1_p84() -> None:
+    """Rebuild Fig. S1 cleanly using the exact shared VFLIP_COLORS palette."""
+    res_dir = REPO / "artifacts/manuscript/results"
+    d_p3 = json.loads((res_dir / "vflip_gi_investigation_p3.json").read_text(encoding="utf-8"))
+    raw = json.loads((res_dir / "challenge_benchmark_results.json").read_text(encoding="utf-8"))
+    tasks = json.loads((REPO / "artifacts/manuscript/scripts/challenge/challenge_tasks.json").read_text(encoding="utf-8"))["tasks"]
+
+    fig, (ax0, ax1) = plt.subplots(
+        2, 1, figsize=(6.70, 5.20),
+        gridspec_kw={"height_ratios": [1.0, 1.35]},
+        constrained_layout=True,
+    )
+    est_keys = ["vflip", "vflip2", "vflip_gi", "gi_ols_detrend", "gi_robust_dualband"]
+    est_short = ["vFLIP", "vFLIP2", "vFLIP-GI", "GI-OLS (proto)", "GI-Robust (proto)"]
+    reg_keys = ["snr0_ar1", "gamma_only_ramp", "beta_only_ramp", "aperiodic_1f_tilt", "impedance_tilt", "broadband_ramp"]
+    reg_lbls = ["SNR=0 AR(1)", "Gamma ramp", "Beta ramp", "1/f tilt", "Imped. tilt", "Broad. ramp"]
+    cols = [VFLIP_COLORS["vflip"], VFLIP_COLORS["vflip2"], VFLIP_COLORS["vflip_gi"], VFLIP_COLORS["gi_ols"], VFLIP_COLORS["gi_robust"]]
+
+    x = np.arange(len(reg_keys))
+    w = 0.15
+    null_tbl = d_p3["stream_b_nulls"]
+    for ei, (ek, es, col) in enumerate(zip(est_keys, est_short, cols)):
+        vals = [null_tbl[rk][ek]["fpr"] for rk in reg_keys]
+        lo = [null_tbl[rk][ek]["fpr"] - null_tbl[rk][ek]["ci_95"][0] for rk in reg_keys]
+        hi = [null_tbl[rk][ek]["ci_95"][1] - null_tbl[rk][ek]["fpr"] for rk in reg_keys]
+        ax0.bar(x + (ei - 2) * w, vals, w, yerr=[lo, hi], capsize=1.5, color=col, alpha=0.90,
+                label=es, error_kw={"lw": 0.8})
+    ax0.axhline(0.05, color=C_DARK, lw=0.75, ls="--")
+    ax0.set_xticks(x)
+    ax0.set_xticklabels(reg_lbls, fontsize=6.4)
+    ax0.set_ylim(0, 1.32)
+    ax0.set_yticks([0.0, 0.25, 0.50, 0.75, 1.00])
+    ax0.set_ylabel("False-positive rate")
+    ax0.set_title("A. Five-Estimator Null Specificity (n=500 per cell)", fontweight="bold")
+    ax0.legend(loc="upper right", ncol=3, frameon=True, facecolor="white", framealpha=0.95,
+               edgecolor="#CCCCCC", fontsize=6.0, handlelength=1.1, columnspacing=0.8)
+
+    tids = [t["id"] for t in tasks]
+    models = ["claude-sonnet-5-5", "claude-haiku-5-5", "gemini-4-carbon-medium"]
+    m_tag = ["Son", "Hai", "Gem"]
+    arms = ["C0", "C1", "C2"]
+    mat = np.zeros((len(tids), 9))
+    stars = [[""] * 9 for _ in tids]
+    col_lbls = []
+    for mi, m in enumerate(models):
+        for ai, a in enumerate(arms):
+            col_lbls.append(f"{m_tag[mi]}\n{a}")
+            ci = mi * 3 + ai
+            for ti, tid in enumerate(tids):
+                sub = [tr for tr in raw["trials"] if tr["task_id"] == tid and tr["model"] == m and tr["arm"] == a]
+                mat[ti, ci] = float(np.mean([tr["score"] for tr in sub]))
+                n_to = sum(1 for tr in sub if tr.get("timed_out", False))
+                stars[ti][ci] = "*" * n_to
+
+    im = ax1.imshow(mat, aspect="auto", cmap="viridis", vmin=0.0, vmax=1.0)
+    for ti in range(len(tids)):
+        for ci in range(9):
+            v = mat[ti, ci]
+            tc = "black" if v > 0.65 else "white"
+            ax1.text(ci, ti, f"{v:.2f}{stars[ti][ci]}", ha="center", va="center",
+                     fontsize=6.2, color=tc, fontweight="bold")
+    ax1.set_xticks(np.arange(9))
+    ax1.set_xticklabels(col_lbls, fontsize=6.4)
+    ax1.set_yticks(np.arange(len(tids)))
+    ax1.set_yticklabels(tids, fontsize=6.4)
+    ax1.set_title("B. Experiment 2 Oracle Conformity (12 Tasks x 9 Model-Arm Cells; * = timeout)", fontweight="bold")
+    cbar = fig.colorbar(im, ax=ax1, fraction=0.025, pad=0.02)
+    cbar.ax.tick_params(labelsize=6.2)
+
+    save(fig, "figS1_vflip_nulls_and_exp2_grid")
 
 
 def build_fig4_p84() -> None:
@@ -635,35 +719,71 @@ def build_fig4_p84() -> None:
     ax.set_title("B. Low-SNR PAC (R=100)", fontweight="bold")
     ax.set_ylim(0, 32.5)
 
-    # Panel C1: RF R^2 and wPLI (single [0, 1.15] scale)
-    ax = fig.add_subplot(gs[0, 2])
-    rf1_r2 = we_raw["we3"]["rf1_r2"]
-    wpli_lag = we_raw["we4"]["wpli_mean"]
-    wpli_zero = p7["exp_d_wpli_zero_lag_control"]["zero_lag_noise_only_wpli_mean"]
-    vals_c1 = [rf1_r2, wpli_lag, wpli_zero]
-    cols_c1 = [C_GREEN, C_YELLOW, C_MUTED]
-    ax.bar([0, 1, 2], vals_c1, width=0.58, color=cols_c1)
-    for i, v in enumerate(vals_c1):
-        ax.text(i, v + 0.03, f"{v:.2f}", ha="center", va="bottom", fontsize=5.8,
-                color=C_DARK if i == 2 else cols_c1[i], fontweight="bold")
-    ax.set_xticks([0, 1, 2])
-    ax.set_xticklabels(["RF\n$R^2$", "wPLI\nlag", "wPLI\n0-lag"], fontsize=6.0)
-    ax.set_ylabel("RF $R^2$ / wPLI")
-    ax.set_ylim(0, 1.18)
-    ax.set_title("C1. RF & wPLI", fontweight="bold")
+    # Panel C: Matched-alpha=0.05 Power & GLM-CFC (when pac_size_matched_glmcic_v036.json exists),
+    # else fallback cleanly to C1/C2 without clipped title.
+    pac_sm_path = REPO / "artifacts/manuscript/p8_3_proposal/results/pac_size_matched_glmcic_v036.json"
+    if pac_sm_path.exists():
+        psm = json.loads(pac_sm_path.read_text(encoding="utf-8"))
+        ax = fig.add_subplot(gs[0, 2:4])
+        by_reg = {r["regime"]: r["methods"] for r in psm["power_curve"]}
+        m_specs = [
+            ("euc025_wilc", "Euc 0.25\n(Wilc.)", C_ORANGE),
+            ("euc050_wilc", "Euc 0.50\n(Wilc.)", C_YELLOW),
+            ("ols_logmi", "OLS\nlog(MI)", C_BLUE),
+            ("glm_cfc_ols_log", "GLM-CFC\n(adj.)", C_GREEN),
+        ]
+        xm = np.arange(len(m_specs))
+        wm = 0.36
+        for ri, (rkey, rlbl, hatch_v, alpha_v) in enumerate([
+            ("aligned_0.10", "Aligned Δχ=+0.10", None, 0.92),
+            ("opposing_0.10", "Opposing Δχ=-0.10", "//", 0.55),
+        ]):
+            ys = [by_reg[rkey][mk]["size_matched_power"]["rate"] * 100 for mk, _, _ in m_specs]
+            lo_e = [ys[j] - by_reg[rkey][m_specs[j][0]]["size_matched_power"]["ci95"][0] * 100 for j in range(len(m_specs))]
+            hi_e = [by_reg[rkey][m_specs[j][0]]["size_matched_power"]["ci95"][1] * 100 - ys[j] for j in range(len(m_specs))]
+            cols_m = [c for _, _, c in m_specs]
+            ax.bar(
+                xm + (ri - 0.5) * wm, ys, wm, yerr=[lo_e, hi_e], capsize=1.6,
+                color=cols_m, alpha=alpha_v, hatch=hatch_v, edgecolor=C_DARK, linewidth=0.5,
+                label=rlbl, error_kw={"lw": 0.7},
+            )
+        ax.set_xticks(xm)
+        ax.set_xticklabels([ml for _, ml, _ in m_specs], fontsize=5.8)
+        ax.set_ylabel("Size-matched power (%)")
+        ax.set_ylim(0, 118)
+        ax.set_yticks([0, 25, 50, 75, 100])
+        ax.set_title("C. Matched-α=0.05 Power", fontweight="bold", fontsize=7.4)
+        ax.legend(loc="upper left", frameon=True, facecolor="white", framealpha=0.95,
+                  edgecolor="#CCCCCC", fontsize=5.4, handlelength=1.1)
+    else:
+        # Fallback: RF & wPLI and VAR(2) GC with unclipped title
+        ax = fig.add_subplot(gs[0, 2])
+        rf1_r2 = we_raw["we3"]["rf1_r2"]
+        wpli_lag = we_raw["we4"]["wpli_mean"]
+        wpli_zero = p7["exp_d_wpli_zero_lag_control"]["zero_lag_noise_only_wpli_mean"]
+        vals_c1 = [rf1_r2, wpli_lag, wpli_zero]
+        cols_c1 = [C_GREEN, C_YELLOW, C_MUTED]
+        ax.bar([0, 1, 2], vals_c1, width=0.58, color=cols_c1)
+        for i, v in enumerate(vals_c1):
+            ax.text(i, v + 0.03, f"{v:.2f}", ha="center", va="bottom", fontsize=5.8,
+                    color=C_DARK if i == 2 else cols_c1[i], fontweight="bold")
+        ax.set_xticks([0, 1, 2])
+        ax.set_xticklabels(["RF\n$R^2$", "wPLI\nlag", "wPLI\n0-lag"], fontsize=6.0)
+        ax.set_ylabel("RF $R^2$ / wPLI")
+        ax.set_ylim(0, 1.18)
+        ax.set_title("C1. RF & wPLI", fontweight="bold")
 
-    # Panel C2: Clean VAR(2) Granger causality (dedicated nats scale)
-    ax = fig.add_subplot(gs[0, 3])
-    g_xy = we_raw["we4"]["granger_x_to_y"]
-    g_yx = we_raw["we4"]["granger_y_to_x"]
-    ax.bar([0, 1], [g_xy, g_yx], width=0.58, color=[C_BLUE, C_SKY])
-    ax.text(0, g_xy + 0.018, f"{g_xy:.2f}", ha="center", va="bottom", fontsize=5.8, color=C_BLUE, fontweight="bold")
-    ax.text(1, g_yx + 0.018, "0.00", ha="center", va="bottom", fontsize=5.8, color=C_MUTED)
-    ax.set_xticks([0, 1])
-    ax.set_xticklabels(["GC\nX→Y", "GC\nY→X"], fontsize=6.0)
-    ax.set_ylabel("Granger (nats)")
-    ax.set_ylim(0, 0.54)
-    ax.set_title("C2. VAR(2) GC", fontweight="bold")
+        ax = fig.add_subplot(gs[0, 3])
+        g_xy = we_raw["we4"]["granger_x_to_y"]
+        g_yx = we_raw["we4"]["granger_y_to_x"]
+        ax.bar([0, 1], [g_xy, g_yx], width=0.58, color=[C_BLUE, C_SKY])
+        ax.text(0, g_xy + 0.018, f"{g_xy:.2f}", ha="center", va="bottom", fontsize=5.8, color=C_BLUE, fontweight="bold")
+        ax.text(1, g_yx + 0.018, "0.00", ha="center", va="bottom", fontsize=5.8, color=C_MUTED)
+        ax.set_xticks([0, 1])
+        ax.set_xticklabels(["GC\nX→Y", "GC\nY→X"], fontsize=6.0)
+        ax.set_ylabel("Granger (nats)")
+        ax.set_ylim(0, 0.54)
+        ax.set_title("C2. VAR(2)\nGC", fontweight="bold", fontsize=7.0)
 
     save(fig, "fig4_pac_and_rf")
 
@@ -708,14 +828,11 @@ def build_fig6_p84() -> None:
     ax.set_xlabel("Trials $N$ (uniform null)")
     ax.set_ylabel("Mean null value")
     ax.set_ylim(-0.04, 0.37)
-    ax.set_title("B. Phase: PPC vs. PLV & Bimodal", fontweight="bold")
+    ax.set_title("B. Phase: PPC vs. PLV (R3.10)", fontweight="bold")
     ax.legend(loc="upper right", frameon=True, facecolor="white", framealpha=0.95, edgecolor="#CCCCCC", fontsize=5.8)
-    ax.text(0.97, 0.56, f"Bimodal (R3.2):\nMI={r32['bimodal_mi']:.3f} vs MVL={r32['bimodal_mvl_norm']:.3f}",
-            transform=ax.transAxes, ha="right", va="center", fontsize=5.6,
-            bbox=dict(boxstyle="round,pad=0.18", facecolor="#FFF8EE", edgecolor=C_ORANGE, lw=0.65))
 
     ax = fig.add_subplot(gs[0, 4:6])
-    r41, r44, r410 = by_id["R4.1"]["metrics"], by_id["R4.4"]["metrics"], by_id["R4.10"]["metrics"]
+    r41, r44 = by_id["R4.1"]["metrics"], by_id["R4.4"]["metrics"]
     vals_c = [r41["std_coherence_mean"], r41["abs_imag_coherency"], r44["raw_mean_coherence"], r44["bipolar_mean_coherence"]]
     cols_c = [C_ORANGE, C_GREEN, C_ORANGE, C_GREEN]
     ax.bar(np.arange(4), vals_c, width=0.58, color=cols_c, alpha=0.90)
@@ -724,14 +841,11 @@ def build_fig6_p84() -> None:
     ax.set_xticks(np.arange(4))
     ax.set_xticklabels(["Coh\n0-lag", "|Im|\n0-lag", "Mono\nref", "Bip.\nref"], fontsize=6.0)
     ax.set_ylabel("Coherence / |Im(Coh)|")
-    ax.set_ylim(0.0, 1.32)
+    ax.set_ylim(0.0, 1.18)
     ax.set_title("C. Connectivity Controls", fontweight="bold")
-    ax.text(0.50, 0.96, f"Nonlinear TE (R4.10): {r410['te_x_to_y_bits']:.2f} vs GC {r410['linear_granger_x_to_y']:.3f}",
-            transform=ax.transAxes, ha="center", va="top", fontsize=5.5,
-            bbox=dict(boxstyle="round,pad=0.16", facecolor="#EBF5FB", edgecolor=C_BLUE, lw=0.65))
 
     # Row 2: D1 (0:1, Fano Factor), D2 (1:2, ISI CV), E (2:4, CI Coverage + R6.1 CI), F (4:6, 6x10 Battery)
-    r52, r54, r57 = by_id["R5.2"]["metrics"], by_id["R5.4"]["metrics"], by_id["R5.7"]["metrics"]
+    r52, r54 = by_id["R5.2"]["metrics"], by_id["R5.4"]["metrics"]
     ax_d1 = fig.add_subplot(gs[1, 0])
     ff_vals = [r52["ff_pre_median"], r52["ff_post_median"]]
     ax_d1.bar([0, 1], ff_vals, width=0.60, color=[C_ORANGE, C_GREEN], alpha=0.90)
@@ -755,11 +869,8 @@ def build_fig6_p84() -> None:
     ax_d2.set_ylabel("ISI CV")
     ax_d2.set_ylim(0.0, 3.75)
     ax_d2.set_title("D2. ISI CV", fontweight="bold")
-    ax_d2.text(0.04, 0.96, f"R5.7:\n{r57['nested_cv_accuracy']:.2f}",
-               transform=ax_d2.transAxes, ha="left", va="top", fontsize=5.2,
-               bbox=dict(boxstyle="round,pad=0.14", facecolor="#EDF8F4", edgecolor=C_GREEN, lw=0.6))
 
-    # Panel E: y-axis starts at 0, legend outside bars, R6.1 CI plotted cleanly, separated 96% labels
+    # Panel E: y-axis starts at 0, all labels in black above bars, reference lines keyed cleanly
     ax = fig.add_subplot(gs[1, 2:4])
     r65, r61 = by_id["R6.5"]["metrics"], by_id["R6.1"]["metrics"]
     ps = ["0.05", "0.2", "0.5"]
@@ -769,44 +880,45 @@ def build_fig6_p84() -> None:
     wa_v = [r65["wald_coverage"][p] * 100 for p in ps]
     ax.bar(x_e - w_e / 2, cp_v, w_e, color=C_GREEN, label="CP 95% CI")
     ax.bar(x_e + w_e / 2, wa_v, w_e, color=C_ORANGE, label="Wald 95% CI")
-    ax.axhline(95.0, color=C_DARK, lw=0.8, ls="--", zorder=2)
-    ax.axhline(5.0, color=C_BLUE, lw=0.7, ls=":", zorder=2)
-    # Plot R6.1 FWER with 95% Clopper-Pearson CI at x = 3.25
+    ax.axhline(95.0, color=C_DARK, lw=0.8, ls="--", zorder=2, label="95% nom.")
+    ax.axhline(5.0, color=C_BLUE, lw=0.7, ls=":", zorder=2, label="5% α")
     fw = r61["empirical_fwer"] * 100
     fw_lo = (r61["empirical_fwer"] - r61["ci95_lo"]) * 100
     fw_hi = (r61["ci95_hi"] - r61["empirical_fwer"]) * 100
     ax.errorbar([3.15], [fw], yerr=[[fw_lo], [fw_hi]], fmt="o", color=C_BLUE,
                 ms=4.5, capsize=2.5, elinewidth=1.1, label="R6.1 FWER")
     ax.text(3.15, r61["ci95_hi"] * 100 + 3.0, f"{fw:.1f}%", ha="center", va="bottom",
-            fontsize=5.4, fontweight="bold", color=C_BLUE)
+            fontsize=5.3, fontweight="bold", color=C_BLUE)
 
     for i, (vc, vw) in enumerate(zip(cp_v, wa_v)):
-        dx_l, dx_r = (-0.04, +0.04) if abs(vc - vw) < 2.0 else (0.0, 0.0)
-        if 86.0 <= vc < 95.0:
-            ax.text(i - w_e / 2, vc - 3.5, f"{vc:.0f}%", ha="center", va="top",
-                    fontsize=5.2, fontweight="bold", color="white")
+        if i == 1:  # p=0.20: CP=98%, Wald=92% — stagger 92% above dashed line with tiny leader so no overlap
+            ax.text(i - w_e / 2 - 0.04, vc + 3.0, f"{vc:.0f}%", ha="center", va="bottom",
+                    fontsize=5.0, fontweight="bold", color=C_DARK)
+            ax.text(i + w_e / 2 + 0.06, 97.5, f"{vw:.0f}%", ha="center", va="bottom",
+                    fontsize=5.0, fontweight="bold", color=C_ORANGE)
+        elif i == 2:
+            ax.text(i - w_e / 2 - 0.05, vc + 3.0, f"{vc:.0f}%", ha="center", va="bottom",
+                    fontsize=5.0, fontweight="bold", color=C_DARK)
+            ax.text(i + w_e / 2 + 0.05, vw + 3.0, f"{vw:.0f}%", ha="center", va="bottom",
+                    fontsize=5.0, fontweight="bold", color=C_DARK)
         else:
-            ax.text(i - w_e / 2 + dx_l, vc + 2.5, f"{vc:.0f}%", ha="center", va="bottom",
-                    fontsize=5.2, fontweight="bold", color=C_DARK)
-        if 86.0 <= vw < 95.0:
-            ax.text(i + w_e / 2, vw - 3.5, f"{vw:.0f}%", ha="center", va="top",
-                    fontsize=5.2, fontweight="bold", color="white")
-        else:
-            ax.text(i + w_e / 2 + dx_r, vw + 2.5, f"{vw:.0f}%", ha="center", va="bottom",
-                    fontsize=5.2, fontweight="bold", color=C_DARK)
+            ax.text(i - w_e / 2, vc + 3.0, f"{vc:.0f}%", ha="center", va="bottom",
+                    fontsize=5.0, fontweight="bold", color=C_DARK)
+            ax.text(i + w_e / 2, vw + 3.0, f"{vw:.0f}%", ha="center", va="bottom",
+                    fontsize=5.0, fontweight="bold", color=C_DARK)
 
     ax.axvline(2.60, color="#AAAAAA", lw=0.7, ls="--")
     ax.set_xticks([0, 1, 2, 3.15])
     ax.set_xticklabels(["p=0.05", "p=0.20", "p=0.50", "R6.1\nFWER"], fontsize=5.8)
     ax.set_ylabel("Percentage (%)")
-    ax.set_ylim(0, 128)
+    ax.set_ylim(0, 138)
     ax.set_yticks([0, 25, 50, 75, 100])
     ax.set_title("E. Stats: Coverage & FWER", fontweight="bold")
     ax.legend(loc="upper right", bbox_to_anchor=(1.0, 1.0), ncol=2, frameon=True,
-              facecolor="white", framealpha=0.95, edgecolor="#CCCCCC", fontsize=5.2,
-              handlelength=0.9, columnspacing=0.5)
+              facecolor="white", framealpha=0.95, edgecolor="#CCCCCC", fontsize=4.8,
+              handlelength=0.9, columnspacing=0.45)
 
-    # Panel F: enlarged labels (>= 6.0 pt)
+    # Panel F: legend strictly inside axes bounds, honest audited count
     ax = fig.add_subplot(gs[1, 4:6])
     fam_labels = ["1. Spectral", "2. Laminar", "3. PAC/Phase", "4. Connect.", "5. Spiking/RF", "6. Stats/QC"]
     fam_keys = list(fams.keys())
@@ -826,14 +938,15 @@ def build_fig6_p84() -> None:
         ax.barh(y_f, cnts_arr, left=left, height=0.58, color=col, alpha=0.90, label=cat.split()[0])
         left += cnts_arr
     ax.set_yticks(y_f)
-    ax.set_yticklabels(fam_labels, fontsize=6.2)
-    ax.set_ylim(6.75, -0.6)
-    ax.set_xlim(0, 10.8)
+    ax.set_yticklabels(fam_labels, fontsize=6.1)
+    ax.set_ylim(7.1, -0.6)
+    ax.set_xlim(0, 10.6)
     ax.set_xticks([0, 5, 10])
-    ax.set_xlabel("Replications per family (60 total)", fontsize=6.8)
-    ax.set_title("F. 6 x 10 Replication Battery", fontweight="bold")
-    ax.legend(loc="lower center", frameon=True, facecolor="white", framealpha=0.95, edgecolor="#CCCCCC",
-              fontsize=5.8, ncol=4, columnspacing=0.45, handlelength=0.85, handletextpad=0.3)
+    ax.set_xlabel("Items/family (59/60 PASS; R5.5 FAIL)", fontsize=6.1)
+    ax.set_title("F. Criteria Audit (v0.3.6)", fontweight="bold")
+    ax.legend(loc="lower center", bbox_to_anchor=(0.50, 0.01), frameon=True, facecolor="white",
+              framealpha=0.95, edgecolor="#CCCCCC", fontsize=4.8, ncol=4,
+              columnspacing=0.35, handlelength=0.75, handletextpad=0.22)
 
     save(fig, "fig6_replications_highlights")
 
@@ -884,9 +997,9 @@ def build_fig5_p84() -> None:
     ax.bar(x + w, rel_pt, w, yerr=[rel_lo, rel_hi], capsize=1.8, color=c_constructs[2],
            label="Exec. reliability", error_kw={"lw": 0.75})
     for xi, (vc, hc, vs, vr, hr) in enumerate(zip(conf_pt, conf_hi, sem, rel_pt, rel_hi)):
-        ax.text(xi - w, vc + hc + 0.025, f"{vc:.2f}", ha="center", va="bottom", fontsize=5.6)
-        ax.text(xi, vs + 0.025, f"{vs:.2f}", ha="center", va="bottom", fontsize=5.6)
-        ax.text(xi + w, vr + hr + 0.025, f"{vr:.2f}", ha="center", va="bottom", fontsize=5.6)
+        ax.text(xi - w - 0.02, vc + hc + 0.03, f"{vc:.2f}", ha="center", va="bottom", fontsize=5.2)
+        ax.text(xi, vs + (0.09 if (xi == 2) else 0.03), f"{vs:.2f}", ha="center", va="bottom", fontsize=5.2)
+        ax.text(xi + w + 0.02, vr + hr + 0.03, f"{vr:.2f}", ha="center", va="bottom", fontsize=5.2)
 
     costs = [float(np.mean([np.mean([tr["total_cost_usd"] for tr in trials_e1 if tr["task_id"] == tid and tr["arm"] == a]) for tid in tids_e1])) for a in arms]
     ax.text(
@@ -967,7 +1080,7 @@ def build_fig5_p84() -> None:
     ax2.set_xticks(np.arange(3))
     ax2.set_xticklabels(["Son.", "Hai.", "Gem."], fontsize=6.5)
     ax2.set_ylim(0, 362)
-    ax2.set_ylabel("Latency (s, 300s cap)", fontsize=6.8)
+    ax2.set_ylabel("Latency lower bound (s, 300 s cap)", fontsize=6.4)
     ax2.set_title("C. Latency & %TO (red)", fontweight="bold")
     ax2.legend(frameon=True, facecolor="white", framealpha=0.95, edgecolor="#CCCCCC",
                loc="upper left", fontsize=6.0, handlelength=1.0)
@@ -977,12 +1090,11 @@ def build_fig5_p84() -> None:
 
 def main() -> None:
     p7f.OUT = OUT
-    for ext in ("pdf", "png"):
-        shutil.copy2(P6_FIG / f"figS1_vflip_nulls_and_exp2_grid.{ext}", OUT / f"figS1_vflip_nulls_and_exp2_grid.{ext}")
     build_fig1_p83()
     build_fig_workflows_p84()
     build_fig2_p83()
     build_fig3_p84()
+    build_figS1_p84()
     build_fig4_p84()
     build_fig5_p84()
     build_fig6_p84()

@@ -1,0 +1,980 @@
+{
+  "schema": "jnwb.p8_4.pac_size_matched_glmcic.v1",
+  "timestamp_utc": "2026-12-30T19:54:43Z",
+  "jnwb_version": "0.3.6",
+  "elapsed_s": 276.65,
+  "design": {
+    "fs_hz": 1000.0,
+    "trial_len_samples": 2000,
+    "n_trials_per_cond": 40,
+    "phase_band_hz": [
+      4.0,
+      10.0
+    ],
+    "amp_band_hz": [
+      45.0,
+      85.0
+    ],
+    "sigma_noise": 0.65,
+    "cal_null_seeds": "10000..10099 (R=100)",
+    "heldout_null_seeds": "30000..30099 (R=100)",
+    "power_seeds": "20000+1000*|dChi|+(500 if opposing)+s (R=50)",
+    "glm_cfc_spec": "Kramer & Eden (2013) Gamma log-link GLM, 2-harmonic Fourier phase basis, 4x decimated (500 pts/trial), 4th-order Butterworth SOS filtfilt, R_glm = max_phi |exp(eta(phi)-eta_0)-1|"
+  },
+  "null_summary": {
+    "unm_raw_mi_mw": {
+      "p_crit_alpha05": 7.488545238212733e-11,
+      "cal_nominal_fpr": {
+        "rate": 1.0,
+        "ci95": [
+          0.9637833073548235,
+          1.0
+        ]
+      },
+      "heldout_nominal_fpr": {
+        "rate": 1.0,
+        "ci95": [
+          0.9637833073548235,
+          1.0
+        ]
+      },
+      "heldout_calibrated_fpr": {
+        "rate": 0.04,
+        "ci95": [
+          0.011004493986188198,
+          0.09925715671265992
+        ]
+      }
+    },
+    "cheb05_mw": {
+      "p_crit_alpha05": 0.013068135738636986,
+      "cal_nominal_fpr": {
+        "rate": 0.12,
+        "ci95": [
+          0.06356890256115931,
+          0.20023568361996882
+        ]
+      },
+      "heldout_nominal_fpr": {
+        "rate": 0.09,
+        "ci95": [
+          0.041983595628392247,
+          0.1639822550296352
+        ]
+      },
+      "heldout_calibrated_fpr": {
+        "rate": 0.03,
+        "ci95": [
+          0.006229971538306395,
+          0.08517605297428002
+        ]
+      }
+    },
+    "cheb05_wilc": {
+      "p_crit_alpha05": 0.004472875595092774,
+      "cal_nominal_fpr": {
+        "rate": 0.24,
+        "ci95": [
+          0.16022461317144718,
+          0.3357354892709986
+        ]
+      },
+      "heldout_nominal_fpr": {
+        "rate": 0.16,
+        "ci95": [
+          0.09431028997394623,
+          0.24678759741086234
+        ]
+      },
+      "heldout_calibrated_fpr": {
+        "rate": 0.01,
+        "ci95": [
+          0.00025314603297742064,
+          0.054459385392080645
+        ]
+      }
+    },
+    "euc050_mw": {
+      "p_crit_alpha05": 0.04028832781912712,
+      "cal_nominal_fpr": {
+        "rate": 0.06,
+        "ci95": [
+          0.022334886071316368,
+          0.12602993458082296
+        ]
+      },
+      "heldout_nominal_fpr": {
+        "rate": 0.05,
+        "ci95": [
+          0.016431879182052155,
+          0.11283491110546275
+        ]
+      },
+      "heldout_calibrated_fpr": {
+        "rate": 0.05,
+        "ci95": [
+          0.016431879182052155,
+          0.11283491110546275
+        ]
+      }
+    },
+    "euc050_wilc": {
+      "p_crit_alpha05": 0.011328792572021485,
+      "cal_nominal_fpr": {
+        "rate": 0.15,
+        "ci95": [
+          0.08645438564164859,
+          0.23530750014895488
+        ]
+      },
+      "heldout_nominal_fpr": {
+        "rate": 0.11,
+        "ci95": [
+          0.05620702028548746,
+          0.18830113219644257
+        ]
+      },
+      "heldout_calibrated_fpr": {
+        "rate": 0.03,
+        "ci95": [
+          0.006229971538306395,
+          0.08517605297428002
+        ]
+      }
+    },
+    "euc025_mw": {
+      "p_crit_alpha05": 0.08255928343019815,
+      "cal_nominal_fpr": {
+        "rate": 0.04,
+        "ci95": [
+          0.011004493986188198,
+          0.09925715671265992
+        ]
+      },
+      "heldout_nominal_fpr": {
+        "rate": 0.02,
+        "ci95": [
+          0.0024313368239425423,
+          0.07038393247107011
+        ]
+      },
+      "heldout_calibrated_fpr": {
+        "rate": 0.02,
+        "ci95": [
+          0.0024313368239425423,
+          0.07038393247107011
+        ]
+      }
+    },
+    "euc025_wilc": {
+      "p_crit_alpha05": 0.041864013671875006,
+      "cal_nominal_fpr": {
+        "rate": 0.08,
+        "ci95": [
+          0.0351715625181628,
+          0.15155763586442095
+        ]
+      },
+      "heldout_nominal_fpr": {
+        "rate": 0.04,
+        "ci95": [
+          0.011004493986188198,
+          0.09925715671265992
+        ]
+      },
+      "heldout_calibrated_fpr": {
+        "rate": 0.03,
+        "ci95": [
+          0.006229971538306395,
+          0.08517605297428002
+        ]
+      }
+    },
+    "ols_logmi": {
+      "p_crit_alpha05": 0.0640143067782899,
+      "cal_nominal_fpr": {
+        "rate": 0.03,
+        "ci95": [
+          0.006229971538306395,
+          0.08517605297428002
+        ]
+      },
+      "heldout_nominal_fpr": {
+        "rate": 0.0,
+        "ci95": [
+          0.0,
+          0.03621669264517641
+        ]
+      },
+      "heldout_calibrated_fpr": {
+        "rate": 0.03,
+        "ci95": [
+          0.006229971538306395,
+          0.08517605297428002
+        ]
+      }
+    },
+    "glm_cfc_unadj_mw": {
+      "p_crit_alpha05": 2.6116346300257515e-09,
+      "cal_nominal_fpr": {
+        "rate": 1.0,
+        "ci95": [
+          0.9637833073548235,
+          1.0
+        ]
+      },
+      "heldout_nominal_fpr": {
+        "rate": 1.0,
+        "ci95": [
+          0.9637833073548235,
+          1.0
+        ]
+      },
+      "heldout_calibrated_fpr": {
+        "rate": 0.01,
+        "ci95": [
+          0.00025314603297742064,
+          0.054459385392080645
+        ]
+      }
+    },
+    "glm_cfc_ols_log": {
+      "p_crit_alpha05": 0.06448648821285831,
+      "cal_nominal_fpr": {
+        "rate": 0.05,
+        "ci95": [
+          0.016431879182052155,
+          0.11283491110546275
+        ]
+      },
+      "heldout_nominal_fpr": {
+        "rate": 0.02,
+        "ci95": [
+          0.0024313368239425423,
+          0.07038393247107011
+        ]
+      },
+      "heldout_calibrated_fpr": {
+        "rate": 0.03,
+        "ci95": [
+          0.006229971538306395,
+          0.08517605297428002
+        ]
+      }
+    }
+  },
+  "power_curve": [
+    {
+      "regime": "aligned_0.05",
+      "chi_1": 0.5,
+      "chi_2": 0.45,
+      "n_seeds": 50,
+      "methods": {
+        "unm_raw_mi_mw": {
+          "nominal_power": {
+            "rate": 1.0,
+            "ci95": [
+              0.9288782635358024,
+              1.0
+            ]
+          },
+          "size_matched_power": {
+            "rate": 0.08,
+            "ci95": [
+              0.02222796365492976,
+              0.19234278359596277
+            ]
+          },
+          "roc_auc_vs_heldout_null": 0.5484
+        },
+        "cheb05_mw": {
+          "nominal_power": {
+            "rate": 0.52,
+            "ci95": [
+              0.3741519450790943,
+              0.66339490839654
+            ]
+          },
+          "size_matched_power": {
+            "rate": 0.28,
+            "ci95": [
+              0.16231060070717523,
+              0.42490535701610876
+            ]
+          },
+          "roc_auc_vs_heldout_null": 0.8413
+        },
+        "cheb05_wilc": {
+          "nominal_power": {
+            "rate": 0.62,
+            "ci95": [
+              0.4717491630528553,
+              0.7534989222001378
+            ]
+          },
+          "size_matched_power": {
+            "rate": 0.2,
+            "ci95": [
+              0.10030223747257107,
+              0.33718310838348775
+            ]
+          },
+          "roc_auc_vs_heldout_null": 0.7852
+        },
+        "euc050_mw": {
+          "nominal_power": {
+            "rate": 0.4,
+            "ci95": [
+              0.2640783950945368,
+              0.5482059715208196
+            ]
+          },
+          "size_matched_power": {
+            "rate": 0.36,
+            "ci95": [
+              0.2291570668205873,
+              0.5080686477143987
+            ]
+          },
+          "roc_auc_vs_heldout_null": 0.8629
+        },
+        "euc050_wilc": {
+          "nominal_power": {
+            "rate": 0.56,
+            "ci95": [
+              0.4125441229416732,
+              0.7000927790724563
+            ]
+          },
+          "size_matched_power": {
+            "rate": 0.26,
+            "ci95": [
+              0.1463005843965545,
+              0.40344767872806564
+            ]
+          },
+          "roc_auc_vs_heldout_null": 0.8151
+        },
+        "euc025_mw": {
+          "nominal_power": {
+            "rate": 0.32,
+            "ci95": [
+              0.19520419466283928,
+              0.4669938401147306
+            ]
+          },
+          "size_matched_power": {
+            "rate": 0.4,
+            "ci95": [
+              0.2640783950945368,
+              0.5482059715208196
+            ]
+          },
+          "roc_auc_vs_heldout_null": 0.8595
+        },
+        "euc025_wilc": {
+          "nominal_power": {
+            "rate": 0.38,
+            "ci95": [
+              0.2465010777998622,
+              0.5282508369471448
+            ]
+          },
+          "size_matched_power": {
+            "rate": 0.32,
+            "ci95": [
+              0.19520419466283928,
+              0.4669938401147306
+            ]
+          },
+          "roc_auc_vs_heldout_null": 0.8062
+        },
+        "ols_logmi": {
+          "nominal_power": {
+            "rate": 0.46,
+            "ci95": [
+              0.31814917856860864,
+              0.6067580238830776
+            ]
+          },
+          "size_matched_power": {
+            "rate": 0.54,
+            "ci95": [
+              0.3932419761169223,
+              0.6818508214313913
+            ]
+          },
+          "roc_auc_vs_heldout_null": 0.874
+        },
+        "glm_cfc_unadj_mw": {
+          "nominal_power": {
+            "rate": 1.0,
+            "ci95": [
+              0.9288782635358024,
+              1.0
+            ]
+          },
+          "size_matched_power": {
+            "rate": 0.02,
+            "ci95": [
+              0.000506227983040829,
+              0.1064695457114999
+            ]
+          },
+          "roc_auc_vs_heldout_null": 0.5011
+        },
+        "glm_cfc_ols_log": {
+          "nominal_power": {
+            "rate": 0.26,
+            "ci95": [
+              0.1463005843965545,
+              0.40344767872806564
+            ]
+          },
+          "size_matched_power": {
+            "rate": 0.32,
+            "ci95": [
+              0.19520419466283928,
+              0.4669938401147306
+            ]
+          },
+          "roc_auc_vs_heldout_null": 0.7696
+        }
+      }
+    },
+    {
+      "regime": "aligned_0.10",
+      "chi_1": 0.5,
+      "chi_2": 0.4,
+      "n_seeds": 50,
+      "methods": {
+        "unm_raw_mi_mw": {
+          "nominal_power": {
+            "rate": 1.0,
+            "ci95": [
+              0.9288782635358024,
+              1.0
+            ]
+          },
+          "size_matched_power": {
+            "rate": 0.64,
+            "ci95": [
+              0.4919313522856012,
+              0.7708429331794127
+            ]
+          },
+          "roc_auc_vs_heldout_null": 0.9513
+        },
+        "cheb05_mw": {
+          "nominal_power": {
+            "rate": 0.98,
+            "ci95": [
+              0.8935304542885001,
+              0.9994937720169592
+            ]
+          },
+          "size_matched_power": {
+            "rate": 0.84,
+            "ci95": [
+              0.7088736934048891,
+              0.9282992328167138
+            ]
+          },
+          "roc_auc_vs_heldout_null": 0.9885
+        },
+        "cheb05_wilc": {
+          "nominal_power": {
+            "rate": 0.98,
+            "ci95": [
+              0.8935304542885001,
+              0.9994937720169592
+            ]
+          },
+          "size_matched_power": {
+            "rate": 0.74,
+            "ci95": [
+              0.5965523212719342,
+              0.8536994156034454
+            ]
+          },
+          "roc_auc_vs_heldout_null": 0.9796
+        },
+        "euc050_mw": {
+          "nominal_power": {
+            "rate": 0.92,
+            "ci95": [
+              0.8076572164040372,
+              0.9777720363450703
+            ]
+          },
+          "size_matched_power": {
+            "rate": 0.9,
+            "ci95": [
+              0.7818646335657977,
+              0.9667249064109775
+            ]
+          },
+          "roc_auc_vs_heldout_null": 0.9851
+        },
+        "euc050_wilc": {
+          "nominal_power": {
+            "rate": 0.98,
+            "ci95": [
+              0.8935304542885001,
+              0.9994937720169592
+            ]
+          },
+          "size_matched_power": {
+            "rate": 0.76,
+            "ci95": [
+              0.6183092518959619,
+              0.8693900838025427
+            ]
+          },
+          "roc_auc_vs_heldout_null": 0.9739
+        },
+        "euc025_mw": {
+          "nominal_power": {
+            "rate": 0.66,
+            "ci95": [
+              0.5123475122784118,
+              0.7879452865646183
+            ]
+          },
+          "size_matched_power": {
+            "rate": 0.8,
+            "ci95": [
+              0.6628168916165122,
+              0.899697762527429
+            ]
+          },
+          "roc_auc_vs_heldout_null": 0.9775
+        },
+        "euc025_wilc": {
+          "nominal_power": {
+            "rate": 0.74,
+            "ci95": [
+              0.5965523212719342,
+              0.8536994156034454
+            ]
+          },
+          "size_matched_power": {
+            "rate": 0.7,
+            "ci95": [
+              0.5539176743388218,
+              0.821382154335853
+            ]
+          },
+          "roc_auc_vs_heldout_null": 0.9706
+        },
+        "ols_logmi": {
+          "nominal_power": {
+            "rate": 0.88,
+            "ci95": [
+              0.7568986832944374,
+              0.9546646792263361
+            ]
+          },
+          "size_matched_power": {
+            "rate": 0.9,
+            "ci95": [
+              0.7818646335657977,
+              0.9667249064109775
+            ]
+          },
+          "roc_auc_vs_heldout_null": 0.9852
+        },
+        "glm_cfc_unadj_mw": {
+          "nominal_power": {
+            "rate": 1.0,
+            "ci95": [
+              0.9288782635358024,
+              1.0
+            ]
+          },
+          "size_matched_power": {
+            "rate": 0.48,
+            "ci95": [
+              0.3366050916034599,
+              0.6258480549209058
+            ]
+          },
+          "roc_auc_vs_heldout_null": 0.9446
+        },
+        "glm_cfc_ols_log": {
+          "nominal_power": {
+            "rate": 0.7,
+            "ci95": [
+              0.5539176743388218,
+              0.821382154335853
+            ]
+          },
+          "size_matched_power": {
+            "rate": 0.78,
+            "ci95": [
+              0.6403881114342107,
+              0.8847341739621514
+            ]
+          },
+          "roc_auc_vs_heldout_null": 0.9424
+        }
+      }
+    },
+    {
+      "regime": "aligned_0.20",
+      "chi_1": 0.6,
+      "chi_2": 0.4,
+      "n_seeds": 50,
+      "methods": {
+        "unm_raw_mi_mw": {
+          "nominal_power": {
+            "rate": 1.0,
+            "ci95": [
+              0.9288782635358024,
+              1.0
+            ]
+          },
+          "size_matched_power": {
+            "rate": 1.0,
+            "ci95": [
+              0.9288782635358024,
+              1.0
+            ]
+          },
+          "roc_auc_vs_heldout_null": 0.9998
+        },
+        "cheb05_mw": {
+          "nominal_power": {
+            "rate": 1.0,
+            "ci95": [
+              0.9288782635358024,
+              1.0
+            ]
+          },
+          "size_matched_power": {
+            "rate": 1.0,
+            "ci95": [
+              0.9288782635358024,
+              1.0
+            ]
+          },
+          "roc_auc_vs_heldout_null": 1.0
+        },
+        "cheb05_wilc": {
+          "nominal_power": {
+            "rate": 1.0,
+            "ci95": [
+              0.9288782635358024,
+              1.0
+            ]
+          },
+          "size_matched_power": {
+            "rate": 1.0,
+            "ci95": [
+              0.9288782635358024,
+              1.0
+            ]
+          },
+          "roc_auc_vs_heldout_null": 0.9984
+        },
+        "euc050_mw": {
+          "nominal_power": {
+            "rate": 1.0,
+            "ci95": [
+              0.9288782635358024,
+              1.0
+            ]
+          },
+          "size_matched_power": {
+            "rate": 1.0,
+            "ci95": [
+              0.9288782635358024,
+              1.0
+            ]
+          },
+          "roc_auc_vs_heldout_null": 1.0
+        },
+        "euc050_wilc": {
+          "nominal_power": {
+            "rate": 1.0,
+            "ci95": [
+              0.9288782635358024,
+              1.0
+            ]
+          },
+          "size_matched_power": {
+            "rate": 1.0,
+            "ci95": [
+              0.9288782635358024,
+              1.0
+            ]
+          },
+          "roc_auc_vs_heldout_null": 0.9988
+        },
+        "euc025_mw": {
+          "nominal_power": {
+            "rate": 1.0,
+            "ci95": [
+              0.9288782635358024,
+              1.0
+            ]
+          },
+          "size_matched_power": {
+            "rate": 1.0,
+            "ci95": [
+              0.9288782635358024,
+              1.0
+            ]
+          },
+          "roc_auc_vs_heldout_null": 1.0
+        },
+        "euc025_wilc": {
+          "nominal_power": {
+            "rate": 1.0,
+            "ci95": [
+              0.9288782635358024,
+              1.0
+            ]
+          },
+          "size_matched_power": {
+            "rate": 1.0,
+            "ci95": [
+              0.9288782635358024,
+              1.0
+            ]
+          },
+          "roc_auc_vs_heldout_null": 1.0
+        },
+        "ols_logmi": {
+          "nominal_power": {
+            "rate": 1.0,
+            "ci95": [
+              0.9288782635358024,
+              1.0
+            ]
+          },
+          "size_matched_power": {
+            "rate": 1.0,
+            "ci95": [
+              0.9288782635358024,
+              1.0
+            ]
+          },
+          "roc_auc_vs_heldout_null": 1.0
+        },
+        "glm_cfc_unadj_mw": {
+          "nominal_power": {
+            "rate": 1.0,
+            "ci95": [
+              0.9288782635358024,
+              1.0
+            ]
+          },
+          "size_matched_power": {
+            "rate": 1.0,
+            "ci95": [
+              0.9288782635358024,
+              1.0
+            ]
+          },
+          "roc_auc_vs_heldout_null": 0.9998
+        },
+        "glm_cfc_ols_log": {
+          "nominal_power": {
+            "rate": 1.0,
+            "ci95": [
+              0.9288782635358024,
+              1.0
+            ]
+          },
+          "size_matched_power": {
+            "rate": 1.0,
+            "ci95": [
+              0.9288782635358024,
+              1.0
+            ]
+          },
+          "roc_auc_vs_heldout_null": 1.0
+        }
+      }
+    },
+    {
+      "regime": "opposing_0.10",
+      "chi_1": 0.4,
+      "chi_2": 0.5,
+      "n_seeds": 50,
+      "methods": {
+        "unm_raw_mi_mw": {
+          "nominal_power": {
+            "rate": 0.06,
+            "ci95": [
+              0.01254858783533406,
+              0.16548194660377288
+            ]
+          },
+          "size_matched_power": {
+            "rate": 0.0,
+            "ci95": [
+              0.0,
+              0.07112173646419764
+            ]
+          },
+          "roc_auc_vs_heldout_null": 0.0
+        },
+        "cheb05_mw": {
+          "nominal_power": {
+            "rate": 0.76,
+            "ci95": [
+              0.6183092518959619,
+              0.8693900838025427
+            ]
+          },
+          "size_matched_power": {
+            "rate": 0.48,
+            "ci95": [
+              0.3366050916034599,
+              0.6258480549209058
+            ]
+          },
+          "roc_auc_vs_heldout_null": 0.9007
+        },
+        "cheb05_wilc": {
+          "nominal_power": {
+            "rate": 0.76,
+            "ci95": [
+              0.6183092518959619,
+              0.8693900838025427
+            ]
+          },
+          "size_matched_power": {
+            "rate": 0.38,
+            "ci95": [
+              0.2465010777998622,
+              0.5282508369471448
+            ]
+          },
+          "roc_auc_vs_heldout_null": 0.882
+        },
+        "euc050_mw": {
+          "nominal_power": {
+            "rate": 0.78,
+            "ci95": [
+              0.6403881114342107,
+              0.8847341739621514
+            ]
+          },
+          "size_matched_power": {
+            "rate": 0.74,
+            "ci95": [
+              0.5965523212719342,
+              0.8536994156034454
+            ]
+          },
+          "roc_auc_vs_heldout_null": 0.9396
+        },
+        "euc050_wilc": {
+          "nominal_power": {
+            "rate": 0.76,
+            "ci95": [
+              0.6183092518959619,
+              0.8693900838025427
+            ]
+          },
+          "size_matched_power": {
+            "rate": 0.52,
+            "ci95": [
+              0.3741519450790943,
+              0.66339490839654
+            ]
+          },
+          "roc_auc_vs_heldout_null": 0.9247
+        },
+        "euc025_mw": {
+          "nominal_power": {
+            "rate": 0.66,
+            "ci95": [
+              0.5123475122784118,
+              0.7879452865646183
+            ]
+          },
+          "size_matched_power": {
+            "rate": 0.74,
+            "ci95": [
+              0.5965523212719342,
+              0.8536994156034454
+            ]
+          },
+          "roc_auc_vs_heldout_null": 0.9389
+        },
+        "euc025_wilc": {
+          "nominal_power": {
+            "rate": 0.68,
+            "ci95": [
+              0.5330061598852693,
+              0.8047958053371607
+            ]
+          },
+          "size_matched_power": {
+            "rate": 0.62,
+            "ci95": [
+              0.4717491630528553,
+              0.7534989222001378
+            ]
+          },
+          "roc_auc_vs_heldout_null": 0.9374
+        },
+        "ols_logmi": {
+          "nominal_power": {
+            "rate": 0.58,
+            "ci95": [
+              0.4320604350655657,
+              0.7181177588763025
+            ]
+          },
+          "size_matched_power": {
+            "rate": 0.6,
+            "ci95": [
+              0.45179402847918043,
+              0.7359216049054632
+            ]
+          },
+          "roc_auc_vs_heldout_null": 0.9216
+        },
+        "glm_cfc_unadj_mw": {
+          "nominal_power": {
+            "rate": 0.08,
+            "ci95": [
+              0.02222796365492976,
+              0.19234278359596277
+            ]
+          },
+          "size_matched_power": {
+            "rate": 0.0,
+            "ci95": [
+              0.0,
+              0.07112173646419764
+            ]
+          },
+          "roc_auc_vs_heldout_null": 0.0
+        },
+        "glm_cfc_ols_log": {
+          "nominal_power": {
+            "rate": 0.48,
+            "ci95": [
+              0.3366050916034599,
+              0.6258480549209058
+            ]
+          },
+          "size_matched_power": {
+            "rate": 0.52,
+            "ci95": [
+              0.3741519450790943,
+              0.66339490839654
+            ]
+          },
+          "roc_auc_vs_heldout_null": 0.8906
+        }
+      }
+    }
+  ]
+}

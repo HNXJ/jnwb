@@ -1,0 +1,87 @@
+{
+  "schema": "jnwb.p8_4.dandi_cv_fold_sds.v1",
+  "jnwb_version": "0.3.6",
+  "n_trials_grating": 100,
+  "n_trials_prev45": 75,
+  "n_good_units": 246,
+  "cv": "StratifiedKFold(n_splits=5, shuffle=True, random_state=42); StandardScaler + LogisticRegression(max_iter=1000)",
+  "results": {
+    "full_table_mod4": {
+      "mean": 0.5,
+      "sd_ddof1": 0.0,
+      "fold_scores": [
+        0.5,
+        0.5,
+        0.5,
+        0.5,
+        0.5
+      ]
+    },
+    "grating_ord_mod4": {
+      "mean": 1.0,
+      "sd_ddof1": 0.0,
+      "fold_scores": [
+        1.0,
+        1.0,
+        1.0,
+        1.0,
+        1.0
+      ]
+    },
+    "prestim_all": {
+      "mean": 0.6066666666666667,
+      "sd_ddof1": 0.11155467020454343,
+      "fold_scores": [
+        0.533333,
+        0.533333,
+        0.8,
+        0.6,
+        0.566667
+      ]
+    },
+    "prestim_prev45": {
+      "mean": 0.5800000000000001,
+      "sd_ddof1": 0.08366600265340754,
+      "fold_scores": [
+        0.65,
+        0.6,
+        0.65,
+        0.45,
+        0.55
+      ]
+    },
+    "evoked_all": {
+      "mean": 0.9800000000000001,
+      "sd_ddof1": 0.04472135954999579,
+      "fold_scores": [
+        1.0,
+        1.0,
+        1.0,
+        0.9,
+        1.0
+      ]
+    },
+    "evoked_prev45": {
+      "mean": 0.9800000000000001,
+      "sd_ddof1": 0.04472135954999579,
+      "fold_scores": [
+        1.0,
+        1.0,
+        1.0,
+        0.9,
+        1.0
+      ]
+    },
+    "increment_all": {
+      "mean": 0.9800000000000001,
+      "sd_ddof1": 0.04472135954999579,
+      "fold_scores": [
+        1.0,
+        1.0,
+        1.0,
+        0.9,
+        1.0
+      ]
+    }
+  }
+}
