@@ -1,0 +1,16 @@
+{
+  "sha": "91d9e5852dcb79da93239d7d0b07087f414a46d8",
+  "verifier_agent": "ef30800e-3bd5-46e0-b55f-de5e5daded20",
+  "prior_sha_checked": "a1a6d0e1603692539015386b8f26577b05098ac5",
+  "verdict": "PASS",
+  "remaining_material_defects": [],
+  "remaining_minor_defects": [],
+  "delta_checks": {
+    "M-GOODNESS": "CLOSED: main.tex:294 now defines goodness as R_L^2 R_H^2 * sig * sign with sign=-1 (low_slope<0, high_slope>0), +1 (reverse), and 0 (slopes agree), matching jnwb/laminar/_vflip2.py:276-287.",
+    "M-VFLIP2-SUM": "CLOSED: main.tex:425 now writes sum_{j<c} d_j - sum_{j>=c-1} d_j for 1-based c on unsigned d_j=|H_j - L_j| noting d_{c-1} cancels, matching jnwb/laminar/_vflip2.py:308,327.",
+    "M-FALLBACK": "CLOSED: main.tex:425 now states vflip_aperiodic_gi falls back to [0, N-1] only when no crossing exists and peaks are inverted while vflip has no fallback, matching jnwb/laminar/_vflip_aperiodic.py:568-574 and jnwb/laminar/_vflip.py:837-838.",
+    "MIN-OPP-SIGN-BOUND": "CLOSED: main.tex:290 now qualifies counts as 'at least 31/37 (83.8%)' and 'at least 90/115 perm, 20/24 ar2; joint IUT counts', matching laminar_composite_null_audit_v036.json:241-309.",
+    "MIN-GAUSS-AMP-DOC": "CLOSED: scripts/run_specparam_iut_gaussian_nulls.py:3-5 now accurately distinguishes sigma=15/4 Hz and amplitude 0.9 (planted crossovers) from amplitude 1.2 (gaussian_*_only_ramp in laminar_composite_null_audit_v036.json).",
+    "regressions": "NONE: git rev-parse HEAD=91d9e5852dcb79da93239d7d0b07087f414a46d8, clean tree, diff a1a6d0e1..91d9e585 is 3 files (main.pdf, main.tex, run_specparam_iut_gaussian_nulls.py), +6/-5 lines."
+  }
+}

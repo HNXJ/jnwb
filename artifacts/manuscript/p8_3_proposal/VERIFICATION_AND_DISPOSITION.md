@@ -84,3 +84,14 @@ Verified manuscript SHA: **`c0ff081db98c0b2c7ff735a18fbd6a5474121dc4`** (preserv
     - `reviews/ocma_blind_peer_review_post_gdss.json` (`ac83c66b`): **`80`** (`83/78/81`), `validity_veto: false`, `0` material, `3` major, `5` minor, `REVISE`.
   - Shared next-cycle items flagged independently by `major` & `blind`: (1) boxcar vs. Gaussian peak-shape mismatch in `specparam+IUT(phase)`; (2) disclosing two-stage per-trial Gamma GLM -> `log(R_glm)` OLS wrapper vs. pooled-trial interaction GLM-CFC; (3) laminar `N=24` FFT wrap-around (`q_low=0.240`), `31/37` opposing-sign directional leakage, and Table S13a 95% CP CIs; (4) reconciling `Euc 0.50 MW` vs `<=0.25` recommendation and reporting `euc050_wilc`/`cheb05`/`GLM-2h` in Table S14b (plus minor `Delta chi` sign & `vFLIP2` `j>=c-1` index typo).
 - **Preserved holds:** Frozen `p8.2`, `jnwb/` source, `/mnt/e/repos/jnwb`, `main`, `dev`, historical receipts (`pac_size_matched_glmcic_v036.json`, `specparam_vflip2_comparator_v036.json`, `R5.5` FAIL, `R2.1` PART., `R6.10` INCL.), and owner-held authorship/funding/statements (`\author{}` empty).
+
+
+---
+
+## Post-OCMA Revision Pass (`91d9e585`, 2026-12-30)
+
+- **Candidate SHA:** `91d9e5852dcb79da93239d7d0b07087f414a46d8` (`main.pdf` 28 pp, `supplement.pdf` 21 pp, `0` LaTeX/BibTeX warnings, `verify_p7_parity.py` 24/24, `verify_p8_parity.py` 71/71).
+- **New compute receipt (CPU-only via `suite_lock.py`, exact `jnwb==0.3.6`):**
+  - `results/specparam_iut_gaussian_nulls_v036.json` (SHA-256 `c9b97ba5084f0f207373c5340d08f3c41818e2cd64b4583c8e58516cfefcec7b`, `159.33 s`, `0` fallback contacts): `gaussian_gamma_only_ramp` (`n=100`, `n_perm=400`, amplitude `0.9`, `sigma=15 Hz`): `IRLS=0.04 [0.01,0.10]`, **`sp12=0.89 [0.81,0.94]`**, **`sp40=0.89 [0.81,0.94]`**; `gaussian_beta_only_ramp` (`sigma=4 Hz`): `IRLS=0.01 [0.00,0.05]`, `sp12=0.05 [0.02,0.11]`, `sp40=0.09 [0.04,0.16]`. Refutes the concern that `specparam`'s failure was solely a boxcar peak-shape artifact.
+- **Revisions closed:** two-stage per-trial Gamma GLM -> homoscedastic `log(R_glm)` OLS wrapper disclosed; `N=24` FFT wrap-around (`q_L=0.240`, `q_H=0.130`), `Ap.(ar2)` (`0.145/0.065`), and `at least 31/37` opposing-sign lower bound reported; 95% CP CIs and 3-decimal `q` rates added to Table S13a; uniform 3-decimal `heldout_chi050` FPRs plus equalized `Euc0.50 W`, `Cheb0.5 MW/W`, and `GLM-2h` added to Table S14b; `Euc 0.50 MW` vs `<=0.25` paired-test trade-off reconciled; historical `Delta chi` -> `Delta(1-chi)` corrected; `vflip2` `goodness`/`ratings`/fallback wording verified directly against `jnwb/laminar/_vflip2.py`, `_vflip_aperiodic.py`, and `_vflip.py`; `AR background` renamed and Note S1 DANDI receipt alias added.
+- **Independent exact-SHA verification (`reviews/post_ocma_exact_sha_verification.json`, agent `ef30800e`):** **`PASS`** at `91d9e585` (`0` material, `0` minor, `0` regressions).
