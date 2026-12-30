@@ -1,6 +1,6 @@
 {
   "schema": "jnwb.p8_4.compendium_criteria_audit.v2",
-  "timestamp_utc": "2026-12-30T22:11:09Z",
+  "timestamp_utc": "2026-12-30T22:19:03Z",
   "jnwb_version": "0.3.6",
   "n_total": 60,
   "n_live_v036": 40,
@@ -184,7 +184,7 @@
       "criterion_text": "FPR <= 0.05 on power-law white (n=100) & true td-AR(1) Welch (n=200)",
       "observed_text": "white=0.00, tdAR1: v2=0.010, GI/perm/ph=0.00",
       "status": "PASS",
-      "source_receipt": "p7_0_experiments.json"
+      "source_receipt": "p7_0_experiments.json; laminar_composite_null_audit_v036.json (live jnwb==0.3.6)"
     },
     {
       "id": "R2.3",
@@ -535,7 +535,7 @@
       "criterion_text": "|mean - 0.50| <= 2*SE & 95% CI width <= 0.03 (R=100 powered)",
       "observed_text": "mean=0.4975 [0.4841, 0.5109] (R=100)",
       "status": "PASS",
-      "source_receipt": "p8_0_replications.json (live jnwb==0.3.6)"
+      "source_receipt": "stat_qual_powered_v036.json (live jnwb==0.3.6)"
     },
     {
       "id": "R5.8",
@@ -575,7 +575,7 @@
       "criterion_text": "95% CP CI covers 0.05 & ci95_hi <= 0.09 (n=400 powered)",
       "observed_text": "FWER=0.0525 [0.0328, 0.0791] (n=400)",
       "status": "PASS",
-      "source_receipt": "p8_0_replications.json (live jnwb==0.3.6)"
+      "source_receipt": "stat_qual_powered_v036.json (live jnwb==0.3.6)"
     },
     {
       "id": "R6.2",

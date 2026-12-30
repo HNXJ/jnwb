@@ -252,7 +252,7 @@ def build_fig_workflows_p84() -> None:
     box(3.62, 3.68, 2.48, 1.28, "3. Inspect & Init State",
         "Read $L, M$; inspect $D$\nSelect skills $C$ & hyp. $H$\n$S_0 = (D, M, L, C, H)$", FC_ORCH, EC_ORCH, "#A04000")
     box(6.62, 3.68, 3.26, 1.28, "4. Analyze & Explore (JNWB)",
-        "279 public (268 lazy) · 5-layer contracts · 14 skills\nConfound & negative controls\nReceipted results $R_t = f(S_t)$", FC_JNWB, EC_JNWB, C_BLUE)
+        "279 public (268 lazy) · 14 skills\n5-layer contracts & negative controls\nReceipted results $R_t = f(S_t)$", FC_JNWB, EC_JNWB, C_BLUE)
 
     arrow(1.65, 4.32, 1.84, 4.32)
     arrow(3.03, 4.32, 3.59, 4.32)
@@ -892,7 +892,7 @@ def build_fig6_p84() -> None:
     fw_hi = (r61["ci95_hi"] - r61["empirical_fwer"]) * 100
     ax.errorbar([3.15], [fw], yerr=[[fw_lo], [fw_hi]], fmt="o", color=C_BLUE,
                 ms=4.5, capsize=2.5, elinewidth=1.1, label="R6.1 FWER")
-    ax.text(3.15, r61["ci95_hi"] * 100 + 3.0, f"{fw:.1f}%", ha="center", va="bottom",
+    ax.text(3.15, r61["ci95_hi"] * 100 + 3.0, f"{fw:.2f}%", ha="center", va="bottom",
             fontsize=5.3, fontweight="bold", color=C_BLUE)
 
     for i, (vc, vw) in enumerate(zip(cp_v, wa_v)):
@@ -1058,7 +1058,6 @@ def build_fig5_p84() -> None:
                loc="upper right", fontsize=5.8, ncol=2, handlelength=1.0, columnspacing=0.6)
 
     ax2 = axes[2]
-    rng_l = np.random.default_rng(20261213)
     ax2.axhline(300.0, color="#888888", lw=0.85, ls="--", zorder=1)
     ax2.text(1.0, 305.0, "300 s cap", fontsize=5.6, color="#555555", va="bottom", ha="center")
     for i, a in enumerate(arms):
@@ -1082,7 +1081,7 @@ def build_fig5_p84() -> None:
             ]))
             if to_rate > 0:
                 x_off = -0.04 if i == 1 else (+0.07 if i == 2 else 0.0)
-                y_off = 48 if i == 1 else (12 if i == 2 else 16)
+                y_off = 48 if i == 1 else (24 if i == 2 else 16)
                 ax2.text(mi + (i - 1) * w + x_off, to_ci_hi[mi] + y_off, f"{int(round(to_rate * 100))}%",
                          ha="center", va="bottom", fontsize=5.8, color="#B22222", fontweight="bold")
     ax2.set_xticks(np.arange(3))

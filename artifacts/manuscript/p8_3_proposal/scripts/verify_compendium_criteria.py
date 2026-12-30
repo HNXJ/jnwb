@@ -81,7 +81,7 @@ def _run_provenance(source_receipt: str) -> str:
 def evaluate_all(by_id: dict[str, dict], p7: dict, lam: dict, sq: dict) -> list[dict]:
     items: list[dict] = []
 
-    def check(rid: str, criterion: str, status: str, observed: str, note: str = "") -> None:
+    def check(rid: str, criterion: str, status: str, observed: str, note: str = "", source_receipt: str | None = None) -> None:
         eclass = _evidence_class(rid)
         rprov = _run_provenance(by_id[rid]["source_receipt"])
         rec = {
@@ -92,7 +92,7 @@ def evaluate_all(by_id: dict[str, dict], p7: dict, lam: dict, sq: dict) -> list[
             "criterion_text": criterion,
             "observed_text": observed,
             "status": status,
-            "source_receipt": by_id[rid]["source_receipt"],
+            "source_receipt": source_receipt if source_receipt is not None else by_id[rid]["source_receipt"],
         }
         if note:
             rec["note"] = note
@@ -162,7 +162,8 @@ def evaluate_all(by_id: dict[str, dict], p7: dict, lam: dict, sq: dict) -> list[
     ar1_fprs = {k: lam_ar1["fpr"][k]["rate"] for k in ("vflip2", "vflip_gi", "ap_perm", "ap_phase")}
     check("R2.2", "FPR <= 0.05 on power-law white (n=100) & true td-AR(1) Welch (n=200)",
           "PASS" if (m["white_noise_fpr_all4"] <= 0.05 and all(v <= 0.05 for v in ar1_fprs.values())) else "FAIL",
-          f"white={m['white_noise_fpr_all4']:.2f}, tdAR1: v2={ar1_fprs['vflip2']:.3f}, GI/perm/ph={ar1_fprs['vflip_gi']:.2f}")
+          f"white={m['white_noise_fpr_all4']:.2f}, tdAR1: v2={ar1_fprs['vflip2']:.3f}, GI/perm/ph={ar1_fprs['vflip_gi']:.2f}",
+          source_receipt="p7_0_experiments.json; laminar_composite_null_audit_v036.json (live jnwb==0.3.6)")
     m = M("R2.3")
     check("R2.3", "vFLIP-GI FPR > 0.50 (failure mode) & Ap-GI <= 0.05",
           "REPRODUCED" if (m["vflip_gi_fpr"] > 0.50 and m["ap_perm_fpr"] <= 0.05 and m["ap_phase_fpr"] <= 0.05) else "FAIL",
@@ -320,7 +321,8 @@ def evaluate_all(by_id: dict[str, dict], p7: dict, lam: dict, sq: dict) -> list[
           f"CKA={m['cka_rotated']:.15f}, dCor={m['dcor_rotated']:.15f}")
     check("R5.7", "|mean - 0.50| <= 2*SE & 95% CI width <= 0.03 (R=100 powered)",
           "PASS" if r57_pw["passed"] else "FAIL",
-          f"mean={r57_pw['mean_accuracy']:.4f} [{r57_pw['ci95_lo']:.4f}, {r57_pw['ci95_hi']:.4f}] (R=100)")
+          f"mean={r57_pw['mean_accuracy']:.4f} [{r57_pw['ci95_lo']:.4f}, {r57_pw['ci95_hi']:.4f}] (R=100)",
+          source_receipt="stat_qual_powered_v036.json (live jnwb==0.3.6)")
     m = M("R5.8")
     check("R5.8", "R^2 > 0.95, p_planted < 0.05, p_null > 0.05",
           "PASS" if (m["r2"] > 0.95 and m["p_planted"] < 0.05 and m["p_null"] > 0.05) else "FAIL",
@@ -337,7 +339,8 @@ def evaluate_all(by_id: dict[str, dict], p7: dict, lam: dict, sq: dict) -> list[
     # --- Family 6: Stats, QC & Contracts ---
     check("R6.1", "95% CP CI covers 0.05 & ci95_hi <= 0.09 (n=400 powered)",
           "PASS" if r61_pw["passed"] else "FAIL",
-          f"FWER={r61_pw['empirical_fwer']:.4f} [{r61_pw['ci95_lo']:.4f}, {r61_pw['ci95_hi']:.4f}] (n=400)")
+          f"FWER={r61_pw['empirical_fwer']:.4f} [{r61_pw['ci95_lo']:.4f}, {r61_pw['ci95_hi']:.4f}] (n=400)",
+          source_receipt="stat_qual_powered_v036.json (live jnwb==0.3.6)")
     m = M("R6.2")
     check("R6.2", "BH tp==10, fp==0 & q_BY >= q_BH - 1e-12",
           "PASS" if (m["bh_tp"] == 10 and m["bh_fp"] == 0 and m["all_by_ge_bh"] is True) else "FAIL",

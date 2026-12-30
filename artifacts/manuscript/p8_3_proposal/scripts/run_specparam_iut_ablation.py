@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """J3: Controlled factorial ablation isolating aperiodic estimator
 (IRLS vs specparam(2-12) vs specparam(2-40)) while holding the Berger IUT gate fixed
-(phase_randomization and non-periodic AR(2) Toeplitz prototype) on exact jnwb==0.3.6.
+(phase_randomization) on exact jnwb==0.3.6.
 
 Fresh seeds: nulls 550000 + fam_idx*1000 + s (n=100, n_perm=400),
              planted 580000 + d_idx*1000 + s (n=100, n_perm=400).

@@ -2,7 +2,7 @@
 """M1 & J3: Composite-null IUT boundary audit, true time-domain AR(1) Welch PSDs,
 non-periodic AR(2) Toeplitz surrogate prototype, and Stage-2 scale check on jnwb==0.3.6.
 
-Fresh seeds: nulls 500000 + fam_idx*1000 + s (n=200/family, n_perm=400),
+Fresh seeds: nulls 500000 + fam_idx*1000 + s (n=200/family, n_perm=200),
              planted 600000 + idx*1000 + s (n=100/depth, n_perm=400).
 Does NOT modify jnwb/ or frozen historical receipts.
 """
