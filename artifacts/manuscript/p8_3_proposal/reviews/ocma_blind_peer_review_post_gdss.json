@@ -1,0 +1,72 @@
+{
+  "reviewer_agent": "ac83c66b-cb3f-4b08-b937-975ed61544d1",
+  "stance": "blind-peer-reviewer",
+  "candidate_sha": "895adb4fa76a3643b53aaaab026f0e6daa5beeb2",
+  "scores": {
+    "scientific_validity": 83,
+    "methodological_rigor": 78,
+    "evidence_claim_alignment": 81,
+    "overall": 80
+  },
+  "validity_veto": false,
+  "unresolved_material_defects": 0,
+  "defects": [
+    {
+      "id": "D1",
+      "kind": "control",
+      "locator": "main.tex Sec. 4.2 (lines 292), Discussion (line 446); supplement.tex Table S13c; scripts/run_specparam_iut_ablation.py (lines 111-118, 134-140, 177-180); results/specparam_iut_ablation_v036.json",
+      "severity": "major",
+      "rationale": "In the controlled specparam+IUT(phase) ablation, gamma_only_ramp (55-110 Hz) and beta_only_ramp (12-28 Hz) are discontinuous boxcar steps, whereas planted crossovers are smooth Gaussian bumps (18 Hz sigma=4 Hz, 80 Hz sigma=15 Hz). Because specparam fits Gaussian peaks, boxcars are out-of-model. The ablation omits the Gaussian single-band nulls (gaussian_gamma_only_ramp, gaussian_beta_only_ramp) tested in run_laminar_composite_null_audit.py. On the sole Gaussian boundary null included (boundary_gamma_ramp_plus_smooth_beta), IRLS (0.15 [0.09, 0.24]), specparam(2-12) (0.22 [0.14, 0.31]), and specparam(2-40) (0.23 [0.15, 0.32]) overlap heavily, and on smooth_both_null all three sit at 0.01-0.02, while specparam(2-40)+IUT(phase) beats IRLS+IUT(phase) on planted Gaussian +-2c localization (0.48/0.87/0.61 vs 0.26/0.51/0.17). Citing beta_only 0.00 vs 0.99/0.95 to conclude both IRLS and IUT are required is confounded by peak-shape mismatch. (This does not invalidate the separate finding that vFLIP2 without IUT accepts 0.99-1.00 on smooth profiles.)"
+    },
+    {
+      "id": "D2",
+      "kind": "control",
+      "locator": "main.tex Abstract (line 54), Sec. 5.2 (lines 308, 325), Discussion (line 446); supplement.tex Table S14b (lines 476-480), Table S23 (line 549); scripts/run_pac_equalized_benchmark.py (lines 197-226); results/pac_equalized_benchmark_v036.json",
+      "severity": "major",
+      "rationale": "The equalized PAC benchmark labels glm_cfc_1h_ols_log and glm_cfc_2h_ols_log as adjusted Gamma log-link GLM-CFC (Kramer & Eden 2013), yet run_pac_equalized_benchmark.py implements a two-stage wrapper: separate per-trial Gamma GLMs produce scalar R_glm clamped at 1e-12, followed by OLS on log(R_glm) ~ 1 + cond + log10(P_theta) + log10(P_gamma), rather than Kramer & Eden's pooled-trial GLM with condition-by-phase interactions and bootstrap/deviance inference. The main text omits this adaptation. In addition, chi=0.50 null calibration does not transfer uniformly across null regimes: p_crit_chi050 is 0.1190 for GLM-1h (vs 0.0713 OLS, 0.0683 Euc0.50 MW), inflating calibrated FPR at zero_coupling_chi100 and indep_amps_chi050 to 0.13/0.11 (GLM-1h), 0.12/0.08 (GLM-2h), and 0.08/0.08 (OLS log(MI)), vs 0.06/0.04 (Euc0.50 MW)."
+    },
+    {
+      "id": "D3",
+      "kind": "statistical",
+      "locator": "main.tex Sec. 4.2 (line 290); supplement.tex Table S13a (lines 366-375); results/laminar_composite_null_audit_v036.json",
+      "severity": "major",
+      "rationale": "Although worst-case composite-null FPRs are disclosed in prose (gamma_ramp+smooth_beta: 0.450 perm / 0.155 phase / 0.100 ar2; neg_gamma_trough+white: 0.805 / 0.445 / 0.420), three gaps remain: (a) on smooth_both_null (n=200), Ap.(phase) marginal band FPRs reach q_low=0.240 and q_high=0.130 (and Ap.(ar2) reaches q_low=0.145, plus 0.100 [0.062, 0.150] on gamma_ramp+smooth_beta), and on gamma_ramp+smooth_beta Ap.(phase) rejects at 0.155 vs q_low=0.185 (31/37 opposing-sign, well above q_low/2=0.0925), yet neither short-probe (N=24) periodic wrap-around nor asymmetric-Tukey directional leakage into q_low is analyzed in text; (b) Table S13a omits 95% Clopper-Pearson CIs for all six n=200 composite-null rows despite the JSON providing them; and (c) fresh planted d=0.8 Ap.(phase) +-2c accuracy (0.14) also falls below 0.21 chance alongside historical d=0.2 (0.13, R2.1 PARTIAL), while Ap.(ar2) falls to 0.05/0.31/0.04."
+    },
+    {
+      "id": "D4",
+      "kind": "statistical",
+      "locator": "main.tex Abstract (line 54), Sec. 5.2 (line 325); supplement.tex Table S14b (line 480); scripts/run_pac_equalized_benchmark.py (lines 241-271, 291-292); results/pac_equalized_benchmark_v036.json",
+      "severity": "minor",
+      "rationale": "mcnemar_exact_p and p_Holm,24 treat the chi=0.50 critical thresholds (p_crit, estimated as the 5th percentile of R=200 null draws) as fixed constants, omitting threshold-calibration variance. The two_stage_cal_boot_ci95 intervals still exclude zero for the three headline contrasts (+0.10 OLS/Euc0.50 MW vs GLM-1h: [+0.05, +0.24], [+0.03, +0.25]; opposing -0.10 Euc0.50 MW vs GLM-1h: [+0.05, +0.31]), but cross zero for secondary contrasts whose fixed-threshold paired bootstrap CIs exclude zero (aligned +0.05 OLS vs GLM-1h [-0.02, 0.23] and Euc0.50 MW vs GLM-1h [-0.04, 0.28]; opposing -0.10 OLS vs GLM-1h [-0.03, 0.22], OLS vs GLM-2h [-0.02, 0.28], OLS vs Euc0.25 MW [-0.23, 0.09])."
+    },
+    {
+      "id": "D5",
+      "kind": "consistency",
+      "locator": "main.tex Abstract (line 54), Listing 1 (lines 172-173), Sec. 5.2 (line 325), Discussion (line 446); supplement.tex Table S14b (lines 470-472, 477); results/pac_equalized_benchmark_v036.json (lines 87-103, 121-137, 164)",
+      "severity": "minor",
+      "rationale": "Abstract and Discussion highlight Euclidean caliper 0.50 (MW) as co-leading, whereas Listing 1, Sec. 5.2, and Discussion advise tightening to Euclidean caliper <= 0.25 under strong power imbalance without reporting retained pair counts, residual SMD_max, or a direct 0.50 vs 0.25 contrast in the equalized benchmark. Sec. 5.2 notes unpaired MW inflates standard errors relative to paired Wilcoxon without immediately pairing that remark with the empirical caveat that paired Wilcoxon inflates FPR under directional residual within-caliper bias (p7_0: 15% vs 6% Euc0.50; equalized zero_coupling_chi100: 0.12 vs 0.04 nominal Euc0.50). Minor rounding/table inconsistencies: heldout_chi050 euc050_mw and euc025_mw are both 0.035/0.055 in JSON but printed as 0.04/0.06 vs 0.035/0.055 in main.tex line 325; ols_logmi 0.035 prints as 0.04 in Table S14b; and Table S14b line 477 places historical Cheb0.5 W 0.16/0.01 (chi=0.30, nperseg=512, R=100) inside the chi=0.50-headed equalized row (where equalized cheb05_wilc is 0.06/0.06 at chi=0.50, 0.13 at chi=0.30, and 0.15 at chi=1.00)."
+    },
+    {
+      "id": "D6",
+      "kind": "mathematical",
+      "locator": "main.tex Sec. 8 Methods (line 425)",
+      "severity": "minor",
+      "rationale": "The vFLIP2 crossover objective is written as maximizing sum_{j<c} d_j - sum_{j>=c-1} d_j. Index j=c-1 appears in both sums and cancels identically (+d_{c-1} - d_{c-1} = 0), likely a boundary-index typo for j>=c (or j<c-1 vs j>=c)."
+    },
+    {
+      "id": "D7",
+      "kind": "consistency",
+      "locator": "supplement_p8_tables.tex Table S17 (line 47), Table S21 (line 145); results/v036_40live_verification.json (line 973); scripts/verify_compendium_criteria.py (lines 161-166, 369-370); main.tex Table 2 (line 117)",
+      "severity": "minor",
+      "rationale": "Compendium item R6.8 is titled 'Pre-logged dB refusal & devour NWB round-trip' with criterion 'dB refused', but verify_compendium_criteria.py only checks negative_power_refused is True, which does not catch positive pre-logged dB arrays (acknowledged in main.tex Table 2 line 117). Separately, R2.2 is labeled Run=Froz. in Table S17 and counted among the 20 frozen items even though its tdAR1 (n=200) component ran live on jnwb==0.3.6 (laminar_composite_null_audit_v036.json)."
+    },
+    {
+      "id": "D8",
+      "kind": "consistency",
+      "locator": "supplement.tex lines 38, 53, 340, Table S13a (lines 368-371); main.tex Table 3 (line 126), Sec. 3 (lines 213, 222), Fig. 2C; scripts/compute_dandi_cv_sds.py (line 28)",
+      "severity": "minor",
+      "rationale": "Minor reporting/provenance discrepancies: (a) supplement.tex line 38 cites dandi_confound_p4_1.json and dandi_public_workflow.json while line 340 cites dandi_audit_p4_1.json and dandi_confound_audit_p4.json (and compute_dandi_cv_sds.py reads dandi_audit_p4_1.json); (b) Table S13a mixes half-integer rounding (37/200=0.185->0.18, 29/200=0.145->0.14, 113/200=0.565->0.56, vs 13/200=0.065->0.07); (c) main.tex line 213 cites raw electrode ID 1274 without mapping it to the 1-10 / 0-9 contact indices used elsewhere; (d) matched_prev45 CV uses shuffled StratifiedKFold on a time-ordered period-4 sequence without reporting sequential-fold validation (unlike prestim_all/evoked_all), and Fig. 2C's symmetric +1 fold SD whisker on Evoked [0,300] extends slightly above 1.00; (e) Table 3 CUDA parity receipts come from v0.2.4/v0.2.5 rather than v0.3.6, with granger lacking H2D/D2H and 3/10 CUDA_CAPABLE exports lacking rows (disclosed)."
+    }
+  ],
+  "verdict": "REVISE"
+}

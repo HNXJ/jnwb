@@ -1,0 +1,93 @@
+{
+  "reviewer_agent": "43dad5a7-a0b7-43cf-92ae-41f7112b80ed",
+  "stance": "peer-reviewer-minor",
+  "candidate_sha": "895adb4fa76a3643b53aaaab026f0e6daa5beeb2",
+  "scores": {
+    "scientific_validity": 92,
+    "methodological_rigor": 89,
+    "evidence_claim_alignment": 88,
+    "overall": 89
+  },
+  "validity_veto": false,
+  "unresolved_material_defects": 0,
+  "defects": [
+    {
+      "id": "D1",
+      "kind": "consistency",
+      "locator": "main.tex:325; supplement.tex:474 (Table S14b); supplement_p8_tables.tex:76 (Table S18, R3.8)",
+      "severity": "minor",
+      "rationale": "In the coupling model (supplement.tex:548), modulation intensity is 1 - chi (chi = 1 is null, chi = 0 is full coupling). In the historical R=50 sweep (scripts/run_pac_size_matched_and_glmcic.py:257-260), aligned regimes have (chi_1, chi_2) = (0.50, 0.45), (0.50, 0.40), (0.60, 0.40) (so chi_2 - chi_1 = -0.05, -0.10, -0.20) and opposing has (0.40, 0.50) (chi_2 - chi_1 = +0.10). Those three locations label aligned as Delta chi = 0.05/0.10/0.20 and opposing as Delta chi = -0.10, inverting the sign of Delta chi and contradicting Delta(1 - chi) used in main.tex:308,325 and supplement.tex:478-479 and the seed rule (chi_2 > chi_1 for opposing) in supplement.tex:548."
+    },
+    {
+      "id": "D2",
+      "kind": "mathematical",
+      "locator": "main.tex:425 (Methods, Laminar aperiodic-excess estimator)",
+      "severity": "minor",
+      "rationale": "The vflip2 objective is written as maximizing sum_{j<c} d_j - sum_{j>=c-1} d_j without defining d_j (the preceding clause defines Delta_i for vflip/vflip_aperiodic_gi). Moreover, indices j<c and j>=c-1 overlap at j=c-1, so d_{c-1} cancels identically (+d_{c-1} - d_{c-1} = 0) instead of partitioning contacts; either c-1 is an off-by-one typo or overlapping slices [:c] and [c-1:] are intentional and unstated. In the same sentence, 'falling back to [0, N-1] if peaks are inverted' is narrower than scripts/run_laminar_composite_null_audit.py:109 and scripts/run_specparam_iut_ablation.py:95, which fall back whenever no downward zero crossing exists in [c_sup, c_deep]."
+    },
+    {
+      "id": "D3",
+      "kind": "numerical",
+      "locator": "main.tex:325; supplement.tex:477 (Table S14b); results/pac_equalized_benchmark_v036.json:73-79,90-96,124-130,158-164,192-198",
+      "severity": "minor",
+      "rationale": "In results/pac_equalized_benchmark_v036.json (heldout_chi050, n=200), Euc 0.50 MW (7/200=0.035 nom., 11/200=0.055 cal.), Euc 0.25 MW (0.035, 0.055), and OLS log(MI) (0.02, 0.035) have exact half-percent rates. main.tex:325 rounds Euc 0.50 MW to 0.04/0.06 (2 dp) while printing Euc 0.25 MW as 0.035/0.055 (3 dp) in the same sentence, making identical chi=0.50 FPRs look different; supplement.tex:477 similarly mixes 2 dp (Euc0.50 MW 0.04/0.06, OLS 0.02/0.04) with 3 dp (Euc0.25 MW 0.035/0.055, GLM-1h 0.015/0.05). Additionally, '0.04-0.06' for Euc 0.25 MW in main.tex:325 does not state that it covers calibrated FPR only (nominal FPR is 0.00-0.035), and supplement.tex:477 places historical Cheb0.5 W (0.16/0.01, hist. R=100) inside the equalized block without reporting the equalized Cheb0.5 W values (0.06/0.06 at chi=0.50; 0.13, 0.15, 0.06 across the other three nulls)."
+    },
+    {
+      "id": "D4",
+      "kind": "consistency",
+      "locator": "main.tex:54 (Abstract) vs. main.tex:290,292,446 and supplement.tex:364,367 (Table S13a)",
+      "severity": "minor",
+      "rationale": "The abstract groups gain-tilt (0.00), single-band (0.01-0.03 vs. specparam+vFLIP2 0.63-0.97), and smooth-profile FPR (0.02 via phase randomization) in one clause without tagging distinct suites or configurations. Values 0.00, 0.01-0.03, and 0.63-0.97 come from the historical n=100 suite (where smooth_random_profiles phase-randomization FPR is 0.01, as in main.tex:290,446), whereas 0.02 comes from the fresh n=200 smooth_both_null stream (results/laminar_composite_null_audit_v036.json:152). The 0.63-0.97 range also spans two different specparam peak_width_limits settings: (2,12) Hz gamma-only 0.63 to (2,40) Hz beta-only 0.97."
+    },
+    {
+      "id": "D5",
+      "kind": "consistency",
+      "locator": "supplement.tex:38 vs. supplement.tex:340; scripts/compute_dandi_cv_sds.py:28; scripts/build_p8_3_figures.py:351; results/v036_40live_verification.json:36,340,843",
+      "severity": "minor",
+      "rationale": "Conflicting receipt filenames are cited for the same DANDI 000253 decoding/swap/MNE/CSD analyses: supplement.tex:38 and results/v036_40live_verification.json (R1.2, R2.9, R5.10) cite dandi_confound_p4_1.json (and dandi_public_workflow.json in Note S1), whereas supplement.tex:340, scripts/compute_dandi_cv_sds.py:28, and scripts/build_p8_3_figures.py:351 cite dandi_audit_p4_1.json (plus dandi_confound_audit_p4.json in Note S6)."
+    },
+    {
+      "id": "D6",
+      "kind": "consistency",
+      "locator": "main.tex:232; supplement.tex:58 (Table S1); main.tex:294",
+      "severity": "minor",
+      "rationale": "DANDI 000253 CSD sink locations ('contact 7' at sigma=0, 'contact 2' at sigma>=0.5) omit whether indexing is 0-based or 1-based, while main.tex:294 references '1-indexed contacts 1-10' alongside '0-indexed contact 6' in the same sentence, and Table S22 (supplement.tex:522, R2.8) documents a prior contact-7 vs. interior-index-6 offset confusion."
+    },
+    {
+      "id": "D7",
+      "kind": "control",
+      "locator": "supplement_p8_tables.tex:145 (Table S21, R6.8); results/v036_40live_verification.json:973; scripts/verify_compendium_criteria.py:370",
+      "severity": "minor",
+      "rationale": "Table S21 labels R6.8 'Pre-logged dB refusal' with criterion 'dB refused', but the verified boolean metric in results/v036_40live_verification.json:973 and scripts/verify_compendium_criteria.py:370 is negative_power_refused. As Table 2 (main.tex:117) states, positive dB arrays escape runtime rejection, so R6.8 verifies negative-power refusal rather than general pre-logged dB refusal."
+    },
+    {
+      "id": "D8",
+      "kind": "consistency",
+      "locator": "main.tex:290 vs. supplement.tex:360,375 (Table S13a footnote *)",
+      "severity": "minor",
+      "rationale": "main.tex:290 still describes the historical paired null as 'AR background' without disclosing that it is frequency-domain white log-PSD noise around f^{-1.5} rather than time-domain AR(1). Table S13a properly renames it powerlaw_white_noise* and notes the distinction from true_td_ar1_welch."
+    },
+    {
+      "id": "D9",
+      "kind": "numerical",
+      "locator": "supplement.tex:366-370 (Table S13a); supplement.tex:546 (Table S23); results/laminar_composite_null_audit_v036.json:79,105,185,211,275,505",
+      "severity": "minor",
+      "rationale": "Table S13a rounds exact n=200 half-percent marginal q rates inconsistently to 2 dp (0.065->0.07, 0.055->0.06 in true_td_ar1_welch ap_phase and 0.065->0.07 in smooth_both_null ap_ar2, vs. 0.145->0.14, 0.185->0.18, and 0.565->0.56 in neighboring cells) due to binary-float half-to-even formatting; 3 dp removes ambiguity. In Table S23 (supplement.tex:546), the vFLIP2 formula omega = ln(|G| S_d B_d ch_span f_span) > 6.0 leaves G, S_d, and B_d undefined and omits explicit 1 Hz^2 normalization inside ln(.) for f_span = n_L n_H (Delta f)^2; Table S23 also omits the laminar_composite_null_audit_v036.json stimulus parameters (ramp/trough amplitudes 0.9 vs. 1.2, smooth SD 0.5, Gaussian widths sigma=4 and 15 Hz, AR(1) phi=0.85, 20,000 samples)."
+    },
+    {
+      "id": "D10",
+      "kind": "statistical",
+      "locator": "scripts/run_stat_qual_powered_v036.py:59-60; supplement.tex:549 (Table S23); main.tex:434-438 (Eq. 6); main.tex:294; results/v036_40live_verification.json:181,345",
+      "severity": "minor",
+      "rationale": "Minor reporting/formula precision gaps: (a) R5.7 uses the normal multiplier 1.96 instead of t_{99,0.975}=1.9842 for the R=100 95% CI (width 0.0268 vs. 0.0271, both <=0.03); (b) supplement.tex:549 lists the 1e-12 log floor for R_glm but omits that OLS log(MI) in scripts/run_pac_equalized_benchmark.py:223 applies the same log(max(MI, 1e-12)) floor; (c) Eq. 6 (main.tex:434-438) does not state that penalized infeasible edges (d_{ij} > d_max) are discarded after linear_sum_assignment; (d) main.tex:294 defines goodness -0.59 as 'signed product R_L^2 R_H^2' without specifying the sign factor that makes a product of non-negative R^2 values negative; and (e) results/v036_40live_verification.json:181,345 cites 'Major et al. (2025)' whereas references.bib:144 lists year=2026 (vol. 29, no. 2, pp. 284-286)."
+    },
+    {
+      "id": "D11",
+      "kind": "other",
+      "locator": "figures/fig2_dandi_workflow.png (Panel C); main.tex:218; results/dandi_cv_fold_sds_v036.json:53-78",
+      "severity": "minor",
+      "rationale": "Symmetric +/-1 fold SD error bars on the three evoked/increment balanced-accuracy bars (mean 0.980, SD 0.0447) extend above the theoretical 1.00 accuracy bound to 1.025 in Figure 3C."
+    }
+  ],
+  "verdict": "REVISE"
+}

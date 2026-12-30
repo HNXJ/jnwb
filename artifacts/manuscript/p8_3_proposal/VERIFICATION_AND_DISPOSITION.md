@@ -59,3 +59,28 @@ Verified manuscript SHA: **`c0ff081db98c0b2c7ff735a18fbd6a5474121dc4`** (preserv
 - **Bandwidth-matched `specparam(2–40) + vFLIP2`** (`specparam_bw_matched_vflip2_v036.json`, SHA-256 `e16ae58c...`; original `(2–12)` `510f74ae...` preserved untouched): covers planted 80 Hz bump (`2*sigma_H=30 Hz`, `FWHM=35.3 Hz`, `0` fallbacks). White/AR/gain-tilt FPR `0.00`, gamma-only `0.68` (vs `0.63`), beta-only `0.97` (vs `0.91`), smooth `0.99` (vs `1.00`), planted ±2c `0.56 / 0.61 / 0.24 / 0.03 / 0.03` (vs `0.68 / 0.66 / 0.13 / 0.01 / 0.03`). Added to Table S13c, Abstract, Sec. 4.1, and Discussion.
 - **PAC size-matched power paired uncertainty** (`pac_size_matched_glmcic_v036.json`, SHA-256 `3547391a...`; bit-for-bit identical point rates & `p_crit`): added exact McNemar `p`, 10k paired-seed bootstrap 95% CI, and 2k 2-stage calibration+power bootstrap 95% CI (aligned `+0.10`: OLS `90%` vs adj. GLM-CFC `78%`, `p=0.031`, paired `[+4,+22]` / 2-stage `[+2,+36]`; vs Euc-0.25 W `70%`, `p=0.006`, `[+8,+32]` / `[0,+34]`; opposing `-0.10`: indistinguishable `p >= 0.344`).
 - **Independent exact-SHA verification of Reviewer H's 3 blockers** (`reviews/reviewer_h_exact_sha_verification.json`, subagent `d00bd321`): initial pass at `3cd5b270` (`86/100`) resolved Blockers 1 & 2 and caught two factual misstatements in Table S23 (`vFLIP2` rule & PAC sweep amplitudes); both + `main.tex:292` `specparam(2–40)` were fixed in `c0ff081db98c0b2c7ff735a18fbd6a5474121dc4`, which scored **`94/100`**, **Blocker 1 `RESOLVED`, Blocker 2 `RESOLVED`, Blocker 3 `RESOLVED`, `0` residual blockers**, and all 5 new HN criteria **`PASS`**.
+
+
+---
+
+## GDSS–PREE Correction Block & Post-GDSS 3-Stance Peer-Review Gate (`895adb4f`, 2026-12-30)
+
+- **Candidate SHA:** `895adb4fa76a3643b53aaaab026f0e6daa5beeb2` (`_temp_p8_3_proposal`; `main.pdf` 29 pp, `supplement.pdf` 21 pp, `0` LaTeX/BibTeX warnings, `verify_p7_parity.py` 24/24, `verify_p8_parity.py` 71/71).
+- **New compute receipts (CPU-only via `suite_lock.py`, exact `jnwb==0.3.6`):**
+  - `results/laminar_composite_null_audit_v036.json` (SHA-256 `95eb46018fedf9ebf212822f552205202f294b58d85f0e2168bea3aa6653c3ce`): M1 composite-null IUT audit (`true_td_ar1_welch`, `smooth_both_null`, boundary `gamma_ramp+smooth_beta` `0.155` phase / `0.450` perm, asymmetric Tukey `neg_gamma_trough+white` `0.445` phase / `0.805` perm, `Ap.(ar2)` prototype), Stage-2 `kappa_neg` check (`1.0069 sigma` at `+0.62 sigma` fixed point), exact `v0.3.6` export counts (`279/268/262`).
+  - `results/specparam_iut_ablation_v036.json` (SHA-256 `ab91eeebb2e7b26e048a28fa780db9324618ffeb9dd9c78e04aca67e80409a27`): controlled `specparam+IUT(phase)` ablation (`n=100, n_perm=400`, `beta_only_ramp`: `IRLS=0.00, sp12=0.99, sp40=0.95`).
+  - `results/pac_equalized_benchmark_v036.json` (SHA-256 `07409b9c1d31495a454c37a39f0469273dae51f989a770bf9079c458fd22b180`): equalized 2,000-sample benchmark (`0/176,000` GLM failures, IRLS vs `statsmodels` `1.48e-14`, Holm-24, 2-stage cal+power CIs).
+  - `results/stat_qual_powered_v036.json` (SHA-256 `75ac0547f6553220574410fccf9698a30c2bbb5ced0bf064b819fac4d08bd1e3`): powered `R6.1` (`n=400`, FWER `0.0525 [0.0328, 0.0791]`) and `R5.7` (`R=100`, mean `0.4975 [0.4841, 0.5109]`).
+  - `results/compendium_criteria_audit_v036.json` (SHA-256 `950ecd6fa07c2cc8048d0687496fbcdc98686d5f7f7caa06d95e44a96f1343da`): 4-class audit refreshed with live `R2.2`, `R5.7`, `R6.1` receipt attribution.
+- **Gate 1 — Independent exact-SHA verifier (`reviews/gate1_m1_m2_exact_sha_verification.json`, agent `ef30800e`):**
+  - `0eee7bc0`: `FAIL` (found `M2-1`, `M2-2`, `J4-1` + `MIN-1..8`).
+  - `d20511b1`: `FAIL` (closed all 11 prior defects; caught `REG-1` stale Note S7 SHA-256).
+  - **`895adb4f`: `PASS`** (`remaining_material_defects: []`, zero regressions).
+- **Gate 2 — Fresh unanchored 3-stance OCMA `peer-review` triple at `895adb4f` (canonical `HNXJ/ocma-private@4eee7aa9` prompts, blind to prior reviews & Gate 1):**
+  - Prior triple at `c0ff081d`: `55-94-84` (`major`: `REJECT`, `validity_veto: true`, 2 material defects `M1/M2`).
+  - Post-GDSS triple at `895adb4f`: **`69-89-80`**, **`0` validity vetoes, `0` unresolved material defects**, all three `REVISE`:
+    - `reviews/ocma_peer_review_major_post_gdss.json` (`dbba2cef`): **`69`** (`74/66/68`), `validity_veto: false`, `0` material, `4` major, `2` minor, `REVISE`.
+    - `reviews/ocma_peer_review_minor_post_gdss.json` (`43dad5a7`): **`89`** (`92/89/88`), `validity_veto: false`, `0` material, `0` major, `11` minor, `REVISE`.
+    - `reviews/ocma_blind_peer_review_post_gdss.json` (`ac83c66b`): **`80`** (`83/78/81`), `validity_veto: false`, `0` material, `3` major, `5` minor, `REVISE`.
+  - Shared next-cycle items flagged independently by `major` & `blind`: (1) boxcar vs. Gaussian peak-shape mismatch in `specparam+IUT(phase)`; (2) disclosing two-stage per-trial Gamma GLM -> `log(R_glm)` OLS wrapper vs. pooled-trial interaction GLM-CFC; (3) laminar `N=24` FFT wrap-around (`q_low=0.240`), `31/37` opposing-sign directional leakage, and Table S13a 95% CP CIs; (4) reconciling `Euc 0.50 MW` vs `<=0.25` recommendation and reporting `euc050_wilc`/`cheb05`/`GLM-2h` in Table S14b (plus minor `Delta chi` sign & `vFLIP2` `j>=c-1` index typo).
+- **Preserved holds:** Frozen `p8.2`, `jnwb/` source, `/mnt/e/repos/jnwb`, `main`, `dev`, historical receipts (`pac_size_matched_glmcic_v036.json`, `specparam_vflip2_comparator_v036.json`, `R5.5` FAIL, `R2.1` PART., `R6.10` INCL.), and owner-held authorship/funding/statements (`\author{}` empty).

@@ -1,0 +1,33 @@
+{
+  "sha": "895adb4fa76a3643b53aaaab026f0e6daa5beeb2",
+  "verifier_agent": "ef30800e-3bd5-46e0-b55f-de5e5daded20",
+  "history": [
+    {
+      "sha": "0eee7bc0bf36bf0fb92a5c64b2ded4b8cda4d39b",
+      "verdict": "FAIL",
+      "material_defects_found": ["M2-1", "M2-2", "J4-1"],
+      "minor_defects_found": ["MIN-1", "MIN-2", "MIN-3", "MIN-4", "MIN-5", "MIN-6", "MIN-7", "MIN-8"]
+    },
+    {
+      "sha": "d20511b19023d05e569e3136ab004e9dae1a9a1b",
+      "verdict": "FAIL",
+      "material_defects_found": ["REG-1"],
+      "closed": ["M2-1", "M2-2", "J4-1", "MIN-1", "MIN-2", "MIN-3", "MIN-4", "MIN-5", "MIN-6 (GLM-1h)", "MIN-7", "MIN-8"]
+    }
+  ],
+  "verdict": "PASS",
+  "remaining_material_defects": [],
+  "remaining_minor_defects": [
+    {
+      "id": "MIN-6-S13a",
+      "location": "artifacts/manuscript/p8_3_proposal/supplement.tex:367,368,370",
+      "finding": "Unchanged harmless IEEE round-to-even 2-decimal truncations on Table S13a marginal q values (smooth_both_null ap_ar2 q_L=0.145 -> 0.14 [q_H=0.065 -> 0.07], gamma_ramp+smooth_beta ap_phase q_L=0.185 -> 0.18, neg_gamma_trough+white ap_ar2 q_H=0.565 -> 0.56).",
+      "primary_evidence": "laminar_composite_null_audit_v036.json:186,212,276,506."
+    }
+  ],
+  "delta_checks": {
+    "REG-1": "CLOSED: supplement_p8_tables.tex:5 prints 950ecd6fa07c2cc8048d0687496fbcdc98686d5f7f7caa06d95e44a96f1343da, matching live sha256sum of compendium_criteria_audit_v036.json byte-for-byte; r55_hill_diagnosis_v036.json (7f522264...2068) and v036_40live_verification.json (5f470b96...2035) digests also match byte-for-byte.",
+    "MIN-R57-ROUND": "CLOSED: main.tex:349 now reads 'Varma--Simon nested CV ($0.4975$, $R=100$)', matching main.tex:334, supplement_p8_tables.tex:121, and stat_qual_powered_v036.json:20 (0.49749999999999994).",
+    "regressions": "NONE: git rev-parse HEAD=895adb4fa76a3643b53aaaab026f0e6daa5beeb2, clean tree, diff d20511b1..895adb4f is exactly 4 files (main.tex, main.pdf, supplement_p8_tables.tex, supplement.pdf), +2/-2 lines."
+  }
+}
