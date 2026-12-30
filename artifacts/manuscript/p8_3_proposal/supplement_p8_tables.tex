@@ -73,7 +73,7 @@ python artifacts/manuscript/scripts/verify_p8_parity.py   # 71/71 parity checks
     \texttt{R3.5} & Fail. & Live & Shared evoked-transient spurious PAC control & evoked transient triggers false PAC (p < 0.05) & MI=0.0844, p=0.0244 & \textbf{REPR.} \\
     \texttt{R3.6} & Fail. & Froz. & 100-seed low-SNR Rician sweep (Prop. 1) & gamma-amp MI ratio median > 2.0 (Prop. 1 inflation) & ratio=14.42x & \textbf{REPR.} \\
     \texttt{R3.7} & Stat. & Froz. & 2-cond PAC confound: default, caliper \& OLS & unm/z FPR > 0.50; Euc-0.25 MW \& OLS $\le$ 0.05; Euc-0.25 W 95\% CI covers 0.05 & unm=1.00, z=0.97, cheb=0.12/0.24, euc25 MW=0.04, W=0.08 [0.04,0.15], ols=0.03 & \textbf{PASS} \\
-    \texttt{R3.8} & Stat. & Froz. & Non-saturated PAC power curve (aligned \& opposing) & all aligned/opposing dChi=0.10 power > 0.50 & aligned=[0.66, 0.92, 0.88], opposing=[0.66, 0.78, 0.58] & \textbf{PASS} \\
+    \texttt{R3.8} & Stat. & Froz. & Non-saturated PAC power curve (aligned \& opposing) & all aligned/opposing d(1-chi)=0.10 power > 0.50 & aligned=[0.66, 0.92, 0.88], opposing=[0.66, 0.78, 0.58] & \textbf{PASS} \\
     \texttt{R3.9} & Impl. & Live & 2D comodulogram localization \& BH-FDR & peak == [1,1] \& q\_FDR < 0.05 & peak=[1, 1], MI=0.0664, q=0.0149 & \textbf{PASS} \\
     \texttt{R3.10} & Stat. & Live & PPC sample-size bias invariance vs PLV & |PPC| < 0.02 \& PLV strictly decreases with N & PPC=[-0.0022, -0.0014, -0.0009, -0.0002], PLV=[0.281, 0.194, 0.123, 0.062] & \textbf{PASS} \\
     \bottomrule

@@ -1,0 +1,79 @@
+{
+  "schema": "jnwb.p8_4.specparam_iut_gaussian_nulls.v1",
+  "timestamp_utc": "2026-12-30T23:09:56Z",
+  "jnwb_version": "0.3.6",
+  "specparam_version": "2.0.0rc7",
+  "alpha": 0.05,
+  "n_perm": 400,
+  "elapsed_s": 159.33,
+  "null_rows": [
+    {
+      "family": "gaussian_gamma_only_ramp",
+      "n": 100,
+      "fpr": {
+        "irls_iut_phase": {
+          "k": 4,
+          "rate": 0.04,
+          "ci95": [
+            0.011004493986188198,
+            0.09925715671265992
+          ]
+        },
+        "sp12_iut_phase": {
+          "k": 89,
+          "rate": 0.89,
+          "ci95": [
+            0.8116988678035574,
+            0.9437929797145125
+          ]
+        },
+        "sp40_iut_phase": {
+          "k": 89,
+          "rate": 0.89,
+          "ci95": [
+            0.8116988678035574,
+            0.9437929797145125
+          ]
+        }
+      },
+      "n_fallback_contacts": {
+        "sp12": 0,
+        "sp40": 0
+      }
+    },
+    {
+      "family": "gaussian_beta_only_ramp",
+      "n": 100,
+      "fpr": {
+        "irls_iut_phase": {
+          "k": 1,
+          "rate": 0.01,
+          "ci95": [
+            0.00025314603297742064,
+            0.054459385392080645
+          ]
+        },
+        "sp12_iut_phase": {
+          "k": 5,
+          "rate": 0.05,
+          "ci95": [
+            0.016431879182052155,
+            0.11283491110546275
+          ]
+        },
+        "sp40_iut_phase": {
+          "k": 9,
+          "rate": 0.09,
+          "ci95": [
+            0.041983595628392247,
+            0.1639822550296352
+          ]
+        }
+      },
+      "n_fallback_contacts": {
+        "sp12": 0,
+        "sp40": 0
+      }
+    }
+  ]
+}
