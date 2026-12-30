@@ -183,7 +183,7 @@ Note that the exact-enumeration 126-multiset bootstrap evaluation computes weigh
     \texttt{synth\_vflip2\_crossover} generator \& Known-Band Oracle & $[13.0, 23.0]$~Hz & $[60.0, 90.0]$~Hz \\
     Surrogate ablation (equal bands) & $[15.0, 35.0]$~Hz & $[65.0, 85.0]$~Hz \\
     \texttt{vFLIP2} / \texttt{vFLIP-GI} candidate search range & $[4.0, 70.0]$~Hz & $[40.0, 150.0]$~Hz \\
-    \texttt{GI-Robust-DualBand} Huber gate & $[8.0, 30.0]$~Hz & $[50.0, 150.0]$~Hz \\
+    \texttt{vFLIP-Aperiodic-GI} (shipped, IRLS + IUT) & $[8.0, 30.0]$~Hz & $[50.0, 150.0]$~Hz \\
     \bottomrule
   \end{tabularx}
 \end{table}
@@ -372,7 +372,7 @@ python artifacts/manuscript/scripts/verify_p7_code_example.py
 \renewcommand{\thetable}{S13b}
 \begin{table}[htbp]
   \centering
-  \caption{Planted 24-channel localization ($n = 100$ identical probes/depth), exact-paired random-gain sweep at depth~$0.5$ ($\exp(\mathcal{N}(0, \sigma_g^2))$, max gain-invariance diff.\ $\le 4.35 \times 10^{-13}$), and illustrative real DANDI~000253 \texttt{VISpm} 10-channel LFP (\texttt{jnwb==0.3.3}, \texttt{p7\_0\_experiments.json}).}
+  \caption{Planted 24-channel localization ($n = 100$ identical probes/depth; MedAE is conditional on acceptance), exact-paired random-gain sweep at depth~$0.5$ ($\exp(\mathcal{N}(0, \sigma_g^2))$, max gain-invariance diff.\ $\le 4.35 \times 10^{-13}$), and illustrative real DANDI~000253 \texttt{VISpm} 10-channel LFP (\texttt{jnwb==0.3.3}, \texttt{p7\_0\_experiments.json}).}
   \label{tab:s6_vflip_ap_loc}
   \footnotesize\setlength{\tabcolsep}{4pt}
   \begin{tabularx}{\textwidth}{@{} >{\raggedright\arraybackslash}p{0.27\textwidth} ccc >{\raggedright\arraybackslash}X @{}}
@@ -380,9 +380,9 @@ python artifacts/manuscript/scripts/verify_p7_code_example.py
     Planted Depth (Uniform, $\sigma_g=0$) & \texttt{vFLIP2} MedAE & \texttt{vFLIP-GI} MedAE & \texttt{Ap.\ (perm)} MedAE (TPR) & Notes \\
     \midrule
     $0.2$ (superficial) & 0.60c & 0.60c & 1.35c (0.86) & $\pm 2\text{c}$: \texttt{vFLIP2} 0.87 / \texttt{Ap.(perm)} 0.53 / \texttt{Ap.(phase)} 0.13; \texttt{Ap.(perm)} bias $+1.02\text{c}$ \\
-    $0.3$ & 0.90c & 0.90c & 1.27c (0.96) & $\pm 2\text{c}$: \texttt{vFLIP2} 0.89 / \texttt{Ap.(perm)} 0.68 / \texttt{Ap.(phase)} 0.31 \\
+    $0.3$ & 0.90c & 0.90c & 1.27c (0.96) & $\pm 2\text{c}$: \texttt{vFLIP2} 0.89 / \texttt{Ap.(perm)} 0.68 / \texttt{Ap.(phase)} 0.31 (\texttt{phase} TPR 0.49) \\
     $0.5$ (mid) & 1.50c & 3.50c & 1.78c (0.98) & $\pm 2\text{c}$: \texttt{vFLIP2} 0.76 / \texttt{Ap.(perm)} 0.55 / \texttt{Ap.(phase)} 0.44 \\
-    $0.7$ & 2.10c & 6.10c & 2.31c (0.99) & $\pm 2\text{c}$: \texttt{vFLIP2} 0.38 / \texttt{Ap.(perm)} 0.42 / \texttt{Ap.(phase)} 0.28 \\
+    $0.7$ & 2.10c & 6.10c & 2.31c (0.99) & $\pm 2\text{c}$: \texttt{vFLIP2} 0.38 / \texttt{Ap.(perm)} 0.42 / \texttt{Ap.(phase)} 0.28 (\texttt{phase} TPR 0.68) \\
     $0.8$ (deep) & 3.40c & 7.40c & 2.87c (0.99) & $\pm 2\text{c}$: \texttt{vFLIP2} 0.35 / \texttt{Ap.(perm)} 0.41 / \texttt{Ap.(phase)} 0.27; \texttt{Ap.(perm)} bias $-2.87\text{c}$ \\
     \midrule
     \multicolumn{5}{@{} >{\raggedright\arraybackslash}p{\textwidth} @{}}{\textbf{Exact-paired gain-SD sweep at depth $0.5$ ($\sigma_g = 0.0 / 0.2 / 0.4 / 0.6$, $n=100$ identical base probes):} \texttt{vFLIP2} TPR $1.00/0.76/0.25/0.12$ ($\pm 2\text{c}$ $0.76/0.24/0.10/0.02$); \texttt{vFLIP-GI} $\pm 2\text{c}$ $0.02$; \texttt{Ap.\ (perm)} TPR $0.98$ ($\pm 2\text{c}$ $0.55$); \texttt{Ap.\ (phase)} TPR $0.80$ ($\pm 2\text{c}$ $0.44$).} \\
@@ -462,7 +462,7 @@ python artifacts/manuscript/scripts/verify_p7_code_example.py
     Power-matched (Euc.\ cal.\ $0.25$, med.\ $14$ pairs) & Raw MI ratio $1.04\times$; $\mathrm{SMD}_{\max}=0.07$; Wilcoxon $8\%$; matched-$z$ MW $4\%$ & MW FPR: $4\%$ $[1, 10]$ \\
     Shipped default (Chebyshev $0.50$, med.\ $18$ pairs) & $\mathrm{SMD}_{\max}=0.39$; Wilcoxon $24\%$ $[16, 34]$; matched-$z$ MW $8\%$ $[4, 15]$ & MW FPR: $12\%$ $[6, 20]$ \\
     OLS log-power regression (all 80 trials) & Raw MI: $15\%$ $[9, 24]$; $\log(\mathrm{MI}) \sim \text{cond} + \log_{10} P_\theta + \log_{10} P_\gamma$ & $\log(\mathrm{MI})$ FPR: $3\%$ $[1, 9]$ \\
-    Power curve ($\Delta\chi=0.05/0.10/0.20$, $R=50$) & Cal $0.25$ MW: $32/66/100\%$; Cal $0.50$ MW: $40/92/100\%$; OLS $\log(\mathrm{MI})$: $46/88/100\%$ & Opposing $-0.10$: $66/78\%$ vs.\ $58\%$ (MW) \\
+    Power curve ($\Delta\chi=0.05/0.10/0.20$, $R=50$) & Cal $0.25$ MW: $32/66/100\%$ (Wilc.\ $38/74/100\%$); Cal $0.50$ MW: $40/92/100\%$; OLS $\log(\mathrm{MI})$: $46/88/100\%$ & Opposing $-0.10$: $66/78\%$ vs.\ $58\%$ (MW) \\
     \bottomrule
   \end{tabularx}
 \end{table}
@@ -470,7 +470,7 @@ python artifacts/manuscript/scripts/verify_p7_code_example.py
 
 \begin{table}[htbp]
   \centering
-  \caption{Five-layer scientific-contract implementation provenance aligned 1-to-1 with Table~2 of the main text (\texttt{jnwb==0.3.4}) and the seven non-poolable \texttt{SIGNAL\_CLASSES} (\texttt{jnwb/\_units.py}).}
+  \caption{Five-layer scientific-contract implementation provenance aligned 1-to-1 with Table~2 of the main text (\texttt{jnwb==0.3.6}) and the seven non-poolable \texttt{SIGNAL\_CLASSES} (\texttt{jnwb/\_units.py}).}
   \label{tab:s6_contracts}
   \scriptsize\setlength{\tabcolsep}{3pt}
   \begin{tabularx}{\textwidth}{@{} >{\raggedright\arraybackslash}p{0.23\textwidth} >{\raggedright\arraybackslash}p{0.36\textwidth} >{\raggedright\arraybackslash}X @{}}

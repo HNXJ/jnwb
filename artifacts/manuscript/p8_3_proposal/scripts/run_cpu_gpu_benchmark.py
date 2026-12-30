@@ -1,10 +1,10 @@
 #!/usr/bin/env python3
-"""Reproducible CPU vs CUDA numerical-parity and runtime benchmark for jnwb p8.3.
+"""Reproducible CPU vs CUDA numerical-parity, transfer, memory, and runtime benchmark for jnwb p8.3/p8.4.
 
 Benchmarks all 10 CUDA_CAPABLE public exports declared in tests/test_execution_switch.py
-on representative electrophysiological array sizes using fixed RNG seeds.
+on representative electrophysiological array sizes using fixed RNG seeds on exact jnwb v0.3.6.
 
-Writes results to artifacts/manuscript/p8_3_proposal/results/cpu_gpu_benchmark.json.
+Writes results to artifacts/manuscript/p8_3_proposal/results/cpu_gpu_benchmark_v036.json.
 """
 from __future__ import annotations
 
@@ -13,6 +13,7 @@ import os
 import platform
 import sys
 import time
+import tracemalloc
 import warnings
 from dataclasses import fields, is_dataclass
 from pathlib import Path
@@ -27,7 +28,10 @@ import numpy as np
 import pandas as pd
 
 REPO = Path(__file__).resolve().parents[4]
-if str(REPO) not in sys.path:
+V036_SRC = Path("/home/hamm/.cache/claude-tmp/jnwb_v036_src")
+if V036_SRC.is_dir():
+    sys.path.insert(0, str(V036_SRC))
+elif str(REPO) not in sys.path:
     sys.path.insert(0, str(REPO))
 
 import jnwb
@@ -40,7 +44,7 @@ except Exception:
     cupy = None
 
 
-OUT_JSON = REPO / "artifacts/manuscript/p8_3_proposal/results/cpu_gpu_benchmark.json"
+OUT_JSON = REPO / "artifacts/manuscript/p8_3_proposal/results/cpu_gpu_benchmark_v036.json"
 
 
 def _arrays(obj, prefix: str = "") -> dict[str, np.ndarray]:
@@ -104,6 +108,103 @@ def _sync_cuda() -> None:
         torch.cuda.synchronize()
 
 
+def _measure_transfers(fn, expected_lib: str) -> dict[str, int]:
+    """Count explicit H2D and D2H array transfers during one instrumented CUDA call."""
+    counts = {"h2d": 0, "d2h": 0}
+    if expected_lib == "cupy" and cupy is not None:
+        orig_asarray = cupy.asarray
+        orig_asnumpy = cupy.asnumpy
+
+        def wrapped_asarray(a, *args, **kwargs):
+            if not isinstance(a, cupy.ndarray):
+                counts["h2d"] += 1
+            return orig_asarray(a, *args, **kwargs)
+
+        def wrapped_asnumpy(a, *args, **kwargs):
+            if isinstance(a, cupy.ndarray):
+                counts["d2h"] += 1
+            return orig_asnumpy(a, *args, **kwargs)
+
+        cupy.asarray = wrapped_asarray
+        cupy.asnumpy = wrapped_asnumpy
+        try:
+            fn("cuda")
+            _sync_cuda()
+        finally:
+            cupy.asarray = orig_asarray
+            cupy.asnumpy = orig_asnumpy
+    elif expected_lib == "torch" and torch is not None:
+        orig_as_tensor = torch.as_tensor
+        orig_to = torch.Tensor.to
+        orig_cpu = torch.Tensor.cpu
+
+        def wrapped_as_tensor(data, *args, **kwargs):
+            dev = kwargs.get("device")
+            if dev is not None and "cuda" in str(dev) and not (isinstance(data, torch.Tensor) and data.is_cuda):
+                counts["h2d"] += 1
+            return orig_as_tensor(data, *args, **kwargs)
+
+        def wrapped_to(self, *args, **kwargs):
+            target = args[0] if args else kwargs.get("device")
+            if target is not None:
+                s = str(target)
+                if "cuda" in s and not self.is_cuda:
+                    counts["h2d"] += 1
+                elif "cpu" in s and self.is_cuda:
+                    counts["d2h"] += 1
+            return orig_to(self, *args, **kwargs)
+
+        def wrapped_cpu(self, *args, **kwargs):
+            if self.is_cuda:
+                counts["d2h"] += 1
+            return orig_cpu(self, *args, **kwargs)
+
+        torch.as_tensor = wrapped_as_tensor
+        torch.Tensor.to = wrapped_to
+        torch.Tensor.cpu = wrapped_cpu
+        try:
+            fn("cuda")
+            _sync_cuda()
+        finally:
+            torch.as_tensor = orig_as_tensor
+            torch.Tensor.to = orig_to
+            torch.Tensor.cpu = orig_cpu
+    return counts
+
+
+def _measure_peak_memory(fn, device: str, expected_lib: str) -> tuple[float, float]:
+    """Return (peak_cpu_mib, peak_gpu_vram_mib) for a single call."""
+    tracemalloc.start()
+    gpu_peak_bytes = 0
+    if device == "cuda":
+        _sync_cuda()
+        if expected_lib == "cupy" and cupy is not None:
+            pool = cupy.get_default_memory_pool()
+            pool.free_all_blocks()
+            base_used = pool.used_bytes()
+        elif expected_lib == "torch" and torch is not None:
+            torch.cuda.empty_cache()
+            torch.cuda.reset_peak_memory_stats()
+            base_used = torch.cuda.memory_allocated()
+        else:
+            base_used = 0
+    try:
+        fn(device)
+        if device == "cuda":
+            _sync_cuda()
+            if expected_lib == "cupy" and cupy is not None:
+                pool = cupy.get_default_memory_pool()
+                gpu_peak_bytes = max(0, pool.total_bytes() - 0)
+                if gpu_peak_bytes == 0:
+                    gpu_peak_bytes = max(0, pool.used_bytes() - base_used)
+            elif expected_lib == "torch" and torch is not None:
+                gpu_peak_bytes = max(0, torch.cuda.max_memory_allocated() - base_used)
+        _, cpu_peak = tracemalloc.get_traced_memory()
+    finally:
+        tracemalloc.stop()
+    return cpu_peak / (1024.0 * 1024.0), gpu_peak_bytes / (1024.0 * 1024.0)
+
+
 def _bench_call(name: str, fn, device: str, n_warmup: int = 1, n_repeat: int = 5):
     caught_warnings: list[str] = []
     # Warmup
@@ -145,6 +246,9 @@ class _BenchSession:
 
 
 def main() -> int:
+    if jnwb.__version__ != "0.3.6":
+        print(f"ERROR: Expected jnwb==0.3.6, got {jnwb.__version__} from {jnwb.__file__}", file=sys.stderr)
+        return 2
     if not backend.cupy_available():
         print("ERROR: CuPy CUDA is not available in this interpreter.", file=sys.stderr)
         return 2
@@ -241,6 +345,9 @@ def main() -> int:
         print(f"Benchmarking {name} ({expected_lib}) ...", flush=True)
         cpu_res, cpu_ms, cpu_warn = _bench_call(name, fn, "cpu", n_warmup=1, n_repeat=5)
         cuda_res, cuda_ms, cuda_warn = _bench_call(name, fn, "cuda", n_warmup=1, n_repeat=5)
+        transfers = _measure_transfers(fn, expected_lib)
+        cpu_peak_mib, _ = _measure_peak_memory(fn, "cpu", expected_lib)
+        _, gpu_peak_mib = _measure_peak_memory(fn, "cuda", expected_lib)
 
         cpu_dev = _record_device(name, cpu_res)
         cuda_dev = _record_device(name, cuda_res)
@@ -263,6 +370,10 @@ def main() -> int:
             "cuda_iqr_ms": round(float(np.percentile(cuda_ms, 75) - np.percentile(cuda_ms, 25)), 4),
             "cuda_runs_ms": [round(v, 4) for v in cuda_ms],
             "speedup_cpu_over_cuda": round(speedup, 3),
+            "cpu_peak_mib": round(cpu_peak_mib, 3),
+            "cuda_peak_vram_mib": round(gpu_peak_mib, 3),
+            "h2d_transfers": int(transfers["h2d"]),
+            "d2h_transfers": int(transfers["d2h"]),
             "max_abs_diff": max_abs,
             "max_rel_diff": max_rel,
             "parity_pass_1e9": bool(max_rel <= 1e-9),
@@ -271,7 +382,8 @@ def main() -> int:
         }
         rows.append(row)
         print(
-            f"  cpu={cpu_med:.2f} ms | cuda={cuda_med:.2f} ms | speedup={speedup:.2f}x "
+            f"  cpu={cpu_med:.2f} ms ({cpu_peak_mib:.1f} MiB) | cuda={cuda_med:.2f} ms ({gpu_peak_mib:.1f} MiB) "
+            f"| {speedup:.2f}x | H2D/D2H={transfers['h2d']}/{transfers['d2h']} "
             f"| max_rel={max_rel:.2e} | dev={cuda_dev} | fallback={row['fallback_detected']}",
             flush=True,
         )
