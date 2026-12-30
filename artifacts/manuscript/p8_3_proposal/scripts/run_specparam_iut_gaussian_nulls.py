@@ -1,7 +1,8 @@
 #!/usr/bin/env python3
 """Controlled specparam+IUT(phase) ablation on Gaussian single-band nulls
-(matching the Gaussian peak shapes used in planted crossovers and
-laminar_composite_null_audit_v036.json), isolating aperiodic estimator
+(matching the Gaussian peak widths sigma=15/4 Hz and amplitude 0.9 used in
+planted crossovers; laminar_composite_null_audit_v036.json used amplitude 1.2
+for gaussian_*_only_ramp), isolating aperiodic estimator
 (IRLS vs specparam(2-12) vs specparam(2-40)) with IUT(phase_randomization) fixed.
 
 Does NOT overwrite specparam_iut_ablation_v036.json.
