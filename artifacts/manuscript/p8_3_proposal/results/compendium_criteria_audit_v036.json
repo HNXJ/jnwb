@@ -1,35 +1,75 @@
 {
-  "schema": "jnwb.p8_4.compendium_criteria_audit.v1",
-  "timestamp_utc": "2026-12-30T19:30:13Z",
+  "schema": "jnwb.p8_4.compendium_criteria_audit.v2",
+  "timestamp_utc": "2026-12-30T20:30:30Z",
   "jnwb_version": "0.3.6",
   "n_total": 60,
-  "n_pass": 59,
-  "n_fail": 1,
-  "failed_ids": [
-    "R5.5"
-  ],
-  "note": "Criteria derive from first-principles numerical identities, theoretical bounds, or primary-paper directional expectations; R5.5 tolerance (+/-25% rel. error) was NOT loosened to accommodate single-seed overshoot.",
-  "hill_multiseed_diagnostic_r50": {
-    "n_seeds": 50,
-    "planted_true": 0.09090909090909091,
-    "clean_median": 0.0,
-    "planted_median": 0.13793748263935263,
-    "planted_iqr": [
-      0.1190150235468348,
-      0.1527185175104407
-    ],
-    "planted_p95": [
-      0.09871637904238931,
-      0.18495307361411908
-    ],
-    "frac_within_25pct": 0.2,
-    "note": "Diagnostic only; frozen single-seed R5.5 (seed 8505) remains evaluated against +/-25% rel. error."
+  "n_live_v036": 40,
+  "n_frozen_v030_033": 20,
+  "class_summary": {
+    "impl_verif": {
+      "total": 34,
+      "live_v036": 29,
+      "frozen_v030_033": 5,
+      "statuses": {
+        "PASS": 33,
+        "FAIL": 1
+      },
+      "non_pass_or_note_ids": [
+        "R5.5"
+      ]
+    },
+    "failure_mode": {
+      "total": 10,
+      "live_v036": 4,
+      "frozen_v030_033": 6,
+      "statuses": {
+        "REPRODUCED": 10
+      },
+      "non_pass_or_note_ids": []
+    },
+    "stat_qual": {
+      "total": 11,
+      "live_v036": 7,
+      "frozen_v030_033": 4,
+      "statuses": {
+        "PASS": 10,
+        "PARTIAL": 1
+      },
+      "non_pass_or_note_ids": [
+        "R2.1"
+      ]
+    },
+    "desc_repro": {
+      "total": 5,
+      "live_v036": 0,
+      "frozen_v030_033": 5,
+      "statuses": {
+        "OBSERVED": 4,
+        "INCONCLUSIVE": 1
+      },
+      "non_pass_or_note_ids": [
+        "R6.10"
+      ]
+    }
+  },
+  "note": "Criteria are first-principles numeric/statistical checks encoded post-p8.0 (not preregistered). Items are partitioned into four mutually exclusive evidence classes; expected failure modes are labeled REPRODUCED (not PASS), R2.1 is PARTIAL (Ap.(phase) d=0.2 is 0.13 < 0.21 chance), R6.10 is INCONCLUSIVE, and frozen R5.5 remains FAIL (diagnosed benchmark censoring/contaminant mismatch).",
+  "r55_hill_diagnosis_summary": {
+    "source_json": "results/r55_hill_diagnosis_v036.json",
+    "worked_example_abs_err": 0.0,
+    "ablation_r50_medians_pct": {
+      "A_frozen_r55_spec": 13.79,
+      "B_uncensored_poisson_tauc0": 9.9,
+      "C_refractory_unit_tauc0": 8.89,
+      "D_refractory_unit_censored05": 8.69
+    },
+    "diagnosis": "jnwb.unit_quality.refractory_contamination implements Hill et al. (2011) Eq. 2 without algebraic error (worked-example abs err 0.00e+00). Frozen R5.5 overshoot arises from two benchmark-specification mismatches in run_p8_replications.py: (1) primary \u2014 passing censored_ms=0.5 on an uncensored spike train (inflating violations by tau_R/(tau_R-tau_C) = 2.0/1.5 = 4/3); (2) secondary \u2014 injecting unrefractory uniform Poisson spikes rather than a refractory contaminating unit (adding contaminant-contaminant pairs, Llobet et al. 2022). Frozen R5.5 remains FAIL verbatim in the compendium."
   },
   "items": [
     {
       "id": "R1.1",
       "title": "Analytical AR(1) Welch PSD",
-      "category": "recovery_oracle",
+      "evidence_class": "impl_verif",
+      "run_provenance": "frozen_v030_033",
       "criterion_text": "med rel err < 5%",
       "observed_text": "med=3.54%, p95=9.74%",
       "status": "PASS",
@@ -38,7 +78,8 @@
     {
       "id": "R1.2",
       "title": "MNE-Python Welch parity (DANDI LFP)",
-      "category": "exact_identity",
+      "evidence_class": "impl_verif",
+      "run_provenance": "frozen_v030_033",
       "criterion_text": "max rel diff < 1e-12 & df == 0",
       "observed_text": "max_rel_diff=9.40e-16, df=0.0",
       "status": "PASS",
@@ -47,7 +88,8 @@
     {
       "id": "R1.3",
       "title": "Multitaper variance reduction (AR(1))",
-      "category": "recovery_oracle",
+      "evidence_class": "impl_verif",
+      "run_provenance": "live_v036",
       "criterion_text": "var reduction >= 3.0x (6 tapers)",
       "observed_text": "factor=5.65x",
       "status": "PASS",
@@ -56,7 +98,8 @@
     {
       "id": "R1.4",
       "title": "Morlet wavelet energy norm & peak recovery",
-      "category": "exact_identity",
+      "evidence_class": "impl_verif",
+      "run_provenance": "live_v036",
       "criterion_text": "|L2 - 1| < 1e-12 & |peak - 25| < 0.5 Hz",
       "observed_text": "L2=1.0000000000000002, peak=25.0 Hz",
       "status": "PASS",
@@ -65,7 +108,8 @@
     {
       "id": "R1.5",
       "title": "Aperiodic 1/f exponent recovery",
-      "category": "recovery_oracle",
+      "evidence_class": "impl_verif",
+      "run_provenance": "live_v036",
       "criterion_text": "max |err| < 1e-6",
       "observed_text": "max_abs_err=2.22e-16",
       "status": "PASS",
@@ -74,25 +118,28 @@
     {
       "id": "R1.6",
       "title": "Knee-spectrum vs fixed-mode bias",
-      "category": "confound_control",
+      "evidence_class": "failure_mode",
+      "run_provenance": "live_v036",
       "criterion_text": "knee |err| < 0.05 & fixed bias > 0.10",
       "observed_text": "knee=2.000, fixed=1.777 (true 2.0)",
-      "status": "PASS",
+      "status": "REPRODUCED",
       "source_receipt": "p8_0_replications.json (live jnwb==0.3.6)"
     },
     {
       "id": "R1.7",
       "title": "Decibel estimand divergence (DANDI LFP)",
-      "category": "public_boundary",
+      "evidence_class": "desc_repro",
+      "run_provenance": "frozen_v030_033",
       "criterion_text": "D_arith > D_geom (Jensen) & sign differs vs D_rom",
       "observed_text": "arith=+0.202, rom=-0.751, geom=-0.764 dB",
-      "status": "PASS",
+      "status": "OBSERVED",
       "source_receipt": "p7_0_experiments.json"
     },
     {
       "id": "R1.8",
       "title": "Null bias of dB estimands (Gamma(4, 0.25), finite E[1/P])",
-      "category": "null_calibration",
+      "evidence_class": "stat_qual",
+      "run_provenance": "live_v036",
       "criterion_text": "|D_rom|,|D_geom| < 0.05 dB & |D_arith - 1.2494| < 0.10 dB",
       "observed_text": "rom=-0.0016, geom=-0.0006, arith=+1.220 (theo +1.249)",
       "status": "PASS",
@@ -101,7 +148,8 @@
     {
       "id": "R1.9",
       "title": "Zero-phase vs causal pre-onset leakage",
-      "category": "confound_control",
+      "evidence_class": "impl_verif",
+      "run_provenance": "live_v036",
       "criterion_text": "causal == 0 & zero-phase > 0.05",
       "observed_text": "causal=0.0e+00, zero_phase=0.3675",
       "status": "PASS",
@@ -110,7 +158,8 @@
     {
       "id": "R1.10",
       "title": "Line-noise 60/120 Hz notch attenuation",
-      "category": "recovery_oracle",
+      "evidence_class": "impl_verif",
+      "run_provenance": "live_v036",
       "criterion_text": "60/120 Hz < -20 dB & |20 Hz| < 0.1 dB",
       "observed_text": "60Hz=-36.3, 120Hz=-51.3, 20Hz=-0.002 dB",
       "status": "PASS",
@@ -119,16 +168,19 @@
     {
       "id": "R2.1",
       "title": "Uniform-gain planted crossover (depths 0.2\u20130.8)",
-      "category": "receipt_linked",
-      "criterion_text": "all +/-2c rates > 0.21 uniform chance (n=100/depth)",
-      "observed_text": "vFLIP2=[0.87, 0.76, 0.35], Ap(perm)=[0.53, 0.55, 0.41]",
-      "status": "PASS",
-      "source_receipt": "p7_0_experiments.json"
+      "evidence_class": "stat_qual",
+      "run_provenance": "frozen_v030_033",
+      "criterion_text": "all +/-2c rates > 0.21 chance incl. Ap(phase) (n=100/depth)",
+      "observed_text": "vFLIP2=[0.87, 0.76, 0.35], Ap(perm)=[0.53, 0.55, 0.41], Ap(phase)=[0.13, 0.44, 0.27]",
+      "status": "PARTIAL",
+      "source_receipt": "p7_0_experiments.json",
+      "note": "PARTIAL: recommended Ap.(phase) at depth 0.2 (0.13) falls below 0.21 uniform chance."
     },
     {
       "id": "R2.2",
       "title": "White-noise & AR(1) paired 24-ch null specificity",
-      "category": "null_calibration",
+      "evidence_class": "stat_qual",
+      "run_provenance": "frozen_v030_033",
       "criterion_text": "FPR <= 0.05 on white & AR(1) (n=100)",
       "observed_text": "white=0.00, AR(1)=0.00",
       "status": "PASS",
@@ -137,52 +189,58 @@
     {
       "id": "R2.3",
       "title": "Gain+1/f tilt CLR leakage (Lemma 2)",
-      "category": "confound_control",
+      "evidence_class": "failure_mode",
+      "run_provenance": "frozen_v030_033",
       "criterion_text": "vFLIP-GI FPR > 0.50 (failure mode) & Ap-GI <= 0.05",
       "observed_text": "GI=1.00, Ap(perm)=0.00, Ap(phase)=0.00",
-      "status": "PASS",
+      "status": "REPRODUCED",
       "source_receipt": "p7_0_experiments.json"
     },
     {
       "id": "R2.4",
       "title": "Single-band ramp falsification (gamma & beta)",
-      "category": "confound_control",
-      "criterion_text": "Ap-GI <= 0.05 on both single-band ramps & vFLIP-GI > 0.50",
+      "evidence_class": "failure_mode",
+      "run_provenance": "frozen_v030_033",
+      "criterion_text": "Ap-GI <= 0.05 on single-band ramps & vFLIP-GI > 0.50",
       "observed_text": "GI=[1.0, 1.0], vFLIP2=[0.49, 0.15], Ap=[0.01, 0.03]",
-      "status": "PASS",
+      "status": "REPRODUCED",
       "source_receipt": "p7_0_experiments.json"
     },
     {
       "id": "R2.5",
       "title": "Smooth spatially correlated profile exchangeability",
-      "category": "failure_boundary",
+      "evidence_class": "failure_mode",
+      "run_provenance": "frozen_v030_033",
       "criterion_text": "perm FPR > 0.05 (documents failure) & phase FPR <= 0.05",
       "observed_text": "vFLIP2=0.76, perm=0.10, phase=0.01",
-      "status": "PASS",
+      "status": "REPRODUCED",
       "source_receipt": "p7_0_experiments.json"
     },
     {
       "id": "R2.6",
       "title": "Paired contact-gain SD sweep (sigma_g 0\u20130.6)",
-      "category": "confound_control",
+      "evidence_class": "failure_mode",
+      "run_provenance": "frozen_v030_033",
       "criterion_text": "Ap-GI gain diff < 1e-9 & vFLIP2 +/-2c drops > 0.50",
       "observed_text": "inv_diff=4.35e-13, vFLIP2=[0.76, 0.24, 0.1, 0.02]",
-      "status": "PASS",
+      "status": "REPRODUCED",
       "source_receipt": "p7_0_experiments.json"
     },
     {
       "id": "R2.7",
       "title": "vFLIP-GI 126-multiset exact bootstrap coverage",
-      "category": "failure_boundary",
-      "criterion_text": "exact 126 multisets & documents 95% CI undercoverage (< 0.90 vs z0)",
+      "evidence_class": "failure_mode",
+      "run_provenance": "frozen_v030_033",
+      "criterion_text": "exact 126 multisets & 95% CI undercoverage (< 0.90 vs z0)",
       "observed_text": "cov_pop=0.845, cov_z0=0.535 (n=126)",
-      "status": "PASS",
+      "status": "REPRODUCED",
       "source_receipt": "vflip_gi_identifiability_p4_1.json"
     },
     {
       "id": "R2.8",
       "title": "Synthetic 1D Gaussian dipole CSD recovery",
-      "category": "exact_identity",
+      "evidence_class": "impl_verif",
+      "run_provenance": "live_v036",
       "criterion_text": "contact == 7 & 3-pt stencil rel err < 1e-12",
       "observed_text": "ch=7, stencil=0.0e+00, cont=6.0%",
       "status": "PASS",
@@ -191,25 +249,28 @@
     {
       "id": "R2.9",
       "title": "DANDI 000253 VISpm CSD smoothing sensitivity",
-      "category": "public_boundary",
+      "evidence_class": "desc_repro",
+      "run_provenance": "frozen_v030_033",
       "criterion_text": "smoothing shifts sink contact (ch 7 -> ch 2)",
       "observed_text": "sig0=ch7 (z=7.46), sig0.625=ch2 (z=7.99)",
-      "status": "PASS",
+      "status": "OBSERVED",
       "source_receipt": "dandi_confound_p4_1.json"
     },
     {
       "id": "R2.10",
       "title": "DANDI 000253 VISpm 10-ch real LFP vFLIP check",
-      "category": "public_boundary",
+      "evidence_class": "desc_repro",
+      "run_provenance": "frozen_v030_033",
       "criterion_text": "reproduces differential abstention on partial-depth LFP",
       "observed_text": "GI=True(ch6), vFLIP2/perm/phase abstain",
-      "status": "PASS",
+      "status": "OBSERVED",
       "source_receipt": "p7_0_experiments.json"
     },
     {
       "id": "R3.1",
       "title": "Tort (2010) Fig. 8 coupling-intensity sweep",
-      "category": "receipt_linked",
+      "evidence_class": "impl_verif",
+      "run_provenance": "frozen_v030_033",
       "criterion_text": "MI/HR strictly increase & PLV saturates (>0.99 at chi=0.85)",
       "observed_text": "MI=[0.0, 0.02926], HR=[0.0025, 0.7198], PLV@0.85=0.9998",
       "status": "PASS",
@@ -218,7 +279,8 @@
     {
       "id": "R3.2",
       "title": "Tort (2010) Fig. 10 bimodal coupling vs MVL",
-      "category": "confound_control",
+      "evidence_class": "impl_verif",
+      "run_provenance": "live_v036",
       "criterion_text": "bimodal MI > 0.01 & normalized MVL < 0.02",
       "observed_text": "MI=0.0314, MVL=0.0070",
       "status": "PASS",
@@ -227,7 +289,8 @@
     {
       "id": "R3.3",
       "title": "Nonuniform phase-occupancy MVL confound",
-      "category": "confound_control",
+      "evidence_class": "impl_verif",
+      "run_provenance": "live_v036",
       "criterion_text": "nonuniform phase MVL > 0.20 & MI < 0.005",
       "observed_text": "MVL=0.593, MI=9.92e-05",
       "status": "PASS",
@@ -236,43 +299,48 @@
     {
       "id": "R3.4",
       "title": "Nonsinusoidal sawtooth harmonic-induced PAC",
-      "category": "confound_control",
+      "evidence_class": "failure_mode",
+      "run_provenance": "live_v036",
       "criterion_text": "sawtooth harmonic triggers false PAC (p < 0.05)",
       "observed_text": "MI=0.0023, p=0.0196",
-      "status": "PASS",
+      "status": "REPRODUCED",
       "source_receipt": "p8_0_replications.json (live jnwb==0.3.6)"
     },
     {
       "id": "R3.5",
       "title": "Shared evoked-transient spurious PAC control",
-      "category": "confound_control",
+      "evidence_class": "failure_mode",
+      "run_provenance": "live_v036",
       "criterion_text": "evoked transient triggers false PAC (p < 0.05)",
       "observed_text": "MI=0.0844, p=0.0244",
-      "status": "PASS",
+      "status": "REPRODUCED",
       "source_receipt": "p8_0_replications.json (live jnwb==0.3.6)"
     },
     {
       "id": "R3.6",
       "title": "100-seed low-SNR Rician sweep (Prop. 1)",
-      "category": "receipt_linked",
+      "evidence_class": "failure_mode",
+      "run_provenance": "frozen_v030_033",
       "criterion_text": "gamma-amp MI ratio median > 2.0 (Prop. 1 inflation)",
       "observed_text": "ratio=14.42x",
-      "status": "PASS",
+      "status": "REPRODUCED",
       "source_receipt": "p7_0_experiments.json"
     },
     {
       "id": "R3.7",
       "title": "2-cond PAC confound: default, caliper & OLS",
-      "category": "receipt_linked",
-      "criterion_text": "unm/z FPR > 0.50 & Euc-0.25/OLS <= 0.05 (MW)",
-      "observed_text": "unm=1.00, z=0.97, cheb=0.12/0.24, euc25=0.04, ols=0.03",
+      "evidence_class": "stat_qual",
+      "run_provenance": "frozen_v030_033",
+      "criterion_text": "unm/z FPR > 0.50; Euc-0.25 MW & OLS <= 0.05; Euc-0.25 W 95% CI covers 0.05",
+      "observed_text": "unm=1.00, z=0.97, cheb=0.12/0.24, euc25 MW=0.04, W=0.08 [0.04,0.15], ols=0.03",
       "status": "PASS",
       "source_receipt": "p7_0_experiments.json"
     },
     {
       "id": "R3.8",
       "title": "Non-saturated PAC power curve (aligned & opposing)",
-      "category": "receipt_linked",
+      "evidence_class": "stat_qual",
+      "run_provenance": "frozen_v030_033",
       "criterion_text": "all aligned/opposing dChi=0.10 power > 0.50",
       "observed_text": "aligned=[0.66, 0.92, 0.88], opposing=[0.66, 0.78, 0.58]",
       "status": "PASS",
@@ -281,7 +349,8 @@
     {
       "id": "R3.9",
       "title": "2D comodulogram localization & BH-FDR",
-      "category": "recovery_oracle",
+      "evidence_class": "impl_verif",
+      "run_provenance": "live_v036",
       "criterion_text": "peak == [1,1] & q_FDR < 0.05",
       "observed_text": "peak=[1, 1], MI=0.0664, q=0.0149",
       "status": "PASS",
@@ -290,7 +359,8 @@
     {
       "id": "R3.10",
       "title": "PPC sample-size bias invariance vs PLV",
-      "category": "null_calibration",
+      "evidence_class": "stat_qual",
+      "run_provenance": "live_v036",
       "criterion_text": "|PPC| < 0.02 & PLV strictly decreases with N",
       "observed_text": "PPC=[-0.0022, -0.0014, -0.0009, -0.0002], PLV=[0.281, 0.194, 0.123, 0.062]",
       "status": "PASS",
@@ -299,7 +369,8 @@
     {
       "id": "R4.1",
       "title": "Imaginary coherency zero-lag immunity",
-      "category": "confound_control",
+      "evidence_class": "impl_verif",
+      "run_provenance": "live_v036",
       "criterion_text": "|Im(Coh)| < 0.10 & std Coh > 0.80",
       "observed_text": "Coh=0.979, |Im|=0.0222",
       "status": "PASS",
@@ -308,7 +379,8 @@
     {
       "id": "R4.2",
       "title": "wPLI lagged VAR(2) vs zero-lag common noise",
-      "category": "receipt_linked",
+      "evidence_class": "impl_verif",
+      "run_provenance": "frozen_v030_033",
       "criterion_text": "wPLI lagged > 0.50 & zero-lag < 0.20",
       "observed_text": "lag=0.759, 0-lag=0.098",
       "status": "PASS",
@@ -317,7 +389,8 @@
     {
       "id": "R4.3",
       "title": "Coherence derangement bias floor vs N",
-      "category": "null_calibration",
+      "evidence_class": "stat_qual",
+      "run_provenance": "live_v036",
       "criterion_text": "strictly decreasing with N (10 > 25 > 50)",
       "observed_text": "[0.0077, 0.0025, 0.0016]",
       "status": "PASS",
@@ -326,7 +399,8 @@
     {
       "id": "R4.4",
       "title": "Bipolar re-referencing removes common-ref coherence",
-      "category": "confound_control",
+      "evidence_class": "impl_verif",
+      "run_provenance": "live_v036",
       "criterion_text": "bipolar < 0.10 & monopolar > 0.50",
       "observed_text": "mono=0.881, bip=0.035",
       "status": "PASS",
@@ -335,7 +409,8 @@
     {
       "id": "R4.5",
       "title": "Parametric VAR(2) Granger & AIC lag order",
-      "category": "recovery_oracle",
+      "evidence_class": "impl_verif",
+      "run_provenance": "live_v036",
       "criterion_text": "order==2 & X->Y > 10 * Y->X",
       "observed_text": "X->Y=0.266, Y->X=0.0003, p=2",
       "status": "PASS",
@@ -344,7 +419,8 @@
     {
       "id": "R4.6",
       "title": "Conditional Granger suppresses common driver Z",
-      "category": "confound_control",
+      "evidence_class": "impl_verif",
+      "run_provenance": "live_v036",
       "criterion_text": "cond < 0.01 & uncond > 0.20",
       "observed_text": "uncond=0.898, cond=1.25e-05",
       "status": "PASS",
@@ -353,7 +429,8 @@
     {
       "id": "R4.7",
       "title": "Nonparametric spectral Granger factorization",
-      "category": "recovery_oracle",
+      "evidence_class": "impl_verif",
+      "run_provenance": "live_v036",
       "criterion_text": "X->Y > 10 * Y->X",
       "observed_text": "X->Y=0.271, Y->X=0.0046",
       "status": "PASS",
@@ -362,7 +439,8 @@
     {
       "id": "R4.8",
       "title": "Time-reversed Granger rejects asymmetric-SNR mix",
-      "category": "confound_control",
+      "evidence_class": "impl_verif",
+      "run_provenance": "live_v036",
       "criterion_text": "true_confirmed==True & mix_confirmed==False",
       "observed_text": "true=True, mix=False",
       "status": "PASS",
@@ -371,7 +449,8 @@
     {
       "id": "R4.9",
       "title": "Phase Slope Index directionality symmetry",
-      "category": "exact_identity",
+      "evidence_class": "impl_verif",
+      "run_provenance": "live_v036",
       "criterion_text": "|PSI(X,Y) + PSI(Y,X)| < 1e-12",
       "observed_text": "PSI=+0.9557 / -0.9557",
       "status": "PASS",
@@ -380,7 +459,8 @@
     {
       "id": "R4.10",
       "title": "Nonlinear Transfer Entropy vs linear Granger",
-      "category": "confound_control",
+      "evidence_class": "impl_verif",
+      "run_provenance": "live_v036",
       "criterion_text": "TE > 0.10 bits & linear GC < 0.02",
       "observed_text": "TE=0.474, GC=0.0040",
       "status": "PASS",
@@ -389,7 +469,8 @@
     {
       "id": "R5.1",
       "title": "Causal vs acausal PSTH onset-leakage test",
-      "category": "confound_control",
+      "evidence_class": "impl_verif",
+      "run_provenance": "live_v036",
       "criterion_text": "causal == 0 & acausal > 1.0 Hz",
       "observed_text": "causal=0.0, acausal=8.67 Hz",
       "status": "PASS",
@@ -398,7 +479,8 @@
     {
       "id": "R5.2",
       "title": "Stimulus-onset Fano factor quenching",
-      "category": "recovery_oracle",
+      "evidence_class": "impl_verif",
+      "run_provenance": "live_v036",
       "criterion_text": "FF_post < 1.0 < FF_pre",
       "observed_text": "pre=3.00, post=0.50",
       "status": "PASS",
@@ -407,16 +489,18 @@
     {
       "id": "R5.3",
       "title": "Firing-rate dependence of noise correlation",
-      "category": "confound_control",
+      "evidence_class": "failure_mode",
+      "run_provenance": "live_v036",
       "criterion_text": "high_rate_rsc > low_rate_rsc + 0.10",
       "observed_text": "low=0.377, high=0.824",
-      "status": "PASS",
+      "status": "REPRODUCED",
       "source_receipt": "p8_0_replications.json (live jnwb==0.3.6)"
     },
     {
       "id": "R5.4",
       "title": "ISI CV across regular, Poisson & bursty trains",
-      "category": "recovery_oracle",
+      "evidence_class": "impl_verif",
+      "run_provenance": "live_v036",
       "criterion_text": "reg < 0.50, 0.80 <= poi <= 1.20, bur > 1.50",
       "observed_text": "reg=0.19, poi=1.07, bur=2.83",
       "status": "PASS",
@@ -425,17 +509,19 @@
     {
       "id": "R5.5",
       "title": "Refractory-period contamination recovery",
-      "category": "recovery_oracle",
+      "evidence_class": "impl_verif",
+      "run_provenance": "live_v036",
       "criterion_text": "clean <= 1.0% & |est - true|/true <= 25% ([6.8%, 11.4%])",
-      "observed_text": "clean=0.0%, planted=9.1%, est=12.6% (rel err +38.7%)",
+      "observed_text": "clean=0.0%, planted=9.1%, est=12.6% (+38.7%)",
       "status": "FAIL",
       "source_receipt": "p8_0_replications.json (live jnwb==0.3.6)",
-      "note": "Honest FAIL on single seed 8505; tolerance not loosened post hoc."
+      "note": "Frozen R5.5 FAIL retained; jnwb impl exact (0.00e+00 err on Hill oracle). Benchmark passed censored_ms=0.5 on uncensored uniform-Poisson spikes (r55_hill_diagnosis_v036.json)."
     },
     {
       "id": "R5.6",
       "title": "Orthogonal-rotation invariance (CKA & dCor)",
-      "category": "exact_identity",
+      "evidence_class": "impl_verif",
+      "run_provenance": "live_v036",
       "criterion_text": "|CKA - 1| < 1e-12 & |dCor - 1| < 1e-12",
       "observed_text": "CKA=1.000000000000000, dCor=1.000000000000000",
       "status": "PASS",
@@ -444,7 +530,8 @@
     {
       "id": "R5.7",
       "title": "Nested CV unbiasedness on p>>n null noise",
-      "category": "null_calibration",
+      "evidence_class": "stat_qual",
+      "run_provenance": "live_v036",
       "criterion_text": "acc within 0.50 +/- 2*SE ([0.388, 0.612])",
       "observed_text": "acc=0.537 (n=80)",
       "status": "PASS",
@@ -453,7 +540,8 @@
     {
       "id": "R5.8",
       "title": "Synthetic 2D Gaussian RF recovery vs null",
-      "category": "receipt_linked",
+      "evidence_class": "impl_verif",
+      "run_provenance": "frozen_v030_033",
       "criterion_text": "R^2 > 0.95, p_planted < 0.05, p_null > 0.05",
       "observed_text": "R2=0.994, p_pl=0.0033, p_null=0.807",
       "status": "PASS",
@@ -462,7 +550,8 @@
     {
       "id": "R5.9",
       "title": "RF recovery under 20% missing grid cells",
-      "category": "recovery_oracle",
+      "evidence_class": "impl_verif",
+      "run_provenance": "live_v036",
       "criterion_text": "R^2 > 0.95, center err < 0.2 deg, p < 0.05",
       "observed_text": "err=0.016 deg, R2=0.998, p=0.010",
       "status": "PASS",
@@ -471,16 +560,18 @@
     {
       "id": "R5.10",
       "title": "DANDI 000253 Neuropixels grating/blank & period-4",
-      "category": "public_boundary",
+      "evidence_class": "desc_repro",
+      "run_provenance": "frozen_v030_033",
       "criterion_text": "grating sig > subsample25 med > blank sig",
       "observed_text": "grat=83, sub25=47, blank=3",
-      "status": "PASS",
+      "status": "OBSERVED",
       "source_receipt": "p7_0_experiments.json / dandi_confound_p4_1.json"
     },
     {
       "id": "R6.1",
       "title": "Cluster-permutation FWER on AR(1) null",
-      "category": "null_calibration",
+      "evidence_class": "stat_qual",
+      "run_provenance": "live_v036",
       "criterion_text": "95% CP CI covers nominal 0.05 (n=60)",
       "observed_text": "FWER=0.067 [0.018, 0.162]",
       "status": "PASS",
@@ -489,7 +580,8 @@
     {
       "id": "R6.2",
       "title": "BH vs BY FDR monotonicity & conservatism",
-      "category": "exact_identity",
+      "evidence_class": "impl_verif",
+      "run_provenance": "live_v036",
       "criterion_text": "BH tp==10, fp==0 & q_BY >= q_BH - 1e-12",
       "observed_text": "BH=10/10 (fp=0), BY=0/10",
       "status": "PASS",
@@ -498,7 +590,8 @@
     {
       "id": "R6.3",
       "title": "Exact 2^N sign-flip enumeration (N=10)",
-      "category": "exact_identity",
+      "evidence_class": "impl_verif",
+      "run_provenance": "live_v036",
       "criterion_text": "abs_diff < 1e-12 vs exact 2/1024",
       "observed_text": "p=0.001953, diff=0.0e+00",
       "status": "PASS",
@@ -507,7 +600,8 @@
     {
       "id": "R6.4",
       "title": "Conditional Poisson test under unequal exposures",
-      "category": "null_calibration",
+      "evidence_class": "stat_qual",
+      "run_provenance": "live_v036",
       "criterion_text": "FPR <= 0.05 or 95% CP CI covers 0.05 (n=200)",
       "observed_text": "FPR=0.000 [0.000, 0.018]",
       "status": "PASS",
@@ -516,7 +610,8 @@
     {
       "id": "R6.5",
       "title": "Clopper-Pearson exact coverage vs Wald",
-      "category": "null_calibration",
+      "evidence_class": "stat_qual",
+      "run_provenance": "live_v036",
       "criterion_text": "Clopper-Pearson coverage >= 0.95 for all p",
       "observed_text": "CP=[98.4, 97.8, 95.9]%, Wald=[63.9, 92.1, 95.9]%",
       "status": "PASS",
@@ -525,7 +620,8 @@
     {
       "id": "R6.6",
       "title": "MAD-robust bad-channel correlation screening",
-      "category": "recovery_oracle",
+      "evidence_class": "impl_verif",
+      "run_provenance": "live_v036",
       "criterion_text": "detected_bad_channels == [5]",
       "observed_text": "flagged=[5]",
       "status": "PASS",
@@ -534,7 +630,8 @@
     {
       "id": "R6.7",
       "title": "Non-pooling refusal & bad-channel mask propagation",
-      "category": "exact_identity",
+      "evidence_class": "impl_verif",
+      "run_provenance": "live_v036",
       "criterion_text": "cross-class raises ValueError & masked ch3 is NaN",
       "observed_text": "ValueError=True, NaN_mask=True",
       "status": "PASS",
@@ -543,7 +640,8 @@
     {
       "id": "R6.8",
       "title": "Pre-logged dB refusal & devour NWB round-trip",
-      "category": "exact_identity",
+      "evidence_class": "impl_verif",
+      "run_provenance": "live_v036",
       "criterion_text": "dB refused, devour verified, round-trip err == 0.0 V",
       "observed_text": "refused=True, err=0.0e+00 V",
       "status": "PASS",
@@ -552,7 +650,8 @@
     {
       "id": "R6.9",
       "title": "Deterministic seeded RNG reproducibility",
-      "category": "exact_identity",
+      "evidence_class": "impl_verif",
+      "run_provenance": "live_v036",
       "criterion_text": "identical seed diff == 0.0",
       "observed_text": "diff=0.0e+00",
       "status": "PASS",
@@ -561,10 +660,11 @@
     {
       "id": "R6.10",
       "title": "378-trial pre-specified agent benchmark (0.3.0)",
-      "category": "failure_boundary",
-      "criterion_text": "reports frozen 378-trial inconclusive contrast (p_Holm==1.0)",
+      "evidence_class": "desc_repro",
+      "run_provenance": "frozen_v030_033",
+      "criterion_text": "frozen 378-trial benchmark (descriptive, not PASS/FAIL)",
       "observed_text": "n=378, C2-C0=-0.1 pp, p_Holm=1.000",
-      "status": "PASS",
+      "status": "INCONCLUSIVE",
       "source_receipt": "agentic_benchmark_results.json / challenge_benchmark_results.json"
     }
   ]

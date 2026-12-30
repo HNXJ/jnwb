@@ -1,84 +1,95 @@
 #!/usr/bin/env python3
-"""Evaluate all 60 compendium items (R1.1-R6.10) against independently justified
-first-principles numeric/statistical pass/fail criteria (never retuned post hoc).
+"""Evaluate all 60 compendium items (R1.1-R6.10) into four mutually exclusive
+evidence classes and explicit live (jnwb==0.3.6) vs frozen (0.3.0-0.3.3) provenance:
 
-Reads live v0.3.6 metrics from p8_3_proposal/results/v036_40live_verification.json
-and runs a quick diagnostic R=50 multi-seed Hill refractory-contamination check
-(preserving the frozen single-seed R5.5 outcome verbatim).
+  - impl_verif   (34: 29 live, 5 frozen): deterministic identities, positive oracles, contract guards
+                                          -> 33 PASS, 1 FAIL (R5.5: benchmark spec mismatch; impl exact)
+  - failure_mode (10:  4 live, 6 frozen): expected artifact/confound/failure-boundary reproductions
+                                          -> 10 REPRODUCED
+  - stat_qual    (11:  7 live, 4 frozen): Monte Carlo / finite-sample inferential calibration
+                                          -> 10 PASS, 1 PARTIAL (R2.1: Ap.(phase) d=0.2 is 0.13 < 0.21)
+  - desc_repro   ( 5:  0 live, 5 frozen): public DANDI observations & inconclusive agent benchmark
+                                          -> 4 OBSERVED, 1 INCONCLUSIVE (R6.10)
 
+Criteria are first-principles numeric/statistical checks encoded post-p8.0 (never retuned).
+Reads v036_40live_verification.json, p7_0_experiments.json, and r55_hill_diagnosis_v036.json.
 Writes p8_3_proposal/results/compendium_criteria_audit_v036.json.
 """
 from __future__ import annotations
 
 import json
-import sys
 import time
 from pathlib import Path
 
-import numpy as np
-from scipy import stats
-
 REPO = Path(__file__).resolve().parents[4]
-V036_SRC = Path("/home/hamm/.cache/claude-tmp/jnwb_v036_src")
-if V036_SRC.is_dir():
-    sys.path.insert(0, str(V036_SRC))
-import jnwb  # noqa: E402
-
 IN_JSON = REPO / "artifacts/manuscript/p8_3_proposal/results/v036_40live_verification.json"
+P7_JSON = REPO / "artifacts/manuscript/results/p7_0_experiments.json"
+R55_JSON = REPO / "artifacts/manuscript/p8_3_proposal/results/r55_hill_diagnosis_v036.json"
 OUT_JSON = REPO / "artifacts/manuscript/p8_3_proposal/results/compendium_criteria_audit_v036.json"
 
+IMPL_VERIF_IDS = {
+    "R1.1", "R1.2", "R1.3", "R1.4", "R1.5", "R1.9", "R1.10",
+    "R2.8",
+    "R3.1", "R3.2", "R3.3", "R3.9",
+    "R4.1", "R4.2", "R4.4", "R4.5", "R4.6", "R4.7", "R4.8", "R4.9", "R4.10",
+    "R5.1", "R5.2", "R5.4", "R5.5", "R5.6", "R5.8", "R5.9",
+    "R6.2", "R6.3", "R6.6", "R6.7", "R6.8", "R6.9",
+}
+FAILURE_MODE_IDS = {
+    "R1.6",
+    "R2.3", "R2.4", "R2.5", "R2.6", "R2.7",
+    "R3.4", "R3.5", "R3.6",
+    "R5.3",
+}
+STAT_QUAL_IDS = {
+    "R1.8",
+    "R2.1", "R2.2",
+    "R3.7", "R3.8", "R3.10",
+    "R4.3",
+    "R5.7",
+    "R6.1", "R6.4", "R6.5",
+}
+DESC_REPRO_IDS = {
+    "R1.7", "R2.9", "R2.10", "R5.10", "R6.10",
+}
 
-def _cp_ci(k: int, n: int, alpha: float = 0.05) -> tuple[float, float]:
-    lo = 0.0 if k == 0 else float(stats.beta.ppf(alpha / 2, k, n - k + 1))
-    hi = 1.0 if k == n else float(stats.beta.ppf(1 - alpha / 2, k + 1, n - k))
-    return lo, hi
-
-
-def _hill_multiseed_diagnostic(n_seeds: int = 50) -> dict:
-    """Diagnostic R=50 check of Hill (2011) refractory contamination estimator (matching R5.5 generator)."""
-    dur = 1000.0
-    clean_ests = []
-    planted_ests = []
-    planted_true_vals = []
-    for s in range(n_seeds):
-        rng = np.random.default_rng(8500 + s)
-        clean_isis = 0.0025 + rng.exponential(scale=0.0975, size=10000)
-        clean_st = np.cumsum(clean_isis)
-        clean_st = clean_st[clean_st < dur]
-        c_est = float(jnwb.refractory_contamination(clean_st, duration_s=dur, refractory_ms=2.0, censored_ms=0.5)["contamination"])
-        clean_ests.append(c_est)
-        n_cont = int(0.10 * len(clean_st))
-        planted_true_vals.append(float(n_cont / (len(clean_st) + n_cont)))
-        cont_st = np.sort(np.concatenate([clean_st, rng.uniform(0.0, dur, size=n_cont)]))
-        p_est = float(jnwb.refractory_contamination(cont_st, duration_s=dur, refractory_ms=2.0, censored_ms=0.5)["contamination"])
-        planted_ests.append(p_est)
-    c_arr = np.asarray(clean_ests)
-    p_arr = np.asarray(planted_ests)
-    planted_true = float(np.median(planted_true_vals))
-    within_25 = int(np.sum(np.abs(p_arr - planted_true) <= 0.25 * planted_true))
-    return {
-        "n_seeds": n_seeds,
-        "planted_true": planted_true,
-        "clean_median": float(np.median(c_arr)),
-        "planted_median": float(np.median(p_arr)),
-        "planted_iqr": [float(np.percentile(p_arr, 25)), float(np.percentile(p_arr, 75))],
-        "planted_p95": [float(np.percentile(p_arr, 2.5)), float(np.percentile(p_arr, 97.5))],
-        "frac_within_25pct": within_25 / n_seeds,
-        "note": "Diagnostic only; frozen single-seed R5.5 (seed 8505) remains evaluated against +/-25% rel. error.",
-    }
+assert len(IMPL_VERIF_IDS) == 34
+assert len(FAILURE_MODE_IDS) == 10
+assert len(STAT_QUAL_IDS) == 11
+assert len(DESC_REPRO_IDS) == 5
+assert len(IMPL_VERIF_IDS | FAILURE_MODE_IDS | STAT_QUAL_IDS | DESC_REPRO_IDS) == 60
 
 
-def evaluate_all(by_id: dict[str, dict]) -> list[dict]:
+def _evidence_class(rid: str) -> str:
+    if rid in IMPL_VERIF_IDS:
+        return "impl_verif"
+    if rid in FAILURE_MODE_IDS:
+        return "failure_mode"
+    if rid in STAT_QUAL_IDS:
+        return "stat_qual"
+    if rid in DESC_REPRO_IDS:
+        return "desc_repro"
+    raise KeyError(f"Unclassified compendium ID: {rid}")
+
+
+def _run_provenance(source_receipt: str) -> str:
+    return "live_v036" if "live jnwb==0.3.6" in source_receipt else "frozen_v030_033"
+
+
+def evaluate_all(by_id: dict[str, dict], p7: dict) -> list[dict]:
     items: list[dict] = []
 
-    def check(rid: str, category: str, criterion: str, passed: bool, observed: str, note: str = "") -> None:
+    def check(rid: str, criterion: str, status: str, observed: str, note: str = "") -> None:
+        eclass = _evidence_class(rid)
+        rprov = _run_provenance(by_id[rid]["source_receipt"])
         rec = {
             "id": rid,
             "title": by_id[rid]["title"],
-            "category": category,
+            "evidence_class": eclass,
+            "run_provenance": rprov,
             "criterion_text": criterion,
             "observed_text": observed,
-            "status": "PASS" if passed else "FAIL",
+            "status": status,
             "source_receipt": by_id[rid]["source_receipt"],
         }
         if note:
@@ -88,283 +99,343 @@ def evaluate_all(by_id: dict[str, dict]) -> list[dict]:
     def M(rid: str) -> dict:
         return by_id[rid]["metrics"]
 
+    # Extract exact Ap.(phase) rates for R2.1 & Euc-0.25 Wilcoxon CI for R3.7 from p7_0_experiments.json
+    pp_by_d = {r["depth_frac"]: r for r in p7["exp_b_laminar_paired"]["paired_planted_rows"]}
+    ap_phase_pm2c = [float(pp_by_d[d]["ap_phase"]["uncond_pm2c_rate"]) for d in (0.2, 0.5, 0.8)]
+    c25_wilc = p7["exp_a_pac_montecarlo"]["two_condition_stress_test"]["caliper_sweep"][0]["type1_error_matched_wilcoxon"]
+
     # --- Family 1: Spectral & Aperiodic ---
     m = M("R1.1")
-    check("R1.1", "recovery_oracle", "med rel err < 5%", m["median_rel_err"] < 0.05,
+    check("R1.1", "med rel err < 5%", "PASS" if m["median_rel_err"] < 0.05 else "FAIL",
           f"med={m['median_rel_err']*100:.2f}%, p95={m['p95_rel_err']*100:.2f}%")
     m = M("R1.2")
-    check("R1.2", "exact_identity", "max rel diff < 1e-12 & df == 0",
-          m["max_rel_diff"] < 1e-12 and m["df_hz"] == 0.0,
+    check("R1.2", "max rel diff < 1e-12 & df == 0",
+          "PASS" if (m["max_rel_diff"] < 1e-12 and m["df_hz"] == 0.0) else "FAIL",
           f"max_rel_diff={m['max_rel_diff']:.2e}, df={m['df_hz']}")
     m = M("R1.3")
-    check("R1.3", "recovery_oracle", "var reduction >= 3.0x (6 tapers)",
-          m["median_var_reduction_factor"] >= 3.0,
+    check("R1.3", "var reduction >= 3.0x (6 tapers)",
+          "PASS" if m["median_var_reduction_factor"] >= 3.0 else "FAIL",
           f"factor={m['median_var_reduction_factor']:.2f}x")
     m = M("R1.4")
-    check("R1.4", "exact_identity", "|L2 - 1| < 1e-12 & |peak - 25| < 0.5 Hz",
-          abs(m["unit_energy_l2"] - 1.0) < 1e-12 and abs(m["recovered_peak_hz"] - m["true_freq_hz"]) < 0.5,
+    check("R1.4", "|L2 - 1| < 1e-12 & |peak - 25| < 0.5 Hz",
+          "PASS" if (abs(m["unit_energy_l2"] - 1.0) < 1e-12 and abs(m["recovered_peak_hz"] - m["true_freq_hz"]) < 0.5) else "FAIL",
           f"L2={m['unit_energy_l2']:.16f}, peak={m['recovered_peak_hz']} Hz")
     m = M("R1.5")
-    check("R1.5", "recovery_oracle", "max |err| < 1e-6", m["max_abs_err"] < 1e-6,
+    check("R1.5", "max |err| < 1e-6", "PASS" if m["max_abs_err"] < 1e-6 else "FAIL",
           f"max_abs_err={m['max_abs_err']:.2e}")
     m = M("R1.6")
-    check("R1.6", "confound_control", "knee |err| < 0.05 & fixed bias > 0.10",
-          abs(m["knee_mode_exp"] - m["true_exponent"]) < 0.05 and abs(m["fixed_mode_exp"] - m["true_exponent"]) > 0.10,
+    check("R1.6", "knee |err| < 0.05 & fixed bias > 0.10",
+          "REPRODUCED" if (abs(m["knee_mode_exp"] - m["true_exponent"]) < 0.05 and abs(m["fixed_mode_exp"] - m["true_exponent"]) > 0.10) else "FAIL",
           f"knee={m['knee_mode_exp']:.3f}, fixed={m['fixed_mode_exp']:.3f} (true {m['true_exponent']:.1f})")
     m = M("R1.7")
-    check("R1.7", "public_boundary", "D_arith > D_geom (Jensen) & sign differs vs D_rom",
-          m["d_arith"] > m["d_geom"] and (m["d_arith"] > 0 > m["d_rom"]),
+    check("R1.7", "D_arith > D_geom (Jensen) & sign differs vs D_rom",
+          "OBSERVED" if (m["d_arith"] > m["d_geom"] and (m["d_arith"] > 0 > m["d_rom"])) else "FAIL",
           f"arith={m['d_arith']:+.3f}, rom={m['d_rom']:+.3f}, geom={m['d_geom']:+.3f} dB")
     m = M("R1.8")
-    check("R1.8", "null_calibration", "|D_rom|,|D_geom| < 0.05 dB & |D_arith - 1.2494| < 0.10 dB",
-          abs(m["mean_d_rom_db"]) < 0.05 and abs(m["mean_d_geom_db"]) < 0.05 and abs(m["mean_d_arith_db"] - m["theoretical_jensen_db"]) < 0.10,
+    check("R1.8", "|D_rom|,|D_geom| < 0.05 dB & |D_arith - 1.2494| < 0.10 dB",
+          "PASS" if (abs(m["mean_d_rom_db"]) < 0.05 and abs(m["mean_d_geom_db"]) < 0.05 and abs(m["mean_d_arith_db"] - m["theoretical_jensen_db"]) < 0.10) else "FAIL",
           f"rom={m['mean_d_rom_db']:+.4f}, geom={m['mean_d_geom_db']:+.4f}, arith={m['mean_d_arith_db']:+.3f} (theo +{m['theoretical_jensen_db']:.3f})")
     m = M("R1.9")
-    check("R1.9", "confound_control", "causal == 0 & zero-phase > 0.05",
-          m["causal_pre_onset_max"] == 0.0 and m["zero_phase_pre_onset_max"] > 0.05,
+    check("R1.9", "causal == 0 & zero-phase > 0.05",
+          "PASS" if (m["causal_pre_onset_max"] == 0.0 and m["zero_phase_pre_onset_max"] > 0.05) else "FAIL",
           f"causal={m['causal_pre_onset_max']:.1e}, zero_phase={m['zero_phase_pre_onset_max']:.4f}")
     m = M("R1.10")
-    check("R1.10", "recovery_oracle", "60/120 Hz < -20 dB & |20 Hz| < 0.1 dB",
-          m["atten_60hz_db"] < -20.0 and m["atten_120hz_db"] < -20.0 and abs(m["signal_20hz_change_db"]) < 0.1,
+    check("R1.10", "60/120 Hz < -20 dB & |20 Hz| < 0.1 dB",
+          "PASS" if (m["atten_60hz_db"] < -20.0 and m["atten_120hz_db"] < -20.0 and abs(m["signal_20hz_change_db"]) < 0.1) else "FAIL",
           f"60Hz={m['atten_60hz_db']:.1f}, 120Hz={m['atten_120hz_db']:.1f}, 20Hz={m['signal_20hz_change_db']:+.3f} dB")
 
     # --- Family 2: Laminar & CSD ---
     m = M("R2.1")
-    check("R2.1", "receipt_linked", "all +/-2c rates > 0.21 uniform chance (n=100/depth)",
-          all(v > 0.21 for v in m["vflip2_pm2c_d02_d05_d08"]) and all(v > 0.21 for v in m["ap_perm_pm2c_d02_d05_d08"]),
-          f"vFLIP2={m['vflip2_pm2c_d02_d05_d08']}, Ap(perm)={m['ap_perm_pm2c_d02_d05_d08']}")
+    all_above = all(v > 0.21 for v in m["vflip2_pm2c_d02_d05_d08"]) and all(v > 0.21 for v in m["ap_perm_pm2c_d02_d05_d08"]) and all(v > 0.21 for v in ap_phase_pm2c)
+    check("R2.1", "all +/-2c rates > 0.21 chance incl. Ap(phase) (n=100/depth)",
+          "PASS" if all_above else "PARTIAL",
+          f"vFLIP2={m['vflip2_pm2c_d02_d05_d08']}, Ap(perm)={m['ap_perm_pm2c_d02_d05_d08']}, Ap(phase)={ap_phase_pm2c}",
+          note="PARTIAL: recommended Ap.(phase) at depth 0.2 (0.13) falls below 0.21 uniform chance.")
     m = M("R2.2")
-    check("R2.2", "null_calibration", "FPR <= 0.05 on white & AR(1) (n=100)",
-          m["white_noise_fpr_all4"] <= 0.05 and m["ar_background_fpr_all4"] <= 0.05,
+    check("R2.2", "FPR <= 0.05 on white & AR(1) (n=100)",
+          "PASS" if (m["white_noise_fpr_all4"] <= 0.05 and m["ar_background_fpr_all4"] <= 0.05) else "FAIL",
           f"white={m['white_noise_fpr_all4']:.2f}, AR(1)={m['ar_background_fpr_all4']:.2f}")
     m = M("R2.3")
-    check("R2.3", "confound_control", "vFLIP-GI FPR > 0.50 (failure mode) & Ap-GI <= 0.05",
-          m["vflip_gi_fpr"] > 0.50 and m["ap_perm_fpr"] <= 0.05 and m["ap_phase_fpr"] <= 0.05,
+    check("R2.3", "vFLIP-GI FPR > 0.50 (failure mode) & Ap-GI <= 0.05",
+          "REPRODUCED" if (m["vflip_gi_fpr"] > 0.50 and m["ap_perm_fpr"] <= 0.05 and m["ap_phase_fpr"] <= 0.05) else "FAIL",
           f"GI={m['vflip_gi_fpr']:.2f}, Ap(perm)={m['ap_perm_fpr']:.2f}, Ap(phase)={m['ap_phase_fpr']:.2f}")
     m = M("R2.4")
-    check("R2.4", "confound_control", "Ap-GI <= 0.05 on both single-band ramps & vFLIP-GI > 0.50",
-          all(x <= 0.05 for x in m["ap_perm_gam_bet"]) and all(x > 0.50 for x in m["vflip_gi_gam_bet"]),
+    check("R2.4", "Ap-GI <= 0.05 on single-band ramps & vFLIP-GI > 0.50",
+          "REPRODUCED" if (all(x <= 0.05 for x in m["ap_perm_gam_bet"]) and all(x > 0.50 for x in m["vflip_gi_gam_bet"])) else "FAIL",
           f"GI={m['vflip_gi_gam_bet']}, vFLIP2={m['vflip2_gam_bet']}, Ap={m['ap_perm_gam_bet']}")
     m = M("R2.5")
-    check("R2.5", "failure_boundary", "perm FPR > 0.05 (documents failure) & phase FPR <= 0.05",
-          m["ap_perm_fpr"] > 0.05 and m["ap_phase_fpr"] <= 0.05,
+    check("R2.5", "perm FPR > 0.05 (documents failure) & phase FPR <= 0.05",
+          "REPRODUCED" if (m["ap_perm_fpr"] > 0.05 and m["ap_phase_fpr"] <= 0.05) else "FAIL",
           f"vFLIP2={m['vflip2_fpr']:.2f}, perm={m['ap_perm_fpr']:.2f}, phase={m['ap_phase_fpr']:.2f}")
     m = M("R2.6")
-    check("R2.6", "confound_control", "Ap-GI gain diff < 1e-9 & vFLIP2 +/-2c drops > 0.50",
-          m["max_inv_diff"] < 1e-9 and (m["vflip2_pm2c"][0] - m["vflip2_pm2c"][-1]) > 0.50,
+    check("R2.6", "Ap-GI gain diff < 1e-9 & vFLIP2 +/-2c drops > 0.50",
+          "REPRODUCED" if (m["max_inv_diff"] < 1e-9 and (m["vflip2_pm2c"][0] - m["vflip2_pm2c"][-1]) > 0.50) else "FAIL",
           f"inv_diff={m['max_inv_diff']:.2e}, vFLIP2={m['vflip2_pm2c']}")
     m = M("R2.7")
-    check("R2.7", "failure_boundary", "exact 126 multisets & documents 95% CI undercoverage (< 0.90 vs z0)",
-          m["n_multisets"] == 126 and m["cov_true_z0"] < 0.90,
+    check("R2.7", "exact 126 multisets & 95% CI undercoverage (< 0.90 vs z0)",
+          "REPRODUCED" if (m["n_multisets"] == 126 and m["cov_true_z0"] < 0.90) else "FAIL",
           f"cov_pop={m['cov_pop_ref']:.3f}, cov_z0={m['cov_true_z0']:.3f} (n={m['n_multisets']})")
     m = M("R2.8")
-    check("R2.8", "exact_identity", "contact == 7 & 3-pt stencil rel err < 1e-12",
-          m["recovered_sink_contact"] == 7 and m["rel_err_stencil"] < 1e-12,
+    check("R2.8", "contact == 7 & 3-pt stencil rel err < 1e-12",
+          "PASS" if (m["recovered_sink_contact"] == 7 and m["rel_err_stencil"] < 1e-12) else "FAIL",
           f"ch={m['recovered_sink_contact']}, stencil={m['rel_err_stencil']:.1e}, cont={m['rel_err_continuous']*100:.1f}%")
     m = M("R2.9")
-    check("R2.9", "public_boundary", "smoothing shifts sink contact (ch 7 -> ch 2)",
-          m["sigma_0_contact"] != m["sigma_0625_contact"],
+    check("R2.9", "smoothing shifts sink contact (ch 7 -> ch 2)",
+          "OBSERVED" if (m["sigma_0_contact"] != m["sigma_0625_contact"]) else "FAIL",
           f"sig0=ch{m['sigma_0_contact']} (z={m['sigma_0_z']:.2f}), sig0.625=ch{m['sigma_0625_contact']} (z={m['sigma_0625_z']:.2f})")
     m = M("R2.10")
-    check("R2.10", "public_boundary", "reproduces differential abstention on partial-depth LFP",
-          m["vflip_gi_accepted"] is True and not m["vflip2_accepted"] and not m["ap_perm_accepted"] and not m["ap_phase_accepted"],
+    check("R2.10", "reproduces differential abstention on partial-depth LFP",
+          "OBSERVED" if (m["vflip_gi_accepted"] is True and not m["vflip2_accepted"] and not m["ap_perm_accepted"] and not m["ap_phase_accepted"]) else "FAIL",
           f"GI={m['vflip_gi_accepted']}(ch{m['vflip_gi_ch']}), vFLIP2/perm/phase abstain")
 
     # --- Family 3: PAC & Phase ---
     m = M("R3.1")
-    check("R3.1", "receipt_linked", "MI/HR strictly increase & PLV saturates (>0.99 at chi=0.85)",
-          m["mi_null_to_max"][1] > m["mi_null_to_max"][0] and m["hr_null_to_max"][1] > m["hr_null_to_max"][0] and m["plv_at_chi085"] > 0.99,
+    check("R3.1", "MI/HR strictly increase & PLV saturates (>0.99 at chi=0.85)",
+          "PASS" if (m["mi_null_to_max"][1] > m["mi_null_to_max"][0] and m["hr_null_to_max"][1] > m["hr_null_to_max"][0] and m["plv_at_chi085"] > 0.99) else "FAIL",
           f"MI={m['mi_null_to_max']}, HR={m['hr_null_to_max']}, PLV@0.85={m['plv_at_chi085']:.4f}")
     m = M("R3.2")
-    check("R3.2", "confound_control", "bimodal MI > 0.01 & normalized MVL < 0.02",
-          m["bimodal_mi"] > 0.01 and m["bimodal_mvl_norm"] < 0.02,
+    check("R3.2", "bimodal MI > 0.01 & normalized MVL < 0.02",
+          "PASS" if (m["bimodal_mi"] > 0.01 and m["bimodal_mvl_norm"] < 0.02) else "FAIL",
           f"MI={m['bimodal_mi']:.4f}, MVL={m['bimodal_mvl_norm']:.4f}")
     m = M("R3.3")
-    check("R3.3", "confound_control", "nonuniform phase MVL > 0.20 & MI < 0.005",
-          m["independent_mvl_norm"] > 0.20 and m["independent_mi"] < 0.005,
+    check("R3.3", "nonuniform phase MVL > 0.20 & MI < 0.005",
+          "PASS" if (m["independent_mvl_norm"] > 0.20 and m["independent_mi"] < 0.005) else "FAIL",
           f"MVL={m['independent_mvl_norm']:.3f}, MI={m['independent_mi']:.2e}")
     m = M("R3.4")
-    check("R3.4", "confound_control", "sawtooth harmonic triggers false PAC (p < 0.05)",
-          m["sawtooth_p"] < 0.05, f"MI={m['sawtooth_mi']:.4f}, p={m['sawtooth_p']:.4f}")
+    check("R3.4", "sawtooth harmonic triggers false PAC (p < 0.05)",
+          "REPRODUCED" if m["sawtooth_p"] < 0.05 else "FAIL",
+          f"MI={m['sawtooth_mi']:.4f}, p={m['sawtooth_p']:.4f}")
     m = M("R3.5")
-    check("R3.5", "confound_control", "evoked transient triggers false PAC (p < 0.05)",
-          m["evoked_p"] < 0.05, f"MI={m['evoked_mi']:.4f}, p={m['evoked_p']:.4f}")
+    check("R3.5", "evoked transient triggers false PAC (p < 0.05)",
+          "REPRODUCED" if m["evoked_p"] < 0.05 else "FAIL",
+          f"MI={m['evoked_mi']:.4f}, p={m['evoked_p']:.4f}")
     m = M("R3.6")
-    check("R3.6", "receipt_linked", "gamma-amp MI ratio median > 2.0 (Prop. 1 inflation)",
-          m["gamma_ratio_median"] > 2.0, f"ratio={m['gamma_ratio_median']:.2f}x")
+    check("R3.6", "gamma-amp MI ratio median > 2.0 (Prop. 1 inflation)",
+          "REPRODUCED" if m["gamma_ratio_median"] > 2.0 else "FAIL",
+          f"ratio={m['gamma_ratio_median']:.2f}x")
     m = M("R3.7")
-    check("R3.7", "receipt_linked", "unm/z FPR > 0.50 & Euc-0.25/OLS <= 0.05 (MW)",
-          m["unm_mw_fpr"] > 0.50 and m["z_mw_fpr"] > 0.50 and m["euc025_mw_fpr"] <= 0.05 and m["ols_logmi_fpr"] <= 0.05,
-          f"unm={m['unm_mw_fpr']:.2f}, z={m['z_mw_fpr']:.2f}, cheb={m['cheb05_mw_fpr']:.2f}/{m['cheb05_wilc_fpr']:.2f}, euc25={m['euc025_mw_fpr']:.2f}, ols={m['ols_logmi_fpr']:.2f}")
+    w_lo, w_hi = c25_wilc["ci95"]
+    r37_ok = (
+        m["unm_mw_fpr"] > 0.50
+        and m["z_mw_fpr"] > 0.50
+        and m["euc025_mw_fpr"] <= 0.05
+        and m["ols_logmi_fpr"] <= 0.05
+        and (w_lo <= 0.05 <= w_hi)
+    )
+    check("R3.7", "unm/z FPR > 0.50; Euc-0.25 MW & OLS <= 0.05; Euc-0.25 W 95% CI covers 0.05",
+          "PASS" if r37_ok else "FAIL",
+          f"unm={m['unm_mw_fpr']:.2f}, z={m['z_mw_fpr']:.2f}, cheb={m['cheb05_mw_fpr']:.2f}/{m['cheb05_wilc_fpr']:.2f}, euc25 MW={m['euc025_mw_fpr']:.2f}, W={c25_wilc['rate']:.2f} [{w_lo:.2f},{w_hi:.2f}], ols={m['ols_logmi_fpr']:.2f}")
     m = M("R3.8")
-    check("R3.8", "receipt_linked", "all aligned/opposing dChi=0.10 power > 0.50",
-          all(v > 0.50 for v in m["aligned_010_cal25_cal50_ols"]) and all(v > 0.50 for v in m["opposing_010_cal25_cal50_ols"]),
+    check("R3.8", "all aligned/opposing dChi=0.10 power > 0.50",
+          "PASS" if (all(v > 0.50 for v in m["aligned_010_cal25_cal50_ols"]) and all(v > 0.50 for v in m["opposing_010_cal25_cal50_ols"])) else "FAIL",
           f"aligned={m['aligned_010_cal25_cal50_ols']}, opposing={m['opposing_010_cal25_cal50_ols']}")
     m = M("R3.9")
-    check("R3.9", "recovery_oracle", "peak == [1,1] & q_FDR < 0.05",
-          m["peak_cell"] == m["target_cell"] and m["peak_q_fdr"] < 0.05,
+    check("R3.9", "peak == [1,1] & q_FDR < 0.05",
+          "PASS" if (m["peak_cell"] == m["target_cell"] and m["peak_q_fdr"] < 0.05) else "FAIL",
           f"peak={m['peak_cell']}, MI={m['peak_mi']:.4f}, q={m['peak_q_fdr']:.4f}")
     m = M("R3.10")
-    check("R3.10", "null_calibration", "|PPC| < 0.02 & PLV strictly decreases with N",
-          all(abs(x) < 0.02 for x in m["ppc_null_mean"]) and all(a > b for a, b in zip(m["plv_null_mean"], m["plv_null_mean"][1:])),
+    check("R3.10", "|PPC| < 0.02 & PLV strictly decreases with N",
+          "PASS" if (all(abs(x) < 0.02 for x in m["ppc_null_mean"]) and all(a > b for a, b in zip(m["plv_null_mean"], m["plv_null_mean"][1:]))) else "FAIL",
           f"PPC={[round(x,4) for x in m['ppc_null_mean']]}, PLV={[round(x,3) for x in m['plv_null_mean']]}")
 
     # --- Family 4: Connectivity ---
     m = M("R4.1")
-    check("R4.1", "confound_control", "|Im(Coh)| < 0.10 & std Coh > 0.80",
-          m["abs_imag_coherency"] < 0.10 and m["std_coherence_mean"] > 0.80,
+    check("R4.1", "|Im(Coh)| < 0.10 & std Coh > 0.80",
+          "PASS" if (m["abs_imag_coherency"] < 0.10 and m["std_coherence_mean"] > 0.80) else "FAIL",
           f"Coh={m['std_coherence_mean']:.3f}, |Im|={m['abs_imag_coherency']:.4f}")
     m = M("R4.2")
-    check("R4.2", "receipt_linked", "wPLI lagged > 0.50 & zero-lag < 0.20",
-          m["wpli_lagged"] > 0.50 and m["wpli_zero_lag"] < 0.20,
+    check("R4.2", "wPLI lagged > 0.50 & zero-lag < 0.20",
+          "PASS" if (m["wpli_lagged"] > 0.50 and m["wpli_zero_lag"] < 0.20) else "FAIL",
           f"lag={m['wpli_lagged']:.3f}, 0-lag={m['wpli_zero_lag']:.3f}")
     m = M("R4.3")
     vals = [m["bias_floor_by_n"][k] for k in ("10", "25", "50")]
-    check("R4.3", "null_calibration", "strictly decreasing with N (10 > 25 > 50)",
-          vals[0] > vals[1] > vals[2], f"{[round(v,4) for v in vals]}")
+    check("R4.3", "strictly decreasing with N (10 > 25 > 50)",
+          "PASS" if (vals[0] > vals[1] > vals[2]) else "FAIL",
+          f"{[round(v,4) for v in vals]}")
     m = M("R4.4")
-    check("R4.4", "confound_control", "bipolar < 0.10 & monopolar > 0.50",
-          m["bipolar_mean_coherence"] < 0.10 and m["raw_mean_coherence"] > 0.50,
+    check("R4.4", "bipolar < 0.10 & monopolar > 0.50",
+          "PASS" if (m["bipolar_mean_coherence"] < 0.10 and m["raw_mean_coherence"] > 0.50) else "FAIL",
           f"mono={m['raw_mean_coherence']:.3f}, bip={m['bipolar_mean_coherence']:.3f}")
     m = M("R4.5")
-    check("R4.5", "recovery_oracle", "order==2 & X->Y > 10 * Y->X",
-          m["selected_order"] == 2 and m["x_to_y"] > 10.0 * max(m["y_to_x"], 1e-12),
+    check("R4.5", "order==2 & X->Y > 10 * Y->X",
+          "PASS" if (m["selected_order"] == 2 and m["x_to_y"] > 10.0 * max(m["y_to_x"], 1e-12)) else "FAIL",
           f"X->Y={m['x_to_y']:.3f}, Y->X={m['y_to_x']:.4f}, p={m['selected_order']}")
     m = M("R4.6")
-    check("R4.6", "confound_control", "cond < 0.01 & uncond > 0.20",
-          m["cond_x_to_y"] < 0.01 and m["uncond_x_to_y"] > 0.20,
+    check("R4.6", "cond < 0.01 & uncond > 0.20",
+          "PASS" if (m["cond_x_to_y"] < 0.01 and m["uncond_x_to_y"] > 0.20) else "FAIL",
           f"uncond={m['uncond_x_to_y']:.3f}, cond={m['cond_x_to_y']:.2e}")
     m = M("R4.7")
-    check("R4.7", "recovery_oracle", "X->Y > 10 * Y->X",
-          m["np_x_to_y"] > 10.0 * max(m["np_y_to_x"], 1e-12),
+    check("R4.7", "X->Y > 10 * Y->X",
+          "PASS" if (m["np_x_to_y"] > 10.0 * max(m["np_y_to_x"], 1e-12)) else "FAIL",
           f"X->Y={m['np_x_to_y']:.3f}, Y->X={m['np_y_to_x']:.4f}")
     m = M("R4.8")
-    check("R4.8", "confound_control", "true_confirmed==True & mix_confirmed==False",
-          m["true_confirmed"] is True and m["mix_confirmed"] is False,
+    check("R4.8", "true_confirmed==True & mix_confirmed==False",
+          "PASS" if (m["true_confirmed"] is True and m["mix_confirmed"] is False) else "FAIL",
           f"true={m['true_confirmed']}, mix={m['mix_confirmed']}")
     m = M("R4.9")
-    check("R4.9", "exact_identity", "|PSI(X,Y) + PSI(Y,X)| < 1e-12",
-          abs(m["psi_x_leads_y"] + m["psi_y_leads_x"]) < 1e-12,
+    check("R4.9", "|PSI(X,Y) + PSI(Y,X)| < 1e-12",
+          "PASS" if abs(m["psi_x_leads_y"] + m["psi_y_leads_x"]) < 1e-12 else "FAIL",
           f"PSI={m['psi_x_leads_y']:+.4f} / {m['psi_y_leads_x']:+.4f}")
     m = M("R4.10")
-    check("R4.10", "confound_control", "TE > 0.10 bits & linear GC < 0.02",
-          m["te_x_to_y_bits"] > 0.10 and m["linear_granger_x_to_y"] < 0.02,
+    check("R4.10", "TE > 0.10 bits & linear GC < 0.02",
+          "PASS" if (m["te_x_to_y_bits"] > 0.10 and m["linear_granger_x_to_y"] < 0.02) else "FAIL",
           f"TE={m['te_x_to_y_bits']:.3f}, GC={m['linear_granger_x_to_y']:.4f}")
 
     # --- Family 5: Spiking, Pop. & RF ---
     m = M("R5.1")
-    check("R5.1", "confound_control", "causal == 0 & acausal > 1.0 Hz",
-          m["causal_pre_onset_max"] == 0.0 and m["acausal_pre_onset_max"] > 1.0,
+    check("R5.1", "causal == 0 & acausal > 1.0 Hz",
+          "PASS" if (m["causal_pre_onset_max"] == 0.0 and m["acausal_pre_onset_max"] > 1.0) else "FAIL",
           f"causal={m['causal_pre_onset_max']:.1f}, acausal={m['acausal_pre_onset_max']:.2f} Hz")
     m = M("R5.2")
-    check("R5.2", "recovery_oracle", "FF_post < 1.0 < FF_pre",
-          m["ff_post_median"] < 1.0 < m["ff_pre_median"],
+    check("R5.2", "FF_post < 1.0 < FF_pre",
+          "PASS" if (m["ff_post_median"] < 1.0 < m["ff_pre_median"]) else "FAIL",
           f"pre={m['ff_pre_median']:.2f}, post={m['ff_post_median']:.2f}")
     m = M("R5.3")
-    check("R5.3", "confound_control", "high_rate_rsc > low_rate_rsc + 0.10",
-          m["high_rate_rsc"] > m["low_rate_rsc"] + 0.10,
+    check("R5.3", "high_rate_rsc > low_rate_rsc + 0.10",
+          "REPRODUCED" if (m["high_rate_rsc"] > m["low_rate_rsc"] + 0.10) else "FAIL",
           f"low={m['low_rate_rsc']:.3f}, high={m['high_rate_rsc']:.3f}")
     m = M("R5.4")
-    check("R5.4", "recovery_oracle", "reg < 0.50, 0.80 <= poi <= 1.20, bur > 1.50",
-          m["cv_regular"] < 0.50 and 0.80 <= m["cv_poisson"] <= 1.20 and m["cv_bursty"] > 1.50,
+    check("R5.4", "reg < 0.50, 0.80 <= poi <= 1.20, bur > 1.50",
+          "PASS" if (m["cv_regular"] < 0.50 and 0.80 <= m["cv_poisson"] <= 1.20 and m["cv_bursty"] > 1.50) else "FAIL",
           f"reg={m['cv_regular']:.2f}, poi={m['cv_poisson']:.2f}, bur={m['cv_bursty']:.2f}")
-    # R5.5: DO NOT weaken! Pre-specified +/-25% relative error around planted truth 9.1%.
+    # R5.5: RETAIN FAIL verbatim; tolerance NOT loosened. Root cause diagnosed in r55_hill_diagnosis_v036.json.
     m = M("R5.5")
-    pf = m["planted_frac"]
-    pe = m["planted_est"]
+    pf, pe = m["planted_frac"], m["planted_est"]
     rel_err = abs(pe - pf) / pf
-    check("R5.5", "recovery_oracle", "clean <= 1.0% & |est - true|/true <= 25% ([6.8%, 11.4%])",
-          m["clean_est"] <= 0.01 and rel_err <= 0.25,
-          f"clean={m['clean_est']*100:.1f}%, planted={pf*100:.1f}%, est={pe*100:.1f}% (rel err +{rel_err*100:.1f}%)",
-          note="Honest FAIL on single seed 8505; tolerance not loosened post hoc.")
+    check("R5.5", "clean <= 1.0% & |est - true|/true <= 25% ([6.8%, 11.4%])",
+          "PASS" if (m["clean_est"] <= 0.01 and rel_err <= 0.25) else "FAIL",
+          f"clean={m['clean_est']*100:.1f}%, planted={pf*100:.1f}%, est={pe*100:.1f}% (+{rel_err*100:.1f}%)",
+          note="Frozen R5.5 FAIL retained; jnwb impl exact (0.00e+00 err on Hill oracle). Benchmark passed censored_ms=0.5 on uncensored uniform-Poisson spikes (r55_hill_diagnosis_v036.json).")
     m = M("R5.6")
-    check("R5.6", "exact_identity", "|CKA - 1| < 1e-12 & |dCor - 1| < 1e-12",
-          abs(m["cka_rotated"] - 1.0) < 1e-12 and abs(m["dcor_rotated"] - 1.0) < 1e-12,
+    check("R5.6", "|CKA - 1| < 1e-12 & |dCor - 1| < 1e-12",
+          "PASS" if (abs(m["cka_rotated"] - 1.0) < 1e-12 and abs(m["dcor_rotated"] - 1.0) < 1e-12) else "FAIL",
           f"CKA={m['cka_rotated']:.15f}, dCor={m['dcor_rotated']:.15f}")
     m = M("R5.7")
     se = (0.25 / m["n_samples"]) ** 0.5
-    check("R5.7", "null_calibration", "acc within 0.50 +/- 2*SE ([0.388, 0.612])",
-          abs(m["nested_cv_accuracy"] - 0.50) <= 2.0 * se,
+    check("R5.7", "acc within 0.50 +/- 2*SE ([0.388, 0.612])",
+          "PASS" if abs(m["nested_cv_accuracy"] - 0.50) <= 2.0 * se else "FAIL",
           f"acc={m['nested_cv_accuracy']:.3f} (n={m['n_samples']})")
     m = M("R5.8")
-    check("R5.8", "receipt_linked", "R^2 > 0.95, p_planted < 0.05, p_null > 0.05",
-          m["r2"] > 0.95 and m["p_planted"] < 0.05 and m["p_null"] > 0.05,
+    check("R5.8", "R^2 > 0.95, p_planted < 0.05, p_null > 0.05",
+          "PASS" if (m["r2"] > 0.95 and m["p_planted"] < 0.05 and m["p_null"] > 0.05) else "FAIL",
           f"R2={m['r2']:.3f}, p_pl={m['p_planted']:.4f}, p_null={m['p_null']:.3f}")
     m = M("R5.9")
-    check("R5.9", "recovery_oracle", "R^2 > 0.95, center err < 0.2 deg, p < 0.05",
-          m["r2"] > 0.95 and m["center_err_deg"] < 0.2 and m["p_value"] < 0.05,
+    check("R5.9", "R^2 > 0.95, center err < 0.2 deg, p < 0.05",
+          "PASS" if (m["r2"] > 0.95 and m["center_err_deg"] < 0.2 and m["p_value"] < 0.05) else "FAIL",
           f"err={m['center_err_deg']:.3f} deg, R2={m['r2']:.3f}, p={m['p_value']:.3f}")
     m = M("R5.10")
-    check("R5.10", "public_boundary", "grating sig > subsample25 med > blank sig",
-          m["grating_sig"] > m["subsample25_med"] > m["blank_sig"],
+    check("R5.10", "grating sig > subsample25 med > blank sig",
+          "OBSERVED" if (m["grating_sig"] > m["subsample25_med"] > m["blank_sig"]) else "FAIL",
           f"grat={m['grating_sig']}, sub25={m['subsample25_med']:.0f}, blank={m['blank_sig']}")
 
     # --- Family 6: Stats, QC & Contracts ---
     m = M("R6.1")
-    check("R6.1", "null_calibration", "95% CP CI covers nominal 0.05 (n=60)",
-          m["ci95_lo"] <= 0.05 <= m["ci95_hi"],
+    check("R6.1", "95% CP CI covers nominal 0.05 (n=60)",
+          "PASS" if (m["ci95_lo"] <= 0.05 <= m["ci95_hi"]) else "FAIL",
           f"FWER={m['empirical_fwer']:.3f} [{m['ci95_lo']:.3f}, {m['ci95_hi']:.3f}]")
     m = M("R6.2")
-    check("R6.2", "exact_identity", "BH tp==10, fp==0 & q_BY >= q_BH - 1e-12",
-          m["bh_tp"] == 10 and m["bh_fp"] == 0 and m["all_by_ge_bh"] is True,
+    check("R6.2", "BH tp==10, fp==0 & q_BY >= q_BH - 1e-12",
+          "PASS" if (m["bh_tp"] == 10 and m["bh_fp"] == 0 and m["all_by_ge_bh"] is True) else "FAIL",
           f"BH={m['bh_tp']}/10 (fp={m['bh_fp']}), BY={m['by_tp']}/10")
     m = M("R6.3")
-    check("R6.3", "exact_identity", "abs_diff < 1e-12 vs exact 2/1024",
-          m["abs_diff"] < 1e-12, f"p={m['p_observed']:.6f}, diff={m['abs_diff']:.1e}")
+    check("R6.3", "abs_diff < 1e-12 vs exact 2/1024",
+          "PASS" if m["abs_diff"] < 1e-12 else "FAIL",
+          f"p={m['p_observed']:.6f}, diff={m['abs_diff']:.1e}")
     m = M("R6.4")
-    check("R6.4", "null_calibration", "FPR <= 0.05 or 95% CP CI covers 0.05 (n=200)",
-          m["empirical_fpr"] <= 0.05 or (m["ci95_lo"] <= 0.05 <= m["ci95_hi"]),
+    check("R6.4", "FPR <= 0.05 or 95% CP CI covers 0.05 (n=200)",
+          "PASS" if (m["empirical_fpr"] <= 0.05 or (m["ci95_lo"] <= 0.05 <= m["ci95_hi"])) else "FAIL",
           f"FPR={m['empirical_fpr']:.3f} [{m['ci95_lo']:.3f}, {m['ci95_hi']:.3f}]")
     m = M("R6.5")
-    check("R6.5", "null_calibration", "Clopper-Pearson coverage >= 0.95 for all p",
-          all(v >= 0.95 for v in m["cp_coverage"].values()),
+    check("R6.5", "Clopper-Pearson coverage >= 0.95 for all p",
+          "PASS" if all(v >= 0.95 for v in m["cp_coverage"].values()) else "FAIL",
           f"CP={[round(v*100,1) for v in m['cp_coverage'].values()]}%, Wald={[round(v*100,1) for v in m['wald_coverage'].values()]}%")
     m = M("R6.6")
-    check("R6.6", "recovery_oracle", "detected_bad_channels == [5]",
-          m["detected_bad_channels"] == [5], f"flagged={m['detected_bad_channels']}")
+    check("R6.6", "detected_bad_channels == [5]",
+          "PASS" if m["detected_bad_channels"] == [5] else "FAIL",
+          f"flagged={m['detected_bad_channels']}")
     m = M("R6.7")
-    check("R6.7", "exact_identity", "cross-class raises ValueError & masked ch3 is NaN",
-          m["cross_class_raised_value_error"] is True and m["masked_csd_ch3_is_nan"] is True,
+    check("R6.7", "cross-class raises ValueError & masked ch3 is NaN",
+          "PASS" if (m["cross_class_raised_value_error"] is True and m["masked_csd_ch3_is_nan"] is True) else "FAIL",
           "ValueError=True, NaN_mask=True")
     m = M("R6.8")
-    check("R6.8", "exact_identity", "dB refused, devour verified, round-trip err == 0.0 V",
-          m["negative_power_refused"] is True and m["devour_verified"] is True and m["roundtrip_max_abs_err_V"] == 0.0,
+    check("R6.8", "dB refused, devour verified, round-trip err == 0.0 V",
+          "PASS" if (m["negative_power_refused"] is True and m["devour_verified"] is True and m["roundtrip_max_abs_err_V"] == 0.0) else "FAIL",
           f"refused=True, err={m['roundtrip_max_abs_err_V']:.1e} V")
     m = M("R6.9")
-    check("R6.9", "exact_identity", "identical seed diff == 0.0",
-          m["abs_diff_identical_seed"] == 0.0, f"diff={m['abs_diff_identical_seed']:.1e}")
+    check("R6.9", "identical seed diff == 0.0",
+          "PASS" if m["abs_diff_identical_seed"] == 0.0 else "FAIL",
+          f"diff={m['abs_diff_identical_seed']:.1e}")
     m = M("R6.10")
-    check("R6.10", "failure_boundary", "reports frozen 378-trial inconclusive contrast (p_Holm==1.0)",
-          m["exp1_trials"] == 162 and m["exp2_trials"] == 216 and m["p_holm"] == 1.0,
+    check("R6.10", "frozen 378-trial benchmark (descriptive, not PASS/FAIL)",
+          "INCONCLUSIVE" if (m["exp1_trials"] == 162 and m["exp2_trials"] == 216 and m["p_holm"] == 1.0) else "FAIL",
           f"n=378, C2-C0={m['pooled_c2_minus_c0_pp']:+.1f} pp, p_Holm={m['p_holm']:.3f}")
     return items
 
 
 def main() -> int:
     data = json.loads(IN_JSON.read_text(encoding="utf-8"))
+    p7 = json.loads(P7_JSON.read_text(encoding="utf-8"))
+    r55_diag = json.loads(R55_JSON.read_text(encoding="utf-8"))
     by_id = {r["id"]: r for fl in data["families"].values() for r in fl}
-    items = evaluate_all(by_id)
+    items = evaluate_all(by_id, p7)
     assert len(items) == 60, len(items)
-    n_pass = sum(1 for r in items if r["status"] == "PASS")
-    failed = [r["id"] for r in items if r["status"] != "PASS"]
-    diag_hill = _hill_multiseed_diagnostic(n_seeds=50)
+
+    # Exact mutually exclusive counts & live/frozen provenance assertions
+    classes = ["impl_verif", "failure_mode", "stat_qual", "desc_repro"]
+    class_summary: dict[str, dict] = {}
+    for ec in classes:
+        sub = [r for r in items if r["evidence_class"] == ec]
+        n_live = sum(1 for r in sub if r["run_provenance"] == "live_v036")
+        n_froz = sum(1 for r in sub if r["run_provenance"] == "frozen_v030_033")
+        statuses: dict[str, int] = {}
+        for r in sub:
+            statuses[r["status"]] = statuses.get(r["status"], 0) + 1
+        class_summary[ec] = {
+            "total": len(sub),
+            "live_v036": n_live,
+            "frozen_v030_033": n_froz,
+            "statuses": statuses,
+            "non_pass_or_note_ids": [r["id"] for r in sub if r["status"] in ("FAIL", "PARTIAL", "INCONCLUSIVE")],
+        }
+
+    total_live = sum(v["live_v036"] for v in class_summary.values())
+    total_froz = sum(v["frozen_v030_033"] for v in class_summary.values())
+    assert sum(v["total"] for v in class_summary.values()) == 60
+    assert class_summary["impl_verif"]["total"] == 34 and class_summary["impl_verif"]["live_v036"] == 29
+    assert class_summary["failure_mode"]["total"] == 10 and class_summary["failure_mode"]["live_v036"] == 4
+    assert class_summary["stat_qual"]["total"] == 11 and class_summary["stat_qual"]["live_v036"] == 7
+    assert class_summary["desc_repro"]["total"] == 5 and class_summary["desc_repro"]["live_v036"] == 0
+    assert total_live == 40 and total_froz == 20
 
     payload = {
-        "schema": "jnwb.p8_4.compendium_criteria_audit.v1",
+        "schema": "jnwb.p8_4.compendium_criteria_audit.v2",
         "timestamp_utc": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()),
         "jnwb_version": data["jnwb_version"],
         "n_total": len(items),
-        "n_pass": n_pass,
-        "n_fail": len(failed),
-        "failed_ids": failed,
-        "note": "Criteria derive from first-principles numerical identities, theoretical bounds, or primary-paper directional expectations; R5.5 tolerance (+/-25% rel. error) was NOT loosened to accommodate single-seed overshoot.",
-        "hill_multiseed_diagnostic_r50": diag_hill,
+        "n_live_v036": total_live,
+        "n_frozen_v030_033": total_froz,
+        "class_summary": class_summary,
+        "note": (
+            "Criteria are first-principles numeric/statistical checks encoded post-p8.0 (not preregistered). "
+            "Items are partitioned into four mutually exclusive evidence classes; expected failure modes are "
+            "labeled REPRODUCED (not PASS), R2.1 is PARTIAL (Ap.(phase) d=0.2 is 0.13 < 0.21 chance), "
+            "R6.10 is INCONCLUSIVE, and frozen R5.5 remains FAIL (diagnosed benchmark censoring/contaminant mismatch)."
+        ),
+        "r55_hill_diagnosis_summary": {
+            "source_json": "results/r55_hill_diagnosis_v036.json",
+            "worked_example_abs_err": r55_diag["hill_worked_example_oracle"]["abs_err"],
+            "ablation_r50_medians_pct": {
+                k: round(v["est_median"] * 100.0, 2) for k, v in r55_diag["ablation_r50"].items()
+            },
+            "diagnosis": r55_diag["diagnosis"],
+        },
         "items": items,
     }
     OUT_JSON.parent.mkdir(parents=True, exist_ok=True)
     OUT_JSON.write_text(json.dumps(payload, indent=2) + "\n", encoding="utf-8")
-    print(f"Audited {len(items)} items: {n_pass} PASS, {len(failed)} FAIL ({failed})")
-    print(f"Hill R=50 diagnostic: median planted={diag_hill['planted_median']*100:.2f}% (true {diag_hill['planted_true']*100:.2f}%), within 25%: {diag_hill['frac_within_25pct']*100:.0f}%")
+    print(f"Audited {len(items)} items ({total_live} live v0.3.6 / {total_froz} frozen):")
+    for ec, cs in class_summary.items():
+        print(f"  {ec:13s}: total={cs['total']:2d} (live={cs['live_v036']:2d}, frozen={cs['frozen_v030_033']:2d}) {cs['statuses']}")
     print(f"Wrote {OUT_JSON}")
     return 0
 

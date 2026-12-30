@@ -1,0 +1,199 @@
+{
+  "schema": "jnwb.p8_4.specparam_vflip2_comparator.v1",
+  "timestamp_utc": "2026-12-30T20:49:34Z",
+  "jnwb_version": "0.3.6",
+  "specparam_version": "2.0.0rc7",
+  "specparam_config": {
+    "aperiodic_mode": "fixed",
+    "fit_range_hz": [
+      4.0,
+      150.0
+    ],
+    "peak_width_limits": [
+      2.0,
+      40.0
+    ],
+    "max_n_peaks": 6,
+    "min_peak_height": 0.0,
+    "peak_threshold": 2.0
+  },
+  "elapsed_s": 597.83,
+  "null_rows": [
+    {
+      "family": "white_noise",
+      "n": 100,
+      "fpr": 0.0,
+      "ci95": [
+        0.0,
+        0.03621669264517641
+      ],
+      "n_fallback_contacts": 0
+    },
+    {
+      "family": "ar_background",
+      "n": 100,
+      "fpr": 0.0,
+      "ci95": [
+        0.0,
+        0.03621669264517641
+      ],
+      "n_fallback_contacts": 0
+    },
+    {
+      "family": "gain_and_tilt_null",
+      "n": 100,
+      "fpr": 0.0,
+      "ci95": [
+        0.0,
+        0.03621669264517641
+      ],
+      "n_fallback_contacts": 0
+    },
+    {
+      "family": "gamma_only_ramp",
+      "n": 100,
+      "fpr": 0.68,
+      "ci95": [
+        0.5792331383683775,
+        0.769780083238423
+      ],
+      "n_fallback_contacts": 0
+    },
+    {
+      "family": "beta_only_ramp",
+      "n": 100,
+      "fpr": 0.97,
+      "ci95": [
+        0.91482394702572,
+        0.9937700284616936
+      ],
+      "n_fallback_contacts": 0
+    },
+    {
+      "family": "smooth_random_profiles",
+      "n": 100,
+      "fpr": 0.99,
+      "ci95": [
+        0.9455406146079194,
+        0.9997468539670226
+      ],
+      "n_fallback_contacts": 0
+    }
+  ],
+  "planted_uniform_rows": [
+    {
+      "depth_frac": 0.2,
+      "gain_sigma": 0.0,
+      "n": 100,
+      "tpr": 1.0,
+      "cond_medae": 1.6000000000000005,
+      "uncond_pm2c_rate": 0.56,
+      "uncond_pm2c_ci95": [
+        0.4571874970633177,
+        0.6591639762765417
+      ],
+      "max_invariance_diff": 0.0,
+      "n_fallback_contacts": 0
+    },
+    {
+      "depth_frac": 0.3,
+      "gain_sigma": 0.0,
+      "n": 100,
+      "tpr": 1.0,
+      "cond_medae": 1.8999999999999995,
+      "uncond_pm2c_rate": 0.61,
+      "uncond_pm2c_ci95": [
+        0.5073144796323634,
+        0.7059895851465829
+      ],
+      "max_invariance_diff": 0.0,
+      "n_fallback_contacts": 0
+    },
+    {
+      "depth_frac": 0.5,
+      "gain_sigma": 0.0,
+      "n": 100,
+      "tpr": 1.0,
+      "cond_medae": 3.0,
+      "uncond_pm2c_rate": 0.24,
+      "uncond_pm2c_ci95": [
+        0.16022461317144718,
+        0.3357354892709986
+      ],
+      "max_invariance_diff": 0.0,
+      "n_fallback_contacts": 0
+    },
+    {
+      "depth_frac": 0.7,
+      "gain_sigma": 0.0,
+      "n": 100,
+      "tpr": 1.0,
+      "cond_medae": 6.099999999999998,
+      "uncond_pm2c_rate": 0.03,
+      "uncond_pm2c_ci95": [
+        0.006229971538306395,
+        0.08517605297428002
+      ],
+      "max_invariance_diff": 0.0,
+      "n_fallback_contacts": 0
+    },
+    {
+      "depth_frac": 0.8,
+      "gain_sigma": 0.0,
+      "n": 100,
+      "tpr": 1.0,
+      "cond_medae": 7.400000000000002,
+      "uncond_pm2c_rate": 0.03,
+      "uncond_pm2c_ci95": [
+        0.006229971538306395,
+        0.08517605297428002
+      ],
+      "max_invariance_diff": 0.0,
+      "n_fallback_contacts": 0
+    }
+  ],
+  "planted_random_gain_0p6_rows": [
+    {
+      "depth_frac": 0.2,
+      "gain_sigma": 0.6,
+      "n": 100,
+      "tpr": 1.0,
+      "cond_medae": 1.6000000000000005,
+      "uncond_pm2c_rate": 0.56,
+      "uncond_pm2c_ci95": [
+        0.4571874970633177,
+        0.6591639762765417
+      ],
+      "max_invariance_diff": 0.0,
+      "n_fallback_contacts": 0
+    },
+    {
+      "depth_frac": 0.5,
+      "gain_sigma": 0.6,
+      "n": 100,
+      "tpr": 1.0,
+      "cond_medae": 3.0,
+      "uncond_pm2c_rate": 0.24,
+      "uncond_pm2c_ci95": [
+        0.16022461317144718,
+        0.3357354892709986
+      ],
+      "max_invariance_diff": 0.0,
+      "n_fallback_contacts": 0
+    },
+    {
+      "depth_frac": 0.8,
+      "gain_sigma": 0.6,
+      "n": 100,
+      "tpr": 1.0,
+      "cond_medae": 7.400000000000002,
+      "uncond_pm2c_rate": 0.03,
+      "uncond_pm2c_ci95": [
+        0.006229971538306395,
+        0.08517605297428002
+      ],
+      "max_invariance_diff": 0.0,
+      "n_fallback_contacts": 0
+    }
+  ]
+}

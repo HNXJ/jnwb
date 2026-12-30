@@ -156,6 +156,65 @@ def _eval_one_seed(seed: int, chi1: float, chi2: float, phase_grid: np.ndarray) 
     return out
 
 
+def _paired_contrast(
+    alt_a: np.ndarray,
+    alt_b: np.ndarray,
+    cal_a: np.ndarray,
+    cal_b: np.ndarray,
+    pcrit_a: float,
+    pcrit_b: float,
+    n_boot_paired: int = 10000,
+    n_boot_2stage: int = 2000,
+) -> dict:
+    """Paired binary detection comparison on identical seeds with 2-stage calibration bootstrap."""
+    det_a = (alt_a <= pcrit_a).astype(np.int64)
+    det_b = (alt_b <= pcrit_b).astype(np.int64)
+    n11 = int(np.sum((det_a == 1) & (det_b == 1)))
+    n10 = int(np.sum((det_a == 1) & (det_b == 0)))
+    n01 = int(np.sum((det_a == 0) & (det_b == 1)))
+    n00 = int(np.sum((det_a == 0) & (det_b == 0)))
+    n_disc = n10 + n01
+    mcnemar_p = 1.0 if n_disc == 0 else float(stats.binomtest(min(n10, n01), n_disc, 0.5).pvalue)
+    diff = det_a - det_b
+    delta = float(np.mean(diff))
+
+    n_pow = alt_a.size
+    n_cal = cal_a.size
+    rng_p = np.random.default_rng(20261230)
+    idx_p = rng_p.integers(0, n_pow, size=(n_boot_paired, n_pow))
+    boot_d = np.mean(diff[idx_p], axis=1)
+    paired_ci = [float(np.percentile(boot_d, 2.5)), float(np.percentile(boot_d, 97.5))]
+
+    rng_2 = np.random.default_rng(20261231)
+    b2_d = np.empty(n_boot_2stage, dtype=np.float64)
+    for b in range(n_boot_2stage):
+        ic = rng_2.integers(0, n_cal, size=n_cal)
+        ip = rng_2.integers(0, n_pow, size=n_pow)
+        pca = float(np.quantile(cal_a[ic], 0.05))
+        pcb = float(np.quantile(cal_b[ic], 0.05))
+        b2_d[b] = float(np.mean((alt_a[ip] <= pca).astype(np.float64) - (alt_b[ip] <= pcb).astype(np.float64)))
+    two_stage_ci = [float(np.percentile(b2_d, 2.5)), float(np.percentile(b2_d, 97.5))]
+    return {
+        "delta": delta,
+        "n_11": n11,
+        "n_10": n10,
+        "n_01": n01,
+        "n_00": n00,
+        "mcnemar_exact_p": mcnemar_p,
+        "paired_boot_ci95": paired_ci,
+        "two_stage_cal_boot_ci95": two_stage_ci,
+    }
+
+
+KEY_PAIRS = [
+    ("ols_logmi", "glm_cfc_ols_log"),
+    ("ols_logmi", "euc025_wilc"),
+    ("ols_logmi", "euc050_wilc"),
+    ("glm_cfc_ols_log", "euc025_wilc"),
+    ("glm_cfc_ols_log", "glm_cfc_unadj_mw"),
+]
+
+
 def main() -> int:
     assert jnwb.__version__ == "0.3.6", jnwb.__version__
     t0 = time.time()
@@ -193,6 +252,7 @@ def main() -> int:
 
     print("3/3 Power-curve stream (R=50 per regime, seeds 20000+...)...", flush=True)
     power_rows = []
+    power_p_by_regime: dict[str, dict[str, list[float]]] = {}
     for label, chi1, chi2 in [
         ("aligned_0.05", 0.50, 0.45),
         ("aligned_0.10", 0.50, 0.40),
@@ -206,6 +266,7 @@ def main() -> int:
             res = _eval_one_seed(seed, chi1, chi2, phase_grid)
             for m in METHODS:
                 alt_p[m].append(res[m])
+        power_p_by_regime[label] = {m: list(alt_p[m]) for m in METHODS}
         mrow = {}
         for m in METHODS:
             arr = np.asarray(alt_p[m])
@@ -216,7 +277,25 @@ def main() -> int:
                 "size_matched_power": {"rate": k_cal / n_pow, "ci95": _cp_ci(k_cal, n_pow)},
                 "roc_auc_vs_heldout_null": _roc_auc(ho_p[m], alt_p[m]),
             }
-        power_rows.append({"regime": label, "chi_1": chi1, "chi_2": chi2, "n_seeds": n_pow, "methods": mrow})
+        paired_contrasts = {}
+        for ma, mb in KEY_PAIRS:
+            pc = _paired_contrast(
+                np.asarray(alt_p[ma]),
+                np.asarray(alt_p[mb]),
+                np.asarray(cal_p[ma]),
+                np.asarray(cal_p[mb]),
+                p_crit[ma],
+                p_crit[mb],
+            )
+            paired_contrasts[f"{ma}__vs__{mb}"] = pc
+        power_rows.append({
+            "regime": label,
+            "chi_1": chi1,
+            "chi_2": chi2,
+            "n_seeds": n_pow,
+            "methods": mrow,
+            "paired_contrasts": paired_contrasts,
+        })
         print(
             f"  {label:14s} size-matched: "
             f"euc25_w={mrow['euc025_wilc']['size_matched_power']['rate']:.2f} "
@@ -243,9 +322,15 @@ def main() -> int:
             "heldout_null_seeds": "30000..30099 (R=100)",
             "power_seeds": "20000+1000*|dChi|+(500 if opposing)+s (R=50)",
             "glm_cfc_spec": "Kramer & Eden (2013) Gamma log-link GLM, 2-harmonic Fourier phase basis, 4x decimated (500 pts/trial), 4th-order Butterworth SOS filtfilt, R_glm = max_phi |exp(eta(phi)-eta_0)-1|",
+            "paired_uncertainty_spec": "Exact McNemar binomial test on discordant (n10, n01), 10,000-draw paired-seed bootstrap (seed 20261230), and 2,000-draw two-stage calibration+power bootstrap (seed 20261231)",
         },
         "null_summary": null_summary,
         "power_curve": power_rows,
+        "raw_pvalues": {
+            "cal_p": cal_p,
+            "heldout_p": ho_p,
+            "power_p": power_p_by_regime,
+        },
     }
     OUT_JSON.parent.mkdir(parents=True, exist_ok=True)
     OUT_JSON.write_text(json.dumps(payload, indent=2) + "\n", encoding="utf-8")

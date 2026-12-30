@@ -10,6 +10,7 @@ exact jnwb==0.3.6 imported from /home/hamm/.cache/claude-tmp/jnwb_v036_src.
 """
 from __future__ import annotations
 
+import argparse
 import json
 import sys
 import time
@@ -34,7 +35,9 @@ def _cp_ci(k: int, n: int, alpha: float = 0.05) -> list[float]:
     return [lo, hi]
 
 
-def _specparam_residual_psd(psd: np.ndarray, freqs: np.ndarray) -> tuple[np.ndarray, np.ndarray, int]:
+def _specparam_residual_psd(
+    psd: np.ndarray, freqs: np.ndarray, peak_width_max: float = 12.0, peak_threshold: float = 2.0
+) -> tuple[np.ndarray, np.ndarray, int]:
     """Fit external specparam.SpectralModel(aperiodic_mode='fixed') per contact on [4, 150] Hz."""
     fit_mask = (freqs >= 4.0) & (freqs <= 150.0)
     f_fit = freqs[fit_mask]
@@ -43,9 +46,10 @@ def _specparam_residual_psd(psd: np.ndarray, freqs: np.ndarray) -> tuple[np.ndar
     for ch in range(psd.shape[0]):
         sm = specparam.SpectralModel(
             aperiodic_mode="fixed",
-            peak_width_limits=(2.0, 12.0),
+            peak_width_limits=(2.0, peak_width_max),
             max_n_peaks=6,
             min_peak_height=0.0,
+            peak_threshold=peak_threshold,
             verbose=False,
         )
         sm.fit(freqs, psd[ch], [4.0, 150.0])
@@ -62,7 +66,7 @@ def _specparam_residual_psd(psd: np.ndarray, freqs: np.ndarray) -> tuple[np.ndar
     return res_psd, f_fit, n_fallback
 
 
-def _eval_null_family(fam: str, n_null: int, seed: int) -> dict:
+def _eval_null_family(fam: str, n_null: int, seed: int, peak_width_max: float = 12.0) -> dict:
     freqs = np.arange(1.0, 151.0, 1.0)
     n_ch = 24
     z_norm = np.linspace(0.0, 1.0, n_ch)
@@ -94,13 +98,13 @@ def _eval_null_family(fam: str, n_null: int, seed: int) -> dict:
         else:
             raise ValueError(fam)
 
-        res_psd, f_fit, fb = _specparam_residual_psd(psd, freqs)
+        res_psd, f_fit, fb = _specparam_residual_psd(psd, freqs, peak_width_max=peak_width_max)
         n_fb += fb
         n_acc += int(bool(jnwb.vflip2(res_psd, f_fit, contact_spacing_um=100.0).accepted))
     return {"family": fam, "n": n_null, "fpr": n_acc / n_null, "ci95": _cp_ci(n_acc, n_null), "n_fallback_contacts": n_fb}
 
 
-def _eval_planted(frac_depth: float, n_trials: int, seed_base: int, gain_sigma: float) -> dict:
+def _eval_planted(frac_depth: float, n_trials: int, seed_base: int, gain_sigma: float, peak_width_max: float = 12.0) -> dict:
     freqs = np.arange(1.0, 151.0, 1.0)
     n_ch = 24
     depth = np.linspace(0.0, 1.0, n_ch)
@@ -121,7 +125,7 @@ def _eval_planted(frac_depth: float, n_trials: int, seed_base: int, gain_sigma: 
         if gain_sigma > 0.0:
             g_rng = np.random.default_rng(seed_base + 50000 + i)
             psd = np.exp(g_rng.normal(0.0, gain_sigma, size=(n_ch, 1))) * psd
-        res_psd, f_fit, fb = _specparam_residual_psd(psd, freqs)
+        res_psd, f_fit, fb = _specparam_residual_psd(psd, freqs, peak_width_max=peak_width_max)
         n_fb += fb
         r = jnwb.vflip2(res_psd, f_fit, contact_spacing_um=100.0)
         if r.accepted and r.crossover_channel is not None:
@@ -133,7 +137,7 @@ def _eval_planted(frac_depth: float, n_trials: int, seed_base: int, gain_sigma: 
             gains = rng.uniform(0.2, 10.0, size=n_ch)
             deltas = rng.uniform(-1.0, 1.0, size=n_ch)
             psd_t = (gains[:, None] ** 2) * (freqs[None, :] ** (-deltas[:, None])) * psd
-            res_t, _, _ = _specparam_residual_psd(psd_t, freqs)
+            res_t, _, _ = _specparam_residual_psd(psd_t, freqs, peak_width_max=peak_width_max)
             rt = jnwb.vflip2(res_t, f_fit, contact_spacing_um=100.0)
             if rt.crossover_channel is not None:
                 max_inv_diff = max(max_inv_diff, abs(float(r.crossover_channel) - float(rt.crossover_channel)))
@@ -151,28 +155,35 @@ def _eval_planted(frac_depth: float, n_trials: int, seed_base: int, gain_sigma: 
 
 
 def main() -> int:
+    ap = argparse.ArgumentParser(description=__doc__)
+    ap.add_argument("--peak-width-max", type=float, default=12.0)
+    ap.add_argument("--out-json", type=Path, default=OUT_JSON)
+    args = ap.parse_args()
+
     assert jnwb.__version__ == "0.3.6", jnwb.__version__
     t0 = time.time()
+    pw_max = float(args.peak_width_max)
+    out_json = Path(args.out_json)
     families = [
         "white_noise", "ar_background", "gain_and_tilt_null",
         "gamma_only_ramp", "beta_only_ramp", "smooth_random_profiles",
     ]
     null_rows = []
     for idx, fam in enumerate(families):
-        r = _eval_null_family(fam, 100, 20261219 + idx * 100)
+        r = _eval_null_family(fam, 100, 20261219 + idx * 100, peak_width_max=pw_max)
         null_rows.append(r)
         print(f"null {fam}: fpr={r['fpr']:.2f} {r['ci95']} fb={r['n_fallback_contacts']}", flush=True)
 
     planted_rows = []
     for idx, d in enumerate([0.2, 0.3, 0.5, 0.7, 0.8]):
-        r = _eval_planted(d, 100, 300000 + idx * 1000, 0.0)
+        r = _eval_planted(d, 100, 300000 + idx * 1000, 0.0, peak_width_max=pw_max)
         planted_rows.append(r)
         print(f"planted d={d} g=0.0: tpr={r['tpr']:.2f} pm2c={r['uncond_pm2c_rate']:.2f} medae={r['cond_medae']:.2f} inv={r['max_invariance_diff']:.2e}", flush=True)
 
     planted_rg_rows = []
     for idx in (0, 2, 4):
         d = [0.2, 0.3, 0.5, 0.7, 0.8][idx]
-        r = _eval_planted(d, 100, 300000 + idx * 1000, 0.6)
+        r = _eval_planted(d, 100, 300000 + idx * 1000, 0.6, peak_width_max=pw_max)
         planted_rg_rows.append(r)
         print(f"planted d={d} g=0.6: tpr={r['tpr']:.2f} pm2c={r['uncond_pm2c_rate']:.2f} medae={r['cond_medae']:.2f}", flush=True)
 
@@ -184,18 +195,19 @@ def main() -> int:
         "specparam_config": {
             "aperiodic_mode": "fixed",
             "fit_range_hz": [4.0, 150.0],
-            "peak_width_limits": [2.0, 12.0],
+            "peak_width_limits": [2.0, pw_max],
             "max_n_peaks": 6,
             "min_peak_height": 0.0,
+            "peak_threshold": 2.0,
         },
         "elapsed_s": round(time.time() - t0, 2),
         "null_rows": null_rows,
         "planted_uniform_rows": planted_rows,
         "planted_random_gain_0p6_rows": planted_rg_rows,
     }
-    OUT_JSON.parent.mkdir(parents=True, exist_ok=True)
-    OUT_JSON.write_text(json.dumps(payload, indent=2) + "\n", encoding="utf-8")
-    print(f"Wrote {OUT_JSON} in {payload['elapsed_s']} s")
+    out_json.parent.mkdir(parents=True, exist_ok=True)
+    out_json.write_text(json.dumps(payload, indent=2) + "\n", encoding="utf-8")
+    print(f"Wrote {out_json} in {payload['elapsed_s']} s")
     return 0
 
 

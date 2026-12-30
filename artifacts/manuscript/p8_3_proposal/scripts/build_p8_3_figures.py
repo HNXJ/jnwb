@@ -918,32 +918,34 @@ def build_fig6_p84() -> None:
               facecolor="white", framealpha=0.95, edgecolor="#CCCCCC", fontsize=4.8,
               handlelength=0.9, columnspacing=0.45)
 
-    # Panel F: legend strictly inside axes bounds, honest audited count
+    # Panel F: 4 mutually exclusive evidence classes from compendium_criteria_audit_v036.json
     ax = fig.add_subplot(gs[1, 4:6])
+    audit = json.loads((REPO / "artifacts/manuscript/p8_3_proposal/results/compendium_criteria_audit_v036.json").read_text(encoding="utf-8"))
+    by_fam_prefix = ["R1.", "R2.", "R3.", "R4.", "R5.", "R6."]
     fam_labels = ["1. Spectral", "2. Laminar", "3. PAC/Phase", "4. Connect.", "5. Spiking/RF", "6. Stats/QC"]
-    fam_keys = list(fams.keys())
-    cats = ["Positive oracle", "Null calibration", "Confound control", "Boundary / public / contract"]
-    cat_cols = [C_BLUE, C_GREEN, C_ORANGE, C_PURPLE]
-    y_f = np.arange(len(fam_keys))
-    left = np.zeros(len(fam_keys))
-    for cat, col in zip(cats, cat_cols):
-        cnts = []
-        for fk in fam_keys:
-            if cat == "Boundary / public / contract":
-                c = sum(1 for r in fams[fk] if r["control_type"] not in ("Positive oracle", "Null calibration", "Confound control"))
-            else:
-                c = sum(1 for r in fams[fk] if r["control_type"] == cat)
-            cnts.append(c)
+    e_classes = [
+        ("impl_verif", "Impl.", C_BLUE),
+        ("failure_mode", "Fail.", C_ORANGE),
+        ("stat_qual", "Stat.", C_GREEN),
+        ("desc_repro", "Desc.", C_PURPLE),
+    ]
+    y_f = np.arange(len(by_fam_prefix))
+    left = np.zeros(len(by_fam_prefix))
+    for ec, elbl, col in e_classes:
+        cnts = [
+            sum(1 for it in audit["items"] if it["id"].startswith(pf) and it["evidence_class"] == ec)
+            for pf in by_fam_prefix
+        ]
         cnts_arr = np.array(cnts, dtype=float)
-        ax.barh(y_f, cnts_arr, left=left, height=0.58, color=col, alpha=0.90, label=cat.split()[0])
+        ax.barh(y_f, cnts_arr, left=left, height=0.58, color=col, alpha=0.90, label=elbl)
         left += cnts_arr
     ax.set_yticks(y_f)
     ax.set_yticklabels(fam_labels, fontsize=6.1)
     ax.set_ylim(7.1, -0.6)
     ax.set_xlim(0, 10.6)
     ax.set_xticks([0, 5, 10])
-    ax.set_xlabel("Items/family (59/60 PASS; R5.5 FAIL)", fontsize=6.1)
-    ax.set_title("F. Criteria Audit (v0.3.6)", fontweight="bold")
+    ax.set_xlabel("40 live 0.3.6 / 20 froz.; Impl 33/34, Stat 10/11", fontsize=5.2)
+    ax.set_title("F. Evidence Classes (v0.3.6)", fontweight="bold")
     ax.legend(loc="lower center", bbox_to_anchor=(0.50, 0.01), frameon=True, facecolor="white",
               framealpha=0.95, edgecolor="#CCCCCC", fontsize=4.8, ncol=4,
               columnspacing=0.35, handlelength=0.75, handletextpad=0.22)

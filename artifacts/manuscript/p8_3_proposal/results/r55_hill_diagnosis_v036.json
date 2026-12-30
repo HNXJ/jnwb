@@ -1,0 +1,92 @@
+{
+  "schema": "jnwb.p8_4.r55_hill_diagnosis.v1",
+  "timestamp_utc": "2026-12-30T20:29:28Z",
+  "jnwb_version": "0.3.6",
+  "hill_worked_example_oracle": {
+    "n_spikes": 10000,
+    "n_violations": 20,
+    "estimated": 0.05278640450004207,
+    "expected": 0.05278640450004207,
+    "abs_err": 0.0,
+    "passed_lt_1e12": true
+  },
+  "ablation_r50": {
+    "A_frozen_r55_spec": {
+      "n_seeds": 50,
+      "true_median": 0.09090909090909091,
+      "est_median": 0.13793748263935263,
+      "est_mean": 0.13685194486234278,
+      "est_iqr": [
+        0.1190150235468348,
+        0.1527185175104407
+      ],
+      "est_p95": [
+        0.09871637904238931,
+        0.18495307361411908
+      ],
+      "median_rel_err": 0.5173123090328788,
+      "frac_within_25pct": 0.2,
+      "analytic_prediction": 0.13353373871370228,
+      "frac_violations_under_0p5ms_median": 0.25
+    },
+    "B_uncensored_poisson_tauc0": {
+      "n_seeds": 50,
+      "true_median": 0.09090909090909091,
+      "est_median": 0.09897997063581188,
+      "est_mean": 0.09800813613462259,
+      "est_iqr": [
+        0.08604085436302325,
+        0.10890751277079898
+      ],
+      "est_p95": [
+        0.07189764516032866,
+        0.12994232661719216
+      ],
+      "median_rel_err": 0.0887796769939306,
+      "frac_within_25pct": 0.8,
+      "analytic_prediction": 0.09599116284929138,
+      "frac_violations_under_0p5ms_median": 0.25
+    },
+    "C_refractory_unit_tauc0": {
+      "n_seeds": 50,
+      "true_median": 0.0912941217402245,
+      "est_median": 0.08885734752746507,
+      "est_mean": 0.0893178000872071,
+      "est_iqr": [
+        0.08048415297211733,
+        0.09488007088161796
+      ],
+      "est_p95": [
+        0.0658699159098521,
+        0.12002981048723423
+      ],
+      "median_rel_err": -0.026691468917278305,
+      "frac_within_25pct": 0.92,
+      "analytic_prediction": 0.0912941217402245
+    },
+    "D_refractory_unit_censored05": {
+      "n_seeds": 50,
+      "true_median": 0.0912941217402245,
+      "est_median": 0.08691759623478415,
+      "est_mean": 0.08965546358960691,
+      "est_iqr": [
+        0.07645677613407442,
+        0.09856319218563489
+      ],
+      "est_p95": [
+        0.06640650420126831,
+        0.1295021279194022
+      ],
+      "median_rel_err": -0.04793874372211674,
+      "frac_within_25pct": 0.86,
+      "analytic_prediction": 0.0912941217402245
+    }
+  },
+  "frozen_r55_seed8505": {
+    "est": 0.12609204002263436,
+    "true": 0.09090909090909091,
+    "rel_err": 0.38701244024897785,
+    "frac_violations_under_0p5ms": 0.275
+  },
+  "diagnosis": "jnwb.unit_quality.refractory_contamination implements Hill et al. (2011) Eq. 2 without algebraic error (worked-example abs err 0.00e+00). Frozen R5.5 overshoot arises from two benchmark-specification mismatches in run_p8_replications.py: (1) primary \u2014 passing censored_ms=0.5 on an uncensored spike train (inflating violations by tau_R/(tau_R-tau_C) = 2.0/1.5 = 4/3); (2) secondary \u2014 injecting unrefractory uniform Poisson spikes rather than a refractory contaminating unit (adding contaminant-contaminant pairs, Llobet et al. 2022). Frozen R5.5 remains FAIL verbatim in the compendium."
+}
