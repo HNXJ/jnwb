@@ -1,0 +1,41 @@
+{
+  "verifier_subagent_id": "cb128309-34ff-4ce6-ab52-e62b1cbb7111",
+  "verifier_model": "pro",
+  "verified_sha": "ed479606c0fb860f3c52bebd00a36e2b58ae640b",
+  "verdict": "PASS",
+  "abstract_rendered_words": 229,
+  "main_pages": 29,
+  "supp_pages": 21,
+  "compendium_sha256_match": true,
+  "dandi_pac_sha256_match": true,
+  "compendium_sha256": "c8105a2a2ed1e00bb09e783b91e66baa5e4ab01ae80a1ccc193ed40c3957d8b2",
+  "dandi_pac_sha256": "a8bc4b204b8ecb31ace84f368ce426c204681583119aed69a244b0261fee451d",
+  "checks": {
+    "1_dandi_pac_check_sha256_and_script": "PASS",
+    "1_dandi_pac_check_numbers_main_and_supp": "PASS_WITH_MINOR_NOTES",
+    "2a_abstract": "PASS",
+    "2b_sec42_ar2_and_amplitude": "PASS",
+    "2c_sec52_and_table_s14b": "PASS",
+    "2d_methods_and_table_s23": "PASS",
+    "2e_note_s7_table_s17_and_counts": "PASS",
+    "2f_references_bib": "PASS",
+    "2g_figures_visual_inspection": "PASS",
+    "2h_limitations": "PASS",
+    "3_build_caps_diff_scope_author_parity": "PASS"
+  },
+  "defects_reported": [
+    {
+      "severity": "minor",
+      "location": "artifacts/manuscript/p8_3_proposal/main.tex:329",
+      "finding": "Cheb 0.50 median matched pairs reported as 76; exact sorted counts [58,65,67,73,74,79,80,83,83,92] give median 76.5.",
+      "resolution": "Updated main.tex:329 to 'median $76.5$ pairs' and recompiled main.pdf."
+    },
+    {
+      "severity": "minor",
+      "location": "artifacts/manuscript/p8_3_proposal/main.tex:329",
+      "finding": "Cheb 0.50 SMD_max written as <= 0.30; exact max smd_after_max is 0.3005675070694111.",
+      "resolution": "Updated main.tex:329 to '$\\mathrm{SMD}_{\\max}\\le 0.301$' and recompiled main.pdf."
+    }
+  ],
+  "post_verification_fix_scope": "Two-literal rounding correction in main.tex:329 + recompile of main.pdf only (0 warnings, 0 overfull, 29 pp, Abstract 229w)."
+}
