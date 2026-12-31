@@ -1,0 +1,110 @@
+{
+  "reviewer_agent": "7c7f654e-ad21-40d6-9f5b-1d3a731337f2",
+  "stance": "blind-peer-reviewer",
+  "candidate_sha": "8e817c4b57ab9c2b222b8fd30a399d2dfcfeddcf",
+  "scores": {
+    "scientific_validity": 87,
+    "methodological_rigor": 85,
+    "evidence_claim_alignment": 91,
+    "overall": 87
+  },
+  "validity_veto": false,
+  "unresolved_material_defects": 0,
+  "focus_assessments": {
+    "composite_null_validity": {
+      "status": "QUALIFIED",
+      "classification": "demonstrated_limitation",
+      "summary": "Fresh v0.3.6 composite-null auditing (laminar_composite_null_audit_v036.json, SHA-256 95eb4601..., n=200/family, Table S13a, Fig. 3B) verifies 0.000 FPR on true time-domain AR(1) Welch and 0.020 on smooth_both_null for Ap.(phase), but demonstrates real violations of Berger's IUT marginal/boundary size condition: circular FFT phase randomization on non-periodic 24-contact linear probes yields marginal FPRs q_L=0.240 [0.183,0.305] and q_H=0.130 [0.087,0.185] (2.6-4.8x nominal 0.05) on smooth_both_null and composite FPR 0.155 [0.108,0.213] on gamma_ramp+smooth_beta (0.100 [0.062,0.150] for prototype Ap.(ar2)); asymmetric Tukey biweight (c_neg=4.685 vs c_pos=1.5) leaks negative gamma troughs to 0.445 [0.375,0.517] (perm 0.805, ar2 0.420). These failures are disclosed transparently in the Abstract, Sec. 4.2, Fig. 3B, Table S13a, and Discussion rather than concealed as universal level-0.05 control."
+    },
+    "pac_comparator_fairness": {
+      "status": "QUALIFIED",
+      "classification": "demonstrated_limitation",
+      "summary": "The equalized 2,000-sample v0.3.6 benchmark (pac_equalized_benchmark_v036.json, SHA-256 07409b9c..., Table S14b, Fig. 4C) resolves prior extraction/decimation/convergence asymmetries: shared _extract_phase_and_amp (0 decimation), shared nperseg=1024 trapezoid power, identical 1e-12 log floor, IRLS verified to 1.48e-14 vs statsmodels.GLM, and 0/176,000 GLM fit failures. Two disclosed limitations qualify generalization: (1) the comparator is a two-stage per-trial scalar R_glm plus homoscedastic OLS wrapper rather than Kramer & Eden's (2013) pooled-trial condition-by-phase interaction GLM; and (2) anchoring p_crit at chi=0.50 (where GLM-1h nominal FPR is 0.015, giving p_crit=0.1190) drifts calibrated FPR at zero coupling chi=1.00 and independent amplitudes to 0.13/0.11 (GLM-1h), 0.12/0.08 (GLM-2h), and 0.08/0.08 (OLS log(MI)), vs 0.03-0.06 for Euc 0.50 MW and 0.04-0.055 for Euc 0.25 MW. Aligned +0.10 (94% vs 79%, Holm-24 p<=0.015, 2-stage CIs [+5,+24] and [+3,+25] pp) and opposing -0.10 (Euc 0.50 MW 84% vs 67%, Holm-24 p=0.044, 2-stage CI [+5,+31] pp) match the JSON exactly."
+    },
+    "v036_cuda_evidence": {
+      "status": "ADEQUATE",
+      "classification": "sound",
+      "summary": "Live jnwb==0.3.6 RTX A4000 benchmarking (cpu_gpu_benchmark_v036.json, SHA-256 006dcb5a..., Table 3) covers all 10 active CUDA_CAPABLE exports (9 CuPy, 1 PyTorch) with CUDA 12.8, CuPy 14.2.0, Torch 2.11.0+cu128, Python 3.14.4, BLAS/OMP/MKL=1, 1 warmup + 5 repeats, seed 20261229. Every row executed on CUDA (fallback_detected=false, 0 runtime warnings, max_rel_diff<=4.84e-13, max_abs_diff<=2.37e-12), all rounded Table 3 metrics match the JSON, slowdowns (0.71x cross_area_coherence, 0.28x small granger), unhookable CuPy .get() D2H counts, pool.total_bytes() VRAM semantics, bare-return CPU-only functions, and unverified Metal (JAX float32) are explicitly disclosed. Minor provenance/metric notes (array-max-normalized rel. diff., absent git_sha field in JSON, IQRs omitted from Table 3) are recorded as D7."
+    },
+    "claim_boundaries": {
+      "status": "ADEQUATE",
+      "classification": "sound",
+      "summary": "Primary claims align strictly with internal evidence and disk receipts (all 11 cited JSON SHA-256 prefixes/digests match sha256sum; Lemmas 1-2, Eq. 1, Proposition 1 proof, Hill Eq. 2 oracle, and Holm exact 2^12/2^18 arithmetic check out). Run provenance is separated across v0.3.0 (inconclusive 378-trial agent benchmark, p_Holm=1.000, agy harness asymmetry and dual-LLM oracle-retained self-adjudication disclosed), v0.3.3 (p7_0 historical sweeps and DANDI single-session period-4-confounded analyses), and v0.3.6 (40 live compendium checks with 0 diffs, composite-null/specparam/PAC audits, CUDA benchmark). The 60-item compendium separates 4 mutually exclusive classes (Impl. 33/34 with frozen R5.5 retained as FAIL verbatim, Fail. 10/10 REPR., Stat. 10/11 with R2.1 PARTIAL, Desc. 4 OBS. + 1 INCL. R6.10). Only minor reporting/provenance defects (D5-D9) remain."
+    }
+  },
+  "defects": [
+    {
+      "id": "D1",
+      "kind": "statistical",
+      "category": "demonstrated_limitation",
+      "locator": "Sec. 4.2 (line 292), Fig. 3B, Table S13a, Discussion (line 448); laminar_composite_null_audit_v036.json",
+      "severity": "major",
+      "rationale": "Shipped vFLIP-Aperiodic-GI (phase_randomization) fails to control nominal alpha=0.05 across the composite null H0 = H0,L U H0,H: circular FFT wrapping on non-periodic 24-contact probes inflates smooth_both_null marginal FPRs to q_L=0.240 and q_H=0.130 and gamma_ramp+smooth_beta joint FPR to 0.155 (ar2 prototype 0.100); asymmetric Tukey biweight (c_neg=4.685 vs c_pos=1.5) absorbs negative gamma troughs and yields 0.445 FPR (perm 0.805, ar2 0.420) on neg_gamma_trough+white. Properly disclosed; remains a genuine statistical limitation of the method."
+    },
+    {
+      "id": "D2",
+      "kind": "control",
+      "category": "demonstrated_limitation",
+      "locator": "Sec. 5.2 (line 327), Fig. 4C, Table S14b, Discussion (line 448); pac_equalized_benchmark_v036.json",
+      "severity": "major",
+      "rationale": "The external GLM-CFC comparator is a two-stage per-trial scalar R_glm (floored at 1e-12) plus homoscedastic OLS wrapper rather than Kramer & Eden's (2013) pooled-trial condition-by-phase interaction GLM. In addition, chi=0.50 calibration yields p_crit=0.1190 for GLM-1h (nominal FPR 0.015 at chi=0.50), inflating calibrated FPR under zero coupling (chi=1.00) and independent amplitudes to 0.13/0.11 (GLM-1h), 0.12/0.08 (GLM-2h), and 0.08/0.08 (OLS log(MI)). Disclosed transparently."
+    },
+    {
+      "id": "D3",
+      "kind": "control",
+      "category": "demonstrated_limitation",
+      "locator": "Sec. 7 (lines 370, 402-404), Table 5, Notes S4-S5, Discussion (line 452)",
+      "severity": "minor",
+      "rationale": "In the frozen v0.3.0 Exp. 2 agent benchmark, Gemini (agy) lacked --system-prompt, turn/USD caps, and automated isolation auditing (hard-coding cost=0.0 and isolation_violations=[]) and hit 29-42% timeouts vs 0% Anthropic, confounding model capability with harness. The 85-item dual-LLM audit lacked a human rater, retained oracle_reference, and used benchmarked snapshot claude-sonnet-5-5 as Rater 2 (identical to min consensus on all 73 real items). Disclosed transparently."
+    },
+    {
+      "id": "D4",
+      "kind": "statistical",
+      "category": "demonstrated_limitation",
+      "locator": "Sec. 4.1-4.2, Table S6, Table S13b, Table S17 (R2.1)",
+      "severity": "minor",
+      "rationale": "vFLIP-Aperiodic-GI lacks bootstrap CI calibration (while vFLIP-GI exact 126-multiset 95% CI coverage is 0.845 vs z_pop,M and 0.535 vs z0) and shows modest uniform-gain localization accuracy (frozen v0.3.3 Ap.(phase) d=0.2 +/-2c is 0.13 < 0.21 chance, retained as PARTIAL; independent v0.3.6 n=100 streams gave 0.21 and 0.26). Disclosed transparently."
+    },
+    {
+      "id": "D5",
+      "kind": "consistency",
+      "category": "unresolved_reporting_defect",
+      "locator": "Sec. 4.2 (line 294), Table S23 (line 547); scripts/run_specparam_iut_gaussian_nulls.py & run_laminar_composite_null_audit.py:151-153",
+      "severity": "minor",
+      "rationale": "Table S23 specifies amp. 0.9 for specparam_iut_gaussian_nulls_v036.json (seeds 590000+) but omits that laminar_composite_null_audit_v036.json (seeds 500000+) used amp. 1.2 for gaussian_gamma_only_ramp and gaussian_beta_only_ramp. Additionally, Sec. 4.2 reports specparam(2-40)+IUT(phase) surging to 0.89 FPR on gaussian_gamma_only_ramp (even though peak_width_limits=(2,40) covers 2*sigma_H=30 Hz) without diagnosing the cause (e.g., whether g80 spanning ~40% of linear [4,150] Hz bins skews specparam's unweighted initial OLS fit vs residual peak mismatch, or testing log-frequency spacing)."
+    },
+    {
+      "id": "D6",
+      "kind": "statistical",
+      "category": "unresolved_reporting_defect",
+      "locator": "Sec. 4.2 (line 292); scripts/run_laminar_composite_null_audit.py:213-219",
+      "severity": "minor",
+      "rationale": "The claim that at least 31/37 (83.8%) of Ap.(phase) marginal beta rejections (90/115 perm, 20/24 ar2) on gamma_ramp+smooth_beta carry the opposing sign to the planted gamma ramp relies on joint IUT acceptance counts; run_laminar_composite_null_audit.py does not log sign(r_low) or sign(r_high) separately, so the lower bound implicitly assumes zero sign flips on the planted 0.9 gamma ramp."
+    },
+    {
+      "id": "D7",
+      "kind": "consistency",
+      "category": "unresolved_reporting_defect",
+      "locator": "Table 3 (lines 126-146); scripts/run_cpu_gpu_benchmark.py:91,283; scripts/verify_v036_40live.py:58; results/v036_40live_verification.json:3",
+      "severity": "minor",
+      "rationale": "run_cpu_gpu_benchmark.py computes array-max-normalized relative error (max|a-b|/max|a|) rather than elementwise relative error (max_abs_diff<=2.37e-12 is stored in JSON) and records jnwb_version=='0.3.6' without a git_sha field; Table 3 omits JSON-stored IQRs (e.g., autocorrelogram CUDA 2.89-5.96 ms, IQR 1.16 ms, n_repeat=5). Separately, verify_v036_40live.py hard-codes verified_git_sha='645f9683...' as a literal while v036_40live_verification.json records checkout git_head='bab9251b'."
+    },
+    {
+      "id": "D8",
+      "kind": "consistency",
+      "category": "unresolved_reporting_defect",
+      "locator": "scripts/run_pac_equalized_benchmark.py:232-237; results/pac_equalized_benchmark_v036.json; Table S14b",
+      "severity": "minor",
+      "rationale": "run_pac_equalized_benchmark.py returns p=1.0 whenever fewer than 5 matched pairs survive caliper filtering, yet pac_equalized_benchmark_v036.json omits retained pair counts and <5-pair fallback counts across the 1,100 seeds (readers must rely on the separate p7_0 nperseg=512 run for pair retention)."
+    },
+    {
+      "id": "D9",
+      "kind": "consistency",
+      "category": "unresolved_reporting_defect",
+      "locator": "Abstract (line 54), Listing 1 (lines 173-177), Sec. 4.2 (line 294), references.bib:137-157",
+      "severity": "minor",
+      "rationale": "Minor exposition/documentation polish: Listing 1 warns against the Chebyshev 0.50 default under strong imbalance yet invokes stratify_trials_by_power without metric='euclidean'; line 294 summarizes suppressing 'single-band and smooth-profile false positives' without restating the boundary exceptions (gamma_ramp+smooth_beta 0.155, neg_gamma_trough 0.445) disclosed in the preceding paragraph; Abstract '+17 pp opposing, p=0.044' omits repeating 'vs two-stage GLM-1h'; and BibTeX keys major2025vflip2/mackey2025spectrolaminar embed 2025 for 2026 print-issue citations."
+    }
+  ],
+  "verdict": "PASS"
+}

@@ -1,0 +1,102 @@
+{
+  "reviewer_agent": "843d4225-0309-4574-9f81-08fbec6efca4",
+  "stance": "peer-reviewer-major",
+  "candidate_sha": "8e817c4b57ab9c2b222b8fd30a399d2dfcfeddcf",
+  "scores": {
+    "scientific_validity": 82,
+    "methodological_rigor": 80,
+    "evidence_claim_alignment": 81,
+    "overall": 81
+  },
+  "validity_veto": false,
+  "unresolved_material_defects": 0,
+  "focus_assessments": {
+    "composite_null_validity": {
+      "status": "QUALIFIED",
+      "classification": "both",
+      "summary": "Disclosed boundary inflation is substantial: in laminar_composite_null_audit_v036.json (n=200), shipped default null_method='permutation' inflates FPR to 0.085 (smooth_both_null), 0.450 (gamma_ramp+smooth_beta), 0.205 (beta_ramp+smooth_gamma), and 0.805 (neg_gamma_trough+white); recommended 'phase_randomization' fails marginal band-level control on smooth_both_null (q_L=0.240 [0.183,0.305], q_H=0.130 [0.087,0.185]), appearing calibrated jointly (0.020) via the intersection+sign-gate product (0.240*0.130*0.5=0.0156), and inflates under single-null boundaries to 0.155 (gamma_ramp+smooth_beta; >=31/37=83.8% opposing sign), 0.060 (beta_ramp+smooth_gamma; q_H=0.190), and 0.445 (neg_gamma_trough+white, asymmetric Tukey c_neg=4.685 vs c_pos=1.5). Because these failures are transparently disclosed rather than hidden, they represent a major demonstrated methodological limitation, paired with minor reporting defects: attributing smooth_both_null marginal inflation solely to circular FFT wrapping overlooks that non-periodic Ap.(ar2) still yields q_L=0.145 [0.099,0.202], and the Abstract omits the shipped permutation default and beta_ramp+smooth_gamma / marginal inflation."
+    },
+    "pac_comparator_fairness": {
+      "status": "QUALIFIED",
+      "classification": "both",
+      "summary": "Signal extraction (_extract_phase_and_amp, 0 decimation, full 2,000 samples/trial), band power (nperseg=1024 trapezoid), log floor (1e-12), and disjoint seed streams are properly equalized in pac_equalized_benchmark_v036.json (0/176,000 GLM failures; IRLS verified to 1.48e-14 vs statsmodels.GLM; two-stage paired bootstrap CIs confirm +15 pp aligned and +17 pp opposing gains over GLM-1h). However, two caveats qualify fairness and reporting: (1) glm_cfc_1h/2h_ols_log is a disclosed two-stage per-trial Gamma(log) wrapper followed by homoscedastic OLS on log(max(R_glm, 1e-12)) rather than Kramer & Eden (2013)'s pooled condition-by-phase interaction GLM, exposing noisy near-zero Rayleigh-like R_glm estimates to left-tail log variance (near-floor incidence not logged; p_crit=0.1190; GLM-1h cal. FPR 0.13/0.11 on chi=1.00/indep_amps, OLS log(MI) 0.08/0.08); and (2) Table S14b line 477 and Section 5.2 line 327 omit Euc 0.25 Wilc. null FPRs (cal. 0.075 at heldout_chi050, 0.090 at zero_coupling_chi100) despite recommending caliper <=0.25 for paired Wilcoxon."
+    },
+    "v036_cuda_evidence": {
+      "status": "ADEQUATE",
+      "classification": "sound",
+      "summary": "All 10/10 active CUDA_CAPABLE exports were executed live on exact jnwb==0.3.6 (cpu_gpu_benchmark_v036.json, SHA-256 006dcb5a..., RTX A4000, CUDA 12.8, CuPy 14.2.0, PyTorch 2.11.0+cu128, BLAS/OMP/MKL=1) with fallback_detected=False, zero warnings, speedups 0.28x-18.78x, and 10/10 passing rtol=1e-9 (worst max_rel_diff 4.84e-13); every Table 3 entry matches the JSON, CPU-only fallback ops (relative_power, band_power) and unverified Metal (JAX float32) are disclosed. Only minor instrumentation caveats remain: CuPy reports reserved pool.total_bytes() (~87.8-89.6 MiB floor) whereas PyTorch reports active delta max_memory_allocated()-base_used, the JSON omits git_sha, and n_repeat=5 single-size workloads lack crossover sweeps and exhibit sub-5 ms jitter."
+    },
+    "claim_boundaries": {
+      "status": "QUALIFIED",
+      "classification": "reporting_defect",
+      "summary": "Overall claim calibration is unusually disciplined across DANDI 000253 (single-session, period-4 confound, CSD smoothing), 4-class compendium separation (post-p8.0 criteria; R5.5 retained FAIL with exact Hill Eq. 2 diagnosis; R2.1 PARTIAL; 40 live v0.3.6 vs 20 frozen), and the inconclusive 378-trial v0.3.0 agent benchmark (p_Holm=1.000, agy asymmetry, self-adjudication bias, retained oracle_reference). Core mathematical proofs (Eq. 1, Lemmas 1-2, Prop. 1, Eq. 6) hold. However, Methods (main.tex line 427) contains a degenerate vflip2 equation (maximizing sum_{j<c} d_j - sum_{j>=c-1} d_j on unsigned d_j = |H_j - L_j| forces c=N), and minor reporting omissions affect Abstract framing (line 54), smooth_both_null causal attribution (line 292), specparam Gaussian-null diagnostics (line 294), and Table S14b Euc 0.25 Wilc. null FPRs."
+    }
+  },
+  "defects": [
+    {
+      "id": "D1",
+      "kind": "statistical",
+      "category": "demonstrated_limitation",
+      "locator": "Abstract (main.tex:54); Section 4.2 (main.tex:292); Supplement Table S13a (supplement.tex:367-371)",
+      "severity": "major",
+      "rationale": "vflip_aperiodic_gi does not uniformly control the composite null H_0 = H_{0,L} union H_{0,H} at alpha=0.05. In laminar_composite_null_audit_v036.json (n=200), the shipped default null_method='permutation' inflates FPR to 0.085 (smooth_both_null), 0.450 (gamma_ramp+smooth_beta), 0.205 (beta_ramp+smooth_gamma), and 0.805 (neg_gamma_trough+white); the recommended 'phase_randomization' fails marginal band-level control on smooth_both_null (q_L=0.240, q_H=0.130), relying on the intersection/sign-gate product for 0.020 joint FPR, and inflates under single-null boundaries (0.155 gamma_ramp+smooth_beta with >=31/37=83.8% opposing-sign beta rejections; 0.060 beta_ramp+smooth_gamma; 0.445 neg_gamma_trough+white due to asymmetric Tukey c_neg=4.685 vs c_pos=1.5). Properly disclosed as a boundary limitation, not a veto."
+    },
+    {
+      "id": "D2",
+      "kind": "mathematical",
+      "category": "unresolved_reporting_defect",
+      "locator": "Methods (main.tex:427)",
+      "severity": "major",
+      "rationale": "Methods states that vflip2 returns a discrete integer row maximizing sum_{j<c} d_j - sum_{j>=c-1} d_j for 1-based c on the unsigned profile d_j = |H_j - L_j|. Because d_j >= 0 everywhere, the forward difference F(c+1) - F(c) = d_{c-1} + d_c >= 0 is monotonically non-decreasing in c, so the stated objective is degenerate and always selects the bottom contact c=N, contradicting Table S13b empirical vflip2 localization (0.60c MedAE at d=0.2, 1.50c at d=0.5). This is an unresolved equation specification defect (signed difference or normalization omitted) preventing faithful reproduction from Methods."
+    },
+    {
+      "id": "D3",
+      "kind": "consistency",
+      "category": "unresolved_reporting_defect",
+      "locator": "Section 4.2 (main.tex:292); Supplement Table S13a (supplement.tex:367)",
+      "severity": "minor",
+      "rationale": "Main text attributes Ap.(phase) marginal FPR inflation on smooth_both_null (q_L=0.240 [0.183,0.305], q_H=0.130 [0.087,0.185]) to circular FFT wrapping on non-periodic 24-contact linear probes. However, in the same receipt the genuinely non-periodic stationary AR(2) Toeplitz prototype (burn=100) still yields q_L=0.145 [0.099,0.202] (2.9x nominal alpha) and q_H=0.065 [0.035,0.109], indicating that finite-sample (n=24) spatial autocorrelation estimation/model mismatch (RBF vs AR(2)) and unexplained low- vs high-band asymmetry (q_L ~2x q_H under identical RBF covariance) remain major contributors beyond circular wrapping."
+    },
+    {
+      "id": "D4",
+      "kind": "control",
+      "category": "demonstrated_limitation",
+      "locator": "Section 5.2 (main.tex:327); Discussion (main.tex:448); scripts/run_pac_equalized_benchmark.py:195-227",
+      "severity": "major",
+      "rationale": "The external GLM-CFC comparator is a two-stage per-trial Gamma(log) fit reduced to scalar R_glm followed by homoscedastic OLS on log(max(R_glm, 1e-12)), rather than Kramer & Eden (2013)'s pooled-trial condition-by-phase interaction GLM. Under low SNR, Rayleigh-like near-zero R_glm estimates produce heavy left-tail variance under log transform (near-floor incidence is unlogged), likely contributing to conservative p_crit=0.1190 and lower power/ROC AUC vs OLS log(MI) (0.939 vs 0.987 at +0.10); moreover, linear log10-power OLS adjustment yields moderate calibrated FPR inflation under zero_coupling_chi100 and indep_amps_chi050 (OLS log(MI) 0.08/0.08; GLM-1h 0.13/0.11; GLM-2h 0.12/0.08). Disclosed as a wrapper limitation rather than misreported."
+    },
+    {
+      "id": "D5",
+      "kind": "consistency",
+      "category": "unresolved_reporting_defect",
+      "locator": "Section 5.2 (main.tex:327); Supplement Table S14b (supplement.tex:477)",
+      "severity": "minor",
+      "rationale": "Euc 0.25 Wilc. is included in the equalized power rows, Figure 4C, and the Abstract's recommendation (caliper <=0.25 for paired Wilcoxon), yet its null FPRs from pac_equalized_benchmark_v036.json (nom./cal.: 0.050/0.075 at heldout_chi050 [R=200], 0.030/0.030 at cross_chi030, 0.050/0.090 at zero_coupling_chi100, and 0.020/0.030 at indep_amps_chi050) are omitted from both Section 5.2's null-FPR summary and Table S14b's Null FPR row."
+    },
+    {
+      "id": "D6",
+      "kind": "consistency",
+      "category": "unresolved_reporting_defect",
+      "locator": "Abstract (main.tex:54)",
+      "severity": "minor",
+      "rationale": "Abstract wording slightly compresses four material nuances disclosed in Section 4.2: (i) 'whereas specparam+vFLIP2 hits 0.63-1.00' grammatically spans gain-tilt (which is 0.00 for specparam+vFLIP2); (ii) does not state that vflip_aperiodic_gi's shipped default is permutation (composite-null FPR 0.450/0.205/0.805) rather than phase_randomization; (iii) omits beta_ramp+smooth_gamma (0.060 phase, q_H=0.190) and smooth_both_null marginal FPRs (0.240/0.130); and (iv) omits that specparam+IUT(phase) surpasses IRLS on planted Gaussian +/-2c accuracy (0.48-0.87 vs 0.17-0.51)."
+    },
+    {
+      "id": "D7",
+      "kind": "statistical",
+      "category": "unresolved_reporting_defect",
+      "locator": "Section 4.2 (main.tex:294); results/specparam_iut_gaussian_nulls_v036.json; scripts/run_specparam_iut_gaussian_nulls.py:47-49",
+      "severity": "minor",
+      "rationale": "The striking finding that both specparam(2-12)+IUT(phase) and specparam(2-40)+IUT(phase) yield identical 0.89 FPR on gaussian_gamma_only_ramp (vs 0.04 IRLS and vs 0.11/0.17 on boxcar gamma_only_ramp) lacks diagnostic fields in the receipt (marginal q_L/q_H, fitted peak counts, aperiodic exponent bias, R^2, or peak_threshold sensitivity) to verify why widening peak_width_limits to (2,40) produced zero change and why smooth Gaussian bumps were 5-8x worse than discontinuous boxcars. Main text also omits the amplitude difference (0.9 vs 1.2 in laminar_composite_null_audit_v036.json, documented only in Table S23)."
+    },
+    {
+      "id": "D8",
+      "kind": "numerical",
+      "category": "unresolved_reporting_defect",
+      "locator": "Table 3 (main.tex:126-146); scripts/run_cpu_gpu_benchmark.py:229-236, 426-447; results/cpu_gpu_benchmark_v036.json",
+      "severity": "minor",
+      "rationale": "Three minor instrumentation gaps affect Table 3's secondary metrics (without affecting parity verification): (i) CuPy VRAM reports reserved pool.total_bytes() (yielding an ~87.8-89.6 MiB floor even for 32k-sample arrays) whereas PyTorch reports active delta max_memory_allocated() - base_used, making magnitudes non-comparable across backends; (ii) cpu_gpu_benchmark_v036.json records jnwb_version='0.3.6' without a git commit SHA (unlike v036_40live_verification.json, which hard-codes 645f9683); and (iii) n_repeat=5 at a single problem size per export provides no CPU/GPU crossover sweep and shows wide relative spread on fast kernels (e.g., autocorrelogram CUDA 2.89-5.96 ms, wpli CUDA 1.87-4.91 ms)."
+    }
+  ],
+  "verdict": "REVISE"
+}

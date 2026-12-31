@@ -105,3 +105,23 @@ Verified manuscript SHA: **`c0ff081db98c0b2c7ff735a18fbd6a5474121dc4`** (preserv
 - **Item (1) — Live `v0.3.6` CPU/GPU benchmark (`results/cpu_gpu_benchmark_v036.json`, SHA-256 `006dcb5af262c04af17c7e10bab4ecd072505e7f5ed55e2c76f308042d0359d7`):** NVIDIA RTX A4000, CUDA 12.8, CuPy 14.2.0, PyTorch 2.11.0+cu128, Python 3.14.4, `BLAS/OMP/MKL=1`, `complex128` parity fix applied (`0` `ComplexWarning`). **10/10** `CUDA_CAPABLE` exports ran on CUDA (`fallback_detected=False`), all passing `rtol=1e-9` (worst rel.\ diff.\ `4.84e-13`; speedups `0.28x`–`18.78x`, with `UnitAnalyzer.autocorrelogram` `18.78x` and `complex_tfr` `3.69x`, honest slowdowns on `cross_area_coherence` `0.71x` and `granger` `0.28x`). Replaced Table 3, Fig. 1 footnote, Sec. 2, Sec. 9, and Table S23 (historical `cuda_parity_0.2.4.md` preserved).
 - **Shared blocker & items (2)–(6):** restored `glm_cfc_1h_unadj_mw` (`100%` nom. at `chi=0.50/0.30/indep.`, `98%` at `chi=1.00`; cal. `0.07/0.61/0.02/0.12`) in Sec. 5.2 and Table S14b; harmonized single `Euc 0.50 MW` vs `<=0.25` paired-Wilcoxon rule across Abstract/Listing 1/Sec. 5.2/Discussion; wrapped Table S23 script names (0 overlap, visually verified); updated Fig. 4B (`0.155`/`0.445` composite nulls) and Fig. 7A (staggered non-touching labels); fixed p. 17 `compendium_criteria_audit_v036.json` wrap; added Tables S13a–c independent `n=100` planted-stream note (`SE ~ 0.034-0.050`); tightened Abstract (`241` rendered words) and Discussion paragraph 2.
 - **Independent exact-SHA verification (`reviews/closing_pass_exact_sha_verification.json`, agent `7682aabc`):** **`PASS`** at `8e817c4b` (`0` material defects, 1 cosmetic `0.90 pt` token note on p. 17).
+
+
+---
+
+## Frozen Candidate `8e817c4b` — Fresh Unanchored 3-Stance Peer Review & External Blind Reviews (2026-12-30)
+
+- **Freeze status:** Candidate `8e817c4b57ab9c2b222b8fd30a399d2dfcfeddcf` (receipt `c2e7b1d22819885f3003d4bbfa3e783eac595eac`) **accepted and frozen untouched**. All scientific content, PDFs, figures, tables, scripts, and JSON receipts remain byte-identical to `8e817c4b`.
+- **Fresh unanchored 3-stance OCMA triple (`Model=pro`, canonical `HNXJ/ocma-private@4eee7aa9` prompts, blind to `reviews/`, `VERIFICATION_AND_DISPOSITION.md`, and git history):**
+  - `reviews/ocma_peer_review_major_frozen_8e817c4b.json` (`843d4225`): **`81`** (`82/80/81`), `validity_veto: false`, **`0` material defects**, `REVISE`.
+  - `reviews/ocma_peer_review_minor_frozen_8e817c4b.json` (`99669f81`): **`89`** (`91/88/89`), `validity_veto: false`, **`0` material defects**, `REVISE`.
+  - `reviews/ocma_blind_peer_review_frozen_8e817c4b.json` (`7c7f654e`): **`87`** (`87/85/91`), `validity_veto: false`, **`0` material defects**, **`PASS`**.
+- **Explicit 4-dimension consensus:**
+  - `composite_null_validity`: **`QUALIFIED`** (`demonstrated_limitation` — transparent disclosure of FFT wrap-around / `q_L=0.240`, `gamma_ramp+smooth_beta` `0.155`, and asymmetric Tukey `neg_gamma_trough` `0.445`, plus `AR(2)` prototype `q_L=0.145`).
+  - `pac_comparator_fairness`: **`QUALIFIED`** (`demonstrated_limitation` — equalized extraction/power/convergence, `0/176,000` GLM failures, disclosed two-stage per-trial Gamma GLM + homoscedastic `log(R_glm)` OLS wrapper & `chi=0.50` quantile drift).
+  - `v036_cuda_evidence`: **`ADEQUATE`** (`sound` across all 3 reviewers — `10/10` live `v0.3.6` exports, `fallback=False`, `0.28x–18.78x`, worst rel.\ diff.\ `4.84e-13`).
+  - `claim_boundaries`: **`ADEQUATE`** (`sound` in minor & blind; `QUALIFIED` in major on prose equation note `D2`). Primary-evidence check of `jnwb/laminar/_vflip2.py:306-328` confirmed `D2` is **prose omission only** (not a code defect): `_crossover()` restricts `c` to discrete sign-crossing rows `found` before tie-breaking by `diff[:c].sum() - diff[c-1:].sum()`.
+- **External blind reviews reported by `claude.f0d9b646` (`jchat` `56e0246d`):** **`82.1`** and **`82.4`**, **`0` blockers** (up from `79`/`79` with 1 blocker at `91d9e585`).
+- **Held non-blocking Stage-13 / optional polish queue (untouched under freeze):**
+  - External empirical priorities: histology-verified laminar recording and recorded-data PAC evaluation.
+  - Small editorial/precision/citation notes: Abstract `specparam+vFLIP2` scope vs `gain-tilt=0.00`, `0.035` held-out smooth-profile rate & weak shallow `0.13–0.26` localization, Table S17 `R2.2` mixed `Froz./Live` tag, Methods/S23 simulated laminar & AR(2) formulas, `_crossover()` sign-crossing domain restriction (`D2`), `1.007 sigma` analytic-quadrature wording, `Euc 0.25 Wilc.` null FPRs in Table S14b, BibTeX Elephant/`and others`/2025-key polish, and Fig. 4B/6E/6F readability.
