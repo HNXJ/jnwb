@@ -96,7 +96,7 @@ def build_fig1_p83() -> None:
         n_tot = bdata["summary"]["n_functions"]
         w_rel = bdata["summary"]["worst_max_rel_diff"]
         cuda_note = (
-            f"*CUDA f64 parity verified live on RTX A4000 (v0.3.6, {n_ok}/{n_tot} exports, "
+            f"*CUDA f64/c128 parity verified live on RTX A4000 (v0.3.6, {n_ok}/{n_tot} exports, "
             f"worst rel. diff {w_rel:.1e}; Table 3); Metal (JAX f32, complex_tfr only) unverified on hardware."
         )
     else:
