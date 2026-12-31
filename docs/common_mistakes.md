@@ -495,7 +495,14 @@ Comparing Tort Modulation Index (`modulation_index`) or Canolty MVL (`mean_vecto
 4. **Nonuniform phase occupancy & finite-sample bias**: nonuniform phase distributions bias `mean_vector_length` even under independence; short epochs inflate null MI.
 
 ### The Correct Pattern
-Match trials on joint phase- and amplitude-band power (`stratify_trials_by_power`), use `"trial_shuffle"` on multi-trial data to separate endogenous coupling from event-locked transients, ensure `amp_band_hz` spans at least twice `phase_band_hz[1]`, inspect `phase_resultant_length`, and use BH-FDR `q_values` on `comodulogram`.
+1. **Filter continuously before slicing epochs:** bandpass-filter and Hilbert-extract phase and amplitude on the continuous trace *before* epoching whenever possible so trial edges carry no filter ringing. If you must filter finite segments, pass `edge_trim_samples` (rule of thumb: `>= 3` cycles of `phase_band_hz[0]`, e.g., `int(np.ceil(3 * fs / phase_band_hz[0]))` when the segment allows).
+2. **Drop non-finite trials first:** `phase_amplitude_coupling`, `comodulogram`, and `stratify_trials_by_power` raise `ValueError` on `NaN`/`Inf`. After `repair_lfp_trials(..., action="mask")`, keep finite trials (`np.all(np.isfinite(repaired), axis=(1, 2))`) or substitute before calling them.
+3. **Avoid per-trial surrogate-z normalization as a power fix:** per-trial surrogate `z_score` still inflates with SNR; do not expect z-scoring to remove a between-condition power confound. Use `per_trial=False` (pooled samples) vs. `per_trial=True` (mean of per-trial phase-bin amplitudes) consciously, and inspect empty-bin `NaN` counts on short epochs.
+4. **Match trials and choose the test to fit the caliper (bias vs. retention):** for $d \ge 2$ bands, `metric="euclidean"` with `max_z_distance <= 0.25` is **stricter** than the default `metric="chebyshev", max_z_distance=0.5` and drops *more* trials to tighten balance (`smd_after`). For two-condition PAC comparisons:
+   - **Recommended for power & retention:** `stratify_trials_by_power(..., metric="euclidean", max_z_distance=0.50)` followed by an **unpaired Mann-Whitney U test** on per-trial MI (or all-trial covariate-adjusted `OLS` on `log(max(MI, 1e-12)) ~ 1 + cond + log10(P_phase) + log10(P_amp)`).
+   - **Recommended for paired tests / tight balance:** tighten to `metric="euclidean", max_z_distance <= 0.25` before running a **paired Wilcoxon signed-rank test** on matched pairs (looser calipers leave residual within-pair bias that Wilcoxon exposes).
+   - **Shipped default:** `metric="chebyshev", max_z_distance=0.5` is retained for backward compatibility and mild imbalances.
+5. **Confound controls:** use `surrogate_method="trial_shuffle"` on exchangeable multi-trial data to separate endogenous coupling from event-locked transients, ensure `amp_band_hz` spans at least twice `phase_band_hz[1]` (or leave `amp_bw_hz=None` in `comodulogram`), inspect `phase_resultant_length`, set `n_surrogates > 0` on `comodulogram` (default `0` leaves `p_values`/`q_values` `NaN`-filled), and use BH-FDR `q_values`.
 
 ---
 

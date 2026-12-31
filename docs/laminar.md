@@ -189,6 +189,26 @@ Use `jnwb.diagnose_vflip_gi` (returning `VFlipGIDiagnosis`) to run `vflip_gi` un
 
 `vflip_aperiodic_gi` and `vflip_aperiodic_gi_from_lfp` (returning `VFlipAperiodicResult`) form a distinct lineage from `vflip_gi`. First, `aperiodic_excess_psd` subtracts a per-contact log-log aperiodic baseline using octave-weighted quantile-L1 + asymmetric Tukey biweight regression, making the excess spectrum exact-invariant (`< 1e-12` on noisy probes) to contact-wise scalar gains and $1/f^{\delta_i}$ power-law tilts. Next, `vflip_aperiodic_gi` tests opposing low- and high-band depth gradients with Berger's Intersection-Union Test (`p_value = max(p_low, p_high)` across surrogates). With the default `null_method="permutation"` on synthetic controls (`n=200` per stream), false-positive rate is `0.000` on `1/f` exponent depth gradients, parallel bands, and 128-channel Neuropixels nulls (`0.000` held-out), `0.020`–`0.025` (`0.020`–`0.030` held-out) on single-band ramps, and `0.150` (`0.125` held-out) on `smooth_random_profiles` because the depth-permutation null assumes conditionally exchangeable contacts given the aperiodic baseline and is anti-conservative under unmodeled spatially smooth random band profiles. Detection power is `0.970`–`1.000` (`0.960`–`1.000` held-out) for interior crossovers (`0.3`–`0.8` shaft depth), and `0.870` (`0.880` held-out) near the `0.2` shaft edge where one band spans few contacts; crossover localization is biased ~1–4 contacts toward the shaft center at off-center depths: `0.2` (`+1.99`; `+1.57` held-out), `0.3` (`+0.91`; `+1.28` held-out), `0.7` (`-2.87`; `-2.45` held-out), and `0.8` (`-2.81`; `-3.83` held-out), with a `-0.40` (`-0.90` held-out) offset at `0.5`. Opt-in `null_method="phase_randomization"` preserves per-band spatial autocorrelation (assuming approximately uniform contact spacing along unmasked channels); on a held-out stream (`SeedSequence(0x5A7E01)`), it lowers `smooth_random_profiles` FPR to `0.035` (`7/200`; primary nulls `0.000`–`0.040`) while trading off planted-crossover TPR (`0.360`, `0.550`, `0.810`, `0.640`, `0.460` at depths `0.2`, `0.3`, `0.5`, `0.7`, `0.8`). When `probe_geometry` is supplied, `index_space` is `"shaft_rank"` and `low_profile`, `high_profile`, `contrast_profile`, `crossover_contact`, `low_peak_contact`, and `high_peak_contact` are indexed in shaft-rank order (`"channel"` order otherwise), while `aperiodic_exponents`, `aperiodic_offsets`, and `bad_channel_mask` always remain in input channel order. Pass `bad_channel_mask` to mask unusable contacts without distorting the fit or bridging gaps.
 
+**Choosing `n_permutations`, `null_method`, and `orientation`:**
+- `n_permutations` is required keyword-only (Phipson-Smyth $p$-value floor is $1 / (n_{\mathrm{perm}} + 1)$). Use `n_permutations >= 999` (e.g., `1000`) for $\alpha = 0.05$ resolution in publication runs (`199`–`400` for fast checks).
+- **`null_method` rule:** use `"phase_randomization"` as primary on real uniformly spaced laminar probes (spatially smooth volume-conducted LFP; held-out smooth-profile FPR `0.035` vs. `0.125` for `"permutation"`), and report `"permutation"` only as a higher-sensitivity secondary check or when contact spacing is markedly irregular.
+- **`orientation`:** defaults to `"auto"` (accepts `"auto"`, `"superficial_to_deep"`, `"deep_to_superficial"`). Keep `bad_channel_mask` in **input channel order** when calling `vflip_aperiodic_gi` (it reorders internally via `geom.linear_order`); only `current_source_density_1d` (which takes no `probe_geometry`) requires reordering both `lfp` and `bad_channel_mask` along `geom.linear_order` beforehand.
+
+**Reconciling `vflip2`, `vflip_aperiodic_gi`, and evoked CSD** (`fuse_laminar_anchors` takes float positions rather than `VFlipAperiodicResult`; `label_layers` accepts `VFlipAperiodicResult` by duck typing when `depth_axis`/`shallow_end` are omitted):
+
+| Outcome | Interpretation & Action |
+|---|---|
+| Both accept & agree | Strongest candidate crossover; confirm against evoked CSD sink and histology. |
+| `vflip2` accepts, `vflip_aperiodic_gi` abstains | Suspect contact-gain variance, $1/f^{\delta_i}$ tilt, or a single-band ramp; do **not** claim a crossover from `vflip2` alone. |
+| `vflip_aperiodic_gi` accepts, `vflip2` abstains | Common under large contact-gain spread ($\sigma_g \ge 0.4$); report the gain-invariant crossover and its `null_method` and `p_value`. |
+| Both abstain | Report unlocalized (do not impute L4 or assign layer labels). |
+
+```python
+res_ap = jnwb.vflip_aperiodic_gi_from_lfp(
+    rec.lfp, 1000.0, contact_spacing_um=100.0, null_method="phase_randomization", n_permutations=999, rng=0
+)
+```
+
 ## 3. Declaring the shallow end
 
 Without a declaration, depth runs from the first row of the probe's shaft order, which can be

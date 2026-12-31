@@ -17,7 +17,7 @@ Researchers call `jnwb` directly in Python, and AI agents compose the same opera
 
 ```bash
 pip install -U jnwb
-pip install "jnwb[mne,torch,gpu]"   # optional MNE-Python / CuPy / PyTorch
+pip install "jnwb[mne,torch,jax,gpu,devour,vis,wavemap]"   # optional extras (pick what you need)
 ```
 
 Requires Python 3.12 or newer; CI tests 3.12 and 3.15 on Linux. See [Installation](install.md).

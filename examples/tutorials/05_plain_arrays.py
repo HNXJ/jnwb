@@ -21,16 +21,17 @@ def main() -> None:
     n_trials, n_samples = 24, 2000
     t = np.arange(n_samples) / fs
     theta_phase = 2.0 * np.pi * 6.0 * t
-    signals_a = (
+    # Realistic overlapping trial-by-trial power variability across conditions A and B
+    scale_a = rng.lognormal(mean=0.0, sigma=0.35, size=(n_trials, 1))
+    scale_b = rng.lognormal(mean=0.15, sigma=0.35, size=(n_trials, 1))
+    signals_a = scale_a * (
         np.sin(theta_phase)[None, :]
         + (1.0 + 0.6 * np.cos(theta_phase))[None, :] * 0.4 * np.sin(2.0 * np.pi * 70.0 * t)[None, :]
-        + 0.35 * rng.standard_normal((n_trials, n_samples))
-    )
-    signals_b = (
-        0.95 * np.sin(theta_phase)[None, :]
+    ) + 0.35 * rng.standard_normal((n_trials, n_samples))
+    signals_b = scale_b * (
+        np.sin(theta_phase)[None, :]
         + 0.4 * np.sin(2.0 * np.pi * 70.0 * t)[None, :]
-        + 0.35 * rng.standard_normal((n_trials, n_samples))
-    )
+    ) + 0.35 * rng.standard_normal((n_trials, n_samples))
     freqs, psd_a = jnwb.compute_psd(signals_a, fs=fs, axis=-1)
     pos = freqs > 0
     fit = jnwb.aperiodic_fit(freqs[pos], psd_a.mean(axis=0)[pos], freq_range_hz=(2.0, 120.0))
@@ -38,15 +39,17 @@ def main() -> None:
     assert np.allclose(db_change, 0.0, atol=1e-12)
     print(f"PSD & aperiodic fit: exponent={fit.exponent:.2f}, R2={fit.r_squared:.3f}")
 
-    # 2. Power-matched trial stratification and phase-amplitude coupling (PAC)
+    # 2. Power-matched trial stratification and two-condition phase-amplitude coupling (PAC)
+    # Use metric="euclidean", max_z_distance=0.50 with unpaired Mann-Whitney (tighten to <=0.25 for paired Wilcoxon).
     strat = jnwb.stratify_trials_by_power(
         signals_a,
         signals_b,
         fs=fs,
         bands_hz={"theta": (4.0, 8.0), "gamma": (50.0, 90.0)},
-        max_z_distance=1.5,
+        max_z_distance=0.50,
+        metric="euclidean",
     )
-    pac = jnwb.phase_amplitude_coupling(
+    pac_a = jnwb.phase_amplitude_coupling(
         signals_a[strat["indices_a"]],
         fs=fs,
         phase_band_hz=(4.0, 8.0),
@@ -55,8 +58,17 @@ def main() -> None:
         n_surrogates=40,
         rng=0,
     )
-    assert strat["n_matched"] > 0 and np.isfinite(pac.value)
-    print(f"PAC (matched n={strat['n_matched']}): MI={pac.value:.4f}, p={pac.p_value:.4f}")
+    pac_b = jnwb.phase_amplitude_coupling(
+        signals_b[strat["indices_b"]],
+        fs=fs,
+        phase_band_hz=(4.0, 8.0),
+        amp_band_hz=(50.0, 90.0),
+        method="tort_mi",
+        n_surrogates=40,
+        rng=0,
+    )
+    assert strat["n_matched"] > 0 and np.isfinite(pac_a.value) and np.isfinite(pac_b.value)
+    print(f"PAC (matched n={strat['n_matched']}): MI_A={pac_a.value:.4f} (p={pac_a.p_value:.4f}) vs MI_B={pac_b.value:.4f} (p={pac_b.p_value:.4f})")
 
     # 3. Gain-invariant laminar crossover on a (n_channels, n_freqs) array
     n_ch = 20
@@ -95,10 +107,8 @@ def main() -> None:
 
     # 5. Exact nonparametric statistics and Benjamini-Hochberg FDR
     diffs = np.array([0.8, 1.1, 0.5, 1.4, 0.9, 1.2, 0.7, 1.0])
-    sf = jnwb.StatisticalAnalysis.exact_sign_flip(diffs)
-    p_exact = float(sf["p_value"]) if isinstance(sf, dict) else float(sf[1])
-    fdr = jnwb.StatisticalAnalysis.fdr_correct(np.array([p_exact, 0.04, 0.25]))
-    q_vals = np.asarray(fdr[1] if isinstance(fdr, tuple) else fdr, dtype=float)
+    _, p_exact, _ = jnwb.StatisticalAnalysis.exact_sign_flip(diffs)
+    q_vals = jnwb.StatisticalAnalysis.fdr_correct(np.array([p_exact, 0.04, 0.25]))
     print(f"Exact sign-flip p={p_exact:.4f}, BH q-values={np.round(q_vals, 4).tolist()}")
 
 

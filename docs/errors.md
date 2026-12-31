@@ -21,7 +21,7 @@ The messages below are real, taken from a file written with plain pynwb.
 | `IntervalTableNotFoundError` | `events`, `event_onsets`, `resolve_interval_table` | `table=` one of the names under `Available` |
 | `ColumnNotFoundError` | `events`, `event_onsets` | `code_column=` one of the listed columns |
 | `InvalidOnsetValueError` | `events`, `event_onsets`, `epoch_continuous` | Drop or repair the row the message names |
-| `MissingRequiredNWBFieldError` | any read | Repair the file, or waive the field with `read_nwb(path, allow_missing=(exc.field_name,))` |
+| `MissingRequiredNWBFieldError` | any read (`read_nwb`, `nwb_read_io`, `inspect`, `events`, `event_onsets`, `unit_spike_times`, `acquisition_channel`, `get_all_units_metadata`, `read_simulation_view_nwb`, `write_nwb`) | Repair the file, or waive `session_description` via `allow_missing=(exc.field_name,)` where supported (`read_nwb`, `nwb_read_io`, `hdmf_build_repair_context`, `get_all_units_metadata`; path helpers such as `inspect`, `events`, and `unit_spike_times` never waive) |
 | `RaggedIndexRepairRefused` | `repair_ragged_index` | Nothing is written or replaced. Act on the message; see [Repairing a ragged index](#repairing-a-ragged-index-raggedindexrepairrefused) |
 | `TableNotFoundError` | `check_ragged_indices`, `check_waveform_blocks`, `repair_ragged_index` | `table=` the table's HDF5 path; a file without `/units` (LFP only, unsorted) has nothing to check. A `KeyError`; `exc.table` names the path |
 
@@ -32,11 +32,11 @@ directly. The rest of this page says why each refusal exists.
 
 | Error | Raised by | The fix |
 |---|---|---|
-| `NWBMutationError` | `write_nwb`, `transform_nwb`, `repair_nwb`, `jnwb.devour.from_arrays` | The object or the copy failed schema validation, or a transform would leave a dangling reference; nothing is left behind. Its `issues` name each failure; fix those and call again |
-| `NWBVerificationError` | `write_nwb`, `transform_nwb`, `repair_nwb`, `jnwb.devour.from_arrays` with `verify=True` | A check on the written file failed. The file is left in place for inspection; do not use it |
+| `NWBMutationError` | `write_nwb`, `transform_nwb`, `repair_nwb`, `jnwb.devour.from_arrays` / `from_mat` / `from_mne` | The object or the copy failed schema validation, or a transform would leave a dangling reference; nothing is left behind. Its `issues` name each failure; fix those and call again |
+| `NWBVerificationError` | `write_nwb`, `transform_nwb`, `repair_nwb`, `jnwb.devour.from_arrays` / `from_mat` / `from_mne` with `verify=True` | A check on the written file failed. The file is left in place for inspection; do not use it |
 | `UnidentifiableRepairError` | `repair_nwb` | A named repair's precondition failed, or it would change nothing. Drop that repair from `repairs` |
-| `AmbiguousMappingError` | `jnwb.devour.from_arrays` | Pass `layout="time_by_channel"` or `layout="channel_by_time"` when `data` is square |
-| `UndeclaredUnitError` | `jnwb.devour.from_arrays`, `normalize_series_unit` | Pass an explicit voltage unit (`V`, `mV`, `uV`, `volts`, `millivolts`, or `microvolts`), or ensure the series `unit` attribute is declared |
+| `AmbiguousMappingError` | `jnwb.devour.from_arrays` / `from_mat` | Pass `layout="time_by_channel"` or `layout="channel_by_time"` when `data` is square |
+| `UndeclaredUnitError` | `jnwb.devour.from_arrays` / `from_mat` / `from_mne`, `normalize_series_unit` | Pass an explicit voltage unit (`V`, `mV`, `uV`, `volts`, `millivolts`, or `microvolts`), or ensure the series `unit` attribute is declared |
 
 `AmbiguousMappingError`, `NWBVerificationError`, `UndeclaredUnitError`, and `UnidentifiableRepairError` subclass
 `NWBMutationError`, so catching the base catches them too.

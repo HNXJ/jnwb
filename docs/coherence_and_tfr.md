@@ -82,7 +82,8 @@ pac = jnwb.phase_amplitude_coupling(
     lfp_area1, fs=1000.0, phase_band_hz=(4.0, 10.0), amp_band_hz=(30.0, 80.0), n_surrogates=200
 )
 com = jnwb.comodulogram(
-    lfp_area1, fs=1000.0, phase_freqs_hz=[4.0, 8.0, 12.0], amp_freqs_hz=[40.0, 60.0, 80.0]
+    lfp_area1, fs=1000.0, phase_freqs_hz=[4.0, 8.0, 12.0], amp_freqs_hz=[40.0, 60.0, 80.0],
+    n_surrogates=200,  # default is 0 (skips surrogates; p_values/q_values are NaN-filled)
 )
 ```
 

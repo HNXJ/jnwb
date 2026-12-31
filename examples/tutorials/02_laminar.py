@@ -19,21 +19,26 @@ def main() -> None:
     n_samples = 2000
     times = np.arange(n_samples) / fs
 
-    # 1. Synthetic laminar LFP with traveling phase gradient
+    # 1. Synthetic laminar LFP in Volts (~100 uV amplitude) with traveling phase gradient
     lfp = np.zeros((n_channels, n_samples))
     for ch in range(n_channels):
-        lfp[ch] = np.sin(2.0 * np.pi * 20.0 * times - ch * 0.15) + 0.2 * rng.normal(size=n_samples)
+        lfp[ch] = 1e-4 * (np.sin(2.0 * np.pi * 20.0 * times - ch * 0.15) + 0.2 * rng.normal(size=n_samples))
 
-    # 2. 1D Current Source Density (CSD)
+    # 2. 1D Current Source Density (CSD; input in Volts -> output in A/m^3)
     csd = jnwb.current_source_density_1d(lfp, pitch_um=100.0, conductivity_s_per_m=0.3)
     assert csd.shape == (n_channels - 2, n_samples)
     print(f"Computed 1D CSD: {csd.shape[0]} depth sites across {csd.shape[1]} samples")
 
-    # 3. vFLIP2 rejection path on unstratified white noise
-    noise_lfp = rng.normal(size=(n_channels, n_samples))
+    # 3. vFLIP2 and aperiodic-aware vFLIP-Aperiodic-GI rejection paths on unstratified white noise
+    noise_lfp = 1e-4 * rng.normal(size=(n_channels, n_samples))
     vflip2_res = jnwb.vflip2_from_lfp(noise_lfp, fs=fs, contact_spacing_um=100.0)
     assert not vflip2_res.accepted, "unstratified white noise must be rejected by vFLIP2"
     print(f"vFLIP2 rejection path: accepted={vflip2_res.accepted}, omega={vflip2_res.omega}, omega_cut={vflip2_res.omega_cut}")
+    ap_res = jnwb.vflip_aperiodic_gi_from_lfp(
+        noise_lfp, fs=fs, contact_spacing_um=100.0, null_method="phase_randomization", n_permutations=199, rng=0,
+    )
+    assert not ap_res.accepted, "unstratified white noise must be rejected by vflip_aperiodic_gi"
+    print(f"vFLIP-Aperiodic-GI rejection path: accepted={ap_res.accepted}, p={ap_res.p_value:.3f}")
 
     # 4. zFLIP inter-contact phase gradient and apparent phase velocity
     zflip_res = jnwb.zflip(

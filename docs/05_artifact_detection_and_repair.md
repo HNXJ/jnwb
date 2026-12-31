@@ -48,7 +48,7 @@ import jnwb
 corr = jnwb.channel_correlation_matrix(data)
 
 # Flag channels whose median off-diagonal correlation is a robust z (median/MAD * 1.4826) of at least z_thresh below the other channels' medians
-bad_chan_mask, median_corrs, z_scores = jnwb.bad_channels_from_correlation(corr, z_thresh=2.5)
+bad_chan_mask, median_corrs, z_scores = jnwb.bad_channels_from_correlation(corr, z_thresh=2.5)  # stricter than default 5.0
 ```
 
 ### Trial Correlation Matrix & Single-Channel Bad Trials

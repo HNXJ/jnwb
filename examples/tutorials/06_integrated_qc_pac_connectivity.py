@@ -35,11 +35,11 @@ def main() -> None:
 
     with tempfile.TemporaryDirectory(prefix="jnwb_tut06_") as td:
         nwb_path = Path(td) / "demo.nwb"
-        channels = [{"name": f"ch{i}", "location": "ctx", "x": 0.0, "y": 0.0, "z": float(i * 100)} for i in range(n_ch)]
+        channels = [{"name": f"ch{i}", "location": "ctx", "x": 0.0, "y": 0.0, "z": float(i * 100)} for i in range(n_ch)]  # coordinates in um
         rep = jnwb.devour.from_arrays(
-            raw * 1e-6,
+            raw,  # synthetic microvolt-scale trace; devour converts to Volts on write
             fs_hz=fs,
-            unit="V",
+            unit="uV",
             channels=channels,
             session_description="Synthetic integrated tutorial 06",
             identifier="tut06-demo",
@@ -58,25 +58,28 @@ def main() -> None:
         good_idx = np.where(qc.usable_mask)[0]
         assert good_idx.size >= 2
 
-        # 3. Mask transient artifacts on a good channel before PAC
+        # 3. Mask transient artifacts on a good channel and drop non-finite trials before PAC
         epochs_a = raw[good_idx[0]].reshape(n_trials, n_times)
         # Condition B has overlapping log-power distribution (moderate shift + trial variability)
         scale_b = rng.lognormal(mean=0.15, sigma=0.35, size=(n_trials, 1))
         epochs_b = scale_b * epochs_a + 0.25 * rng.normal(size=(n_trials, n_times))
         repaired_a, _, rep_report = jnwb.repair_lfp_trials(epochs_a[:, None, :], action="mask")
         assert repaired_a.shape == (n_trials, 1, n_times) and rep_report is not None
+        keep_a = np.all(np.isfinite(repaired_a[:, 0, :]), axis=1)
+        clean_a = repaired_a[keep_a, 0, :]
+        assert clean_a.shape[0] >= 5
 
-        # 4. Comodulogram with automatic sideband bandwidth (amp_bw_hz=None)
+        # 4. Comodulogram with automatic sideband bandwidth (amp_bw_hz=None) on a finite trial
         com = jnwb.comodulogram(
-            epochs_a[0], fs=fs, phase_freqs_hz=[4.0, 7.0, 12.0], amp_freqs_hz=[40.0, 65.0, 100.0],
+            clean_a[0], fs=fs, phase_freqs_hz=[4.0, 7.0, 12.0], amp_freqs_hz=[40.0, 65.0, 100.0],
             amp_bw_hz=None, n_surrogates=0,
         )
         assert com["diagnostics"]["bandwidth_sufficient"] is True
 
-        # 5. Power-stratified trial matching across conditions
+        # 5. Power-stratified trial matching across conditions (euclidean 0.50 for unpaired MW / OLS)
         strat = jnwb.stratify_trials_by_power(
-            epochs_a, epochs_b, fs=fs, bands_hz={"theta": (5.0, 9.0), "gamma": (50.0, 80.0)},
-            max_z_distance=1.5, metric="euclidean",
+            clean_a, epochs_b, fs=fs, bands_hz={"theta": (5.0, 9.0), "gamma": (50.0, 80.0)},
+            max_z_distance=0.50, metric="euclidean",
         )
         assert strat["n_matched"] > 0
 

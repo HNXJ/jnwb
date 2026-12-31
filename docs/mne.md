@@ -57,7 +57,7 @@ Each wrapper extracts bounded voltage data via `get_data` and delegates to the c
 | Wrapper | Signature | Delegates to |
 |---|---|---|
 | `compute_psd` | `(obj, estimator='welch', picks=None, start_s=None, stop_s=None, unit='V', exclude_bads=True, allow_unapplied_projs=False)` | `jnwb.compute_psd` or `jnwb.compute_multitaper_psd` |
-| `compute_tfr` | `(obj, freqs=..., picks=None, start_s=None, stop_s=None, unit='V', n_cycles=7.0, streaming=False, chunk_samples=16384, out_path=None, exclude_bads=True, allow_unapplied_projs=False)` | `jnwb.complex_tfr`, `jnwb.TFRAccumulator`, or HDF5 sink |
+| `compute_tfr` | `(obj, freqs=..., picks=None, start_s=None, stop_s=None, unit='V', n_cycles=7.0, streaming=False, chunk_samples=16384, out_path=None, exclude_bads=True, allow_unapplied_projs=False)` | `jnwb.complex_tfr` (`n_cycles=5.0` default in core vs. `7.0` here), `jnwb.TFRAccumulator`, or HDF5 sink |
 | `connectivity` | `(obj, method=..., picks_a=..., picks_b=..., start_s=None, stop_s=None, unit='V', exclude_bads=True, allow_unapplied_projs=False)` | `jnwb.cross_area_coherence`, `wpli`, `imaginary_coherency`, `partial_coherence`, `granger`, `granger_spectral`, `granger_nonparametric`, `granger_time_reversed`, `phase_slope_index`, or `transfer_entropy` |
 | `laminar` | `(obj, method=..., geometry=None, pitch_um=None, picks=None, start_s=None, stop_s=None, unit='V', exclude_bads=False, allow_unapplied_projs=False)` | `jnwb.vflip_from_lfp`, `jnwb.vflip2_from_lfp`, `jnwb.vflip_gi_from_lfp`, `jnwb.vflip_aperiodic_gi_from_lfp`, `jnwb.xflip`, `jnwb.zflip`, `jnwb.current_source_density_1d`, or `jnwb.curate_and_label` |
 | `geometry_from_mne` | `(obj, picks=None, units='m', exclude_bads=False, strict_linear=True)` | `jnwb.probe_geometry` |
@@ -67,9 +67,9 @@ Each wrapper extracts bounded voltage data via `get_data` and delegates to the c
 | `decode` | `(obj, labels=None, n_splits=5, mode='time_resolved', picks=None, start_s=None, stop_s=None, unit='V', exclude_bads=True, allow_unapplied_projs=False, rng=42)` | `jnwb.nested_cv_linear_svm` |
 | `jrsa` | `(obj_a, obj_b=None, picks_a=None, picks_b=None, start_s=None, stop_s=None, unit='V', exclude_bads=True, allow_unapplied_projs=False)` | `jnwb.jrsa` |
 | `compare` | `(obj_a, obj_b, method='cluster', geometry=None, picks=None, start_s=None, stop_s=None, unit='V', exclude_bads=True, allow_unapplied_projs=False)` | `jnwb.cluster_permutation_test` or `confirmatory_compare` |
-| `phase_amplitude_coupling` | `(obj, phase_band_hz=..., amp_band_hz=..., picks_phase=None, picks_amp=None, start_s=None, stop_s=None, unit='V', exclude_bads=True, allow_unapplied_projs=False)` | `jnwb.phase_amplitude_coupling` |
-| `comodulogram` | `(obj, phase_freqs_hz=..., amp_freqs_hz=..., picks_phase=None, picks_amp=None, start_s=None, stop_s=None, unit='V', exclude_bads=True, allow_unapplied_projs=False)` | `jnwb.comodulogram` |
-| `stratify_trials_by_power` | `(epochs_a, epochs_b, bands_hz=..., picks=None, start_s=None, stop_s=None, unit='V', exclude_bads=True, allow_unapplied_projs=False)` | `jnwb.stratify_trials_by_power` |
+| `phase_amplitude_coupling` | `(obj, phase_band_hz=..., amp_band_hz=..., picks_phase=None, picks_amp=None, start_s=None, stop_s=None, unit='V', exclude_bads=True, allow_unapplied_projs=False, **kwargs)` | `jnwb.phase_amplitude_coupling` (`**kwargs` forwarded) |
+| `comodulogram` | `(obj, phase_freqs_hz=..., amp_freqs_hz=..., picks_phase=None, picks_amp=None, start_s=None, stop_s=None, unit='V', exclude_bads=True, allow_unapplied_projs=False, **kwargs)` | `jnwb.comodulogram` (`**kwargs` forwarded) |
+| `stratify_trials_by_power` | `(epochs_a, epochs_b, bands_hz=..., picks=None, start_s=None, stop_s=None, unit='V', exclude_bads=True, allow_unapplied_projs=False, **kwargs)` | `jnwb.stratify_trials_by_power` (`**kwargs` forwarded) |
 | `to_mne_tfr` | `(tfr, info, kind='power', times=None, freqs=None, events=None, event_id=None, comment=None, method='morlet')` | `mne.time_frequency.AverageTFRArray` or `EpochsTFRArray` |
 | `from_mne_tfr` | `(mne_tfr, picks=None, exclude_bads=True, allow_real_power=False)` | `jnwb.ComplexTFR` |
 
