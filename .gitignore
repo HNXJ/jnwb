@@ -134,6 +134,9 @@ gallery_src/
 !artifacts/manuscript/results/*.json
 !artifacts/manuscript/results/adjudication_p4_1/*.json
 !artifacts/manuscript/archive/p4.0/historical_p3_adjudication/*.json
+!artifacts/manuscript/p8_3_proposal/*.tex
+!artifacts/manuscript/p8_3_proposal/results/*.json
+!artifacts/manuscript/p8_3_proposal/reviews/*.json
 *.ini
 
 # large binary/archive/document formats: never push raw data dumps
