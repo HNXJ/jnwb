@@ -526,13 +526,21 @@ def build_fig3_p84() -> None:
     ax.legend(loc="upper right", frameon=True, facecolor="white", framealpha=0.95,
               edgecolor="#CCCCCC", fontsize=5.8, handlelength=1.2)
 
-    # Panel B: Paired 24-ch Null Specificity
+    # Panel B: Paired 24-ch Null Specificity (4 historical n=100 + 2 fresh n=200 composite nulls)
     ax = axes[1]
     null_map = {r["family"]: r for r in p7["exp_b_laminar_paired"]["paired_null_rows"]}
-    fams = ["gain_and_tilt_null", "gamma_only_ramp", "beta_only_ramp", "smooth_random_profiles"]
-    lbls = ["Gain+\n1/f", "Gam.\nramp", "Beta\nramp", "Sm.\nrand."]
+    lam_path = REPO / "artifacts/manuscript/p8_3_proposal/results/laminar_composite_null_audit_v036.json"
+    lam_map = {r["family"]: r for r in json.loads(lam_path.read_text(encoding="utf-8"))["null_rows"]}
+    fams = [
+        ("hist", "gain_and_tilt_null", "Gain+\n1/f"),
+        ("hist", "gamma_only_ramp", "Gam.\nramp"),
+        ("hist", "beta_only_ramp", "Beta\nramp"),
+        ("hist", "smooth_random_profiles", "Sm.\nrand."),
+        ("comp", "boundary_gamma_ramp_plus_smooth_beta", "Gam+\nSm.B"),
+        ("comp", "boundary_neg_gamma_trough_plus_white", "Neg.\nGam."),
+    ]
     x = np.arange(len(fams))
-    w = 0.20
+    w = 0.19
     series = [
         ("vflip2", "vFLIP2", VFLIP_COLORS["vflip2"]),
         ("vflip_gi", "vFLIP-GI", VFLIP_COLORS["vflip_gi"]),
@@ -540,20 +548,36 @@ def build_fig3_p84() -> None:
         ("ap_phase", "Ap. (phase)", VFLIP_COLORS["ap_phase"]),
     ]
     for si, (key, lbl, col) in enumerate(series):
-        vals = [null_map[f][key]["fpr"] for f in fams]
-        lo = [null_map[f][key]["fpr"] - null_map[f][key]["ci95"][0] for f in fams]
-        hi = [null_map[f][key]["ci95"][1] - null_map[f][key]["fpr"] for f in fams]
-        ax.bar(x + (si - 1.5) * w, vals, w, yerr=[lo, hi], capsize=1.4, color=col, alpha=0.90,
-               label=lbl, error_kw={"lw": 0.7})
+        vals, lo, hi = [], [], []
+        for src, fam, _ in fams:
+            if src == "hist":
+                rec = null_map[fam][key]
+                r, c0, c1 = rec["fpr"], rec["ci95"][0], rec["ci95"][1]
+            else:
+                rec = lam_map[fam]["fpr"][key]
+                r, c0, c1 = rec["rate"], rec["ci95"][0], rec["ci95"][1]
+            vals.append(r)
+            lo.append(r - c0)
+            hi.append(c1 - r)
+        xpos = x + (si - 1.5) * w
+        ax.bar(xpos, vals, w, yerr=[lo, hi], capsize=1.1, color=col, alpha=0.90,
+               label=lbl, error_kw={"lw": 0.65})
+        if key == "ap_phase":
+            for fi, (src, fam, _) in enumerate(fams):
+                if src == "comp":
+                    ax.text(xpos[fi], vals[fi] + hi[fi] + 0.025, f"{vals[fi]:.3f}",
+                            ha="center", va="bottom", fontsize=4.6, fontweight="bold",
+                            color=VFLIP_COLORS["ap_phase"], rotation=90)
+    ax.axvline(3.5, color="#888888", lw=0.7, ls=":", zorder=1)
     ax.axhline(0.05, color=C_DARK, lw=0.75, ls="--")
     ax.set_xticks(x)
-    ax.set_xticklabels(lbls, fontsize=6.4)
-    ax.set_ylabel("Paired 24-ch FPR (n=100)")
-    ax.set_ylim(0, 1.34)
+    ax.set_xticklabels([f[2] for f in fams], fontsize=5.6)
+    ax.set_ylabel("Paired 24-ch FPR (n=100 / 200)")
+    ax.set_ylim(0, 1.38)
     ax.set_yticks([0.0, 0.25, 0.50, 0.75, 1.00])
     ax.set_title("B. Paired Null Specificity", fontweight="bold")
     ax.legend(loc="upper center", ncol=2, frameon=True, facecolor="white", framealpha=0.95,
-              edgecolor="#CCCCCC", fontsize=5.8, handlelength=1.0, columnspacing=0.6)
+              edgecolor="#CCCCCC", fontsize=5.5, handlelength=0.9, columnspacing=0.5)
 
     # Panel C: Exact-paired unconditional ±2c accuracy vs gain-SD sigma_g at depth 0.5 (clear horizontal jitter)
     ax = axes[2]
@@ -1004,9 +1028,9 @@ def build_fig5_p84() -> None:
     ax.bar(x + w, rel_pt, w, yerr=[rel_lo, rel_hi], capsize=1.8, color=c_constructs[2],
            label="Exec. reliability", error_kw={"lw": 0.75})
     for xi, (vc, hc, vs, vr, hr) in enumerate(zip(conf_pt, conf_hi, sem, rel_pt, rel_hi)):
-        ax.text(xi - w - 0.02, vc + hc + 0.03, f"{vc:.2f}", ha="center", va="bottom", fontsize=5.2)
-        ax.text(xi, vs + (0.09 if (xi == 2) else 0.03), f"{vs:.2f}", ha="center", va="bottom", fontsize=5.2)
-        ax.text(xi + w + 0.02, vr + hr + 0.03, f"{vr:.2f}", ha="center", va="bottom", fontsize=5.2)
+        ax.text(xi - w - 0.04, vc + hc + 0.025, f"{vc:.2f}", ha="center", va="bottom", fontsize=4.8)
+        ax.text(xi, max(vs, vc + hc, vr + hr) + 0.11, f"{vs:.2f}", ha="center", va="bottom", fontsize=4.8)
+        ax.text(xi + w + 0.04, vr + hr + 0.025, f"{vr:.2f}", ha="center", va="bottom", fontsize=4.8)
 
     costs = [float(np.mean([np.mean([tr["total_cost_usd"] for tr in trials_e1 if tr["task_id"] == tid and tr["arm"] == a]) for tid in tids_e1])) for a in arms]
     ax.text(

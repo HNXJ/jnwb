@@ -84,8 +84,9 @@ def _diffs(ref, got) -> tuple[float, float]:
         if not np.array_equal(fa, fb):
             raise RuntimeError(f"Finiteness mismatch on {key}")
         if fa.any():
-            av = a[key][fa].astype(np.float64, copy=False)
-            bv = b[key][fa].astype(np.float64, copy=False)
+            dtype = np.complex128 if (np.iscomplexobj(a[key]) or np.iscomplexobj(b[key])) else np.float64
+            av = a[key][fa].astype(dtype, copy=False)
+            bv = b[key][fa].astype(dtype, copy=False)
             d = float(np.max(np.abs(av - bv)))
             scale = float(np.max(np.abs(av))) or 1.0
             max_abs = max(max_abs, d)
@@ -108,67 +109,100 @@ def _sync_cuda() -> None:
         torch.cuda.synchronize()
 
 
-def _measure_transfers(fn, expected_lib: str) -> dict[str, int]:
-    """Count explicit H2D and D2H array transfers during one instrumented CUDA call."""
-    counts = {"h2d": 0, "d2h": 0}
+def _measure_transfers(fn, expected_lib: str) -> dict[str, object]:
+    """Count hookable explicit H2D and D2H array transfers during one instrumented CUDA call."""
+    counts: dict[str, object] = {"h2d": 0, "d2h": 0, "note": ""}
     if expected_lib == "cupy" and cupy is not None:
         orig_asarray = cupy.asarray
+        orig_array = cupy.array
         orig_asnumpy = cupy.asnumpy
 
         def wrapped_asarray(a, *args, **kwargs):
             if not isinstance(a, cupy.ndarray):
-                counts["h2d"] += 1
+                counts["h2d"] = int(counts["h2d"]) + 1
             return orig_asarray(a, *args, **kwargs)
+
+        def wrapped_array(obj, *args, **kwargs):
+            if not isinstance(obj, cupy.ndarray):
+                counts["h2d"] = int(counts["h2d"]) + 1
+            return orig_array(obj, *args, **kwargs)
 
         def wrapped_asnumpy(a, *args, **kwargs):
             if isinstance(a, cupy.ndarray):
-                counts["d2h"] += 1
+                counts["d2h"] = int(counts["d2h"]) + 1
             return orig_asnumpy(a, *args, **kwargs)
 
         cupy.asarray = wrapped_asarray
+        cupy.array = wrapped_array
         cupy.asnumpy = wrapped_asnumpy
+        counts["note"] = "cp.array/cp.asarray & cp.asnumpy only; C-level ndarray.get() is unhookable"
         try:
             fn("cuda")
             _sync_cuda()
         finally:
             cupy.asarray = orig_asarray
+            cupy.array = orig_array
             cupy.asnumpy = orig_asnumpy
     elif expected_lib == "torch" and torch is not None:
         orig_as_tensor = torch.as_tensor
+        orig_from_numpy = torch.from_numpy
+        orig_tensor = torch.tensor
         orig_to = torch.Tensor.to
         orig_cpu = torch.Tensor.cpu
+        orig_numpy = torch.Tensor.numpy
 
         def wrapped_as_tensor(data, *args, **kwargs):
             dev = kwargs.get("device")
             if dev is not None and "cuda" in str(dev) and not (isinstance(data, torch.Tensor) and data.is_cuda):
-                counts["h2d"] += 1
+                counts["h2d"] = int(counts["h2d"]) + 1
             return orig_as_tensor(data, *args, **kwargs)
+
+        def wrapped_from_numpy(ndarray):
+            return orig_from_numpy(ndarray)
+
+        def wrapped_tensor(data, *args, **kwargs):
+            dev = kwargs.get("device")
+            if dev is not None and "cuda" in str(dev) and not (isinstance(data, torch.Tensor) and data.is_cuda):
+                counts["h2d"] = int(counts["h2d"]) + 1
+            return orig_tensor(data, *args, **kwargs)
 
         def wrapped_to(self, *args, **kwargs):
             target = args[0] if args else kwargs.get("device")
             if target is not None:
                 s = str(target)
                 if "cuda" in s and not self.is_cuda:
-                    counts["h2d"] += 1
+                    counts["h2d"] = int(counts["h2d"]) + 1
                 elif "cpu" in s and self.is_cuda:
-                    counts["d2h"] += 1
+                    counts["d2h"] = int(counts["d2h"]) + 1
             return orig_to(self, *args, **kwargs)
 
         def wrapped_cpu(self, *args, **kwargs):
             if self.is_cuda:
-                counts["d2h"] += 1
+                counts["d2h"] = int(counts["d2h"]) + 1
             return orig_cpu(self, *args, **kwargs)
 
+        def wrapped_numpy(self, *args, **kwargs):
+            if self.is_cuda:
+                counts["d2h"] = int(counts["d2h"]) + 1
+            return orig_numpy(self, *args, **kwargs)
+
         torch.as_tensor = wrapped_as_tensor
+        torch.from_numpy = wrapped_from_numpy
+        torch.tensor = wrapped_tensor
         torch.Tensor.to = wrapped_to
         torch.Tensor.cpu = wrapped_cpu
+        torch.Tensor.numpy = wrapped_numpy
+        counts["note"] = "torch.as_tensor/tensor/to/cpu/numpy"
         try:
             fn("cuda")
             _sync_cuda()
         finally:
             torch.as_tensor = orig_as_tensor
+            torch.from_numpy = orig_from_numpy
+            torch.tensor = orig_tensor
             torch.Tensor.to = orig_to
             torch.Tensor.cpu = orig_cpu
+            torch.Tensor.numpy = orig_numpy
     return counts
 
 
@@ -374,6 +408,7 @@ def main() -> int:
             "cuda_peak_vram_mib": round(gpu_peak_mib, 3),
             "h2d_transfers": int(transfers["h2d"]),
             "d2h_transfers": int(transfers["d2h"]),
+            "transfer_note": str(transfers["note"]),
             "max_abs_diff": max_abs,
             "max_rel_diff": max_rel,
             "parity_pass_1e9": bool(max_rel <= 1e-9),
