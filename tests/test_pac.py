@@ -721,3 +721,30 @@ class TestTort2010ReplicationAndNoisyIEEGFlaws:
         assert com["diagnostics"]["bandwidth_sufficient"] is True
         assert com["diagnostics"]["amp_bw_hz"] == pytest.approx(0.99 * 9.0)
         assert com["diagnostics"]["min_required_amp_bw_hz"] == pytest.approx(5.0)
+
+    def test_constant_nonzero_dc_trace_returns_nan_not_fake_pac(self):
+        """Nonzero constant DC trace must yield NaN PAC/comodulogram instead of filter-ripple MI."""
+        fs = 1000.0
+        for val in (3.5, 0.3):
+            x = np.full(2001, val, dtype=np.float64)
+            res = jnwb.phase_amplitude_coupling(
+                x, fs, (4.0, 8.0), (40.0, 80.0), n_surrogates=20, rng=0
+            )
+            assert np.isnan(res.mi)
+            assert np.isnan(res.mvl_normalized)
+            assert np.isnan(res.value)
+            assert np.isnan(res.z_score)
+            assert np.isnan(res.p_value)
+            com = jnwb.comodulogram(x, fs, [6.0, 10.0], [40.0, 80.0], n_surrogates=0)
+            assert np.all(np.isnan(com["matrix"]))
+            assert np.all(np.isnan(com["preferred_phase_rad"]))
+
+        # High DC offset on a genuine coupled signal must preserve PAC numerically.
+        x0 = _tort_unimodal_lfp(fs=fs, duration_s=6.0, fp=7.0, fa=65.0, chi=0.25, noise_sd=0.05)
+        r0 = jnwb.phase_amplitude_coupling(x0, fs, (5.0, 9.0), (45.0, 85.0), n_surrogates=0)
+        r_dc = jnwb.phase_amplitude_coupling(x0 + 1000.0, fs, (5.0, 9.0), (45.0, 85.0), n_surrogates=0)
+        assert r_dc.mi == pytest.approx(r0.mi, rel=1e-9, abs=1e-12)
+        assert r_dc.mvl_normalized == pytest.approx(r0.mvl_normalized, rel=1e-9, abs=1e-12)
+        c0 = jnwb.comodulogram(x0, fs, [7.0, 12.0], [65.0], n_surrogates=0)
+        c_dc = jnwb.comodulogram(x0 + 1000.0, fs, [7.0, 12.0], [65.0], n_surrogates=0)
+        np.testing.assert_allclose(c_dc["matrix"], c0["matrix"], rtol=1e-9, atol=1e-12)

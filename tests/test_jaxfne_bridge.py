@@ -678,3 +678,37 @@ def test_jaxfne_rejects_nonfinite_t0_and_none_or_nonfinite_dt_ms(tmp_path):
         with pytest.raises(ValueError, match="dt_ms"):
             jnwb.jaxfne.write_simulation_view_nwb(v, dst=tmp_path / "bad_dt.nwb")
 
+
+def test_jaxfne_rejects_transposed_proxy_vs_contact_depths(tmp_path):
+    """2-D proxy arrays must have shape (n_steps, n_channels) matching len(contact_depths)."""
+    from dataclasses import dataclass
+
+    @dataclass
+    class _V:
+        fs_hz: float
+        dt_ms: float
+        t0_s: float
+        n_steps: int | None
+        spike_times_s: dict
+        lfp_proxy: np.ndarray | None
+        csd_proxy: np.ndarray | None
+        contact_depths: list[float]
+        field_level: str
+
+    depths = [i * 100.0 for i in range(8)]
+    transposed = np.zeros((8, 1000), dtype=np.float64)
+    v_lfp = _V(1000.0, 1.0, 0.0, None, {}, transposed, None, depths, "mV")
+    with pytest.raises(ValueError, match=r"\(n_steps, n_channels\)"):
+        jnwb.jaxfne.write_simulation_view_nwb(v_lfp, dst=tmp_path / "transposed_lfp.nwb")
+
+    v_csd = _V(1000.0, 1.0, 0.0, None, {}, None, transposed, depths, "mV")
+    with pytest.raises(ValueError, match=r"\(n_steps, n_channels\)"):
+        jnwb.jaxfne.write_simulation_view_nwb(v_csd, dst=tmp_path / "transposed_csd.nwb")
+
+    # Matching (n_steps, n_channels) and 1-D finite-difference CSD (n_channels - 2) succeed.
+    ok_lfp = np.zeros((1000, 8), dtype=np.float64)
+    ok_csd = np.zeros((1000, 6), dtype=np.float64)
+    v_ok = _V(1000.0, 1.0, 0.0, 1000, {}, ok_lfp, ok_csd, depths, "mV")
+    rep = jnwb.jaxfne.write_simulation_view_nwb(v_ok, dst=tmp_path / "ok_lfp_csd.nwb")
+    assert rep.ok
+

@@ -361,6 +361,33 @@ def _validate_trial_views(
             )
         if ref_level is None and t_level is not None:
             ref_level = t_level
+        raw_depths = getattr(trial, "contact_depths", None)
+        if raw_depths is None:
+            raw_depths = getattr(ref_view, "contact_depths", None)
+        if raw_depths is not None:
+            depths_list = _format_contact_depths(raw_depths)
+            assert depths_list is not None
+            n_depths = len(depths_list)
+            for field in _PROXY_FIELDS:
+                raw_arr = getattr(trial, field, None)
+                if raw_arr is not None:
+                    arr = np.asarray(raw_arr)
+                    allowed_ch = (
+                        (n_depths, n_depths - 2)
+                        if field == "csd_proxy" and n_depths >= 3
+                        else (n_depths,)
+                    )
+                    if arr.ndim == 2 and arr.shape[1] not in allowed_ch:
+                        expected_str = (
+                            f"{n_depths} or {n_depths - 2}"
+                            if len(allowed_ch) == 2
+                            else f"{n_depths}"
+                        )
+                        raise ValueError(
+                            f"Trial {idx} field {field!r} must have shape (n_steps, n_channels) "
+                            f"with n_channels={expected_str} for len(contact_depths)={n_depths}; "
+                            f"got {arr.shape}."
+                        )
         unsupported = _unsupported_non_none_attrs(trial, _KNOWN_VIEW_ATTRS)
         if unsupported:
             raise ValueError(

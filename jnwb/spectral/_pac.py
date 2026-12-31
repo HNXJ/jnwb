@@ -356,6 +356,15 @@ def mean_vector_length(
     }
 
 
+def _demean_traces(sig: np.ndarray) -> np.ndarray:
+    """Subtract per-trace mean and zero strictly constant rows to prevent DC filter ripple."""
+    centered = sig - np.mean(sig, axis=-1, keepdims=True)
+    is_const = np.all(sig == sig[..., :1], axis=-1, keepdims=True)
+    if np.any(is_const):
+        centered = np.where(is_const, 0.0, centered)
+    return centered
+
+
 def _extract_phase_and_amp(
     sig_p: np.ndarray,
     sig_a: np.ndarray,
@@ -366,12 +375,14 @@ def _extract_phase_and_amp(
     edge_trim_samples: int,
 ) -> Tuple[np.ndarray, np.ndarray]:
     """Band-pass filter and Hilbert-extract phase and amplitude envelope."""
+    sig_p_c = _demean_traces(sig_p)
+    sig_a_c = sig_p_c if sig_a is sig_p else _demean_traces(sig_a)
     x_p = bandpass_filter(
-        sig_p, fs, low_cut_hz=phase_band_hz[0], high_cut_hz=phase_band_hz[1],
+        sig_p_c, fs, low_cut_hz=phase_band_hz[0], high_cut_hz=phase_band_hz[1],
         order=filter_order, zero_phase=True, axis=-1,
     )
     x_a = bandpass_filter(
-        sig_a, fs, low_cut_hz=amp_band_hz[0], high_cut_hz=amp_band_hz[1],
+        sig_a_c, fs, low_cut_hz=amp_band_hz[0], high_cut_hz=amp_band_hz[1],
         order=filter_order, zero_phase=True, axis=-1,
     )
     phi = np.angle(signal.hilbert(x_p, axis=-1))
@@ -930,15 +941,18 @@ def comodulogram(
         for f in af
     ]
 
+    sig_p_c = _demean_traces(sig_p)
+    sig_a_c = sig_p_c if sig_a is sig_p else _demean_traces(sig_a)
+
     phis = []
     for lo, hi in phase_bands:
-        xp = bandpass_filter(sig_p, fs, low_cut_hz=lo, high_cut_hz=hi, order=int(filter_order), zero_phase=True, axis=-1)
+        xp = bandpass_filter(sig_p_c, fs, low_cut_hz=lo, high_cut_hz=hi, order=int(filter_order), zero_phase=True, axis=-1)
         phi = np.angle(signal.hilbert(xp, axis=-1))
         phis.append(phi[..., trim:-trim] if trim > 0 else phi)
 
     amps = []
     for lo, hi in amp_bands:
-        xa = bandpass_filter(sig_a, fs, low_cut_hz=lo, high_cut_hz=hi, order=int(filter_order), zero_phase=True, axis=-1)
+        xa = bandpass_filter(sig_a_c, fs, low_cut_hz=lo, high_cut_hz=hi, order=int(filter_order), zero_phase=True, axis=-1)
         amp = np.abs(signal.hilbert(xa, axis=-1))
         amps.append(amp[..., trim:-trim] if trim > 0 else amp)
 
