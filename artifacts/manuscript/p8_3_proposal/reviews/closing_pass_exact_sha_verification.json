@@ -1,0 +1,23 @@
+{
+  "sha": "8e817c4b57ab9c2b222b8fd30a399d2dfcfeddcf",
+  "verifier_agent": "7682aabc-b5ef-4729-9233-c91eebc0ae97",
+  "prior_sha_checked": "0a0e13228e3a6d723efbf3a868b6f9dd74aad014",
+  "verdict": "PASS",
+  "remaining_material_defects": [],
+  "remaining_minor_defects": [
+    {
+      "id": "m-2",
+      "location": "artifacts/manuscript/p8_3_proposal/main.pdf p. 17 (Section 6)",
+      "finding": "Unchanged cosmetic 0.90 pt margin protrusion on unrelated token '(jnwb==0.3.0-' (xMax=548.097 pt vs 547.20 pt right margin; not part of the delta fix list). compendium_criteria_\\allowbreak audit_v036.json wraps cleanly.",
+      "primary_evidence": "pdftotext -f 17 -l 17 -bbox artifacts/manuscript/p8_3_proposal/main.pdf -"
+    }
+  ],
+  "delta_checks": {
+    "M-1_main_sec52": "CLOSED — main.tex:327 now reads '100% (chi=0.50, chi=0.30, and indep.; cal. 0.07/0.61/0.12) and 98% (chi=1.00; cal. 0.02)', matching pac_equalized_benchmark_v036.json:172-187,361-376,550-565,739-754 exactly.",
+    "M-2_supp_table_s14b": "CLOSED — supplement.tex:477 now reads 'GLM-1h unadj. (nom./cal.): 1.000/0.070 | 1.00/0.61 | 0.98/0.02 | 1.00/0.12', explicitly labeled and matching pac_equalized_benchmark_v036.json exactly on all 4 null streams.",
+    "m-1_abstract_specparam": "CLOSED — main.tex:54 now reads 'whereas specparam+vFLIP2 hits 0.63-1.00', matching specparam_vflip2_comparator_v036.json (0.63/0.91/1.00) and specparam_bw_matched_vflip2_v036.json (0.68/0.97/0.99). Abstract word count unchanged: 228 raw, 241 rendered plain-text (pdftotext).",
+    "m-3_fig1_f64_c128": "CLOSED — scripts/build_p8_3_figures.py:99 and visually inspected figures/fig1_architecture.png footnote now read '*CUDA f64/c128 parity verified live on RTX A4000 (v0.3.6, 10/10 exports, worst rel. diff 4.8e-13; Table 3); Metal (JAX f32, complex_tfr only) unverified on hardware.' Crisp, zero clipping or overlap.",
+    "m-4_s13a_se": "CLOSED — supplement.tex:375 now reads '(SE approx 0.034-0.050)', matching exact sqrt(p(1-p)/100) for p in [0.13, 0.51] at n=100.",
+    "regressions_and_hygiene": "PASS — HEAD equals 8e817c4b57ab9c2b222b8fd30a399d2dfcfeddcf, git status --short is clean, diff 0a0e1322..8e817c4b touches only 14 files under artifacts/manuscript/p8_3_proposal/ (+5/-5 text lines in main.tex, supplement.tex, build_p8_3_figures.py plus rebuilt figure PDFs/fig1 PNG and main.pdf 28 pp / supplement.pdf 21 pp, both Author empty, zero stray files)."
+  }
+}
