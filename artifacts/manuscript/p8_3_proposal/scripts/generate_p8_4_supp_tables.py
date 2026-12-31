@@ -88,20 +88,20 @@ def main() -> int:
         "\\clearpage",
         "\\section*{Supplementary Note S7. 60-Item Validation Compendium by Evidence Class and Run Provenance}",
         "",
-        "{\\sloppy All 60 compendium items (6 families $\\times$ 10) are separated into four mutually exclusive evidence classes and tagged by run provenance (\\textbf{40 Live \\texttt{v0.3.6}} re-verified identically at \\texttt{645f9683} vs.\\ \\textbf{20 Frozen \\texttt{v0.3.0--0.3.3}} historical receipts; criteria encoded post-\\texttt{p8.0} in \\texttt{verify\\_compendium\\_criteria.py}): "
+        "{\\sloppy All 60 compendium items (6 families $\\times$ 10) are separated into four mutually exclusive evidence classes and tagged by run provenance (\\textbf{40 Live \\texttt{v0.3.6}} re-verified identically at \\texttt{645f9683}, \\textbf{19 Frozen \\texttt{v0.3.0--0.3.3}}, and \\textbf{1 Mixed \\texttt{Froz./Live}} [\\texttt{R2.2}: frozen white-noise + live \\texttt{v0.3.6} td-AR(1) Welch]; criteria encoded post-\\texttt{p8.0} in \\texttt{verify\\_compendium\\_criteria.py}): "
         f"\\textbf{{Implementation verification (\\texttt{{Impl.}}, {cs['impl_verif']['total']}: {cs['impl_verif']['live_v036']} live, {cs['impl_verif']['frozen_v030_033']} frozen)}}---{cs['impl_verif']['statuses'].get('PASS',0)} PASS, {cs['impl_verif']['statuses'].get('FAIL',0)} FAIL (\\texttt{{R5.5}}); "
         f"\\textbf{{Expected failure-mode reproduction (\\texttt{{Fail.}}, {cs['failure_mode']['total']}: {cs['failure_mode']['live_v036']} live, {cs['failure_mode']['frozen_v030_033']} frozen)}}---{cs['failure_mode']['statuses'].get('REPRODUCED',0)}/10 REPR.\\ (not PASS); "
-        f"\\textbf{{Statistical qualification (\\texttt{{Stat.}}, {cs['stat_qual']['total']}: {cs['stat_qual']['live_v036']} live, {cs['stat_qual']['frozen_v030_033']} frozen)}}---{cs['stat_qual']['statuses'].get('PASS',0)} PASS, {cs['stat_qual']['statuses'].get('PARTIAL',0)} PART.\\ (\\texttt{{R2.1}}: recommended \\texttt{{Ap.(phase)}} $d=0.2$ is $0.13 < 0.21$ chance); and "
+        f"\\textbf{{Statistical qualification (\\texttt{{Stat.}}, {cs['stat_qual']['total']}: {cs['stat_qual']['live_v036']} live, {cs['stat_qual']['frozen_v030_033']} frozen, {cs['stat_qual']['mixed_froz_live_v036']} mixed)}}---{cs['stat_qual']['statuses'].get('PASS',0)} PASS, {cs['stat_qual']['statuses'].get('PARTIAL',0)} PART.\\ (\\texttt{{R2.1}}: recommended \\texttt{{Ap.(phase)}} $d=0.2$ is $0.13 < 0.21$ chance); and "
         f"\\textbf{{Descriptive reproduction (\\texttt{{Desc.}}, {cs['desc_repro']['total']}: {cs['desc_repro']['live_v036']} live, {cs['desc_repro']['frozen_v030_033']} frozen)}}---{cs['desc_repro']['statuses'].get('OBSERVED',0)} OBS.\\ (DANDI~000253), {cs['desc_repro']['statuses'].get('INCONCLUSIVE',0)} INCL.\\ (\\texttt{{R6.10}}, $p_{{\\mathrm{{Holm}}}}=1.000$). "
         f"\\textbf{{R5.5 diagnosis}} (\\texttt{{r55\\_hill\\_diagnosis\\_v036.json}}, SHA-256 \\texttt{{{sha_r55}}}): \\texttt{{jnwb.refractory\\_contamination}} matches Hill et al.\\ (2011) Eq.~2 identically (worked-example abs.\\ err.\\ ${r55['hill_worked_example_oracle']['abs_err']:.1e}$). Frozen \\texttt{{R5.5}} overshoot (seed \\texttt{{8505}}: $12.6\\%$ vs.\\ $9.1\\%$; $R=50$ median ${ab['A_frozen_r55_spec']['est_median']*100:.2f}\\%$ vs.\\ analytic ${ab['A_frozen_r55_spec']['analytic_prediction']*100:.2f}\\%$) arises from two benchmark-specification mismatches in \\texttt{{run\\_p8\\_replications.py}}: passing \\texttt{{censored\\_ms=0.5}} on an uncensored spike train (primary, $\\tau_R/(\\tau_R-\\tau_C)=4/3$) and injecting unrefractory uniform Poisson spikes (secondary, contaminant--contaminant pairs). Removing \\texttt{{censored\\_ms=0.5}} lowers the $R=50$ median to ${ab['B_uncensored_poisson_tauc0']['est_median']*100:.2f}\\%$ ({int(ab['B_uncensored_poisson_tauc0']['frac_within_25pct']*100)}\\% within $\\pm 25\\%$); using a single refractory contaminating unit yields ${ab['C_refractory_unit_tauc0']['est_median']*100:.2f}\\%$ ({int(ab['C_refractory_unit_tauc0']['frac_within_25pct']*100)}\\% within $\\pm 25\\%$) uncensored and ${ab['D_refractory_unit_censored05']['est_median']*100:.2f}\\%$ ({int(ab['D_refractory_unit_censored05']['frac_within_25pct']*100)}\\%) with genuine $0.5$~ms hardware censoring. Frozen \\texttt{{R5.5}} remains FAIL verbatim. "
         f"Audit JSON: \\texttt{{compendium\\_criteria\\_audit\\_v036.json}} (SHA-256 \\texttt{{{sha_crit}}}); live metrics: \\texttt{{v036\\_40live\\_verification.json}} (SHA-256 \\texttt{{{sha_v036}}}).\\par}}",
         "",
-        "\\noindent\\textbf{CLI reproduction commands (Note S7):}",
-        "\\begin{verbatim}",
+        "\\noindent\\textbf{CLI reproduction commands (Note S7):}\\vspace{-4pt}",
+        "{\\scriptsize\\begin{verbatim}",
         "python artifacts/manuscript/p8_3_proposal/scripts/diagnose_r55_hill_bias.py",
         "python artifacts/manuscript/p8_3_proposal/scripts/verify_compendium_criteria.py",
         "python artifacts/manuscript/scripts/verify_p8_parity.py   # 71/71 parity checks",
-        "\\end{verbatim}",
+        "\\end{verbatim}}\\vspace{-4pt}",
         "",
     ]
 
@@ -109,10 +109,10 @@ def main() -> int:
         lines.extend([
             "\\begin{table}[htbp]",
             "  \\centering",
-            f"  \\caption{{{cap}. Class: \\texttt{{Impl.}}/\\texttt{{Fail.}}/\\texttt{{Stat.}}/\\texttt{{Desc.}}; Run: \\texttt{{Live}} (\\texttt{{v0.3.6}}) vs.\\ \\texttt{{Froz.}} (\\texttt{{v0.3.0--0.3.3}}). Statuses: \\texttt{{PASS}}, \\texttt{{FAIL}}, \\texttt{{PART.}}, \\texttt{{REPR.}}, \\texttt{{OBS.}}, \\texttt{{INCL.}}.}}",
+            f"  \\caption{{{cap}. Class: \\texttt{{Impl.}}/\\texttt{{Fail.}}/\\texttt{{Stat.}}/\\texttt{{Desc.}}; Run: \\texttt{{Live}} (\\texttt{{v0.3.6}}), \\texttt{{Froz.}} (\\texttt{{v0.3.0--0.3.3}}), or \\texttt{{Froz./Live}} (mixed). Statuses: \\texttt{{PASS}}, \\texttt{{FAIL}}, \\texttt{{PART.}}, \\texttt{{REPR.}}, \\texttt{{OBS.}}, \\texttt{{INCL.}}.}}",
             f"  \\label{{{label}}}",
-            "  \\scriptsize\\setlength{\\tabcolsep}{1.5pt}\\renewcommand{\\arraystretch}{0.88}",
-            "  \\begin{tabularx}{\\textwidth}{@{} >{\\raggedright\\arraybackslash}p{0.046\\textwidth} >{\\raggedright\\arraybackslash}p{0.042\\textwidth} >{\\raggedright\\arraybackslash}p{0.042\\textwidth} >{\\raggedright\\arraybackslash}p{0.19\\textwidth} >{\\raggedright\\arraybackslash}p{0.255\\textwidth} >{\\raggedright\\arraybackslash}X >{\\raggedright\\arraybackslash}p{0.052\\textwidth} @{}}",
+            "  \\scriptsize\\setlength{\\tabcolsep}{1.5pt}\\renewcommand{\\arraystretch}{0.83}",
+            "  \\begin{tabularx}{\\textwidth}{@{} >{\\raggedright\\arraybackslash}p{0.046\\textwidth} >{\\raggedright\\arraybackslash}p{0.042\\textwidth} >{\\raggedright\\arraybackslash}p{0.083\\textwidth} >{\\raggedright\\arraybackslash}p{0.172\\textwidth} >{\\raggedright\\arraybackslash}p{0.226\\textwidth} >{\\raggedright\\arraybackslash}X >{\\raggedright\\arraybackslash}p{0.066\\textwidth} @{}}",
             "    \\toprule",
             "    ID & Class & Run & Check & Criterion (post-p8.0) & Observed Outcome & Status \\\\",
             "    \\midrule",
@@ -121,7 +121,8 @@ def main() -> int:
             rid = row["id"]
             c = crit_by_id[rid]
             clbl = CLASS_LABEL[c["evidence_class"]]
-            rlbl = "Live" if c["run_provenance"] == "live_v036" else "Froz."
+            prov = c["run_provenance"]
+            rlbl = "Live" if prov == "live_v036" else ("Froz./Live" if prov == "mixed_froz_live_v036" else "Froz.")
             st = STATUS_TEX[c["status"]]
             lines.append(
                 f"    \\texttt{{{rid}}} & {clbl} & {rlbl} & {_tex_esc(row['title'])} & {_tex_esc(c['criterion_text'])} & {_tex_esc(c['observed_text'])} & {st} \\\\"

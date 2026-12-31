@@ -2,21 +2,21 @@
 \clearpage
 \section*{Supplementary Note S7. 60-Item Validation Compendium by Evidence Class and Run Provenance}
 
-{\sloppy All 60 compendium items (6 families $\times$ 10) are separated into four mutually exclusive evidence classes and tagged by run provenance (\textbf{40 Live \texttt{v0.3.6}} re-verified identically at \texttt{645f9683} vs.\ \textbf{20 Frozen \texttt{v0.3.0--0.3.3}} historical receipts; criteria encoded post-\texttt{p8.0} in \texttt{verify\_compendium\_criteria.py}): \textbf{Implementation verification (\texttt{Impl.}, 34: 29 live, 5 frozen)}---33 PASS, 1 FAIL (\texttt{R5.5}); \textbf{Expected failure-mode reproduction (\texttt{Fail.}, 10: 4 live, 6 frozen)}---10/10 REPR.\ (not PASS); \textbf{Statistical qualification (\texttt{Stat.}, 11: 7 live, 4 frozen)}---10 PASS, 1 PART.\ (\texttt{R2.1}: recommended \texttt{Ap.(phase)} $d=0.2$ is $0.13 < 0.21$ chance); and \textbf{Descriptive reproduction (\texttt{Desc.}, 5: 0 live, 5 frozen)}---4 OBS.\ (DANDI~000253), 1 INCL.\ (\texttt{R6.10}, $p_{\mathrm{Holm}}=1.000$). \textbf{R5.5 diagnosis} (\texttt{r55\_hill\_diagnosis\_v036.json}, SHA-256 \texttt{7f522264b8c80403\allowbreak 87097c1b2fc6cc95\allowbreak 16e3acb506bafb2d\allowbreak 31d292abdb6f2068}): \texttt{jnwb.refractory\_contamination} matches Hill et al.\ (2011) Eq.~2 identically (worked-example abs.\ err.\ $0.0e+00$). Frozen \texttt{R5.5} overshoot (seed \texttt{8505}: $12.6\%$ vs.\ $9.1\%$; $R=50$ median $13.79\%$ vs.\ analytic $13.35\%$) arises from two benchmark-specification mismatches in \texttt{run\_p8\_replications.py}: passing \texttt{censored\_ms=0.5} on an uncensored spike train (primary, $\tau_R/(\tau_R-\tau_C)=4/3$) and injecting unrefractory uniform Poisson spikes (secondary, contaminant--contaminant pairs). Removing \texttt{censored\_ms=0.5} lowers the $R=50$ median to $9.90\%$ (80\% within $\pm 25\%$); using a single refractory contaminating unit yields $8.89\%$ (92\% within $\pm 25\%$) uncensored and $8.69\%$ (86\%) with genuine $0.5$~ms hardware censoring. Frozen \texttt{R5.5} remains FAIL verbatim. Audit JSON: \texttt{compendium\_criteria\_audit\_v036.json} (SHA-256 \texttt{950ecd6fa07c2cc8\allowbreak 048d0687496fbcdc\allowbreak 98686d5f7f7caa06\allowbreak d95e44a96f1343da}); live metrics: \texttt{v036\_40live\_verification.json} (SHA-256 \texttt{5f470b963519bdc6\allowbreak 82d94d11c7f2e0f2\allowbreak 39fdc85a5ec760e4\allowbreak 2cfce408ba352035}).\par}
+{\sloppy All 60 compendium items (6 families $\times$ 10) are separated into four mutually exclusive evidence classes and tagged by run provenance (\textbf{40 Live \texttt{v0.3.6}} re-verified identically at \texttt{645f9683}, \textbf{19 Frozen \texttt{v0.3.0--0.3.3}}, and \textbf{1 Mixed \texttt{Froz./Live}} [\texttt{R2.2}: frozen white-noise + live \texttt{v0.3.6} td-AR(1) Welch]; criteria encoded post-\texttt{p8.0} in \texttt{verify\_compendium\_criteria.py}): \textbf{Implementation verification (\texttt{Impl.}, 34: 29 live, 5 frozen)}---33 PASS, 1 FAIL (\texttt{R5.5}); \textbf{Expected failure-mode reproduction (\texttt{Fail.}, 10: 4 live, 6 frozen)}---10/10 REPR.\ (not PASS); \textbf{Statistical qualification (\texttt{Stat.}, 11: 7 live, 3 frozen, 1 mixed)}---10 PASS, 1 PART.\ (\texttt{R2.1}: recommended \texttt{Ap.(phase)} $d=0.2$ is $0.13 < 0.21$ chance); and \textbf{Descriptive reproduction (\texttt{Desc.}, 5: 0 live, 5 frozen)}---4 OBS.\ (DANDI~000253), 1 INCL.\ (\texttt{R6.10}, $p_{\mathrm{Holm}}=1.000$). \textbf{R5.5 diagnosis} (\texttt{r55\_hill\_diagnosis\_v036.json}, SHA-256 \texttt{7f522264b8c80403\allowbreak 87097c1b2fc6cc95\allowbreak 16e3acb506bafb2d\allowbreak 31d292abdb6f2068}): \texttt{jnwb.refractory\_contamination} matches Hill et al.\ (2011) Eq.~2 identically (worked-example abs.\ err.\ $0.0e+00$). Frozen \texttt{R5.5} overshoot (seed \texttt{8505}: $12.6\%$ vs.\ $9.1\%$; $R=50$ median $13.79\%$ vs.\ analytic $13.35\%$) arises from two benchmark-specification mismatches in \texttt{run\_p8\_replications.py}: passing \texttt{censored\_ms=0.5} on an uncensored spike train (primary, $\tau_R/(\tau_R-\tau_C)=4/3$) and injecting unrefractory uniform Poisson spikes (secondary, contaminant--contaminant pairs). Removing \texttt{censored\_ms=0.5} lowers the $R=50$ median to $9.90\%$ (80\% within $\pm 25\%$); using a single refractory contaminating unit yields $8.89\%$ (92\% within $\pm 25\%$) uncensored and $8.69\%$ (86\%) with genuine $0.5$~ms hardware censoring. Frozen \texttt{R5.5} remains FAIL verbatim. Audit JSON: \texttt{compendium\_criteria\_audit\_v036.json} (SHA-256 \texttt{c8105a2a2ed1e00b\allowbreak b09e783b91e66baa\allowbreak 5e4ab01ae80a1ccc\allowbreak 193ed40c3957d8b2}); live metrics: \texttt{v036\_40live\_verification.json} (SHA-256 \texttt{5f470b963519bdc6\allowbreak 82d94d11c7f2e0f2\allowbreak 39fdc85a5ec760e4\allowbreak 2cfce408ba352035}).\par}
 
-\noindent\textbf{CLI reproduction commands (Note S7):}
-\begin{verbatim}
+\noindent\textbf{CLI reproduction commands (Note S7):}\vspace{-4pt}
+{\scriptsize\begin{verbatim}
 python artifacts/manuscript/p8_3_proposal/scripts/diagnose_r55_hill_bias.py
 python artifacts/manuscript/p8_3_proposal/scripts/verify_compendium_criteria.py
 python artifacts/manuscript/scripts/verify_p8_parity.py   # 71/71 parity checks
-\end{verbatim}
+\end{verbatim}}\vspace{-4pt}
 
 \begin{table}[htbp]
   \centering
-  \caption{Family 1: Spectral and Aperiodic Analysis (\texttt{R1.1--R1.10}). Class: \texttt{Impl.}/\texttt{Fail.}/\texttt{Stat.}/\texttt{Desc.}; Run: \texttt{Live} (\texttt{v0.3.6}) vs.\ \texttt{Froz.} (\texttt{v0.3.0--0.3.3}). Statuses: \texttt{PASS}, \texttt{FAIL}, \texttt{PART.}, \texttt{REPR.}, \texttt{OBS.}, \texttt{INCL.}.}
+  \caption{Family 1: Spectral and Aperiodic Analysis (\texttt{R1.1--R1.10}). Class: \texttt{Impl.}/\texttt{Fail.}/\texttt{Stat.}/\texttt{Desc.}; Run: \texttt{Live} (\texttt{v0.3.6}), \texttt{Froz.} (\texttt{v0.3.0--0.3.3}), or \texttt{Froz./Live} (mixed). Statuses: \texttt{PASS}, \texttt{FAIL}, \texttt{PART.}, \texttt{REPR.}, \texttt{OBS.}, \texttt{INCL.}.}
   \label{tab:s16_family_1_spectral}
-  \scriptsize\setlength{\tabcolsep}{1.5pt}\renewcommand{\arraystretch}{0.88}
-  \begin{tabularx}{\textwidth}{@{} >{\raggedright\arraybackslash}p{0.046\textwidth} >{\raggedright\arraybackslash}p{0.042\textwidth} >{\raggedright\arraybackslash}p{0.042\textwidth} >{\raggedright\arraybackslash}p{0.19\textwidth} >{\raggedright\arraybackslash}p{0.255\textwidth} >{\raggedright\arraybackslash}X >{\raggedright\arraybackslash}p{0.052\textwidth} @{}}
+  \scriptsize\setlength{\tabcolsep}{1.5pt}\renewcommand{\arraystretch}{0.83}
+  \begin{tabularx}{\textwidth}{@{} >{\raggedright\arraybackslash}p{0.046\textwidth} >{\raggedright\arraybackslash}p{0.042\textwidth} >{\raggedright\arraybackslash}p{0.083\textwidth} >{\raggedright\arraybackslash}p{0.172\textwidth} >{\raggedright\arraybackslash}p{0.226\textwidth} >{\raggedright\arraybackslash}X >{\raggedright\arraybackslash}p{0.066\textwidth} @{}}
     \toprule
     ID & Class & Run & Check & Criterion (post-p8.0) & Observed Outcome & Status \\
     \midrule
@@ -36,15 +36,15 @@ python artifacts/manuscript/scripts/verify_p8_parity.py   # 71/71 parity checks
 
 \begin{table}[htbp]
   \centering
-  \caption{Family 2: Laminar Localization and Current Source Density (\texttt{R2.1--R2.10}). Class: \texttt{Impl.}/\texttt{Fail.}/\texttt{Stat.}/\texttt{Desc.}; Run: \texttt{Live} (\texttt{v0.3.6}) vs.\ \texttt{Froz.} (\texttt{v0.3.0--0.3.3}). Statuses: \texttt{PASS}, \texttt{FAIL}, \texttt{PART.}, \texttt{REPR.}, \texttt{OBS.}, \texttt{INCL.}.}
+  \caption{Family 2: Laminar Localization and Current Source Density (\texttt{R2.1--R2.10}). Class: \texttt{Impl.}/\texttt{Fail.}/\texttt{Stat.}/\texttt{Desc.}; Run: \texttt{Live} (\texttt{v0.3.6}), \texttt{Froz.} (\texttt{v0.3.0--0.3.3}), or \texttt{Froz./Live} (mixed). Statuses: \texttt{PASS}, \texttt{FAIL}, \texttt{PART.}, \texttt{REPR.}, \texttt{OBS.}, \texttt{INCL.}.}
   \label{tab:s17_family_2_laminar}
-  \scriptsize\setlength{\tabcolsep}{1.5pt}\renewcommand{\arraystretch}{0.88}
-  \begin{tabularx}{\textwidth}{@{} >{\raggedright\arraybackslash}p{0.046\textwidth} >{\raggedright\arraybackslash}p{0.042\textwidth} >{\raggedright\arraybackslash}p{0.042\textwidth} >{\raggedright\arraybackslash}p{0.19\textwidth} >{\raggedright\arraybackslash}p{0.255\textwidth} >{\raggedright\arraybackslash}X >{\raggedright\arraybackslash}p{0.052\textwidth} @{}}
+  \scriptsize\setlength{\tabcolsep}{1.5pt}\renewcommand{\arraystretch}{0.83}
+  \begin{tabularx}{\textwidth}{@{} >{\raggedright\arraybackslash}p{0.046\textwidth} >{\raggedright\arraybackslash}p{0.042\textwidth} >{\raggedright\arraybackslash}p{0.083\textwidth} >{\raggedright\arraybackslash}p{0.172\textwidth} >{\raggedright\arraybackslash}p{0.226\textwidth} >{\raggedright\arraybackslash}X >{\raggedright\arraybackslash}p{0.066\textwidth} @{}}
     \toprule
     ID & Class & Run & Check & Criterion (post-p8.0) & Observed Outcome & Status \\
     \midrule
     \texttt{R2.1} & Stat. & Froz. & Uniform-gain planted crossover (depths 0.2–0.8) & all $\pm$2c rates > 0.21 chance incl. Ap(phase) (n=100/depth) & vFLIP2=[0.87, 0.76, 0.35], Ap(perm)=[0.53, 0.55, 0.41], Ap(phase)=[0.13, 0.44, 0.27] & \textbf{\textcolor{orange!70!black}{PART.}} \\
-    \texttt{R2.2} & Stat. & Froz. & White-noise \& AR(1) paired 24-ch null specificity & FPR $\le$ 0.05 on power-law white (n=100) \& true td-AR(1) Welch (n=200) & white=0.00, tdAR1: v2=0.010, GI/perm/ph=0.00 & \textbf{PASS} \\
+    \texttt{R2.2} & Stat. & Froz./Live & White-noise \& AR(1) paired 24-ch null specificity & FPR $\le$ 0.05 on power-law white (n=100) \& true td-AR(1) Welch (n=200) & white=0.00, tdAR1: v2=0.010, GI/perm/ph=0.00 & \textbf{PASS} \\
     \texttt{R2.3} & Fail. & Froz. & Gain+1/f tilt CLR leakage (Lemma 2) & vFLIP-GI FPR > 0.50 (failure mode) \& Ap-GI $\le$ 0.05 & GI=1.00, Ap(perm)=0.00, Ap(phase)=0.00 & \textbf{REPR.} \\
     \texttt{R2.4} & Fail. & Froz. & Single-band ramp falsification (gamma \& beta) & Ap-GI (perm \& phase) $\le$ 0.05 on single-band ramps \& vFLIP-GI > 0.50 & GI=[1.0, 1.0], vFLIP2=[0.49, 0.15], perm=[0.01, 0.03], phase=[0.01, 0.03] & \textbf{REPR.} \\
     \texttt{R2.5} & Fail. & Froz. & Smooth spatially correlated profile exchangeability & perm FPR > 0.05 (documents failure) \& phase FPR $\le$ 0.05 & vFLIP2=0.76, perm=0.10, phase=0.01 & \textbf{REPR.} \\
@@ -59,10 +59,10 @@ python artifacts/manuscript/scripts/verify_p8_parity.py   # 71/71 parity checks
 
 \begin{table}[htbp]
   \centering
-  \caption{Family 3: Phase-Amplitude Coupling and Phase Synchronization (\texttt{R3.1--R3.10}). Class: \texttt{Impl.}/\texttt{Fail.}/\texttt{Stat.}/\texttt{Desc.}; Run: \texttt{Live} (\texttt{v0.3.6}) vs.\ \texttt{Froz.} (\texttt{v0.3.0--0.3.3}). Statuses: \texttt{PASS}, \texttt{FAIL}, \texttt{PART.}, \texttt{REPR.}, \texttt{OBS.}, \texttt{INCL.}.}
+  \caption{Family 3: Phase-Amplitude Coupling and Phase Synchronization (\texttt{R3.1--R3.10}). Class: \texttt{Impl.}/\texttt{Fail.}/\texttt{Stat.}/\texttt{Desc.}; Run: \texttt{Live} (\texttt{v0.3.6}), \texttt{Froz.} (\texttt{v0.3.0--0.3.3}), or \texttt{Froz./Live} (mixed). Statuses: \texttt{PASS}, \texttt{FAIL}, \texttt{PART.}, \texttt{REPR.}, \texttt{OBS.}, \texttt{INCL.}.}
   \label{tab:s18_family_3_pac_phase}
-  \scriptsize\setlength{\tabcolsep}{1.5pt}\renewcommand{\arraystretch}{0.88}
-  \begin{tabularx}{\textwidth}{@{} >{\raggedright\arraybackslash}p{0.046\textwidth} >{\raggedright\arraybackslash}p{0.042\textwidth} >{\raggedright\arraybackslash}p{0.042\textwidth} >{\raggedright\arraybackslash}p{0.19\textwidth} >{\raggedright\arraybackslash}p{0.255\textwidth} >{\raggedright\arraybackslash}X >{\raggedright\arraybackslash}p{0.052\textwidth} @{}}
+  \scriptsize\setlength{\tabcolsep}{1.5pt}\renewcommand{\arraystretch}{0.83}
+  \begin{tabularx}{\textwidth}{@{} >{\raggedright\arraybackslash}p{0.046\textwidth} >{\raggedright\arraybackslash}p{0.042\textwidth} >{\raggedright\arraybackslash}p{0.083\textwidth} >{\raggedright\arraybackslash}p{0.172\textwidth} >{\raggedright\arraybackslash}p{0.226\textwidth} >{\raggedright\arraybackslash}X >{\raggedright\arraybackslash}p{0.066\textwidth} @{}}
     \toprule
     ID & Class & Run & Check & Criterion (post-p8.0) & Observed Outcome & Status \\
     \midrule
@@ -73,7 +73,7 @@ python artifacts/manuscript/scripts/verify_p8_parity.py   # 71/71 parity checks
     \texttt{R3.5} & Fail. & Live & Shared evoked-transient spurious PAC control & evoked transient triggers false PAC (p < 0.05) & MI=0.0844, p=0.0244 & \textbf{REPR.} \\
     \texttt{R3.6} & Fail. & Froz. & 100-seed low-SNR Rician sweep (Prop. 1) & gamma-amp MI ratio median > 2.0 (Prop. 1 inflation) & ratio=14.42x & \textbf{REPR.} \\
     \texttt{R3.7} & Stat. & Froz. & 2-cond PAC confound: default, caliper \& OLS & unm/z FPR > 0.50; Euc-0.25 MW \& OLS $\le$ 0.05; Euc-0.25 W 95\% CI covers 0.05 & unm=1.00, z=0.97, cheb=0.12/0.24, euc25 MW=0.04, W=0.08 [0.04,0.15], ols=0.03 & \textbf{PASS} \\
-    \texttt{R3.8} & Stat. & Froz. & Non-saturated PAC power curve (aligned \& opposing) & all aligned/opposing d(1-chi)=0.10 power > 0.50 & aligned=[0.66, 0.92, 0.88], opposing=[0.66, 0.78, 0.58] & \textbf{PASS} \\
+    \texttt{R3.8} & Stat. & Froz. & Non-saturated PAC power curve (aligned \& opposing) & all aligned/opposing dChi=0.10 power > 0.50 & aligned=[0.66, 0.92, 0.88], opposing=[0.66, 0.78, 0.58] & \textbf{PASS} \\
     \texttt{R3.9} & Impl. & Live & 2D comodulogram localization \& BH-FDR & peak == [1,1] \& q\_FDR < 0.05 & peak=[1, 1], MI=0.0664, q=0.0149 & \textbf{PASS} \\
     \texttt{R3.10} & Stat. & Live & PPC sample-size bias invariance vs PLV & |PPC| < 0.02 \& PLV strictly decreases with N & PPC=[-0.0022, -0.0014, -0.0009, -0.0002], PLV=[0.281, 0.194, 0.123, 0.062] & \textbf{PASS} \\
     \bottomrule
@@ -82,10 +82,10 @@ python artifacts/manuscript/scripts/verify_p8_parity.py   # 71/71 parity checks
 
 \begin{table}[htbp]
   \centering
-  \caption{Family 4: Functional and Directed Connectivity (\texttt{R4.1--R4.10}). Class: \texttt{Impl.}/\texttt{Fail.}/\texttt{Stat.}/\texttt{Desc.}; Run: \texttt{Live} (\texttt{v0.3.6}) vs.\ \texttt{Froz.} (\texttt{v0.3.0--0.3.3}). Statuses: \texttt{PASS}, \texttt{FAIL}, \texttt{PART.}, \texttt{REPR.}, \texttt{OBS.}, \texttt{INCL.}.}
+  \caption{Family 4: Functional and Directed Connectivity (\texttt{R4.1--R4.10}). Class: \texttt{Impl.}/\texttt{Fail.}/\texttt{Stat.}/\texttt{Desc.}; Run: \texttt{Live} (\texttt{v0.3.6}), \texttt{Froz.} (\texttt{v0.3.0--0.3.3}), or \texttt{Froz./Live} (mixed). Statuses: \texttt{PASS}, \texttt{FAIL}, \texttt{PART.}, \texttt{REPR.}, \texttt{OBS.}, \texttt{INCL.}.}
   \label{tab:s19_family_4_connectivity}
-  \scriptsize\setlength{\tabcolsep}{1.5pt}\renewcommand{\arraystretch}{0.88}
-  \begin{tabularx}{\textwidth}{@{} >{\raggedright\arraybackslash}p{0.046\textwidth} >{\raggedright\arraybackslash}p{0.042\textwidth} >{\raggedright\arraybackslash}p{0.042\textwidth} >{\raggedright\arraybackslash}p{0.19\textwidth} >{\raggedright\arraybackslash}p{0.255\textwidth} >{\raggedright\arraybackslash}X >{\raggedright\arraybackslash}p{0.052\textwidth} @{}}
+  \scriptsize\setlength{\tabcolsep}{1.5pt}\renewcommand{\arraystretch}{0.83}
+  \begin{tabularx}{\textwidth}{@{} >{\raggedright\arraybackslash}p{0.046\textwidth} >{\raggedright\arraybackslash}p{0.042\textwidth} >{\raggedright\arraybackslash}p{0.083\textwidth} >{\raggedright\arraybackslash}p{0.172\textwidth} >{\raggedright\arraybackslash}p{0.226\textwidth} >{\raggedright\arraybackslash}X >{\raggedright\arraybackslash}p{0.066\textwidth} @{}}
     \toprule
     ID & Class & Run & Check & Criterion (post-p8.0) & Observed Outcome & Status \\
     \midrule
@@ -105,10 +105,10 @@ python artifacts/manuscript/scripts/verify_p8_parity.py   # 71/71 parity checks
 
 \begin{table}[htbp]
   \centering
-  \caption{Family 5: Spiking, Population Geometry, RSA, and Receptive Fields (\texttt{R5.1--R5.10}). Class: \texttt{Impl.}/\texttt{Fail.}/\texttt{Stat.}/\texttt{Desc.}; Run: \texttt{Live} (\texttt{v0.3.6}) vs.\ \texttt{Froz.} (\texttt{v0.3.0--0.3.3}). Statuses: \texttt{PASS}, \texttt{FAIL}, \texttt{PART.}, \texttt{REPR.}, \texttt{OBS.}, \texttt{INCL.}.}
+  \caption{Family 5: Spiking, Population Geometry, RSA, and Receptive Fields (\texttt{R5.1--R5.10}). Class: \texttt{Impl.}/\texttt{Fail.}/\texttt{Stat.}/\texttt{Desc.}; Run: \texttt{Live} (\texttt{v0.3.6}), \texttt{Froz.} (\texttt{v0.3.0--0.3.3}), or \texttt{Froz./Live} (mixed). Statuses: \texttt{PASS}, \texttt{FAIL}, \texttt{PART.}, \texttt{REPR.}, \texttt{OBS.}, \texttt{INCL.}.}
   \label{tab:s20_family_5_spiking_rf}
-  \scriptsize\setlength{\tabcolsep}{1.5pt}\renewcommand{\arraystretch}{0.88}
-  \begin{tabularx}{\textwidth}{@{} >{\raggedright\arraybackslash}p{0.046\textwidth} >{\raggedright\arraybackslash}p{0.042\textwidth} >{\raggedright\arraybackslash}p{0.042\textwidth} >{\raggedright\arraybackslash}p{0.19\textwidth} >{\raggedright\arraybackslash}p{0.255\textwidth} >{\raggedright\arraybackslash}X >{\raggedright\arraybackslash}p{0.052\textwidth} @{}}
+  \scriptsize\setlength{\tabcolsep}{1.5pt}\renewcommand{\arraystretch}{0.83}
+  \begin{tabularx}{\textwidth}{@{} >{\raggedright\arraybackslash}p{0.046\textwidth} >{\raggedright\arraybackslash}p{0.042\textwidth} >{\raggedright\arraybackslash}p{0.083\textwidth} >{\raggedright\arraybackslash}p{0.172\textwidth} >{\raggedright\arraybackslash}p{0.226\textwidth} >{\raggedright\arraybackslash}X >{\raggedright\arraybackslash}p{0.066\textwidth} @{}}
     \toprule
     ID & Class & Run & Check & Criterion (post-p8.0) & Observed Outcome & Status \\
     \midrule
@@ -128,10 +128,10 @@ python artifacts/manuscript/scripts/verify_p8_parity.py   # 71/71 parity checks
 
 \begin{table}[htbp]
   \centering
-  \caption{Family 6: Statistical Inference, Artifact QC, and Contracts (\texttt{R6.1--R6.10}). Class: \texttt{Impl.}/\texttt{Fail.}/\texttt{Stat.}/\texttt{Desc.}; Run: \texttt{Live} (\texttt{v0.3.6}) vs.\ \texttt{Froz.} (\texttt{v0.3.0--0.3.3}). Statuses: \texttt{PASS}, \texttt{FAIL}, \texttt{PART.}, \texttt{REPR.}, \texttt{OBS.}, \texttt{INCL.}.}
+  \caption{Family 6: Statistical Inference, Artifact QC, and Contracts (\texttt{R6.1--R6.10}). Class: \texttt{Impl.}/\texttt{Fail.}/\texttt{Stat.}/\texttt{Desc.}; Run: \texttt{Live} (\texttt{v0.3.6}), \texttt{Froz.} (\texttt{v0.3.0--0.3.3}), or \texttt{Froz./Live} (mixed). Statuses: \texttt{PASS}, \texttt{FAIL}, \texttt{PART.}, \texttt{REPR.}, \texttt{OBS.}, \texttt{INCL.}.}
   \label{tab:s21_family_6_stats_qc}
-  \scriptsize\setlength{\tabcolsep}{1.5pt}\renewcommand{\arraystretch}{0.88}
-  \begin{tabularx}{\textwidth}{@{} >{\raggedright\arraybackslash}p{0.046\textwidth} >{\raggedright\arraybackslash}p{0.042\textwidth} >{\raggedright\arraybackslash}p{0.042\textwidth} >{\raggedright\arraybackslash}p{0.19\textwidth} >{\raggedright\arraybackslash}p{0.255\textwidth} >{\raggedright\arraybackslash}X >{\raggedright\arraybackslash}p{0.052\textwidth} @{}}
+  \scriptsize\setlength{\tabcolsep}{1.5pt}\renewcommand{\arraystretch}{0.83}
+  \begin{tabularx}{\textwidth}{@{} >{\raggedright\arraybackslash}p{0.046\textwidth} >{\raggedright\arraybackslash}p{0.042\textwidth} >{\raggedright\arraybackslash}p{0.083\textwidth} >{\raggedright\arraybackslash}p{0.172\textwidth} >{\raggedright\arraybackslash}p{0.226\textwidth} >{\raggedright\arraybackslash}X >{\raggedright\arraybackslash}p{0.066\textwidth} @{}}
     \toprule
     ID & Class & Run & Check & Criterion (post-p8.0) & Observed Outcome & Status \\
     \midrule

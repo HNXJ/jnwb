@@ -75,6 +75,8 @@ def _evidence_class(rid: str) -> str:
 
 
 def _run_provenance(source_receipt: str) -> str:
+    if "live jnwb==0.3.6" in source_receipt and "p7_0_experiments.json" in source_receipt:
+        return "mixed_froz_live_v036"
     return "live_v036" if "live jnwb==0.3.6" in source_receipt else "frozen_v030_033"
 
 
@@ -83,7 +85,8 @@ def evaluate_all(by_id: dict[str, dict], p7: dict, lam: dict, sq: dict) -> list[
 
     def check(rid: str, criterion: str, status: str, observed: str, note: str = "", source_receipt: str | None = None) -> None:
         eclass = _evidence_class(rid)
-        rprov = _run_provenance(by_id[rid]["source_receipt"])
+        eff_receipt = source_receipt if source_receipt is not None else by_id[rid]["source_receipt"]
+        rprov = _run_provenance(eff_receipt)
         rec = {
             "id": rid,
             "title": by_id[rid]["title"],
@@ -92,7 +95,7 @@ def evaluate_all(by_id: dict[str, dict], p7: dict, lam: dict, sq: dict) -> list[
             "criterion_text": criterion,
             "observed_text": observed,
             "status": status,
-            "source_receipt": source_receipt if source_receipt is not None else by_id[rid]["source_receipt"],
+            "source_receipt": eff_receipt,
         }
         if note:
             rec["note"] = note
@@ -396,6 +399,7 @@ def main() -> int:
     for ec in classes:
         sub = [r for r in items if r["evidence_class"] == ec]
         n_live = sum(1 for r in sub if r["run_provenance"] == "live_v036")
+        n_mixed = sum(1 for r in sub if r["run_provenance"] == "mixed_froz_live_v036")
         n_froz = sum(1 for r in sub if r["run_provenance"] == "frozen_v030_033")
         statuses: dict[str, int] = {}
         for r in sub:
@@ -403,19 +407,21 @@ def main() -> int:
         class_summary[ec] = {
             "total": len(sub),
             "live_v036": n_live,
+            "mixed_froz_live_v036": n_mixed,
             "frozen_v030_033": n_froz,
             "statuses": statuses,
             "non_pass_or_note_ids": [r["id"] for r in sub if r["status"] in ("FAIL", "PARTIAL", "INCONCLUSIVE")],
         }
 
     total_live = sum(v["live_v036"] for v in class_summary.values())
+    total_mixed = sum(v["mixed_froz_live_v036"] for v in class_summary.values())
     total_froz = sum(v["frozen_v030_033"] for v in class_summary.values())
     assert sum(v["total"] for v in class_summary.values()) == 60
     assert class_summary["impl_verif"]["total"] == 34 and class_summary["impl_verif"]["live_v036"] == 29
     assert class_summary["failure_mode"]["total"] == 10 and class_summary["failure_mode"]["live_v036"] == 4
-    assert class_summary["stat_qual"]["total"] == 11 and class_summary["stat_qual"]["live_v036"] == 7
+    assert class_summary["stat_qual"]["total"] == 11 and class_summary["stat_qual"]["live_v036"] == 7 and class_summary["stat_qual"]["mixed_froz_live_v036"] == 1
     assert class_summary["desc_repro"]["total"] == 5 and class_summary["desc_repro"]["live_v036"] == 0
-    assert total_live == 40 and total_froz == 20
+    assert total_live == 40 and total_mixed == 1 and total_froz == 19
 
     payload = {
         "schema": "jnwb.p8_4.compendium_criteria_audit.v2",
@@ -423,12 +429,14 @@ def main() -> int:
         "jnwb_version": data["jnwb_version"],
         "n_total": len(items),
         "n_live_v036": total_live,
+        "n_mixed_froz_live_v036": total_mixed,
         "n_frozen_v030_033": total_froz,
         "class_summary": class_summary,
         "note": (
             "Criteria are first-principles numeric/statistical checks encoded post-p8.0 (not preregistered). "
             "Items are partitioned into four mutually exclusive evidence classes; expected failure modes are "
             "labeled REPRODUCED (not PASS), R2.1 is PARTIAL (Ap.(phase) d=0.2 is 0.13 < 0.21 chance), "
+            "R2.2 is mixed_froz_live_v036 (frozen white-noise + live v0.3.6 td-AR(1) Welch), "
             "R6.10 is INCONCLUSIVE, and frozen R5.5 remains FAIL (diagnosed benchmark censoring/contaminant mismatch)."
         ),
         "r55_hill_diagnosis_summary": {

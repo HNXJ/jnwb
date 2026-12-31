@@ -501,7 +501,11 @@ def build_fig2_p83() -> None:
 def build_fig3_p84() -> None:
     """Fig. 4 (fig3_vflip_progression): labeled v_i=1, beta=0.8, jittered sigma_g=0.6, canonical palette."""
     p7 = json.loads((REPO / "artifacts/manuscript/results/p7_0_experiments.json").read_text())
-    fig, axes = plt.subplots(1, 3, figsize=(PRINT_W, 2.60), constrained_layout=True)
+    fig, axes = plt.subplots(
+        1, 3, figsize=(PRINT_W, 2.60),
+        gridspec_kw={"width_ratios": [0.92, 1.20, 0.92]},
+        constrained_layout=True,
+    )
 
     # Panel A: Lemma 2 CLR leakage
     ax = axes[0]
@@ -917,34 +921,34 @@ def build_fig6_p84() -> None:
     ax.errorbar([3.15], [fw], yerr=[[fw_lo], [fw_hi]], fmt="o", color=C_BLUE,
                 ms=4.5, capsize=2.5, elinewidth=1.1, label="R6.1 FWER")
     ax.text(3.15, r61["ci95_hi"] * 100 + 3.0, f"{fw:.2f}%", ha="center", va="bottom",
-            fontsize=5.3, fontweight="bold", color=C_BLUE)
+            fontsize=5.8, fontweight="bold", color=C_BLUE)
 
     for i, (vc, vw) in enumerate(zip(cp_v, wa_v)):
         if i == 1:  # p=0.20: CP=98%, Wald=92% — place 92% cleanly inside its bar below the 95% dashed line
             ax.text(i - w_e / 2 - 0.04, vc + 3.0, f"{vc:.0f}%", ha="center", va="bottom",
-                    fontsize=5.0, fontweight="bold", color=C_DARK)
+                    fontsize=5.5, fontweight="bold", color=C_DARK)
             ax.text(i + w_e / 2, vw - 10.0, f"{vw:.0f}%", ha="center", va="center",
-                    fontsize=5.0, fontweight="bold", color="white")
+                    fontsize=5.5, fontweight="bold", color="white")
         elif i == 2:
-            ax.text(i - w_e / 2 - 0.05, vc + 3.0, f"{vc:.0f}%", ha="center", va="bottom",
-                    fontsize=5.0, fontweight="bold", color=C_DARK)
-            ax.text(i + w_e / 2 + 0.05, vw + 3.0, f"{vw:.0f}%", ha="center", va="bottom",
-                    fontsize=5.0, fontweight="bold", color=C_DARK)
+            ax.text(i - w_e / 2 - 0.07, vc + 3.0, f"{vc:.0f}%", ha="center", va="bottom",
+                    fontsize=5.5, fontweight="bold", color=C_DARK)
+            ax.text(i + w_e / 2 + 0.08, vw + 3.0, f"{vw:.0f}%", ha="center", va="bottom",
+                    fontsize=5.5, fontweight="bold", color=C_DARK)
         else:
             ax.text(i - w_e / 2, vc + 3.0, f"{vc:.0f}%", ha="center", va="bottom",
-                    fontsize=5.0, fontweight="bold", color=C_DARK)
+                    fontsize=5.5, fontweight="bold", color=C_DARK)
             ax.text(i + w_e / 2, vw + 3.0, f"{vw:.0f}%", ha="center", va="bottom",
-                    fontsize=5.0, fontweight="bold", color=C_DARK)
+                    fontsize=5.5, fontweight="bold", color=C_DARK)
 
     ax.axvline(2.60, color="#AAAAAA", lw=0.7, ls="--")
     ax.set_xticks([0, 1, 2, 3.15])
-    ax.set_xticklabels(["p=0.05", "p=0.20", "p=0.50", "R6.1\nFWER"], fontsize=5.8)
+    ax.set_xticklabels(["p=0.05", "p=0.20", "p=0.50", "R6.1\nFWER"], fontsize=6.2)
     ax.set_ylabel("Percentage (%)")
-    ax.set_ylim(0, 138)
+    ax.set_ylim(0, 142)
     ax.set_yticks([0, 25, 50, 75, 100])
     ax.set_title("E. Stats: Coverage & FWER", fontweight="bold")
     ax.legend(loc="upper right", bbox_to_anchor=(1.0, 1.0), ncol=2, frameon=True,
-              facecolor="white", framealpha=0.95, edgecolor="#CCCCCC", fontsize=4.8,
+              facecolor="white", framealpha=0.95, edgecolor="#CCCCCC", fontsize=5.3,
               handlelength=0.9, columnspacing=0.45)
 
     # Panel F: 4 mutually exclusive evidence classes from compendium_criteria_audit_v036.json
@@ -969,14 +973,14 @@ def build_fig6_p84() -> None:
         ax.barh(y_f, cnts_arr, left=left, height=0.58, color=col, alpha=0.90, label=elbl)
         left += cnts_arr
     ax.set_yticks(y_f)
-    ax.set_yticklabels(fam_labels, fontsize=6.1)
-    ax.set_ylim(7.1, -0.6)
+    ax.set_yticklabels(fam_labels, fontsize=6.4)
+    ax.set_ylim(7.2, -0.6)
     ax.set_xlim(0, 10.6)
     ax.set_xticks([0, 5, 10])
-    ax.set_xlabel("40 live 0.3.6 / 20 froz.; Impl 33/34, Stat 10/11", fontsize=5.2)
+    ax.set_xlabel("40 live / 19 froz. / 1 mixed\nImpl. 33/34, Stat. 10/11", fontsize=5.3)
     ax.set_title("F. Evidence Classes (v0.3.6)", fontweight="bold")
     ax.legend(loc="lower center", bbox_to_anchor=(0.50, 0.01), frameon=True, facecolor="white",
-              framealpha=0.95, edgecolor="#CCCCCC", fontsize=4.8, ncol=4,
+              framealpha=0.95, edgecolor="#CCCCCC", fontsize=5.3, ncol=4,
               columnspacing=0.35, handlelength=0.75, handletextpad=0.22)
 
     save(fig, "fig6_replications_highlights")

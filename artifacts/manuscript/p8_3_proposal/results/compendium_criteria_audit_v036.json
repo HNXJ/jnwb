@@ -1,14 +1,16 @@
 {
   "schema": "jnwb.p8_4.compendium_criteria_audit.v2",
-  "timestamp_utc": "2026-12-30T22:19:03Z",
+  "timestamp_utc": "2026-12-31T06:08:58Z",
   "jnwb_version": "0.3.6",
   "n_total": 60,
   "n_live_v036": 40,
-  "n_frozen_v030_033": 20,
+  "n_mixed_froz_live_v036": 1,
+  "n_frozen_v030_033": 19,
   "class_summary": {
     "impl_verif": {
       "total": 34,
       "live_v036": 29,
+      "mixed_froz_live_v036": 0,
       "frozen_v030_033": 5,
       "statuses": {
         "PASS": 33,
@@ -21,6 +23,7 @@
     "failure_mode": {
       "total": 10,
       "live_v036": 4,
+      "mixed_froz_live_v036": 0,
       "frozen_v030_033": 6,
       "statuses": {
         "REPRODUCED": 10
@@ -30,7 +33,8 @@
     "stat_qual": {
       "total": 11,
       "live_v036": 7,
-      "frozen_v030_033": 4,
+      "mixed_froz_live_v036": 1,
+      "frozen_v030_033": 3,
       "statuses": {
         "PASS": 10,
         "PARTIAL": 1
@@ -42,6 +46,7 @@
     "desc_repro": {
       "total": 5,
       "live_v036": 0,
+      "mixed_froz_live_v036": 0,
       "frozen_v030_033": 5,
       "statuses": {
         "OBSERVED": 4,
@@ -52,7 +57,7 @@
       ]
     }
   },
-  "note": "Criteria are first-principles numeric/statistical checks encoded post-p8.0 (not preregistered). Items are partitioned into four mutually exclusive evidence classes; expected failure modes are labeled REPRODUCED (not PASS), R2.1 is PARTIAL (Ap.(phase) d=0.2 is 0.13 < 0.21 chance), R6.10 is INCONCLUSIVE, and frozen R5.5 remains FAIL (diagnosed benchmark censoring/contaminant mismatch).",
+  "note": "Criteria are first-principles numeric/statistical checks encoded post-p8.0 (not preregistered). Items are partitioned into four mutually exclusive evidence classes; expected failure modes are labeled REPRODUCED (not PASS), R2.1 is PARTIAL (Ap.(phase) d=0.2 is 0.13 < 0.21 chance), R2.2 is mixed_froz_live_v036 (frozen white-noise + live v0.3.6 td-AR(1) Welch), R6.10 is INCONCLUSIVE, and frozen R5.5 remains FAIL (diagnosed benchmark censoring/contaminant mismatch).",
   "r55_hill_diagnosis_summary": {
     "source_json": "results/r55_hill_diagnosis_v036.json",
     "worked_example_abs_err": 0.0,
@@ -180,7 +185,7 @@
       "id": "R2.2",
       "title": "White-noise & AR(1) paired 24-ch null specificity",
       "evidence_class": "stat_qual",
-      "run_provenance": "frozen_v030_033",
+      "run_provenance": "mixed_froz_live_v036",
       "criterion_text": "FPR <= 0.05 on power-law white (n=100) & true td-AR(1) Welch (n=200)",
       "observed_text": "white=0.00, tdAR1: v2=0.010, GI/perm/ph=0.00",
       "status": "PASS",

@@ -1,0 +1,2779 @@
+{
+  "schema": "jnwb.p8_3.dandi_pac_check.v1",
+  "timestamp_utc": "2026-12-31T06:07:26Z",
+  "jnwb_version": "0.3.6",
+  "elapsed_s": 3.44,
+  "dataset": {
+    "path": "examples/data/dandi000253_excerpt.nwb",
+    "sha256": "049518a12119162181ace32bc26ca66d800e2fa53748a9cfe0e95dc8d0230aac",
+    "area": "VISpm",
+    "n_sessions": 1,
+    "n_contacts": 10,
+    "n_samples": 159507,
+    "fs_hz": 1249.9986642329602,
+    "duration_s": 127.60573636122938,
+    "n_grating_trials": 100,
+    "n_blank_trials": 25,
+    "note": "Single-session descriptive recorded-data illustration (no population generalization or histology)."
+  },
+  "parameters": {
+    "phase_band_hz": [
+      4.0,
+      10.0
+    ],
+    "amp_band_hz": [
+      30.0,
+      80.0
+    ],
+    "n_bins": 18,
+    "filter_order": 4,
+    "n_surrogates": 200,
+    "surrogate_method": "time_shift",
+    "edge_trim_s": 0.5,
+    "edge_trim_samples": 625,
+    "rng_seed": 0,
+    "trial_window_s": 0.5,
+    "trial_window_samples": 625,
+    "mi_floor": 1e-12,
+    "trial_filtering": "continuous-trace bandpass_filter (order=4, zero_phase=True) + Hilbert before epoch slicing"
+  },
+  "continuous_summary": {
+    "n_sig_bh_005": 9,
+    "n_sig_p_005": 9,
+    "mi_min": 2.4250516988659927e-05,
+    "mi_median": 0.00022246219924655858,
+    "mi_max": 0.00040387678225599566,
+    "peak_ch_idx": 0,
+    "peak_electrode_id": 1234,
+    "peak_location": "VISpm6b",
+    "peak_mi": 0.00040387678225599566,
+    "peak_z": 18.70419276494917,
+    "peak_p": 0.004975124378109453,
+    "peak_q_bh": 0.006218905472636815
+  },
+  "continuous_contacts": [
+    {
+      "ch_idx": 0,
+      "electrode_id": 1234,
+      "probe_vertical_position_um": 2360.0,
+      "location": "VISpm6b",
+      "mi": 0.00040387678225599566,
+      "z_score": 18.70419276494917,
+      "p_value": 0.004975124378109453,
+      "preferred_phase_rad": 1.2217304763960306,
+      "mvl_normalized": 0.03391696513661527,
+      "surrogate_mean": 4.171244890152885e-05,
+      "surrogate_std": 1.936273529179761e-05,
+      "n_samples_trimmed": 158257,
+      "duration_trimmed_s": 126.6057352926146,
+      "q_bh": 0.006218905472636815,
+      "sig_bh_005": true
+    },
+    {
+      "ch_idx": 1,
+      "electrode_id": 1242,
+      "probe_vertical_position_um": 2440.0,
+      "location": "VISpm6a",
+      "mi": 0.0003266261253720784,
+      "z_score": 14.725814005476122,
+      "p_value": 0.004975124378109453,
+      "preferred_phase_rad": 1.2217304763960306,
+      "mvl_normalized": 0.03031701111856745,
+      "surrogate_mean": 4.4398493296587325e-05,
+      "surrogate_std": 1.916550297121357e-05,
+      "n_samples_trimmed": 158257,
+      "duration_trimmed_s": 126.6057352926146,
+      "q_bh": 0.006218905472636815,
+      "sig_bh_005": true
+    },
+    {
+      "ch_idx": 2,
+      "electrode_id": 1250,
+      "probe_vertical_position_um": 2520.0,
+      "location": "VISpm5",
+      "mi": 0.00025344707937103455,
+      "z_score": 10.272005101037555,
+      "p_value": 0.004975124378109453,
+      "preferred_phase_rad": 1.2217304763960306,
+      "mvl_normalized": 0.024134639538351824,
+      "surrogate_mean": 4.29338276501541e-05,
+      "surrogate_std": 2.049388115078106e-05,
+      "n_samples_trimmed": 158257,
+      "duration_trimmed_s": 126.6057352926146,
+      "q_bh": 0.006218905472636815,
+      "sig_bh_005": true
+    },
+    {
+      "ch_idx": 3,
+      "electrode_id": 1258,
+      "probe_vertical_position_um": 2600.0,
+      "location": "VISpm5",
+      "mi": 0.00017607278282955388,
+      "z_score": 7.2662981335120245,
+      "p_value": 0.004975124378109453,
+      "preferred_phase_rad": 0.17453292519943295,
+      "mvl_normalized": 0.01708300526384457,
+      "surrogate_mean": 4.081060820529783e-05,
+      "surrogate_std": 1.8615004798719938e-05,
+      "n_samples_trimmed": 158257,
+      "duration_trimmed_s": 126.6057352926146,
+      "q_bh": 0.006218905472636815,
+      "sig_bh_005": true
+    },
+    {
+      "ch_idx": 4,
+      "electrode_id": 1266,
+      "probe_vertical_position_um": 2680.0,
+      "location": "VISpm5",
+      "mi": 0.00026214613454196876,
+      "z_score": 11.942773287903767,
+      "p_value": 0.004975124378109453,
+      "preferred_phase_rad": 0.17453292519943295,
+      "mvl_normalized": 0.02260834140253781,
+      "surrogate_mean": 4.168227685497832e-05,
+      "surrogate_std": 1.8460022004293356e-05,
+      "n_samples_trimmed": 158257,
+      "duration_trimmed_s": 126.6057352926146,
+      "q_bh": 0.006218905472636815,
+      "sig_bh_005": true
+    },
+    {
+      "ch_idx": 5,
+      "electrode_id": 1274,
+      "probe_vertical_position_um": 2760.0,
+      "location": "VISpm4",
+      "mi": 0.00015339079477657514,
+      "z_score": 5.814755303864161,
+      "p_value": 0.004975124378109453,
+      "preferred_phase_rad": 0.17453292519943295,
+      "mvl_normalized": 0.014202539548211764,
+      "surrogate_mean": 4.289759935844812e-05,
+      "surrogate_std": 1.9002208974245127e-05,
+      "n_samples_trimmed": 158257,
+      "duration_trimmed_s": 126.6057352926146,
+      "q_bh": 0.006218905472636815,
+      "sig_bh_005": true
+    },
+    {
+      "ch_idx": 6,
+      "electrode_id": 1282,
+      "probe_vertical_position_um": 2840.0,
+      "location": "VISpm2/3",
+      "mi": 0.00010088597069445255,
+      "z_score": 2.978035906065014,
+      "p_value": 0.024875621890547265,
+      "preferred_phase_rad": 0.8726646259971647,
+      "mvl_normalized": 0.015782865020115496,
+      "surrogate_mean": 4.399550898632107e-05,
+      "surrogate_std": 1.910334982606133e-05,
+      "n_samples_trimmed": 158257,
+      "duration_trimmed_s": 126.6057352926146,
+      "q_bh": 0.02763957987838585,
+      "sig_bh_005": true
+    },
+    {
+      "ch_idx": 7,
+      "electrode_id": 1290,
+      "probe_vertical_position_um": 2920.0,
+      "location": "VISpm2/3",
+      "mi": 0.0003205529230150145,
+      "z_score": 11.930414903370734,
+      "p_value": 0.004975124378109453,
+      "preferred_phase_rad": 1.2217304763960306,
+      "mvl_normalized": 0.02828493754589227,
+      "surrogate_mean": 4.5629917530645604e-05,
+      "surrogate_std": 2.3043876320403086e-05,
+      "n_samples_trimmed": 158257,
+      "duration_trimmed_s": 126.6057352926146,
+      "q_bh": 0.006218905472636815,
+      "sig_bh_005": true
+    },
+    {
+      "ch_idx": 8,
+      "electrode_id": 1298,
+      "probe_vertical_position_um": 3000.0,
+      "location": "VISpm2/3",
+      "mi": 0.00019147731912208258,
+      "z_score": 6.841184457557671,
+      "p_value": 0.004975124378109453,
+      "preferred_phase_rad": 1.2217304763960306,
+      "mvl_normalized": 0.02410480758056248,
+      "surrogate_mean": 4.673759298050163e-05,
+      "surrogate_std": 2.1157114976147507e-05,
+      "n_samples_trimmed": 158257,
+      "duration_trimmed_s": 126.6057352926146,
+      "q_bh": 0.006218905472636815,
+      "sig_bh_005": true
+    },
+    {
+      "ch_idx": 9,
+      "electrode_id": 1306,
+      "probe_vertical_position_um": 3080.0,
+      "location": "VISpm1",
+      "mi": 2.4250516988659927e-05,
+      "z_score": -0.9318369098669713,
+      "p_value": 0.8905472636815921,
+      "preferred_phase_rad": 6.1086523819801535,
+      "mvl_normalized": 0.010931919956066951,
+      "surrogate_mean": 4.578719973709221e-05,
+      "surrogate_std": 2.311207306813684e-05,
+      "n_samples_trimmed": 158257,
+      "duration_trimmed_s": 126.6057352926146,
+      "q_bh": 0.8905472636815921,
+      "sig_bh_005": false
+    }
+  ],
+  "trial_evoked_vs_baseline_summary": {
+    "unmatched_mw": {
+      "n_sig_p005": 3,
+      "n_sig_q005": 0,
+      "min_q": 0.0632491475606458
+    },
+    "unmatched_wilcoxon": {
+      "n_sig_p005": 3,
+      "n_sig_q005": 0,
+      "min_q": 0.13763359743747905
+    },
+    "cheb_050_mw": {
+      "n_sig_p005": 0,
+      "n_sig_q005": 0,
+      "min_q": 0.27966738426935484
+    },
+    "cheb_050_wilcoxon": {
+      "n_sig_p005": 0,
+      "n_sig_q005": 0,
+      "min_q": 0.2945118148092346
+    },
+    "euc_050_mw": {
+      "n_sig_p005": 1,
+      "n_sig_q005": 0,
+      "min_q": 0.40157831478533756
+    },
+    "euc_050_wilcoxon": {
+      "n_sig_p005": 1,
+      "n_sig_q005": 0,
+      "min_q": 0.4501521135159073
+    },
+    "euc_025_mw": {
+      "n_sig_p005": 0,
+      "n_sig_q005": 0,
+      "min_q": 0.801163667107496
+    },
+    "euc_025_wilcoxon": {
+      "n_sig_p005": 0,
+      "n_sig_q005": 0,
+      "min_q": 0.8951839772289107
+    },
+    "ols_logmi": {
+      "n_sig_p005": 1,
+      "n_sig_q005": 0,
+      "min_q": 0.19210895806226774
+    }
+  },
+  "trial_evoked_vs_baseline_contacts": [
+    {
+      "median_mi_a": 0.01079922439192945,
+      "median_mi_b": 0.010336880858627115,
+      "n_valid_a": 100,
+      "n_valid_b": 100,
+      "n_nan_a": 0,
+      "n_nan_b": 0,
+      "unmatched_mw": {
+        "n_a": 100,
+        "n_b": 100,
+        "stat": 4913.0,
+        "p": 0.8326117205915313
+      },
+      "unmatched_wilcoxon": {
+        "n_pairs": 100,
+        "stat": 2515.0,
+        "p": 0.9725715413852294
+      },
+      "cheb_050": {
+        "metric": "chebyshev",
+        "max_z_distance": 0.5,
+        "n_matched": 83,
+        "n_matched_finite_mi": 83,
+        "smd_before_theta_gamma": [
+          -0.4636669165411016,
+          -0.31971211232972474
+        ],
+        "smd_after_theta_gamma": [
+          -0.2360373658328667,
+          -0.1526297981202458
+        ],
+        "smd_before_max": 0.4636669165411016,
+        "smd_after_max": 0.2360373658328667,
+        "mw": {
+          "n_a": 83,
+          "n_b": 83,
+          "stat": 3554.0,
+          "p": 0.7248150847275046
+        },
+        "wilcoxon": {
+          "n_pairs": 83,
+          "stat": 1621.0,
+          "p": 0.579649762769921
+        }
+      },
+      "euc_050": {
+        "metric": "euclidean",
+        "max_z_distance": 0.5,
+        "n_matched": 77,
+        "n_matched_finite_mi": 77,
+        "smd_before_theta_gamma": [
+          -0.4636669165411016,
+          -0.31971211232972474
+        ],
+        "smd_after_theta_gamma": [
+          -0.1822501125938288,
+          -0.05296262610859211
+        ],
+        "smd_before_max": 0.4636669165411016,
+        "smd_after_max": 0.1822501125938288,
+        "mw": {
+          "n_a": 77,
+          "n_b": 77,
+          "stat": 3016.0,
+          "p": 0.8537851412621953
+        },
+        "wilcoxon": {
+          "n_pairs": 77,
+          "stat": 1487.0,
+          "p": 0.9413101536294678
+        }
+      },
+      "euc_025": {
+        "metric": "euclidean",
+        "max_z_distance": 0.25,
+        "n_matched": 54,
+        "n_matched_finite_mi": 54,
+        "smd_before_theta_gamma": [
+          -0.4636669165411016,
+          -0.31971211232972474
+        ],
+        "smd_after_theta_gamma": [
+          -0.048663402289929394,
+          -0.004473792436758638
+        ],
+        "smd_before_max": 0.4636669165411016,
+        "smd_after_max": 0.048663402289929394,
+        "mw": {
+          "n_a": 54,
+          "n_b": 54,
+          "stat": 1454.0,
+          "p": 0.9828423325971447
+        },
+        "wilcoxon": {
+          "n_pairs": 54,
+          "stat": 733.0,
+          "p": 0.9348080852983798
+        }
+      },
+      "mean_delta_log10_power_theta": 0.11914751514341759,
+      "mean_delta_log10_power_gamma": 0.047366650545813016,
+      "ols_logmi": {
+        "n_a": 100,
+        "n_b": 100,
+        "df": 196,
+        "beta": -0.01764357358318305,
+        "se": 0.06509975596154015,
+        "t": -0.27102365166478626,
+        "p": 0.786658054695305,
+        "ratio_exp_beta": 0.9825111628899801
+      },
+      "ch_idx": 0,
+      "electrode_id": 1234,
+      "location": "VISpm6b",
+      "q_bh": {
+        "unmatched_mw": 0.8901997380812976,
+        "unmatched_wilcoxon": 0.9725715413852294,
+        "cheb_050_mw": 0.870528158187843,
+        "cheb_050_wilcoxon": 0.8280710896713157,
+        "euc_050_mw": 0.8537851412621953,
+        "euc_050_wilcoxon": 0.9885750025639534,
+        "euc_025_mw": 0.9828423325971447,
+        "euc_025_wilcoxon": 0.9400169968579024,
+        "ols_logmi": 0.9133981859677178
+      }
+    },
+    {
+      "median_mi_a": 0.0104372476866258,
+      "median_mi_b": 0.010778263947915524,
+      "n_valid_a": 100,
+      "n_valid_b": 100,
+      "n_nan_a": 0,
+      "n_nan_b": 0,
+      "unmatched_mw": {
+        "n_a": 100,
+        "n_b": 100,
+        "stat": 4733.0,
+        "p": 0.5149411826049577
+      },
+      "unmatched_wilcoxon": {
+        "n_pairs": 100,
+        "stat": 2377.0,
+        "p": 0.6108418935855868
+      },
+      "cheb_050": {
+        "metric": "chebyshev",
+        "max_z_distance": 0.5,
+        "n_matched": 83,
+        "n_matched_finite_mi": 83,
+        "smd_before_theta_gamma": [
+          -0.3452665053644461,
+          -0.3682085663025108
+        ],
+        "smd_after_theta_gamma": [
+          -0.15751403793453897,
+          -0.0860964135115157
+        ],
+        "smd_before_max": 0.3682085663025108,
+        "smd_after_max": 0.15751403793453897,
+        "mw": {
+          "n_a": 83,
+          "n_b": 83,
+          "stat": 3278.0,
+          "p": 0.591875299282594
+        },
+        "wilcoxon": {
+          "n_pairs": 83,
+          "stat": 1665.0,
+          "p": 0.7232411062507746
+        }
+      },
+      "euc_050": {
+        "metric": "euclidean",
+        "max_z_distance": 0.5,
+        "n_matched": 79,
+        "n_matched_finite_mi": 79,
+        "smd_before_theta_gamma": [
+          -0.3452665053644461,
+          -0.3682085663025108
+        ],
+        "smd_after_theta_gamma": [
+          -0.15009137151857116,
+          -0.09534009210765071
+        ],
+        "smd_before_max": 0.3682085663025108,
+        "smd_after_max": 0.15009137151857116,
+        "mw": {
+          "n_a": 79,
+          "n_b": 79,
+          "stat": 2930.0,
+          "p": 0.5087908048475639
+        },
+        "wilcoxon": {
+          "n_pairs": 79,
+          "stat": 1433.0,
+          "p": 0.4725111654018759
+        }
+      },
+      "euc_025": {
+        "metric": "euclidean",
+        "max_z_distance": 0.25,
+        "n_matched": 53,
+        "n_matched_finite_mi": 53,
+        "smd_before_theta_gamma": [
+          -0.3452665053644461,
+          -0.3682085663025108
+        ],
+        "smd_after_theta_gamma": [
+          0.009867034774750538,
+          -0.040119531599549875
+        ],
+        "smd_before_max": 0.3682085663025108,
+        "smd_after_max": 0.040119531599549875,
+        "mw": {
+          "n_a": 53,
+          "n_b": 53,
+          "stat": 1377.0,
+          "p": 0.8645359496921176
+        },
+        "wilcoxon": {
+          "n_pairs": 53,
+          "stat": 707.0,
+          "p": 0.9400169968579024
+        }
+      },
+      "mean_delta_log10_power_theta": 0.09715014779611941,
+      "mean_delta_log10_power_gamma": 0.0510153724035014,
+      "ols_logmi": {
+        "n_a": 100,
+        "n_b": 100,
+        "df": 196,
+        "beta": -0.012464961314365183,
+        "se": 0.060252135220195145,
+        "t": -0.20687999302947876,
+        "p": 0.8363183460199327,
+        "ratio_exp_beta": 0.9876124045282092
+      },
+      "ch_idx": 1,
+      "electrode_id": 1242,
+      "location": "VISpm6a",
+      "q_bh": {
+        "unmatched_mw": 0.758338181916965,
+        "unmatched_wilcoxon": 0.9725715413852294,
+        "cheb_050_mw": 0.8455361418322771,
+        "cheb_050_wilcoxon": 0.9040513828134683,
+        "euc_050_mw": 0.6359885060594549,
+        "euc_050_wilcoxon": 0.6750159505741085,
+        "euc_025_mw": 0.9605954996579085,
+        "euc_025_wilcoxon": 0.9400169968579024,
+        "ols_logmi": 0.9133981859677178
+      }
+    },
+    {
+      "median_mi_a": 0.01018337762019843,
+      "median_mi_b": 0.011783778875265036,
+      "n_valid_a": 100,
+      "n_valid_b": 100,
+      "n_nan_a": 0,
+      "n_nan_b": 0,
+      "unmatched_mw": {
+        "n_a": 100,
+        "n_b": 100,
+        "stat": 3979.0,
+        "p": 0.01264982951212916
+      },
+      "unmatched_wilcoxon": {
+        "n_pairs": 100,
+        "stat": 1934.0,
+        "p": 0.042148596180625414
+      },
+      "cheb_050": {
+        "metric": "chebyshev",
+        "max_z_distance": 0.5,
+        "n_matched": 80,
+        "n_matched_finite_mi": 80,
+        "smd_before_theta_gamma": [
+          -0.1889581483718825,
+          -0.45959538918470977
+        ],
+        "smd_after_theta_gamma": [
+          -0.11627942692067506,
+          -0.23212715482248333
+        ],
+        "smd_before_max": 0.45959538918470977,
+        "smd_after_max": 0.23212715482248333,
+        "mw": {
+          "n_a": 80,
+          "n_b": 80,
+          "stat": 2693.0,
+          "p": 0.08390021528080645
+        },
+        "wilcoxon": {
+          "n_pairs": 80,
+          "stat": 1260.0,
+          "p": 0.0842281343729711
+        }
+      },
+      "euc_050": {
+        "metric": "euclidean",
+        "max_z_distance": 0.5,
+        "n_matched": 77,
+        "n_matched_finite_mi": 77,
+        "smd_before_theta_gamma": [
+          -0.1889581483718825,
+          -0.45959538918470977
+        ],
+        "smd_after_theta_gamma": [
+          -0.05158879028784902,
+          -0.15948561835548966
+        ],
+        "smd_before_max": 0.45959538918470977,
+        "smd_after_max": 0.15948561835548966,
+        "mw": {
+          "n_a": 77,
+          "n_b": 77,
+          "stat": 2570.0,
+          "p": 0.15452214507597234
+        },
+        "wilcoxon": {
+          "n_pairs": 77,
+          "stat": 1215.0,
+          "p": 0.14575391406331215
+        }
+      },
+      "euc_025": {
+        "metric": "euclidean",
+        "max_z_distance": 0.25,
+        "n_matched": 54,
+        "n_matched_finite_mi": 54,
+        "smd_before_theta_gamma": [
+          -0.1889581483718825,
+          -0.45959538918470977
+        ],
+        "smd_after_theta_gamma": [
+          0.003399971973318687,
+          0.009311266426397477
+        ],
+        "smd_before_max": 0.45959538918470977,
+        "smd_after_max": 0.009311266426397477,
+        "mw": {
+          "n_a": 54,
+          "n_b": 54,
+          "stat": 1371.0,
+          "p": 0.5950753487446558
+        },
+        "wilcoxon": {
+          "n_pairs": 54,
+          "stat": 686.0,
+          "p": 0.6266287840602375
+        }
+      },
+      "mean_delta_log10_power_theta": 0.05508280466110094,
+      "mean_delta_log10_power_gamma": 0.06298303649326442,
+      "ols_logmi": {
+        "n_a": 100,
+        "n_b": 100,
+        "df": 196,
+        "beta": -0.11146555110860361,
+        "se": 0.06205752600421317,
+        "t": -1.796164918031635,
+        "p": 0.07400836329864163,
+        "ratio_exp_beta": 0.8945222061708296
+      },
+      "ch_idx": 2,
+      "electrode_id": 1250,
+      "location": "VISpm5",
+      "q_bh": {
+        "unmatched_mw": 0.0632491475606458,
+        "unmatched_wilcoxon": 0.14049532060208472,
+        "cheb_050_mw": 0.27966738426935484,
+        "cheb_050_wilcoxon": 0.2945118148092346,
+        "euc_050_mw": 0.4311844966050854,
+        "euc_050_wilcoxon": 0.4501521135159073,
+        "euc_025_mw": 0.801163667107496,
+        "euc_025_wilcoxon": 0.8951839772289107,
+        "ols_logmi": 0.19210895806226774
+      }
+    },
+    {
+      "median_mi_a": 0.009845165755607302,
+      "median_mi_b": 0.011279356872645592,
+      "n_valid_a": 100,
+      "n_valid_b": 100,
+      "n_nan_a": 0,
+      "n_nan_b": 0,
+      "unmatched_mw": {
+        "n_a": 100,
+        "n_b": 100,
+        "stat": 4064.0,
+        "p": 0.02226652920193773
+      },
+      "unmatched_wilcoxon": {
+        "n_pairs": 100,
+        "stat": 1884.0,
+        "p": 0.027526719487495813
+      },
+      "cheb_050": {
+        "metric": "chebyshev",
+        "max_z_distance": 0.5,
+        "n_matched": 73,
+        "n_matched_finite_mi": 73,
+        "smd_before_theta_gamma": [
+          -0.17069344787228152,
+          -0.6491158303978903
+        ],
+        "smd_after_theta_gamma": [
+          -0.0717119613442335,
+          -0.11966619594959615
+        ],
+        "smd_before_max": 0.6491158303978903,
+        "smd_after_max": 0.11966619594959615,
+        "mw": {
+          "n_a": 73,
+          "n_b": 73,
+          "stat": 2199.0,
+          "p": 0.06876496543860532
+        },
+        "wilcoxon": {
+          "n_pairs": 73,
+          "stat": 1066.0,
+          "p": 0.11780472592369384
+        }
+      },
+      "euc_050": {
+        "metric": "euclidean",
+        "max_z_distance": 0.5,
+        "n_matched": 68,
+        "n_matched_finite_mi": 68,
+        "smd_before_theta_gamma": [
+          -0.17069344787228152,
+          -0.6491158303978903
+        ],
+        "smd_after_theta_gamma": [
+          -0.03077447105303404,
+          -0.09939148116628144
+        ],
+        "smd_before_max": 0.6491158303978903,
+        "smd_after_max": 0.09939148116628144,
+        "mw": {
+          "n_a": 68,
+          "n_b": 68,
+          "stat": 1840.0,
+          "p": 0.04015783147853376
+        },
+        "wilcoxon": {
+          "n_pairs": 68,
+          "stat": 848.0,
+          "p": 0.04704832869728573
+        }
+      },
+      "euc_025": {
+        "metric": "euclidean",
+        "max_z_distance": 0.25,
+        "n_matched": 51,
+        "n_matched_finite_mi": 51,
+        "smd_before_theta_gamma": [
+          -0.17069344787228152,
+          -0.6491158303978903
+        ],
+        "smd_after_theta_gamma": [
+          0.02597159282697382,
+          -0.018377444914881
+        ],
+        "smd_before_max": 0.6491158303978903,
+        "smd_after_max": 0.02597159282697382,
+        "mw": {
+          "n_a": 51,
+          "n_b": 51,
+          "stat": 1180.0,
+          "p": 0.4219025580512503
+        },
+        "wilcoxon": {
+          "n_pairs": 51,
+          "stat": 569.0,
+          "p": 0.37826051197098143
+        }
+      },
+      "mean_delta_log10_power_theta": 0.05122735693616853,
+      "mean_delta_log10_power_gamma": 0.09441665262598953,
+      "ols_logmi": {
+        "n_a": 100,
+        "n_b": 100,
+        "df": 196,
+        "beta": -0.13867228343333737,
+        "se": 0.07209621519763913,
+        "t": -1.9234336095617728,
+        "p": 0.055874618371046916,
+        "ratio_exp_beta": 0.8705132633354961
+      },
+      "ch_idx": 3,
+      "electrode_id": 1258,
+      "location": "VISpm5",
+      "q_bh": {
+        "unmatched_mw": 0.0742217640064591,
+        "unmatched_wilcoxon": 0.13763359743747905,
+        "cheb_050_mw": 0.27966738426935484,
+        "cheb_050_wilcoxon": 0.2945118148092346,
+        "euc_050_mw": 0.40157831478533756,
+        "euc_050_wilcoxon": 0.4501521135159073,
+        "euc_025_mw": 0.801163667107496,
+        "euc_025_wilcoxon": 0.8951839772289107,
+        "ols_logmi": 0.19210895806226774
+      }
+    },
+    {
+      "median_mi_a": 0.010470793975501633,
+      "median_mi_b": 0.01114575816379209,
+      "n_valid_a": 100,
+      "n_valid_b": 100,
+      "n_nan_a": 0,
+      "n_nan_b": 0,
+      "unmatched_mw": {
+        "n_a": 100,
+        "n_b": 100,
+        "stat": 4743.0,
+        "p": 0.5308367273418755
+      },
+      "unmatched_wilcoxon": {
+        "n_pairs": 100,
+        "stat": 2355.0,
+        "p": 0.5588737261094053
+      },
+      "cheb_050": {
+        "metric": "chebyshev",
+        "max_z_distance": 0.5,
+        "n_matched": 79,
+        "n_matched_finite_mi": 79,
+        "smd_before_theta_gamma": [
+          -0.06748457811043283,
+          -0.5480115052034525
+        ],
+        "smd_after_theta_gamma": [
+          0.03504623551624678,
+          -0.11352798012749768
+        ],
+        "smd_before_max": 0.5480115052034525,
+        "smd_after_max": 0.11352798012749768,
+        "mw": {
+          "n_a": 79,
+          "n_b": 79,
+          "stat": 2934.0,
+          "p": 0.5177537741807365
+        },
+        "wilcoxon": {
+          "n_pairs": 79,
+          "stat": 1390.0,
+          "p": 0.3531258624186767
+        }
+      },
+      "euc_050": {
+        "metric": "euclidean",
+        "max_z_distance": 0.5,
+        "n_matched": 76,
+        "n_matched_finite_mi": 76,
+        "smd_before_theta_gamma": [
+          -0.06748457811043283,
+          -0.5480115052034525
+        ],
+        "smd_after_theta_gamma": [
+          0.011836584513648917,
+          -0.07489514739339588
+        ],
+        "smd_before_max": 0.5480115052034525,
+        "smd_after_max": 0.07489514739339588,
+        "mw": {
+          "n_a": 76,
+          "n_b": 76,
+          "stat": 2625.0,
+          "p": 0.3333947122863663
+        },
+        "wilcoxon": {
+          "n_pairs": 76,
+          "stat": 1251.0,
+          "p": 0.2723797346461748
+        }
+      },
+      "euc_025": {
+        "metric": "euclidean",
+        "max_z_distance": 0.25,
+        "n_matched": 53,
+        "n_matched_finite_mi": 53,
+        "smd_before_theta_gamma": [
+          -0.06748457811043283,
+          -0.5480115052034525
+        ],
+        "smd_after_theta_gamma": [
+          0.014155947696538058,
+          0.024205183520442874
+        ],
+        "smd_before_max": 0.5480115052034525,
+        "smd_after_max": 0.024205183520442874,
+        "mw": {
+          "n_a": 53,
+          "n_b": 53,
+          "stat": 1278.0,
+          "p": 0.42594644245504854
+        },
+        "wilcoxon": {
+          "n_pairs": 53,
+          "stat": 619.0,
+          "p": 0.39294333725662633
+        }
+      },
+      "mean_delta_log10_power_theta": 0.01999520681732747,
+      "mean_delta_log10_power_gamma": 0.07635419888450201,
+      "ols_logmi": {
+        "n_a": 100,
+        "n_b": 100,
+        "df": 196,
+        "beta": -0.06471991087482633,
+        "se": 0.0661766805135861,
+        "t": -0.9779866619562354,
+        "p": 0.32928648093209917,
+        "ratio_exp_beta": 0.9373299625433142
+      },
+      "ch_idx": 4,
+      "electrode_id": 1266,
+      "location": "VISpm5",
+      "q_bh": {
+        "unmatched_mw": 0.758338181916965,
+        "unmatched_wilcoxon": 0.9725715413852294,
+        "cheb_050_mw": 0.8455361418322771,
+        "cheb_050_wilcoxon": 0.7062517248373534,
+        "euc_050_mw": 0.5989547520264765,
+        "euc_050_wilcoxon": 0.5447594692923496,
+        "euc_025_mw": 0.801163667107496,
+        "euc_025_wilcoxon": 0.8951839772289107,
+        "ols_logmi": 0.6585729618641983
+      }
+    },
+    {
+      "median_mi_a": 0.010145679002428212,
+      "median_mi_b": 0.010542829593928304,
+      "n_valid_a": 100,
+      "n_valid_b": 100,
+      "n_nan_a": 0,
+      "n_nan_b": 0,
+      "unmatched_mw": {
+        "n_a": 100,
+        "n_b": 100,
+        "stat": 5059.0,
+        "p": 0.8863389496732699
+      },
+      "unmatched_wilcoxon": {
+        "n_pairs": 100,
+        "stat": 2509.0,
+        "p": 0.956127949633218
+      },
+      "cheb_050": {
+        "metric": "chebyshev",
+        "max_z_distance": 0.5,
+        "n_matched": 74,
+        "n_matched_finite_mi": 74,
+        "smd_before_theta_gamma": [
+          -0.06779195744478685,
+          -0.7583970172628648
+        ],
+        "smd_after_theta_gamma": [
+          0.022243526206746456,
+          -0.19690985144929798
+        ],
+        "smd_before_max": 0.7583970172628648,
+        "smd_after_max": 0.19690985144929798,
+        "mw": {
+          "n_a": 74,
+          "n_b": 74,
+          "stat": 2781.0,
+          "p": 0.870528158187843
+        },
+        "wilcoxon": {
+          "n_pairs": 74,
+          "stat": 1356.0,
+          "p": 0.8652477008168518
+        }
+      },
+      "euc_050": {
+        "metric": "euclidean",
+        "max_z_distance": 0.5,
+        "n_matched": 69,
+        "n_matched_finite_mi": 69,
+        "smd_before_theta_gamma": [
+          -0.06779195744478685,
+          -0.7583970172628648
+        ],
+        "smd_after_theta_gamma": [
+          0.04130143978691259,
+          -0.14813034640413425
+        ],
+        "smd_before_max": 0.7583970172628648,
+        "smd_after_max": 0.14813034640413425,
+        "mw": {
+          "n_a": 69,
+          "n_b": 69,
+          "stat": 2557.0,
+          "p": 0.4535817237577239
+        },
+        "wilcoxon": {
+          "n_pairs": 69,
+          "stat": 1135.0,
+          "p": 0.6646707345283408
+        }
+      },
+      "euc_025": {
+        "metric": "euclidean",
+        "max_z_distance": 0.25,
+        "n_matched": 48,
+        "n_matched_finite_mi": 48,
+        "smd_before_theta_gamma": [
+          -0.06779195744478685,
+          -0.7583970172628648
+        ],
+        "smd_after_theta_gamma": [
+          0.015966448295192802,
+          -0.02155196344929466
+        ],
+        "smd_before_max": 0.7583970172628648,
+        "smd_after_max": 0.02155196344929466,
+        "mw": {
+          "n_a": 48,
+          "n_b": 48,
+          "stat": 1247.0,
+          "p": 0.48864786111247827
+        },
+        "wilcoxon": {
+          "n_pairs": 48,
+          "stat": 528.0,
+          "p": 0.5450048307712052
+        }
+      },
+      "mean_delta_log10_power_theta": 0.021219593873318843,
+      "mean_delta_log10_power_gamma": 0.1002642429497076,
+      "ols_logmi": {
+        "n_a": 100,
+        "n_b": 100,
+        "df": 196,
+        "beta": -0.023260235492039004,
+        "se": 0.06968846762732915,
+        "t": -0.333774529473471,
+        "p": 0.7389065289717675,
+        "ratio_exp_beta": 0.9770081984784256
+      },
+      "ch_idx": 5,
+      "electrode_id": 1274,
+      "location": "VISpm4",
+      "q_bh": {
+        "unmatched_mw": 0.8901997380812976,
+        "unmatched_wilcoxon": 0.9725715413852294,
+        "cheb_050_mw": 0.870528158187843,
+        "cheb_050_wilcoxon": 0.9613863342409464,
+        "euc_050_mw": 0.6359885060594549,
+        "euc_050_wilcoxon": 0.830838418160426,
+        "euc_025_mw": 0.801163667107496,
+        "euc_025_wilcoxon": 0.8951839772289107,
+        "ols_logmi": 0.9133981859677178
+      }
+    },
+    {
+      "median_mi_a": 0.010943959788835306,
+      "median_mi_b": 0.010426219407497921,
+      "n_valid_a": 100,
+      "n_valid_b": 100,
+      "n_nan_a": 0,
+      "n_nan_b": 0,
+      "unmatched_mw": {
+        "n_a": 100,
+        "n_b": 100,
+        "stat": 5057.0,
+        "p": 0.8901997380812976
+      },
+      "unmatched_wilcoxon": {
+        "n_pairs": 100,
+        "stat": 2457.0,
+        "p": 0.8151355219610021
+      },
+      "cheb_050": {
+        "metric": "chebyshev",
+        "max_z_distance": 0.5,
+        "n_matched": 65,
+        "n_matched_finite_mi": 65,
+        "smd_before_theta_gamma": [
+          -0.12034438104394986,
+          -1.0038143194367748
+        ],
+        "smd_after_theta_gamma": [
+          -0.028400019622351065,
+          -0.3005675070694111
+        ],
+        "smd_before_max": 1.0038143194367748,
+        "smd_after_max": 0.3005675070694111,
+        "mw": {
+          "n_a": 65,
+          "n_b": 65,
+          "stat": 1994.0,
+          "p": 0.5827006199392077
+        },
+        "wilcoxon": {
+          "n_pairs": 65,
+          "stat": 952.0,
+          "p": 0.431012771706093
+        }
+      },
+      "euc_050": {
+        "metric": "euclidean",
+        "max_z_distance": 0.5,
+        "n_matched": 61,
+        "n_matched_finite_mi": 61,
+        "smd_before_theta_gamma": [
+          -0.12034438104394986,
+          -1.0038143194367748
+        ],
+        "smd_after_theta_gamma": [
+          -0.0076924864034735,
+          -0.22758611730214262
+        ],
+        "smd_before_max": 1.0038143194367748,
+        "smd_after_max": 0.22758611730214262,
+        "mw": {
+          "n_a": 61,
+          "n_b": 61,
+          "stat": 1681.0,
+          "p": 0.3593728512158859
+        },
+        "wilcoxon": {
+          "n_pairs": 61,
+          "stat": 826.0,
+          "p": 0.3907038138331571
+        }
+      },
+      "euc_025": {
+        "metric": "euclidean",
+        "max_z_distance": 0.25,
+        "n_matched": 43,
+        "n_matched_finite_mi": 43,
+        "smd_before_theta_gamma": [
+          -0.12034438104394986,
+          -1.0038143194367748
+        ],
+        "smd_after_theta_gamma": [
+          -0.014234484274186334,
+          -0.02230178921112143
+        ],
+        "smd_before_max": 1.0038143194367748,
+        "smd_after_max": 0.02230178921112143,
+        "mw": {
+          "n_a": 43,
+          "n_b": 43,
+          "stat": 870.0,
+          "p": 0.6409309336859967
+        },
+        "wilcoxon": {
+          "n_pairs": 43,
+          "stat": 448.0,
+          "p": 0.769638395301854
+        }
+      },
+      "mean_delta_log10_power_theta": 0.03337253094727188,
+      "mean_delta_log10_power_gamma": 0.14559133337536956,
+      "ols_logmi": {
+        "n_a": 100,
+        "n_b": 100,
+        "df": 196,
+        "beta": -0.007985806582970292,
+        "se": 0.07333578369759422,
+        "t": -0.10889372391383152,
+        "p": 0.9133981859677178,
+        "ratio_exp_beta": 0.9920459952596591
+      },
+      "ch_idx": 6,
+      "electrode_id": 1282,
+      "location": "VISpm2/3",
+      "q_bh": {
+        "unmatched_mw": 0.8901997380812976,
+        "unmatched_wilcoxon": 0.9725715413852294,
+        "cheb_050_mw": 0.8455361418322771,
+        "cheb_050_wilcoxon": 0.718354619510155,
+        "euc_050_mw": 0.5989547520264765,
+        "euc_050_wilcoxon": 0.6511730230552619,
+        "euc_025_mw": 0.801163667107496,
+        "euc_025_wilcoxon": 0.9400169968579024,
+        "ols_logmi": 0.9133981859677178
+      }
+    },
+    {
+      "median_mi_a": 0.010150688320165694,
+      "median_mi_b": 0.010299196385499015,
+      "n_valid_a": 100,
+      "n_valid_b": 100,
+      "n_nan_a": 0,
+      "n_nan_b": 0,
+      "unmatched_mw": {
+        "n_a": 100,
+        "n_b": 100,
+        "stat": 4605.0,
+        "p": 0.33508758219570867
+      },
+      "unmatched_wilcoxon": {
+        "n_pairs": 100,
+        "stat": 2070.0,
+        "p": 0.11771478857872408
+      },
+      "cheb_050": {
+        "metric": "chebyshev",
+        "max_z_distance": 0.5,
+        "n_matched": 67,
+        "n_matched_finite_mi": 67,
+        "smd_before_theta_gamma": [
+          -0.40228752970435677,
+          -0.93812746538093
+        ],
+        "smd_after_theta_gamma": [
+          -0.10997398491493891,
+          -0.2585543804594771
+        ],
+        "smd_before_max": 0.93812746538093,
+        "smd_after_max": 0.2585543804594771,
+        "mw": {
+          "n_a": 67,
+          "n_b": 67,
+          "stat": 1950.0,
+          "p": 0.19078288683141742
+        },
+        "wilcoxon": {
+          "n_pairs": 67,
+          "stat": 888.0,
+          "p": 0.11690258399338355
+        }
+      },
+      "euc_050": {
+        "metric": "euclidean",
+        "max_z_distance": 0.5,
+        "n_matched": 65,
+        "n_matched_finite_mi": 65,
+        "smd_before_theta_gamma": [
+          -0.40228752970435677,
+          -0.93812746538093
+        ],
+        "smd_after_theta_gamma": [
+          -0.06875527353659798,
+          -0.20628938245848052
+        ],
+        "smd_before_max": 0.93812746538093,
+        "smd_after_max": 0.20628938245848052,
+        "mw": {
+          "n_a": 65,
+          "n_b": 65,
+          "stat": 1819.0,
+          "p": 0.17247379864203416
+        },
+        "wilcoxon": {
+          "n_pairs": 65,
+          "stat": 843.0,
+          "p": 0.13367456837335495
+        }
+      },
+      "euc_025": {
+        "metric": "euclidean",
+        "max_z_distance": 0.25,
+        "n_matched": 46,
+        "n_matched_finite_mi": 46,
+        "smd_before_theta_gamma": [
+          -0.40228752970435677,
+          -0.93812746538093
+        ],
+        "smd_after_theta_gamma": [
+          0.02260292438892236,
+          -0.014681653285456462
+        ],
+        "smd_before_max": 0.93812746538093,
+        "smd_after_max": 0.02260292438892236,
+        "mw": {
+          "n_a": 46,
+          "n_b": 46,
+          "stat": 917.0,
+          "p": 0.2725740220592172
+        },
+        "wilcoxon": {
+          "n_pairs": 46,
+          "stat": 418.0,
+          "p": 0.1843466061595791
+        }
+      },
+      "mean_delta_log10_power_theta": 0.0970253882240737,
+      "mean_delta_log10_power_gamma": 0.14180844132157233,
+      "ols_logmi": {
+        "n_a": 100,
+        "n_b": 100,
+        "df": 196,
+        "beta": -0.14317751256618466,
+        "se": 0.08049686080155602,
+        "t": -1.7786720021188331,
+        "p": 0.0768435832249071,
+        "ratio_exp_beta": 0.8666002228116789
+      },
+      "ch_idx": 7,
+      "electrode_id": 1290,
+      "location": "VISpm2/3",
+      "q_bh": {
+        "unmatched_mw": 0.7462712308580095,
+        "unmatched_wilcoxon": 0.2942869714468102,
+        "cheb_050_mw": 0.47695721707854355,
+        "cheb_050_wilcoxon": 0.2945118148092346,
+        "euc_050_mw": 0.4311844966050854,
+        "euc_050_wilcoxon": 0.4501521135159073,
+        "euc_025_mw": 0.801163667107496,
+        "euc_025_wilcoxon": 0.8951839772289107,
+        "ols_logmi": 0.19210895806226774
+      }
+    },
+    {
+      "median_mi_a": 0.009744982363106577,
+      "median_mi_b": 0.011366072143716531,
+      "n_valid_a": 100,
+      "n_valid_b": 100,
+      "n_nan_a": 0,
+      "n_nan_b": 0,
+      "unmatched_mw": {
+        "n_a": 100,
+        "n_b": 100,
+        "stat": 3944.0,
+        "p": 0.009908765570524414
+      },
+      "unmatched_wilcoxon": {
+        "n_pairs": 100,
+        "stat": 1869.0,
+        "p": 0.024099385689342116
+      },
+      "cheb_050": {
+        "metric": "chebyshev",
+        "max_z_distance": 0.5,
+        "n_matched": 58,
+        "n_matched_finite_mi": 58,
+        "smd_before_theta_gamma": [
+          -0.6854198335493955,
+          -0.8629820153383095
+        ],
+        "smd_after_theta_gamma": [
+          -0.09911208866603183,
+          -0.14673992135387104
+        ],
+        "smd_before_max": 0.8629820153383095,
+        "smd_after_max": 0.14673992135387104,
+        "mw": {
+          "n_a": 58,
+          "n_b": 58,
+          "stat": 1357.0,
+          "p": 0.07316840212335135
+        },
+        "wilcoxon": {
+          "n_pairs": 58,
+          "stat": 628.0,
+          "p": 0.0781734028634858
+        }
+      },
+      "euc_050": {
+        "metric": "euclidean",
+        "max_z_distance": 0.5,
+        "n_matched": 55,
+        "n_matched_finite_mi": 55,
+        "smd_before_theta_gamma": [
+          -0.6854198335493955,
+          -0.8629820153383095
+        ],
+        "smd_after_theta_gamma": [
+          -0.05108894355215474,
+          -0.07860489212181462
+        ],
+        "smd_before_max": 0.8629820153383095,
+        "smd_after_max": 0.07860489212181462,
+        "mw": {
+          "n_a": 55,
+          "n_b": 55,
+          "stat": 1247.0,
+          "p": 0.11314629711728631
+        },
+        "wilcoxon": {
+          "n_pairs": 55,
+          "stat": 610.0,
+          "p": 0.1800608454063629
+        }
+      },
+      "euc_025": {
+        "metric": "euclidean",
+        "max_z_distance": 0.25,
+        "n_matched": 40,
+        "n_matched_finite_mi": 40,
+        "smd_before_theta_gamma": [
+          -0.6854198335493955,
+          -0.8629820153383095
+        ],
+        "smd_after_theta_gamma": [
+          -0.0029505546489441456,
+          -0.006276847990697621
+        ],
+        "smd_before_max": 0.8629820153383095,
+        "smd_after_max": 0.006276847990697621,
+        "mw": {
+          "n_a": 40,
+          "n_b": 40,
+          "stat": 704.0,
+          "p": 0.3581221551975824
+        },
+        "wilcoxon": {
+          "n_pairs": 40,
+          "stat": 351.0,
+          "p": 0.4358124383925315
+        }
+      },
+      "mean_delta_log10_power_theta": 0.21051397601512356,
+      "mean_delta_log10_power_gamma": 0.12574926868286695,
+      "ols_logmi": {
+        "n_a": 100,
+        "n_b": 100,
+        "df": 196,
+        "beta": -0.14097369742809732,
+        "se": 0.06493801077625148,
+        "t": -2.1708964556033625,
+        "p": 0.031140817593538383,
+        "ratio_exp_beta": 0.8685121555006596
+      },
+      "ch_idx": 8,
+      "electrode_id": 1298,
+      "location": "VISpm2/3",
+      "q_bh": {
+        "unmatched_mw": 0.0632491475606458,
+        "unmatched_wilcoxon": 0.13763359743747905,
+        "cheb_050_mw": 0.27966738426935484,
+        "cheb_050_wilcoxon": 0.2945118148092346,
+        "euc_050_mw": 0.4311844966050854,
+        "euc_050_wilcoxon": 0.4501521135159073,
+        "euc_025_mw": 0.801163667107496,
+        "euc_025_wilcoxon": 0.8951839772289107,
+        "ols_logmi": 0.19210895806226774
+      }
+    },
+    {
+      "median_mi_a": 0.011765359399583585,
+      "median_mi_b": 0.01077495584365121,
+      "n_valid_a": 100,
+      "n_valid_b": 100,
+      "n_nan_a": 0,
+      "n_nan_b": 0,
+      "unmatched_mw": {
+        "n_a": 100,
+        "n_b": 100,
+        "stat": 5365.0,
+        "p": 0.37313561542900475
+      },
+      "unmatched_wilcoxon": {
+        "n_pairs": 100,
+        "stat": 2431.0,
+        "p": 0.7465418609724369
+      },
+      "cheb_050": {
+        "metric": "chebyshev",
+        "max_z_distance": 0.5,
+        "n_matched": 92,
+        "n_matched_finite_mi": 92,
+        "smd_before_theta_gamma": [
+          0.01980537950040683,
+          -0.07448827774685535
+        ],
+        "smd_after_theta_gamma": [
+          0.0056166155538858314,
+          0.0022352055683936647
+        ],
+        "smd_before_max": 0.07448827774685535,
+        "smd_after_max": 0.0056166155538858314,
+        "mw": {
+          "n_a": 92,
+          "n_b": 92,
+          "stat": 4314.0,
+          "p": 0.8214982185192974
+        },
+        "wilcoxon": {
+          "n_pairs": 92,
+          "stat": 2131.0,
+          "p": 0.975148982100518
+        }
+      },
+      "euc_050": {
+        "metric": "euclidean",
+        "max_z_distance": 0.5,
+        "n_matched": 89,
+        "n_matched_finite_mi": 89,
+        "smd_before_theta_gamma": [
+          0.01980537950040683,
+          -0.07448827774685535
+        ],
+        "smd_after_theta_gamma": [
+          0.03834490488644696,
+          -0.02431266999665642
+        ],
+        "smd_before_max": 0.07448827774685535,
+        "smd_after_max": 0.03834490488644696,
+        "mw": {
+          "n_a": 89,
+          "n_b": 89,
+          "stat": 4039.0,
+          "p": 0.8204876041033597
+        },
+        "wilcoxon": {
+          "n_pairs": 89,
+          "stat": 1999.0,
+          "p": 0.9885750025639534
+        }
+      },
+      "euc_025": {
+        "metric": "euclidean",
+        "max_z_distance": 0.25,
+        "n_matched": 57,
+        "n_matched_finite_mi": 57,
+        "smd_before_theta_gamma": [
+          0.01980537950040683,
+          -0.07448827774685535
+        ],
+        "smd_after_theta_gamma": [
+          0.044680205677173505,
+          0.009836237590465327
+        ],
+        "smd_before_max": 0.07448827774685535,
+        "smd_after_max": 0.044680205677173505,
+        "mw": {
+          "n_a": 57,
+          "n_b": 57,
+          "stat": 1772.0,
+          "p": 0.4048023453892431
+        },
+        "wilcoxon": {
+          "n_pairs": 57,
+          "stat": 755.0,
+          "p": 0.5699790326345511
+        }
+      },
+      "mean_delta_log10_power_theta": -0.006681522288085162,
+      "mean_delta_log10_power_gamma": 0.009082644552592,
+      "ols_logmi": {
+        "n_a": 100,
+        "n_b": 100,
+        "df": 196,
+        "beta": 0.032472828377973814,
+        "se": 0.06688975920808947,
+        "t": 0.4854678617836411,
+        "p": 0.6278867217497349,
+        "ratio_exp_beta": 1.0330058243188274
+      },
+      "ch_idx": 9,
+      "electrode_id": 1306,
+      "location": "VISpm1",
+      "q_bh": {
+        "unmatched_mw": 0.7462712308580095,
+        "unmatched_wilcoxon": 0.9725715413852294,
+        "cheb_050_mw": 0.870528158187843,
+        "cheb_050_wilcoxon": 0.975148982100518,
+        "euc_050_mw": 0.8537851412621953,
+        "euc_050_wilcoxon": 0.9885750025639534,
+        "euc_025_mw": 0.801163667107496,
+        "euc_025_wilcoxon": 0.8951839772289107,
+        "ols_logmi": 0.9133981859677178
+      }
+    }
+  ],
+  "trial_grating_vs_blank_summary": {
+    "unmatched_mw": {
+      "n_sig_p005": 0,
+      "n_sig_q005": 0,
+      "min_q": 0.618917385471008
+    },
+    "cheb_050_mw": {
+      "n_sig_p005": 2,
+      "n_sig_q005": 0,
+      "min_q": 0.15401014690545303
+    },
+    "cheb_050_wilcoxon": {
+      "n_sig_p005": 1,
+      "n_sig_q005": 0,
+      "min_q": 0.15044927597045898
+    },
+    "euc_050_mw": {
+      "n_sig_p005": 1,
+      "n_sig_q005": 0,
+      "min_q": 0.16297262912258043
+    },
+    "euc_050_wilcoxon": {
+      "n_sig_p005": 1,
+      "n_sig_q005": 0,
+      "min_q": 0.15044927597045898
+    },
+    "euc_025_mw": {
+      "n_sig_p005": 1,
+      "n_sig_q005": 0,
+      "min_q": 0.3022625498203607
+    },
+    "euc_025_wilcoxon": {
+      "n_sig_p005": 2,
+      "n_sig_q005": 0,
+      "min_q": 0.244140625
+    },
+    "ols_logmi": {
+      "n_sig_p005": 0,
+      "n_sig_q005": 0,
+      "min_q": 0.5349665452645704
+    }
+  },
+  "trial_grating_vs_blank_contacts": [
+    {
+      "median_mi_a": 0.01079922439192945,
+      "median_mi_b": 0.010166914650470489,
+      "n_valid_a": 100,
+      "n_valid_b": 25,
+      "n_nan_a": 0,
+      "n_nan_b": 0,
+      "unmatched_mw": {
+        "n_a": 100,
+        "n_b": 25,
+        "stat": 1345.0,
+        "p": 0.5597138008793059
+      },
+      "cheb_050": {
+        "metric": "chebyshev",
+        "max_z_distance": 0.5,
+        "n_matched": 24,
+        "n_matched_finite_mi": 24,
+        "smd_before_theta_gamma": [
+          -0.4405205539194449,
+          -0.28576915852598567
+        ],
+        "smd_after_theta_gamma": [
+          -0.05769885918761276,
+          -0.07537041408310721
+        ],
+        "smd_before_max": 0.4405205539194449,
+        "smd_after_max": 0.07537041408310721,
+        "mw": {
+          "n_a": 24,
+          "n_b": 24,
+          "stat": 328.0,
+          "p": 0.41537215962865337
+        },
+        "wilcoxon": {
+          "n_pairs": 24,
+          "stat": 124.0,
+          "p": 0.47316575050354004
+        }
+      },
+      "euc_050": {
+        "metric": "euclidean",
+        "max_z_distance": 0.5,
+        "n_matched": 22,
+        "n_matched_finite_mi": 22,
+        "smd_before_theta_gamma": [
+          -0.4405205539194449,
+          -0.28576915852598567
+        ],
+        "smd_after_theta_gamma": [
+          -0.055052592739369285,
+          -0.08803953830379195
+        ],
+        "smd_before_max": 0.4405205539194449,
+        "smd_after_max": 0.08803953830379195,
+        "mw": {
+          "n_a": 22,
+          "n_b": 22,
+          "stat": 265.0,
+          "p": 0.5974062696275563
+        },
+        "wilcoxon": {
+          "n_pairs": 22,
+          "stat": 109.0,
+          "p": 0.5879268646240234
+        }
+      },
+      "euc_025": {
+        "metric": "euclidean",
+        "max_z_distance": 0.25,
+        "n_matched": 15,
+        "n_matched_finite_mi": 15,
+        "smd_before_theta_gamma": [
+          -0.4405205539194449,
+          -0.28576915852598567
+        ],
+        "smd_after_theta_gamma": [
+          0.01909850660247711,
+          0.002016331045780203
+        ],
+        "smd_before_max": 0.4405205539194449,
+        "smd_after_max": 0.01909850660247711,
+        "mw": {
+          "n_a": 15,
+          "n_b": 15,
+          "stat": 110.0,
+          "p": 0.9338864180775845
+        },
+        "wilcoxon": {
+          "n_pairs": 15,
+          "stat": 56.0,
+          "p": 0.846923828125
+        }
+      },
+      "mean_delta_log10_power_theta": 0.10490249963835829,
+      "mean_delta_log10_power_gamma": 0.04222098893460391,
+      "ols_logmi": {
+        "n_a": 100,
+        "n_b": 25,
+        "df": 121,
+        "beta": 0.09218108821710519,
+        "se": 0.10731038059079118,
+        "t": 0.8590137105991748,
+        "p": 0.39203152435411526,
+        "ratio_exp_beta": 1.0965633788093438
+      },
+      "ch_idx": 0,
+      "electrode_id": 1234,
+      "location": "VISpm6b",
+      "q_bh": {
+        "unmatched_mw": 0.7960083744831464,
+        "cheb_050_mw": 0.8307443192573067,
+        "cheb_050_wilcoxon": 0.7886095841725668,
+        "euc_050_mw": 0.868613774834708,
+        "euc_050_wilcoxon": 0.839895520891462,
+        "euc_025_mw": 0.9338864180775845,
+        "euc_025_wilcoxon": 0.855224609375,
+        "ols_logmi": 0.6566705909964476
+      }
+    },
+    {
+      "median_mi_a": 0.0104372476866258,
+      "median_mi_b": 0.011626139820430613,
+      "n_valid_a": 100,
+      "n_valid_b": 25,
+      "n_nan_a": 0,
+      "n_nan_b": 0,
+      "unmatched_mw": {
+        "n_a": 100,
+        "n_b": 25,
+        "stat": 1244.0,
+        "p": 0.9729196239161808
+      },
+      "cheb_050": {
+        "metric": "chebyshev",
+        "max_z_distance": 0.5,
+        "n_matched": 22,
+        "n_matched_finite_mi": 22,
+        "smd_before_theta_gamma": [
+          -0.38570232706615604,
+          -0.4272069034969355
+        ],
+        "smd_after_theta_gamma": [
+          -0.019613354510200205,
+          -0.04797529333772396
+        ],
+        "smd_before_max": 0.4272069034969355,
+        "smd_after_max": 0.04797529333772396,
+        "mw": {
+          "n_a": 22,
+          "n_b": 22,
+          "stat": 229.0,
+          "p": 0.7692104417836363
+        },
+        "wilcoxon": {
+          "n_pairs": 22,
+          "stat": 112.0,
+          "p": 0.6556386947631836
+        }
+      },
+      "euc_050": {
+        "metric": "euclidean",
+        "max_z_distance": 0.5,
+        "n_matched": 20,
+        "n_matched_finite_mi": 20,
+        "smd_before_theta_gamma": [
+          -0.38570232706615604,
+          -0.4272069034969355
+        ],
+        "smd_after_theta_gamma": [
+          -0.021732241756834865,
+          -0.01716758566522807
+        ],
+        "smd_before_max": 0.4272069034969355,
+        "smd_after_max": 0.021732241756834865,
+        "mw": {
+          "n_a": 20,
+          "n_b": 20,
+          "stat": 185.0,
+          "p": 0.6948910198677665
+        },
+        "wilcoxon": {
+          "n_pairs": 20,
+          "stat": 102.0,
+          "p": 0.9272785186767578
+        }
+      },
+      "euc_025": {
+        "metric": "euclidean",
+        "max_z_distance": 0.25,
+        "n_matched": 16,
+        "n_matched_finite_mi": 16,
+        "smd_before_theta_gamma": [
+          -0.38570232706615604,
+          -0.4272069034969355
+        ],
+        "smd_after_theta_gamma": [
+          0.03215651879908674,
+          0.017522260728807224
+        ],
+        "smd_before_max": 0.4272069034969355,
+        "smd_after_max": 0.03215651879908674,
+        "mw": {
+          "n_a": 16,
+          "n_b": 16,
+          "stat": 135.0,
+          "p": 0.8064734910574618
+        },
+        "wilcoxon": {
+          "n_pairs": 16,
+          "stat": 58.0,
+          "p": 0.632171630859375
+        }
+      },
+      "mean_delta_log10_power_theta": 0.09649081523803815,
+      "mean_delta_log10_power_gamma": 0.06032499519873191,
+      "ols_logmi": {
+        "n_a": 100,
+        "n_b": 25,
+        "df": 121,
+        "beta": 0.04437872076689221,
+        "se": 0.09726244241193671,
+        "t": 0.4562780829514287,
+        "p": 0.6490079464282899,
+        "ratio_exp_beta": 1.0453781863573435
+      },
+      "ch_idx": 1,
+      "electrode_id": 1242,
+      "location": "VISpm6a",
+      "q_bh": {
+        "unmatched_mw": 0.9729196239161808,
+        "cheb_050_mw": 0.9778082573829102,
+        "cheb_050_wilcoxon": 0.936626706804548,
+        "euc_050_mw": 0.868613774834708,
+        "euc_050_wilcoxon": 0.9728584289550781,
+        "euc_025_mw": 0.9338864180775845,
+        "euc_025_wilcoxon": 0.855224609375,
+        "ols_logmi": 0.7141083332627358
+      }
+    },
+    {
+      "median_mi_a": 0.01018337762019843,
+      "median_mi_b": 0.01069274181263605,
+      "n_valid_a": 100,
+      "n_valid_b": 25,
+      "n_nan_a": 0,
+      "n_nan_b": 0,
+      "unmatched_mw": {
+        "n_a": 100,
+        "n_b": 25,
+        "stat": 1097.0,
+        "p": 0.34657653640342123
+      },
+      "cheb_050": {
+        "metric": "chebyshev",
+        "max_z_distance": 0.5,
+        "n_matched": 23,
+        "n_matched_finite_mi": 23,
+        "smd_before_theta_gamma": [
+          -0.3577532707259507,
+          -0.5703831036816142
+        ],
+        "smd_after_theta_gamma": [
+          -0.0838461510505947,
+          0.0155566965396493
+        ],
+        "smd_before_max": 0.5703831036816142,
+        "smd_after_max": 0.0838461510505947,
+        "mw": {
+          "n_a": 23,
+          "n_b": 23,
+          "stat": 253.0,
+          "p": 0.8090428622375638
+        },
+        "wilcoxon": {
+          "n_pairs": 23,
+          "stat": 107.0,
+          "p": 0.36039113998413086
+        }
+      },
+      "euc_050": {
+        "metric": "euclidean",
+        "max_z_distance": 0.5,
+        "n_matched": 22,
+        "n_matched_finite_mi": 22,
+        "smd_before_theta_gamma": [
+          -0.3577532707259507,
+          -0.5703831036816142
+        ],
+        "smd_after_theta_gamma": [
+          -0.06301309940846268,
+          -0.005033765457269303
+        ],
+        "smd_before_max": 0.5703831036816142,
+        "smd_after_max": 0.06301309940846268,
+        "mw": {
+          "n_a": 22,
+          "n_b": 22,
+          "stat": 218.0,
+          "p": 0.5812178320168422
+        },
+        "wilcoxon": {
+          "n_pairs": 22,
+          "stat": 88.0,
+          "p": 0.2221074104309082
+        }
+      },
+      "euc_025": {
+        "metric": "euclidean",
+        "max_z_distance": 0.25,
+        "n_matched": 18,
+        "n_matched_finite_mi": 18,
+        "smd_before_theta_gamma": [
+          -0.3577532707259507,
+          -0.5703831036816142
+        ],
+        "smd_after_theta_gamma": [
+          0.00027574688807954073,
+          0.0106761221478613
+        ],
+        "smd_before_max": 0.5703831036816142,
+        "smd_after_max": 0.0106761221478613,
+        "mw": {
+          "n_a": 18,
+          "n_b": 18,
+          "stat": 153.0,
+          "p": 0.7879850135276372
+        },
+        "wilcoxon": {
+          "n_pairs": 18,
+          "stat": 68.0,
+          "p": 0.468292236328125
+        }
+      },
+      "mean_delta_log10_power_theta": 0.089901360699562,
+      "mean_delta_log10_power_gamma": 0.08000184158637502,
+      "ols_logmi": {
+        "n_a": 100,
+        "n_b": 25,
+        "df": 121,
+        "beta": -0.03583342256284552,
+        "se": 0.09758452592396787,
+        "t": -0.36720394164505976,
+        "p": 0.7141083332627358,
+        "ratio_exp_beta": 0.9648009941751705
+      },
+      "ch_idx": 2,
+      "electrode_id": 1250,
+      "location": "VISpm5",
+      "q_bh": {
+        "unmatched_mw": 0.7960083744831464,
+        "cheb_050_mw": 0.9778082573829102,
+        "cheb_050_wilcoxon": 0.7410621643066406,
+        "euc_050_mw": 0.868613774834708,
+        "euc_050_wilcoxon": 0.5552685260772705,
+        "euc_025_mw": 0.9338864180775845,
+        "euc_025_wilcoxon": 0.855224609375,
+        "ols_logmi": 0.7141083332627358
+      }
+    },
+    {
+      "median_mi_a": 0.009845165755607302,
+      "median_mi_b": 0.009397528256339807,
+      "n_valid_a": 100,
+      "n_valid_b": 25,
+      "n_nan_a": 0,
+      "n_nan_b": 0,
+      "unmatched_mw": {
+        "n_a": 100,
+        "n_b": 25,
+        "stat": 1329.0,
+        "p": 0.6280221819321088
+      },
+      "cheb_050": {
+        "metric": "chebyshev",
+        "max_z_distance": 0.5,
+        "n_matched": 24,
+        "n_matched_finite_mi": 24,
+        "smd_before_theta_gamma": [
+          -0.4081857030546346,
+          -0.8009060480319081
+        ],
+        "smd_after_theta_gamma": [
+          -0.028208968945893507,
+          -0.06057186588265597
+        ],
+        "smd_before_max": 0.8009060480319081,
+        "smd_after_max": 0.06057186588265597,
+        "mw": {
+          "n_a": 24,
+          "n_b": 24,
+          "stat": 406.0,
+          "p": 0.015401014690545304
+        },
+        "wilcoxon": {
+          "n_pairs": 24,
+          "stat": 66.0,
+          "p": 0.015044927597045898
+        }
+      },
+      "euc_050": {
+        "metric": "euclidean",
+        "max_z_distance": 0.5,
+        "n_matched": 24,
+        "n_matched_finite_mi": 24,
+        "smd_before_theta_gamma": [
+          -0.4081857030546346,
+          -0.8009060480319081
+        ],
+        "smd_after_theta_gamma": [
+          -0.02787176321969839,
+          -0.06186241642343639
+        ],
+        "smd_before_max": 0.8009060480319081,
+        "smd_after_max": 0.06186241642343639,
+        "mw": {
+          "n_a": 24,
+          "n_b": 24,
+          "stat": 405.0,
+          "p": 0.016297262912258043
+        },
+        "wilcoxon": {
+          "n_pairs": 24,
+          "stat": 66.0,
+          "p": 0.015044927597045898
+        }
+      },
+      "euc_025": {
+        "metric": "euclidean",
+        "max_z_distance": 0.25,
+        "n_matched": 16,
+        "n_matched_finite_mi": 16,
+        "smd_before_theta_gamma": [
+          -0.4081857030546346,
+          -0.8009060480319081
+        ],
+        "smd_after_theta_gamma": [
+          -0.030463130406393073,
+          -0.01800538695099703
+        ],
+        "smd_before_max": 0.8009060480319081,
+        "smd_after_max": 0.030463130406393073,
+        "mw": {
+          "n_a": 16,
+          "n_b": 16,
+          "stat": 186.0,
+          "p": 0.03022625498203607
+        },
+        "wilcoxon": {
+          "n_pairs": 16,
+          "stat": 25.0,
+          "p": 0.02496337890625
+        }
+      },
+      "mean_delta_log10_power_theta": 0.10433170667137759,
+      "mean_delta_log10_power_gamma": 0.11651190345015827,
+      "ols_logmi": {
+        "n_a": 100,
+        "n_b": 25,
+        "df": 121,
+        "beta": 0.07658239371599551,
+        "se": 0.11208834704534175,
+        "t": 0.6832324299065322,
+        "p": 0.49576614988923234,
+        "ratio_exp_beta": 1.0795911381983747
+      },
+      "ch_idx": 3,
+      "electrode_id": 1258,
+      "location": "VISpm5",
+      "q_bh": {
+        "unmatched_mw": 0.7960083744831464,
+        "cheb_050_mw": 0.15401014690545303,
+        "cheb_050_wilcoxon": 0.15044927597045898,
+        "euc_050_mw": 0.16297262912258043,
+        "euc_050_wilcoxon": 0.15044927597045898,
+        "euc_025_mw": 0.3022625498203607,
+        "euc_025_wilcoxon": 0.244140625,
+        "ols_logmi": 0.6566705909964476
+      }
+    },
+    {
+      "median_mi_a": 0.010470793975501633,
+      "median_mi_b": 0.009729771071955088,
+      "n_valid_a": 100,
+      "n_valid_b": 25,
+      "n_nan_a": 0,
+      "n_nan_b": 0,
+      "unmatched_mw": {
+        "n_a": 100,
+        "n_b": 25,
+        "stat": 1327.0,
+        "p": 0.6368066995865171
+      },
+      "cheb_050": {
+        "metric": "chebyshev",
+        "max_z_distance": 0.5,
+        "n_matched": 22,
+        "n_matched_finite_mi": 22,
+        "smd_before_theta_gamma": [
+          -0.19276025146418813,
+          -0.8400905916673581
+        ],
+        "smd_after_theta_gamma": [
+          -0.05416815647314946,
+          -0.06932741793178879
+        ],
+        "smd_before_max": 0.8400905916673581,
+        "smd_after_max": 0.06932741793178879,
+        "mw": {
+          "n_a": 22,
+          "n_b": 22,
+          "stat": 241.0,
+          "p": 0.99063599188919
+        },
+        "wilcoxon": {
+          "n_pairs": 22,
+          "stat": 122.0,
+          "p": 0.898735523223877
+        }
+      },
+      "euc_050": {
+        "metric": "euclidean",
+        "max_z_distance": 0.5,
+        "n_matched": 21,
+        "n_matched_finite_mi": 21,
+        "smd_before_theta_gamma": [
+          -0.19276025146418813,
+          -0.8400905916673581
+        ],
+        "smd_after_theta_gamma": [
+          -0.09432256566227236,
+          -0.05395761216496587
+        ],
+        "smd_before_max": 0.8400905916673581,
+        "smd_after_max": 0.09432256566227236,
+        "mw": {
+          "n_a": 21,
+          "n_b": 21,
+          "stat": 231.0,
+          "p": 0.8013831883084928
+        },
+        "wilcoxon": {
+          "n_pairs": 21,
+          "stat": 94.0,
+          "p": 0.47333431243896484
+        }
+      },
+      "euc_025": {
+        "metric": "euclidean",
+        "max_z_distance": 0.25,
+        "n_matched": 14,
+        "n_matched_finite_mi": 14,
+        "smd_before_theta_gamma": [
+          -0.19276025146418813,
+          -0.8400905916673581
+        ],
+        "smd_after_theta_gamma": [
+          -0.06615405527878633,
+          -0.06930389600196836
+        ],
+        "smd_before_max": 0.8400905916673581,
+        "smd_after_max": 0.06930389600196836,
+        "mw": {
+          "n_a": 14,
+          "n_b": 14,
+          "stat": 93.0,
+          "p": 0.836193734822461
+        },
+        "wilcoxon": {
+          "n_pairs": 14,
+          "stat": 49.0,
+          "p": 0.855224609375
+        }
+      },
+      "mean_delta_log10_power_theta": 0.046689871860598586,
+      "mean_delta_log10_power_gamma": 0.11449530629092486,
+      "ols_logmi": {
+        "n_a": 100,
+        "n_b": 25,
+        "df": 121,
+        "beta": 0.07386468936347575,
+        "se": 0.11595944428328747,
+        "t": 0.6369872658498194,
+        "p": 0.5253364727971581,
+        "ratio_exp_beta": 1.0766611119391207
+      },
+      "ch_idx": 4,
+      "electrode_id": 1266,
+      "location": "VISpm5",
+      "q_bh": {
+        "unmatched_mw": 0.7960083744831464,
+        "cheb_050_mw": 0.99063599188919,
+        "cheb_050_wilcoxon": 0.9985950258043078,
+        "euc_050_mw": 0.8904257647872142,
+        "euc_050_wilcoxon": 0.7888905207316081,
+        "euc_025_mw": 0.9338864180775845,
+        "euc_025_wilcoxon": 0.855224609375,
+        "ols_logmi": 0.6566705909964476
+      }
+    },
+    {
+      "median_mi_a": 0.010145679002428212,
+      "median_mi_b": 0.009324313741106469,
+      "n_valid_a": 100,
+      "n_valid_b": 25,
+      "n_nan_a": 0,
+      "n_nan_b": 0,
+      "unmatched_mw": {
+        "n_a": 100,
+        "n_b": 25,
+        "stat": 1382.0,
+        "p": 0.41700074551229005
+      },
+      "cheb_050": {
+        "metric": "chebyshev",
+        "max_z_distance": 0.5,
+        "n_matched": 21,
+        "n_matched_finite_mi": 21,
+        "smd_before_theta_gamma": [
+          -0.10177229000610158,
+          -1.0985864020782594
+        ],
+        "smd_after_theta_gamma": [
+          -0.0015135793977512464,
+          -0.07280274755697339
+        ],
+        "smd_before_max": 1.0985864020782594,
+        "smd_after_max": 0.07280274755697339,
+        "mw": {
+          "n_a": 21,
+          "n_b": 21,
+          "stat": 227.0,
+          "p": 0.8800274316446192
+        },
+        "wilcoxon": {
+          "n_pairs": 21,
+          "stat": 115.0,
+          "p": 1.0
+        }
+      },
+      "euc_050": {
+        "metric": "euclidean",
+        "max_z_distance": 0.5,
+        "n_matched": 19,
+        "n_matched_finite_mi": 19,
+        "smd_before_theta_gamma": [
+          -0.10177229000610158,
+          -1.0985864020782594
+        ],
+        "smd_after_theta_gamma": [
+          -0.076928777748413,
+          -0.056473209844564616
+        ],
+        "smd_before_max": 1.0985864020782594,
+        "smd_after_max": 0.076928777748413,
+        "mw": {
+          "n_a": 19,
+          "n_b": 19,
+          "stat": 196.0,
+          "p": 0.6614434015332223
+        },
+        "wilcoxon": {
+          "n_pairs": 19,
+          "stat": 90.0,
+          "p": 0.8595733642578125
+        }
+      },
+      "euc_025": {
+        "metric": "euclidean",
+        "max_z_distance": 0.25,
+        "n_matched": 9,
+        "n_matched_finite_mi": 9,
+        "smd_before_theta_gamma": [
+          -0.10177229000610158,
+          -1.0985864020782594
+        ],
+        "smd_after_theta_gamma": [
+          -0.0326608465717024,
+          0.03642594767359775
+        ],
+        "smd_before_max": 1.0985864020782594,
+        "smd_after_max": 0.03642594767359775,
+        "mw": {
+          "n_a": 9,
+          "n_b": 9,
+          "stat": 42.0,
+          "p": 0.9296365245070707
+        },
+        "wilcoxon": {
+          "n_pairs": 9,
+          "stat": 19.0,
+          "p": 0.734375
+        }
+      },
+      "mean_delta_log10_power_theta": 0.02689105653006507,
+      "mean_delta_log10_power_gamma": 0.15685506304049923,
+      "ols_logmi": {
+        "n_a": 100,
+        "n_b": 25,
+        "df": 121,
+        "beta": 0.08043248888509631,
+        "se": 0.11568024077640429,
+        "t": 0.695300151047943,
+        "p": 0.4882003701487932,
+        "ratio_exp_beta": 1.0837556786183045
+      },
+      "ch_idx": 5,
+      "electrode_id": 1274,
+      "location": "VISpm4",
+      "q_bh": {
+        "unmatched_mw": 0.7960083744831464,
+        "cheb_050_mw": 0.9778082573829102,
+        "cheb_050_wilcoxon": 1.0,
+        "euc_050_mw": 0.868613774834708,
+        "euc_050_wilcoxon": 0.9728584289550781,
+        "euc_025_mw": 0.9338864180775845,
+        "euc_025_wilcoxon": 0.855224609375,
+        "ols_logmi": 0.6566705909964476
+      }
+    },
+    {
+      "median_mi_a": 0.010943959788835306,
+      "median_mi_b": 0.007946971682136053,
+      "n_valid_a": 100,
+      "n_valid_b": 25,
+      "n_nan_a": 0,
+      "n_nan_b": 0,
+      "unmatched_mw": {
+        "n_a": 100,
+        "n_b": 25,
+        "stat": 1553.0,
+        "p": 0.061891738547100804
+      },
+      "cheb_050": {
+        "metric": "chebyshev",
+        "max_z_distance": 0.5,
+        "n_matched": 23,
+        "n_matched_finite_mi": 23,
+        "smd_before_theta_gamma": [
+          -0.2592507572418737,
+          -1.12167109620002
+        ],
+        "smd_after_theta_gamma": [
+          -0.011256370282198138,
+          -0.14363663320492343
+        ],
+        "smd_before_max": 1.12167109620002,
+        "smd_after_max": 0.14363663320492343,
+        "mw": {
+          "n_a": 23,
+          "n_b": 23,
+          "stat": 356.0,
+          "p": 0.0455872128475026
+        },
+        "wilcoxon": {
+          "n_pairs": 23,
+          "stat": 75.0,
+          "p": 0.05625271797180176
+        }
+      },
+      "euc_050": {
+        "metric": "euclidean",
+        "max_z_distance": 0.5,
+        "n_matched": 22,
+        "n_matched_finite_mi": 22,
+        "smd_before_theta_gamma": [
+          -0.2592507572418737,
+          -1.12167109620002
+        ],
+        "smd_after_theta_gamma": [
+          -0.030985113496326898,
+          -0.09217274481472124
+        ],
+        "smd_before_max": 1.12167109620002,
+        "smd_after_max": 0.09217274481472124,
+        "mw": {
+          "n_a": 22,
+          "n_b": 22,
+          "stat": 312.0,
+          "p": 0.1028170094632185
+        },
+        "wilcoxon": {
+          "n_pairs": 22,
+          "stat": 76.0,
+          "p": 0.1054534912109375
+        }
+      },
+      "euc_025": {
+        "metric": "euclidean",
+        "max_z_distance": 0.25,
+        "n_matched": 10,
+        "n_matched_finite_mi": 10,
+        "smd_before_theta_gamma": [
+          -0.2592507572418737,
+          -1.12167109620002
+        ],
+        "smd_after_theta_gamma": [
+          -0.04241537452458954,
+          0.002280607536260124
+        ],
+        "smd_before_max": 1.12167109620002,
+        "smd_after_max": 0.04241537452458954,
+        "mw": {
+          "n_a": 10,
+          "n_b": 10,
+          "stat": 72.0,
+          "p": 0.10410988966022681
+        },
+        "wilcoxon": {
+          "n_pairs": 10,
+          "stat": 8.0,
+          "p": 0.048828125
+        }
+      },
+      "mean_delta_log10_power_theta": 0.06623621615818642,
+      "mean_delta_log10_power_gamma": 0.15266653224664317,
+      "ols_logmi": {
+        "n_a": 100,
+        "n_b": 25,
+        "df": 121,
+        "beta": 0.23043792996290302,
+        "se": 0.11817715590673779,
+        "t": 1.9499363324055488,
+        "p": 0.05349665452645705,
+        "ratio_exp_beta": 1.2591513092915798
+      },
+      "ch_idx": 6,
+      "electrode_id": 1282,
+      "location": "VISpm2/3",
+      "q_bh": {
+        "unmatched_mw": 0.618917385471008,
+        "cheb_050_mw": 0.227936064237513,
+        "cheb_050_wilcoxon": 0.2812635898590088,
+        "euc_050_mw": 0.4334326546127862,
+        "euc_050_wilcoxon": 0.5272674560546875,
+        "euc_025_mw": 0.520549448301134,
+        "euc_025_wilcoxon": 0.244140625,
+        "ols_logmi": 0.5349665452645704
+      }
+    },
+    {
+      "median_mi_a": 0.010150688320165694,
+      "median_mi_b": 0.011635390010673367,
+      "n_valid_a": 100,
+      "n_valid_b": 25,
+      "n_nan_a": 0,
+      "n_nan_b": 0,
+      "unmatched_mw": {
+        "n_a": 100,
+        "n_b": 25,
+        "stat": 1165.0,
+        "p": 0.601986941253366
+      },
+      "cheb_050": {
+        "metric": "chebyshev",
+        "max_z_distance": 0.5,
+        "n_matched": 22,
+        "n_matched_finite_mi": 22,
+        "smd_before_theta_gamma": [
+          -0.47952452358891295,
+          -0.6931926142470378
+        ],
+        "smd_after_theta_gamma": [
+          -0.034615802873177504,
+          0.004894467802820517
+        ],
+        "smd_before_max": 0.6931926142470378,
+        "smd_after_max": 0.034615802873177504,
+        "mw": {
+          "n_a": 22,
+          "n_b": 22,
+          "stat": 195.0,
+          "p": 0.2750629920777592
+        },
+        "wilcoxon": {
+          "n_pairs": 22,
+          "stat": 98.0,
+          "p": 0.3705310821533203
+        }
+      },
+      "euc_050": {
+        "metric": "euclidean",
+        "max_z_distance": 0.5,
+        "n_matched": 22,
+        "n_matched_finite_mi": 22,
+        "smd_before_theta_gamma": [
+          -0.47952452358891295,
+          -0.6931926142470378
+        ],
+        "smd_after_theta_gamma": [
+          -0.016748662009586482,
+          0.0047974126934217775
+        ],
+        "smd_before_max": 0.6931926142470378,
+        "smd_after_max": 0.016748662009586482,
+        "mw": {
+          "n_a": 22,
+          "n_b": 22,
+          "stat": 177.0,
+          "p": 0.13002979638383586
+        },
+        "wilcoxon": {
+          "n_pairs": 22,
+          "stat": 88.0,
+          "p": 0.2221074104309082
+        }
+      },
+      "euc_025": {
+        "metric": "euclidean",
+        "max_z_distance": 0.25,
+        "n_matched": 17,
+        "n_matched_finite_mi": 17,
+        "smd_before_theta_gamma": [
+          -0.47952452358891295,
+          -0.6931926142470378
+        ],
+        "smd_after_theta_gamma": [
+          -0.04408168196580741,
+          0.008165683622814918
+        ],
+        "smd_before_max": 0.6931926142470378,
+        "smd_after_max": 0.04408168196580741,
+        "mw": {
+          "n_a": 17,
+          "n_b": 17,
+          "stat": 114.0,
+          "p": 0.3014607391928351
+        },
+        "wilcoxon": {
+          "n_pairs": 17,
+          "stat": 57.0,
+          "p": 0.3778228759765625
+        }
+      },
+      "mean_delta_log10_power_theta": 0.11150061523124855,
+      "mean_delta_log10_power_gamma": 0.09635724104767718,
+      "ols_logmi": {
+        "n_a": 100,
+        "n_b": 25,
+        "df": 121,
+        "beta": -0.097705851125318,
+        "se": 0.11133831742000093,
+        "t": -0.877558179334997,
+        "p": 0.38192264327883724,
+        "ratio_exp_beta": 0.9069156327357836
+      },
+      "ch_idx": 7,
+      "electrode_id": 1290,
+      "location": "VISpm2/3",
+      "q_bh": {
+        "unmatched_mw": 0.7960083744831464,
+        "cheb_050_mw": 0.687657480194398,
+        "cheb_050_wilcoxon": 0.7410621643066406,
+        "euc_050_mw": 0.4334326546127862,
+        "euc_050_wilcoxon": 0.5552685260772705,
+        "euc_025_mw": 0.7595753252196108,
+        "euc_025_wilcoxon": 0.855224609375,
+        "ols_logmi": 0.6566705909964476
+      }
+    },
+    {
+      "median_mi_a": 0.009744982363106577,
+      "median_mi_b": 0.008815605117934772,
+      "n_valid_a": 100,
+      "n_valid_b": 25,
+      "n_nan_a": 0,
+      "n_nan_b": 0,
+      "unmatched_mw": {
+        "n_a": 100,
+        "n_b": 25,
+        "stat": 1304.0,
+        "p": 0.7412419192562996
+      },
+      "cheb_050": {
+        "metric": "chebyshev",
+        "max_z_distance": 0.5,
+        "n_matched": 22,
+        "n_matched_finite_mi": 22,
+        "smd_before_theta_gamma": [
+          -0.714173338169236,
+          -0.7854865335807282
+        ],
+        "smd_after_theta_gamma": [
+          0.04649848793571699,
+          -0.03448646388031908
+        ],
+        "smd_before_max": 0.7854865335807282,
+        "smd_after_max": 0.04649848793571699,
+        "mw": {
+          "n_a": 22,
+          "n_b": 22,
+          "stat": 255.0,
+          "p": 0.7692104417836363
+        },
+        "wilcoxon": {
+          "n_pairs": 22,
+          "stat": 117.0,
+          "p": 0.774528980255127
+        }
+      },
+      "euc_050": {
+        "metric": "euclidean",
+        "max_z_distance": 0.5,
+        "n_matched": 21,
+        "n_matched_finite_mi": 21,
+        "smd_before_theta_gamma": [
+          -0.714173338169236,
+          -0.7854865335807282
+        ],
+        "smd_after_theta_gamma": [
+          -0.004737752479698198,
+          -0.010619690451504064
+        ],
+        "smd_before_max": 0.7854865335807282,
+        "smd_after_max": 0.010619690451504064,
+        "mw": {
+          "n_a": 21,
+          "n_b": 21,
+          "stat": 220.0,
+          "p": 1.0
+        },
+        "wilcoxon": {
+          "n_pairs": 21,
+          "stat": 114.0,
+          "p": 0.9728584289550781
+        }
+      },
+      "euc_025": {
+        "metric": "euclidean",
+        "max_z_distance": 0.25,
+        "n_matched": 16,
+        "n_matched_finite_mi": 16,
+        "smd_before_theta_gamma": [
+          -0.714173338169236,
+          -0.7854865335807282
+        ],
+        "smd_after_theta_gamma": [
+          0.04757626789637615,
+          0.010418435001928612
+        ],
+        "smd_before_max": 0.7854865335807282,
+        "smd_after_max": 0.04757626789637615,
+        "mw": {
+          "n_a": 16,
+          "n_b": 16,
+          "stat": 112.0,
+          "p": 0.5591004065161768
+        },
+        "wilcoxon": {
+          "n_pairs": 16,
+          "stat": 60.0,
+          "p": 0.705718994140625
+        }
+      },
+      "mean_delta_log10_power_theta": 0.21330923156505222,
+      "mean_delta_log10_power_gamma": 0.11383213273651904,
+      "ols_logmi": {
+        "n_a": 100,
+        "n_b": 25,
+        "df": 121,
+        "beta": 0.06770132054559268,
+        "se": 0.09967192679167583,
+        "t": 0.6792416152152363,
+        "p": 0.49828203701755613,
+        "ratio_exp_beta": 1.0700456600910007
+      },
+      "ch_idx": 8,
+      "electrode_id": 1298,
+      "location": "VISpm2/3",
+      "q_bh": {
+        "unmatched_mw": 0.8236021325069995,
+        "cheb_050_mw": 0.9778082573829102,
+        "cheb_050_wilcoxon": 0.9681612253189087,
+        "euc_050_mw": 1.0,
+        "euc_050_wilcoxon": 0.9728584289550781,
+        "euc_025_mw": 0.9338864180775845,
+        "euc_025_wilcoxon": 0.855224609375,
+        "ols_logmi": 0.6566705909964476
+      }
+    },
+    {
+      "median_mi_a": 0.011765359399583585,
+      "median_mi_b": 0.011582343311371264,
+      "n_valid_a": 100,
+      "n_valid_b": 25,
+      "n_nan_a": 0,
+      "n_nan_b": 0,
+      "unmatched_mw": {
+        "n_a": 100,
+        "n_b": 25,
+        "stat": 1400.0,
+        "p": 0.35614582572838527
+      },
+      "cheb_050": {
+        "metric": "chebyshev",
+        "max_z_distance": 0.5,
+        "n_matched": 22,
+        "n_matched_finite_mi": 22,
+        "smd_before_theta_gamma": [
+          0.14842558619602905,
+          -0.22357779477712575
+        ],
+        "smd_after_theta_gamma": [
+          0.10196560387877956,
+          0.08880753962454453
+        ],
+        "smd_before_max": 0.22357779477712575,
+        "smd_after_max": 0.10196560387877956,
+        "mw": {
+          "n_a": 22,
+          "n_b": 22,
+          "stat": 177.0,
+          "p": 0.13002979638383586
+        },
+        "wilcoxon": {
+          "n_pairs": 22,
+          "stat": 85.0,
+          "p": 0.18697643280029297
+        }
+      },
+      "euc_050": {
+        "metric": "euclidean",
+        "max_z_distance": 0.5,
+        "n_matched": 22,
+        "n_matched_finite_mi": 22,
+        "smd_before_theta_gamma": [
+          0.14842558619602905,
+          -0.22357779477712575
+        ],
+        "smd_after_theta_gamma": [
+          0.03337559860384566,
+          0.052956602475214255
+        ],
+        "smd_before_max": 0.22357779477712575,
+        "smd_after_max": 0.052956602475214255,
+        "mw": {
+          "n_a": 22,
+          "n_b": 22,
+          "stat": 198.0,
+          "p": 0.3072263700681952
+        },
+        "wilcoxon": {
+          "n_pairs": 22,
+          "stat": 103.0,
+          "p": 0.46277761459350586
+        }
+      },
+      "euc_025": {
+        "metric": "euclidean",
+        "max_z_distance": 0.25,
+        "n_matched": 18,
+        "n_matched_finite_mi": 18,
+        "smd_before_theta_gamma": [
+          0.14842558619602905,
+          -0.22357779477712575
+        ],
+        "smd_after_theta_gamma": [
+          0.05670194321897489,
+          0.029718468164701993
+        ],
+        "smd_before_max": 0.22357779477712575,
+        "smd_after_max": 0.05670194321897489,
+        "mw": {
+          "n_a": 18,
+          "n_b": 18,
+          "stat": 129.0,
+          "p": 0.3038301300878443
+        },
+        "wilcoxon": {
+          "n_pairs": 18,
+          "stat": 65.0,
+          "p": 0.39273834228515625
+        }
+      },
+      "mean_delta_log10_power_theta": -0.0489766606418236,
+      "mean_delta_log10_power_gamma": 0.0298096227038549,
+      "ols_logmi": {
+        "n_a": 100,
+        "n_b": 25,
+        "df": 121,
+        "beta": 0.09254240740651376,
+        "se": 0.10977174639768675,
+        "t": 0.8430439566047018,
+        "p": 0.4008672822552142,
+        "ratio_exp_beta": 1.0969596597881601
+      },
+      "ch_idx": 9,
+      "electrode_id": 1306,
+      "location": "VISpm1",
+      "q_bh": {
+        "unmatched_mw": 0.7960083744831464,
+        "cheb_050_mw": 0.4334326546127862,
+        "cheb_050_wilcoxon": 0.6232547760009766,
+        "euc_050_mw": 0.768065925170488,
+        "euc_050_wilcoxon": 0.7888905207316081,
+        "euc_025_mw": 0.7595753252196108,
+        "euc_025_wilcoxon": 0.855224609375,
+        "ols_logmi": 0.6566705909964476
+      }
+    }
+  ]
+}
