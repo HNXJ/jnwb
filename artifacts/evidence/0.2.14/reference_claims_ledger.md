@@ -20,12 +20,12 @@ no cell, so those 7 are among the `unrecorded` lines unless a later record names
 
 Source read names the commit whose diff of the cell was read, or the ruling, or `none`. A cell read against its text names the URL read and the quote (at most 15 words) that decides it; `none: <what was tried>` when no text was reachable or the text cannot decide the claim.
 
-- claim cells: 116
+- claim cells: 117
 - cut: 59
 - reworded: 6
 - confirmed: 18
 - kept: 14
-- unrecorded: 19
+- unrecorded: 20
 
 | Section | Reference | Column | Verdict | Source read |
 |---|---|---|---|---|
@@ -44,6 +44,7 @@ Source read names the commit whose diff of the cell was read, or the ruling, or 
 | Coherence and phase | Nolte, G., et al. (2004) | claim | cut | 3ba28202 diff: claim cut to what the title, abstract and code decide |
 | Coherence and phase | Vinck, M., et al. (2011) | claim | cut | 84ba900b diff: claim cut to what the abstract and the code decide |
 | Coherence and phase | Vinck, M., et al. (2010) | claim | cut | 84ba900b diff: claim cut to what the abstract and the code decide |
+| Coherence and phase | Vinck, M., Battaglia, F. P., Womelsdorf, T., & Pennartz, C. M. A. (2012) | claim | unrecorded | none: added with spike_field_coupling in 0.3.6 |
 | Coherence and phase | Dahlhaus, R. (2000) | claim | cut | 84ba900b diff: claim cut to what the abstract and the code decide |
 | Coherence and phase | Maris, E., Schoffelen, J.-M., & Fries, P. (2007) | claim | cut | 3ba28202 diff: claim cut to what the title, abstract and code decide |
 | Coherence and phase | Bastos, A. M., et al. (2020) | claim | reworded | 84ba900b diff: claim narrowed (commit: Bastos 2020 narrowed) |

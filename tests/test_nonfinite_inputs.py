@@ -211,6 +211,7 @@ LEAF = {
     'phase_slope_index': 'X',
     'physmap': 'modalities[a]',
     'point_process_glm': 'y',
+    'spike_field_coupling': 'field',
     'poisson_hmm': 'spike_counts',
     'pooled_laminar_contrast': 'a',
     'prepare_modality': 'x',
@@ -532,6 +533,12 @@ def _overrides(rng):
             "ridge_grid": 0.1,
             "n_folds": 3,
             "signal_class": "spikes"},
+        "spike_field_coupling": {
+            "spike_times": np.linspace(0.3, 1.7, 20),
+            "field": rng.standard_normal(2000),
+            "fs": 1000.0,
+            "freqs_hz": [20.0, 40.0],
+            "n_surrogates": 0},
         "factor_analysis": {
             "X": rng.standard_normal((24, 5)),
             "n_factors": 2,
@@ -847,7 +854,7 @@ def _plain_functions():
 
 def test_examined_set_covers_every_plain_function():
     names = _plain_functions()
-    assert len(names) == 207, f"expected 207 plain functions, saw {len(names)}"
+    assert len(names) == 208, f"expected 208 plain functions, saw {len(names)}"
     assert set(EXEMPT) | set(LEAF) | set(NAN_PROPAGATES) == set(names)
     assert set(LEAF) & set(EXEMPT) == set()
     assert set(LEAF) & set(NAN_PROPAGATES) == set()

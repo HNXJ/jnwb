@@ -340,6 +340,8 @@ EXPORT_MODULES: dict[str, str] = {
     "PoissonHMMResult": "spiking",
     "point_process_glm": "spiking",
     "PointProcessGLMResult": "spiking",
+    "spike_field_coupling": "spiking",
+    "SpikeFieldCouplingResult": "spiking",
     # rf
     "RFMapResult": "rf",
     "fit_rf_gaussian_2d": "rf",

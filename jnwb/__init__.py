@@ -431,6 +431,8 @@ __all__ = [
     'PoissonHMMResult',
     'point_process_glm',
     'PointProcessGLMResult',
+    'spike_field_coupling',
+    'SpikeFieldCouplingResult',
 
     # Receptive field mapping
     'rf',

@@ -980,6 +980,11 @@ _RETURN_CONTENT_PROBES = {
         np.random.default_rng(1).normal(size=(20, 5)),
         n_dims=2, n_surrogates=0, rng=0, signal_class="generic",
     ),
+    "spike_field_coupling": lambda: jnwb.spike_field_coupling(
+        np.linspace(0.3, 1.7, 25),
+        np.random.default_rng(0).normal(size=2000),
+        1000.0, [20.0, 40.0], n_surrogates=0, rng=0,
+    ),
 }
 
 

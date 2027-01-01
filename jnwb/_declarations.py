@@ -135,6 +135,14 @@ DECLARATIONS: Dict[str, Declaration] = {
         unit="unitless with counts and radians",
         base="seconds",
     ),
+    # Spike times in seconds with continuous or trial-aligned oscillatory field traces.
+    "jnwb.spiking.spike_field_coupling": Declaration(
+        input_class=frozenset({"lfp", "spikes"}),
+        estimator="Morlet wavelet phase with pooled PPC0 and cross-trial PPC1/PPC2",
+        estimand="frequency-resolved spike-field phase coupling",
+        unit="unitless PPC/PLV with Hz, radians, and counts",
+        base="seconds",
+    ),
     # "Input class: one unit's spike times in seconds"; "Unitless, between 0 and 1".
     "jnwb.unit_quality.presence_ratio": Declaration(
         input_class=frozenset({"spikes"}),

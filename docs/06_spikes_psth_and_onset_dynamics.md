@@ -243,6 +243,16 @@ Newton-IRLS ([Truccolo et al., 2005](references.md#spiking-population-measures);
 (`cv_deviance_explained`), out-of-fold `cv_bits_per_spike`, and drop-one unique/marginal
 deviance partitioning across `feature_groups`.
 
+### Frequency-resolved spike-field coupling (`spike_field_coupling`)
+
+`spike_field_coupling(spike_times, field, fs, freqs_hz, *, n_surrogates, ...)` extracts
+Morlet wavelet phases (`complex_tfr`) with automatic cone-of-influence edge exclusion and
+computes pooled `ppc0` ([Vinck et al., 2010](references.md#coherence-and-phase)), history- and
+rate-unbiased cross-trial `ppc1` and `ppc2` ([Vinck et al., 2012](references.md#coherence-and-phase)),
+PLV, preferred phase, Rayleigh statistics, and circular-shift (total locking) or trial-shuffle
+(induced locking) surrogate p-values with BH-FDR `q_values`, returning a
+`SpikeFieldCouplingResult`.
+
 ---
 
 ## 5. Unit Quality Measures (`jnwb.unit_quality`)

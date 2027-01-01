@@ -104,6 +104,7 @@ RETURNED_BY = {
     "ProbeGeometry": ["probe_geometry"],
     "PooledLaminarContrastResult": ["pooled_laminar_contrast"],
     "RFMapResult": ["map_rf_grid"],
+    "SpikeFieldCouplingResult": ["spike_field_coupling"],
     "SubspaceAlignmentResult": ["subspace_alignment"],
     "VFlip2Result": ["vflip2"],
     "VFlipAperiodicResult": ["vflip_aperiodic_gi", "vflip_aperiodic_gi_from_lfp"],

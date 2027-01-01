@@ -3138,3 +3138,355 @@ def point_process_glm(
     )
 
 
+from typing import Sequence  # noqa: E402
+from ._sfc import (  # noqa: E402
+    _extract_unit_phasors,
+    _interpolate_trial_phasors,
+    _normalize_field_for_tfr,
+    _prepare_spike_positions,
+    _run_sfc_surrogates,
+    _score_frequency_from_trials,
+    _validate_field,
+    _validate_sfc_scalars,
+    _validate_spike_list,
+)
+
+
+@_hmm_dataclass
+class SpikeFieldCouplingResult(_HMMDictAccessMixin):
+    """Result of :func:`spike_field_coupling`.
+
+    Attributes:
+        freqs_hz: Evaluated frequency grid in Hz, shape ``(n_freqs,)``.
+        ppc0: Pooled Pairwise Phase Consistency across all COI-valid spikes
+            (Vinck et al., 2010), shape ``(n_freqs,)``. Unbiased by spike
+            count under iid spikes, but sensitive to within-trial spike
+            bursting or refractory history.
+        ppc1: Spike-pair-weighted cross-trial Pairwise Phase Consistency
+            (Vinck et al., 2012), shape ``(n_freqs,)``. Unbiased under
+            within-trial spike history; ``NaN`` for 1-D inputs or when fewer
+            than two trials contribute spikes.
+        ppc2: Trial-weighted cross-trial Pairwise Phase Consistency
+            (Vinck et al., 2012), shape ``(n_freqs,)``. Unbiased under
+            both within-trial spike history and across-trial firing-rate
+            variance; ``NaN`` for 1-D inputs or fewer than two active trials.
+        plv: Mean resultant length :math:`|\\frac{1}{N}\\sum e^{i\\theta}|`,
+            shape ``(n_freqs,)`` (positively biased at finite ``N``).
+        preferred_phase_rad: Circular mean spike phase in ``(-pi, pi]``,
+            shape ``(n_freqs,)``.
+        rayleigh_z: Rayleigh test statistic :math:`z = N R^2`, shape
+            ``(n_freqs,)``.
+        rayleigh_p: Approximate Rayleigh non-uniformity p-value (Berens,
+            2009), shape ``(n_freqs,)``; ``NaN`` when fewer than two valid
+            spikes are present.
+        n_spikes_per_freq: Number of valid spikes included at each frequency,
+            shape ``(n_freqs,)``.
+        n_active_trials_per_freq: Number of trials contributing >= 1 valid
+            spike at each frequency, shape ``(n_freqs,)``.
+        p_values: One-sided (``greater``) Phipson-Smyth surrogate p-values on
+            the primary unbiased metric (``ppc1`` when ``n_trials >= 2``,
+            ``ppc0`` for 1-D or single-trial inputs) when ``n_surrogates > 0``,
+            else ``None``.
+        q_values: Benjamini-Hochberg FDR-adjusted q-values across finite
+            ``p_values`` when ``n_surrogates > 0``, else ``None``.
+        surrogate_mean: Mean surrogate statistic per frequency when
+            ``n_surrogates > 0``, else ``None``.
+        surrogate_std: Standard deviation of surrogate statistic per frequency
+            when ``n_surrogates > 0``, else ``None``.
+        seed_entropy: Integer entropy reproducing surrogate draws when passed
+            back as ``rng=``.
+        n_trials: Number of trials (``1`` for 1-D continuous input).
+        n_times: Number of field samples per trial.
+        params: Provenance dictionary of resolved call parameters.
+        diagnostics: Exclusion counts, COI coverage, and surrogate validity
+            notes.
+    """
+
+    freqs_hz: np.ndarray
+    ppc0: np.ndarray
+    ppc1: np.ndarray
+    ppc2: np.ndarray
+    plv: np.ndarray
+    preferred_phase_rad: np.ndarray
+    rayleigh_z: np.ndarray
+    rayleigh_p: np.ndarray
+    n_spikes_per_freq: np.ndarray
+    n_active_trials_per_freq: np.ndarray
+    p_values: Optional[np.ndarray]
+    q_values: Optional[np.ndarray]
+    surrogate_mean: Optional[np.ndarray]
+    surrogate_std: Optional[np.ndarray]
+    seed_entropy: int
+    n_trials: int
+    n_times: int
+    params: Dict[str, Any] = _hmm_field(default_factory=dict)
+    diagnostics: Dict[str, Any] = _hmm_field(default_factory=dict)
+
+    def to_dict(self) -> Dict[str, Any]:
+        return {
+            "freqs_hz": self.freqs_hz.tolist(),
+            "ppc0": self.ppc0.tolist(),
+            "ppc1": self.ppc1.tolist(),
+            "ppc2": self.ppc2.tolist(),
+            "plv": self.plv.tolist(),
+            "preferred_phase_rad": self.preferred_phase_rad.tolist(),
+            "rayleigh_z": self.rayleigh_z.tolist(),
+            "rayleigh_p": self.rayleigh_p.tolist(),
+            "n_spikes_per_freq": self.n_spikes_per_freq.tolist(),
+            "n_active_trials_per_freq": self.n_active_trials_per_freq.tolist(),
+            "p_values": None if self.p_values is None else self.p_values.tolist(),
+            "q_values": None if self.q_values is None else self.q_values.tolist(),
+            "surrogate_mean": (
+                None if self.surrogate_mean is None else self.surrogate_mean.tolist()
+            ),
+            "surrogate_std": (
+                None if self.surrogate_std is None else self.surrogate_std.tolist()
+            ),
+            "seed_entropy": int(self.seed_entropy),
+            "n_trials": int(self.n_trials),
+            "n_times": int(self.n_times),
+            "params": dict(self.params),
+            "diagnostics": dict(self.diagnostics),
+        }
+
+
+def spike_field_coupling(
+    spike_times: Union[np.ndarray, Sequence[np.ndarray]],
+    field: np.ndarray,
+    fs: float,
+    freqs_hz: Sequence[float],
+    *,
+    t0_s: float = 0.0,
+    n_cycles: Union[float, Sequence[float]] = 5.0,
+    exclude_coi: bool = True,
+    coi_sigma: Optional[float] = None,
+    n_surrogates: int,
+    surrogate_method: str = "circular_shift",
+    rng: RNGLike = DEFAULT_SEED,
+) -> SpikeFieldCouplingResult:
+    """Compute frequency-resolved spike-field phase coupling (PPC0, PPC1, PPC2, PLV).
+
+    Extracts instantaneous oscillatory phase from ``field`` via complex Morlet
+    wavelets (:func:`jnwb.complex_tfr`), excludes cone-of-influence (COI) edge
+    samples by default, interpolates unit complex phasors geodesically on the
+    unit circle at continuous spike timestamps, and computes unbiased Pairwise
+    Phase Consistency spectra (``ppc0``, Vinck et al., 2010; history- and
+    rate-unbiased cross-trial ``ppc1`` and ``ppc2``, Vinck et al., 2012), mean
+    resultant length (``plv``), preferred phase, Rayleigh statistics (Berens,
+    2009), and optional Phipson-Smyth surrogate tests with Benjamini-Hochberg
+    FDR q-values.
+
+    Null semantics when ``n_surrogates > 0``:
+        - ``"circular_shift"`` shifts each trial's COI-valid field phasors
+          circularly in time, testing total phase locking against uniform phase
+          while preserving spike-train burst structure and field autocorrelation.
+          Note: on a strictly stationary noiseless sinusoid paired with
+          perfectly periodic spikes, rotation invariance leaves PPC unchanged
+          under circular shifts; circular-shift testing requires finite
+          oscillation phase drift or non-periodic spiking.
+        - ``"trial_shuffle"`` permutes trial pairings between spikes and field
+          (requires >= 2 trials), separating trial-by-trial induced spike-field
+          coupling from shared stimulus-locked evoked transients.
+
+    Spike-field phase coupling measures temporal phase consistency between a
+    spike train and an oscillatory field; it does not establish synaptic
+    causality, and local spike bleed-through into the LFP on the same contact
+    can produce spurious high-frequency coupling.
+
+    Args:
+        spike_times: 1-D array of spike times in seconds for a 1-D ``field``,
+            or a sequence of ``n_trials`` 1-D spike-time arrays in seconds for
+            a 2-D ``(n_trials, n_times)`` ``field``.
+        field: Continuous signal ``(n_times,)`` or trial-aligned signals
+            ``(n_trials, n_times)``.
+        fs: Sampling frequency of ``field`` in Hz (must be > 0).
+        freqs_hz: Strictly increasing 1-D sequence of positive center
+            frequencies in Hz below Nyquist (``fs / 2``).
+        t0_s: Timestamp in seconds of sample index ``0`` of ``field``
+            (default ``0.0``; set e.g. ``-0.5`` for pre-stimulus epochs).
+        n_cycles: Morlet wavelet cycle count (positive scalar or 1-D sequence
+            matching ``freqs_hz``; default ``5.0``).
+        exclude_coi: If ``True`` (default), exclude spikes whose bracketing
+            samples fall inside the wavelet cone of influence (zero-padded
+            edges).
+        coi_sigma: Passed through to :func:`jnwb.complex_tfr`. ``None``
+            (default) derives the exact kernel half-width from ``cutoff_sigma``.
+        n_surrogates: Number of surrogate null draws (``0`` skips significance
+            testing; required keyword argument).
+        surrogate_method: ``"circular_shift"`` (default) or ``"trial_shuffle"``
+            (requires >= 2 trials).
+        rng: Random seed (``int``), ``numpy.random.Generator``, or ``None``
+            for fresh OS entropy. Reproducible via ``result.seed_entropy``.
+
+    Returns:
+        :class:`SpikeFieldCouplingResult` with per-frequency ``ppc0``,
+        ``ppc1``, ``ppc2``, ``plv``, ``preferred_phase_rad``, ``rayleigh_z``,
+        ``rayleigh_p``, spike/trial counts, and optional surrogate ``p_values``
+        and BH-FDR ``q_values``.
+
+    Raises:
+        ValueError: On invalid shapes, boolean/complex/non-finite inputs,
+            invalid ``fs``/``freqs_hz``/``n_cycles``/``t0_s``/``exclude_coi``,
+            invalid ``surrogate_method``, or ``"trial_shuffle"`` with < 2
+            trials.
+        TypeError: On invalid ``rng`` type or omitted ``n_surrogates``.
+
+    References:
+        Vinck, M., van Wingerden, M., Womelsdorf, T., Fries, P., & Pennartz,
+        C. M. A. (2010). The pairwise phase consistency: a bias-free measure of
+        rhythmic neuronal synchronization. *NeuroImage*, 51(1), 112-122.
+        doi:10.1016/j.neuroimage.2010.01.073
+
+        Vinck, M., Battaglia, F. P., Womelsdorf, T., & Pennartz, C. M. A.
+        (2012). Improved measures of phase-coupling between spikes and the
+        Local Field Potential. *Journal of Computational Neuroscience*, 33(1),
+        53-75. doi:10.1007/s10827-011-0374-4
+
+        Torrence, C., & Compo, G. P. (1998). A practical guide to wavelet
+        analysis. *Bulletin of the American Meteorological Society*, 79(1),
+        61-78. doi:10.1175/1520-0477(1998)079<0061:APGTWA>2.0.CO;2
+
+        Berens, P. (2009). CircStat: a MATLAB toolbox for circular statistics.
+        *Journal of Statistical Software*, 31(10). doi:10.18637/jss.v031.i10
+
+        Phipson, B., & Smyth, G. K. (2010). Permutation p-values should never
+        be zero: calculating exact p-values when permutations are randomly
+        drawn. *Statistical Applications in Genetics and Molecular Biology*,
+        9(1). doi:10.2202/1544-6115.1585
+
+        Benjamini, Y., & Hochberg, Y. (1995). Controlling the false discovery
+        rate: a practical and powerful approach to multiple testing. *Journal
+        of the Royal Statistical Society Series B*, 57(1), 289-300.
+        doi:10.1111/j.2517-6161.1995.tb02031.x
+    """
+    from .tfr import complex_tfr
+
+    func_name = "spike_field_coupling"
+    field_2d, is_1d = _validate_field(field, func_name)
+    n_trials, n_times = field_2d.shape
+    spike_list = _validate_spike_list(spike_times, n_trials, is_1d, func_name)
+    fs_val, t0_val, excl_coi, n_surr = _validate_sfc_scalars(
+        fs, t0_s, exclude_coi, n_surrogates, surrogate_method, n_trials, is_1d, func_name
+    )
+
+    gen, seed_entropy = recorded_rng(rng, func_name)
+    field_norm, is_flat = _normalize_field_for_tfr(field_2d)
+
+    tfr = complex_tfr(
+        field_norm,
+        fs=fs_val,
+        freqs_hz=freqs_hz,
+        n_cycles=n_cycles,
+        time_axis=-1,
+        coi_sigma=coi_sigma,
+    )
+    freqs_out = np.asarray(tfr.freqs, dtype=np.float64)
+    n_freqs = freqs_out.size
+    coi_2d = np.asarray(tfr.coi_mask[0], dtype=bool)
+    unit_phasors = _extract_unit_phasors(tfr.z, is_flat)
+
+    positions, n_spikes_total, n_spikes_outside = _prepare_spike_positions(
+        spike_list, t0_val, fs_val, n_times
+    )
+
+    ppc0 = np.full(n_freqs, np.nan, dtype=np.float64)
+    ppc1 = np.full(n_freqs, np.nan, dtype=np.float64)
+    ppc2 = np.full(n_freqs, np.nan, dtype=np.float64)
+    plv = np.full(n_freqs, np.nan, dtype=np.float64)
+    pref_phase = np.full(n_freqs, np.nan, dtype=np.float64)
+    ray_z = np.full(n_freqs, np.nan, dtype=np.float64)
+    ray_p = np.full(n_freqs, np.nan, dtype=np.float64)
+    n_spk_freq = np.zeros(n_freqs, dtype=np.int64)
+    n_act_freq = np.zeros(n_freqs, dtype=np.int64)
+    coi_excl_freq = np.zeros(n_freqs, dtype=np.int64)
+    low_amp_freq = np.zeros(n_freqs, dtype=np.int64)
+
+    for fi in range(n_freqs):
+        coi_row = coi_2d[fi] if excl_coi else None
+        trial_phasors: List[np.ndarray] = []
+        for tr in range(n_trials):
+            i0, i1, alpha = positions[tr]
+            ph, n_coi, n_low = _interpolate_trial_phasors(
+                unit_phasors[tr, fi], i0, i1, alpha, coi_row
+            )
+            coi_excl_freq[fi] += n_coi
+            low_amp_freq[fi] += n_low
+            trial_phasors.append(ph)
+        scores = _score_frequency_from_trials(trial_phasors, is_1d)
+        ppc0[fi] = scores["ppc0"]
+        ppc1[fi] = scores["ppc1"]
+        ppc2[fi] = scores["ppc2"]
+        plv[fi] = scores["plv"]
+        pref_phase[fi] = scores["preferred_phase_rad"]
+        ray_z[fi] = scores["rayleigh_z"]
+        ray_p[fi] = scores["rayleigh_p"]
+        n_spk_freq[fi] = int(scores["n_spikes"])
+        n_act_freq[fi] = int(scores["n_active_trials"])
+
+    use_ppc1 = (not is_1d) and (n_trials >= 2)
+    surr_metric = "ppc1" if use_ppc1 else "ppc0"
+    obs_stat = ppc1 if use_ppc1 else ppc0
+
+    p_values: Optional[np.ndarray] = None
+    q_values: Optional[np.ndarray] = None
+    surr_mean: Optional[np.ndarray] = None
+    surr_std: Optional[np.ndarray] = None
+    n_valid_surr: Optional[List[int]] = None
+    if n_surr > 0:
+        p_values, q_values, surr_mean, surr_std, n_valid_surr = _run_sfc_surrogates(
+            unit_phasors,
+            positions,
+            coi_2d if excl_coi else None,
+            obs_stat,
+            use_ppc1,
+            surrogate_method,
+            n_surr,
+            gen,
+        )
+
+    diagnostics: Dict[str, Any] = {
+        "is_1d_input": is_1d,
+        "flat_field": is_flat,
+        "n_spikes_input": int(n_spikes_total),
+        "n_spikes_outside_window": int(n_spikes_outside),
+        "n_spikes_excluded_coi_per_freq": coi_excl_freq.tolist(),
+        "n_spikes_low_amplitude_per_freq": low_amp_freq.tolist(),
+        "coi_valid_samples_per_freq": np.sum(coi_2d, axis=1).astype(int).tolist(),
+        "n_valid_surrogates_per_freq": n_valid_surr,
+    }
+    params: Dict[str, Any] = {
+        "fs": fs_val,
+        "t0_s": t0_val,
+        "n_cycles": np.asarray(tfr.n_cycles, dtype=np.float64).tolist(),
+        "exclude_coi": excl_coi,
+        "coi_sigma": coi_sigma,
+        "n_surrogates": n_surr,
+        "surrogate_method": surrogate_method,
+        "surrogate_scheme": surrogate_method,
+        "surrogate_metric": surr_metric,
+        "surrogate_seed_entropy": int(seed_entropy),
+    }
+    return SpikeFieldCouplingResult(
+        freqs_hz=freqs_out,
+        ppc0=ppc0,
+        ppc1=ppc1,
+        ppc2=ppc2,
+        plv=plv,
+        preferred_phase_rad=pref_phase,
+        rayleigh_z=ray_z,
+        rayleigh_p=ray_p,
+        n_spikes_per_freq=n_spk_freq,
+        n_active_trials_per_freq=n_act_freq,
+        p_values=p_values,
+        q_values=q_values,
+        surrogate_mean=surr_mean,
+        surrogate_std=surr_std,
+        seed_entropy=int(seed_entropy),
+        n_trials=n_trials,
+        n_times=n_times,
+        params=params,
+        diagnostics=diagnostics,
+    )
+
+
+
