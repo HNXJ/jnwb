@@ -1,0 +1,1 @@
+- Add `point_process_glm` and `PointProcessGLMResult` in `jnwb/spiking.py` with grouped-CV deviance partitioning.

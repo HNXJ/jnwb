@@ -1,6 +1,6 @@
 # Complete API Reference
 
-All 291 core functions, classes, and constants exported in the top-level jnwb namespace.
+All 293 core functions, classes, and constants exported in the top-level jnwb namespace.
 
 > Generated from `jnwb.__all__`, `inspect.signature`, and runtime docstrings. Do not edit by hand — run `python scripts/generate_api_md.py --write`.
 
@@ -391,6 +391,7 @@ All 291 core functions, classes, and constants exported in the top-level jnwb na
 
 | Symbol | Type | Signature / Description |
 |---|---|---|
+| jnwb.PointProcessGLMResult | class | *Result of :func:`point_process_glm`.* |
 | jnwb.PoissonHMMResult | class | *Result of :func:`poisson_hmm`.* |
 | jnwb.SpikeTrainsCSR | class | *Read-only Compressed Sparse Row (CSR) multi-unit spike-train container.* |
 | jnwb.classify_response_significance | function | `(metrics: Dict[str, float], zscore_threshold: float = 1.96, min_spike_count: int = 5, *, alpha: float = 0.05) -> Dict[str, bool | float]`<br>*Classify a unit's response against its baseline from `compute_response_metrics` output.* |
@@ -402,6 +403,7 @@ All 291 core functions, classes, and constants exported in the top-level jnwb na
 | jnwb.noise_correlation | function | `(counts, condition_id, *, min_trials: int) -> Dict[str, typing.Any]`<br>*Trial-based noise correlation: Pearson r of within-condition residual counts (Cohen and Kohn 2011).* |
 | jnwb.pairwise_phase_consistency | function | `(phases: numpy.ndarray, axis: int = -1) -> float | numpy.ndarray`<br>*Compute the Pairwise Phase Consistency (PPC) across angular samples (Vinck et al., 2010).* |
 | jnwb.phase_locking_index | function | `(unit_spike_times: numpy.ndarray, lfp_phase: numpy.ndarray, lfp_timestamps: numpy.ndarray, n_bins: int = 18) -> Dict[str, float | numpy.ndarray]`<br>*Compute circular phase distribution and Rayleigh non-uniformity test of spikes relative to LFP phase.* |
+| jnwb.point_process_glm | function | `(y: numpy.ndarray, X: numpy.ndarray, *, bin_s: float, feature_groups: collections.abc.Mapping | None = None, ridge_grid: float | collections.abc.Sequence | None = None, n_folds: int = 5, groups: numpy.ndarray | None = None, standardize: bool = True, max_iter: int = 200, tol: float = 1e-08, rng: int | numpy.random._generator.Generator | None = 42, signal_class: typing.Any = _OMITTED) -> jnwb.spiking.PointProcessGLMResult`<br>*Fit a regularized log-link Poisson point-process GLM with nested deviance partitioning.* |
 | jnwb.poisson_hmm | function | `(spike_counts: numpy.ndarray, *, bin_s: float, n_states: int, max_iter: int = 100, tol: float = 1e-06, n_restarts: int = 5, n_folds: int = 0, rng: int | numpy.random._generator.Generator | None = 42, signal_class: str = _OMITTED) -> jnwb.spiking.PoissonHMMResult`<br>*Fit a discrete-state multivariate Poisson Hidden Markov Model to binned spike counts.* |
 | jnwb.spike_count_correlation | function | `(spike_times, *_positional, window_s: Tuple[float, float] = _REQUIRED, bin_ms: float) -> Dict[str, typing.Any]`<br>*Mean pairwise Pearson correlation of binned spike counts (Cohen and Kohn 2011).* |
 

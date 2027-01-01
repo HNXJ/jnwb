@@ -423,6 +423,8 @@ __all__ = [
     'network_burst_index',
     'poisson_hmm',
     'PoissonHMMResult',
+    'point_process_glm',
+    'PointProcessGLMResult',
 
     # Receptive field mapping
     'rf',

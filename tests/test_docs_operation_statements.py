@@ -445,6 +445,9 @@ def _rng_probes():
         "poisson_hmm": lambda r: jnwb.poisson_hmm(
             g.poisson(2.0, size=(2, 3, 15)), bin_s=0.02, n_states=2, max_iter=5,
             n_restarts=1, rng=r, signal_class="spikes"),
+        "point_process_glm": lambda r: jnwb.point_process_glm(
+            g.poisson(2.0, size=30), g.normal(size=(30, 3)), bin_s=0.05,
+            ridge_grid=0.1, n_folds=3, rng=r, signal_class="spikes"),
     }
 
 

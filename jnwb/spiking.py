@@ -21,7 +21,7 @@ from ._bins import (
     refuse_nonfinite_times,
     whole_bin_count,
 )
-from ._spread import is_constant
+from ._spread import is_constant, r_squared
 from ._units import _REQUIRED, _window_from_positional, resolve_unit_alias
 from scipy import stats
 
@@ -2155,4 +2155,923 @@ def poisson_hmm(
         params=params,
         diagnostics=diagnostics,
     )
+
+
+# ---------------------------------------------------------------------------
+# Regularized Point-Process (Poisson) GLM with Nested Deviance Partitioning
+# ---------------------------------------------------------------------------
+
+from collections.abc import (  # noqa: E402
+    Hashable as _GLM_Hashable,
+    Mapping as _GLM_Mapping,
+    Sequence as _GLM_Sequence,
+)
+
+
+@_hmm_dataclass
+class PointProcessGLMResult(_HMMDictAccessMixin):
+    """Result of :func:`point_process_glm`.
+
+    Attributes:
+        intercept: Log-rate intercept in ``log(Hz)`` on the original feature
+            scale, so baseline rate at ``X = 0`` is ``exp(intercept)`` Hz.
+        coefficients: Estimated covariate weights on the original feature
+            scale, shape ``(n_features,)``.
+        standardized_coefficients: Estimated weights on the standardized
+            feature scale when ``standardize=True``, else equal to
+            ``coefficients``, shape ``(n_features,)``.
+        predicted_rate_hz: Full-data predicted firing rate (Hz) per
+            observation, shape ``(n_obs,)``.
+        train_deviance_explained: In-sample Poisson deviance explained
+            :math:`D^2_{\\text{train}} = 1 - D(y, \\hat\\mu) / D(y, \\bar y)`
+            (``NaN`` if null deviance is zero).
+        cv_deviance_explained: Pooled out-of-fold cross-validated Poisson
+            deviance explained :math:`D^2_{\\text{CV}}` when ``n_folds >= 2``,
+            else ``None`` (``NaN`` if pooled out-of-fold null deviance is zero).
+        cv_deviance_explained_sem: Across-fold SEM of per-fold
+            :math:`D^2_k` when ``n_folds >= 2``, else ``None``.
+        cv_bits_per_spike: Out-of-fold log-likelihood gain over the constant
+            training-fold mean rate in bits per spike,
+            :math:`(D_{\\text{null}} - D_{\\text{model}}) / (2 \\sum y \\ln 2)`,
+            when ``n_folds >= 2``, else ``None``.
+        fold_deviance_explained: Per-fold out-of-fold :math:`D^2_k`, shape
+            ``(n_folds,)``, when ``n_folds >= 2``, else ``None``.
+        best_ridge: Selected L2 regularization strength :math:`\\lambda \\ge 0`.
+        group_unique_deviance: Drop-one unique deviance explained
+            :math:`\\Delta D^2_g = D^2(\\text{full}) - D^2(\\text{full} \\setminus g)`
+            per named group when ``feature_groups`` is provided, else ``None``.
+        group_marginal_deviance: Marginal deviance explained
+            :math:`D^2(g)` using only group ``g`` on identical folds when
+            ``feature_groups`` is provided, else ``None``.
+        log_likelihood: Exact discrete Poisson log-likelihood of ``y`` under
+            the full-data fit (or continuous ``gammaln(y + 1)`` quasi-Poisson
+            score when ``y`` contains non-integer values).
+        null_log_likelihood: Exact discrete Poisson log-likelihood of the
+            constant-rate intercept-only null model (quasi-Poisson when ``y``
+            is non-integer).
+        aic: Nominal Akaike information criterion
+            ``2 * (1 + n_features) - 2 * log_likelihood``.
+        bic: Nominal Bayesian information criterion
+            ``(1 + n_features) * log(n_obs) - 2 * log_likelihood``.
+        converged: Whether the full-data IRLS/Newton solver reached ``tol``.
+        n_iter: Number of Newton iterations executed by the full-data fit.
+        seed_entropy: Integer entropy reproducing CV splits via ``rng=``.
+        n_obs: Number of observations.
+        n_features: Number of covariate columns in ``X``.
+        params: Provenance dictionary of resolved call parameters.
+        diagnostics: Effective degrees of freedom, fold ridge selections,
+            and solver diagnostics.
+    """
+
+    intercept: float
+    coefficients: np.ndarray
+    standardized_coefficients: np.ndarray
+    predicted_rate_hz: np.ndarray
+    train_deviance_explained: float
+    cv_deviance_explained: Optional[float]
+    cv_deviance_explained_sem: Optional[float]
+    cv_bits_per_spike: Optional[float]
+    fold_deviance_explained: Optional[np.ndarray]
+    best_ridge: float
+    group_unique_deviance: Optional[Dict[str, float]]
+    group_marginal_deviance: Optional[Dict[str, float]]
+    log_likelihood: float
+    null_log_likelihood: float
+    aic: float
+    bic: float
+    converged: bool
+    n_iter: int
+    seed_entropy: int
+    n_obs: int
+    n_features: int
+    params: Dict[str, Any] = _hmm_field(default_factory=dict)
+    diagnostics: Dict[str, Any] = _hmm_field(default_factory=dict)
+
+    def to_dict(self) -> Dict[str, Any]:
+        return {
+            "intercept": float(self.intercept),
+            "coefficients": self.coefficients.tolist(),
+            "standardized_coefficients": self.standardized_coefficients.tolist(),
+            "predicted_rate_hz": self.predicted_rate_hz.tolist(),
+            "train_deviance_explained": float(self.train_deviance_explained),
+            "cv_deviance_explained": (
+                None if self.cv_deviance_explained is None else float(self.cv_deviance_explained)
+            ),
+            "cv_deviance_explained_sem": (
+                None
+                if self.cv_deviance_explained_sem is None
+                else float(self.cv_deviance_explained_sem)
+            ),
+            "cv_bits_per_spike": (
+                None if self.cv_bits_per_spike is None else float(self.cv_bits_per_spike)
+            ),
+            "fold_deviance_explained": (
+                None
+                if self.fold_deviance_explained is None
+                else self.fold_deviance_explained.tolist()
+            ),
+            "best_ridge": float(self.best_ridge),
+            "group_unique_deviance": (
+                None
+                if self.group_unique_deviance is None
+                else {k: float(v) for k, v in self.group_unique_deviance.items()}
+            ),
+            "group_marginal_deviance": (
+                None
+                if self.group_marginal_deviance is None
+                else {k: float(v) for k, v in self.group_marginal_deviance.items()}
+            ),
+            "log_likelihood": float(self.log_likelihood),
+            "null_log_likelihood": float(self.null_log_likelihood),
+            "aic": float(self.aic),
+            "bic": float(self.bic),
+            "converged": bool(self.converged),
+            "n_iter": int(self.n_iter),
+            "seed_entropy": int(self.seed_entropy),
+            "n_obs": int(self.n_obs),
+            "n_features": int(self.n_features),
+            "params": dict(self.params),
+            "diagnostics": dict(self.diagnostics),
+        }
+
+
+_GLM_MU_FLOOR = 1e-12
+_GLM_LOG_MU_MIN = float(np.log(_GLM_MU_FLOOR))
+_GLM_LOG_MU_MAX = 30.0
+
+
+def _poisson_deviance(y: np.ndarray, mu: np.ndarray) -> float:
+    """Exact Poisson deviance 2 * sum(y * log(y / mu) - (y - mu)) >= 0."""
+    mu_safe = np.maximum(mu, _GLM_MU_FLOOR)
+    pos = y > 0.0
+    term = np.zeros_like(y, dtype=np.float64)
+    if np.any(pos):
+        term[pos] = y[pos] * np.log(y[pos] / mu_safe[pos])
+    dev = 2.0 * float(np.sum(term - (y - mu_safe)))
+    return max(0.0, dev)
+
+
+def _poisson_ll(y: np.ndarray, mu: np.ndarray, log_fact: np.ndarray) -> float:
+    """Exact Poisson log-likelihood sum(y * log(mu) - mu - log(y!))."""
+    mu_safe = np.maximum(mu, _GLM_MU_FLOOR)
+    return float(np.sum(y * np.log(mu_safe) - mu_safe - log_fact))
+
+
+def _fit_poisson_ridge_irls(
+    y: np.ndarray,
+    X: np.ndarray,
+    bin_s: float,
+    ridge: float,
+    standardize: bool,
+    max_iter: int,
+    tol: float,
+) -> Tuple[float, np.ndarray, np.ndarray, bool, int, float, str, int]:
+    """Fit L2-penalized log-link Poisson GLM by damped Newton-IRLS.
+
+    Minimizes ``(1/N) sum(mu_i - y_i log mu_i) + (ridge / 2) ||beta||_2^2``
+    where ``log mu_i = beta_0 + x_i^T beta + log(bin_s)``.
+
+    Returns ``(intercept_orig, coef_orig, coef_std, converged, n_iter,
+    effective_df, stopping_reason, damped_steps)``.
+    """
+    n_obs, n_feat = X.shape
+    y_mean = float(np.mean(y))
+    log_dt = float(np.log(bin_s))
+
+    if n_feat == 0:
+        log_mu0 = float(np.clip(np.log(max(y_mean, _GLM_MU_FLOOR)), _GLM_LOG_MU_MIN, _GLM_LOG_MU_MAX))
+        empty = np.zeros(0, dtype=np.float64)
+        return log_mu0 - log_dt, empty, empty, True, 0, 1.0, "empty_features", 0
+
+    if y_mean <= 0.0:
+        zeros = np.zeros(n_feat, dtype=np.float64)
+        return _GLM_LOG_MU_MIN - log_dt, zeros, zeros.copy(), True, 0, 1.0, "all_zero", 0
+
+    if standardize:
+        const_mask = np.asarray(is_constant(X, axis=0), dtype=bool)
+        active = ~const_mask
+        x_mean = np.zeros(n_feat, dtype=np.float64)
+        scale = np.ones(n_feat, dtype=np.float64)
+        X_s = np.zeros((n_obs, n_feat), dtype=np.float64)
+        if np.any(active):
+            X_act = X[:, active]
+            m_act = np.mean(X_act, axis=0)
+            centered = X_act - m_act
+            s_act = np.std(centered, axis=0)
+            valid = np.isfinite(m_act) & np.isfinite(s_act) & (s_act > 0.0)
+            act_idx = np.flatnonzero(active)
+            good_idx = act_idx[valid]
+            if good_idx.size > 0:
+                x_mean[good_idx] = m_act[valid]
+                scale[good_idx] = s_act[valid]
+                X_s[:, good_idx] = centered[:, valid] / s_act[valid]
+            active = np.zeros(n_feat, dtype=bool)
+            active[good_idx] = True
+    else:
+        x_mean = np.zeros(n_feat, dtype=np.float64)
+        scale = np.ones(n_feat, dtype=np.float64)
+        X_s = X
+
+    # Augmented design [1, X_s] of shape (N, 1 + p)
+    X_aug = np.empty((n_obs, n_feat + 1), dtype=np.float64)
+    X_aug[:, 0] = 1.0
+    X_aug[:, 1:] = X_s
+
+    theta = np.zeros(n_feat + 1, dtype=np.float64)
+    init_log_mu = float(np.clip(np.log(max(y_mean, _GLM_MU_FLOOR)), _GLM_LOG_MU_MIN, _GLM_LOG_MU_MAX))
+    theta[0] = init_log_mu - log_dt
+
+    pen_diag = np.zeros(n_feat + 1, dtype=np.float64)
+    pen_diag[1:] = ridge
+
+    inv_n = 1.0 / float(n_obs)
+
+    def _objective(th: np.ndarray) -> Tuple[float, np.ndarray, np.ndarray]:
+        log_mu = X_aug @ th + log_dt
+        if np.any(~np.isfinite(log_mu)) or np.any(log_mu < _GLM_LOG_MU_MIN) or np.any(log_mu > _GLM_LOG_MU_MAX):
+            return np.inf, log_mu, np.empty(n_obs, dtype=np.float64)
+        mu = np.exp(log_mu)
+        val = inv_n * float(np.sum(mu - y * log_mu)) + 0.5 * ridge * float(
+            np.dot(th[1:], th[1:])
+        )
+        return val, log_mu, mu
+
+    obj, _, mu = _objective(theta)
+    converged = False
+    n_iter = 0
+    damped_steps = 0
+    stopping_reason = "max_iter"
+
+    for it in range(1, max_iter + 1):
+        n_iter = it
+        grad = inv_n * (X_aug.T @ (mu - y)) + pen_diag * theta
+        grad_inf = float(np.max(np.abs(grad)))
+        if grad_inf <= tol:
+            converged = True
+            stopping_reason = "gradient_tol"
+            break
+
+        # Exact symmetric PSD Hessian H = (X_aug^T diag(mu) X_aug) / N + diag(pen_diag)
+        H = (X_aug.T * (mu * inv_n)) @ X_aug
+        H[np.arange(n_feat + 1), np.arange(n_feat + 1)] += pen_diag
+        H_sym = 0.5 * (H + H.T)
+        eigvals, eigvecs = np.linalg.eigh(H_sym)
+        eig_floor = 1e-12 * max(float(eigvals[-1]), 1.0)
+        if float(eigvals[0]) <= eig_floor:
+            damped_steps += 1
+        eigvals_safe = np.maximum(eigvals, eig_floor)
+        step = -(eigvecs @ ((eigvecs.T @ grad) / eigvals_safe))
+        if not np.all(np.isfinite(step)) or float(np.dot(grad, step)) >= 0.0:
+            step = -grad
+
+        slope = float(np.dot(grad, step))
+        alpha = 1.0
+        accepted = False
+        for _ in range(40):
+            th_cand = theta + alpha * step
+            obj_cand, _, mu_cand = _objective(th_cand)
+            if np.isfinite(obj_cand) and obj_cand <= obj + 1e-4 * alpha * slope:
+                accepted = True
+                break
+            alpha *= 0.5
+        if not accepted:
+            stopping_reason = "line_search_blocked"
+            break
+
+        theta = th_cand
+        obj, mu = obj_cand, mu_cand
+        grad_new = inv_n * (X_aug.T @ (mu - y)) + pen_diag * theta
+        if float(np.max(np.abs(grad_new))) <= tol:
+            converged = True
+            stopping_reason = "gradient_tol"
+            break
+
+    # Compute effective degrees of freedom tr(H_pen^+ H_data) via symmetric eigh
+    H_data = (X_aug.T * (mu * inv_n)) @ X_aug
+    H_pen = H_data.copy()
+    H_pen[np.arange(n_feat + 1), np.arange(n_feat + 1)] += pen_diag
+    H_pen_sym = 0.5 * (H_pen + H_pen.T)
+    w_pen, v_pen = np.linalg.eigh(H_pen_sym)
+    tol_pen = 1e-12 * max(float(w_pen[-1]), 1.0)
+    inv_w = np.divide(1.0, w_pen, out=np.zeros_like(w_pen), where=w_pen > tol_pen)
+    H_pen_pinv = (v_pen * inv_w) @ v_pen.T
+    eff_df = float(np.clip(np.trace(H_pen_pinv @ H_data), 1.0, float(n_feat + 1)))
+
+    coef_std = theta[1:].copy()
+    if standardize:
+        coef_orig = np.zeros(n_feat, dtype=np.float64)
+        if np.any(active):
+            coef_orig[active] = coef_std[active] / scale[active]
+            intercept_orig = float(theta[0] - np.dot(x_mean[active], coef_orig[active]))
+        else:
+            intercept_orig = float(theta[0])
+    else:
+        coef_orig = coef_std.copy()
+        intercept_orig = float(theta[0])
+
+    return intercept_orig, coef_orig, coef_std, converged, n_iter, eff_df, stopping_reason, damped_steps
+
+
+def _predict_poisson_mu(
+    X: np.ndarray, intercept: float, coef: np.ndarray, bin_s: float
+) -> np.ndarray:
+    """Predict expected counts mu = exp(clip(intercept + X @ coef + log(bin_s)))."""
+    log_dt = float(np.log(bin_s))
+    if X.shape[1] == 0:
+        log_mu = np.full(X.shape[0], intercept + log_dt, dtype=np.float64)
+    else:
+        log_mu = intercept + X @ coef + log_dt
+    log_mu_safe = np.clip(log_mu, _GLM_LOG_MU_MIN, _GLM_LOG_MU_MAX)
+    return np.exp(log_mu_safe)
+
+
+def _make_glm_folds(
+    n_obs: int,
+    n_folds: int,
+    group_ids: Optional[np.ndarray],
+    gen: np.random.Generator,
+) -> List[Tuple[np.ndarray, np.ndarray]]:
+    """Build deterministic K-fold (train_idx, val_idx) pairs (grouped if group_ids given)."""
+    if group_ids is None:
+        perm = gen.permutation(n_obs)
+        buckets = np.array_split(perm, n_folds)
+    else:
+        unique_g = np.unique(group_ids)
+        perm_g = gen.permutation(unique_g)
+        g_buckets = np.array_split(perm_g, n_folds)
+        buckets = [np.flatnonzero(np.isin(group_ids, gb)) for gb in g_buckets]
+
+    folds: List[Tuple[np.ndarray, np.ndarray]] = []
+    for k in range(n_folds):
+        val = np.sort(buckets[k])
+        tr = np.sort(np.concatenate([buckets[j] for j in range(n_folds) if j != k]))
+        folds.append((tr, val))
+    return folds
+
+
+def _eval_glm_cv(
+    y: np.ndarray,
+    X_sub: np.ndarray,
+    bin_s: float,
+    outer_folds: List[Tuple[np.ndarray, np.ndarray]],
+    inner_folds_per_outer: List[Optional[List[Tuple[np.ndarray, np.ndarray]]]],
+    ridge_tuple: Tuple[float, ...],
+    standardize: bool,
+    max_iter: int,
+    tol: float,
+) -> Tuple[float, float, float, np.ndarray, List[float]]:
+    """Evaluate nested-CV deviance explained, SEM, bits/spike, per-fold D^2, and selected ridges."""
+    n_folds = len(outer_folds)
+    fold_d2 = np.full(n_folds, np.nan, dtype=np.float64)
+    total_dev_model = 0.0
+    total_dev_null = 0.0
+    selected_ridges: List[float] = []
+
+    for k, (tr_idx, va_idx) in enumerate(outer_folds):
+        y_tr, X_tr = y[tr_idx], X_sub[tr_idx]
+        y_va, X_va = y[va_idx], X_sub[va_idx]
+
+        # Select ridge strictly inside outer training fold if grid has >1 value and inner folds exist
+        inner_folds = inner_folds_per_outer[k]
+        if len(ridge_tuple) == 1 or X_sub.shape[1] == 0 or inner_folds is None:
+            lam_k = ridge_tuple[0]
+        else:
+            best_lam = ridge_tuple[0]
+            best_inner_dev = np.inf
+            for lam in ridge_tuple:
+                dev_sum = 0.0
+                for itr, iva in inner_folds:
+                    b0_i, c_i, _, _, _, _, _, _ = _fit_poisson_ridge_irls(
+                        y_tr[itr], X_tr[itr], bin_s, lam, standardize, max_iter, tol
+                    )
+                    mu_i = _predict_poisson_mu(X_tr[iva], b0_i, c_i, bin_s)
+                    dev_sum += _poisson_deviance(y_tr[iva], mu_i)
+                if dev_sum < best_inner_dev:
+                    best_inner_dev = dev_sum
+                    best_lam = lam
+            lam_k = best_lam
+        selected_ridges.append(float(lam_k))
+
+        b0, coef, _, _, _, _, _, _ = _fit_poisson_ridge_irls(
+            y_tr, X_tr, bin_s, lam_k, standardize, max_iter, tol
+        )
+        mu_va = _predict_poisson_mu(X_va, b0, coef, bin_s)
+        y_tr_mean = float(np.mean(y_tr))
+        if y_tr_mean <= 0.0 and float(np.sum(y_va)) <= 0.0:
+            d_mod = 0.0
+            d_nul = 0.0
+        else:
+            mu_null_val = max(y_tr_mean, _GLM_MU_FLOOR)
+            mu_null = np.full_like(y_va, mu_null_val, dtype=np.float64)
+            d_mod = _poisson_deviance(y_va, mu_va)
+            d_nul = _poisson_deviance(y_va, mu_null)
+        total_dev_model += d_mod
+        total_dev_null += d_nul
+        fold_d2[k] = r_squared(d_mod, d_nul, floor=1e-12)
+
+    cv_d2 = r_squared(total_dev_model, total_dev_null, floor=1e-12)
+
+    valid_folds = fold_d2[np.isfinite(fold_d2)]
+    if valid_folds.size >= 2:
+        cv_sem = float(np.std(valid_folds, ddof=1) / np.sqrt(valid_folds.size))
+    else:
+        cv_sem = float("nan")
+
+    total_spikes = float(np.sum(y))
+    if total_spikes > 0.0:
+        cv_bps = float((total_dev_null - total_dev_model) / (2.0 * total_spikes * np.log(2.0)))
+    else:
+        cv_bps = float("nan")
+
+    return cv_d2, cv_sem, cv_bps, fold_d2, selected_ridges
+
+
+def point_process_glm(
+    y: np.ndarray,
+    X: np.ndarray,
+    *,
+    bin_s: float,
+    feature_groups: Optional[_GLM_Mapping[str, _GLM_Sequence[int]]] = None,
+    ridge_grid: Optional[Union[float, _GLM_Sequence[float]]] = None,
+    n_folds: int = 5,
+    groups: Optional[np.ndarray] = None,
+    standardize: bool = True,
+    max_iter: int = 200,
+    tol: float = 1e-8,
+    rng: RNGLike = DEFAULT_SEED,
+    signal_class: Any = _OMITTED,
+) -> PointProcessGLMResult:
+    """Fit a regularized log-link Poisson point-process GLM with nested deviance partitioning.
+
+    Models binned spike counts :math:`y_i \\sim \\mathrm{Poisson}(\\Delta t \\exp(\\beta_0 + x_i^\\top \\beta))`
+    by damped Newton-IRLS minimizing the mean-scaled penalized negative
+    log-likelihood :math:`(1/N) \\sum_i (\\mu_i - y_i \\log \\mu_i) +
+    (\\lambda / 2) \\|\\beta\\|_2^2` with an unpenalized intercept
+    (Truccolo et al., 2005; Pillow et al., 2008). Because the data term is
+    averaged by ``1 / n_obs``, ``ridge_grid`` values scale independently of
+    sample size. When ``n_folds >= 2``, feature standardization and
+    ``ridge_grid`` selection run strictly inside each training fold, and
+    out-of-fold Poisson deviance explained :math:`D^2_{\\text{CV}}` and bits
+    per spike are evaluated against the training-fold constant-rate null
+    (using K-fold CV by default, or grouped K-fold CV when ``groups`` is
+    supplied). When ``feature_groups`` is provided, drop-one unique deviance
+    :math:`\\Delta D^2_g = D^2(\\text{full}) - D^2(\\text{full} \\setminus g)`
+    and marginal deviance :math:`D^2(g)` are computed on identical folds.
+
+    Args:
+        y: Non-negative spike counts, shape ``(n_obs,)`` with ``n_obs >= 2``.
+            Non-integer counts emit ``UserWarning`` and are evaluated as a
+            quasi-Poisson score.
+        X: Real-valued design matrix of covariates (e.g., stimulus, task,
+            spike-history, or LFP features), shape ``(n_obs, n_features)``.
+        bin_s: Time bin duration in seconds (strictly positive finite float).
+            Enters as the exact log-exposure offset ``log(bin_s)`` so
+            ``exp(intercept)`` is in Hz.
+        feature_groups: Optional mapping from non-empty group name to a
+            non-empty sequence of unique column indices in ``[0, n_features)``
+            for nested drop-one unique and marginal deviance partitioning.
+        ridge_grid: Non-negative L2 penalty float or sequence of candidate
+            penalties. Defaults to ``(1e-4, 1e-3, 1e-2, 1e-1, 1.0, 10.0)``
+            when ``n_folds >= 2`` and ``(1e-2,)`` when ``n_folds == 0``.
+            Passing multiple candidates with ``n_folds == 0`` raises
+            ``ValueError``.
+        n_folds: Number of outer CV folds (``0`` to skip CV, or ``>= 2``).
+        groups: Optional 1-D group labels of length ``n_obs`` (e.g., trial IDs)
+            for leak-free grouped K-fold CV; requires at least ``n_folds``
+            unique groups when ``n_folds >= 2``.
+        standardize: If ``True`` (default), z-score each non-constant column of
+            ``X`` inside every training fold before applying L2 regularization,
+            then map ``intercept`` and ``coefficients`` back to original units.
+        max_iter: Maximum Newton-IRLS iterations per fit (default ``200``).
+        tol: Stationarity convergence tolerance on the infinity norm of the
+            penalized gradient (default ``1e-8``).
+        rng: Random number generator or integer seed for CV fold assignment.
+        signal_class: Signal-class identifier (e.g., ``"spikes"`` or
+            ``"generic"``); mixed spike/LFP strings are refused.
+
+    Returns:
+        :class:`PointProcessGLMResult` with full-data parameters, in-sample and
+        out-of-fold deviance explained, bits per spike, optional per-group
+        unique and marginal deviance partitioning, and solver diagnostics.
+
+    Raises:
+        TypeError: On invalid ``rng``.
+        ValueError: On non-finite, negative, boolean, complex, or non-numeric
+            inputs, shape mismatches, or invalid ``bin_s``, ``n_folds``,
+            ``ridge_grid``, ``groups``, ``feature_groups``, ``max_iter``, or
+            ``tol``.
+
+    References:
+        - Truccolo, W., Eden, U. T., Fellows, M. R., Donoghue, J. P., &
+          Brown, E. N. (2005). A point process framework for relating neural
+          spiking activity to spiking history, neural ensemble, and extrinsic
+          covariate effects. *Journal of Neurophysiology* 93(2), 1074-1089.
+          doi:10.1152/jn.00697.2004
+        - Pillow, J. W., Shlens, J., Paninski, L., Sher, A., Litke, A. M.,
+          Chichilnisky, E. J., & Simoncelli, E. P. (2008). Spatio-temporal
+          correlations and visual signalling in a complete neuronal population.
+          *Nature* 454(7207), 995-999. doi:10.1038/nature07140
+    """
+    from scipy.special import gammaln
+
+    func_name = "point_process_glm"
+    _check_signal_class(func_name, signal_class, 1)
+
+    if isinstance(bin_s, (bool, np.bool_, str, bytes)):
+        raise ValueError(f"{func_name}: bin_s must be a positive finite float (seconds); got {bin_s!r}.")
+    try:
+        bin_val = float(bin_s)
+    except (TypeError, ValueError):
+        raise ValueError(f"{func_name}: bin_s must be a positive finite float (seconds); got {bin_s!r}.") from None
+    if not np.isfinite(bin_val) or bin_val <= 0.0:
+        raise ValueError(f"{func_name}: bin_s must be finite and strictly positive (seconds); got {bin_s!r}.")
+
+    raw_y = np.asarray(y)
+    if raw_y.dtype.kind not in ("i", "u", "f"):
+        raise ValueError(
+            f"{func_name}: y must be real-valued numeric spike counts (not bool/complex/string/object); "
+            f"got dtype {raw_y.dtype}."
+        )
+    y_arr = np.asarray(raw_y, dtype=np.float64)
+    if y_arr.ndim != 1 or y_arr.shape[0] < 2:
+        raise ValueError(f"{func_name}: y must be a 1-D array with at least 2 observations; got shape {y_arr.shape}.")
+    if not np.all(np.isfinite(y_arr)):
+        raise ValueError(f"{func_name}: y contains {int(np.sum(~np.isfinite(y_arr)))} non-finite value(s).")
+    if np.any(y_arr < 0.0):
+        raise ValueError(f"{func_name}: y must be non-negative.")
+    log_fact = gammaln(y_arr + 1.0)
+    if not np.all(np.isfinite(log_fact)):
+        raise ValueError(f"{func_name}: y contains count(s) too large for finite log-factorial evaluation.")
+    non_integer = bool(np.any(y_arr != np.floor(y_arr)))
+    if non_integer:
+        warnings.warn(
+            f"{func_name}: y contains non-integer values; evaluating continuous "
+            "gammaln(y + 1) yields an unnormalized quasi-Poisson score whose AIC/BIC are not "
+            "exact discrete likelihood criteria.",
+            UserWarning,
+            stacklevel=2,
+        )
+
+    raw_X = np.asarray(X)
+    if raw_X.dtype.kind not in ("i", "u", "f"):
+        raise ValueError(
+            f"{func_name}: X must be a real-valued numeric 2-D array (not bool/complex/string/object); "
+            f"got dtype {raw_X.dtype}."
+        )
+    X_arr = np.asarray(raw_X, dtype=np.float64)
+    if X_arr.ndim != 2:
+        raise ValueError(f"{func_name}: X must be 2-D (n_obs, n_features); got shape {X_arr.shape}.")
+    if not np.all(np.isfinite(X_arr)):
+        raise ValueError(f"{func_name}: X contains {int(np.sum(~np.isfinite(X_arr)))} non-finite value(s).")
+    n_obs, n_features = X_arr.shape
+    if n_obs != y_arr.shape[0]:
+        raise ValueError(
+            f"{func_name}: X has {n_obs} rows but y has {y_arr.shape[0]} observations; must match."
+        )
+    if n_features < 1:
+        raise ValueError(f"{func_name}: X must have at least 1 feature column; got shape {X_arr.shape}.")
+
+    if not isinstance(standardize, (bool, np.bool_)):
+        raise ValueError(f"{func_name}: standardize must be a bool; got {standardize!r}.")
+    std_flag = bool(standardize)
+
+    if isinstance(max_iter, (bool, np.bool_)) or not isinstance(max_iter, (int, np.integer)) or int(max_iter) < 1:
+        raise ValueError(f"{func_name}: max_iter must be an integer >= 1; got {max_iter!r}.")
+    max_iter_int = int(max_iter)
+
+    if isinstance(tol, (bool, np.bool_, str, bytes)):
+        raise ValueError(f"{func_name}: tol must be a finite float >= 0; got {tol!r}.")
+    try:
+        tol_val = float(tol)
+    except (TypeError, ValueError):
+        raise ValueError(f"{func_name}: tol must be a finite float >= 0; got {tol!r}.") from None
+    if not np.isfinite(tol_val) or tol_val < 0.0:
+        raise ValueError(f"{func_name}: tol must be finite and >= 0; got {tol!r}.")
+
+    if isinstance(n_folds, (bool, np.bool_)) or not isinstance(n_folds, (int, np.integer)) or int(n_folds) < 0:
+        raise ValueError(f"{func_name}: n_folds must be 0 or an integer >= 2; got {n_folds!r}.")
+    n_folds_int = int(n_folds)
+    if n_folds_int == 1 or n_folds_int > n_obs:
+        raise ValueError(f"{func_name}: n_folds ({n_folds_int}) must be 0 or in [2, n_obs={n_obs}].")
+
+    if ridge_grid is None:
+        ridge_tuple: Tuple[float, ...] = (
+            (1e-4, 1e-3, 1e-2, 1e-1, 1.0, 10.0) if n_folds_int >= 2 else (1e-2,)
+        )
+    else:
+        if isinstance(ridge_grid, (bool, np.bool_, str, bytes)):
+            raise ValueError(f"{func_name}: ridge_grid must be a float or sequence of non-negative finite floats.")
+        if isinstance(ridge_grid, (int, float, np.integer, np.floating)):
+            cand_list = [ridge_grid]
+        elif isinstance(ridge_grid, np.ndarray):
+            if ridge_grid.ndim != 1:
+                raise ValueError(f"{func_name}: ridge_grid array must be 1-D; got shape {ridge_grid.shape}.")
+            cand_list = ridge_grid.tolist()
+        elif isinstance(ridge_grid, _GLM_Sequence):
+            cand_list = list(ridge_grid)
+        else:
+            raise ValueError(f"{func_name}: ridge_grid must be a float or sequence of non-negative finite floats.")
+        if len(cand_list) == 0:
+            raise ValueError(f"{func_name}: ridge_grid must be non-empty.")
+        parsed_ridges: List[float] = []
+        for rv in cand_list:
+            if isinstance(rv, (bool, np.bool_, str, bytes)):
+                raise ValueError(f"{func_name}: ridge_grid entry must be a non-negative finite float; got {rv!r}.")
+            try:
+                rf = float(rv)
+            except (TypeError, ValueError):
+                raise ValueError(f"{func_name}: ridge_grid entry must be a non-negative finite float; got {rv!r}.") from None
+            if not np.isfinite(rf) or rf < 0.0:
+                raise ValueError(f"{func_name}: ridge_grid entries must be finite and >= 0; got {rv!r}.")
+            parsed_ridges.append(rf)
+        ridge_tuple = tuple(parsed_ridges)
+
+    if n_folds_int == 0 and len(ridge_tuple) > 1:
+        raise ValueError(
+            f"{func_name}: multiple ridge_grid values require n_folds >= 2 for cross-validated selection; "
+            "pass a single float when n_folds=0."
+        )
+
+    # Validate groups
+    group_ids: Optional[np.ndarray] = None
+    if groups is not None:
+        g_raw = np.asarray(groups)
+        if g_raw.ndim != 1 or g_raw.shape[0] != n_obs:
+            raise ValueError(
+                f"{func_name}: groups must be a 1-D array of length n_obs={n_obs}; got shape {g_raw.shape}."
+            )
+        if g_raw.dtype == np.bool_ or np.iscomplexobj(g_raw):
+            raise ValueError(
+                f"{func_name}: groups must hold discrete real/string labels (not bool/complex); got dtype {g_raw.dtype}."
+            )
+        if np.issubdtype(g_raw.dtype, np.floating):
+            if not np.all(np.isfinite(g_raw)):
+                raise ValueError(f"{func_name}: groups contains non-finite value(s).")
+        elif g_raw.dtype == object:
+            for item in g_raw:
+                if item is None or isinstance(item, (bool, np.bool_, complex, np.complexfloating)):
+                    raise ValueError(f"{func_name}: groups contains invalid label {item!r}.")
+                if not isinstance(item, _GLM_Hashable):
+                    raise ValueError(f"{func_name}: groups contains unhashable label {item!r}.")
+                if isinstance(item, (float, np.floating)) and not np.isfinite(item):
+                    raise ValueError(f"{func_name}: groups contains non-finite value(s).")
+        label_map: Dict[Any, int] = {}
+        encoded = np.empty(n_obs, dtype=np.int64)
+        for idx, item in enumerate(g_raw.tolist()):
+            key = (type(item).__name__, item) if g_raw.dtype == object else item
+            if key not in label_map:
+                label_map[key] = len(label_map)
+            encoded[idx] = label_map[key]
+        group_ids = encoded
+        if n_folds_int >= 2 and len(label_map) < n_folds_int:
+            raise ValueError(
+                f"{func_name}: groups has only {len(label_map)} unique group(s), fewer than n_folds={n_folds_int}."
+            )
+
+    # Validate feature_groups
+    parsed_groups: Optional[Dict[str, Tuple[int, ...]]] = None
+    if feature_groups is not None:
+        if not isinstance(feature_groups, _GLM_Mapping) or len(feature_groups) == 0:
+            raise ValueError(f"{func_name}: feature_groups must be a non-empty mapping of name -> column indices.")
+        parsed_groups = {}
+        for gname, cols in feature_groups.items():
+            if not isinstance(gname, str) or not gname.strip():
+                raise ValueError(f"{func_name}: feature_groups keys must be non-empty strings; got {gname!r}.")
+            if isinstance(cols, np.ndarray):
+                if cols.ndim != 1:
+                    raise ValueError(
+                        f"{func_name}: feature_groups[{gname!r}] array must be 1-D; got shape {cols.shape}."
+                    )
+                cols_iter = cols.tolist()
+            elif isinstance(cols, (str, bytes)) or not isinstance(cols, _GLM_Sequence):
+                raise ValueError(f"{func_name}: feature_groups[{gname!r}] must be a sequence of integer column indices.")
+            else:
+                cols_iter = list(cols)
+            col_list: List[int] = []
+            seen: set[int] = set()
+            for c in cols_iter:
+                if isinstance(c, (bool, np.bool_)) or not isinstance(c, (int, np.integer)):
+                    raise ValueError(
+                        f"{func_name}: feature_groups[{gname!r}] index must be an integer; got {c!r}."
+                    )
+                ci = int(c)
+                if ci < 0 or ci >= n_features:
+                    raise ValueError(
+                        f"{func_name}: feature_groups[{gname!r}] index {ci} out of bounds for n_features={n_features}."
+                    )
+                if ci in seen:
+                    raise ValueError(
+                        f"{func_name}: feature_groups[{gname!r}] contains duplicate index {ci}."
+                    )
+                seen.add(ci)
+                col_list.append(ci)
+            if not col_list:
+                raise ValueError(f"{func_name}: feature_groups[{gname!r}] must be non-empty.")
+            parsed_groups[gname] = tuple(sorted(col_list))
+
+    gen, seed_entropy = recorded_rng(rng, func_name)
+
+    all_zero = bool(np.sum(y_arr) <= 0.0)
+    y_mean_all = max(float(np.mean(y_arr)), _GLM_MU_FLOOR)
+    mu_null_all = np.full_like(y_arr, y_mean_all, dtype=np.float64)
+    null_dev_all = 0.0 if all_zero else _poisson_deviance(y_arr, mu_null_all)
+    null_ll = _poisson_ll(y_arr, mu_null_all, log_fact)
+
+    cv_d2: Optional[float] = None
+    cv_sem: Optional[float] = None
+    cv_bps: Optional[float] = None
+    fold_d2: Optional[np.ndarray] = None
+    fold_ridges: List[float] = []
+    outer_folds: Optional[List[Tuple[np.ndarray, np.ndarray]]] = None
+    inner_folds_per_outer: List[Optional[List[Tuple[np.ndarray, np.ndarray]]]] = []
+    inner_cv_scheme = "none"
+
+    if n_folds_int >= 2:
+        outer_folds = _make_glm_folds(n_obs, n_folds_int, group_ids, gen)
+        if len(ridge_tuple) > 1:
+            warned_single_group = False
+            warned_tiny_fold = False
+            for tr_idx, _ in outer_folds:
+                if tr_idx.size < 2:
+                    if not warned_tiny_fold:
+                        warnings.warn(
+                            f"{func_name}: outer training fold has fewer than 2 observations; "
+                            "skipping inner ridge_grid selection and using ridge_grid[0] for that fold.",
+                            UserWarning,
+                            stacklevel=2,
+                        )
+                        warned_tiny_fold = True
+                    inner_folds_per_outer.append(None)
+                    inner_cv_scheme = "skipped_tiny_training_fold"
+                elif group_ids is not None:
+                    tr_g = group_ids[tr_idx]
+                    n_tr_g = int(np.unique(tr_g).size)
+                    if n_tr_g >= 2:
+                        n_in = min(3, n_tr_g)
+                        inner_folds_per_outer.append(_make_glm_folds(tr_idx.size, n_in, tr_g, gen))
+                        if inner_cv_scheme == "none":
+                            inner_cv_scheme = "grouped_inner_kfold"
+                    else:
+                        if not warned_single_group:
+                            warnings.warn(
+                                f"{func_name}: outer training fold contains only 1 unique group; "
+                                "falling back to ungrouped inner K-fold for ridge_grid selection "
+                                "(pass >= 3 unique groups or a single ridge value to avoid this).",
+                                UserWarning,
+                                stacklevel=2,
+                            )
+                            warned_single_group = True
+                        n_in = min(3, tr_idx.size)
+                        inner_folds_per_outer.append(_make_glm_folds(tr_idx.size, n_in, None, gen))
+                        inner_cv_scheme = "inner_kfold_single_group_fallback"
+                else:
+                    n_in = min(3, tr_idx.size)
+                    inner_folds_per_outer.append(_make_glm_folds(tr_idx.size, n_in, None, gen))
+                    if inner_cv_scheme == "none":
+                        inner_cv_scheme = "inner_kfold"
+        else:
+            inner_folds_per_outer = [None] * n_folds_int
+
+        cv_d2, cv_sem, cv_bps, fold_d2, fold_ridges = _eval_glm_cv(
+            y_arr, X_arr, bin_val, outer_folds, inner_folds_per_outer,
+            ridge_tuple, std_flag, max_iter_int, tol_val,
+        )
+
+        # Choose final full-fit ridge minimizing pooled outer-CV deviance
+        if len(ridge_tuple) == 1:
+            best_ridge = float(ridge_tuple[0])
+        else:
+            best_ridge = float(ridge_tuple[0])
+            best_outer_dev = np.inf
+            for lam in ridge_tuple:
+                d_sum = 0.0
+                for tr_idx, va_idx in outer_folds:
+                    b0_o, c_o, _, _, _, _, _, _ = _fit_poisson_ridge_irls(
+                        y_arr[tr_idx], X_arr[tr_idx], bin_val, lam, std_flag, max_iter_int, tol_val
+                    )
+                    mu_o = _predict_poisson_mu(X_arr[va_idx], b0_o, c_o, bin_val)
+                    d_sum += _poisson_deviance(y_arr[va_idx], mu_o)
+                if d_sum < best_outer_dev:
+                    best_outer_dev = d_sum
+                    best_ridge = float(lam)
+    else:
+        best_ridge = float(ridge_tuple[0])
+
+    # Full-data fit at best_ridge
+    intercept, coef_orig, coef_std, converged, n_iter, eff_df, stopping_reason, damped_steps = (
+        _fit_poisson_ridge_irls(
+            y_arr, X_arr, bin_val, best_ridge, std_flag, max_iter_int, tol_val
+        )
+    )
+    mu_full = _predict_poisson_mu(X_arr, intercept, coef_orig, bin_val)
+    pred_rate_hz = mu_full / bin_val
+    train_dev = _poisson_deviance(y_arr, mu_full)
+    train_d2 = r_squared(train_dev, null_dev_all, floor=1e-12)
+    full_ll = _poisson_ll(y_arr, mu_full, log_fact)
+
+    n_params_nominal = 1 + n_features
+    aic = float(2.0 * n_params_nominal - 2.0 * full_ll)
+    bic = float(n_params_nominal * np.log(float(n_obs)) - 2.0 * full_ll)
+
+    # Nested drop-one unique and marginal deviance partitioning
+    group_unique: Optional[Dict[str, float]] = None
+    group_marginal: Optional[Dict[str, float]] = None
+    partition_basis = "none"
+
+    if parsed_groups is not None:
+        group_unique = {}
+        group_marginal = {}
+        if n_folds_int >= 2:
+            assert outer_folds is not None and cv_d2 is not None
+            partition_basis = "cv"
+            for gname, gcols in parsed_groups.items():
+                gset = set(gcols)
+                keep_drop = [j for j in range(n_features) if j not in gset]
+                if not keep_drop:
+                    d2_without = 0.0 if np.isfinite(cv_d2) else float("nan")
+                else:
+                    d2_without, _, _, _, _ = _eval_glm_cv(
+                        y_arr, X_arr[:, keep_drop], bin_val, outer_folds, inner_folds_per_outer,
+                        ridge_tuple, std_flag, max_iter_int, tol_val,
+                    )
+                d2_alone, _, _, _, _ = _eval_glm_cv(
+                    y_arr, X_arr[:, list(gcols)], bin_val, outer_folds, inner_folds_per_outer,
+                    ridge_tuple, std_flag, max_iter_int, tol_val,
+                )
+                group_unique[gname] = float(cv_d2 - d2_without) if (np.isfinite(cv_d2) and np.isfinite(d2_without)) else float("nan")
+                group_marginal[gname] = float(d2_alone)
+        else:
+            partition_basis = "train"
+            for gname, gcols in parsed_groups.items():
+                gset = set(gcols)
+                keep_drop = [j for j in range(n_features) if j not in gset]
+                if not keep_drop:
+                    d2_without = 0.0 if np.isfinite(train_d2) else float("nan")
+                else:
+                    b0_d, c_d, _, _, _, _, _, _ = _fit_poisson_ridge_irls(
+                        y_arr, X_arr[:, keep_drop], bin_val, best_ridge, std_flag, max_iter_int, tol_val
+                    )
+                    mu_d = _predict_poisson_mu(X_arr[:, keep_drop], b0_d, c_d, bin_val)
+                    d2_without = r_squared(_poisson_deviance(y_arr, mu_d), null_dev_all, floor=1e-12)
+                b0_m, c_m, _, _, _, _, _, _ = _fit_poisson_ridge_irls(
+                    y_arr, X_arr[:, list(gcols)], bin_val, best_ridge, std_flag, max_iter_int, tol_val
+                )
+                mu_m = _predict_poisson_mu(X_arr[:, list(gcols)], b0_m, c_m, bin_val)
+                d2_alone = r_squared(_poisson_deviance(y_arr, mu_m), null_dev_all, floor=1e-12)
+                group_unique[gname] = float(train_d2 - d2_without) if (np.isfinite(train_d2) and np.isfinite(d2_without)) else float("nan")
+                group_marginal[gname] = float(d2_alone)
+
+    diagnostics: Dict[str, Any] = {
+        "effective_df": float(eff_df),
+        "n_params_nominal": int(n_params_nominal),
+        "fold_selected_ridges": fold_ridges,
+        "inner_cv_scheme": inner_cv_scheme,
+        "partition_basis": partition_basis,
+        "stopping_reason": stopping_reason,
+        "damped_steps": int(damped_steps),
+        "all_zero_counts": all_zero,
+        "non_integer_counts": non_integer,
+    }
+    params: Dict[str, Any] = {
+        "bin_s": bin_val,
+        "ridge_grid": [float(r) for r in ridge_tuple],
+        "n_folds": n_folds_int,
+        "grouped": bool(group_ids is not None and n_folds_int >= 2),
+        "standardize": std_flag,
+        "max_iter": max_iter_int,
+        "tol": tol_val,
+        "scheme": (
+            ("grouped_kfold_cv" if group_ids is not None else "kfold_cv")
+            if n_folds_int >= 2
+            else "none"
+        ),
+        "surrogate_seed_entropy": int(seed_entropy),
+        "signal_class": None if signal_class is _OMITTED else signal_class,
+    }
+    return PointProcessGLMResult(
+        intercept=float(intercept),
+        coefficients=coef_orig,
+        standardized_coefficients=coef_std,
+        predicted_rate_hz=pred_rate_hz,
+        train_deviance_explained=train_d2,
+        cv_deviance_explained=cv_d2,
+        cv_deviance_explained_sem=cv_sem,
+        cv_bits_per_spike=cv_bps,
+        fold_deviance_explained=fold_d2,
+        best_ridge=best_ridge,
+        group_unique_deviance=group_unique,
+        group_marginal_deviance=group_marginal,
+        log_likelihood=full_ll,
+        null_log_likelihood=null_ll,
+        aic=aic,
+        bic=bic,
+        converged=bool(converged),
+        n_iter=int(n_iter),
+        seed_entropy=int(seed_entropy),
+        n_obs=n_obs,
+        n_features=n_features,
+        params=params,
+        diagnostics=diagnostics,
+    )
+
 

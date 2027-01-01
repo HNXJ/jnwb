@@ -94,6 +94,7 @@ RETURNED_BY = {
     "LaminarCurationResult": ["curate_and_label"],
     "NWBValidationReport": ["validate_nwb"],
     "PACResult": ["phase_amplitude_coupling"],
+    "PointProcessGLMResult": ["point_process_glm"],
     "PoissonHMMResult": ["poisson_hmm"],
     "Preflight": ["preflight"],
     "RaggedIndexReport": ["check_ragged_indices"],

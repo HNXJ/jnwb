@@ -208,6 +208,7 @@ LEAF = {
     'phase_locking_index': 'lfp_phase',
     'phase_slope_index': 'X',
     'physmap': 'modalities[a]',
+    'point_process_glm': 'y',
     'poisson_hmm': 'spike_counts',
     'pooled_laminar_contrast': 'a',
     'prepare_modality': 'x',
@@ -515,6 +516,13 @@ def _overrides(rng):
             "n_restarts": 1,
             "max_iter": 10,
             "signal_class": "spikes"},
+        "point_process_glm": {
+            "y": rng.poisson(2.0, size=30).astype(float),
+            "X": rng.standard_normal((30, 3)),
+            "bin_s": 0.05,
+            "ridge_grid": 0.1,
+            "n_folds": 3,
+            "signal_class": "spikes"},
         "classify_response_significance": {
             "metrics": {"response_count": 10,
                         "response_counts": np.array([3, 4, 3]),
@@ -819,7 +827,7 @@ def _plain_functions():
 
 def test_examined_set_covers_every_plain_function():
     names = _plain_functions()
-    assert len(names) == 203, f"expected 203 plain functions, saw {len(names)}"
+    assert len(names) == 204, f"expected 204 plain functions, saw {len(names)}"
     assert set(EXEMPT) | set(LEAF) | set(NAN_PROPAGATES) == set(names)
     assert set(LEAF) & set(EXEMPT) == set()
     assert set(LEAF) & set(NAN_PROPAGATES) == set()

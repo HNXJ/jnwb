@@ -332,6 +332,8 @@ EXPORT_MODULES: dict[str, str] = {
     "network_burst_index": "spiking",
     "poisson_hmm": "spiking",
     "PoissonHMMResult": "spiking",
+    "point_process_glm": "spiking",
+    "PointProcessGLMResult": "spiking",
     # rf
     "RFMapResult": "rf",
     "fit_rf_gaussian_2d": "rf",

@@ -222,6 +222,15 @@ decoding ([Rabiner, 1989](references.md#spiking-population-measures);
 with rate-sorted states (`rates_hz`), `transition_matrix`, `viterbi_states`, `aic`/`bic`, and
 optional held-out trial `cv_log_likelihood`.
 
+### Point-process GLM & deviance partitioning (`point_process_glm`)
+
+`point_process_glm(y, X, *, bin_s, ...)` fits an L2-regularized log-link Poisson GLM by damped
+Newton-IRLS ([Truccolo et al., 2005](references.md#spiking-population-measures);
+[Pillow et al., 2008](references.md#spiking-population-measures)), returning a
+`PointProcessGLMResult` with inside-fold ridge selection, K-fold or grouped CV deviance explained
+(`cv_deviance_explained`), out-of-fold `cv_bits_per_spike`, and drop-one unique/marginal
+deviance partitioning across `feature_groups`.
+
 ---
 
 ## 5. Unit Quality Measures (`jnwb.unit_quality`)

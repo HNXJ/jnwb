@@ -961,6 +961,11 @@ _RETURN_CONTENT_PROBES = {
         np.random.default_rng(0).poisson(2.0, size=(3, 4, 20)),
         bin_s=0.02, n_states=2, max_iter=10, n_restarts=1, rng=0, signal_class="spikes",
     ),
+    "point_process_glm": lambda: jnwb.point_process_glm(
+        np.random.default_rng(0).poisson(2.0, size=30),
+        np.random.default_rng(1).normal(size=(30, 3)),
+        bin_s=0.05, ridge_grid=0.1, n_folds=3, rng=0, signal_class="spikes",
+    ),
 }
 
 
