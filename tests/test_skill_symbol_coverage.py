@@ -108,6 +108,7 @@ RETURNED_BY = {
     "ProbeGeometry": ["probe_geometry"],
     "PooledLaminarContrastResult": ["pooled_laminar_contrast"],
     "RFMapResult": ["map_rf_grid"],
+    "CrossnobisRDMResult": ["crossnobis_rdm"],
     "RSANoiseCeilingResult": ["rsa_noise_ceiling"],
     "SpikeFieldCouplingResult": ["spike_field_coupling"],
     "SpikeTriggeredAverageResult": ["spike_triggered_average"],

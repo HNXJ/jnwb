@@ -1020,6 +1020,11 @@ _RETURN_CONTENT_PROBES = {
         np.abs(np.random.default_rng(0).normal(size=(4, 10))) + 0.1,
         metric="spearman",
     ),
+    "crossnobis_rdm": lambda: jnwb.crossnobis_rdm(
+        np.random.default_rng(0).normal(size=(24, 5)),
+        np.tile(["a", "b", "c"], 8),
+        np.repeat([0, 1], 12),
+    ),
 }
 
 

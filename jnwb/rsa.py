@@ -439,3 +439,245 @@ def rsa_noise_ceiling(
         params=params,
     )
 
+
+@_rsa_dataclass
+class CrossnobisRDMResult(_RSADictAccessMixin):
+    """Result of :func:`crossnobis_rdm`.
+
+    Supports both attribute access (``res.rdm``) and dictionary-style access
+    (``res["rdm"]``).
+
+    Attributes:
+        rdm: 1-D condensed cross-validated Mahalanobis squared dissimilarity
+            vector of shape ``(n_conditions * (n_conditions - 1) // 2,)``.
+            Because the estimator is unbiased, entries can be negative under
+            null or noisy conditions.
+        rdm_matrix: 2-D symmetric zero-diagonal dissimilarity matrix of shape
+            ``(n_conditions, n_conditions)`` (all ``NaN`` if
+            ``has_degenerate_noise``).
+        conditions: Sorted tuple of unique condition labels matching
+            ``rdm_matrix`` rows/columns.
+        partitions: Sorted tuple of unique partition labels.
+        n_conditions: Number of conditions ``N``.
+        n_partitions: Number of independent partitions ``M``.
+        n_features: Number of features ``P``.
+        residual_dof: Pooled within-(partition, condition) residual degrees of
+            freedom ``n_trials - n_partitions * n_conditions``.
+        shrinkage_intensity: Applied shrinkage weight in ``[0, 1]`` toward
+            the diagonal noise-variance target ``diag(S)`` (``NaN`` for
+            ``shrinkage='none'`` or ``'diagonal'``).
+        effective_rank: Number of retained positive whitening eigenmodes
+            (active features with non-zero residual variance).
+        condition_number: Condition number of the retained standardized
+            correlation-whitening spectrum (``1.0`` for ``shrinkage='none'``
+            or ``'diagonal'``, ``NaN`` if degenerate).
+        per_partition_pair_rdms: 2-D array of shape
+            ``(n_partitions * (n_partitions - 1) // 2, n_pairs)`` giving the
+            cross-validated dissimilarity vector for each unordered partition
+            pair ``(m1, m2)`` with ``m1 < m2``.
+        has_degenerate_noise: ``True`` when residual noise whitening was
+            requested and either all features had zero residual noise, any
+            informative feature had zero/rounding-residue residual noise
+            (infinite Mahalanobis SNR), or extreme SNR overflowed float64,
+            yielding ``NaN`` dissimilarities.
+        params: Recorded call parameters.
+    """
+
+    rdm: np.ndarray
+    rdm_matrix: np.ndarray
+    conditions: Tuple[_RSAAny, ...]
+    partitions: Tuple[_RSAAny, ...]
+    n_conditions: int
+    n_partitions: int
+    n_features: int
+    residual_dof: int
+    shrinkage_intensity: float
+    effective_rank: int
+    condition_number: float
+    per_partition_pair_rdms: np.ndarray
+    has_degenerate_noise: bool
+    params: _RSADict[str, _RSAAny] = _rsa_field(default_factory=dict)
+
+    def to_dict(self) -> _RSADict[str, _RSAAny]:
+        """Serialize all fields to JSON-friendly Python builtins."""
+        return {
+            "rdm": self.rdm.tolist(),
+            "rdm_matrix": self.rdm_matrix.tolist(),
+            "conditions": list(self.conditions),
+            "partitions": list(self.partitions),
+            "n_conditions": int(self.n_conditions),
+            "n_partitions": int(self.n_partitions),
+            "n_features": int(self.n_features),
+            "residual_dof": int(self.residual_dof),
+            "shrinkage_intensity": float(self.shrinkage_intensity),
+            "effective_rank": int(self.effective_rank),
+            "condition_number": float(self.condition_number),
+            "per_partition_pair_rdms": self.per_partition_pair_rdms.tolist(),
+            "has_degenerate_noise": bool(self.has_degenerate_noise),
+            "params": _rsa_deepcopy(self.params),
+        }
+
+
+def crossnobis_rdm(
+    X: _RSAAny,
+    conditions: _RSAAny,
+    partitions: _RSAAny,
+    *,
+    shrinkage: _RSAAny = "ledoit_wolf",
+    normalize_by_features: bool = True,
+) -> CrossnobisRDMResult:
+    r"""Compute an unbiased cross-validated Mahalanobis (crossnobis) RDM.
+
+    Standard Euclidean and Mahalanobis RDMs carry a strictly positive
+    noise-inflation bias when estimated on noisy trials. Given independent
+    partitions (e.g. recording blocks, sessions, or disjoint trial splits)
+    covering the same :math:`N \ge 2` conditions, the crossnobis estimator
+    (Walther et al., 2016) computes the average cross-partition bilinear form
+    across all :math:`M(M-1)/2` unordered partition pairs:
+
+    .. math::
+
+        d^2(a, b) = \frac{1}{P} \cdot \frac{2}{M(M-1)} \sum_{1 \le m < m' \le M}
+        (\hat{b}_{m,a} - \hat{b}_{m,b})^\top \hat{\Sigma}^{-1}
+        (\hat{b}_{m',a} - \hat{b}_{m',b})
+
+    where :math:`\hat{b}_{m,c}` is the mean feature pattern for condition
+    :math:`c` in partition :math:`m`, and :math:`\hat{\Sigma}` is the noise
+    covariance estimated from pooled within-(partition, condition) residuals
+    (:math:`\nu = N_{\text{trials}} - M N` degrees of freedom). Under
+    independent Gaussian noise across partitions, :math:`\mathbb{E}[d^2(a,b)]`
+    is strictly zero when :math:`\mu_a = \mu_b`, so individual entries can be
+    negative by sampling fluctuation.
+
+    **Noise covariance options (``shrinkage``):**
+
+    - ``'ledoit_wolf'`` (default): analytical shrinkage toward the diagonal
+      noise-variance matrix
+      :math:`\hat{\Sigma} = (1-\hat{\lambda}) S + \hat{\lambda}\,\mathrm{diag}(S)`
+      (Walther et al., 2016), computed on the pooled residual correlation
+      matrix :math:`R` toward :math:`I` (using the standardized off-diagonal
+      fourth-moment variance treating marginal variances as fixed, rather than
+      Ledoit & Wolf's 2004 raw isotropic :math:`\mu I` target or Walther et
+      al.'s covariance-weighted ``covdiag`` intensity) so the result is
+      invariant to arbitrary per-feature scaling (sets :math:`\hat{\lambda} = 1`
+      when :math:`\nu \le 1` or :math:`P_{\text{active}} = 1`).
+    - ``'diagonal'``: univariate noise normalization dividing each active
+      feature by its pooled within-cell residual standard deviation (equivalent
+      to ``shrinkage=1.0``).
+    - ``'none'``: unwhitened cross-validated squared Euclidean distance
+      (:math:`\hat{\Sigma} = I`), which also runs when :math:`\nu = 0` (one
+      trial per partition-condition cell).
+    - ``float`` in ``[0, 1]``: explicit shrinkage weight :math:`\lambda` in
+      :math:`(1-\lambda) S + \lambda\,\mathrm{diag}(S)` (``0.0`` uses the
+      Moore-Penrose pseudoinverse of :math:`R` over eigenmodes above
+      ``1e-12 * max_eig``; ``1.0`` equals ``'diagonal'``).
+
+    **Degenerate-feature handling & qualifications:** Under whitening modes,
+    completely flat dead features (zero residual variance and zero condition
+    difference within ``128 * eps`` relative tolerance) are dropped cleanly so
+    dead-channel padding does not dilute per-feature distances; by contrast, a
+    noiseless informative feature (non-zero condition separation with zero or
+    rounding-residue residual variance) has infinite Mahalanobis SNR and sets
+    ``has_degenerate_noise=True`` (returning ``NaN``). Partitions must be
+    statistically independent (shared noise across partitions reintroduces
+    positive bias). Pooled within-cell residuals are independent of cell means
+    under Gaussian noise; under heavy non-Gaussian noise, finite-sample
+    dependence between residuals and means can introduce small higher-order
+    bias. Note also that ``per_partition_pair_rdms`` share partitions and the
+    pooled whitening matrix, so they are not independent replicates for
+    :func:`rsa_noise_ceiling` (supply independent sessions/subjects instead).
+
+    Args:
+        X: 2-D real numeric array of shape ``(n_trials, n_features)`` with
+            ``n_trials >= 4`` and ``n_features >= 1``.
+        conditions: 1-D sequence of ``n_trials`` comparable condition labels
+            (at least 2 distinct conditions).
+        partitions: 1-D sequence of ``n_trials`` comparable independent
+            partition labels (at least 2 distinct partitions; every partition
+            must contain at least 1 trial for every condition).
+        shrinkage: Noise-covariance estimator: ``'ledoit_wolf'`` (default),
+            ``'diagonal'``, ``'none'``, or a finite float in ``[0.0, 1.0]``.
+        normalize_by_features: If ``True`` (default), divide squared distances
+            by the number of active non-constant features (equal to
+            ``n_features`` when all features have non-zero residual variance;
+            Walther et al., 2016).
+
+    Returns:
+        :class:`CrossnobisRDMResult` holding condensed ``rdm``, square
+        ``rdm_matrix``, per-partition-pair RDMs, and whitening diagnostics.
+
+    Raises:
+        ValueError: On non-numeric/boolean/complex/non-finite/masked inputs,
+            invalid shapes or lengths, ``< 2`` conditions or partitions,
+            incomparable or missing labels, empty ``(partition, condition)``
+            cells, invalid ``shrinkage``/``normalize_by_features``, or
+            whitening requested with zero residual degrees of freedom.
+
+    References:
+        Walther, A., Nili, H., Ejaz, N., Alink, A., Kriegeskorte, N., &
+        Diedrichsen, J. (2016). Reliability of dissimilarity measures for
+        multi-voxel pattern analysis. *NeuroImage*, 137, 188-200.
+        doi:10.1016/j.neuroimage.2015.12.012
+
+        Ledoit, O., & Wolf, M. (2004). A well-conditioned estimator for
+        large-dimensional covariance matrices. *Journal of Multivariate
+        Analysis*, 88(2), 365-411.
+        doi:10.1016/S0047-259X(03)00096-4
+    """
+    from ._crossnobis import (
+        _compute_crossnobis,
+        _validate_crossnobis_options,
+        _validate_labels_1d,
+        _validate_x,
+    )
+
+    func_name = "crossnobis_rdm"
+    x_arr = _validate_x(X, func_name)
+    n_trials, n_features = int(x_arr.shape[0]), int(x_arr.shape[1])
+    cond_labels, cond_codes = _validate_labels_1d(conditions, n_trials, "conditions", func_name)
+    part_labels, part_codes = _validate_labels_1d(partitions, n_trials, "partitions", func_name)
+
+    n_conds = len(cond_labels)
+    n_parts = len(part_labels)
+    dof = n_trials - n_parts * n_conds
+    mode, lam_fixed, norm_flag = _validate_crossnobis_options(
+        shrinkage, normalize_by_features, dof, func_name
+    )
+
+    out = _compute_crossnobis(
+        x_arr,
+        cond_codes,
+        part_codes,
+        cond_labels,
+        part_labels,
+        mode,
+        lam_fixed,
+        norm_flag,
+        func_name,
+    )
+    params: _RSADict[str, _RSAAny] = {
+        "shrinkage": float(lam_fixed) if mode == "fixed" else mode,
+        "normalize_by_features": norm_flag,
+        "n_trials": n_trials,
+        "n_conditions": n_conds,
+        "n_partitions": n_parts,
+        "n_features": n_features,
+    }
+    return CrossnobisRDMResult(
+        rdm=out["rdm"],
+        rdm_matrix=out["rdm_matrix"],
+        conditions=cond_labels,
+        partitions=part_labels,
+        n_conditions=n_conds,
+        n_partitions=n_parts,
+        n_features=n_features,
+        residual_dof=out["residual_dof"],
+        shrinkage_intensity=out["shrinkage_intensity"],
+        effective_rank=out["effective_rank"],
+        condition_number=out["condition_number"],
+        per_partition_pair_rdms=out["per_partition_pair_rdms"],
+        has_degenerate_noise=out["has_degenerate_noise"],
+        params=params,
+    )
+
+

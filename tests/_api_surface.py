@@ -81,6 +81,7 @@ MODULE_DISPOSITION: Dict[str, Disposition] = {
     "_backend": "module-internal",
     "_bins": "module-internal",
     "_ccg": "module-internal",
+    "_crossnobis": "module-internal",
     "_declarations": "module-internal",
     "_dictlike": "module-internal",
     "_haufe": "module-internal",

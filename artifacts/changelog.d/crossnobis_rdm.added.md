@@ -1,0 +1,1 @@
+- [added] `jnwb.crossnobis_rdm` and `CrossnobisRDMResult` for cross-validated Mahalanobis RDMs (`jnwb/rsa.py`).

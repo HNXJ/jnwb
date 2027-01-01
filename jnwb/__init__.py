@@ -117,6 +117,8 @@ __all__ = [
     'JRSAResult',
     'rdm',
     'rdm_similarity',
+    'crossnobis_rdm',
+    'CrossnobisRDMResult',
     'rsa_noise_ceiling',
     'RSANoiseCeilingResult',
 

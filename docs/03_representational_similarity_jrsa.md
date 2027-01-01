@@ -179,6 +179,18 @@ recompute the similarity (Kriegeskorte et al. 2008, "Step 5"). `rdm_similarity` 
 caller, and `jnwb.jrsa` with `stats=True` runs a permutation null. With `metric="cosine"` the p
 value is `nan`.
 
+### Cross-Validated Mahalanobis RDM (`crossnobis_rdm`)
+
+`crossnobis_rdm(X, conditions, partitions, *, shrinkage="ledoit_wolf", normalize_by_features=True)`
+computes an unbiased cross-validated Mahalanobis (crossnobis) dissimilarity matrix across
+$M \ge 2$ independent partitions (blocks, sessions, or disjoint trial splits) over $N \ge 2$
+conditions ([Walther et al., 2016](references.md#representational-analysis);
+[Ledoit & Wolf, 2004](references.md#representational-analysis)), returning a `CrossnobisRDMResult`
+with condensed `rdm`, square `rdm_matrix`, `per_partition_pair_rdms`, and whitening diagnostics.
+Under independent Gaussian noise, expected distance is zero when two conditions share the same
+true pattern, so individual entries can be negative. Pass `shrinkage="none"` when each
+`(partition, condition)` cell holds a single trial.
+
 ### RSA Noise Ceiling (`rsa_noise_ceiling`)
 
 `rsa_noise_ceiling(rdms, *, metric="spearman")` estimates lower (leave-one-RDM-out) and upper

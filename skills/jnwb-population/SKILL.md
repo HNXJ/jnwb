@@ -15,14 +15,14 @@ Detailed parameter, CV, and `jrsa` null-scheme contracts live in [`references/de
 
 - Nested CV linear SVM, temporal generalization, forward activation patterns & fold partitions: `jnwb.nested_cv_linear_svm`, `jnwb.temporal_generalization`, `jnwb.decoder_activation_patterns`, `jnwb.assign_outer_folds`, `jnwb.build_inner_validation_partitions`, `jnwb.majority_baseline`, `jnwb.fold_majority_baseline`
 - Feature ladder & trajectories: `jnwb.build_representation_ladder`, `jnwb.build_time_resolved_matrix`, `jnwb.compute_population_trajectory(session, area, epochs_df, time_window_ms=..., bin_ms=20.0, n_components=3, quality=None, device="cpu", *, label="center")`, `jnwb.jpca`, `jnwb.dpca`, `jnwb.factor_analysis`, `jnwb.subspace_alignment`, `jnwb.PopulationAnalyzer()`
-- Representational similarity: `jnwb.rdm`, `jnwb.rdm_similarity`, `jnwb.rsa_noise_ceiling`, `jnwb.jrsa`
+- Representational similarity: `jnwb.rdm`, `jnwb.rdm_similarity`, `jnwb.crossnobis_rdm`, `jnwb.rsa_noise_ceiling`, `jnwb.jrsa`
 
 ## 3. Invariants & Safeguards
 1. **No CV leakage**: centering, scaling, and hyperparameter tuning happen inside the training fold; decoding across groups needs each class in at least two groups.
 2. **Majority baseline**: compare accuracy against `majority_baseline_accuracy`, `fold_majority_baseline`, or `majority_baseline`, never $1/K$ on imbalanced classes.
 3. **jRSA alignment**: align condition/trial axes before computing RDMs; name `null` explicitly for axis-0 metrics.
 4. **Decoder weight interpretation (`decoder_activation_patterns`)**: Never interpret raw backward linear weights as feature activation maps when features are correlated; transform weights with `decoder_activation_patterns` (matching `standardize=True` if weights were fitted on z-scored features), inspect `weight_to_pattern_cosine` and `condition_number`, and note that fixed-weight `n_bootstrap > 0` captures covariance-estimation uncertainty conditional on `W` rather than decoder refitting variance (see `docs/references.md`).
-5. **RSA noise ceilings (`rsa_noise_ceiling`)**: Supply independent replicates (distinct subjects, sessions, or disjoint trial splits) so shared measurement noise does not inflate `lower_bound` and `upper_bound`; report both bounds alongside `lower_sem`/`upper_sem`, and note that under `"spearman"` and `"kendall"` ($\tau_b$, closed-form rank-average rather than iterative $\tau_a$), heavily tied categorical models can exceed `upper_bound` (see `docs/references.md`).
+5. **RSA noise ceilings (`rsa_noise_ceiling`) & crossnobis (`crossnobis_rdm`)**: Supply independent replicates/partitions (distinct subjects, sessions, recording blocks, or disjoint trial splits) so shared noise does not bias crossnobis distances upward or inflate `rsa_noise_ceiling` bounds; negative crossnobis entries are valid sampling fluctuations around zero; report both ceiling bounds alongside `lower_sem`/`upper_sem`, and note that under `"spearman"` and `"kendall"` ($\tau_b$, closed-form rank-average rather than iterative $\tau_a$), heavily tied categorical models can exceed `upper_bound` (see `docs/references.md`).
 
 ## 4. Minimal Workflow
 ```python
