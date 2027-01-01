@@ -732,8 +732,8 @@ def canonical_correlation(
     (:math:`H_0: \\Sigma_{XY} = 0`), not a sequential residual null given
     earlier components.
 
-    CCA is symmetric and undirected: it measures shared linear correlation
-    between ``X`` and ``Y``, not causal or monosynaptic interaction.
+    CCA is symmetric and undirected: it estimates shared linear correlation
+    between ``X`` and ``Y`` only.
 
     Args:
         X: First population array of shape ``(n_obs, n_x)``.

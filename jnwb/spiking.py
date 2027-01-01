@@ -3330,6 +3330,8 @@ def spike_field_coupling(
             invalid ``surrogate_method``, or ``"trial_shuffle"`` with < 2
             trials.
         TypeError: On invalid ``rng`` type or omitted ``n_surrogates``.
+        IndexError: Propagated from :func:`jnwb.complex_tfr` on invalid time
+            axis indexing.
 
     References:
         Vinck, M., van Wingerden, M., Womelsdorf, T., Fries, P., & Pennartz,

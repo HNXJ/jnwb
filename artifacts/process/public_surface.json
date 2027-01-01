@@ -315,6 +315,7 @@
     "_parallel",
     "_precision",
     "_rng",
+    "_sfc",
     "_spread",
     "_units",
     "addressing",
