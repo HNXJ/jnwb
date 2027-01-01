@@ -448,6 +448,11 @@ def _rng_probes():
         "point_process_glm": lambda r: jnwb.point_process_glm(
             g.poisson(2.0, size=30), g.normal(size=(30, 3)), bin_s=0.05,
             ridge_grid=0.1, n_folds=3, rng=r, signal_class="spikes"),
+        "factor_analysis": lambda r: jnwb.factor_analysis(
+            g.normal(size=(24, 5)), n_factors=2, n_folds=3, rng=r, signal_class="generic"),
+        "subspace_alignment": lambda r: jnwb.subspace_alignment(
+            g.normal(size=(20, 5)), g.normal(size=(20, 5)), n_dims=2, n_surrogates=0,
+            rng=r, signal_class="generic"),
     }
 
 

@@ -1329,3 +1329,1038 @@ def dpca(
         params=params,
         diagnostics=diagnostics,
     )
+
+
+# ---------------------------------------------------------------------------
+# Shared-vs-Private Factor Analysis (EM) & Subspace Alignment
+# ---------------------------------------------------------------------------
+
+import warnings  # noqa: E402
+from collections.abc import Sequence as _FA_Sequence  # noqa: E402
+from ._spread import is_constant as _is_constant  # noqa: E402
+
+
+@dataclass
+class FactorAnalysisResult(DictAccessMixin):
+    """Result of :func:`factor_analysis`.
+
+    Attributes:
+        n_factors: Selected (or requested) latent shared dimensionality ``q >= 0``.
+        loadings: Orthonormalized factor loading matrix ``L_orth`` of shape
+            ``(n_features, n_factors)`` whose columns are orthogonal and sorted
+            by descending shared variance ``||L[:, k]||^2``.
+        shared_basis: Orthonormal basis spanning the shared subspace, shape
+            ``(n_features, n_factors)`` (sign-canonicalized).
+        private_variances: Diagonal private noise variances :math:`\\Psi`,
+            shape ``(n_features,)``.
+        shared_variances: Per-feature shared variance
+            :math:`[L L^\\top]_{jj}`, shape ``(n_features,)``.
+        shared_variance_fraction: Per-feature fraction of total variance
+            explained by shared factors,
+            :math:`[L L^\\top]_{jj} / ([L L^\\top]_{jj} + \\psi_j)`,
+            shape ``(n_features,)``.
+        shared_eigenvalues: Descending eigenvalues of the shared covariance
+            :math:`L L^\\top`, shape ``(n_factors,)``.
+        effective_shared_dim: Smallest ``d`` capturing at least 95% of total
+            shared variance (0 when ``n_factors == 0`` or zero shared variance).
+        mean: Sample mean per feature, shape ``(n_features,)``.
+        scores: Posterior mean latent factor scores
+            :math:`\\mathbb{E}[z \\mid x]`, shape ``(n_obs, n_factors)``.
+        log_likelihood: Total Gaussian log-likelihood of ``X`` at ``n_factors``.
+        cv_log_likelihood_by_dim: Mapping ``q -> total held-out CV log-likelihood``
+            when ``n_folds >= 2``, else ``None``.
+        cv_log_likelihood_sem_by_dim: Mapping ``q -> across-fold SEM`` of
+            mean-per-observation validation log-likelihood (observation-weighted
+            by fold size, reducing to unweighted ``std(ddof=1) / sqrt(K)`` for
+            equal folds) when ``n_folds >= 2``, else ``None``.
+        converged: Whether EM reached relative log-likelihood tolerance ``tol``.
+        n_iter: Number of EM iterations executed by the final fit.
+        seed_entropy: Integer entropy reproducing CV folds via ``rng=``.
+        n_obs: Number of observations.
+        n_features: Number of features (neurons or channels).
+        params: Provenance dictionary of resolved call parameters.
+        diagnostics: 1-SE dimensionality, total shared-variance share, and
+            Heywood floor diagnostics.
+    """
+
+    n_factors: int
+    loadings: np.ndarray
+    shared_basis: np.ndarray
+    private_variances: np.ndarray
+    shared_variances: np.ndarray
+    shared_variance_fraction: np.ndarray
+    shared_eigenvalues: np.ndarray
+    effective_shared_dim: int
+    mean: np.ndarray
+    scores: np.ndarray
+    log_likelihood: float
+    cv_log_likelihood_by_dim: Optional[Dict[int, float]]
+    cv_log_likelihood_sem_by_dim: Optional[Dict[int, float]]
+    converged: bool
+    n_iter: int
+    seed_entropy: int
+    n_obs: int
+    n_features: int
+    params: Dict[str, Any] = field(default_factory=dict)
+    diagnostics: Dict[str, Any] = field(default_factory=dict)
+
+    def to_dict(self) -> Dict[str, Any]:
+        return {
+            "n_factors": int(self.n_factors),
+            "loadings": self.loadings.tolist(),
+            "shared_basis": self.shared_basis.tolist(),
+            "private_variances": self.private_variances.tolist(),
+            "shared_variances": self.shared_variances.tolist(),
+            "shared_variance_fraction": self.shared_variance_fraction.tolist(),
+            "shared_eigenvalues": self.shared_eigenvalues.tolist(),
+            "effective_shared_dim": int(self.effective_shared_dim),
+            "mean": self.mean.tolist(),
+            "scores": self.scores.tolist(),
+            "log_likelihood": float(self.log_likelihood),
+            "cv_log_likelihood_by_dim": (
+                None
+                if self.cv_log_likelihood_by_dim is None
+                else {int(k): float(v) for k, v in self.cv_log_likelihood_by_dim.items()}
+            ),
+            "cv_log_likelihood_sem_by_dim": (
+                None
+                if self.cv_log_likelihood_sem_by_dim is None
+                else {int(k): float(v) for k, v in self.cv_log_likelihood_sem_by_dim.items()}
+            ),
+            "converged": bool(self.converged),
+            "n_iter": int(self.n_iter),
+            "seed_entropy": int(self.seed_entropy),
+            "n_obs": int(self.n_obs),
+            "n_features": int(self.n_features),
+            "params": dict(self.params),
+            "diagnostics": dict(self.diagnostics),
+        }
+
+
+def _fa_log_likelihood_from_cov(
+    S: np.ndarray,
+    n_obs: int,
+    L: np.ndarray,
+    psi: np.ndarray,
+) -> float:
+    """Exact multivariate Gaussian log-likelihood via Woodbury identity and matrix determinant lemma."""
+    p = psi.shape[0]
+    inv_psi = 1.0 / psi
+    log_det_psi = float(np.sum(np.log(psi)))
+    tr_inv_psi_S = float(np.sum(np.diag(S) * inv_psi))
+
+    if L.shape[1] == 0:
+        return float(-0.5 * n_obs * (p * np.log(2.0 * np.pi) + log_det_psi + tr_inv_psi_S))
+
+    Lt_inv_psi = L.T * inv_psi[None, :]
+    M = np.eye(L.shape[1], dtype=np.float64) + Lt_inv_psi @ L
+    w_m, v_m = np.linalg.eigh(0.5 * (M + M.T))
+    w_safe = np.maximum(w_m, 1e-15)
+    log_det_M = float(np.sum(np.log(w_safe)))
+    M_inv = (v_m * (1.0 / w_safe)) @ v_m.T
+    beta = M_inv @ Lt_inv_psi
+    quad_corr = float(np.sum(beta * (Lt_inv_psi @ S)))
+    tr_inv_sigma_S = max(0.0, tr_inv_psi_S - quad_corr)
+    return float(-0.5 * n_obs * (p * np.log(2.0 * np.pi) + log_det_psi + log_det_M + tr_inv_sigma_S))
+
+
+def _fit_fa_em(
+    X_c: np.ndarray,
+    n_factors: int,
+    max_iter: int,
+    tol: float,
+    min_private_var: float,
+) -> Tuple[np.ndarray, np.ndarray, float, bool, int, float]:
+    """Fit Factor Analysis by exact Rubin-Thayer EM using symmetric eigh."""
+    n_obs, p = X_c.shape
+    S = (X_c.T @ X_c) / float(n_obs)
+    diag_S = np.maximum(np.diag(S), 0.0)
+    pos_var = diag_S[diag_S > 0.0]
+    scale_ref = float(np.median(pos_var)) if pos_var.size > 0 else 1.0
+    psi_floor = max(min_private_var * scale_ref, float(np.finfo(np.float64).tiny))
+
+    if n_factors == 0:
+        psi = np.maximum(diag_S, psi_floor)
+        L0 = np.zeros((p, 0), dtype=np.float64)
+        ll = _fa_log_likelihood_from_cov(S, n_obs, L0, psi)
+        return L0, psi, ll, True, 0, psi_floor
+
+    # Correlation-scale initialization: immune to high-private-variance neurons
+    # hijacking top covariance eigenvectors into a Heywood boundary trap.
+    std_s = np.sqrt(np.maximum(diag_S, psi_floor))
+    inv_std = np.where(diag_S > 0.0, 1.0 / std_s, 0.0)
+    R = S * np.outer(inv_std, inv_std)
+    w_r, v_r = np.linalg.eigh(0.5 * (R + R.T))
+    top_idx = np.argsort(w_r)[::-1][:n_factors]
+    w_excess = np.maximum(w_r[top_idx] - 1.0, 0.05)
+    L = (std_s[:, None] * v_r[:, top_idx]) * np.sqrt(w_excess)[None, :]
+    row_norm_sq = np.sum(L * L, axis=1)
+    max_init_shared = 0.8 * diag_S
+    shrink = np.where(
+        row_norm_sq > max_init_shared,
+        np.sqrt(np.divide(max_init_shared, row_norm_sq, out=np.ones_like(row_norm_sq), where=row_norm_sq > 0.0)),
+        1.0,
+    )
+    L = L * shrink[:, None]
+    psi = np.maximum(diag_S - np.sum(L * L, axis=1), psi_floor)
+
+    ll_init: Optional[float] = None
+    ll_prev = -np.inf
+    converged = False
+    n_iter = 0
+    eye_q = np.eye(n_factors, dtype=np.float64)
+    neg_tol = min(tol, 1e-7)
+
+    for it in range(1, max_iter + 1):
+        n_iter = it
+        inv_psi = 1.0 / psi
+        Lt_inv_psi = L.T * inv_psi[None, :]
+        M = eye_q + Lt_inv_psi @ L
+        w_m, v_m = np.linalg.eigh(0.5 * (M + M.T))
+        w_safe = np.maximum(w_m, 1e-15)
+        M_inv = (v_m * (1.0 / w_safe)) @ v_m.T
+        beta = M_inv @ Lt_inv_psi
+
+        log_det_psi = float(np.sum(np.log(psi)))
+        log_det_M = float(np.sum(np.log(w_safe)))
+        tr_inv_psi_S = float(np.sum(diag_S * inv_psi))
+        S_betaT = S @ beta.T
+        quad_corr = float(np.sum(Lt_inv_psi.T * S_betaT))
+        tr_inv_sigma_S = max(0.0, tr_inv_psi_S - quad_corr)
+        ll = float(-0.5 * n_obs * (p * np.log(2.0 * np.pi) + log_det_psi + log_det_M + tr_inv_sigma_S))
+
+        if ll_init is None:
+            ll_init = ll
+        else:
+            # Scale-invariant stopping: scaling X -> c*X shifts all LL by -N*p*log|c|,
+            # so both (ll - ll_prev) and (ll_prev - ll_init) are exact unit invariants.
+            ll_scale = max(1.0, abs(ll_prev - ll_init))
+            delta_ll = ll - ll_prev
+            if delta_ll <= tol * ll_scale and delta_ll >= -neg_tol * ll_scale:
+                converged = True
+                break
+        ll_prev = ll
+
+        Ezz = M_inv + beta @ S_betaT
+        w_z, v_z = np.linalg.eigh(0.5 * (Ezz + Ezz.T))
+        z_floor = 1e-12 * max(float(w_z[-1]), 1.0)
+        Ezz_inv = (v_z * (1.0 / np.maximum(w_z, z_floor))) @ v_z.T
+        L = S_betaT @ Ezz_inv
+        psi = np.maximum(
+            diag_S - 2.0 * np.sum(L * S_betaT, axis=1) + np.sum((L @ Ezz) * L, axis=1),
+            psi_floor,
+        )
+
+    ll_final = _fa_log_likelihood_from_cov(S, n_obs, L, psi)
+    return L, psi, ll_final, converged, n_iter, psi_floor
+
+
+def _canonicalize_fa_loadings(
+    X_c: np.ndarray, L: np.ndarray, psi: np.ndarray
+) -> Tuple[np.ndarray, np.ndarray, np.ndarray, np.ndarray, int]:
+    """Orthonormalize FA loadings via SVD and compute posterior scores and effective shared dim."""
+    n_obs, p = X_c.shape
+    q = L.shape[1]
+    if q == 0:
+        return (
+            np.zeros((p, 0), dtype=np.float64),
+            np.zeros((p, 0), dtype=np.float64),
+            np.zeros(0, dtype=np.float64),
+            np.zeros((n_obs, 0), dtype=np.float64),
+            0,
+        )
+    zero_rows = np.all(L == 0.0, axis=1)
+    U, s, _ = np.linalg.svd(L, full_matrices=False)
+    for j in range(q):
+        idx_max = int(np.argmax(np.abs(U[:, j])))
+        if U[idx_max, j] < 0.0:
+            U[:, j] *= -1.0
+    L_orth = U * s[None, :]
+    if np.any(zero_rows):
+        L_orth[zero_rows, :] = 0.0
+        n_active_s = int(np.sum(s > 0.0))
+        if n_active_s > 0:
+            U[zero_rows, :n_active_s] = 0.0
+    shared_eigs = s * s
+    total_shared = float(np.sum(shared_eigs))
+    if total_shared > 0.0:
+        cum = np.cumsum(shared_eigs) / total_shared
+        eff_dim = min(int(np.searchsorted(cum, 0.95 - 1e-12) + 1), q)
+    else:
+        eff_dim = 0
+
+    inv_psi = 1.0 / psi
+    Lt_inv_psi = L_orth.T * inv_psi[None, :]
+    M = np.eye(q, dtype=np.float64) + Lt_inv_psi @ L_orth
+    w_m, v_m = np.linalg.eigh(0.5 * (M + M.T))
+    M_inv = (v_m * (1.0 / np.maximum(w_m, 1e-15))) @ v_m.T
+    beta_orth = M_inv @ Lt_inv_psi
+    scores = X_c @ beta_orth.T
+    return L_orth, U, shared_eigs, scores, eff_dim
+
+
+def _validate_fa_array(X: np.ndarray, func_name: str) -> np.ndarray:
+    raw = np.asarray(X)
+    if raw.dtype.kind not in ("i", "u", "f"):
+        raise ValueError(f"{func_name}: X must be a real-valued numeric 2-D array; got dtype {raw.dtype}.")
+    arr = np.asarray(raw, dtype=np.float64)
+    if arr.ndim != 2:
+        raise ValueError(f"{func_name}: X must be 2-D (n_obs, n_features); got shape {arr.shape}.")
+    if not np.all(np.isfinite(arr)):
+        raise ValueError(f"{func_name}: X contains {int(np.sum(~np.isfinite(arr)))} non-finite value(s).")
+    if arr.shape[0] < 3 or arr.shape[1] < 2:
+        raise ValueError(
+            f"{func_name}: X requires n_obs >= 3 and n_features >= 2; got shape {arr.shape}."
+        )
+    return arr
+
+
+def _validate_fa_n_factors(
+    n_factors: Union[int, _FA_Sequence[int]],
+    n_features: int,
+    n_folds_int: int,
+    func_name: str,
+) -> Tuple[int, ...]:
+    if isinstance(n_factors, (bool, np.bool_)):
+        raise ValueError(f"{func_name}: n_factors must be an int >= 0 or sequence of ints; got {n_factors!r}.")
+    if isinstance(n_factors, (int, np.integer)):
+        cand = [int(n_factors)]
+    elif isinstance(n_factors, np.ndarray):
+        if n_factors.ndim != 1:
+            raise ValueError(f"{func_name}: n_factors array must be 1-D; got shape {n_factors.shape}.")
+        cand = n_factors.tolist()
+    elif isinstance(n_factors, _FA_Sequence) and not isinstance(n_factors, (str, bytes)):
+        cand = list(n_factors)
+    else:
+        raise ValueError(f"{func_name}: n_factors must be an int >= 0 or sequence of ints; got {n_factors!r}.")
+    if not cand:
+        raise ValueError(f"{func_name}: n_factors sequence must be non-empty.")
+    out: List[int] = []
+    seen: set[int] = set()
+    for val in cand:
+        if isinstance(val, (bool, np.bool_)) or not isinstance(val, (int, np.integer)):
+            raise ValueError(f"{func_name}: n_factors entry must be an integer; got {val!r}.")
+        qi = int(val)
+        if qi < 0 or qi >= n_features:
+            raise ValueError(
+                f"{func_name}: n_factors entry {qi} must satisfy 0 <= q < n_features ({n_features})."
+            )
+        if qi not in seen:
+            seen.add(qi)
+            out.append(qi)
+    if len(out) > 1 and n_folds_int < 2:
+        raise ValueError(
+            f"{func_name}: selecting among multiple n_factors candidates requires n_folds >= 2."
+        )
+    return tuple(sorted(out))
+
+
+def _validate_fa_groups(
+    groups: Optional[np.ndarray], n_obs: int, n_folds_int: int, func_name: str
+) -> Optional[np.ndarray]:
+    if groups is None:
+        return None
+    g_raw = np.asarray(groups)
+    if g_raw.ndim != 1 or g_raw.shape[0] != n_obs:
+        raise ValueError(f"{func_name}: groups must be 1-D of length n_obs={n_obs}; got shape {g_raw.shape}.")
+    if g_raw.dtype == np.bool_ or np.iscomplexobj(g_raw):
+        raise ValueError(f"{func_name}: groups must hold discrete real/string labels; got dtype {g_raw.dtype}.")
+    if np.issubdtype(g_raw.dtype, np.floating) and not np.all(np.isfinite(g_raw)):
+        raise ValueError(f"{func_name}: groups contains non-finite value(s).")
+    if g_raw.dtype == object:
+        for item in g_raw:
+            norm = item.item() if isinstance(item, np.generic) else item
+            if norm is None or isinstance(norm, (bool, complex)):
+                raise ValueError(f"{func_name}: groups contains invalid label {item!r}.")
+            try:
+                hash(norm)
+            except TypeError:
+                raise ValueError(f"{func_name}: groups contains unhashable label {item!r}.") from None
+            if isinstance(norm, float) and not np.isfinite(norm):
+                raise ValueError(f"{func_name}: groups contains non-finite value(s).")
+    label_map: Dict[Any, int] = {}
+    encoded = np.empty(n_obs, dtype=np.int64)
+    is_obj = g_raw.dtype == object
+    for idx, raw_item in enumerate(g_raw.tolist()):
+        item = raw_item.item() if isinstance(raw_item, np.generic) else raw_item
+        key = (type(item).__name__, item) if is_obj else item
+        if key not in label_map:
+            label_map[key] = len(label_map)
+        encoded[idx] = label_map[key]
+    if n_folds_int >= 2 and len(label_map) < n_folds_int:
+        raise ValueError(
+            f"{func_name}: groups has only {len(label_map)} unique group(s), fewer than n_folds={n_folds_int}."
+        )
+    return encoded
+
+
+def _make_fa_folds(
+    n_obs: int, n_folds: int, group_ids: Optional[np.ndarray], gen: np.random.Generator
+) -> List[Tuple[np.ndarray, np.ndarray]]:
+    if group_ids is None:
+        buckets = np.array_split(gen.permutation(n_obs), n_folds)
+    else:
+        g_buckets = np.array_split(gen.permutation(np.unique(group_ids)), n_folds)
+        buckets = [np.flatnonzero(np.isin(group_ids, gb)) for gb in g_buckets]
+    folds: List[Tuple[np.ndarray, np.ndarray]] = []
+    for k in range(n_folds):
+        val = np.sort(buckets[k])
+        tr = np.sort(np.concatenate([buckets[j] for j in range(n_folds) if j != k]))
+        folds.append((tr, val))
+    return folds
+
+
+def _eval_fa_cv(
+    arr: np.ndarray,
+    cand_dims: Tuple[int, ...],
+    folds: List[Tuple[np.ndarray, np.ndarray]],
+    max_iter: int,
+    tol: float,
+    min_private_var: float,
+) -> Tuple[Dict[int, float], Dict[int, float], int, int]:
+    """Evaluate exact out-of-fold Gaussian log-likelihood per candidate dimensionality."""
+    cv_totals: Dict[int, float] = {}
+    cv_sems: Dict[int, float] = {}
+    n_folds = len(folds)
+    fold_sizes = np.array([float(va_idx.size) for _, va_idx in folds], dtype=np.float64)
+    n_total = float(np.sum(fold_sizes))
+    weights = fold_sizes / n_total
+    w_sq_sum = float(np.sum(weights * weights))
+    w_denom = 1.0 - w_sq_sum
+    weighted_means: Dict[int, float] = {}
+
+    if any(tr_idx.size < 2 for tr_idx, _ in folds):
+        warnings.warn(
+            "factor_analysis: an outer training fold has fewer than 2 observations; "
+            "training covariance is zero on that fold.",
+            UserWarning,
+            stacklevel=3,
+        )
+
+    for q in cand_dims:
+        total_ll = 0.0
+        per_fold_mean = np.empty(n_folds, dtype=np.float64)
+        for k, (tr_idx, va_idx) in enumerate(folds):
+            X_tr, X_va = arr[tr_idx], arr[va_idx]
+            mu_tr = np.mean(X_tr, axis=0)
+            X_tr_c = X_tr - mu_tr
+            X_va_c = X_va - mu_tr
+            const_tr = np.asarray(_is_constant(X_tr, axis=0), dtype=bool)
+            if np.any(const_tr):
+                X_tr_c[:, const_tr] = 0.0
+                for j in np.flatnonzero(const_tr):
+                    if np.all(X_va[:, j] == X_tr[0, j]):
+                        X_va_c[:, j] = 0.0
+            L_tr, psi_tr, _, _, _, _ = _fit_fa_em(
+                X_tr_c, q, max_iter, tol, min_private_var
+            )
+            S_va = (X_va_c.T @ X_va_c) / float(X_va.shape[0])
+            ll_k = _fa_log_likelihood_from_cov(S_va, X_va.shape[0], L_tr, psi_tr)
+            total_ll += ll_k
+            per_fold_mean[k] = ll_k / float(X_va.shape[0])
+        cv_totals[q] = float(total_ll)
+        w_mean = float(total_ll / n_total)
+        weighted_means[q] = w_mean
+        if n_folds >= 2 and w_denom > 1e-12:
+            w_var = float(np.sum(weights * (per_fold_mean - w_mean) ** 2) / w_denom)
+            cv_sems[q] = float(np.sqrt(max(w_var, 0.0) * w_sq_sum))
+        else:
+            cv_sems[q] = float("nan")
+
+    best_q = max(cand_dims, key=lambda q: weighted_means[q])
+    best_sem = cv_sems[best_q]
+    threshold = weighted_means[best_q] - (best_sem if np.isfinite(best_sem) else 0.0)
+    one_se_q = min((q for q in cand_dims if weighted_means[q] >= threshold), default=best_q)
+    return cv_totals, cv_sems, int(best_q), int(one_se_q)
+
+
+def _validate_fa_float(val: Any, name: str, *, strict_pos: bool, func_name: str) -> float:
+    if isinstance(val, (bool, np.bool_, str, bytes)):
+        raise ValueError(f"{func_name}: {name} must be a finite float; got {val!r}.")
+    try:
+        fv = float(val)
+    except (TypeError, ValueError):
+        raise ValueError(f"{func_name}: {name} must be a finite float; got {val!r}.") from None
+    if not np.isfinite(fv) or (fv <= 0.0 if strict_pos else fv < 0.0):
+        raise ValueError(f"{func_name}: {name} out of valid range; got {val!r}.")
+    return fv
+
+
+def factor_analysis(
+    X: np.ndarray,
+    *,
+    n_factors: Union[int, _FA_Sequence[int]],
+    n_folds: int = 5,
+    groups: Optional[np.ndarray] = None,
+    max_iter: int = 200,
+    tol: float = 1e-6,
+    min_private_var: float = 1e-6,
+    rng: RNGLike = DEFAULT_SEED,
+    signal_class: Any = _OMITTED,
+) -> FactorAnalysisResult:
+    """Decompose population covariance into shared latent factors and private noise via EM.
+
+    Fits the Gaussian Factor Analysis model
+    :math:`x_i = \\mu + L z_i + \\varepsilon_i` with
+    :math:`z_i \\sim \\mathcal{N}(0, I_q)` and diagonal private noise
+    :math:`\\varepsilon_i \\sim \\mathcal{N}(0, \\Psi)` using exact Woodbury EM
+    (Rubin & Thayer, 1982; Yu et al., 2009). Unlike PCA, private variance
+    :math:`\\Psi` is modeled explicitly per neuron or channel, isolating true
+    shared co-fluctuation dimensionality :math:`L L^\\top`. When ``n_factors``
+    is a sequence of candidate dimensionalities, ``n_folds >= 2`` selects
+    ``n_factors`` by held-out Gaussian log-likelihood (K-fold or grouped CV).
+
+    Args:
+        X: Real-valued population activity matrix, shape
+            ``(n_obs, n_features)`` with ``n_obs >= 3`` and ``n_features >= 2``.
+        n_factors: Non-negative integer latent dimensionality
+            (``0 <= q < n_features``) or a sequence of candidate integers for
+            cross-validated selection. Note: above the Ledermann identifiability
+            bound ``0.5 * ((p - q)**2 - (p + q)) < 0``, loadings and private
+            variances are not uniquely identifiable even up to rotation.
+        n_folds: Number of CV folds (``0`` to skip CV, or ``>= 2``).
+        groups: Optional 1-D group labels of length ``n_obs`` (e.g., trial or
+            block IDs) for leak-free grouped K-fold CV.
+        max_iter: Maximum EM iterations per fit (default ``200``).
+        tol: Relative log-likelihood convergence tolerance (default ``1e-6``).
+        min_private_var: Relative Heywood-case private variance floor scaled by
+            the median positive feature variance (default ``1e-6``).
+        rng: Random number generator or integer seed for CV fold splits.
+        signal_class: Signal-class identifier (e.g., ``"spikes"``, ``"lfp"``,
+            ``"generic"``); mixed spike/LFP strings are refused.
+
+    Returns:
+        :class:`FactorAnalysisResult` with orthonormalized ``loadings``,
+        ``shared_basis``, ``private_variances``, ``shared_variance_fraction``,
+        ``effective_shared_dim``, posterior ``scores``, and optional CV
+        log-likelihood curve.
+
+    Raises:
+        TypeError: On invalid ``rng``.
+        ValueError: On non-finite, boolean, complex, or invalid shapes,
+            out-of-range ``n_factors``, invalid ``n_folds``/``groups``, or
+            invalid solver parameters (``max_iter < 1``, ``tol < 0``, or
+            ``min_private_var <= 0``).
+
+    References:
+        - Rubin, D. B., & Thayer, D. T. (1982). EM algorithms for ML factor
+          analysis. *Psychometrika* 47(1), 69-76. doi:10.1007/BF02293851
+        - Yu, B. M., Cunningham, J. P., Santhanam, G., Ryu, S. I., Shenoy,
+          K. V., & Sahani, M. (2009). Gaussian-process factor analysis for
+          low-dimensional single-trial analysis of neural population activity.
+          *Journal of Neurophysiology* 102(1), 614-635.
+          doi:10.1152/jn.90941.2008
+    """
+    func_name = "factor_analysis"
+    _check_signal_class(func_name, signal_class, 1)
+    arr = _validate_fa_array(X, func_name)
+    n_obs, n_features = arr.shape
+
+    if isinstance(n_folds, (bool, np.bool_)) or not isinstance(n_folds, (int, np.integer)) or int(n_folds) < 0:
+        raise ValueError(f"{func_name}: n_folds must be 0 or an integer >= 2; got {n_folds!r}.")
+    n_folds_int = int(n_folds)
+    if n_folds_int == 1 or n_folds_int > n_obs:
+        raise ValueError(f"{func_name}: n_folds ({n_folds_int}) must be 0 or in [2, n_obs={n_obs}].")
+
+    if isinstance(max_iter, (bool, np.bool_)) or not isinstance(max_iter, (int, np.integer)) or int(max_iter) < 1:
+        raise ValueError(f"{func_name}: max_iter must be an integer >= 1; got {max_iter!r}.")
+    max_iter_int = int(max_iter)
+
+    tol_val = _validate_fa_float(tol, "tol", strict_pos=False, func_name=func_name)
+    min_priv_val = _validate_fa_float(min_private_var, "min_private_var", strict_pos=True, func_name=func_name)
+    cand_dims = _validate_fa_n_factors(n_factors, n_features, n_folds_int, func_name)
+    group_ids = _validate_fa_groups(groups, n_obs, n_folds_int, func_name)
+    gen, seed_entropy = recorded_rng(rng, func_name)
+
+    cv_totals: Optional[Dict[int, float]] = None
+    cv_sems: Optional[Dict[int, float]] = None
+    one_se_q: Optional[int] = None
+
+    if n_folds_int >= 2:
+        folds = _make_fa_folds(n_obs, n_folds_int, group_ids, gen)
+        cv_totals, cv_sems, best_q, one_se_q = _eval_fa_cv(
+            arr, cand_dims, folds, max_iter_int, tol_val, min_priv_val
+        )
+    else:
+        best_q = cand_dims[0]
+
+    mu_all = np.mean(arr, axis=0)
+    X_c = arr - mu_all
+    const_cols = np.asarray(_is_constant(arr, axis=0), dtype=bool)
+    if np.any(const_cols):
+        X_c[:, const_cols] = 0.0
+
+    L_raw, psi, ll_full, converged, n_iter, psi_floor = _fit_fa_em(
+        X_c, best_q, max_iter_int, tol_val, min_priv_val
+    )
+    L_orth, U_shared, shared_eigs, scores, eff_dim = _canonicalize_fa_loadings(X_c, L_raw, psi)
+
+    shared_vars = np.sum(L_orth * L_orth, axis=1)
+    total_vars = shared_vars + psi
+    shared_frac = np.divide(shared_vars, total_vars, out=np.zeros_like(shared_vars), where=total_vars > 0.0)
+    total_var_sum = float(np.sum(total_vars))
+    overall_shared_frac = float(np.sum(shared_vars) / total_var_sum) if total_var_sum > 0.0 else 0.0
+
+    diagnostics: Dict[str, Any] = {
+        "one_se_n_factors": one_se_q,
+        "overall_shared_variance_fraction": overall_shared_frac,
+        "psi_floor": float(psi_floor),
+        "n_heywood_floored": int(np.sum((~const_cols) & (psi <= psi_floor * (1.0 + 1e-9)))),
+        "n_constant_features": int(np.sum(const_cols)),
+    }
+    params: Dict[str, Any] = {
+        "candidate_n_factors": list(cand_dims),
+        "n_folds": n_folds_int,
+        "grouped": bool(group_ids is not None and n_folds_int >= 2),
+        "max_iter": max_iter_int,
+        "tol": tol_val,
+        "min_private_var": min_priv_val,
+        "scheme": (
+            ("grouped_kfold_cv" if group_ids is not None else "kfold_cv")
+            if n_folds_int >= 2
+            else "none"
+        ),
+        "surrogate_seed_entropy": int(seed_entropy),
+        "signal_class": None if signal_class is _OMITTED else signal_class,
+    }
+    return FactorAnalysisResult(
+        n_factors=best_q,
+        loadings=L_orth,
+        shared_basis=U_shared,
+        private_variances=psi,
+        shared_variances=shared_vars,
+        shared_variance_fraction=shared_frac,
+        shared_eigenvalues=shared_eigs,
+        effective_shared_dim=eff_dim,
+        mean=mu_all,
+        scores=scores,
+        log_likelihood=float(ll_full),
+        cv_log_likelihood_by_dim=cv_totals,
+        cv_log_likelihood_sem_by_dim=cv_sems,
+        converged=bool(converged),
+        n_iter=int(n_iter),
+        seed_entropy=int(seed_entropy),
+        n_obs=n_obs,
+        n_features=n_features,
+        params=params,
+        diagnostics=diagnostics,
+    )
+
+
+@dataclass
+class SubspaceAlignmentResult(DictAccessMixin):
+    """Result of :func:`subspace_alignment`.
+
+    Attributes:
+        alignment_index: Symmetric alignment index in ``[0, 1]``:
+            ``0.5 * (alignment_a_to_b + alignment_b_to_a)`` in ``"data"`` mode,
+            or ``mean_cos_sq`` in ``"basis"`` mode.
+        alignment_a_to_b: Elsayed et al. (2016) directional alignment index
+            :math:`\\mathrm{tr}(U_A^\\top C_B U_A) / \\sum_{i=1}^d \\lambda_i(C_B)`
+            (or ``mean_cos_sq`` in ``"basis"`` mode).
+        alignment_b_to_a: Reverse directional alignment index
+            :math:`\\mathrm{tr}(U_B^\\top C_A U_B) / \\sum_{i=1}^d \\lambda_i(C_A)`
+            (or ``mean_cos_sq`` in ``"basis"`` mode).
+        principal_angles_rad: Ascending principal angles
+            :math:`0 \\le \\theta_1 \\le \\dots \\le \\theta_k \\le \\pi/2`
+            in radians (Björck & Golub, 1973), shape ``(k,)``.
+        principal_angles_deg: Ascending principal angles in degrees,
+            shape ``(k,)``.
+        grassmann_distance: Geodesic Grassmann distance
+            :math:`\\sqrt{\\sum_i \\theta_i^2}` in radians.
+        mean_cos_sq: Mean squared cosine of principal angles
+            :math:`(1/k) \\sum_i \\cos^2 \\theta_i \\in [0, 1]`.
+        basis_a: Orthonormal basis for subspace ``A``, shape
+            ``(n_features, d_a)``.
+        basis_b: Orthonormal basis for subspace ``B``, shape
+            ``(n_features, d_b)``.
+        p_value_aligned: Upper-tail Phipson-Smyth p-value testing whether
+            ``alignment_index`` exceeds covariance-matched (``"data"``) or
+            Haar-random (``"basis"``) subspaces when ``n_surrogates > 0``,
+            else ``None``.
+        p_value_orthogonal: Lower-tail Phipson-Smyth p-value testing whether
+            ``alignment_index`` is smaller (more orthogonal) than null
+            subspaces when ``n_surrogates > 0``, else ``None``.
+        surrogate_alignment_mean: Mean null alignment index when
+            ``n_surrogates > 0``, else ``None``.
+        surrogate_alignment_std: SD of null alignment index when
+            ``n_surrogates > 0``, else ``None``.
+        seed_entropy: Integer entropy reproducing null surrogates via ``rng=``.
+        n_features: Ambient feature dimensionality.
+        n_dims_a: Subspace dimensionality of ``A``.
+        n_dims_b: Subspace dimensionality of ``B``.
+        params: Provenance dictionary of resolved call parameters.
+        diagnostics: Null scheme and rank/variance diagnostics.
+    """
+
+    alignment_index: float
+    alignment_a_to_b: float
+    alignment_b_to_a: float
+    principal_angles_rad: np.ndarray
+    principal_angles_deg: np.ndarray
+    grassmann_distance: float
+    mean_cos_sq: float
+    basis_a: np.ndarray
+    basis_b: np.ndarray
+    p_value_aligned: Optional[float]
+    p_value_orthogonal: Optional[float]
+    surrogate_alignment_mean: Optional[float]
+    surrogate_alignment_std: Optional[float]
+    seed_entropy: int
+    n_features: int
+    n_dims_a: int
+    n_dims_b: int
+    params: Dict[str, Any] = field(default_factory=dict)
+    diagnostics: Dict[str, Any] = field(default_factory=dict)
+
+    def to_dict(self) -> Dict[str, Any]:
+        return {
+            "alignment_index": float(self.alignment_index),
+            "alignment_a_to_b": float(self.alignment_a_to_b),
+            "alignment_b_to_a": float(self.alignment_b_to_a),
+            "principal_angles_rad": self.principal_angles_rad.tolist(),
+            "principal_angles_deg": self.principal_angles_deg.tolist(),
+            "grassmann_distance": float(self.grassmann_distance),
+            "mean_cos_sq": float(self.mean_cos_sq),
+            "basis_a": self.basis_a.tolist(),
+            "basis_b": self.basis_b.tolist(),
+            "p_value_aligned": None if self.p_value_aligned is None else float(self.p_value_aligned),
+            "p_value_orthogonal": None if self.p_value_orthogonal is None else float(self.p_value_orthogonal),
+            "surrogate_alignment_mean": (
+                None if self.surrogate_alignment_mean is None else float(self.surrogate_alignment_mean)
+            ),
+            "surrogate_alignment_std": (
+                None if self.surrogate_alignment_std is None else float(self.surrogate_alignment_std)
+            ),
+            "seed_entropy": int(self.seed_entropy),
+            "n_features": int(self.n_features),
+            "n_dims_a": int(self.n_dims_a),
+            "n_dims_b": int(self.n_dims_b),
+            "params": dict(self.params),
+            "diagnostics": dict(self.diagnostics),
+        }
+
+
+def _bjorck_golub_principal_angles(U_a: np.ndarray, U_b: np.ndarray) -> np.ndarray:
+    """Compute ascending principal angles in [0, pi/2] to full precision (Björck & Golub, 1973)."""
+    if U_a.shape[1] > U_b.shape[1]:
+        U_small, U_big = U_b, U_a
+    else:
+        U_small, U_big = U_a, U_b
+    cos_vals = np.clip(np.linalg.svd(U_small.T @ U_big, compute_uv=False), 0.0, 1.0)
+    sin_vals = np.sort(
+        np.clip(np.linalg.svd(U_small - U_big @ (U_big.T @ U_small), compute_uv=False), 0.0, 1.0)
+    )
+    thresh = 1.0 / np.sqrt(2.0)
+    angles = np.where(cos_vals > thresh, np.arcsin(sin_vals), np.arccos(cos_vals))
+    return np.sort(np.clip(angles, 0.0, 0.5 * np.pi))
+
+
+def _orthonormalize_basis(M: np.ndarray, name: str, func_name: str) -> np.ndarray:
+    """Orthonormalize columns of M via QR, refusing rank-deficient basis matrices."""
+    s = np.linalg.svd(M, compute_uv=False)
+    if s.size == 0 or s[0] <= 0.0 or s[-1] <= 1e-10 * s[0]:
+        raise ValueError(
+            f"{func_name}: {name} basis columns are linearly dependent or zero (rank-deficient)."
+        )
+    Q, R = np.linalg.qr(M, mode="reduced")
+    signs = np.where(np.diag(R) >= 0.0, 1.0, -1.0)
+    return Q * signs[None, :]
+
+
+def _random_haar_basis(p: int, d: int, gen: np.random.Generator) -> np.ndarray:
+    """Draw a Haar-uniform random orthonormal basis (p, d) via Mezzadri QR."""
+    G = gen.standard_normal((p, d))
+    Q, R = np.linalg.qr(G, mode="reduced")
+    signs = np.where(np.diag(R) >= 0.0, 1.0, -1.0)
+    return Q * signs[None, :]
+
+
+def _validate_subspace_input(arr_in: np.ndarray, name: str, func_name: str) -> np.ndarray:
+    raw = np.asarray(arr_in)
+    if raw.dtype.kind not in ("i", "u", "f"):
+        raise ValueError(f"{func_name}: {name} must be a real-valued numeric 2-D array; got dtype {raw.dtype}.")
+    arr = np.asarray(raw, dtype=np.float64)
+    if arr.ndim != 2:
+        raise ValueError(f"{func_name}: {name} must be 2-D; got shape {arr.shape}.")
+    if not np.all(np.isfinite(arr)):
+        raise ValueError(f"{func_name}: {name} contains {int(np.sum(~np.isfinite(arr)))} non-finite value(s).")
+    return arr
+
+
+def _alignment_data_null(
+    C_a: np.ndarray,
+    C_b: np.ndarray,
+    C_pool: np.ndarray,
+    denom_a: float,
+    denom_b: float,
+    d: int,
+    n_surr: int,
+    gen: np.random.Generator,
+) -> Tuple[Optional[np.ndarray], bool]:
+    """Elsayed et al. (2016) covariance-matched random subspace null."""
+    w_p, v_p = np.linalg.eigh(0.5 * (C_pool + C_pool.T))
+    w_max = float(w_p[-1]) if w_p.size > 0 else 0.0
+    eff_rank = int(np.sum(w_p > 1e-12 * w_max)) if w_max > 0.0 else 0
+    if eff_rank < d or denom_a <= 0.0 or denom_b <= 0.0:
+        return None, True
+    C_half = (v_p * np.sqrt(np.maximum(w_p, 0.0))[None, :]) @ v_p.T
+    p = C_pool.shape[0]
+    surr = np.empty(n_surr, dtype=np.float64)
+    for b in range(n_surr):
+        Q1, _ = np.linalg.qr(C_half @ gen.standard_normal((p, d)), mode="reduced")
+        Q2, _ = np.linalg.qr(C_half @ gen.standard_normal((p, d)), mode="reduced")
+        a_1b = float(np.clip(np.sum(Q1 * (C_b @ Q1)) / denom_b, 0.0, 1.0))
+        a_2a = float(np.clip(np.sum(Q2 * (C_a @ Q2)) / denom_a, 0.0, 1.0))
+        surr[b] = 0.5 * (a_1b + a_2a)
+    return surr, False
+
+
+def _score_alignment_surrogates(
+    obs: float, surr: Optional[np.ndarray]
+) -> Tuple[Optional[float], Optional[float], Optional[float], Optional[float]]:
+    if surr is None:
+        return float("nan"), float("nan"), float("nan"), float("nan")
+    finite = surr[np.isfinite(surr)]
+    if finite.size == 0 or not np.isfinite(obs):
+        return float("nan"), float("nan"), float("nan"), float("nan")
+    n_ge = _count_at_least_as_extreme(finite, obs, "greater")
+    n_le = _count_at_least_as_extreme(finite, obs, "less")
+    p_hi = float(_p_from_count(n_ge, int(finite.size), "greater"))
+    p_lo = float(_p_from_count(n_le, int(finite.size), "less"))
+    return p_hi, p_lo, float(np.mean(finite)), float(np.std(finite, ddof=0))
+
+
+def _subspace_alignment_data_mode(
+    arr_a: np.ndarray,
+    arr_b: np.ndarray,
+    n_dims: Optional[int],
+    n_surr: int,
+    gen: np.random.Generator,
+    func_name: str,
+) -> Tuple[np.ndarray, np.ndarray, float, float, float, Optional[np.ndarray], bool, bool]:
+    if arr_a.shape[1] != arr_b.shape[1]:
+        raise ValueError(
+            f"{func_name}: A has {arr_a.shape[1]} features but B has {arr_b.shape[1]}; must match."
+        )
+    n_a, p = arr_a.shape
+    n_b = arr_b.shape[0]
+    if p < 2 or n_a < 2 or n_b < 2:
+        raise ValueError(
+            f"{func_name}: 'data' mode requires n_features >= 2 and >= 2 observations per matrix."
+        )
+    max_d = min(p, n_a - 1, n_b - 1)
+    if n_dims is None:
+        d = min(6, max_d)
+    else:
+        if isinstance(n_dims, (bool, np.bool_)) or not isinstance(n_dims, (int, np.integer)):
+            raise ValueError(f"{func_name}: n_dims must be a positive integer; got {n_dims!r}.")
+        d = int(n_dims)
+        if d < 1 or d > max_d:
+            raise ValueError(f"{func_name}: n_dims ({d}) must be in [1, {max_d}].")
+
+    Ac = arr_a - np.mean(arr_a, axis=0)
+    Bc = arr_b - np.mean(arr_b, axis=0)
+    Ac[:, np.asarray(_is_constant(arr_a, axis=0), dtype=bool)] = 0.0
+    Bc[:, np.asarray(_is_constant(arr_b, axis=0), dtype=bool)] = 0.0
+
+    C_a = (Ac.T @ Ac) / float(n_a - 1)
+    C_b = (Bc.T @ Bc) / float(n_b - 1)
+    w_a, v_a = np.linalg.eigh(0.5 * (C_a + C_a.T))
+    w_b, v_b = np.linalg.eigh(0.5 * (C_b + C_b.T))
+    ord_a = np.argsort(w_a)[::-1]
+    ord_b = np.argsort(w_b)[::-1]
+    U_a = v_a[:, ord_a[:d]]
+    U_b = v_b[:, ord_b[:d]]
+
+    wa_max = float(w_a[ord_a[0]]) if w_a.size > 0 else 0.0
+    wb_max = float(w_b[ord_b[0]]) if w_b.size > 0 else 0.0
+    eff_rank_a = int(np.sum(w_a > 1e-12 * wa_max)) if wa_max > 0.0 else 0
+    eff_rank_b = int(np.sum(w_b > 1e-12 * wb_max)) if wb_max > 0.0 else 0
+    data_rank_def = (eff_rank_a < d) or (eff_rank_b < d)
+
+    denom_a = float(np.sum(np.maximum(w_a[ord_a[:d]], 0.0)))
+    denom_b = float(np.sum(np.maximum(w_b[ord_b[:d]], 0.0)))
+    if data_rank_def or denom_a <= 0.0 or denom_b <= 0.0:
+        return U_a, U_b, float("nan"), float("nan"), float("nan"), None, False, True
+
+    align_ab = float(np.clip(np.sum(U_a * (C_b @ U_a)) / denom_b, 0.0, 1.0))
+    align_ba = float(np.clip(np.sum(U_b * (C_a @ U_b)) / denom_a, 0.0, 1.0))
+    align_sym = 0.5 * (align_ab + align_ba)
+    surr_vals: Optional[np.ndarray] = None
+    pool_rank_def = False
+    if n_surr > 0:
+        C_pool = ((n_a - 1) * C_a + (n_b - 1) * C_b) / float(n_a + n_b - 2)
+        surr_vals, pool_rank_def = _alignment_data_null(
+            C_a, C_b, C_pool, denom_a, denom_b, d, n_surr, gen
+        )
+    return U_a, U_b, align_ab, align_ba, align_sym, surr_vals, pool_rank_def, False
+
+
+def subspace_alignment(
+    A: np.ndarray,
+    B: np.ndarray,
+    *,
+    n_dims: Optional[int] = None,
+    input_mode: str = "data",
+    n_surrogates: int,
+    rng: RNGLike = DEFAULT_SEED,
+    signal_class: Any = _OMITTED,
+) -> SubspaceAlignmentResult:
+    """Measure geometric alignment and orthogonality between two neural subspaces.
+
+    Computes exact Björck & Golub (1973) principal angles
+    :math:`0 \\le \\theta_1 \\le \\dots \\le \\theta_k \\le \\pi/2`, geodesic
+    Grassmann distance, mean squared cosine, and (in ``input_mode="data"``)
+    the Elsayed et al. (2016) covariance-weighted alignment index
+    :math:`A_{A \\to B} = \\mathrm{tr}(U_A^\\top C_B U_A) / \\sum_{i=1}^d \\lambda_i(C_B)`
+    together with upper-tail (alignment) and lower-tail (orthogonality)
+    Phipson-Smyth p-values against covariance-matched (``"data"``) or
+    Haar-uniform (``"basis"``) random subspaces.
+
+    Args:
+        A: When ``input_mode="data"``, observation matrix of shape
+            ``(n_obs_a, n_features)``; when ``input_mode="basis"``, full-rank
+            basis matrix of shape ``(n_features, d_a)``.
+        B: When ``input_mode="data"``, observation matrix of shape
+            ``(n_obs_b, n_features)``; when ``input_mode="basis"``, full-rank
+            basis matrix of shape ``(n_features, d_b)``.
+        n_dims: Subspace dimensionality ``d`` to extract via PCA when
+            ``input_mode="data"`` (default ``min(6, n_features, n_obs_a - 1,
+            n_obs_b - 1)``). Must be ``None`` when ``input_mode="basis"``.
+        input_mode: Explicit input representation: ``"data"`` (default) or
+            ``"basis"``.
+        n_surrogates: Required keyword-only non-negative integer number of
+            random-subspace null draws (``0`` skips null p-values).
+        rng: Random number generator or integer seed for null draws.
+        signal_class: Signal-class identifier (e.g., ``"spikes"``, ``"lfp"``,
+            ``"generic"``); mixed spike/LFP strings are refused.
+
+    Returns:
+        :class:`SubspaceAlignmentResult` with alignment indices, principal
+        angles, Grassmann distance, orthonormal bases, and optional alignment /
+        orthogonality p-values.
+
+    Raises:
+        TypeError: On omitted ``n_surrogates`` or invalid ``rng``.
+        ValueError: On non-finite, boolean, complex, shape-mismatched, or
+            rank-deficient inputs, invalid ``input_mode``, ``n_dims``, or
+            ``n_surrogates``.
+
+    References:
+        - Björck, Å., & Golub, G. H. (1973). Numerical methods for computing
+          angles between linear subspaces. *Mathematics of Computation*
+          27(123), 579-594. doi:10.1090/S0025-5718-1973-0348991-3
+        - Elsayed, G. F., Lara, A. H., Kaufman, M. T., Churchland, M. M., &
+          Cunningham, J. P. (2016). Reorganization between preparatory and
+          movement population responses in motor cortex. *Nature
+          Communications* 7, 13239. doi:10.1038/ncomms13239
+        - Phipson, B., & Smyth, G. K. (2010). Permutation p-values should
+          never be zero: calculating exact p-values when permutations are
+          randomly drawn. *Statistical Applications in Genetics and Molecular
+          Biology* 9(1). doi:10.2202/1544-6115.1585
+    """
+    func_name = "subspace_alignment"
+    _check_signal_class(func_name, signal_class, 1)
+
+    if input_mode not in ("data", "basis"):
+        raise ValueError(f"{func_name}: input_mode must be 'data' or 'basis'; got {input_mode!r}.")
+    if isinstance(n_surrogates, (bool, np.bool_)) or not isinstance(n_surrogates, (int, np.integer)) or int(n_surrogates) < 0:
+        raise ValueError(f"{func_name}: n_surrogates must be an integer >= 0; got {n_surrogates!r}.")
+    n_surr = int(n_surrogates)
+
+    arr_a = _validate_subspace_input(A, "A", func_name)
+    arr_b = _validate_subspace_input(B, "B", func_name)
+    gen, seed_entropy = recorded_rng(rng, func_name)
+
+    pool_rank_deficient = False
+    data_rank_deficient = False
+    p_hi: Optional[float] = None
+    p_lo: Optional[float] = None
+    surr_mean: Optional[float] = None
+    surr_std: Optional[float] = None
+
+    if input_mode == "data":
+        U_a, U_b, align_ab, align_ba, align_sym, surr_vals, pool_rank_deficient, data_rank_deficient = (
+            _subspace_alignment_data_mode(arr_a, arr_b, n_dims, n_surr, gen, func_name)
+        )
+        p = arr_a.shape[1]
+        d_a = d_b = U_a.shape[1]
+        surr_scheme = "covariance_matched_random_subspace"
+        if n_surr > 0:
+            p_hi, p_lo, surr_mean, surr_std = _score_alignment_surrogates(align_sym, surr_vals)
+    else:
+        if n_dims is not None:
+            raise ValueError(f"{func_name}: n_dims must be None when input_mode='basis'; got {n_dims!r}.")
+        if arr_a.shape[0] != arr_b.shape[0]:
+            raise ValueError(
+                f"{func_name}: A has {arr_a.shape[0]} ambient features but B has {arr_b.shape[0]}; must match."
+            )
+        p, d_a = arr_a.shape
+        d_b = arr_b.shape[1]
+        if p < 2 or d_a < 1 or d_b < 1 or d_a > p or d_b > p:
+            raise ValueError(
+                f"{func_name}: 'basis' mode requires n_features >= 2 and 1 <= d <= n_features."
+            )
+        U_a = _orthonormalize_basis(arr_a, "A", func_name)
+        U_b = _orthonormalize_basis(arr_b, "B", func_name)
+        surr_scheme = "haar_random_subspace"
+
+    if data_rank_deficient:
+        k_min = min(d_a, d_b)
+        angles_rad = np.full(k_min, np.nan, dtype=np.float64)
+        angles_deg = np.full(k_min, np.nan, dtype=np.float64)
+        grassmann = float("nan")
+        mean_cos_sq = float("nan")
+    else:
+        angles_rad = _bjorck_golub_principal_angles(U_a, U_b)
+        angles_deg = np.degrees(angles_rad)
+        grassmann = float(np.sqrt(np.sum(angles_rad * angles_rad)))
+        mean_cos_sq = float(np.mean(np.cos(angles_rad) ** 2))
+
+    if input_mode == "basis":
+        align_ab = align_ba = align_sym = mean_cos_sq
+        if n_surr > 0:
+            k_min = min(d_a, d_b)
+            surr_vals = np.empty(n_surr, dtype=np.float64)
+            for b in range(n_surr):
+                Q1 = _random_haar_basis(p, d_a, gen)
+                Q2 = _random_haar_basis(p, d_b, gen)
+                surr_vals[b] = float(np.sum((Q1.T @ Q2) ** 2) / float(k_min))
+            p_hi, p_lo, surr_mean, surr_std = _score_alignment_surrogates(align_sym, surr_vals)
+
+    diagnostics: Dict[str, Any] = {
+        "pool_rank_deficient": bool(pool_rank_deficient),
+        "data_rank_deficient": bool(data_rank_deficient),
+        "n_principal_angles": int(angles_rad.size),
+    }
+    params: Dict[str, Any] = {
+        "input_mode": input_mode,
+        "n_dims_a": int(d_a),
+        "n_dims_b": int(d_b),
+        "n_surrogates": n_surr,
+        "surrogate_scheme": surr_scheme if n_surr > 0 else "none",
+        "surrogate_seed_entropy": int(seed_entropy),
+        "signal_class": None if signal_class is _OMITTED else signal_class,
+    }
+    return SubspaceAlignmentResult(
+        alignment_index=float(align_sym),
+        alignment_a_to_b=float(align_ab),
+        alignment_b_to_a=float(align_ba),
+        principal_angles_rad=angles_rad,
+        principal_angles_deg=angles_deg,
+        grassmann_distance=grassmann,
+        mean_cos_sq=mean_cos_sq,
+        basis_a=U_a,
+        basis_b=U_b,
+        p_value_aligned=p_hi,
+        p_value_orthogonal=p_lo,
+        surrogate_alignment_mean=surr_mean,
+        surrogate_alignment_std=surr_std,
+        seed_entropy=int(seed_entropy),
+        n_features=int(p),
+        n_dims_a=int(d_a),
+        n_dims_b=int(d_b),
+        params=params,
+        diagnostics=diagnostics,
+    )

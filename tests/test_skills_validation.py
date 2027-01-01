@@ -966,6 +966,15 @@ _RETURN_CONTENT_PROBES = {
         np.random.default_rng(1).normal(size=(30, 3)),
         bin_s=0.05, ridge_grid=0.1, n_folds=3, rng=0, signal_class="spikes",
     ),
+    "factor_analysis": lambda: jnwb.factor_analysis(
+        np.random.default_rng(0).normal(size=(24, 5)),
+        n_factors=2, n_folds=3, rng=0, signal_class="generic",
+    ),
+    "subspace_alignment": lambda: jnwb.subspace_alignment(
+        np.random.default_rng(0).normal(size=(20, 5)),
+        np.random.default_rng(1).normal(size=(20, 5)),
+        n_dims=2, n_surrogates=0, rng=0, signal_class="generic",
+    ),
 }
 
 

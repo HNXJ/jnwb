@@ -213,6 +213,18 @@ per marginalization ([Kobak et al., 2016](references.md#representational-analysi
 `DPCAResult` with per-component `demixing_scores` and optional per-neuron cell-permutation
 `p_values`.
 
+### Shared-vs-private factor analysis & subspace alignment (`factor_analysis`, `subspace_alignment`)
+
+`factor_analysis(X, *, n_factors, ...)` separates shared low-rank population covariance from
+per-feature private noise via Woodbury EM ([Rubin & Thayer, 1982](references.md#representational-analysis);
+[Yu et al., 2009](references.md#representational-analysis)), returning a `FactorAnalysisResult` with
+orthonormalized `shared_basis`, `shared_variance_fraction`, `effective_shared_dim`, and optional CV
+dimensionality selection. `subspace_alignment(A, B, *, n_surrogates, ...)` computes exact principal
+angles ([Björck & Golub, 1973](references.md#representational-analysis)) and covariance-weighted
+alignment indices with random-subspace alignment and orthogonality p-values
+([Elsayed et al., 2016](references.md#representational-analysis)), returning a
+`SubspaceAlignmentResult`.
+
 ### Discrete-state population dynamics (`poisson_hmm`)
 
 `poisson_hmm(spike_counts, *, bin_s, n_states, ...)` fits a multivariate Poisson Hidden Markov

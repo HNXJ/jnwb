@@ -957,6 +957,8 @@ algorithm column still describes the replaced code for both rows.
 | `DPCAResult` | result container | Dataclass holding per-marginalization dPCA projections, orthonormal encoders, decoders, ANOVA variance shares, demixing scores, and surrogate p-values; no heavy `__post_init__`. |
 | `PoissonHMMResult` | result container | Dataclass holding Poisson HMM state firing rates, transition matrix, Viterbi MAP states, posteriors, log-likelihood, AIC/BIC, and optional CV log-likelihood; no heavy `__post_init__`. |
 | `PointProcessGLMResult` | result container | Dataclass holding Poisson GLM intercept, coefficients, predicted rates, train/CV deviance explained, bits per spike, group deviance partitions, log-likelihood, and AIC/BIC; no heavy `__post_init__`. |
+| `FactorAnalysisResult` | result container | Dataclass holding orthonormalized factor loadings, shared basis, private/shared variances, scores, log-likelihood, and optional CV log-likelihood by dimensionality; no heavy `__post_init__`. |
+| `SubspaceAlignmentResult` | result container | Dataclass holding alignment indices, principal angles, Grassmann distance, orthonormal bases, and optional random-subspace null p-values; no heavy `__post_init__`. |
 
 ## 8. Exports whose cost grows but which cannot be measured here
 
@@ -1014,6 +1016,8 @@ algorithm column still describes the replaced code for both rows.
 | `dpca` | Cost is `O((1 + B) * (2^M * N * K + N * K * min(N, K)))` for `B` per-neuron cell-permutation surrogates, `M` experimental factor axes, `N` neurons, and `K` total factor-grid cells. Not measured: the order is derived from the code. |
 | `poisson_hmm` | Cost is `O((1 + F) * R * I * M * T * (S^2 + S * U))` for `F` CV folds, `R` random restarts, `I` Baum-Welch iterations, `M` trials, `T` time bins, `S` hidden states, and `U` units. Not measured: the order is derived from the code. |
 | `point_process_glm` | Cost is `O((1 + G) * F * K_in * L * I * (N * P^2 + P^3))` for `G` feature groups, `F` outer CV folds, `K_in <= 3` inner CV folds, `L` ridge candidates, `I` Newton-IRLS iterations, `N` observations, and `P` covariates. Not measured: the order is derived from the code. |
+| `factor_analysis` | Cost is `O((1 + F) * |Q| * (N * P^2 + P^3 + I * (P^2 * q + P * q^2 + q^3)))` for `F` CV folds, `|Q|` candidate dimensionalities, `I` EM iterations, `N` observations, `P` features, and `q` latent factors. Not measured: the order is derived from the code. |
+| `subspace_alignment` | Cost is `O((N_a + N_b) * P^2 + P^3 + B * (P^2 * d + P * d^2))` for `B` random-subspace surrogates, `P` ambient features, and `d` subspace dimensions. Not measured: the order is derived from the code. |
 
 ## 9. Blockers
 

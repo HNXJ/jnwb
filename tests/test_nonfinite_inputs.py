@@ -164,6 +164,7 @@ LEAF = {
     'epoch_continuous': 'data',
     'evoked_csd_sink': 'erp',
     'exact_sign_flip': 'diffs',
+    'factor_analysis': 'X',
     'fano_factor': 'window_s',
     'fdr_correct': 'p_values',
     'filter_by_criteria': 'df[firing_rate]',
@@ -238,6 +239,7 @@ LEAF = {
     'spectral_tilt': 'lfp_trace',
     'spike_count_correlation': 'window_s',
     'spike_mutual_information': 'time_window_s',
+    'subspace_alignment': 'A',
     'transfer_entropy': 'X',
     'unit_census_report': 'units_df[firing_rate]',
     'vflip': 'freqs_hz',
@@ -523,6 +525,17 @@ def _overrides(rng):
             "ridge_grid": 0.1,
             "n_folds": 3,
             "signal_class": "spikes"},
+        "factor_analysis": {
+            "X": rng.standard_normal((24, 5)),
+            "n_factors": 2,
+            "n_folds": 0,
+            "signal_class": "generic"},
+        "subspace_alignment": {
+            "A": rng.standard_normal((20, 5)),
+            "B": rng.standard_normal((20, 5)),
+            "n_dims": 2,
+            "n_surrogates": 0,
+            "signal_class": "generic"},
         "classify_response_significance": {
             "metrics": {"response_count": 10,
                         "response_counts": np.array([3, 4, 3]),
@@ -827,7 +840,7 @@ def _plain_functions():
 
 def test_examined_set_covers_every_plain_function():
     names = _plain_functions()
-    assert len(names) == 204, f"expected 204 plain functions, saw {len(names)}"
+    assert len(names) == 206, f"expected 206 plain functions, saw {len(names)}"
     assert set(EXEMPT) | set(LEAF) | set(NAN_PROPAGATES) == set(names)
     assert set(LEAF) & set(EXEMPT) == set()
     assert set(LEAF) & set(NAN_PROPAGATES) == set()

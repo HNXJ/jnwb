@@ -1,0 +1,1 @@
+- Add `factor_analysis` and `subspace_alignment` (plus result dataclasses) in `jnwb/trajectory.py`.

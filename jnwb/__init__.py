@@ -274,6 +274,10 @@ __all__ = [
     'JPCAResult',
     'dpca',
     'DPCAResult',
+    'factor_analysis',
+    'FactorAnalysisResult',
+    'subspace_alignment',
+    'SubspaceAlignmentResult',
 
     # Permutation / null construction
     'permute_labels',

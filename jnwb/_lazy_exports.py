@@ -240,6 +240,10 @@ EXPORT_MODULES: dict[str, str] = {
     "JPCAResult": "trajectory",
     "dpca": "trajectory",
     "DPCAResult": "trajectory",
+    "factor_analysis": "trajectory",
+    "FactorAnalysisResult": "trajectory",
+    "subspace_alignment": "trajectory",
+    "SubspaceAlignmentResult": "trajectory",
     # permutation
     "permute_labels": "permutation",
     "build_permutation_plan": "permutation",
