@@ -312,6 +312,18 @@ $L^2$ distance (`tau_s > 0` in $\mathrm{s}$, using the original $1/\tau$ normali
 `M >= 2` trains across one or multiple temporal scales, returning a `SpikeTrainDistanceResult` with
 `distance`, symmetric `distance_matrix`, and `condensed` upper-triangle distances.
 
+### Single-neuron population coupling (`population_coupling`)
+
+`population_coupling(activity, *, bin_ms, sigma_ms=12.0, max_lag_ms=0.0, n_surrogates, surrogate_method="circular_shift", rng=42)`
+computes the leave-one-out spike-triggered mean-subtracted population firing rate (`stPR`, in
+leave-one-out population Hz) on non-negative `(n_units, n_bins)` or `(n_trials, n_units, n_bins)`
+binned activity ([Okun et al., 2015](references.md#spiking-population-measures)), returning a
+`PopulationCouplingResult` with rate-invariant zero-lag `coupling`, lag-resolved `stpr`,
+`peak_lag_ms`, and leave-one-out Pearson `correlation`. Setting `n_surrogates > 0` adds
+fixed-population circular-shift (total coupling) or trial-shuffle (noise co-fluctuation above shared
+PSTHs) surrogates with `excess_coupling`, exchangeable two-sided and upper-tail Phipson-Smyth
+p-values, and BH-FDR `q_values`.
+
 ---
 
 ## 5. Unit Quality Measures (`jnwb.unit_quality`)

@@ -368,6 +368,8 @@ EXPORT_MODULES: dict[str, str] = {
     "SpikeTriggeredAverageResult": "spiking",
     "spike_train_distance": "spiking",
     "SpikeTrainDistanceResult": "spiking",
+    "population_coupling": "spiking",
+    "PopulationCouplingResult": "spiking",
     # rf
     "RFMapResult": "rf",
     "fit_rf_gaussian_2d": "rf",

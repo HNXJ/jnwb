@@ -1,0 +1,1 @@
+- Add `population_coupling` and `PopulationCouplingResult` in `jnwb/spiking.py` (`tests/test_population_coupling.py`).

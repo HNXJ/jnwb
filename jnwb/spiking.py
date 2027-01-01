@@ -4478,3 +4478,284 @@ def spike_train_distance(
         params=params,
     )
 
+
+@_hmm_dataclass
+class PopulationCouplingResult(_HMMDictAccessMixin):
+    """Result of :func:`population_coupling` (Okun et al., 2015).
+
+    Supports both attribute access (``res.coupling``) and dictionary-style
+    access (``res["coupling"]``).
+
+    Attributes:
+        coupling: Zero-lag spike-triggered mean-subtracted leave-one-out
+            population rate (``stPR(0)``) per unit, shape ``(n_units,)``, in
+            leave-one-out population spikes/s (Hz). ``NaN`` for silent units.
+        stpr: Lag-resolved spike-triggered mean-subtracted leave-one-out
+            population rate per unit, shape ``(n_units, n_lags)``, in Hz.
+        lags_ms: Symmetric time-lag axis in milliseconds, shape ``(n_lags,)``,
+            always containing ``0.0`` at the center index. Positive lag means
+            population rate peaks after the trigger neuron fires.
+        peak_coupling: Maximum value of ``stpr`` across ``lags_ms`` per unit,
+            shape ``(n_units,)`` (``NaN`` for silent units).
+        peak_lag_ms: Time lag (ms) of ``peak_coupling`` per unit, shape
+            ``(n_units,)`` (``NaN`` for silent units or flat multi-lag curves;
+            ``0.0`` when ``max_lag_ms == 0.0`` for active units).
+        correlation: Zero-lag Pearson correlation between each unit's smoothed
+            rate and its leave-one-out smoothed population rate, shape
+            ``(n_units,)`` (``NaN`` if either trace is constant).
+        spike_counts: Total activity weight (spike count) per unit across all
+            trials and bins, shape ``(n_units,)``.
+        mean_rates_hz: Mean firing rate per unit across the full recording
+            duration (Hz), shape ``(n_units,)``.
+        surrogate_mean: Mean zero-lag ``coupling`` across surrogates, shape
+            ``(n_units,)``, or ``None`` when ``n_surrogates == 0``.
+        surrogate_std: Sample SD (``ddof=1``) of zero-lag surrogate coupling,
+            shape ``(n_units,)`` (``NaN`` when ``n_surrogates < 2``), or
+            ``None`` when ``n_surrogates == 0``.
+        excess_coupling: ``coupling - surrogate_mean`` per unit, shape
+            ``(n_units,)``, or ``None`` when ``n_surrogates == 0``. Under
+            ``surrogate_method='trial_shuffle'``, removes shared stimulus-locked
+            PSTH co-modulation to isolate trial-to-trial co-fluctuation.
+        z_scores: Standardized zero-lag coupling
+            ``(coupling - surrogate_mean) / surrogate_std``, shape
+            ``(n_units,)``, or ``None`` when ``n_surrogates == 0``.
+        p_values: Two-sided exchangeable Phipson-Smyth permutation p-values
+            around the pooled mean, shape ``(n_units,)``, or ``None`` when
+            ``n_surrogates == 0``.
+        p_positive: One-sided upper-tail Phipson-Smyth p-values testing
+            positive coupling, shape ``(n_units,)``, or ``None`` when
+            ``n_surrogates == 0``.
+        q_values: Benjamini-Hochberg FDR-adjusted two-sided q-values across
+            active units (via :func:`jnwb.statistics.fdr_correct`), shape
+            ``(n_units,)``, or ``None`` when ``n_surrogates == 0``.
+        n_units: Number of units in the population.
+        n_trials: Number of trials (``1`` for 2-D continuous input).
+        n_bins: Number of time bins per trial.
+        n_surrogates: Number of surrogate draws performed.
+        surrogate_method: Surrogate scheme name (``'circular_shift'`` or
+            ``'trial_shuffle'``).
+        seed_entropy: Integer RNG seed entropy recorded for reproducibility.
+        params: Recorded call parameters (plain JSON-serializable builtins).
+    """
+
+    coupling: np.ndarray
+    stpr: np.ndarray
+    lags_ms: np.ndarray
+    peak_coupling: np.ndarray
+    peak_lag_ms: np.ndarray
+    correlation: np.ndarray
+    spike_counts: np.ndarray
+    mean_rates_hz: np.ndarray
+    surrogate_mean: Optional[np.ndarray]
+    surrogate_std: Optional[np.ndarray]
+    excess_coupling: Optional[np.ndarray]
+    z_scores: Optional[np.ndarray]
+    p_values: Optional[np.ndarray]
+    p_positive: Optional[np.ndarray]
+    q_values: Optional[np.ndarray]
+    n_units: int
+    n_trials: int
+    n_bins: int
+    n_surrogates: int
+    surrogate_method: str
+    seed_entropy: int
+    params: Dict[str, Any] = _hmm_field(default_factory=dict)
+
+    def to_dict(self) -> Dict[str, Any]:
+        """Serialize all fields to JSON-friendly Python builtins."""
+
+        def _opt_list(arr: Optional[np.ndarray]) -> Any:
+            return None if arr is None else arr.tolist()
+
+        return {
+            "coupling": self.coupling.tolist(),
+            "stpr": self.stpr.tolist(),
+            "lags_ms": self.lags_ms.tolist(),
+            "peak_coupling": self.peak_coupling.tolist(),
+            "peak_lag_ms": self.peak_lag_ms.tolist(),
+            "correlation": self.correlation.tolist(),
+            "spike_counts": self.spike_counts.tolist(),
+            "mean_rates_hz": self.mean_rates_hz.tolist(),
+            "surrogate_mean": _opt_list(self.surrogate_mean),
+            "surrogate_std": _opt_list(self.surrogate_std),
+            "excess_coupling": _opt_list(self.excess_coupling),
+            "z_scores": _opt_list(self.z_scores),
+            "p_values": _opt_list(self.p_values),
+            "p_positive": _opt_list(self.p_positive),
+            "q_values": _opt_list(self.q_values),
+            "n_units": int(self.n_units),
+            "n_trials": int(self.n_trials),
+            "n_bins": int(self.n_bins),
+            "n_surrogates": int(self.n_surrogates),
+            "surrogate_method": str(self.surrogate_method),
+            "seed_entropy": int(self.seed_entropy),
+            "params": dict(self.params),
+        }
+
+
+def population_coupling(
+    activity: Any,
+    *,
+    bin_ms: float,
+    sigma_ms: Optional[float] = 12.0,
+    max_lag_ms: float = 0.0,
+    n_surrogates: int,
+    surrogate_method: str = "circular_shift",
+    rng: Optional[Union[int, np.random.Generator]] = 42,
+) -> PopulationCouplingResult:
+    r"""Compute single-neuron population coupling via leave-one-out stPR.
+
+    Quantifies how strongly each neuron's spiking co-fluctuates with the
+    aggregate firing rate of all other simultaneously recorded neurons
+    (Okun et al., 2015). For each unit :math:`i`, the leave-one-out population
+    rate :math:`R_{-i}(t) = \sum_{j \neq i} (X_j / \Delta t) * K_\sigma` is
+    assembled without subtraction via prefix-suffix sums, Gaussian-smoothed
+    within each trial using boundary-normalized convolution, and mean-subtracted
+    to :math:`\tilde{R}_{-i}(t) = R_{-i}(t) - \bar{R}_{-i}`. The lag-resolved
+    spike-triggered population rate is:
+
+    .. math::
+
+        \mathrm{stPR}_i(\tau) =
+        \frac{\sum_{m, t \in \Omega_\tau} X_{m, i, t} \, \tilde{R}_{m, -i, t + \tau}}
+             {\sum_{m, t \in \Omega_\tau} X_{m, i, t}}
+
+    evaluated strictly over overlapping interior bins :math:`\Omega_\tau`
+    without zero-padding. Dividing by neuron :math:`i`'s spike count renders
+    ``coupling = stPR_i(0)`` invariant to multiplicative scaling of neuron
+    :math:`i`'s own baseline firing rate, separating choristers (strongly
+    coupled) from soloists (weakly coupled). Because ``coupling`` is expressed
+    in leave-one-out population Hz (rather than Okun et al.'s median-shuffled
+    ratio), its absolute magnitude still scales with population size
+    :math:`N - 1` and background firing rates; zero-lag leave-one-out Pearson
+    ``correlation`` is reported alongside ``coupling`` as a dimensionless
+    complement.
+
+    Surrogate testing holds each unit's leave-one-out population rate
+    :math:`\tilde{R}_{-i}` fixed so background population fluctuations are
+    preserved in the null distribution. Two-sided ``p_values`` use the strictly
+    exchangeable pooled-mean absolute-deviation Phipson-Smyth test
+    :math:`(1 + \#\{|s_b - \mu_{\text{pool}}| \ge |c_{\text{obs}} - \mu_{\text{pool}}|\}) / (B + 1)`
+    (not doubled smaller-tail), alongside one-sided upper-tail ``p_positive``:
+
+    - ``surrogate_method='circular_shift'``: circularly shifts unit :math:`i`'s
+      activity independently per trial, preserving its within-trial
+      autocorrelation and per-trial mean firing rate to test within-trial
+      temporal coupling (slow flat trial-to-trial gain shifts stay inside
+      ``surrogate_mean``).
+    - ``surrogate_method='trial_shuffle'``: permutes trial indices of unit
+      :math:`i` (requires 3-D input with ``n_trials >= 2``), preserving both
+      unit :math:`i`'s stimulus-locked PSTH and the leave-one-out population
+      PSTH so ``excess_coupling`` and ``p_values`` isolate trial-to-trial
+      co-fluctuation above shared evoked responses.
+
+    Population coupling measures statistical co-fluctuation with local network
+    activity and is not proof of direct synaptic connectivity.
+
+    Args:
+        activity: Non-negative binned spike counts per bin of shape
+            ``(n_units, n_bins)`` or ``(n_trials, n_units, n_bins)`` with
+            ``n_units >= 2`` and ``n_bins >= 2``. Passing already-rate-valued
+            or envelope arrays scales Hz-valued outputs (``coupling``, ``stpr``,
+            ``mean_rates_hz``) by an additional ``1 / (bin_ms / 1000)`` while
+            leaving ``correlation`` and surrogate p-values invariant.
+        bin_ms: Bin width in milliseconds (strictly positive; required keyword).
+        sigma_ms: Gaussian smoothing SD in milliseconds applied to each unit's
+            rate before leave-one-out summation (default ``12.0``; pass ``0``
+            or ``None`` for unsmoothed rates).
+        max_lag_ms: Maximum symmetric time lag in milliseconds for ``stpr``
+            (default ``0.0`` for zero-lag only; must stay below recording
+            length).
+        n_surrogates: Number of surrogate draws (``0`` skips significance
+            testing; required keyword).
+        surrogate_method: Null resampling scheme: ``'circular_shift'``
+            (default) or ``'trial_shuffle'`` (requires 3-D input with
+            ``n_trials >= 2``).
+        rng: Random seed (``int``), ``numpy.random.Generator``, or ``None`` for
+            fresh OS entropy. Reproducible via ``result.seed_entropy``.
+
+    Returns:
+        :class:`PopulationCouplingResult` with zero-lag ``coupling``,
+        lag-resolved ``stpr``, ``lags_ms``, ``peak_coupling``, ``peak_lag_ms``,
+        leave-one-out ``correlation``, ``spike_counts``, ``mean_rates_hz``, and
+        optional surrogate summaries, Phipson-Smyth ``p_values`` /
+        ``p_positive``, and BH-FDR ``q_values``.
+
+    Raises:
+        ValueError: On non-numeric/boolean/complex/non-finite/negative inputs,
+            invalid shapes (``n_units < 2`` or ``n_bins < 2``), invalid
+            ``bin_ms``/``sigma_ms``/``max_lag_ms``/``n_surrogates``/
+            ``surrogate_method``, or ``'trial_shuffle'`` on fewer than 2 trials.
+        TypeError: On omitted ``bin_ms``/``n_surrogates`` or invalid ``rng``.
+
+    References:
+        Okun, M., Steinmetz, N. A., Cossell, L., Iacaruso, M. F., Ko, H.,
+        Barthó, P., Moore, T., Hofer, S. B., Mrsic-Flogel, T. D., Carandini,
+        M., & Harris, K. D. (2015). Diverse coupling of neurons to populations
+        in sensory cortex. *Nature*, 521(7553), 511-515.
+        doi:10.1038/nature14273
+
+        Phipson, B., & Smyth, G. K. (2010). Permutation p-values should never be
+        zero: calculating exact p-values when permutations are randomly drawn.
+        *Statistical Applications in Genetics and Molecular Biology*, 9(1).
+        doi:10.2202/1544-6115.1585
+
+        Benjamini, Y., & Hochberg, Y. (1995). Controlling the false discovery
+        rate: a practical and powerful approach to multiple testing. *Journal of
+        the Royal Statistical Society: Series B*, 57(1), 289-300.
+        doi:10.1111/j.2517-6161.1995.tb02031.x
+    """
+    from ._pop_coupling import (
+        _compute_population_coupling,
+        _validate_pop_coupling_inputs,
+    )
+
+    func_name = "population_coupling"
+    cfg = _validate_pop_coupling_inputs(
+        activity,
+        bin_ms,
+        sigma_ms,
+        max_lag_ms,
+        n_surrogates,
+        surrogate_method,
+        func_name,
+    )
+    gen, seed_entropy = recorded_rng(rng, func_name)
+    out = _compute_population_coupling(cfg, gen, func_name)
+
+    params: Dict[str, Any] = {
+        "bin_ms": float(cfg["bin_ms"]),
+        "sigma_ms": float(cfg["sigma_ms"]),
+        "max_lag_ms": float(cfg["max_lag_ms"]),
+        "n_surrogates": int(cfg["n_surrogates"]),
+        "surrogate_method": str(cfg["surrogate_method"]),
+        "surrogate_scheme": (
+            str(cfg["surrogate_method"]) if cfg["n_surrogates"] > 0 else None
+        ),
+        "surrogate_seed_entropy": int(seed_entropy),
+    }
+    return PopulationCouplingResult(
+        coupling=out["coupling"],
+        stpr=out["stpr"],
+        lags_ms=out["lags_ms"],
+        peak_coupling=out["peak_coupling"],
+        peak_lag_ms=out["peak_lag_ms"],
+        correlation=out["correlation"],
+        spike_counts=out["spike_counts"],
+        mean_rates_hz=out["mean_rates_hz"],
+        surrogate_mean=out["surrogate_mean"],
+        surrogate_std=out["surrogate_std"],
+        excess_coupling=out["excess_coupling"],
+        z_scores=out["z_scores"],
+        p_values=out["p_values"],
+        p_positive=out["p_positive"],
+        q_values=out["q_values"],
+        n_units=int(cfg["n_units"]),
+        n_trials=int(cfg["n_trials"]),
+        n_bins=int(cfg["n_bins"]),
+        n_surrogates=int(cfg["n_surrogates"]),
+        surrogate_method=str(cfg["surrogate_method"]),
+        seed_entropy=int(seed_entropy),
+        params=params,
+    )
+

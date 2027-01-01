@@ -103,6 +103,7 @@ RETURNED_BY = {
     "PDCResult": ["partial_directed_coherence"],
     "PointProcessGLMResult": ["point_process_glm"],
     "PoissonHMMResult": ["poisson_hmm"],
+    "PopulationCouplingResult": ["population_coupling"],
     "Preflight": ["preflight"],
     "RaggedIndexReport": ["check_ragged_indices"],
     "RaggedIndexRepair": ["repair_ragged_index"],

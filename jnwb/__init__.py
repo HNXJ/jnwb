@@ -459,6 +459,8 @@ __all__ = [
     'SpikeTriggeredAverageResult',
     'spike_train_distance',
     'SpikeTrainDistanceResult',
+    'population_coupling',
+    'PopulationCouplingResult',
 
     # Receptive field mapping
     'rf',

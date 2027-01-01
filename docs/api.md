@@ -1,6 +1,6 @@
 # Complete API Reference
 
-All 327 core functions, classes, and constants exported in the top-level jnwb namespace.
+All 329 core functions, classes, and constants exported in the top-level jnwb namespace.
 
 > Generated from `jnwb.__all__`, `inspect.signature`, and runtime docstrings. Do not edit by hand — run `python scripts/generate_api_md.py --write`.
 
@@ -412,6 +412,7 @@ All 327 core functions, classes, and constants exported in the top-level jnwb na
 | jnwb.CrossCorrelogramResult | class | *Result of :func:`cross_correlogram`.* |
 | jnwb.PointProcessGLMResult | class | *Result of :func:`point_process_glm`.* |
 | jnwb.PoissonHMMResult | class | *Result of :func:`poisson_hmm`.* |
+| jnwb.PopulationCouplingResult | class | *Result of :func:`population_coupling` (Okun et al., 2015).* |
 | jnwb.SpikeFieldCouplingResult | class | *Result of :func:`spike_field_coupling`.* |
 | jnwb.SpikeTrainDistanceResult | class | *Result of :func:`spike_train_distance`.* |
 | jnwb.SpikeTrainsCSR | class | *Read-only Compressed Sparse Row (CSR) multi-unit spike-train container.* |
@@ -428,6 +429,7 @@ All 327 core functions, classes, and constants exported in the top-level jnwb na
 | jnwb.phase_locking_index | function | `(unit_spike_times: numpy.ndarray, lfp_phase: numpy.ndarray, lfp_timestamps: numpy.ndarray, n_bins: int = 18) -> Dict[str, float | numpy.ndarray]`<br>*Compute circular phase distribution and Rayleigh non-uniformity test of spikes relative to LFP phase.* |
 | jnwb.point_process_glm | function | `(y: numpy.ndarray, X: numpy.ndarray, *, bin_s: float, feature_groups: collections.abc.Mapping | None = None, ridge_grid: float | collections.abc.Sequence | None = None, n_folds: int = 5, groups: numpy.ndarray | None = None, standardize: bool = True, max_iter: int = 200, tol: float = 1e-08, rng: int | numpy.random._generator.Generator | None = 42, signal_class: typing.Any = _OMITTED) -> jnwb.spiking.PointProcessGLMResult`<br>*Fit a regularized log-link Poisson point-process GLM with nested deviance partitioning.* |
 | jnwb.poisson_hmm | function | `(spike_counts: numpy.ndarray, *, bin_s: float, n_states: int, max_iter: int = 100, tol: float = 1e-06, n_restarts: int = 5, n_folds: int = 0, rng: int | numpy.random._generator.Generator | None = 42, signal_class: str = _OMITTED) -> jnwb.spiking.PoissonHMMResult`<br>*Fit a discrete-state multivariate Poisson Hidden Markov Model to binned spike counts.* |
+| jnwb.population_coupling | function | `(activity: typing.Any, *, bin_ms: float, sigma_ms: float | None = 12.0, max_lag_ms: float = 0.0, n_surrogates: int, surrogate_method: str = 'circular_shift', rng: int | numpy.random._generator.Generator | None = 42) -> jnwb.spiking.PopulationCouplingResult`<br>*Compute single-neuron population coupling via leave-one-out stPR.* |
 | jnwb.spike_count_correlation | function | `(spike_times, *_positional, window_s: Tuple[float, float] = _REQUIRED, bin_ms: float) -> Dict[str, typing.Any]`<br>*Mean pairwise Pearson correlation of binned spike counts (Cohen and Kohn 2011).* |
 | jnwb.spike_field_coupling | function | `(spike_times: numpy.ndarray | Sequence[numpy.ndarray], field: numpy.ndarray, fs: float, freqs_hz: Sequence[float], *, t0_s: float = 0.0, n_cycles: float | Sequence[float] = 5.0, exclude_coi: bool = True, coi_sigma: float | None = None, n_surrogates: int, surrogate_method: str = 'circular_shift', rng: int | numpy.random._generator.Generator | None = 42) -> jnwb.spiking.SpikeFieldCouplingResult`<br>*Compute frequency-resolved spike-field phase coupling (PPC0, PPC1, PPC2, PLV).* |
 | jnwb.spike_train_distance | function | `(trains: typing.Any, other: typing.Any = None, *, method: str, q_hz: typing.Any = None, tau_s: typing.Any = None) -> jnwb.spiking.SpikeTrainDistanceResult`<br>*Compute exact Victor-Purpura or van Rossum spike-train metric distances.* |
