@@ -1019,6 +1019,10 @@ _RETURN_CONTENT_PROBES = {
         np.random.default_rng(0).poisson(2.0, size=(4, 40)),
         bin_ms=5.0, n_surrogates=0, rng=0,
     ),
+    "intrinsic_timescale": lambda: jnwb.intrinsic_timescale(
+        np.random.default_rng(0).normal(size=(8, 12)),
+        bin_ms=20.0, n_bootstrap=0, rng=0, signal_class="generic",
+    ),
     "partial_directed_coherence": lambda: jnwb.partial_directed_coherence(
         np.random.default_rng(0).normal(size=(3, 120)),
         fs=200.0, order=2, n_freqs=32, n_surrogates=0, rng=0, signal_class="lfp",

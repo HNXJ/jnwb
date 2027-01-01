@@ -461,6 +461,8 @@ __all__ = [
     'SpikeTrainDistanceResult',
     'population_coupling',
     'PopulationCouplingResult',
+    'intrinsic_timescale',
+    'IntrinsicTimescaleResult',
 
     # Receptive field mapping
     'rf',

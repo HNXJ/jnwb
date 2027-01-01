@@ -104,6 +104,7 @@ RETURNED_BY = {
     "PointProcessGLMResult": ["point_process_glm"],
     "PoissonHMMResult": ["poisson_hmm"],
     "PopulationCouplingResult": ["population_coupling"],
+    "IntrinsicTimescaleResult": ["intrinsic_timescale"],
     "Preflight": ["preflight"],
     "RaggedIndexReport": ["check_ragged_indices"],
     "RaggedIndexRepair": ["repair_ragged_index"],

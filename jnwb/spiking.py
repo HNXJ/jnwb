@@ -4759,3 +4759,308 @@ def population_coupling(
         params=params,
     )
 
+
+@_hmm_dataclass
+class IntrinsicTimescaleResult(_HMMDictAccessMixin):
+    r"""Result of :func:`intrinsic_timescale` (Murray et al., 2014).
+
+    Supports both attribute access (``res.tau_ms``) and dictionary-style access
+    (``res["tau_ms"]``).
+
+    Attributes:
+        tau_ms: Fitted intrinsic decay timescale :math:`\tau` in milliseconds
+            for the aggregate/population autocorrelation curve, or ``NaN`` when
+            no positive decaying exponential is identifiable.
+        amplitude: Fitted exponential amplitude :math:`A > 0`, or ``NaN``.
+        offset: Fitted asymptotic offset :math:`B`, or ``NaN``.
+        r2: Goodness-of-fit :math:`R^2` of the exponential model on ``acf``,
+            or ``NaN``.
+        converged: ``True`` iff a positive decaying exponential fit succeeded.
+        bound_status: ``None`` when ``tau_ms`` lies strictly inside
+            ``tau_bounds_ms`` (or fit did not converge), ``'lower'`` when
+            pinned at the lower bound, or ``'upper'`` when pinned at the upper
+            bound.
+        tau_integrated_ms: Non-parametric trapezoidal integral of positive
+            ``acf`` from lag ``0`` (``R(0) = 1``) to the first zero crossing,
+            first ``NaN``, or ``max_lag_ms`` (whichever comes first), in
+            milliseconds. Computed directly on ``acf`` regardless of
+            ``converged``; note that the ``(0, 1) -> (lags_ms[0], acf[0])``
+            linear bridge adds a ``~0.5 * lags_ms[0]`` baseline on white noise
+            (and overestimates fast decays when ``min_lag_ms > bin_ms``), and a
+            positive slow offset ``B > 0`` or right-truncation at ``max_lag_ms``
+            makes ``tau_integrated_ms`` depend on ``max_lag_ms``.
+        lags_ms: Evaluated positive time lags in milliseconds, shape
+            ``(n_lags,)``.
+        acf: Aggregate/population autocorrelation across ``lags_ms``, shape
+            ``(n_lags,)``.
+        acf_sem: Standard error of ``acf`` across active units
+            (``n_units >= 2``) or across overlapping bin pairs
+            (``n_units == 1`` in across-trial mode), shape ``(n_lags,)``
+            (``NaN`` for 1-D continuous input).
+        acf_fit: Fitted exponential values at ``lags_ms``, shape ``(n_lags,)``
+            (all ``NaN`` when ``converged=False``).
+        unit_acf: Per-unit across-trial autocorrelation matrix of shape
+            ``(n_units, n_lags)`` for 2-D/3-D input, or ``None`` for 1-D input.
+        unit_tau_ms: Per-unit fitted :math:`\tau` (ms) of shape ``(n_units,)``
+            for 2-D/3-D input, or ``None`` for 1-D input.
+        unit_r2: Per-unit :math:`R^2` of shape ``(n_units,)``, or ``None``.
+        unit_converged: Per-unit boolean convergence flags of shape
+            ``(n_units,)``, or ``None``.
+        unit_bound_status: Per-unit bound status list (each ``None``,
+            ``'lower'``, or ``'upper'``), or ``None``.
+        tau_sem_ms: Trial-bootstrap sample SD (``ddof=1``) of ``tau_ms``, or
+            ``None`` when ``n_bootstrap == 0``.
+        tau_ci_low_ms: Trial-bootstrap lower percentile CI bound for
+            ``tau_ms``, or ``None`` when ``n_bootstrap == 0``.
+        tau_ci_high_ms: Trial-bootstrap upper percentile CI bound for
+            ``tau_ms``, or ``None`` when ``n_bootstrap == 0``.
+        bootstrap_converged_fraction: Fraction of bootstrap replicates with a
+            converged exponential fit, or ``None`` when ``n_bootstrap == 0``.
+        estimation_mode: ``'across_trials'`` (2-D/3-D input) or
+            ``'continuous'`` (1-D input).
+        n_trials: Number of trials (``1`` for 1-D continuous input).
+        n_units: Number of units/channels (``1`` for 1-D/2-D input).
+        n_bins: Number of time bins per trial.
+        n_bootstrap: Number of trial-bootstrap replicates requested.
+        seed_entropy: Integer RNG seed entropy recorded for reproducibility.
+        params: Recorded call parameters (plain JSON-serializable builtins).
+    """
+
+    tau_ms: float
+    amplitude: float
+    offset: float
+    r2: float
+    converged: bool
+    bound_status: Optional[str]
+    tau_integrated_ms: float
+    lags_ms: np.ndarray
+    acf: np.ndarray
+    acf_sem: np.ndarray
+    acf_fit: np.ndarray
+    unit_acf: Optional[np.ndarray]
+    unit_tau_ms: Optional[np.ndarray]
+    unit_r2: Optional[np.ndarray]
+    unit_converged: Optional[np.ndarray]
+    unit_bound_status: Optional[List[Optional[str]]]
+    tau_sem_ms: Optional[float]
+    tau_ci_low_ms: Optional[float]
+    tau_ci_high_ms: Optional[float]
+    bootstrap_converged_fraction: Optional[float]
+    estimation_mode: str
+    n_trials: int
+    n_units: int
+    n_bins: int
+    n_bootstrap: int
+    seed_entropy: int
+    params: Dict[str, Any] = _hmm_field(default_factory=dict)
+
+    def to_dict(self) -> Dict[str, Any]:
+        """Serialize all fields to JSON-friendly Python builtins."""
+
+        def _opt_list(arr: Optional[np.ndarray]) -> Any:
+            return None if arr is None else arr.tolist()
+
+        def _opt_float(val: Optional[float]) -> Any:
+            return None if val is None else float(val)
+
+        return {
+            "tau_ms": float(self.tau_ms),
+            "amplitude": float(self.amplitude),
+            "offset": float(self.offset),
+            "r2": float(self.r2),
+            "converged": bool(self.converged),
+            "bound_status": self.bound_status,
+            "tau_integrated_ms": float(self.tau_integrated_ms),
+            "lags_ms": self.lags_ms.tolist(),
+            "acf": self.acf.tolist(),
+            "acf_sem": self.acf_sem.tolist(),
+            "acf_fit": self.acf_fit.tolist(),
+            "unit_acf": _opt_list(self.unit_acf),
+            "unit_tau_ms": _opt_list(self.unit_tau_ms),
+            "unit_r2": _opt_list(self.unit_r2),
+            "unit_converged": _opt_list(self.unit_converged),
+            "unit_bound_status": (
+                None if self.unit_bound_status is None else list(self.unit_bound_status)
+            ),
+            "tau_sem_ms": _opt_float(self.tau_sem_ms),
+            "tau_ci_low_ms": _opt_float(self.tau_ci_low_ms),
+            "tau_ci_high_ms": _opt_float(self.tau_ci_high_ms),
+            "bootstrap_converged_fraction": _opt_float(self.bootstrap_converged_fraction),
+            "estimation_mode": str(self.estimation_mode),
+            "n_trials": int(self.n_trials),
+            "n_units": int(self.n_units),
+            "n_bins": int(self.n_bins),
+            "n_bootstrap": int(self.n_bootstrap),
+            "seed_entropy": int(self.seed_entropy),
+            "params": {
+                k: (list(v) if isinstance(v, (list, tuple)) else v)
+                for k, v in self.params.items()
+            },
+        }
+
+
+def intrinsic_timescale(
+    activity: Any,
+    *,
+    bin_ms: float,
+    max_lag_ms: Optional[float] = None,
+    min_lag_ms: Optional[float] = None,
+    tau_bounds_ms: Optional[Tuple[float, float]] = None,
+    n_bootstrap: int = 0,
+    ci_level: float = 0.95,
+    rng: Optional[Union[int, np.random.Generator]] = 42,
+    signal_class: Any = _OMITTED,
+) -> IntrinsicTimescaleResult:
+    r"""Estimate neural intrinsic timescale via exponential autocorrelation decay.
+
+    Implements the across-trial spike-count (or continuous signal)
+    autocorrelation decay model of Murray et al. (2014):
+
+    .. math::
+
+        R(k\Delta) = A \exp\!\left(-\frac{k\Delta}{\tau}\right) + B,
+        \qquad A \ge 0
+
+    where :math:`\Delta = \text{bin\_ms}` is the bin width, :math:`\tau` is the
+    intrinsic decay timescale (ms), :math:`A` is the decaying amplitude, and
+    :math:`B` captures slower background drift beyond the trial window. Murray
+    et al. (2014) write the equivalent factored form
+    :math:`A[\exp(-k\Delta/\tau) + B_{\text{Murray}}]` with
+    :math:`B_{\text{Murray}} = B / A` for :math:`A > 0`.
+
+    - **Across-trial mode** (2-D ``(n_trials, n_bins)`` or 3-D
+      ``(n_trials, n_units, n_bins)``, ``n_trials >= 2``): computes the
+      across-trial Pearson correlation between every bin pair
+      :math:`(t_1, t_1 + k)` separately per unit, averages over valid bin pairs
+      at each lag :math:`k`, and pools equally across active units. Subtracting
+      each bin's across-trial mean removes arbitrary non-stationary
+      stimulus-locked PSTHs or ERPs before estimating temporal memory.
+    - **Continuous mode** (1-D ``(n_bins,)``, ``n_bins >= 6``): computes the
+      within-series sample Pearson autocorrelation at each lag :math:`k`
+      (assumes stationarity; trial bootstrapping is disallowed).
+
+    Fitting uses cancellation-free variable projection over
+    :math:`(A \ge 0, B)` via ``expm1(-dt / tau)``, combined with an adaptive
+    log-spaced grid search and multi-bracket bounded scalar refinement over
+    :math:`\log \tau \in [\log \tau_{\text{lo}}, \log \tau_{\text{hi}}]`. Lag
+    exclusion is controlled via caller-supplied ``min_lag_ms`` rather than
+    Murray et al.'s heuristic max-decrease start-lag rule. Non-decaying or flat
+    autocorrelations return ``converged=False`` and ``NaN`` parameters rather
+    than fabricating a timescale; boundary-pinned fits are flagged via
+    ``bound_status`` (``'lower'`` or ``'upper'``). A non-parametric trapezoidal
+    integral ``tau_integrated_ms`` from :math:`R(0) = 1` to the first zero
+    crossing (or first ``NaN`` / ``max_lag_ms``) is returned alongside the
+    exponential fit; interpret it alongside ``min_lag_ms`` (skipping lag 1
+    inflates the linear lag-0 bridge), ``max_lag_ms`` (right-truncation when
+    ``B > 0``), and the white-noise baseline ``~0.5 * lags_ms[0]``.
+
+    Args:
+        activity: Finite real-valued binned activity (spike counts, firing
+            rates, LFP band envelopes, or continuous signals) of shape
+            ``(n_bins,)`` (continuous), ``(n_trials, n_bins)`` (single unit
+            across trials), or ``(n_trials, n_units, n_bins)`` (population
+            across trials).
+        bin_ms: Time-bin width in milliseconds (strictly positive; required
+            keyword).
+        max_lag_ms: Maximum lag in milliseconds to include in the fit (default
+            ``None`` uses all usable lags: ``(n_bins - 1) * bin_ms`` in
+            across-trial mode or ``(n_bins - 3) * bin_ms`` in continuous mode).
+        min_lag_ms: Minimum lag in milliseconds to include (default ``None``
+            starts at lag 1, ``bin_ms``; increase to skip short-lag refractory
+            or smoothing artifacts).
+        tau_bounds_ms: Optional ``(lo_ms, hi_ms)`` positive search bounds for
+            :math:`\tau` (default ``None`` uses
+            ``(0.25 * bin_ms, 5.0 * max_evaluated_lag_ms)``).
+        n_bootstrap: Number of trial-level bootstrap replicates for percentile
+            confidence intervals on ``tau_ms`` (default ``0`` skips
+            bootstrapping; requires 2-D or 3-D across-trial input).
+        ci_level: Confidence level in ``(0, 1)`` for bootstrap percentile
+            intervals (default ``0.95``).
+        rng: Random seed (``int``), ``numpy.random.Generator``, or ``None`` for
+            fresh OS entropy. Reproducible via ``result.seed_entropy``.
+        signal_class: Signal-class identifier (e.g. ``'spikes'``, ``'lfp'``,
+            ``'ieeg'``, ``'eeg'``, ``'meg'``, ``'muae'``, ``'generic'``).
+
+    Returns:
+        :class:`IntrinsicTimescaleResult` with ``tau_ms``, ``amplitude``,
+        ``offset``, ``r2``, ``converged``, ``bound_status``,
+        ``tau_integrated_ms``, ``lags_ms``, ``acf``, ``acf_sem``, ``acf_fit``,
+        per-unit arrays (across-trial mode), and optional trial-bootstrap
+        uncertainty.
+
+    Raises:
+        ValueError: On non-numeric/boolean/complex/non-finite/masked inputs,
+            invalid shapes, fewer than 3 usable lags, invalid ``bin_ms``/
+            ``min_lag_ms``/``max_lag_ms``/``tau_bounds_ms``/``n_bootstrap``/
+            ``ci_level``/``signal_class``, or ``n_bootstrap > 0`` on 1-D input.
+        TypeError: On omitted ``bin_ms`` or invalid ``rng``.
+
+    References:
+        Murray, J. D., Bernacchia, A., Freedman, D. J., Romo, R., Wallis,
+        J. D., Cai, X., Padoa-Schioppa, C., Pasternak, T., Seo, H., Lee, D.,
+        & Wang, X.-J. (2014). A hierarchy of intrinsic timescales across
+        primate cortex. *Nature Neuroscience*, 17(12), 1661-1663.
+        doi:10.1038/nn.3862
+    """
+    from ._timescale import (
+        _compute_intrinsic_timescale,
+        _validate_timescale_inputs,
+    )
+
+    func_name = "intrinsic_timescale"
+    _check_signal_class(func_name, signal_class, 1)
+    cfg = _validate_timescale_inputs(
+        activity,
+        bin_ms,
+        max_lag_ms,
+        min_lag_ms,
+        tau_bounds_ms,
+        n_bootstrap,
+        ci_level,
+        func_name,
+    )
+    gen, seed_entropy = recorded_rng(rng, func_name)
+    out = _compute_intrinsic_timescale(cfg, gen)
+
+    params: Dict[str, Any] = {
+        "bin_ms": float(cfg["bin_ms"]),
+        "min_lag_ms": float(cfg["k_min"]) * float(cfg["bin_ms"]),
+        "max_lag_ms": float(cfg["k_max"]) * float(cfg["bin_ms"]),
+        "tau_bounds_ms": [float(cfg["tau_bounds_ms"][0]), float(cfg["tau_bounds_ms"][1])],
+        "n_bootstrap": int(cfg["n_bootstrap"]),
+        "ci_level": float(cfg["ci_level"]),
+        "estimation_mode": str(cfg["estimation_mode"]),
+        "signal_class": None if signal_class is _OMITTED else signal_class,
+        "surrogate_scheme": "trial_bootstrap" if cfg["n_bootstrap"] > 0 else None,
+        "surrogate_seed_entropy": int(seed_entropy),
+    }
+    return IntrinsicTimescaleResult(
+        tau_ms=out["tau_ms"],
+        amplitude=out["amplitude"],
+        offset=out["offset"],
+        r2=out["r2"],
+        converged=out["converged"],
+        bound_status=out["bound_status"],
+        tau_integrated_ms=out["tau_integrated_ms"],
+        lags_ms=out["lags_ms"],
+        acf=out["acf"],
+        acf_sem=out["acf_sem"],
+        acf_fit=out["acf_fit"],
+        unit_acf=out["unit_acf"],
+        unit_tau_ms=out["unit_tau_ms"],
+        unit_r2=out["unit_r2"],
+        unit_converged=out["unit_converged"],
+        unit_bound_status=out["unit_bound_status"],
+        tau_sem_ms=out["tau_sem_ms"],
+        tau_ci_low_ms=out["tau_ci_low_ms"],
+        tau_ci_high_ms=out["tau_ci_high_ms"],
+        bootstrap_converged_fraction=out["bootstrap_converged_fraction"],
+        estimation_mode=str(cfg["estimation_mode"]),
+        n_trials=int(cfg["n_trials"]),
+        n_units=int(cfg["n_units"]),
+        n_bins=int(cfg["n_bins"]),
+        n_bootstrap=int(cfg["n_bootstrap"]),
+        seed_entropy=int(seed_entropy),
+        params=params,
+    )
+

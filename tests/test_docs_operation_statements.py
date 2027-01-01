@@ -482,6 +482,8 @@ def _rng_probes():
             win_ms=(-40.0, 40.0), n_surrogates=3, rng=r),
         "population_coupling": lambda r: jnwb.population_coupling(
             g.poisson(2.0, size=(4, 40)), bin_ms=5.0, n_surrogates=3, rng=r),
+        "intrinsic_timescale": lambda r: jnwb.intrinsic_timescale(
+            g.normal(size=(8, 12)), bin_ms=20.0, n_bootstrap=3, rng=r, signal_class="generic"),
         "decoder_activation_patterns": lambda r: jnwb.decoder_activation_patterns(
             g.normal(size=(16, 4)), g.normal(size=4),
             n_bootstrap=3, rng=r, signal_class="generic"),

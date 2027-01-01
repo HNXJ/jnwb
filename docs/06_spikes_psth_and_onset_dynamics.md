@@ -324,6 +324,16 @@ fixed-population circular-shift (total coupling) or trial-shuffle (noise co-fluc
 PSTHs) surrogates with `excess_coupling`, exchangeable two-sided and upper-tail Phipson-Smyth
 p-values, and BH-FDR `q_values`.
 
+### Intrinsic neural timescales (`intrinsic_timescale`)
+
+`intrinsic_timescale(activity, *, bin_ms, max_lag_ms=None, min_lag_ms=None, tau_bounds_ms=None, n_bootstrap=0, ci_level=0.95, rng=42, signal_class=...)`
+fits the exponential autocorrelation decay $R(k\Delta) = A\exp(-k\Delta/\tau) + B$ ($A \ge 0$) to
+across-trial `(n_trials, n_bins)` / `(n_trials, n_units, n_bins)` or continuous `(n_bins,)` binned
+activity ([Murray et al., 2014](references.md#spiking-population-measures)), returning an
+`IntrinsicTimescaleResult` with `tau_ms`, `r2`, `bound_status`, non-parametric `tau_integrated_ms`,
+per-unit curves, and optional trial-bootstrap percentile intervals. Across-trial mean subtraction
+removes shared stimulus-locked PSTHs or ERPs before estimating temporal memory.
+
 ---
 
 ## 5. Unit Quality Measures (`jnwb.unit_quality`)

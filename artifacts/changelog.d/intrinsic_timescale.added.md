@@ -1,0 +1,1 @@
+- Add `intrinsic_timescale` and `IntrinsicTimescaleResult` in `jnwb/spiking.py` (`tests/test_intrinsic_timescale.py`).
