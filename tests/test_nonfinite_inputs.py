@@ -137,6 +137,7 @@ LEAF = {
     'common_average_reference': 'channel_data',
     'common_median_reference': 'channel_data',
     'coherence_bias_floor': 'signals',
+    'communication_subspace': 'X',
     'complex_tfr': 'data',
     'compute_multitaper_psd': 'data',
     'compute_population_trajectory': 'time_window_ms',
@@ -156,6 +157,7 @@ LEAF = {
     'diagnose_vflip_gi': 'psd',
     'directed_connectivity': 'X',
     'directed_network': 'signals',
+    'dpca': 'X',
     'effective_rate': 'data',
     'effective_sample_size': 'x',
     'enrich_units_dataframe': 'units_df[peak_channel_id]',
@@ -181,6 +183,7 @@ LEAF = {
     'imaginary_coherency': 'x',
     'interpolate_channel_runs': 'data',
     'isi_cv': 'spike_times',
+    'jpca': 'trajectories',
     'laplacian_reference': 'channel_data',
     'majority_baseline': 'labels',
     'mann_whitney_p_floor': 'n1',
@@ -205,6 +208,7 @@ LEAF = {
     'phase_locking_index': 'lfp_phase',
     'phase_slope_index': 'X',
     'physmap': 'modalities[a]',
+    'poisson_hmm': 'spike_counts',
     'pooled_laminar_contrast': 'a',
     'prepare_modality': 'x',
     'presence_ratio': 'spike_times',
@@ -487,6 +491,30 @@ def _overrides(rng):
             "depth_unit": "um", "peak_channel_id": 0},
         "coherence_bias_floor": {
             "signals": rng.standard_normal((3, 4, 128)) + 5.0},
+        "communication_subspace": {
+            "X": rng.standard_normal((24, 4)),
+            "Y": rng.standard_normal((24, 3)),
+            "n_folds": 3,
+            "n_surrogates": 0,
+            "signal_class": "lfp"},
+        "dpca": {
+            "X": rng.standard_normal((6, 2, 10)),
+            "n_components": 2,
+            "n_surrogates": 0,
+            "signal_class": "lfp"},
+        "jpca": {
+            "trajectories": rng.standard_normal((2, 20, 6)),
+            "dt_s": 0.01,
+            "n_components": 4,
+            "n_surrogates": 0,
+            "signal_class": "lfp"},
+        "poisson_hmm": {
+            "spike_counts": rng.poisson(2.0, size=(3, 4, 20)).astype(float),
+            "bin_s": 0.05,
+            "n_states": 2,
+            "n_restarts": 1,
+            "max_iter": 10,
+            "signal_class": "spikes"},
         "classify_response_significance": {
             "metrics": {"response_count": 10,
                         "response_counts": np.array([3, 4, 3]),
@@ -791,7 +819,7 @@ def _plain_functions():
 
 def test_examined_set_covers_every_plain_function():
     names = _plain_functions()
-    assert len(names) == 199, f"expected 199 plain functions, saw {len(names)}"
+    assert len(names) == 203, f"expected 203 plain functions, saw {len(names)}"
     assert set(EXEMPT) | set(LEAF) | set(NAN_PROPAGATES) == set(names)
     assert set(LEAF) & set(EXEMPT) == set()
     assert set(LEAF) & set(NAN_PROPAGATES) == set()

@@ -116,7 +116,7 @@ CALL_FORMS = {
 #: than in a fence, so it needs its own collector. These are its data rows and the three
 #: ways a row is resolved to something with parameters.
 SPEC_PAGE = "docs/10_operation_specifications.md"
-SPEC_ROW_COUNT = 41
+SPEC_ROW_COUNT = 45
 STRATEGY_SIGNATURE = "the Operation names a callable in the Module Location"
 STRATEGY_CALL_FORMS = "the Input column holds call forms against a named class"
 STRATEGY_MODULE_UNION = "the Operation names a module; any of its callables may own the name"
@@ -404,8 +404,8 @@ _ARG = object()
 # the sweep above cannot see it. Its Input & Shapes column is the call shape.
 
 CODE_SPAN = re.compile(r"`([^`]+)`")
-#: `lfp_matrix`, or `mode: str = "fixed"` -- the parameter name is what precedes the colon.
-SPEC_PARAM = re.compile(r"^([a-z_][A-Za-z0-9_]*)\s*(?::|$)")
+#: `lfp_matrix`, `X`, or `mode: str = "fixed"` -- the parameter name is what precedes the colon.
+SPEC_PARAM = re.compile(r"^([a-z_][A-Za-z0-9_]*|[A-Z])\s*(?::|$)")
 #: `clopper_pearson(k, n, alpha)` written inside the Input column instead of a name list.
 SPEC_CALL = re.compile(r"^[a-z_][A-Za-z0-9_]*\(.*\)$")
 
