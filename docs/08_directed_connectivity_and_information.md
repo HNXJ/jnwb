@@ -283,6 +283,19 @@ fold; pass `groups=` to hold out whole trials or blocks. `optimal_rank` applies 
 (returning `0` when the mean baseline lies within 1 SEM of peak $R^2$). The estimate measures
 shared predictive variance, not monosynaptic or causal connectivity.
 
+### Canonical correlation (`canonical_correlation`)
+
+`canonical_correlation(X, Y, *, n_surrogates, ...)` estimates symmetric shared linear subspaces
+between two populations `X` `(n_obs, n_x)` and `Y` `(n_obs, n_y)` via scale-invariant thin-SVD
+ridge-regularized cross-validated CCA ([Hotelling, 1936](references.md#directed-connectivity);
+[Vinod, 1976](references.md#directed-connectivity); [Hardoon et al., 2004](references.md#directed-connectivity);
+[Semedo et al., 2020](references.md#directed-connectivity)), returning a `CCAResult`. Centering,
+optional standardization, and relative ridge selection run strictly inside each training fold;
+held-out correlations preserve training-fold sign, `x_basis`/`y_basis` are orthonormal in
+canonical order for composition with `subspace_alignment`, and `p_values` are uncorrected
+one-sided (`greater`) global-null tests ($H_0: \Sigma_{XY}=0$). CCA is undirected and measures
+linear co-variation, not causal interaction.
+
 ## References
 
 The methods on this page are cited in [References](references.md).

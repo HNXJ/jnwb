@@ -436,6 +436,9 @@ def _rng_probes():
         "communication_subspace": lambda r: jnwb.communication_subspace(
             g.normal(size=(30, 4)), g.normal(size=(30, 3)), n_folds=3, n_surrogates=0,
             rng=r, signal_class="generic"),
+        "canonical_correlation": lambda r: jnwb.canonical_correlation(
+            g.normal(size=(30, 4)), g.normal(size=(30, 3)), n_folds=3, n_surrogates=0,
+            rng=r, signal_class="generic"),
         "jpca": lambda r: jnwb.jpca(
             g.normal(size=(3, 12, 4)), dt_s=0.01, n_components=4, n_surrogates=0,
             rng=r, signal_class="generic"),

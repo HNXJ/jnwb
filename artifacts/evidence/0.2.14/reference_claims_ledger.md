@@ -20,12 +20,12 @@ no cell, so those 7 are among the `unrecorded` lines unless a later record names
 
 Source read names the commit whose diff of the cell was read, or the ruling, or `none`. A cell read against its text names the URL read and the quote (at most 15 words) that decides it; `none: <what was tried>` when no text was reachable or the text cannot decide the claim.
 
-- claim cells: 112
+- claim cells: 116
 - cut: 59
 - reworded: 6
 - confirmed: 18
 - kept: 14
-- unrecorded: 15
+- unrecorded: 19
 
 | Section | Reference | Column | Verdict | Source read |
 |---|---|---|---|---|
@@ -101,6 +101,10 @@ Source read names the commit whose diff of the cell was read, or the ruling, or 
 | Representational analysis | Varma, S., & Simon, R. (2006) | claim | cut | 3ba28202 diff: claim cut to what the title, abstract and code decide |
 | Representational analysis | Cortes, C., & Vapnik, V. (1995) | claim | cut | 3ba28202 diff: claim cut to what the title, abstract and code decide |
 | Directed connectivity | Semedo, J. D., Zandvakili, A., Machens, C. K., Yu, B. M., & Kohn, A. (2019) | claim | unrecorded | none: added with communication_subspace in 0.3.6 |
+| Directed connectivity | Hotelling, H. (1936) | claim | unrecorded | none: added with canonical_correlation in 0.3.6 |
+| Directed connectivity | Vinod, H. D. (1976) | claim | unrecorded | none: added with canonical_correlation in 0.3.6 |
+| Directed connectivity | Hardoon, D. R., Szedmák, S., & Shawe-Taylor, J. (2004) | claim | unrecorded | none: added with canonical_correlation in 0.3.6 |
+| Directed connectivity | Semedo, J. D., Gokcen, E., Machens, C. K., Kohn, A., & Yu, B. M. (2020) | claim | unrecorded | none: added with canonical_correlation in 0.3.6 |
 | Representational analysis | Churchland, M. M., Cunningham, J. P., Kaufman, M. T., Foster, J. D., Nuyujukian, P., Ryu, S. I., & Shenoy, K. V. (2012) | claim | unrecorded | none: added with jpca in 0.3.6 |
 | Representational analysis | Elsayed, G. F., & Cunningham, J. P. (2017) | claim | unrecorded | none: added with jpca in 0.3.6 |
 | Representational analysis | Kobak, D., Brendel, W., Constantinidis, C., Feierstein, C. E., Kepecs, A., Mainen, Z. F., Qi, X.-L., Romo, R., Uchida, N., & Machens, C. K. (2016) | claim | unrecorded | none: added with dpca in 0.3.6 |

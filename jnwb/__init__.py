@@ -404,6 +404,8 @@ __all__ = [
     'directed_network',
     'communication_subspace',
     'CommunicationSubspaceResult',
+    'canonical_correlation',
+    'CCAResult',
 
     # Population decoding
     'majority_baseline',

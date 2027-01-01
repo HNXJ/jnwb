@@ -81,6 +81,7 @@ ONTOLOGY = [
 # mapping below is checked against the live return annotation.
 RETURNED_BY = {
     "AperiodicFitResult": ["aperiodic_fit"],
+    "CCAResult": ["canonical_correlation"],
     "ChannelQualityReport": ["assess_channel_quality"],
     "CommunicationSubspaceResult": ["communication_subspace"],
     "TickClock": ["derive_tick_clock"],

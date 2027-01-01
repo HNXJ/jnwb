@@ -949,6 +949,11 @@ _RETURN_CONTENT_PROBES = {
         np.random.default_rng(1).normal(size=(40, 3)),
         n_folds=3, n_surrogates=0, rng=0, signal_class="generic",
     ),
+    "canonical_correlation": lambda: jnwb.canonical_correlation(
+        np.random.default_rng(0).normal(size=(40, 4)),
+        np.random.default_rng(1).normal(size=(40, 3)),
+        n_folds=3, n_surrogates=0, rng=0, signal_class="generic",
+    ),
     "jpca": lambda: jnwb.jpca(
         np.random.default_rng(0).normal(size=(4, 15, 6)),
         dt_s=0.01, n_components=4, n_surrogates=0, rng=0, signal_class="generic",

@@ -104,10 +104,14 @@ from ._subspace import (
     CommunicationSubspaceResult as CommunicationSubspaceResult,
     communication_subspace as communication_subspace,
 )
+from ._cca import (
+    CCAResult as CCAResult,
+    canonical_correlation as canonical_correlation,
+)
 
 
 # Public classes keep the module path they had before the split, so pickles and reprs
 # that name it still resolve.
-for _cls in (DirectedResult, CommunicationSubspaceResult):
+for _cls in (DirectedResult, CommunicationSubspaceResult, CCAResult):
     _cls.__module__ = __name__
 del _cls

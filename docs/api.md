@@ -1,6 +1,6 @@
 # Complete API Reference
 
-All 297 core functions, classes, and constants exported in the top-level jnwb namespace.
+All 299 core functions, classes, and constants exported in the top-level jnwb namespace.
 
 > Generated from `jnwb.__all__`, `inspect.signature`, and runtime docstrings. Do not edit by hand — run `python scripts/generate_api_md.py --write`.
 
@@ -80,10 +80,12 @@ All 297 core functions, classes, and constants exported in the top-level jnwb na
 
 | Symbol | Type | Signature / Description |
 |---|---|---|
+| jnwb.CCAResult | class | *Result of :func:`canonical_correlation`.* |
 | jnwb.CommunicationSubspaceResult | class | *Result of :func:`communication_subspace`.* |
 | jnwb.DirectedResult | class | *Uniform return type for every directed connectivity estimator.* |
 | jnwb.as_trials | function | `(X, time_axis: int = -1, name: str = 'X', allow_ragged: bool = True) -> np.ndarray`<br>*Normalize any supported signal container to a ``(n_trials, n_times)`` float array.* |
 | jnwb.bin_spikes | function | `(spike_times, window_s: Optional[Tuple[float, float]] = None, bin_ms: float = 10.0, trial_starts: Optional[Sequence[float]] = None, output: str = 'count', return_centers: bool = False, *, window: Optional[Tuple[float, float]] = None, bin_size_ms: Any = 10.0, label: Literal['center', 'right'] = 'center', dtype: Any = None)`<br>*Bridge spike data into the ``(n_trials, n_bins)`` contract used by every estimator.* |
+| jnwb.canonical_correlation | function | `(X: np.ndarray, Y: np.ndarray, *, n_components: Optional[int] = None, ridge_x: Optional[float] = None, ridge_y: Optional[float] = None, ridge_grid: Optional[Sequence[float]] = None, n_folds: int = 5, groups: Optional[np.ndarray] = None, standardize: bool = False, n_surrogates: int, surrogate_method: str = 'circular_shift', rng: RNGLike = 42, signal_class: Union[str, Tuple[str, str]] = _OMITTED) -> CCAResult`<br>*Estimate symmetric shared linear subspaces via regularized CV-CCA.* |
 | jnwb.communication_subspace | function | `(X: np.ndarray, Y: np.ndarray, *, max_rank: Optional[int] = None, n_folds: int = 5, ridge_grid: Optional[Sequence[float]] = None, groups: Optional[np.ndarray] = None, n_surrogates: int, surrogate_method: str = 'circular_shift', rng: RNGLike = 42, signal_class: Union[str, Tuple[str, str]] = _OMITTED) -> CommunicationSubspaceResult`<br>*Estimate a low-dimensional predictive communication subspace from ``X`` to ``Y``.* |
 | jnwb.directed_connectivity | function | `(X, Y, method: str = 'granger', **kwargs) -> DirectedResult`<br>*One entry point for every estimator in ``DIRECTED_METHODS``.* |
 | jnwb.directed_network | function | `(signals, method: str = 'granger', labels: Optional[Sequence[str]] = None, fdr: bool = True, fdr_method: str = 'bh', n_jobs: int = 1, *, conditional: bool = False, signal_class: str = _OMITTED, **kwargs) -> Dict[str, Any]`<br>*All-pairs directed connectivity over N nodes.* |
