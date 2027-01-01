@@ -468,6 +468,9 @@ def _rng_probes():
         "cross_correlogram": lambda r: jnwb.cross_correlogram(
             np.sort(g.uniform(0.0, 2.0, 30)), np.sort(g.uniform(0.0, 2.0, 30)),
             bin_ms=1.0, n_surrogates=5, rng=r),
+        "oscillatory_bursts": lambda r: jnwb.oscillatory_bursts(
+            g.normal(size=500), 500.0, np.array([20.0, 30.0]),
+            n_surrogates=3, rng=r, signal_class="lfp"),
     }
 
 

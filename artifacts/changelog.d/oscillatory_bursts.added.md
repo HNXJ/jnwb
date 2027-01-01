@@ -1,0 +1,1 @@
+- Added `oscillatory_bursts` and `OscillatoryBurstsResult` for TFR burst detection in `jnwb/spectral/_bursts.py`.

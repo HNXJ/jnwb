@@ -97,6 +97,7 @@ RETURNED_BY = {
     "JRSAResult": ["jrsa"],
     "LaminarCurationResult": ["curate_and_label"],
     "NWBValidationReport": ["validate_nwb"],
+    "OscillatoryBurstsResult": ["oscillatory_bursts"],
     "PACResult": ["phase_amplitude_coupling"],
     "PointProcessGLMResult": ["point_process_glm"],
     "PoissonHMMResult": ["poisson_hmm"],

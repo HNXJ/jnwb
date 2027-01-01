@@ -374,6 +374,8 @@ __all__ = [
     'comodulogram',
     'GeneralizedPhaseResult',
     'generalized_phase',
+    'OscillatoryBurstsResult',
+    'oscillatory_bursts',
     'bipolar_reference',
     'laplacian_reference',
     'common_average_reference',

@@ -80,10 +80,14 @@ from ._gp import (
     GeneralizedPhaseResult,
     generalized_phase,
 )
+from ._bursts import (
+    OscillatoryBurstsResult,
+    oscillatory_bursts,
+)
 
 # Public classes keep the module path they had before the split, so pickles and reprs
 # that name it still resolve.
-for _cls in (AperiodicFitResult, PACResult, GeneralizedPhaseResult):
+for _cls in (AperiodicFitResult, PACResult, GeneralizedPhaseResult, OscillatoryBurstsResult):
     _cls.__module__ = __name__
 del _cls
 

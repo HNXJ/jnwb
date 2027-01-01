@@ -1,7 +1,7 @@
 interface:
   display_name: jnwb-lfp-spectral
   description: Signal-agnostic filtering, Morlet wavelet complex TFR, streaming accumulation,
-    generalized phase, traveling-wave PGD, coherence, phase-amplitude coupling (PAC),
-    comodulograms, and artifact repair.
+    generalized phase, traveling-wave PGD, single-trial oscillatory bursts, coherence,
+    phase-amplitude coupling (PAC), comodulograms, and artifact repair.
 policy:
   allow_implicit_invocation: true

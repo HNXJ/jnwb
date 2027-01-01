@@ -298,6 +298,8 @@ EXPORT_MODULES: dict[str, str] = {
     "comodulogram": "spectral",
     "GeneralizedPhaseResult": "spectral",
     "generalized_phase": "spectral",
+    "OscillatoryBurstsResult": "spectral",
+    "oscillatory_bursts": "spectral",
     "bipolar_reference": "spectral",
     "laplacian_reference": "spectral",
     "common_average_reference": "spectral",

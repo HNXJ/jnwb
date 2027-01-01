@@ -998,6 +998,10 @@ _RETURN_CONTENT_PROBES = {
         np.sort(np.random.default_rng(1).uniform(0.0, 2.0, 30)),
         bin_ms=1.0, n_surrogates=0, rng=0,
     ),
+    "oscillatory_bursts": lambda: jnwb.oscillatory_bursts(
+        np.random.default_rng(0).normal(size=500),
+        500.0, np.array([20.0, 30.0]), n_surrogates=0, rng=0, signal_class="lfp",
+    ),
 }
 
 

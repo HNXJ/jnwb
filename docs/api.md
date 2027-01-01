@@ -1,6 +1,6 @@
 # Complete API Reference
 
-All 307 core functions, classes, and constants exported in the top-level jnwb namespace.
+All 309 core functions, classes, and constants exported in the top-level jnwb namespace.
 
 > Generated from `jnwb.__all__`, `inspect.signature`, and runtime docstrings. Do not edit by hand — run `python scripts/generate_api_md.py --write`.
 
@@ -364,6 +364,7 @@ All 307 core functions, classes, and constants exported in the top-level jnwb na
 |---|---|---|
 | jnwb.AperiodicFitResult | class | *Container for 1/f aperiodic spectral parameter estimates.* |
 | jnwb.GeneralizedPhaseResult | class | *Result of :func:`generalized_phase`.* |
+| jnwb.OscillatoryBurstsResult | class | *Result of :func:`oscillatory_bursts`.* |
 | jnwb.PACResult | class | *Result container returned by :func:`phase_amplitude_coupling`.* |
 | jnwb.aggregate_to_db | function | `(power, baseline, *, how: str, aggregate_over = None, nan_policy: str = 'propagate')`<br>*Form a power ratio, aggregate on the RATIO scale, and take ``10*log10`` exactly once.* |
 | jnwb.aperiodic_fit | function | `(freqs_hz: numpy.ndarray = <required>, psd: numpy.ndarray = <required>, freq_range_hz: Tuple[float, float] = <required>, mode: str = 'fixed', *, robust: bool = False, freqs: numpy.ndarray = <required>, freq_range: Tuple[float, float] = <required>) -> jnwb.spectral.AperiodicFitResult | List[typing.Any]`<br>*Fit aperiodic 1/f spectral parameters directly to an existing power spectrum.* |
@@ -384,6 +385,7 @@ All 307 core functions, classes, and constants exported in the top-level jnwb na
 | jnwb.match_trials_by_covariates | function | `(covariates_a: np.ndarray, covariates_b: np.ndarray, *, max_distance: float = 0.5, standardize: bool = True, metric: str = 'chebyshev') -> Dict[str, Any]`<br>*Match trials 1-to-1 across two conditions within a covariate caliper.* |
 | jnwb.mean_vector_length | function | `(phase: np.ndarray, amplitude: np.ndarray, *, lag_samples: int = 0) -> Dict[str, float]`<br>*Compute Canolty et al. (2006) mean vector length from phase and amplitude.* |
 | jnwb.modulation_index | function | `(phase: np.ndarray, amplitude: np.ndarray, *, n_bins: int = 18, per_trial: bool = False) -> Dict[str, Any]`<br>*Compute Tort et al. (2010) Kullback-Leibler modulation index from phase and amplitude.* |
+| jnwb.oscillatory_bursts | function | `(data: np.ndarray, fs: float, freqs_hz: Any, *, n_cycles: Union[float, np.ndarray] = 7.0, threshold_medians: float = 6.0, min_cycles: float = 1.0, exclude_coi: bool = True, coi_sigma: Optional[float] = None, n_surrogates: int, rng: RNGLike = 42, signal_class: str = _OMITTED) -> OscillatoryBurstsResult`<br>*Detect single-trial transient oscillatory bursts on a Morlet TFR (Shin et al., 2017; Lundqvist et al., 2016).* |
 | jnwb.partial_coherence | function | `(X, Y, Z, *, fs: float, freq_bands_hz = <required>, freq_bands = <required>, nperseg: int | None = None, noverlap: int | None = None, n_surrogates: int = 50, rng: int | numpy.random._generator.Generator | None = 42, n_jobs: int = 1) -> Dict`<br>*Partial coherence of X and Y given one conditioning signal Z (Dahlhaus, 2000).* |
 | jnwb.phase_amplitude_coupling | function | `(signal_phase: np.ndarray, fs: float, phase_band_hz: Tuple[float, float], amp_band_hz: Tuple[float, float], *, signal_amp: Optional[np.ndarray] = None, method: str = 'tort_mi', n_bins: int = 18, filter_order: int = 4, n_surrogates: int = 200, surrogate_method: str = 'time_shift', min_shift_s: Optional[float] = None, edge_trim_samples: int = 0, lags_s: Optional[Sequence[float]] = None, per_trial: bool = False, rng: RNGLike = 42) -> PACResult`<br>*Compute phase-amplitude coupling between a phase band and an amplitude band.* |
 | jnwb.relative_power | function | `(power: numpy.ndarray, baseline: numpy.ndarray, *, model: str = 'mean_of_ratios', axis: int | Tuple[int, ...] | None = None, device: str = 'cpu') -> numpy.ndarray`<br>*Compute relative power of a signal against baseline under an explicit mathematical estimand.* |
