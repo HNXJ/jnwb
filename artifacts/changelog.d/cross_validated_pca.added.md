@@ -1,0 +1,1 @@
+- [added] `jnwb.cross_validated_pca` and `CrossValidatedPCAResult` for cross-validated PCA (`jnwb/trajectory.py`).

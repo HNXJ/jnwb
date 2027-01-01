@@ -20,12 +20,12 @@ no cell, so those 7 are among the `unrecorded` lines unless a later record names
 
 Source read names the commit whose diff of the cell was read, or the ruling, or `none`. A cell read against its text names the URL read and the quote (at most 15 words) that decides it; `none: <what was tried>` when no text was reachable or the text cannot decide the claim.
 
-- claim cells: 133
+- claim cells: 134
 - cut: 59
 - reworded: 6
 - confirmed: 18
 - kept: 14
-- unrecorded: 36
+- unrecorded: 37
 
 | Section | Reference | Column | Verdict | Source read |
 |---|---|---|---|---|
@@ -122,6 +122,7 @@ Source read names the commit whose diff of the cell was read, or the ruling, or 
 | Representational analysis | Kobak, D., Brendel, W., Constantinidis, C., Feierstein, C. E., Kepecs, A., Mainen, Z. F., Qi, X.-L., Romo, R., Uchida, N., & Machens, C. K. (2016) | claim | unrecorded | none: added with dpca in 0.3.6 |
 | Representational analysis | Rubin, D. B., & Thayer, D. T. (1982) | claim | unrecorded | none: added with factor_analysis in 0.3.6 |
 | Representational analysis | Yu, B. M., Cunningham, J. P., Santhanam, G., Ryu, S. I., Shenoy, K. V., & Sahani, M. (2009) | claim | unrecorded | none: added with factor_analysis in 0.3.6 |
+| Representational analysis | Stringer, C., Pachitariu, M., Steinmetz, N., Carandini, M., & Harris, K. D. (2019) | claim | unrecorded | none: added with cross_validated_pca in 0.3.6 |
 | Representational analysis | Björck, Å., & Golub, G. H. (1973) | claim | unrecorded | none: added with subspace_alignment in 0.3.6 |
 | Representational analysis | Elsayed, G. F., Lara, A. H., Kaufman, M. T., Churchland, M. M., & Cunningham, J. P. (2016) | claim | unrecorded | none: added with subspace_alignment in 0.3.6 |
 | Spiking population measures | Rabiner, L. R. (1989) | claim | unrecorded | none: added with poisson_hmm in 0.3.6 |

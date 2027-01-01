@@ -225,6 +225,17 @@ alignment indices with random-subspace alignment and orthogonality p-values
 ([Elsayed et al., 2016](references.md#representational-analysis)), returning a
 `SubspaceAlignmentResult`.
 
+### Cross-validated shared-variance PCA (`cross_validated_pca`)
+
+`cross_validated_pca(x1, x2, *, n_components=None, center=True, symmetrize=True, fit_range=None, ...)`
+estimates the cross-validated shared-variance eigenspectrum across two independent repeat matrices
+`(n_stimuli, n_features)` ([Stringer et al., 2019](references.md#representational-analysis)),
+returning a `CrossValidatedPCAResult` with `shared_variance`, `total_variance`,
+`shared_variance_ratio`, `signal_variance_fraction`, `participation_ratio`,
+`raw_participation_ratio`, and log-log `power_law_exponent` / `power_law_r2`. Repeat halves must
+be statistically independent; restrict `fit_range` to high-SNR ranks above the noise floor to avoid
+positive-only survivorship bias in the power-law slope.
+
 ### Discrete-state population dynamics (`poisson_hmm`)
 
 `poisson_hmm(spike_counts, *, bin_s, n_states, ...)` fits a multivariate Poisson Hidden Markov

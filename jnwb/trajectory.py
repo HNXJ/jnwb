@@ -2364,3 +2364,226 @@ def subspace_alignment(
         params=params,
         diagnostics=diagnostics,
     )
+
+
+@dataclass
+class CrossValidatedPCAResult(DictAccessMixin):
+    r"""Result of :func:`cross_validated_pca`.
+
+    Supports both attribute access (``res.shared_variance``) and
+    dictionary-style access (``res["shared_variance"]``).
+
+    Attributes:
+        shared_variance: 1-D array of cross-validated shared-variance estimates
+            per principal component, shape ``(n_components,)``, in squared input
+            units. Entries can be negative in noise-dominated tail dimensions;
+            raw squared variances saturate to ``±inf`` or ``0.0`` outside
+            float64 squared range (``~[1.5e-154, 1.34e154]``) while preserving
+            exact zeros.
+        total_variance: 1-D array of standard in-sample PCA variances per
+            component (averaged across halves when ``symmetrize=True``), shape
+            ``(n_components,)``.
+        shared_variance_ratio: 1-D array ``shared_variance / sum(total_variance_all)``,
+            shape ``(n_components,)`` (strictly scale-invariant). Sums to
+            ``signal_variance_fraction`` when ``n_components == min(dof, P)``
+            (up to singular-value truncation below ``1e-13 * s_max``).
+        signal_variance_fraction: Basis-independent ratio
+            ``tr(X1_c^T X2_c) / total_variance_all`` estimating the fraction of
+            total response variance shared across independent repeats (``1.0``
+            for noiseless identical repeats, expected ``0.0`` under independent
+            zero-mean noise).
+        participation_ratio: Effective dimensionality ``(sum v)^2 / sum(v^2)``
+            computed over strictly positive ``shared_variance`` entries among
+            the retained ``n_components`` (capped at ``n_components`` if
+            truncated; ``NaN`` if no entry is positive).
+        raw_participation_ratio: Standard biased in-sample PCA participation
+            ratio computed from the retained ``n_components`` entries of
+            ``total_variance``.
+        power_law_exponent: Fitted decay exponent :math:`\alpha` from unweighted
+            OLS of :math:`\log_{10}(\hat{\sigma}^2_{\mathrm{shared}, k})`
+            against :math:`\log_{10}(k)` over positive individual integer ranks
+            in ``fit_range`` (positive for decaying spectra; ``NaN`` if fewer
+            than 3 positive components fall in ``fit_range``).
+        power_law_intercept: Log10 intercept of the power-law fit at rank 1.
+        power_law_r2: Coefficient of determination :math:`R^2` of the log-log
+            power-law fit in ``[0, 1]`` (``NaN`` if fewer than 3 positive
+            components or if fitted log-variances are constant).
+        n_fit_components: Number of strictly positive components inside
+            ``fit_range`` used for the power-law fit.
+        components: Orthonormal right singular vectors ``V1^T`` of shape
+            ``(n_components, n_features)`` when ``symmetrize=False`` and
+            ``is_degenerate=False`` (if ``x1`` has rank ``r < n_components``,
+            rows ``r:`` are arbitrary null-space vectors with zero
+            ``shared_variance``), or ``None`` when ``symmetrize=True`` or
+            ``is_degenerate=True``.
+        n_stimuli: Number of matched stimuli / conditions ``N``.
+        n_features: Number of features / neurons ``P``.
+        n_components: Number of evaluated components ``K``.
+        is_degenerate: ``True`` if both repeat halves are identically zero or
+            constant across stimuli within numerical tolerance, or if
+            ``symmetrize=False`` and ``x1`` is zero/constant so its principal
+            axes are undefined.
+        params: Recorded call parameters.
+    """
+
+    shared_variance: np.ndarray
+    total_variance: np.ndarray
+    shared_variance_ratio: np.ndarray
+    signal_variance_fraction: float
+    participation_ratio: float
+    raw_participation_ratio: float
+    power_law_exponent: float
+    power_law_intercept: float
+    power_law_r2: float
+    n_fit_components: int
+    components: Optional[np.ndarray]
+    n_stimuli: int
+    n_features: int
+    n_components: int
+    is_degenerate: bool
+    params: Dict[str, Any] = field(default_factory=dict)
+
+    def to_dict(self) -> Dict[str, Any]:
+        """Serialize all fields to JSON-friendly Python builtins."""
+        return {
+            "shared_variance": self.shared_variance.tolist(),
+            "total_variance": self.total_variance.tolist(),
+            "shared_variance_ratio": self.shared_variance_ratio.tolist(),
+            "signal_variance_fraction": float(self.signal_variance_fraction),
+            "participation_ratio": float(self.participation_ratio),
+            "raw_participation_ratio": float(self.raw_participation_ratio),
+            "power_law_exponent": float(self.power_law_exponent),
+            "power_law_intercept": float(self.power_law_intercept),
+            "power_law_r2": float(self.power_law_r2),
+            "n_fit_components": int(self.n_fit_components),
+            "components": None if self.components is None else self.components.tolist(),
+            "n_stimuli": int(self.n_stimuli),
+            "n_features": int(self.n_features),
+            "n_components": int(self.n_components),
+            "is_degenerate": bool(self.is_degenerate),
+            "params": {
+                k: (list(v) if isinstance(v, (list, tuple)) else v)
+                for k, v in self.params.items()
+            },
+        }
+
+
+def cross_validated_pca(
+    x1: Any,
+    x2: Any,
+    *,
+    n_components: Optional[int] = None,
+    center: bool = True,
+    symmetrize: bool = True,
+    fit_range: Optional[Tuple[int, int]] = None,
+    signal_class: Any = _OMITTED,
+) -> CrossValidatedPCAResult:
+    r"""Estimate the cross-validated shared-variance eigenspectrum across independent repeats.
+
+    Standard PCA overestimates high-rank population dimensionality because
+    single-trial measurement noise inflates every eigenvalue. Given two
+    independent repeat matrices :math:`X_1, X_2 \in \mathbb{R}^{N \times P}`
+    recording the same :math:`N` stimuli/conditions across :math:`P` features
+    on disjoint trials (Stringer et al., 2019), cross-validated PCA (cvPCA)
+    computes the singular vectors :math:`V_1` of :math:`X_{1,c}` and evaluates
+    the cross-covariance of the projections of both repeats along each axis:
+
+    .. math::
+
+        \hat{\sigma}^2_{\mathrm{shared}, k} = \frac{1}{\nu}
+        (X_{1,c} v_k)^\top (X_{2,c} v_k)
+
+    where :math:`\nu = N - 1` when ``center=True`` (else :math:`N`). When
+    ``symmetrize=True`` (default), the estimator averages both directions
+    (projecting onto :math:`V_1` and onto :math:`V_2`), halving variance and
+    making the spectrum invariant to swapping ``X1`` and ``X2``.
+
+    **Interpretation & qualifications:** Under pure independent zero-mean
+    noise with no shared stimulus signal, :math:`\mathbb{E}[\hat{\sigma}^2_{\mathrm{shared}, k}] = 0`
+    for every rank :math:`k` and individual tail entries can be negative.
+    Because :math:`V_1` is estimated from noisy :math:`X_1`, finite-sample
+    alignment between :math:`V_1` and noise in :math:`X_1` can leave small
+    finite-sample smearing/bias in leading components when signal and noise
+    coexist (Stringer et al., 2019); likewise, clipping negative tail values
+    when computing ``participation_ratio`` introduces slight upward bias under
+    very low SNR (and truncating ``n_components`` caps both participation
+    ratios), whereas ``signal_variance_fraction`` uses the unclipped signed
+    trace. For the power-law summary, ``jnwb`` fits unweighted OLS across
+    individual positive integer ranks inside ``fit_range`` (unlike Stringer et
+    al.'s high-SNR restricted range / log-spaced binning, linear integer ranks
+    weight high ranks more densely in log space, and filtering to positive
+    values creates positive-only survivorship bias that flattens
+    ``power_law_exponent`` toward ``0`` if ``fit_range`` extends into
+    noise-dominated ranks—even on pure noise); restrict ``fit_range`` to
+    high-SNR ranks above the noise floor. Repeat halves must be statistically
+    independent (shared drift or overlapping trials inflate shared variance).
+
+    Args:
+        x1: 2-D real numeric array of shape ``(n_stimuli, n_features)`` from
+            repeat half 1 (``n_stimuli >= 3`` when ``center=True``, else ``>= 2``;
+            ``n_features >= 2``).
+        x2: 2-D real numeric array matching ``x1.shape`` from independent
+            repeat half 2 over the same stimuli in the same row order.
+        n_components: Optional number of leading components ``1 <= K <= min(dof, P)``
+            (default ``None`` evaluates all ``min(dof, P)`` components).
+        center: If ``True`` (default), subtract per-feature mean across stimuli
+            separately in each repeat half (``dof = n_stimuli - 1``).
+        symmetrize: If ``True`` (default), average the ``X1 -> X2`` and
+            ``X2 -> X1`` spectra (``components`` is ``None``). If ``False``,
+            project onto ``X1``'s principal axes and return ``components``.
+        fit_range: Optional 1-based inclusive ``(k_min, k_max)`` component
+            range for the log-log power-law exponent fit (default ``None`` uses
+            ``(1, n_components)``).
+        signal_class: Signal class label (e.g. ``"spikes"``, ``"lfp"``,
+            ``"ieeg"``, ``"eeg"``, ``"meg"``, ``"muae"``, ``"generic"``).
+
+    Returns:
+        :class:`CrossValidatedPCAResult` with ``shared_variance``,
+        ``total_variance``, ``shared_variance_ratio``,
+        ``signal_variance_fraction``, ``participation_ratio``,
+        ``raw_participation_ratio``, and power-law fit diagnostics.
+
+    Raises:
+        ValueError: On non-numeric/boolean/complex/non-finite/masked inputs,
+            mismatched or undersized shapes, or invalid ``n_components``/
+            ``center``/``symmetrize``/``fit_range``/``signal_class``.
+
+    References:
+        Stringer, C., Pachitariu, M., Steinmetz, N., Carandini, M., &
+        Harris, K. D. (2019). High-dimensional geometry of population responses
+        in visual cortex. *Nature*, 571(7765), 361-365.
+        doi:10.1038/s41586-019-1346-5
+    """
+    from ._cv_pca import _compute_cv_pca, _validate_cvpca_inputs
+
+    func_name = "cross_validated_pca"
+    _check_signal_class(func_name, signal_class, 1)
+    cfg = _validate_cvpca_inputs(x1, x2, n_components, center, symmetrize, fit_range, func_name)
+    out = _compute_cv_pca(cfg, pin_component_signs)
+
+    params: Dict[str, Any] = {
+        "n_components": cfg["n_components"],
+        "center": cfg["center"],
+        "symmetrize": cfg["symmetrize"],
+        "fit_range": list(cfg["fit_range"]),
+        "signal_class": None if signal_class is _OMITTED else signal_class,
+    }
+    return CrossValidatedPCAResult(
+        shared_variance=out["shared_variance"],
+        total_variance=out["total_variance"],
+        shared_variance_ratio=out["shared_variance_ratio"],
+        signal_variance_fraction=out["signal_variance_fraction"],
+        participation_ratio=out["participation_ratio"],
+        raw_participation_ratio=out["raw_participation_ratio"],
+        power_law_exponent=out["power_law_exponent"],
+        power_law_intercept=out["power_law_intercept"],
+        power_law_r2=out["power_law_r2"],
+        n_fit_components=out["n_fit_components"],
+        components=out["components"],
+        n_stimuli=cfg["n_stimuli"],
+        n_features=cfg["n_features"],
+        n_components=cfg["n_components"],
+        is_degenerate=out["is_degenerate"],
+        params=params,
+    )
+

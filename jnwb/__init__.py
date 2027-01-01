@@ -282,6 +282,8 @@ __all__ = [
     'FactorAnalysisResult',
     'subspace_alignment',
     'SubspaceAlignmentResult',
+    'cross_validated_pca',
+    'CrossValidatedPCAResult',
 
     # Permutation / null construction
     'permute_labels',

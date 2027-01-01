@@ -1025,6 +1025,11 @@ _RETURN_CONTENT_PROBES = {
         np.tile(["a", "b", "c"], 8),
         np.repeat([0, 1], 12),
     ),
+    "cross_validated_pca": lambda: jnwb.cross_validated_pca(
+        np.random.default_rng(0).normal(size=(12, 5)),
+        np.random.default_rng(1).normal(size=(12, 5)),
+        signal_class="generic",
+    ),
 }
 
 
