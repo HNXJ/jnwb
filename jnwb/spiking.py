@@ -1663,3 +1663,496 @@ class SpikeTrainsCSR:
             out[u_i] = c
         return out
 
+
+# ---------------------------------------------------------------------------
+# Multivariate Poisson Hidden Markov Model (Baum-Welch + Viterbi)
+# ---------------------------------------------------------------------------
+
+from dataclasses import dataclass as _hmm_dataclass, field as _hmm_field  # noqa: E402
+from ._dictlike import DictAccessMixin as _HMMDictAccessMixin  # noqa: E402
+from ._rng import DEFAULT_SEED, RNGLike, recorded_rng  # noqa: E402
+from ._units import _OMITTED, _check_signal_class  # noqa: E402
+
+
+@_hmm_dataclass
+class PoissonHMMResult(_HMMDictAccessMixin):
+    """Result of :func:`poisson_hmm`.
+
+    Attributes:
+        rates_hz: Estimated firing rates (Hz) per hidden state and unit, shape
+            ``(n_states, n_units)``, ordered by descending mean population
+            firing rate.
+        transition_matrix: Row-stochastic Markov state transition matrix, shape
+            ``(n_states, n_states)``.
+        initial_probs: Initial state distribution across trials, shape
+            ``(n_states,)``.
+        viterbi_states: Most probable (MAP) discrete state sequence per trial,
+            shape ``(n_trials, n_bins)``.
+        state_posteriors: Forward-backward marginal posterior state
+            probabilities, shape ``(n_trials, n_bins, n_states)``.
+        log_likelihood: Total log-likelihood of ``spike_counts`` under the best
+            EM restart.
+        log_likelihood_history: Per-iteration EM log-likelihood trace of the
+            winning restart.
+        aic: Akaike information criterion ``2 * n_params - 2 * log_likelihood``.
+        bic: Bayesian information criterion
+            ``n_params * log(n_trials * n_bins) - 2 * log_likelihood``.
+        cv_log_likelihood: Sum of held-out test-trial log-likelihoods when
+            ``n_folds >= 2``, else ``None``.
+        converged: Whether EM reached relative/absolute tolerance ``tol``.
+        n_iter: Number of EM iterations executed by the winning restart.
+        n_params: Free parameter count ``(S - 1) + S * (S - 1) + S * U``.
+        seed_entropy: Integer entropy reproducing restarts and CV folds via
+            ``rng=``.
+        n_trials: Number of trials in input.
+        n_units: Number of neural units.
+        n_bins: Number of time bins per trial.
+        params: Provenance dictionary of resolved call parameters.
+        diagnostics: Convergence and restart log-likelihood summary.
+    """
+
+    rates_hz: np.ndarray
+    transition_matrix: np.ndarray
+    initial_probs: np.ndarray
+    viterbi_states: np.ndarray
+    state_posteriors: np.ndarray
+    log_likelihood: float
+    log_likelihood_history: np.ndarray
+    aic: float
+    bic: float
+    cv_log_likelihood: Optional[float]
+    converged: bool
+    n_iter: int
+    n_params: int
+    seed_entropy: int
+    n_trials: int
+    n_units: int
+    n_bins: int
+    params: Dict[str, Any] = _hmm_field(default_factory=dict)
+    diagnostics: Dict[str, Any] = _hmm_field(default_factory=dict)
+
+    def to_dict(self) -> Dict[str, Any]:
+        return {
+            "rates_hz": self.rates_hz.tolist(),
+            "transition_matrix": self.transition_matrix.tolist(),
+            "initial_probs": self.initial_probs.tolist(),
+            "viterbi_states": self.viterbi_states.tolist(),
+            "state_posteriors": self.state_posteriors.tolist(),
+            "log_likelihood": float(self.log_likelihood),
+            "log_likelihood_history": self.log_likelihood_history.tolist(),
+            "aic": float(self.aic),
+            "bic": float(self.bic),
+            "cv_log_likelihood": None if self.cv_log_likelihood is None else float(self.cv_log_likelihood),
+            "converged": bool(self.converged),
+            "n_iter": int(self.n_iter),
+            "n_params": int(self.n_params),
+            "seed_entropy": int(self.seed_entropy),
+            "n_trials": int(self.n_trials),
+            "n_units": int(self.n_units),
+            "n_bins": int(self.n_bins),
+            "params": dict(self.params),
+            "diagnostics": dict(self.diagnostics),
+        }
+
+
+def _poisson_log_emissions(
+    counts: np.ndarray,
+    const_term: np.ndarray,
+    mu: np.ndarray,
+) -> np.ndarray:
+    """Compute exact Poisson log emission probabilities (n_trials, n_bins, n_states)."""
+    mu_safe = np.maximum(mu, 1e-12)
+    log_mu = np.log(mu_safe)  # (S, U)
+    sum_mu = np.sum(mu_safe, axis=1)  # (S,)
+    # counts: (M, U, T) -> einsum("mut,su->mts")
+    return np.einsum("mut,su->mts", counts, log_mu) - sum_mu[None, None, :] - const_term[:, :, None]
+
+
+def _hmm_forward_backward_batch(
+    log_b: np.ndarray,
+    log_pi: np.ndarray,
+    log_a: np.ndarray,
+    *,
+    need_xi: bool = True,
+) -> Tuple[float, np.ndarray, np.ndarray]:
+    """Vectorized exact log-space forward-backward pass across all trials (M, T, S)."""
+    M, T, S = log_b.shape
+    log_alpha = np.empty((M, T, S), dtype=np.float64)
+    log_alpha[:, 0, :] = log_pi[None, :] + log_b[:, 0, :]
+    for t in range(1, T):
+        tmp = log_alpha[:, t - 1, :, None] + log_a[None, :, :]
+        mx = np.max(tmp, axis=1)
+        log_alpha[:, t, :] = mx + np.log(np.sum(np.exp(tmp - mx[:, None, :]), axis=1)) + log_b[:, t, :]
+
+    mx_end = np.max(log_alpha[:, T - 1, :], axis=1)
+    ll_trials = mx_end + np.log(np.sum(np.exp(log_alpha[:, T - 1, :] - mx_end[:, None]), axis=1))
+    total_ll = float(np.sum(ll_trials))
+
+    log_beta = np.zeros((M, T, S), dtype=np.float64)
+    xi_sum = np.zeros((S, S), dtype=np.float64)
+    for t in range(T - 2, -1, -1):
+        b_plus_beta = log_b[:, t + 1, :] + log_beta[:, t + 1, :]
+        tmp = log_a[None, :, :] + b_plus_beta[:, None, :]
+        mx = np.max(tmp, axis=2)
+        log_beta[:, t, :] = mx + np.log(np.sum(np.exp(tmp - mx[:, :, None]), axis=2))
+        if need_xi:
+            # Accumulate expected transitions in O(M * S^2) memory instead of O(M * T * S^2).
+            log_xi_t = (
+                log_alpha[:, t, :, None]
+                + log_a[None, :, :]
+                + b_plus_beta[:, None, :]
+                - ll_trials[:, None, None]
+            )
+            xi_sum += np.sum(np.exp(log_xi_t), axis=0)
+
+    gamma = np.exp(log_alpha + log_beta - ll_trials[:, None, None])
+    gamma = gamma / np.maximum(gamma.sum(axis=2, keepdims=True), 1e-300)
+    return total_ll, gamma, xi_sum
+
+
+def _hmm_score_trials(
+    counts: np.ndarray,
+    const_term: np.ndarray,
+    pi: np.ndarray,
+    trans: np.ndarray,
+    mu: np.ndarray,
+) -> Tuple[float, np.ndarray]:
+    """Evaluate total log-likelihood and posteriors on counts (M, U, T)."""
+    log_b_all = _poisson_log_emissions(counts, const_term, mu)
+    log_pi = np.log(np.maximum(pi, 1e-300))
+    log_a = np.log(np.maximum(trans, 1e-300))
+    total_ll, post, _ = _hmm_forward_backward_batch(log_b_all, log_pi, log_a, need_xi=False)
+    return total_ll, post
+
+
+def _hmm_viterbi_one(
+    log_b: np.ndarray,
+    log_pi: np.ndarray,
+    log_a: np.ndarray,
+) -> np.ndarray:
+    T, S = log_b.shape
+    dp = np.empty((T, S), dtype=np.float64)
+    back = np.zeros((T, S), dtype=np.int64)
+    dp[0] = log_pi + log_b[0]
+    for t in range(1, T):
+        scores = dp[t - 1, :, None] + log_a
+        back[t] = np.argmax(scores, axis=0)
+        dp[t] = scores[back[t], np.arange(S)] + log_b[t]
+    path = np.empty(T, dtype=np.int64)
+    path[T - 1] = int(np.argmax(dp[T - 1]))
+    for t in range(T - 2, -1, -1):
+        path[t] = back[t + 1, path[t + 1]]
+    return path
+
+
+def _fit_poisson_hmm_single_restart(
+    counts: np.ndarray,
+    const_term: np.ndarray,
+    n_states: int,
+    max_iter: int,
+    tol: float,
+    gen: np.random.Generator,
+) -> Tuple[np.ndarray, np.ndarray, np.ndarray, float, List[float], bool]:
+    M, U, T = counts.shape
+    if n_states == 1:
+        pi = np.array([1.0], dtype=np.float64)
+        trans = np.array([[1.0]], dtype=np.float64)
+        mu = np.maximum(np.mean(counts, axis=(0, 2))[None, :], 1e-12)
+        ll, _ = _hmm_score_trials(counts, const_term, pi, trans, mu)
+        return pi, trans, mu, ll, [ll], True
+
+    # Initialize emissions from randomly sampled time-bin windows + jitter around mean rates.
+    flat_bins = np.transpose(counts, (0, 2, 1)).reshape(M * T, U)
+    base_mean = np.maximum(np.mean(flat_bins, axis=0), 1e-3)
+    mu = np.empty((n_states, U), dtype=np.float64)
+    for k in range(n_states):
+        idx = gen.integers(0, M * T, size=min(8, M * T))
+        sample_mu = np.mean(flat_bins[idx], axis=0)
+        jitter = gen.uniform(0.7, 1.3, size=U)
+        mu[k] = np.maximum(0.5 * sample_mu + 0.5 * base_mean * jitter, 1e-6)
+
+    stay = float(gen.uniform(0.80, 0.96))
+    trans = np.full((n_states, n_states), (1.0 - stay) / (n_states - 1), dtype=np.float64)
+    np.fill_diagonal(trans, stay)
+    pi = gen.dirichlet(np.ones(n_states, dtype=np.float64))
+
+    history: List[float] = []
+    converged = False
+    prev_ll = -np.inf
+
+    for _ in range(max_iter):
+        log_b_all = _poisson_log_emissions(counts, const_term, mu)
+        log_pi = np.log(np.maximum(pi, 1e-300))
+        log_a = np.log(np.maximum(trans, 1e-300))
+
+        total_ll, gamma, xi_acc = _hmm_forward_backward_batch(log_b_all, log_pi, log_a, need_xi=True)
+        init_acc = np.sum(gamma[:, 0, :], axis=0)
+        gamma_sum = np.sum(gamma, axis=(0, 1))
+        rate_num = np.einsum("mts,mut->su", gamma, counts)
+
+        history.append(total_ll)
+        if len(history) >= 2 and abs(total_ll - prev_ll) <= tol * max(1.0, abs(prev_ll)):
+            converged = True
+            break
+        prev_ll = total_ll
+
+        # M-step with tiny numerical floor to prevent log(0) collapse.
+        pi = np.maximum(init_acc / float(M), 1e-12)
+        pi = pi / np.sum(pi)
+
+        row_sums = xi_acc.sum(axis=1, keepdims=True)
+        trans = np.where(row_sums > 1e-15, xi_acc / np.where(row_sums > 1e-15, row_sums, 1.0), 1.0 / n_states)
+        trans = np.maximum(trans, 1e-12)
+        trans = trans / trans.sum(axis=1, keepdims=True)
+
+        denom_g = np.maximum(gamma_sum[:, None], 1e-15)
+        mu = np.maximum(rate_num / denom_g, 1e-12)
+
+    if not converged:
+        # Score returned post-M-step parameters so restart selection and history[-1] match res.log_likelihood.
+        final_ll, _ = _hmm_score_trials(counts, const_term, pi, trans, mu)
+        history.append(final_ll)
+    return pi, trans, mu, history[-1], history, converged
+
+
+def _fit_poisson_hmm_multistart(
+    counts: np.ndarray,
+    const_term: np.ndarray,
+    n_states: int,
+    max_iter: int,
+    tol: float,
+    n_restarts: int,
+    gen: np.random.Generator,
+) -> Tuple[np.ndarray, np.ndarray, np.ndarray, float, List[float], bool, List[float]]:
+    best = None
+    restart_lls: List[float] = []
+    n_runs = 1 if n_states == 1 else n_restarts
+    for _ in range(n_runs):
+        cand = _fit_poisson_hmm_single_restart(counts, const_term, n_states, max_iter, tol, gen)
+        restart_lls.append(cand[3])
+        if best is None or cand[3] > best[3]:
+            best = cand
+    assert best is not None
+    return best[0], best[1], best[2], best[3], best[4], best[5], restart_lls
+
+
+def poisson_hmm(
+    spike_counts: np.ndarray,
+    *,
+    bin_s: float,
+    n_states: int,
+    max_iter: int = 100,
+    tol: float = 1e-6,
+    n_restarts: int = 5,
+    n_folds: int = 0,
+    rng: RNGLike = DEFAULT_SEED,
+    signal_class: str = _OMITTED,
+) -> PoissonHMMResult:
+    """Fit a discrete-state multivariate Poisson Hidden Markov Model to binned spike counts.
+
+    Estimates latent population state firing rates (Hz), Markov transition
+    probabilities, marginal state posteriors, and exact Viterbi MAP state
+    sequences via log-space Baum-Welch EM across multiple random restarts
+    (Rabiner, 1989; Escola et al., 2011). Discovered states are sorted by
+    descending mean population firing rate for deterministic indexing. Optional
+    trial-level cross-validation (``n_folds >= 2``) scores held-out trial
+    log-likelihood for principled state-count selection alongside AIC/BIC.
+
+    Args:
+        spike_counts: Non-negative finite spike-count array of shape
+            ``(n_trials, n_units, n_bins)`` or 2-D ``(n_units, n_bins)``
+            (treated as one trial).
+        bin_s: Time-bin width in seconds (> 0) used to express ``rates_hz`` in
+            spikes/s.
+        n_states: Number of discrete hidden states (integer >= 1).
+        max_iter: Maximum Baum-Welch EM iterations per restart (integer >= 1).
+        tol: Relative log-likelihood convergence tolerance (>= 0).
+        n_restarts: Number of random EM restarts (integer >= 1; 1 for
+            ``n_states == 1``).
+        n_folds: Optional number of trial-level cross-validation folds (``0``
+            skips CV; integer >= 2 evaluates held-out trial log-likelihood).
+        rng: Random seed (``int``), ``numpy.random.Generator``, or ``None`` for
+            fresh OS entropy. Reproducible via ``result.seed_entropy``.
+        signal_class: Signal modality class (one of ``SIGNAL_CLASSES``).
+
+    Returns:
+        :class:`PoissonHMMResult` with ``rates_hz``, ``transition_matrix``,
+        ``initial_probs``, ``viterbi_states``, ``state_posteriors``,
+        ``log_likelihood``, ``aic``, ``bic``, optional ``cv_log_likelihood``,
+        and ``seed_entropy``.
+
+    Raises:
+        ValueError: On boolean, negative, complex, or non-finite counts,
+            invalid shapes, non-positive ``bin_s``, or invalid ``n_states``/
+            ``max_iter``/``tol``/``n_restarts``/``n_folds``.
+        TypeError: On invalid ``rng`` type (e.g. ``float`` or ``bool``).
+
+    References:
+        Rabiner, L. R. (1989). A tutorial on hidden Markov models and selected
+        applications in speech recognition. *Proceedings of the IEEE*, 77(2),
+        257-286. doi:10.1109/5.18626
+
+        Escola, S., Fontanini, A., Katz, D., & Paninski, L. (2011). Hidden
+        Markov models for the stimulus-response relationships of multistate
+        neural systems. *Neural Computation*, 23(5), 1071-1132.
+        doi:10.1162/NECO_a_00118
+    """
+    from scipy.special import gammaln
+
+    func_name = "poisson_hmm"
+    _check_signal_class(func_name, signal_class, 1)
+
+    if isinstance(bin_s, (bool, np.bool_, str, bytes)):
+        raise ValueError(f"{func_name}: bin_s must be a positive finite float (seconds); got {bin_s!r}.")
+    try:
+        bin_val = float(bin_s)
+    except (TypeError, ValueError):
+        raise ValueError(f"{func_name}: bin_s must be a positive finite float (seconds); got {bin_s!r}.") from None
+    if not np.isfinite(bin_val) or bin_val <= 0.0:
+        raise ValueError(f"{func_name}: bin_s must be finite and strictly positive (seconds); got {bin_s!r}.")
+
+    raw = np.asarray(spike_counts)
+    if raw.dtype == np.bool_ or np.iscomplexobj(raw):
+        raise ValueError(
+            f"{func_name}: spike_counts must be real-valued numeric counts (not bool/complex); "
+            f"got dtype {raw.dtype}."
+        )
+    arr = np.asarray(raw, dtype=np.float64)
+    if arr.ndim == 2:
+        arr = arr[None, :, :]
+    if arr.ndim != 3:
+        raise ValueError(
+            f"{func_name}: spike_counts must be 2-D (n_units, n_bins) or "
+            f"3-D (n_trials, n_units, n_bins); got shape {arr.shape}."
+        )
+    if not np.all(np.isfinite(arr)):
+        raise ValueError(
+            f"{func_name}: spike_counts contains {int(np.sum(~np.isfinite(arr)))} non-finite value(s)."
+        )
+    if np.any(arr < 0.0):
+        raise ValueError(f"{func_name}: spike_counts must be non-negative.")
+    non_integer = bool(np.any(arr != np.floor(arr)))
+    if non_integer:
+        warnings.warn(
+            f"{func_name}: spike_counts contains non-integer values; evaluating continuous "
+            "gammaln(y + 1) yields an unnormalized quasi-Poisson score whose AIC/BIC are not "
+            "exact discrete likelihood criteria.",
+            UserWarning,
+            stacklevel=2,
+        )
+
+    n_trials, n_units, n_bins = arr.shape
+    if n_trials < 1 or n_units < 1 or n_bins < 2:
+        raise ValueError(
+            f"{func_name}: requires n_trials >= 1, n_units >= 1, n_bins >= 2; got shape {arr.shape}."
+        )
+
+    for pname, pval, lo in (
+        ("n_states", n_states, 1),
+        ("max_iter", max_iter, 1),
+        ("n_restarts", n_restarts, 1),
+    ):
+        if isinstance(pval, (bool, np.bool_)) or not isinstance(pval, (int, np.integer)) or int(pval) < lo:
+            raise ValueError(f"{func_name}: {pname} must be an integer >= {lo}; got {pval!r}.")
+    s_int = int(n_states)
+    max_iter_int = int(max_iter)
+    n_restarts_int = int(n_restarts)
+
+    if isinstance(tol, (bool, np.bool_, str, bytes)):
+        raise ValueError(f"{func_name}: tol must be a finite float >= 0; got {tol!r}.")
+    try:
+        tol_val = float(tol)
+    except (TypeError, ValueError):
+        raise ValueError(f"{func_name}: tol must be a finite float >= 0; got {tol!r}.") from None
+    if not np.isfinite(tol_val) or tol_val < 0.0:
+        raise ValueError(f"{func_name}: tol must be finite and >= 0; got {tol!r}.")
+
+    if isinstance(n_folds, (bool, np.bool_)) or not isinstance(n_folds, (int, np.integer)) or int(n_folds) < 0:
+        raise ValueError(f"{func_name}: n_folds must be 0 or an integer >= 2; got {n_folds!r}.")
+    n_folds_int = int(n_folds)
+    if n_folds_int == 1 or n_folds_int > n_trials:
+        raise ValueError(
+            f"{func_name}: n_folds ({n_folds_int}) must be 0 or in [2, n_trials={n_trials}]."
+        )
+
+    gen, seed_entropy = recorded_rng(rng, func_name)
+
+    # Precompute constant sum_u log(y_{m,u,t}!) once: (M, T)
+    const_term = np.sum(gammaln(arr + 1.0), axis=1)
+
+    pi, trans, mu, ll, history, converged, restart_lls = _fit_poisson_hmm_multistart(
+        arr, const_term, s_int, max_iter_int, tol_val, n_restarts_int, gen
+    )
+
+    # Sort states canonically by descending mean population firing rate.
+    order = np.argsort(-np.mean(mu, axis=1), kind="mergesort")
+    pi = pi[order]
+    trans = trans[np.ix_(order, order)]
+    mu = mu[order]
+
+    total_ll, posteriors = _hmm_score_trials(arr, const_term, pi, trans, mu)
+    log_b_all = _poisson_log_emissions(arr, const_term, mu)
+    log_pi = np.log(np.maximum(pi, 1e-300))
+    log_a = np.log(np.maximum(trans, 1e-300))
+    viterbi = np.empty((n_trials, n_bins), dtype=np.int64)
+    for m in range(n_trials):
+        viterbi[m] = _hmm_viterbi_one(log_b_all[m], log_pi, log_a)
+
+    cv_ll: Optional[float] = None
+    if n_folds_int >= 2:
+        trial_perm = gen.permutation(n_trials)
+        buckets = np.array_split(trial_perm, n_folds_int)
+        cv_total = 0.0
+        for k in range(n_folds_int):
+            te = np.sort(buckets[k])
+            tr = np.sort(np.concatenate([buckets[j] for j in range(n_folds_int) if j != k]))
+            f_pi, f_tr, f_mu, _, _, _, _ = _fit_poisson_hmm_multistart(
+                arr[tr], const_term[tr], s_int, max_iter_int, tol_val, n_restarts_int, gen
+            )
+            te_ll, _ = _hmm_score_trials(arr[te], const_term[te], f_pi, f_tr, f_mu)
+            cv_total += te_ll
+        cv_ll = float(cv_total)
+
+    n_params = (s_int - 1) + s_int * (s_int - 1) + s_int * n_units
+    n_obs_total = n_trials * n_bins
+    aic = float(2.0 * n_params - 2.0 * total_ll)
+    bic = float(n_params * np.log(float(n_obs_total)) - 2.0 * total_ll)
+
+    diagnostics: Dict[str, Any] = {
+        "restart_log_likelihoods": [float(v) for v in restart_lls],
+        "state_ordering": "descending_mean_rate_hz",
+        "non_integer_counts": non_integer,
+    }
+    params: Dict[str, Any] = {
+        "bin_s": bin_val,
+        "n_states": s_int,
+        "max_iter": max_iter_int,
+        "tol": tol_val,
+        "n_restarts": n_restarts_int,
+        "n_folds": n_folds_int,
+        "scheme": "trial_kfold_cv" if n_folds_int >= 2 else "none",
+        "surrogate_seed_entropy": int(seed_entropy),
+        "signal_class": None if signal_class is _OMITTED else signal_class,
+    }
+    return PoissonHMMResult(
+        rates_hz=mu / bin_val,
+        transition_matrix=trans,
+        initial_probs=pi,
+        viterbi_states=viterbi,
+        state_posteriors=posteriors,
+        log_likelihood=float(total_ll),
+        log_likelihood_history=np.asarray(history, dtype=np.float64),
+        aic=aic,
+        bic=bic,
+        cv_log_likelihood=cv_ll,
+        converged=bool(converged),
+        n_iter=min(len(history), max_iter_int) if s_int > 1 else 1,
+        n_params=int(n_params),
+        seed_entropy=int(seed_entropy),
+        n_trials=n_trials,
+        n_units=n_units,
+        n_bins=n_bins,
+        params=params,
+        diagnostics=diagnostics,
+    )
+

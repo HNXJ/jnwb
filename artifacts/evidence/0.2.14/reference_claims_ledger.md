@@ -20,12 +20,12 @@ no cell, so those 7 are among the `unrecorded` lines unless a later record names
 
 Source read names the commit whose diff of the cell was read, or the ruling, or `none`. A cell read against its text names the URL read and the quote (at most 15 words) that decides it; `none: <what was tried>` when no text was reachable or the text cannot decide the claim.
 
-- claim cells: 103
+- claim cells: 106
 - cut: 59
 - reworded: 6
 - confirmed: 18
 - kept: 14
-- unrecorded: 6
+- unrecorded: 9
 
 | Section | Reference | Column | Verdict | Source read |
 |---|---|---|---|---|
@@ -103,6 +103,9 @@ Source read names the commit whose diff of the cell was read, or the ruling, or 
 | Directed connectivity | Semedo, J. D., Zandvakili, A., Machens, C. K., Yu, B. M., & Kohn, A. (2019) | claim | unrecorded | none: added with communication_subspace in 0.3.6 |
 | Representational analysis | Churchland, M. M., Cunningham, J. P., Kaufman, M. T., Foster, J. D., Nuyujukian, P., Ryu, S. I., & Shenoy, K. V. (2012) | claim | unrecorded | none: added with jpca in 0.3.6 |
 | Representational analysis | Elsayed, G. F., & Cunningham, J. P. (2017) | claim | unrecorded | none: added with jpca in 0.3.6 |
+| Representational analysis | Kobak, D., Brendel, W., Constantinidis, C., Feierstein, C. E., Kepecs, A., Mainen, Z. F., Qi, X.-L., Romo, R., Uchida, N., & Machens, C. K. (2016) | claim | unrecorded | none: added with dpca in 0.3.6 |
+| Spiking population measures | Rabiner, L. R. (1989) | claim | unrecorded | none: added with poisson_hmm in 0.3.6 |
+| Spiking population measures | Escola, S., Fontanini, A., Katz, D., & Paninski, L. (2011) | claim | unrecorded | none: added with poisson_hmm in 0.3.6 |
 | Artifact detection and repair | Bigdely-Shamlo, N., et al. (2015) | claim | cut | 3ba28202 diff: claim cut to what the title, abstract and code decide |
 | Artifact detection and repair | Leys, C., et al. (2013) | claim | cut | 3ba28202 diff: claim cut to what the title, abstract and code decide |
 | Core texts | Oppenheim, A. V., & Willsky, A. S. (1997) | claim | kept | ruling 2026-10-23 (keep the 14 core texts); todo row 11 |

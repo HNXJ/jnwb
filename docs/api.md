@@ -1,6 +1,6 @@
 # Complete API Reference
 
-All 287 core functions, classes, and constants exported in the top-level jnwb namespace.
+All 291 core functions, classes, and constants exported in the top-level jnwb namespace.
 
 > Generated from `jnwb.__all__`, `inspect.signature`, and runtime docstrings. Do not edit by hand — run `python scripts/generate_api_md.py --write`.
 
@@ -391,6 +391,7 @@ All 287 core functions, classes, and constants exported in the top-level jnwb na
 
 | Symbol | Type | Signature / Description |
 |---|---|---|
+| jnwb.PoissonHMMResult | class | *Result of :func:`poisson_hmm`.* |
 | jnwb.SpikeTrainsCSR | class | *Read-only Compressed Sparse Row (CSR) multi-unit spike-train container.* |
 | jnwb.classify_response_significance | function | `(metrics: Dict[str, float], zscore_threshold: float = 1.96, min_spike_count: int = 5, *, alpha: float = 0.05) -> Dict[str, bool | float]`<br>*Classify a unit's response against its baseline from `compute_response_metrics` output.* |
 | jnwb.compute_response_metrics | function | `(spike_times: numpy.ndarray, epoch_onsets: numpy.ndarray, baseline_window_s: Tuple[float, float] | None = None, response_window_s: Tuple[float, float] | None = None, z_score: bool = True, *, baseline_window: Tuple[float, float] | None = None, response_window: Tuple[float, float] | None = None) -> Dict[str, typing.Any]`<br>*Compute firing rate and spike count metrics for stimulus responses.* |
@@ -401,6 +402,7 @@ All 287 core functions, classes, and constants exported in the top-level jnwb na
 | jnwb.noise_correlation | function | `(counts, condition_id, *, min_trials: int) -> Dict[str, typing.Any]`<br>*Trial-based noise correlation: Pearson r of within-condition residual counts (Cohen and Kohn 2011).* |
 | jnwb.pairwise_phase_consistency | function | `(phases: numpy.ndarray, axis: int = -1) -> float | numpy.ndarray`<br>*Compute the Pairwise Phase Consistency (PPC) across angular samples (Vinck et al., 2010).* |
 | jnwb.phase_locking_index | function | `(unit_spike_times: numpy.ndarray, lfp_phase: numpy.ndarray, lfp_timestamps: numpy.ndarray, n_bins: int = 18) -> Dict[str, float | numpy.ndarray]`<br>*Compute circular phase distribution and Rayleigh non-uniformity test of spikes relative to LFP phase.* |
+| jnwb.poisson_hmm | function | `(spike_counts: numpy.ndarray, *, bin_s: float, n_states: int, max_iter: int = 100, tol: float = 1e-06, n_restarts: int = 5, n_folds: int = 0, rng: int | numpy.random._generator.Generator | None = 42, signal_class: str = _OMITTED) -> jnwb.spiking.PoissonHMMResult`<br>*Fit a discrete-state multivariate Poisson Hidden Markov Model to binned spike counts.* |
 | jnwb.spike_count_correlation | function | `(spike_times, *_positional, window_s: Tuple[float, float] = _REQUIRED, bin_ms: float) -> Dict[str, typing.Any]`<br>*Mean pairwise Pearson correlation of binned spike counts (Cohen and Kohn 2011).* |
 
 ## Module: jnwb.statistics
@@ -444,9 +446,11 @@ All 287 core functions, classes, and constants exported in the top-level jnwb na
 
 | Symbol | Type | Signature / Description |
 |---|---|---|
+| jnwb.DPCAResult | class | *Result of :func:`dpca`.* |
 | jnwb.JPCAResult | class | *Result of :func:`jpca`.* |
 | jnwb.build_time_resolved_matrix | function | `(session, area: str, epochs_df: pandas.DataFrame, time_window_ms: Tuple[float, float], bin_ms: float = 20.0, quality: str | None = None, *, bin_size_ms: typing.Any = 20.0, label: Literal['center', 'right'] = 'center') -> Tuple[numpy.ndarray, List[int], numpy.ndarray]`<br>*Build a trial-by-trial time-resolved population spike count matrix.* |
 | jnwb.compute_population_trajectory | function | `(session, area: str, epochs_df: pandas.DataFrame, time_window_ms: Tuple[float, float], bin_ms: float = 20.0, n_components: int = 3, quality: str | None = None, device: str = 'cpu', *, bin_size_ms: typing.Any = 20.0, label: Literal['center', 'right'] = 'center') -> Dict[str, numpy.ndarray | List[int] | float | str]`<br>*Compute population trajectory using standardized correlation PCA (SVD). Supports GPU SVD acceleration via PyTorch if device='cuda' and CUDA is available.* |
+| jnwb.dpca | function | `(X: numpy.ndarray, *, n_components: int = 3, marginalizations: Mapping[str, Sequence[Tuple[int, ...]]] | None = None, regularization: float = 0.0001, n_surrogates: int, rng: int | numpy.random._generator.Generator | None = 42, signal_class: str = _OMITTED) -> jnwb.trajectory.DPCAResult`<br>*Demixed principal component analysis decomposing variance by experimental factors.* |
 | jnwb.jpca | function | `(trajectories: numpy.ndarray, *, dt_s: float, n_components: int = 6, subtract_cross_condition_mean: bool = True, n_surrogates: int, surrogate_method: str = 'tme', rng: int | numpy.random._generator.Generator | None = 42, signal_class: str = _OMITTED) -> jnwb.trajectory.JPCAResult`<br>*Fit jPCA rotational dynamics with a covariance-matched tensor surrogate null.* |
 
 ## Module: jnwb.unit_quality

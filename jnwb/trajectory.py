@@ -874,3 +874,458 @@ def jpca(
         params=params,
         diagnostics=diagnostics,
     )
+
+
+# ---------------------------------------------------------------------------
+# Demixed Principal Component Analysis (dPCA)
+# ---------------------------------------------------------------------------
+
+from itertools import combinations as _combinations  # noqa: E402
+from typing import Mapping as _Mapping, Sequence as _Sequence  # noqa: E402
+
+
+@dataclass
+class DPCAResult(DictAccessMixin):
+    """Result of :func:`dpca`.
+
+    Attributes:
+        projections: Dict mapping each marginalization name to its projected
+            activity tensor of shape ``(n_components, *factor_dims)``.
+        encoders: Dict mapping each marginalization name to its encoder matrix
+            ``F`` of shape ``(n_neurons, n_components)`` (orthonormal columns
+            up to the available SVD rank; zero-padded if ``total_var == 0`` or
+            ``n_components`` exceeds the sample column count).
+        decoders: Dict mapping each marginalization name to its decoder matrix
+            ``D`` of shape ``(n_components, n_neurons)``.
+        explained_variance_ratio: Dict mapping each marginalization name to
+            the fraction of total centered variance captured by each of its
+            ``n_components`` components.
+        marginalization_variance_fraction: Dict mapping each marginalization
+            name to its exact orthogonal ANOVA share of total centered
+            variance (summing to 1.0 when total variance > 0).
+        demixing_scores: Dict mapping each marginalization name to per-component
+            demixing purity in ``[0, 1]`` (fraction of component variance
+            attributable to its target marginalization; ``NaN`` for zero-energy
+            nullspace components).
+        p_values: Dict mapping each marginalization name to its uncorrected
+            Monte Carlo p-value under the global per-neuron iid-across-cells
+            permutation null when ``n_surrogates > 0`` (all ``NaN`` if total
+            variance is zero), else ``None``.
+        seed_entropy: Integer entropy reproducing surrogates via ``rng=``.
+        n_neurons: Number of neural features (axis 0 of input).
+        factor_shape: Shape tuple of the experimental factor axes.
+        params: Provenance dictionary of resolved call parameters.
+        diagnostics: ANOVA partition and regularization diagnostics.
+    """
+
+    projections: Dict[str, np.ndarray]
+    encoders: Dict[str, np.ndarray]
+    decoders: Dict[str, np.ndarray]
+    explained_variance_ratio: Dict[str, np.ndarray]
+    marginalization_variance_fraction: Dict[str, float]
+    demixing_scores: Dict[str, np.ndarray]
+    p_values: Optional[Dict[str, float]]
+    seed_entropy: int
+    n_neurons: int
+    factor_shape: Tuple[int, ...]
+    params: Dict[str, Any] = field(default_factory=dict)
+    diagnostics: Dict[str, Any] = field(default_factory=dict)
+
+    def to_dict(self) -> Dict[str, Any]:
+        return {
+            "projections": {k: v.tolist() for k, v in self.projections.items()},
+            "encoders": {k: v.tolist() for k, v in self.encoders.items()},
+            "decoders": {k: v.tolist() for k, v in self.decoders.items()},
+            "explained_variance_ratio": {k: v.tolist() for k, v in self.explained_variance_ratio.items()},
+            "marginalization_variance_fraction": {
+                k: float(v) for k, v in self.marginalization_variance_fraction.items()
+            },
+            "demixing_scores": {k: v.tolist() for k, v in self.demixing_scores.items()},
+            "p_values": None if self.p_values is None else {k: float(v) for k, v in self.p_values.items()},
+            "seed_entropy": int(self.seed_entropy),
+            "n_neurons": int(self.n_neurons),
+            "factor_shape": list(self.factor_shape),
+            "params": dict(self.params),
+            "diagnostics": dict(self.diagnostics),
+        }
+
+
+def _all_nonempty_subsets(n_factors: int) -> List[Tuple[int, ...]]:
+    out: List[Tuple[int, ...]] = []
+    for k in range(1, n_factors + 1):
+        out.extend(_combinations(range(n_factors), k))
+    return out
+
+
+def _resolve_dpca_marginalizations(
+    n_factors: int,
+    marginalizations: Optional[_Mapping[str, _Sequence[Tuple[int, ...]]]],
+    func_name: str,
+) -> Dict[str, Tuple[Tuple[int, ...], ...]]:
+    all_subs = _all_nonempty_subsets(n_factors)
+    if marginalizations is None:
+        return {
+            "factor_" + "x".join(str(a) for a in sub): (sub,)
+            for sub in all_subs
+        }
+    if not isinstance(marginalizations, _Mapping) or len(marginalizations) == 0:
+        raise ValueError(f"{func_name}: marginalizations must be a non-empty mapping or None.")
+    resolved: Dict[str, Tuple[Tuple[int, ...], ...]] = {}
+    seen: set[Tuple[int, ...]] = set()
+    for name, subsets in marginalizations.items():
+        if not isinstance(name, str) or not name:
+            raise ValueError(f"{func_name}: marginalization names must be non-empty strings; got {name!r}.")
+        norm_subs: List[Tuple[int, ...]] = []
+        if isinstance(subsets, (str, bytes)):
+            raise ValueError(f"{func_name}: marginalization {name!r} subsets must be a sequence of axis tuples.")
+        try:
+            iter_subs = list(subsets)
+        except TypeError:
+            raise ValueError(
+                f"{func_name}: marginalization {name!r} subsets must be a sequence of axis tuples."
+            ) from None
+        for sub in iter_subs:
+            if isinstance(sub, (str, bytes)) or not hasattr(sub, "__iter__"):
+                raise ValueError(
+                    f"{func_name}: each factor subset in {name!r} must be a tuple of int axes; got {sub!r}."
+                )
+            axes_list: List[int] = []
+            for a in sub:
+                if isinstance(a, (bool, np.bool_)) or not isinstance(a, (int, np.integer)):
+                    raise ValueError(
+                        f"{func_name}: factor axes must be integers (not bool/float); got {a!r} in {sub!r}."
+                    )
+                axes_list.append(int(a))
+            t_sub = tuple(sorted(axes_list))
+            if len(t_sub) == 0 or len(set(t_sub)) != len(t_sub) or any(a < 0 or a >= n_factors for a in t_sub):
+                raise ValueError(
+                    f"{func_name}: invalid factor subset {sub!r} for {n_factors} factor axes."
+                )
+            if t_sub in seen:
+                raise ValueError(
+                    f"{func_name}: marginalizations must partition all non-empty factor subsets "
+                    f"without overlap; {t_sub} appeared more than once."
+                )
+            seen.add(t_sub)
+            norm_subs.append(t_sub)
+        if not norm_subs:
+            raise ValueError(f"{func_name}: marginalization {name!r} has no factor subsets.")
+        resolved[name] = tuple(norm_subs)
+    expected = set(all_subs)
+    if seen != expected:
+        missing = sorted(expected - seen)
+        raise ValueError(
+            f"{func_name}: marginalizations must partition all non-empty factor subsets; "
+            f"missing {missing}."
+        )
+    return resolved
+
+
+def _anova_marginalize(
+    X_centered: np.ndarray,
+    group_map: Dict[str, Tuple[Tuple[int, ...], ...]],
+) -> Dict[str, np.ndarray]:
+    """Exact orthogonal ANOVA inclusion-exclusion decomposition over factor axes 1..M."""
+    n_factors = X_centered.ndim - 1
+    sub_tensors: Dict[Tuple[int, ...], np.ndarray] = {}
+    for k in range(1, n_factors + 1):
+        for sub in _combinations(range(n_factors), k):
+            # Axes to average out are those NOT in sub (offset by +1 for neuron axis 0).
+            comp_axes = tuple(a + 1 for a in range(n_factors) if a not in sub)
+            if comp_axes:
+                marg = np.mean(X_centered, axis=comp_axes, keepdims=True)
+            else:
+                marg = X_centered.copy()
+            # Subtract all proper non-empty subsets of sub.
+            for r in range(1, k):
+                for proper in _combinations(sub, r):
+                    marg = marg - sub_tensors[proper]
+            sub_tensors[sub] = np.broadcast_to(marg, X_centered.shape).copy()
+
+    grouped: Dict[str, np.ndarray] = {}
+    for name, subs in group_map.items():
+        acc = np.zeros_like(X_centered)
+        for sub in subs:
+            acc = acc + sub_tensors[sub]
+        grouped[name] = acc
+    return grouped
+
+
+def _fit_dpca_core(
+    X_centered: np.ndarray,
+    group_map: Dict[str, Tuple[Tuple[int, ...], ...]],
+    n_components: int,
+    regularization: float,
+) -> Tuple[
+    Dict[str, np.ndarray],
+    Dict[str, np.ndarray],
+    Dict[str, np.ndarray],
+    Dict[str, np.ndarray],
+    Dict[str, float],
+    Dict[str, np.ndarray],
+]:
+    n_neurons = X_centered.shape[0]
+    factor_shape = X_centered.shape[1:]
+    n_cells = int(np.prod(factor_shape))
+    X_flat = X_centered.reshape(n_neurons, n_cells)
+    total_var = float(np.sum(X_flat * X_flat))
+
+    margs = _anova_marginalize(X_centered, group_map)
+    margs_flat = {name: arr.reshape(n_neurons, n_cells) for name, arr in margs.items()}
+    marg_var_frac = {
+        name: (float(np.sum(arr * arr)) / total_var if total_var > 0.0 else float("nan"))
+        for name, arr in margs_flat.items()
+    }
+
+    if total_var <= 0.0:
+        zeros_p = {name: np.zeros((n_components,) + factor_shape, dtype=np.float64) for name in group_map}
+        zeros_e = {name: np.zeros((n_neurons, n_components), dtype=np.float64) for name in group_map}
+        zeros_d = {name: np.zeros((n_components, n_neurons), dtype=np.float64) for name in group_map}
+        nans_v = {name: np.full(n_components, np.nan, dtype=np.float64) for name in group_map}
+        return zeros_p, zeros_e, zeros_d, nans_v, marg_var_frac, nans_v
+
+    U_x, s_x, Vt_x = np.linalg.svd(X_flat, full_matrices=False)
+    s2 = s_x * s_x
+    tol = max(float(np.finfo(np.float64).tiny), 1e-12 * float(s2[0]))
+    lam = float(regularization) * (total_var / float(n_neurons))
+    denom = s2 + lam
+    valid = (s2 > tol) if lam == 0.0 else (denom > tol)
+    filt = np.where(valid, s_x / np.where(valid, denom, 1.0), 0.0)
+    # Precompute right-factor mapping X_phi_flat @ X_flat^T (X_flat X_flat^T + lam I)^{-1}
+    # = (X_phi_flat @ V_x) @ diag(filt) @ U_x^T.
+    V_x = Vt_x.T
+
+    projections: Dict[str, np.ndarray] = {}
+    encoders: Dict[str, np.ndarray] = {}
+    decoders: Dict[str, np.ndarray] = {}
+    evr: Dict[str, np.ndarray] = {}
+    demixing: Dict[str, np.ndarray] = {}
+
+    for name, X_phi in margs_flat.items():
+        # Exact Kobak et al. (2016) penalized objective:
+        # L_phi(F, D) = ||X_phi - F D X||_F^2 + lam ||F D||_F^2
+        # Optimal D = F^T B_phi with B_phi = X_phi X^T (X X^T + lam I)^{-1},
+        # and optimal orthonormal F given by top-q left singular vectors of
+        # B_phi [X, sqrt(lam) I] (Gram matrix B_phi (X X^T + lam I) B_phi^T = BX_aug @ BX_aug.T).
+        XV = X_phi @ V_x
+        B_phi = (XV * filt[None, :]) @ U_x.T
+        BX_aug = XV * np.sqrt(np.maximum(s_x * filt, 0.0))[None, :]
+        U_phi, _, _ = np.linalg.svd(BX_aug, full_matrices=False)
+
+        k_avail = min(n_components, U_phi.shape[1])
+        F_phi = np.zeros((n_neurons, n_components), dtype=np.float64)
+        F_phi[:, :k_avail] = U_phi[:, :k_avail]
+        # Pin encoder column signs deterministically by largest-magnitude element.
+        for c in range(k_avail):
+            col = F_phi[:, c]
+            pivot = int(np.argmax(np.abs(col)))
+            if col[pivot] < 0.0:
+                F_phi[:, c] = -col
+
+        D_phi = F_phi.T @ B_phi  # (q, n_neurons)
+        Z_flat = D_phi @ X_flat  # (q, n_cells)
+        projections[name] = Z_flat.reshape((n_components,) + factor_shape)
+        encoders[name] = F_phi
+        decoders[name] = D_phi
+        evr[name] = np.sum(Z_flat * Z_flat, axis=1) / total_var
+
+        # Demixing score: target marginalization energy over sum across all marginalizations.
+        # Relative tolerance prevents zero-energy nullspace vectors (~1e-32 * total_var) from
+        # producing arbitrary noise ratios instead of NaN.
+        energy_tol = max(float(np.finfo(np.float64).tiny), 1e-24 * total_var)
+        target_e = np.sum((D_phi @ X_phi) ** 2, axis=1)
+        all_e = np.zeros(n_components, dtype=np.float64)
+        for other_arr in margs_flat.values():
+            all_e = all_e + np.sum((D_phi @ other_arr) ** 2, axis=1)
+        demixing[name] = np.where(all_e > energy_tol, target_e / np.where(all_e > energy_tol, all_e, 1.0), np.nan)
+
+    return projections, encoders, decoders, evr, marg_var_frac, demixing
+
+
+def dpca(
+    X: np.ndarray,
+    *,
+    n_components: int = 3,
+    marginalizations: Optional[_Mapping[str, _Sequence[Tuple[int, ...]]]] = None,
+    regularization: float = 1e-4,
+    n_surrogates: int,
+    rng: RNGLike = DEFAULT_SEED,
+    signal_class: str = _OMITTED,
+) -> DPCAResult:
+    """Demixed principal component analysis decomposing variance by experimental factors.
+
+    Partitions centered population activity ``X`` of shape
+    ``(n_neurons, *factor_dims)`` into orthogonal ANOVA marginalizations and
+    solves the exact regularized reduced-rank encoder-decoder objective
+    :math:`\\|X_\\phi - F D X\\|_F^2 + \\lambda \\|F D\\|_F^2` per
+    marginalization (Kobak et al., 2016).
+
+    Note:
+        When ``n_surrogates > 0``, ``p_values`` are computed via per-neuron
+        full-cell permutation across all factor cells. This tests only the
+        **global null of iid-across-cells activity per neuron** (uncorrected
+        across marginalizations; apply :func:`jnwb.fdr_correct` for multiple
+        marginalizations). It does not preserve dominant nuisance factors (such
+        as strong condition-independent time dynamics when evaluating a small
+        condition factor) and does not separate cross-neuron sharing from
+        single-neuron tuning. For nuisance-controlled factor significance on
+        single trials, use cross-validated trial decoding (e.g.,
+        :func:`jnwb.nested_cv_linear_svm`).
+
+    Args:
+        X: Real-valued population tensor of shape ``(n_neurons, *factor_dims)``
+            with ``X.ndim >= 3`` (at least two experimental factor axes, each
+            of length >= 2, and ``n_neurons >= 2``).
+        n_components: Number of demixed components per marginalization
+            (integer >= 1, <= ``n_neurons``).
+        marginalizations: Optional mapping from group name to sequence of
+            0-based factor-axis tuples partitioning all non-empty subsets of
+            ``range(X.ndim - 1)`` (e.g., ``{"condition": ((0,), (0, 1)),
+            "time": ((1,),)}``). Defaults to one group per non-empty subset.
+        regularization: Scale-normalized non-negative ridge penalty multiplier
+            applied to ``trace(X X^T) / n_neurons`` (default ``1e-4``).
+        n_surrogates: Number of per-neuron cell-permutation surrogates (``0``
+            skips significance testing; required keyword argument).
+        rng: Random seed (``int``), ``numpy.random.Generator``, or ``None`` for
+            fresh OS entropy. Reproducible via ``result.seed_entropy``.
+        signal_class: Signal modality class (one of ``SIGNAL_CLASSES``).
+
+    Returns:
+        :class:`DPCAResult` containing per-marginalization ``projections``,
+        orthonormal ``encoders``, ``decoders``, ``explained_variance_ratio``,
+        ``marginalization_variance_fraction``, ``demixing_scores``, and
+        optional ``p_values``.
+
+    Raises:
+        ValueError: On invalid tensor dimensionality, complex or non-finite
+            inputs, invalid ``marginalizations`` partition, negative
+            ``regularization``, or out-of-range ``n_components``.
+        TypeError: On invalid ``rng`` type (e.g. ``float`` or ``bool``).
+
+    References:
+        Kobak, D., Brendel, W., Constantinidis, C., Feierstein, C. E.,
+        Kepecs, A., Mainen, Z. F., Qi, X.-L., Romo, R., Uchida, N., &
+        Machens, C. K. (2016). Demixed principal component analysis of neural
+        population data. *eLife*, 5, e10989. doi:10.7554/eLife.10989
+
+        Phipson, B., & Smyth, G. K. (2010). Permutation p-values should never
+        be zero: calculating exact p-values when permutations are randomly
+        drawn. *Statistical Applications in Genetics and Molecular Biology*,
+        9(1). doi:10.2202/1544-6115.1585
+    """
+    func_name = "dpca"
+    _check_signal_class(func_name, signal_class, 1)
+
+    raw = np.asarray(X)
+    if np.iscomplexobj(raw):
+        raise ValueError(f"{func_name}: X must be real-valued; got complex dtype {raw.dtype}.")
+    arr = np.asarray(raw, dtype=np.float64)
+    if arr.ndim < 3:
+        raise ValueError(
+            f"{func_name}: X must have shape (n_neurons, *factor_dims) with at least 2 factor axes "
+            f"(ndim >= 3); got shape {arr.shape}."
+        )
+    if not np.all(np.isfinite(arr)):
+        raise ValueError(
+            f"{func_name}: X contains {int(np.sum(~np.isfinite(arr)))} non-finite value(s)."
+        )
+    n_neurons = arr.shape[0]
+    factor_shape = arr.shape[1:]
+    if n_neurons < 2 or any(d < 2 for d in factor_shape):
+        raise ValueError(
+            f"{func_name}: requires n_neurons >= 2 and every factor dim >= 2; got shape {arr.shape}."
+        )
+
+    if (
+        isinstance(n_components, (bool, np.bool_))
+        or not isinstance(n_components, (int, np.integer))
+        or int(n_components) < 1
+        or int(n_components) > n_neurons
+    ):
+        raise ValueError(
+            f"{func_name}: n_components must be an integer in [1, {n_neurons}]; got {n_components!r}."
+        )
+    q = int(n_components)
+
+    if isinstance(regularization, (bool, np.bool_, str, bytes)):
+        raise ValueError(f"{func_name}: regularization must be a finite float >= 0; got {regularization!r}.")
+    try:
+        reg_val = float(regularization)
+    except (TypeError, ValueError):
+        raise ValueError(f"{func_name}: regularization must be a finite float >= 0; got {regularization!r}.") from None
+    if not np.isfinite(reg_val) or reg_val < 0.0:
+        raise ValueError(f"{func_name}: regularization must be finite and >= 0; got {regularization!r}.")
+
+    if (
+        isinstance(n_surrogates, (bool, np.bool_))
+        or not isinstance(n_surrogates, (int, np.integer))
+        or int(n_surrogates) < 0
+    ):
+        raise ValueError(f"{func_name}: n_surrogates must be an integer >= 0; got {n_surrogates!r}.")
+    n_surr = int(n_surrogates)
+
+    n_factors = len(factor_shape)
+    group_map = _resolve_dpca_marginalizations(n_factors, marginalizations, func_name)
+    gen, seed_entropy = recorded_rng(rng, func_name)
+
+    factor_axes = tuple(range(1, arr.ndim))
+    X_centered = arr - np.mean(arr, axis=factor_axes, keepdims=True)
+    projections, encoders, decoders, evr, marg_var_frac, demixing = _fit_dpca_core(
+        X_centered, group_map, q, reg_val
+    )
+
+    p_values: Optional[Dict[str, float]] = None
+    if n_surr > 0:
+        if float(np.sum(X_centered * X_centered)) <= 0.0:
+            p_values = {name: float("nan") for name in group_map}
+        else:
+            obs_scores = {name: float(np.sum(evr[name])) for name in group_map}
+            surr_scores = {name: np.empty(n_surr, dtype=np.float64) for name in group_map}
+            n_cells = int(np.prod(factor_shape))
+            X_flat = X_centered.reshape(n_neurons, n_cells)
+            X_perm = np.empty_like(X_flat)
+            for b in range(n_surr):
+                for i in range(n_neurons):
+                    X_perm[i] = X_flat[i, gen.permutation(n_cells)]
+                _, _, _, s_evr, _, _ = _fit_dpca_core(
+                    X_perm.reshape(arr.shape), group_map, q, reg_val
+                )
+                for name in group_map:
+                    surr_scores[name][b] = float(np.sum(s_evr[name]))
+            p_values = {}
+            for name in group_map:
+                finite_s = surr_scores[name][np.isfinite(surr_scores[name])]
+                if finite_s.size > 0 and np.isfinite(obs_scores[name]):
+                    n_ge = _count_at_least_as_extreme(finite_s, obs_scores[name], "greater")
+                    p_values[name] = float(_p_from_count(n_ge, int(finite_s.size), "greater"))
+                else:
+                    p_values[name] = float("nan")
+
+    diagnostics: Dict[str, Any] = {
+        "anova_partition_sum": float(sum(marg_var_frac.values())) if all(np.isfinite(v) for v in marg_var_frac.values()) else float("nan"),
+        "regularization_mode": "scale_normalized_ridge",
+        "n_factor_axes": n_factors,
+    }
+    params: Dict[str, Any] = {
+        "n_components": q,
+        "regularization": reg_val,
+        "n_surrogates": n_surr,
+        "surrogate_scheme": "per_neuron_cell_permutation",
+        "surrogate_seed_entropy": int(seed_entropy),
+        "signal_class": None if signal_class is _OMITTED else signal_class,
+        "marginalizations": {k: [list(s) for s in v] for k, v in group_map.items()},
+    }
+    return DPCAResult(
+        projections=projections,
+        encoders=encoders,
+        decoders=decoders,
+        explained_variance_ratio=evr,
+        marginalization_variance_fraction=marg_var_frac,
+        demixing_scores=demixing,
+        p_values=p_values,
+        seed_entropy=int(seed_entropy),
+        n_neurons=n_neurons,
+        factor_shape=factor_shape,
+        params=params,
+        diagnostics=diagnostics,
+    )

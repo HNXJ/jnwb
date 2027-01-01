@@ -272,6 +272,8 @@ __all__ = [
     'compute_population_trajectory',
     'jpca',
     'JPCAResult',
+    'dpca',
+    'DPCAResult',
 
     # Permutation / null construction
     'permute_labels',
@@ -419,6 +421,8 @@ __all__ = [
     'noise_correlation',
     'fano_factor',
     'network_burst_index',
+    'poisson_hmm',
+    'PoissonHMMResult',
 
     # Receptive field mapping
     'rf',

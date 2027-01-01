@@ -329,14 +329,13 @@ def _evaluate_cv_rrr(
     max_rank: int,
     ridge_grid: Optional[Sequence[float]],
     groups: Optional[np.ndarray],
-    inner_seed: int,
+    rng: np.random.Generator,
 ) -> Tuple[np.ndarray, np.ndarray, np.ndarray]:
     """Evaluate cross-validated reduced-rank regression across folds."""
     n_folds = len(folds)
     r2_per_fold = np.full((n_folds, max_rank), np.nan, dtype=np.float64)
     full_r2_per_fold = np.full(n_folds, np.nan, dtype=np.float64)
     selected_ridges = np.zeros(n_folds, dtype=np.float64)
-    inner_gen = np.random.default_rng(inner_seed)
 
     for k, (tr, te) in enumerate(folds):
         X_tr_raw, Y_tr_raw = X[tr], Y[tr]
@@ -354,7 +353,7 @@ def _evaluate_cv_rrr(
         U, s, Vt = np.linalg.svd(X_tr, full_matrices=False)
         candidates = _candidate_ridges(X_tr, ridge_grid)
         if groups is not None:
-            lam = _select_ridge_grouped(X_tr, Y_tr, groups[tr], candidates, inner_gen)
+            lam = _select_ridge_grouped(X_tr, Y_tr, groups[tr], candidates, rng)
         else:
             lam = _select_ridge_loo(U, s, Y_tr, candidates)
         selected_ridges[k] = lam
@@ -558,7 +557,6 @@ def communication_subspace(
 
     gen, seed_entropy = recorded_rng(rng, func_name)
     folds = _make_folds(n_obs, n_folds_int, groups_arr, gen)
-    inner_seed = int(gen.integers(0, 2**63 - 1))
     min_train = min(len(tr) for tr, _ in folds)
     rank_cap = max(1, min(n_source, n_target, max(1, min_train - 1)))
 
@@ -570,7 +568,7 @@ def communication_subspace(
         max_rank_int = min(int(max_rank), min(n_source, n_target))
 
     r2_per_fold, full_r2_per_fold, selected_ridges = _evaluate_cv_rrr(
-        X_arr, Y_arr, folds, max_rank_int, ridge_grid, groups_arr, inner_seed
+        X_arr, Y_arr, folds, max_rank_int, ridge_grid, groups_arr, gen
     )
 
     finite_cols = np.any(np.isfinite(r2_per_fold), axis=0)
@@ -638,9 +636,8 @@ def communication_subspace(
         surr_peaks = np.empty(n_surr, dtype=np.float64)
         for b in range(n_surr):
             X_perm = _permute_source(X_arr, group_indices, surrogate_method, gen)
-            surr_inner_seed = int(gen.integers(0, 2**63 - 1))
             sr2, _, _ = _evaluate_cv_rrr(
-                X_perm, Y_arr, folds, max_rank_int, ridge_grid, groups_arr, surr_inner_seed
+                X_perm, Y_arr, folds, max_rank_int, ridge_grid, groups_arr, gen
             )
             col_means = np.nanmean(sr2, axis=0)
             surr_peaks[b] = float(np.nanmax(col_means)) if np.any(np.isfinite(col_means)) else float("nan")

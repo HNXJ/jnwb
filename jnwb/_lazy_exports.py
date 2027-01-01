@@ -238,6 +238,8 @@ EXPORT_MODULES: dict[str, str] = {
     "compute_population_trajectory": "trajectory",
     "jpca": "trajectory",
     "JPCAResult": "trajectory",
+    "dpca": "trajectory",
+    "DPCAResult": "trajectory",
     # permutation
     "permute_labels": "permutation",
     "build_permutation_plan": "permutation",
@@ -328,6 +330,8 @@ EXPORT_MODULES: dict[str, str] = {
     "noise_correlation": "spiking",
     "fano_factor": "spiking",
     "network_burst_index": "spiking",
+    "poisson_hmm": "spiking",
+    "PoissonHMMResult": "spiking",
     # rf
     "RFMapResult": "rf",
     "fit_rf_gaussian_2d": "rf",

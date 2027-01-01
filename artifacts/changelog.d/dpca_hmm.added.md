@@ -1,0 +1,1 @@
+- Add `dpca` (`jnwb/trajectory.py`) and `poisson_hmm` (`jnwb/spiking.py`) for demixed and discrete-state dynamics.

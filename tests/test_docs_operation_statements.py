@@ -439,6 +439,12 @@ def _rng_probes():
         "jpca": lambda r: jnwb.jpca(
             g.normal(size=(3, 12, 4)), dt_s=0.01, n_components=4, n_surrogates=0,
             rng=r, signal_class="generic"),
+        "dpca": lambda r: jnwb.dpca(
+            g.normal(size=(5, 3, 6)), n_components=2, n_surrogates=0,
+            rng=r, signal_class="generic"),
+        "poisson_hmm": lambda r: jnwb.poisson_hmm(
+            g.poisson(2.0, size=(2, 3, 15)), bin_s=0.02, n_states=2, max_iter=5,
+            n_restarts=1, rng=r, signal_class="spikes"),
     }
 
 

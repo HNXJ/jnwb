@@ -953,6 +953,14 @@ _RETURN_CONTENT_PROBES = {
         np.random.default_rng(0).normal(size=(4, 15, 6)),
         dt_s=0.01, n_components=4, n_surrogates=0, rng=0, signal_class="generic",
     ),
+    "dpca": lambda: jnwb.dpca(
+        np.random.default_rng(0).normal(size=(6, 3, 8)),
+        n_components=2, n_surrogates=0, rng=0, signal_class="generic",
+    ),
+    "poisson_hmm": lambda: jnwb.poisson_hmm(
+        np.random.default_rng(0).poisson(2.0, size=(3, 4, 20)),
+        bin_s=0.02, n_states=2, max_iter=10, n_restarts=1, rng=0, signal_class="spikes",
+    ),
 }
 
 

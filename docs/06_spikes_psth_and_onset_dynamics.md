@@ -205,6 +205,23 @@ and neuron marginal covariances ([Elsayed & Cunningham, 2017](references.md#repr
 returning a `JPCAResult`. Midpoint finite differences eliminate first-order Euler shrinkage bias on
 pure rotations, and smooth non-rotational dynamics are rejected by the covariance-matched null.
 
+### Demixed principal component analysis (`dpca`)
+
+`dpca(X, *, n_surrogates, ...)` partitions centered `(n_neurons, *factor_dims)` activity into
+orthogonal ANOVA marginalizations and solves regularized reduced-rank encoder-decoder projections
+per marginalization ([Kobak et al., 2016](references.md#representational-analysis)), returning a
+`DPCAResult` with per-component `demixing_scores` and optional per-neuron cell-permutation
+`p_values`.
+
+### Discrete-state population dynamics (`poisson_hmm`)
+
+`poisson_hmm(spike_counts, *, bin_s, n_states, ...)` fits a multivariate Poisson Hidden Markov
+Model to `(n_trials, n_units, n_bins)` spike counts via log-space Baum-Welch EM and Viterbi MAP
+decoding ([Rabiner, 1989](references.md#spiking-population-measures);
+[Escola et al., 2011](references.md#spiking-population-measures)), returning a `PoissonHMMResult`
+with rate-sorted states (`rates_hz`), `transition_matrix`, `viterbi_states`, `aic`/`bic`, and
+optional held-out trial `cv_log_likelihood`.
+
 ---
 
 ## 5. Unit Quality Measures (`jnwb.unit_quality`)
