@@ -254,6 +254,8 @@ EXPORT_MODULES: dict[str, str] = {
     "SubspaceAlignmentResult": "trajectory",
     "cross_validated_pca": "trajectory",
     "CrossValidatedPCAResult": "trajectory",
+    "trajectory_tangling": "trajectory",
+    "TrajectoryTanglingResult": "trajectory",
     # permutation
     "permute_labels": "permutation",
     "build_permutation_plan": "permutation",

@@ -284,6 +284,8 @@ __all__ = [
     'SubspaceAlignmentResult',
     'cross_validated_pca',
     'CrossValidatedPCAResult',
+    'trajectory_tangling',
+    'TrajectoryTanglingResult',
 
     # Permutation / null construction
     'permute_labels',

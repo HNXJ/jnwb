@@ -236,6 +236,18 @@ returning a `CrossValidatedPCAResult` with `shared_variance`, `total_variance`,
 be statistically independent; restrict `fit_range` to high-SNR ranks above the noise floor to avoid
 positive-only survivorship bias in the power-law slope.
 
+### Neural trajectory tangling (`trajectory_tangling`)
+
+`trajectory_tangling(trajectories, *, dt_s, eps_fraction=0.1, derivative="central", scope="pooled", n_components=None, ...)`
+measures how closely population trajectories obey smooth autonomous dynamics
+([Russo et al., 2018](references.md#representational-analysis)), computing
+$Q(c, t) = \max_{(c', t')} \lVert\dot{x}(c, t) - \dot{x}(c', t')\rVert_2^2 / (\lVert x(c, t) - x(c', t')\rVert_2^2 + \varepsilon)$
+in $\mathrm{s}^{-2}$ and returning a `TrajectoryTanglingResult` with per-state `tangling`,
+`argmax_condition`, `argmax_time`, `median_tangling`, `p90_tangling`, and `max_tangling`. Under
+`scope="within_condition"`, `eps_value` and optional PCA stay pooled across conditions (call per
+condition for independent scaling); match smoothing, `dt_s`, `n_components`, and `eps_fraction`
+when comparing populations.
+
 ### Discrete-state population dynamics (`poisson_hmm`)
 
 `poisson_hmm(spike_counts, *, bin_s, n_states, ...)` fits a multivariate Poisson Hidden Markov

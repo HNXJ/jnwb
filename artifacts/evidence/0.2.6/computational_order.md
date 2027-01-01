@@ -965,6 +965,7 @@ algorithm column still describes the replaced code for both rows.
 | `RSANoiseCeilingResult` | result container | Dataclass holding Nili lower and upper RSA noise-ceiling bounds, across-RDM SEMs, per-RDM profiles, and group reference RDM; no heavy `__post_init__`. |
 | `CrossnobisRDMResult` | result container | Dataclass holding condensed and square crossnobis RDMs, per-partition-pair RDMs, and residual-whitening diagnostics; no heavy `__post_init__`. |
 | `CrossValidatedPCAResult` | result container | Dataclass holding cross-validated shared-variance eigenspectrum, participation ratios, power-law fit diagnostics, and optional components; no heavy `__post_init__`. |
+| `TrajectoryTanglingResult` | result container | Dataclass holding per-state neural trajectory tangling, argmax indices, percentile summaries, and stabilization constant; no heavy `__post_init__`. |
 | `JPCAResult` | result container | Dataclass holding jPC projections, orthonormal basis, skew-symmetric dynamics matrix, oscillation frequencies, and covariance-matched surrogate statistics; no heavy `__post_init__`. |
 | `DPCAResult` | result container | Dataclass holding per-marginalization dPCA projections, orthonormal encoders, decoders, ANOVA variance shares, demixing scores, and surrogate p-values; no heavy `__post_init__`. |
 | `PoissonHMMResult` | result container | Dataclass holding Poisson HMM state firing rates, transition matrix, Viterbi MAP states, posteriors, log-likelihood, AIC/BIC, and optional CV log-likelihood; no heavy `__post_init__`. |
@@ -1042,6 +1043,7 @@ algorithm column still describes the replaced code for both rows.
 | `rsa_noise_ceiling` | Cost is `O(M^2 * L)` for `pearson`/`cosine` and `O(M^2 * L + M * L log L)` for `spearman`/`kendall` across `M` RDMs and `L = N(N-1)/2` condition pairs due to direct leave-one-out exact summation and near-tie snapping. Not measured: the order is derived from the code. |
 | `crossnobis_rdm` | Cost is `O(T * P^2 + P^3 + M * N * P + M^2 * N^2 * P)` for `T` trials, `P` features, `M` partitions, and `N` conditions (single-pass cell bucketing, symmetric eigendecomposition of the `P x P` shrunk residual correlation matrix, and pairwise cross-partition inner products). Not measured: the order is derived from the code. |
 | `cross_validated_pca` | Cost is `O(N * P * min(N, P))` for two `(N, P)` independent repeat matrices (one or two thin SVDs plus cross-repeat projection). Not measured: the order is derived from the code. |
+| `trajectory_tangling` | Cost is `O(M^2 * d)` (pooled) or `O(C * T^2 * d)` (within-condition), plus `O(M * P * min(M, P))` SVD only when `n_components is not None`, with `O(512 * M)` chunked workspace for `M = C * T` states, `P` input features, and `d <= P` retained components. Not measured: the order is derived from the code. |
 
 ## 9. Blockers
 

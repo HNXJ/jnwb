@@ -1,6 +1,6 @@
 # Complete API Reference
 
-All 321 core functions, classes, and constants exported in the top-level jnwb namespace.
+All 323 core functions, classes, and constants exported in the top-level jnwb namespace.
 
 > Generated from `jnwb.__all__`, `inspect.signature`, and runtime docstrings. Do not edit by hand — run `python scripts/generate_api_md.py --write`.
 
@@ -475,6 +475,7 @@ All 321 core functions, classes, and constants exported in the top-level jnwb na
 | jnwb.FactorAnalysisResult | class | *Result of :func:`factor_analysis`.* |
 | jnwb.JPCAResult | class | *Result of :func:`jpca`.* |
 | jnwb.SubspaceAlignmentResult | class | *Result of :func:`subspace_alignment`.* |
+| jnwb.TrajectoryTanglingResult | class | *Result of :func:`trajectory_tangling`.* |
 | jnwb.build_time_resolved_matrix | function | `(session, area: str, epochs_df: pandas.DataFrame, time_window_ms: Tuple[float, float], bin_ms: float = 20.0, quality: str | None = None, *, bin_size_ms: typing.Any = 20.0, label: Literal['center', 'right'] = 'center') -> Tuple[numpy.ndarray, List[int], numpy.ndarray]`<br>*Build a trial-by-trial time-resolved population spike count matrix.* |
 | jnwb.compute_population_trajectory | function | `(session, area: str, epochs_df: pandas.DataFrame, time_window_ms: Tuple[float, float], bin_ms: float = 20.0, n_components: int = 3, quality: str | None = None, device: str = 'cpu', *, bin_size_ms: typing.Any = 20.0, label: Literal['center', 'right'] = 'center') -> Dict[str, numpy.ndarray | List[int] | float | str]`<br>*Compute population trajectory using standardized correlation PCA (SVD). Supports GPU SVD acceleration via PyTorch if device='cuda' and CUDA is available.* |
 | jnwb.cross_validated_pca | function | `(x1: typing.Any, x2: typing.Any, *, n_components: int | None = None, center: bool = True, symmetrize: bool = True, fit_range: Tuple[int, int] | None = None, signal_class: typing.Any = _OMITTED) -> jnwb.trajectory.CrossValidatedPCAResult`<br>*Estimate the cross-validated shared-variance eigenspectrum across independent repeats.* |
@@ -482,6 +483,7 @@ All 321 core functions, classes, and constants exported in the top-level jnwb na
 | jnwb.factor_analysis | function | `(X: numpy.ndarray, *, n_factors: int | collections.abc.Sequence, n_folds: int = 5, groups: numpy.ndarray | None = None, max_iter: int = 200, tol: float = 1e-06, min_private_var: float = 1e-06, rng: int | numpy.random._generator.Generator | None = 42, signal_class: typing.Any = _OMITTED) -> jnwb.trajectory.FactorAnalysisResult`<br>*Decompose population covariance into shared latent factors and private noise via EM.* |
 | jnwb.jpca | function | `(trajectories: numpy.ndarray, *, dt_s: float, n_components: int = 6, subtract_cross_condition_mean: bool = True, n_surrogates: int, surrogate_method: str = 'tme', rng: int | numpy.random._generator.Generator | None = 42, signal_class: str = _OMITTED) -> jnwb.trajectory.JPCAResult`<br>*Fit jPCA rotational dynamics with a covariance-matched tensor surrogate null.* |
 | jnwb.subspace_alignment | function | `(A: numpy.ndarray, B: numpy.ndarray, *, n_dims: int | None = None, input_mode: str = 'data', n_surrogates: int, rng: int | numpy.random._generator.Generator | None = 42, signal_class: typing.Any = _OMITTED) -> jnwb.trajectory.SubspaceAlignmentResult`<br>*Measure geometric alignment and orthogonality between two neural subspaces.* |
+| jnwb.trajectory_tangling | function | `(trajectories: typing.Any, *, dt_s: float, eps_fraction: float = 0.1, derivative: str = 'central', scope: str = 'pooled', n_components: int | None = None, signal_class: typing.Any = _OMITTED) -> jnwb.trajectory.TrajectoryTanglingResult`<br>*Compute neural population trajectory tangling (Russo et al., 2018).* |
 
 ## Module: jnwb.unit_quality
 

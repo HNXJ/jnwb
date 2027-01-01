@@ -1,0 +1,1 @@
+- [added] `jnwb.trajectory_tangling` and `TrajectoryTanglingResult` for trajectory tangling (`jnwb/trajectory.py`).

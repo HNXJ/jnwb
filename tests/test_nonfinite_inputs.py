@@ -228,6 +228,7 @@ LEAF = {
     'rdm_similarity': 'rdm1',
     'crossnobis_rdm': 'X',
     'cross_validated_pca': 'x1',
+    'trajectory_tangling': 'trajectories',
     'rsa_noise_ceiling': 'rdms',
     'refractory_contamination': 'spike_times',
     'relative_power': 'baseline',
@@ -611,6 +612,10 @@ def _overrides(rng):
             "x1": rng.standard_normal((12, 5)),
             "x2": rng.standard_normal((12, 5)),
             "signal_class": "generic"},
+        "trajectory_tangling": {
+            "trajectories": rng.standard_normal((2, 10, 4)),
+            "dt_s": 0.01,
+            "signal_class": "generic"},
         "classify_response_significance": {
             "metrics": {"response_count": 10,
                         "response_counts": np.array([3, 4, 3]),
@@ -915,7 +920,7 @@ def _plain_functions():
 
 def test_examined_set_covers_every_plain_function():
     names = _plain_functions()
-    assert len(names) == 218, f"expected 218 plain functions, saw {len(names)}"
+    assert len(names) == 219, f"expected 219 plain functions, saw {len(names)}"
     assert set(EXEMPT) | set(LEAF) | set(NAN_PROPAGATES) == set(names)
     assert set(LEAF) & set(EXEMPT) == set()
     assert set(LEAF) & set(NAN_PROPAGATES) == set()

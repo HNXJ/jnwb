@@ -1030,6 +1030,11 @@ _RETURN_CONTENT_PROBES = {
         np.random.default_rng(1).normal(size=(12, 5)),
         signal_class="generic",
     ),
+    "trajectory_tangling": lambda: jnwb.trajectory_tangling(
+        np.random.default_rng(0).normal(size=(2, 10, 4)),
+        dt_s=0.01,
+        signal_class="generic",
+    ),
 }
 
 

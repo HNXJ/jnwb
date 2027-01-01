@@ -2587,3 +2587,200 @@ def cross_validated_pca(
         params=params,
     )
 
+
+@dataclass
+class TrajectoryTanglingResult(DictAccessMixin):
+    r"""Result of :func:`trajectory_tangling`.
+
+    Supports both attribute access (``res.tangling``) and dictionary-style
+    access (``res["tangling"]``).
+
+    Attributes:
+        tangling: Neural trajectory tangling :math:`Q(c, t)` in :math:`\mathrm{s}^{-2}`,
+            shape ``(n_times,)`` for 2-D input or ``(n_conditions, n_times)``
+            for 3-D input (``NaN`` if ``is_degenerate``).
+        argmax_condition: Integer array matching ``tangling.shape`` giving the
+            condition index :math:`c'` achieving the maximum tangling ratio at
+            each ``(c, t)`` (``-1`` if ``is_degenerate``; ties break to the
+            earliest index, e.g. ``(0, 0)`` or ``(c, 0)`` when velocity is
+            identically zero).
+        argmax_time: Integer array matching ``tangling.shape`` giving the time
+            index :math:`t'` achieving the maximum tangling ratio at each
+            ``(c, t)`` (``-1`` if ``is_degenerate``).
+        median_tangling: Median of ``tangling`` across all evaluated states
+            (:math:`\mathrm{s}^{-2}`).
+        p90_tangling: 90th percentile of ``tangling`` across all evaluated
+            states (:math:`\mathrm{s}^{-2}`, Russo et al., 2018 summary).
+        max_tangling: Global maximum of ``tangling`` (:math:`\mathrm{s}^{-2}`).
+        eps_value: Denominator stabilization constant
+            :math:`\varepsilon = c \cdot \mathrm{mean}(\lVert x - \bar{x}\rVert^2)`
+            in squared input units (saturates to ``inf``/``0.0`` outside
+            float64 squared range while ``tangling`` stays scale-invariant).
+        n_conditions: Number of conditions ``C``.
+        n_times: Number of evaluated time bins ``T_out`` (``T`` for
+            ``derivative='central'``, ``T - 1`` for ``derivative='forward'``).
+        n_features: Input feature dimensionality ``P``.
+        n_components_used: Dimensionality used for distance/velocity norms
+            (``n_components`` if PCA-reduced, else ``n_features``).
+        is_degenerate: ``True`` if all evaluated states are identical/constant
+            within numerical tolerance (``mean(||x - mean(x)||^2) == 0``).
+        params: Recorded call parameters.
+    """
+
+    tangling: np.ndarray
+    argmax_condition: np.ndarray
+    argmax_time: np.ndarray
+    median_tangling: float
+    p90_tangling: float
+    max_tangling: float
+    eps_value: float
+    n_conditions: int
+    n_times: int
+    n_features: int
+    n_components_used: int
+    is_degenerate: bool
+    params: Dict[str, Any] = field(default_factory=dict)
+
+    def to_dict(self) -> Dict[str, Any]:
+        """Serialize all fields to JSON-friendly Python builtins."""
+        return {
+            "tangling": self.tangling.tolist(),
+            "argmax_condition": self.argmax_condition.tolist(),
+            "argmax_time": self.argmax_time.tolist(),
+            "median_tangling": float(self.median_tangling),
+            "p90_tangling": float(self.p90_tangling),
+            "max_tangling": float(self.max_tangling),
+            "eps_value": float(self.eps_value),
+            "n_conditions": int(self.n_conditions),
+            "n_times": int(self.n_times),
+            "n_features": int(self.n_features),
+            "n_components_used": int(self.n_components_used),
+            "is_degenerate": bool(self.is_degenerate),
+            "params": dict(self.params),
+        }
+
+
+def trajectory_tangling(
+    trajectories: Any,
+    *,
+    dt_s: float,
+    eps_fraction: float = 0.1,
+    derivative: str = "central",
+    scope: str = "pooled",
+    n_components: Optional[int] = None,
+    signal_class: Any = _OMITTED,
+) -> TrajectoryTanglingResult:
+    r"""Compute neural population trajectory tangling (Russo et al., 2018).
+
+    Measures how closely a neural population trajectory obeys smooth autonomous
+    dynamics :math:`\dot{x} = f(x)` by evaluating, at every state :math:`(c, t)`,
+    the maximum squared velocity difference per unit state separation across
+    all reference states :math:`(c', t')` (Russo et al., 2018):
+
+    .. math::
+
+        Q(c, t) = \max_{(c', t')}
+        \frac{\lVert \dot{x}(c, t) - \dot{x}(c', t') \rVert_2^2}
+             {\lVert x(c, t) - x(c', t') \rVert_2^2 + \varepsilon}
+
+    where :math:`\varepsilon = \text{eps\_fraction} \cdot \mathrm{mean}(\lVert x - \bar{x} \rVert_2^2)`
+    prevents division by zero and makes :math:`Q` strictly invariant to uniform
+    amplitude scaling and constant offsets, with exact physical units of
+    :math:`\mathrm{s}^{-2}`. Low tangling indicates smooth autonomous
+    trajectories where similar neural states always have similar velocities;
+    high tangling indicates crossings or diverging velocities from nearby
+    states (characteristic of strong external inputs or tangled motor outputs).
+
+    **Qualifications:** Tangling depends on temporal smoothing (noisy
+    unsmoothed trajectories amplify finite-difference velocity noise), on
+    ``eps_fraction``, and on ``dt_s`` (scaling as :math:`\Delta t^{-2}`).
+    When comparing two populations or brain areas, apply matched temporal
+    smoothing, matched ``n_components``, matched ``dt_s``, and matched
+    ``eps_fraction``. Under ``scope='within_condition'``, both ``eps_value``
+    and optional PCA (``n_components``) remain pooled across all conditions so
+    that :math:`Q_{\text{within}}(c, t) \le Q_{\text{pooled}}(c, t)` holds on
+    a shared variance scale; when conditions carry large static baseline
+    offsets, call ``trajectory_tangling(trajectories[c], ...)`` per condition
+    for independent within-condition normalization. Feature columns whose
+    centered variation is at or below ``128 * eps`` of their scale are treated
+    as constant (zeroed) to prevent IEEE-754 non-dyadic rounding residues from
+    inflating ratios.
+
+    Args:
+        trajectories: Neural state trajectories of shape
+            ``(n_conditions, n_times, n_features)`` or 2-D
+            ``(n_times, n_features)`` (treated as a single condition), with
+            ``n_times >= 3`` and ``n_features >= 1``.
+        dt_s: Sampling interval between consecutive time bins in seconds
+            (strictly positive, required keyword argument).
+        eps_fraction: Positive fraction of mean squared state variance used for
+            denominator stabilization :math:`\varepsilon` (default ``0.1``,
+            matching Russo et al., 2018).
+        derivative: Finite-difference scheme: ``'central'`` (default, second-order
+            interior / first-order boundary ``numpy.gradient``, preserving all
+            ``n_times`` points) or ``'forward'`` (``(x[t+1] - x[t]) / dt_s``
+            paired with ``x[t]``, yielding ``n_times - 1`` points).
+        scope: Comparison set for the maximum: ``'pooled'`` (default, across
+            all conditions and times as in Russo et al., 2018) or
+            ``'within_condition'`` (restricting :math:`c' = c` while retaining
+            the shared pooled ``eps_value`` and optional PCA subspace across
+            conditions).
+        n_components: Optional integer ``1 <= K <= min(C*T - 1, P)`` for PCA
+            projection of centered trajectories prior to differentiation
+            (default ``None`` uses all input features).
+        signal_class: Signal class label (e.g. ``"spikes"``, ``"lfp"``,
+            ``"ieeg"``, ``"eeg"``, ``"meg"``, ``"muae"``, ``"generic"``).
+
+    Returns:
+        :class:`TrajectoryTanglingResult` with per-state ``tangling``,
+        ``argmax_condition``, ``argmax_time``, ``median_tangling``,
+        ``p90_tangling``, ``max_tangling``, and ``eps_value``.
+
+    Raises:
+        ValueError: On non-numeric/boolean/complex/non-finite/masked inputs,
+            invalid shapes (``ndim not in (2, 3)``, ``n_times < 3``), or
+            invalid ``dt_s``/``eps_fraction``/``derivative``/``scope``/
+            ``n_components``/``signal_class``.
+
+    References:
+        Russo, A. A., Bittner, S. R., Perkins, S. M., Seely, J. S., London,
+        B. M., Lara, A. H., Miri, A., Marshall, N. J., Kohn, A., Jessell,
+        T. M., Abbott, L. F., Cunningham, J. P., & Churchland, M. M. (2018).
+        Motor cortex embeds muscle-like commands in an untangled population
+        response. *Neuron*, 97(4), 953-966.e8.
+        doi:10.1016/j.neuron.2018.01.004
+    """
+    from ._tangling import _compute_tangling, _validate_tangling_inputs
+
+    func_name = "trajectory_tangling"
+    _check_signal_class(func_name, signal_class, 1)
+    cfg = _validate_tangling_inputs(
+        trajectories, dt_s, eps_fraction, derivative, scope, n_components, func_name
+    )
+    out = _compute_tangling(cfg)
+
+    params: Dict[str, Any] = {
+        "dt_s": cfg["dt_s"],
+        "eps_fraction": cfg["eps_fraction"],
+        "derivative": cfg["derivative"],
+        "scope": cfg["scope"],
+        "n_components": cfg["n_components"],
+        "signal_class": None if signal_class is _OMITTED else signal_class,
+    }
+    return TrajectoryTanglingResult(
+        tangling=out["tangling"],
+        argmax_condition=out["argmax_condition"],
+        argmax_time=out["argmax_time"],
+        median_tangling=out["median_tangling"],
+        p90_tangling=out["p90_tangling"],
+        max_tangling=out["max_tangling"],
+        eps_value=out["eps_value"],
+        n_conditions=cfg["n_conditions"],
+        n_times=out["n_times"],
+        n_features=cfg["n_features"],
+        n_components_used=out["n_components_used"],
+        is_degenerate=out["is_degenerate"],
+        params=params,
+    )
+
+
