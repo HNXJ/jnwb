@@ -215,6 +215,10 @@ returns the slope, near -2, under the key `slope`.
 
 `wavelet_coherence(x, y, fs, freqs_hz, *, n_cycles=5.0, exclude_coi=True, n_surrogates, signal_class=...)` computes across-trial Morlet wavelet coherence (`coherence`), signed imaginary coherency (`imag_coherency`, positive when `x` leads `y`), unsigned `wpli` and `wpli_debiased_sq`, and `phase_diff` on aligned 2-D `(n_trials, n_times)` pairs (`n_trials >= 2`), returning a `WaveletCoherenceResult`. Setting `n_surrogates > 0` permutes trial pairings of `y` to preserve per-trial spectra and shared stimulus-locked ERPs (`surrogate_coherence_mean`), reporting pointwise BH-FDR maps (`q_coherence`, `q_wpli`) and global max-statistic FWER p-values (`p_global_coherence`, `p_global_wpli`) for trial-by-trial induced coupling.
 
+### Cycle-by-Cycle Waveform Analysis (`cycle_by_cycle`)
+
+`cycle_by_cycle(data, fs, f_range_hz, *, lowpass_hz=None, filter_order=4, center_extrema="peak", ..., signal_class=...)` segments 1-D or 2-D signals into time-domain oscillation cycles by bracketing extrema with a zero-phase narrowband filter and localizing peaks, troughs, and half-amplitude flank crossings on the demeaned broadband (or optionally low-passed) waveform, returning a `CycleByCycleResult` with per-cycle `period_ms`, `volt_amp`, `rise_decay_symmetry`, `peak_trough_symmetry`, `monotonicity`, consistency-based `is_burst` flags, and burst-cycle means. Strong departures from `0.5` symmetry diagnose nonsinusoidal harmonics that can confound narrowband PAC.
+
 ## 2. Digital Filtering (`jnwb.filtering`)
 
 Zero-phase (`zero_phase=True`, acausal forward-backward) and causal (`zero_phase=False`) filtering via Second-Order Sections (SOS):

@@ -150,6 +150,7 @@ LEAF = {
     'curate_and_label': 'lfp',
     'comodulogram': 'signal_phase',
     'current_source_density_1d': 'conductivity_s_per_m',
+    'cycle_by_cycle': 'data',
     'decoder_activation_patterns': 'X',
     'derive_tick_clock': 'spike_times',
     'detect_bad_channels': 'data',
@@ -588,6 +589,11 @@ def _overrides(rng):
             "freqs_hz": np.array([20.0, 30.0]),
             "n_surrogates": 0,
             "signal_class": "lfp"},
+        "cycle_by_cycle": {
+            "data": rng.standard_normal(500),
+            "fs": 500.0,
+            "f_range_hz": (6.0, 14.0),
+            "signal_class": "lfp"},
         "wavelet_coherence": {
             "x": rng.standard_normal((4, 200)),
             "y": rng.standard_normal((4, 200)),
@@ -951,7 +957,7 @@ def _plain_functions():
 
 def test_examined_set_covers_every_plain_function():
     names = _plain_functions()
-    assert len(names) == 224, f"expected 224 plain functions, saw {len(names)}"
+    assert len(names) == 225, f"expected 225 plain functions, saw {len(names)}"
     assert set(EXEMPT) | set(LEAF) | set(NAN_PROPAGATES) == set(names)
     assert set(LEAF) & set(EXEMPT) == set()
     assert set(LEAF) & set(NAN_PROPAGATES) == set()

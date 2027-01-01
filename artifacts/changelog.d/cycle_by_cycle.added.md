@@ -1,0 +1,1 @@
+- Added `cycle_by_cycle` and `CycleByCycleResult` in `jnwb/spectral/_bycycle.py` with tests in `tests/test_cycle_by_cycle.py`.

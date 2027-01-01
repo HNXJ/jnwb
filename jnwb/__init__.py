@@ -386,6 +386,8 @@ __all__ = [
     'oscillatory_bursts',
     'WaveletCoherenceResult',
     'wavelet_coherence',
+    'CycleByCycleResult',
+    'cycle_by_cycle',
     'bipolar_reference',
     'laplacian_reference',
     'common_average_reference',

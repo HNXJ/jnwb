@@ -1,8 +1,9 @@
 ---
 name: jnwb-lfp-spectral
 description: Signal-agnostic filtering, Morlet wavelet complex TFR, streaming accumulation,
-  generalized phase, traveling-wave PGD, single-trial oscillatory bursts, wavelet coherence,
-  coherence, phase-amplitude coupling (PAC), comodulograms, and artifact repair.
+  generalized phase, traveling-wave PGD, single-trial oscillatory bursts, cycle-by-cycle
+  waveform shape analysis, wavelet coherence, coherence, phase-amplitude coupling (PAC),
+  comodulograms, and artifact repair.
 ---
 
 # `jnwb-lfp-spectral` — LFP, Spectral Analysis & TFR Accumulation
@@ -31,6 +32,7 @@ The "Artifacts" routing rows live in [`references/artifacts.md`](references/arti
 6. **Generalized phase & spatial traveling waves**: `generalized_phase` reports apparent phase speed (never axonal conduction velocity), which is physically meaningful only during coherent high-`pgd` epochs and requires unaliased contact spacing ($|\mathbf{k}\cdot\Delta\mathbf{r}| < \pi$, or $|\mathbf{k}|\Delta x < \pi/\sqrt{2}$ along 2-D lattice diagonals). Trim filter/Hilbert edges with `edge_trim_samples`, inspect `diagnostics["n_flat_traces"]` and `diagnostics["max_abs_dphi_rad"]`, and note that on 3-channel 1-D shafts reflection preserves PGD (`p_value >= 1/3`).
 7. **Single-trial oscillatory bursts (`oscillatory_bursts`)**: Never treat `n_bursts > 0` alone as evidence of non-stationary bursting; pass `n_surrogates > 0` to evaluate `p_occupancy` and `p_rate` (see `docs/references.md` for stationary Gaussian crossing rates, FT phase-randomization null limits, and component departures). Keep `exclude_coi=True`, inspect `diagnostics["valid_duration_per_freq_s"]` across wide bands, and report `duration_ms` as wavelet-convolved supra-threshold duration.
 8. **Time-frequency wavelet coherence (`wavelet_coherence`)**: Compare `coherence` against `imag_coherency`, `wpli_debiased_sq`, and `surrogate_coherence_mean` to separate trial-by-trial lagged coupling from zero-lag mixing, finite-trial bias, and shared stimulus-locked ERPs. Report global max-statistic FWER (`p_global_coherence`, `p_global_wpli`) alongside BH-FDR (`q_coherence`, `q_wpli`), and never infer lead/lag direction from unsigned `wpli` (see `docs/references.md`).
+9. **Cycle-by-cycle waveform analysis (`cycle_by_cycle`)**: Pass explicit `f_range_hz` strictly inside `(0, fs / 2)` and, when high-frequency noise contaminates raw extrema, pass `lowpass_hz` strictly above `f_range_hz[1]` (wide enough to retain 2nd/3rd harmonics). Strong departures of `rise_decay_symmetry` or `peak_trough_symmetry` from `0.5` indicate nonsinusoidal waveform harmonics that can generate spurious PAC without distinct coupled oscillators; note that `is_burst` uses deterministic consistency thresholds rather than a surrogate null test.
 
 ## 4. Minimal Workflow
 ```python

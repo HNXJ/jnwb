@@ -113,6 +113,7 @@ RETURNED_BY = {
     "PooledLaminarContrastResult": ["pooled_laminar_contrast"],
     "RFMapResult": ["map_rf_grid"],
     "CrossnobisRDMResult": ["crossnobis_rdm"],
+    "CycleByCycleResult": ["cycle_by_cycle"],
     "CrossValidatedPCAResult": ["cross_validated_pca"],
     "RSANoiseCeilingResult": ["rsa_noise_ceiling"],
     "SpikeFieldCouplingResult": ["spike_field_coupling"],

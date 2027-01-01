@@ -88,6 +88,10 @@ from ._wcoh import (
     WaveletCoherenceResult,
     wavelet_coherence,
 )
+from ._bycycle import (
+    CycleByCycleResult,
+    cycle_by_cycle,
+)
 
 # Public classes keep the module path they had before the split, so pickles and reprs
 # that name it still resolve.
@@ -97,6 +101,7 @@ for _cls in (
     GeneralizedPhaseResult,
     OscillatoryBurstsResult,
     WaveletCoherenceResult,
+    CycleByCycleResult,
 ):
     _cls.__module__ = __name__
 del _cls

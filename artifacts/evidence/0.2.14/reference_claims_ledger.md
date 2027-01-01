@@ -20,12 +20,12 @@ no cell, so those 7 are among the `unrecorded` lines unless a later record names
 
 Source read names the commit whose diff of the cell was read, or the ruling, or `none`. A cell read against its text names the URL read and the quote (at most 15 words) that decides it; `none: <what was tried>` when no text was reachable or the text cannot decide the claim.
 
-- claim cells: 145
+- claim cells: 146
 - cut: 59
 - reworded: 6
 - confirmed: 18
 - kept: 14
-- unrecorded: 48
+- unrecorded: 49
 
 | Section | Reference | Column | Verdict | Source read |
 |---|---|---|---|---|
@@ -37,6 +37,7 @@ Source read names the commit whose diff of the cell was read, or the ruling, or 
 | Signal processing | Shin, H., Law, R., Tsutsui, S., Moore, C. I., & Jones, S. R. (2017) | claim | unrecorded | none: added with oscillatory_bursts in 0.3.6 |
 | Signal processing | Lundqvist, M., Rose, J., Herman, P., Brincat, S. L., Buschman, T. J., & Miller, E. K. (2016) | claim | unrecorded | none: added with oscillatory_bursts in 0.3.6 |
 | Signal processing | Theiler, J., Eubank, S., Longtin, A., Galdrikian, B., & Farmer, J. D. (1992) | claim | unrecorded | none: added with oscillatory_bursts in 0.3.6 |
+| Signal processing | Cole, S., & Voytek, B. (2019) | claim | unrecorded | none: added with cycle_by_cycle in 0.3.6 |
 | Laminar analysis | Mendoza-Halliday, D., et al. (2024) | claim | cut | 84ba900b diff: claim cut to what the abstract and the code decide |
 | Laminar analysis | Bastos, A. M., et al. (2018) | claim | cut | 84ba900b diff: claim cut to what the abstract and the code decide |
 | Laminar analysis | Bastos, A. M., et al. (2021) | claim | confirmed | https://elifesciences.org/articles/60824 "The cross-over between the relative power of the gamma and alpha-beta bands was used" |
