@@ -364,6 +364,8 @@ EXPORT_MODULES: dict[str, str] = {
     "CrossCorrelogramResult": "spiking",
     "spike_triggered_average": "spiking",
     "SpikeTriggeredAverageResult": "spiking",
+    "spike_train_distance": "spiking",
+    "SpikeTrainDistanceResult": "spiking",
     # rf
     "RFMapResult": "rf",
     "fit_rf_gaussian_2d": "rf",

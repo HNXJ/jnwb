@@ -4323,5 +4323,158 @@ def spike_triggered_average(
     )
 
 
+@_hmm_dataclass
+class SpikeTrainDistanceResult(_HMMDictAccessMixin):
+    r"""Result of :func:`spike_train_distance`.
 
+    Supports both attribute access (``res.distance_matrix``) and dictionary-style
+    access (``res["distance_matrix"]``).
+
+    Attributes:
+        distance: Exact distance between ``trains`` and ``other`` when called in
+            pair mode (``other is not None``): scalar ``float`` for a single
+            scale or 1-D ``(n_scales,)`` array for a sequence of scales; ``None``
+            in collection mode (``other is None``).
+        distance_matrix: Symmetric pairwise distance matrix of shape
+            ``(n_trains, n_trains)`` for a scalar scale or
+            ``(n_scales, n_trains, n_trains)`` for a sequence of scales, with
+            exact ``0.0`` diagonal.
+        condensed: Upper-triangle condensed pairwise distances matching
+            ``scipy.spatial.distance.squareform``, shape ``(n_pairs,)`` or
+            ``(n_scales, n_pairs)`` where ``n_pairs = n_trains * (n_trains - 1) // 2``.
+        method: Metric name (``'victor_purpura'`` or ``'van_rossum'``).
+        scales: 1-D ``float64`` array of evaluated cost parameters ``q_hz``
+            (:math:`\mathrm{s}^{-1}`) or kernel time constants ``tau_s``
+            (:math:`\mathrm{s}`).
+        n_trains: Number of input spike trains (``2`` in pair mode, ``M >= 2``
+            in collection mode).
+        spike_counts: 1-D ``int64`` array of spike counts per input train, shape
+            ``(n_trains,)``.
+        params: Recorded call parameters (plain JSON-serializable builtins).
+    """
+
+    distance: Optional[Union[float, np.ndarray]]
+    distance_matrix: np.ndarray
+    condensed: np.ndarray
+    method: str
+    scales: np.ndarray
+    n_trains: int
+    spike_counts: np.ndarray
+    params: Dict[str, Any] = _hmm_field(default_factory=dict)
+
+    def to_dict(self) -> Dict[str, Any]:
+        """Serialize all fields to JSON-friendly Python builtins."""
+        if self.distance is None:
+            dist_val: Any = None
+        elif isinstance(self.distance, np.ndarray):
+            dist_val = self.distance.tolist()
+        else:
+            dist_val = float(self.distance)
+        return {
+            "distance": dist_val,
+            "distance_matrix": self.distance_matrix.tolist(),
+            "condensed": self.condensed.tolist(),
+            "method": str(self.method),
+            "scales": self.scales.tolist(),
+            "n_trains": int(self.n_trains),
+            "spike_counts": self.spike_counts.tolist(),
+            "params": {k: list(v) if isinstance(v, list) else v for k, v in self.params.items()},
+        }
+
+
+def spike_train_distance(
+    trains: Any,
+    other: Any = None,
+    *,
+    method: str,
+    q_hz: Any = None,
+    tau_s: Any = None,
+) -> SpikeTrainDistanceResult:
+    r"""Compute exact Victor-Purpura or van Rossum spike-train metric distances.
+
+    Evaluates a true mathematical metric on spike-time trains in seconds,
+    interpolating continuously between pure spike-count (rate) coding and
+    millisecond-precision temporal coding:
+
+    - **Victor-Purpura** (``method='victor_purpura'``, Victor & Purpura, 1997):
+      minimum edit cost transforming train :math:`A` into :math:`B` by inserting
+      or deleting spikes (cost ``1``) or shifting a spike by :math:`|\Delta t|`
+      (cost ``q_hz * |dt|``, where ``q_hz >= 0`` is in :math:`\mathrm{s}^{-1}`).
+      ``q_hz = 0`` yields exact spike-count difference :math:`||A| - |B||`;
+      large ``q_hz`` approaches :math:`|A| + |B| - 2 \cdot n_{\text{coincident}}`.
+    - **van Rossum** (``method='van_rossum'``, van Rossum, 2001): exact
+      continuous-time :math:`L^2` distance between causally filtered traces
+      :math:`f_A(t) = \sum_i H(t - a_i) e^{-(t - a_i)/\tau}` using van Rossum's
+      original :math:`1/\tau` normalization:
+
+      .. math::
+
+          D_{\mathrm{vR}}(A, B; \tau) = \sqrt{\frac{1}{\tau}
+          \int_{-\infty}^{\infty} \bigl(f_A(t) - f_B(t)\bigr)^2 \, dt}
+
+      computed without time discretization or catastrophic cancellation via
+      exact piecewise-exponential integration over merged spike times. Under
+      this normalization, a single spike versus an empty train has distance
+      :math:`1/\sqrt{2}` and two widely separated single spikes have distance
+      :math:`1` (packages that normalize single-spike vs empty to ``1`` scale
+      this value by :math:`\sqrt{2}`).
+
+    Args:
+        trains: In pair mode (``other is not None``), a 1-D real numeric array
+            of spike times in seconds (may be empty or unsorted; duplicates are
+            preserved). In collection mode (``other is None``), a list/tuple of
+            ``M >= 2`` 1-D spike trains (ragged lengths allowed) or a 2-D
+            ``(M, N)`` numeric array.
+        other: Optional second 1-D spike-time array (seconds) for pair mode.
+        method: Required metric name: ``'victor_purpura'`` or ``'van_rossum'``.
+        q_hz: Required for ``method='victor_purpura'``: non-negative finite
+            shift cost in :math:`\mathrm{s}^{-1}` (scalar or non-empty 1-D
+            sequence for multi-scale sweeps). Must be ``None`` for
+            ``'van_rossum'``.
+        tau_s: Required for ``method='van_rossum'``: strictly positive finite
+            exponential decay time constant in seconds (scalar or non-empty 1-D
+            sequence). Must be ``None`` for ``'victor_purpura'``.
+
+    Returns:
+        :class:`SpikeTrainDistanceResult` with ``distance`` (pair mode),
+        symmetric ``distance_matrix``, ``condensed`` upper-triangle vector,
+        ``scales``, ``n_trains``, and ``spike_counts``.
+
+    Raises:
+        ValueError: On unsupported ``method``, missing or mismatched
+            ``q_hz``/``tau_s``, negative/non-positive/non-finite scale values,
+            or invalid/non-finite/boolean/complex/masked spike-train inputs.
+
+    References:
+        Victor, J. D., & Purpura, K. P. (1997). Metric-space analysis of spike
+        trains: theory, algorithms and application. *Network: Computation in
+        Neural Systems*, 8(2), 127-164. doi:10.1088/0954-898X/8/2/003
+
+        van Rossum, M. C. W. (2001). A novel spike distance. *Neural
+        Computation*, 13(4), 751-763. doi:10.1162/089976601300014321
+    """
+    from ._spike_dist import _compute_spike_train_distance, _validate_spike_distance_inputs
+
+    func_name = "spike_train_distance"
+    cfg = _validate_spike_distance_inputs(trains, other, method, q_hz, tau_s, func_name)
+    out = _compute_spike_train_distance(cfg)
+
+    scales_list = [float(s) for s in out["scales"].tolist()]
+    scale_record: Any = scales_list if cfg["is_multi_scale"] else scales_list[0]
+    params: Dict[str, Any] = {
+        "method": cfg["method"],
+        "q_hz": scale_record if cfg["method"] == "victor_purpura" else None,
+        "tau_s": scale_record if cfg["method"] == "van_rossum" else None,
+        "scale_unit": "Hz" if cfg["method"] == "victor_purpura" else "s",
+    }
+    return SpikeTrainDistanceResult(
+        distance=out["distance"],
+        distance_matrix=out["distance_matrix"],
+        condensed=out["condensed"],
+        method=out["method"],
+        scales=out["scales"],
+        n_trains=out["n_trains"],
+        spike_counts=out["spike_counts"],
+        params=params,
+    )
 

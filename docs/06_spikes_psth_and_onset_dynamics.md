@@ -302,6 +302,16 @@ pointwise two-sided Phipson-Smyth p-values with BH-FDR `q_values`, an exchangeab
 use `surrogate_method="trial_shuffle"` on multi-trial recordings to preserve shared stimulus-locked ERPs and
 PSTHs in the null.
 
+### Spike-train metric distances (`spike_train_distance`)
+
+`spike_train_distance(trains, other=None, *, method, q_hz=None, tau_s=None)` computes
+exact Victor-Purpura edit distance (`q_hz >= 0` in $\mathrm{s}^{-1}$,
+[Victor & Purpura, 1997](references.md#spiking-population-measures)) or exact continuous-time van Rossum
+$L^2$ distance (`tau_s > 0` in $\mathrm{s}$, using the original $1/\tau$ normalization,
+[van Rossum, 2001](references.md#spiking-population-measures)) on a spike-train pair or a collection of
+`M >= 2` trains across one or multiple temporal scales, returning a `SpikeTrainDistanceResult` with
+`distance`, symmetric `distance_matrix`, and `condensed` upper-triangle distances.
+
 ---
 
 ## 5. Unit Quality Measures (`jnwb.unit_quality`)
@@ -394,6 +404,8 @@ type.
 - Amarasingham et al. (2012)
 - Fujisawa et al. (2008)
 - Smith & Kohn (2008)
+- Victor & Purpura (1997)
+- van Rossum (2001)
 - Lee et al. (2021)
 - Lambiotte et al. (2008)
 - Lee et al. (2023)

@@ -112,6 +112,7 @@ RETURNED_BY = {
     "CrossValidatedPCAResult": ["cross_validated_pca"],
     "RSANoiseCeilingResult": ["rsa_noise_ceiling"],
     "SpikeFieldCouplingResult": ["spike_field_coupling"],
+    "SpikeTrainDistanceResult": ["spike_train_distance"],
     "SpikeTriggeredAverageResult": ["spike_triggered_average"],
     "SubspaceAlignmentResult": ["subspace_alignment"],
     "TemporalGeneralizationResult": ["temporal_generalization"],

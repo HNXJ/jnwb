@@ -1,0 +1,1 @@
+- Added `spike_train_distance` and `SpikeTrainDistanceResult` for Victor-Purpura and van Rossum (`jnwb/spiking.py`).

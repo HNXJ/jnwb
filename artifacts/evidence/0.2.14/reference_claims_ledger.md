@@ -20,12 +20,12 @@ no cell, so those 7 are among the `unrecorded` lines unless a later record names
 
 Source read names the commit whose diff of the cell was read, or the ruling, or `none`. A cell read against its text names the URL read and the quote (at most 15 words) that decides it; `none: <what was tried>` when no text was reachable or the text cannot decide the claim.
 
-- claim cells: 135
+- claim cells: 137
 - cut: 59
 - reworded: 6
 - confirmed: 18
 - kept: 14
-- unrecorded: 38
+- unrecorded: 40
 
 | Section | Reference | Column | Verdict | Source read |
 |---|---|---|---|---|
@@ -135,6 +135,8 @@ Source read names the commit whose diff of the cell was read, or the ruling, or 
 | Spiking population measures | Smith, M. A., & Kohn, A. (2008) | claim | unrecorded | none: added with cross_correlogram in 0.3.6 |
 | Spiking population measures | Fries, P., Reynolds, J. H., Rorie, A. E., & Desimone, R. (2001) | claim | unrecorded | none: added with spike_triggered_average in 0.3.6 |
 | Spiking population measures | Schwartz, O., Pillow, J. W., Rust, N. C., & Simoncelli, E. P. (2006) | claim | unrecorded | none: added with spike_triggered_average in 0.3.6 |
+| Spiking population measures | Victor, J. D., & Purpura, K. P. (1997) | claim | unrecorded | none: added with spike_train_distance in 0.3.6 |
+| Spiking population measures | van Rossum, M. C. W. (2001) | claim | unrecorded | none: added with spike_train_distance in 0.3.6 |
 | Artifact detection and repair | Bigdely-Shamlo, N., et al. (2015) | claim | cut | 3ba28202 diff: claim cut to what the title, abstract and code decide |
 | Artifact detection and repair | Leys, C., et al. (2013) | claim | cut | 3ba28202 diff: claim cut to what the title, abstract and code decide |
 | Core texts | Oppenheim, A. V., & Willsky, A. S. (1997) | claim | kept | ruling 2026-10-23 (keep the 14 core texts); todo row 11 |

@@ -455,6 +455,8 @@ __all__ = [
     'CrossCorrelogramResult',
     'spike_triggered_average',
     'SpikeTriggeredAverageResult',
+    'spike_train_distance',
+    'SpikeTrainDistanceResult',
 
     # Receptive field mapping
     'rf',

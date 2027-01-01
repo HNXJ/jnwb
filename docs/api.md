@@ -1,6 +1,6 @@
 # Complete API Reference
 
-All 323 core functions, classes, and constants exported in the top-level jnwb namespace.
+All 325 core functions, classes, and constants exported in the top-level jnwb namespace.
 
 > Generated from `jnwb.__all__`, `inspect.signature`, and runtime docstrings. Do not edit by hand — run `python scripts/generate_api_md.py --write`.
 
@@ -411,6 +411,7 @@ All 323 core functions, classes, and constants exported in the top-level jnwb na
 | jnwb.PointProcessGLMResult | class | *Result of :func:`point_process_glm`.* |
 | jnwb.PoissonHMMResult | class | *Result of :func:`poisson_hmm`.* |
 | jnwb.SpikeFieldCouplingResult | class | *Result of :func:`spike_field_coupling`.* |
+| jnwb.SpikeTrainDistanceResult | class | *Result of :func:`spike_train_distance`.* |
 | jnwb.SpikeTrainsCSR | class | *Read-only Compressed Sparse Row (CSR) multi-unit spike-train container.* |
 | jnwb.SpikeTriggeredAverageResult | class | *Result of :func:`spike_triggered_average`.* |
 | jnwb.classify_response_significance | function | `(metrics: Dict[str, float], zscore_threshold: float = 1.96, min_spike_count: int = 5, *, alpha: float = 0.05) -> Dict[str, bool | float]`<br>*Classify a unit's response against its baseline from `compute_response_metrics` output.* |
@@ -427,6 +428,7 @@ All 323 core functions, classes, and constants exported in the top-level jnwb na
 | jnwb.poisson_hmm | function | `(spike_counts: numpy.ndarray, *, bin_s: float, n_states: int, max_iter: int = 100, tol: float = 1e-06, n_restarts: int = 5, n_folds: int = 0, rng: int | numpy.random._generator.Generator | None = 42, signal_class: str = _OMITTED) -> jnwb.spiking.PoissonHMMResult`<br>*Fit a discrete-state multivariate Poisson Hidden Markov Model to binned spike counts.* |
 | jnwb.spike_count_correlation | function | `(spike_times, *_positional, window_s: Tuple[float, float] = _REQUIRED, bin_ms: float) -> Dict[str, typing.Any]`<br>*Mean pairwise Pearson correlation of binned spike counts (Cohen and Kohn 2011).* |
 | jnwb.spike_field_coupling | function | `(spike_times: numpy.ndarray | Sequence[numpy.ndarray], field: numpy.ndarray, fs: float, freqs_hz: Sequence[float], *, t0_s: float = 0.0, n_cycles: float | Sequence[float] = 5.0, exclude_coi: bool = True, coi_sigma: float | None = None, n_surrogates: int, surrogate_method: str = 'circular_shift', rng: int | numpy.random._generator.Generator | None = 42) -> jnwb.spiking.SpikeFieldCouplingResult`<br>*Compute frequency-resolved spike-field phase coupling (PPC0, PPC1, PPC2, PLV).* |
+| jnwb.spike_train_distance | function | `(trains: typing.Any, other: typing.Any = None, *, method: str, q_hz: typing.Any = None, tau_s: typing.Any = None) -> jnwb.spiking.SpikeTrainDistanceResult`<br>*Compute exact Victor-Purpura or van Rossum spike-train metric distances.* |
 | jnwb.spike_triggered_average | function | `(spike_times: numpy.ndarray | typing.Any, field: numpy.ndarray, fs: float, *, win_ms: Tuple[float, float], t0_s: float = 0.0, baseline_ms: Tuple[float, float] | None = None, detrend: str | None = None, n_surrogates: int, surrogate_method: str = 'circular_shift', alpha: float = 0.05, rng: int | numpy.random._generator.Generator | None = 42) -> jnwb.spiking.SpikeTriggeredAverageResult`<br>*Compute time-domain spike-triggered average (STA) of a continuous signal.* |
 
 ## Module: jnwb.statistics

@@ -966,6 +966,7 @@ algorithm column still describes the replaced code for both rows.
 | `CrossnobisRDMResult` | result container | Dataclass holding condensed and square crossnobis RDMs, per-partition-pair RDMs, and residual-whitening diagnostics; no heavy `__post_init__`. |
 | `CrossValidatedPCAResult` | result container | Dataclass holding cross-validated shared-variance eigenspectrum, participation ratios, power-law fit diagnostics, and optional components; no heavy `__post_init__`. |
 | `TrajectoryTanglingResult` | result container | Dataclass holding per-state neural trajectory tangling, argmax indices, percentile summaries, and stabilization constant; no heavy `__post_init__`. |
+| `SpikeTrainDistanceResult` | result container | Dataclass holding pair distance, symmetric distance matrix, condensed upper-triangle distances, evaluated scales, and spike counts; no heavy `__post_init__`. |
 | `JPCAResult` | result container | Dataclass holding jPC projections, orthonormal basis, skew-symmetric dynamics matrix, oscillation frequencies, and covariance-matched surrogate statistics; no heavy `__post_init__`. |
 | `DPCAResult` | result container | Dataclass holding per-marginalization dPCA projections, orthonormal encoders, decoders, ANOVA variance shares, demixing scores, and surrogate p-values; no heavy `__post_init__`. |
 | `PoissonHMMResult` | result container | Dataclass holding Poisson HMM state firing rates, transition matrix, Viterbi MAP states, posteriors, log-likelihood, AIC/BIC, and optional CV log-likelihood; no heavy `__post_init__`. |
@@ -1044,6 +1045,7 @@ algorithm column still describes the replaced code for both rows.
 | `crossnobis_rdm` | Cost is `O(T * P^2 + P^3 + M * N * P + M^2 * N^2 * P)` for `T` trials, `P` features, `M` partitions, and `N` conditions (single-pass cell bucketing, symmetric eigendecomposition of the `P x P` shrunk residual correlation matrix, and pairwise cross-partition inner products). Not measured: the order is derived from the code. |
 | `cross_validated_pca` | Cost is `O(N * P * min(N, P))` for two `(N, P)` independent repeat matrices (one or two thin SVDs plus cross-repeat projection). Not measured: the order is derived from the code. |
 | `trajectory_tangling` | Cost is `O(M^2 * d)` (pooled) or `O(C * T^2 * d)` (within-condition), plus `O(M * P * min(M, P))` SVD only when `n_components is not None`, with `O(512 * M)` chunked workspace for `M = C * T` states, `P` input features, and `d <= P` retained components. Not measured: the order is derived from the code. |
+| `spike_train_distance` | Cost is `O(sum_i n_i log n_i + K * sum_{i<j} n_i * n_j)` for `method="victor_purpura"` (subtraction-free row-vectorized DP, `O(max n_i)` DP workspace, `O(max n_i + K * M^2)` total with outputs) and `O(sum_{i<j} ((n_i + n_j) log(n_i + n_j) + K * (n_i + n_j)))` for `method="van_rossum"` across `M` trains with `n_i` spikes and `K` scales. Not measured: the order is derived from the code. |
 
 ## 9. Blockers
 
