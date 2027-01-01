@@ -270,6 +270,8 @@ __all__ = [
     # Trajectory
     'build_time_resolved_matrix',
     'compute_population_trajectory',
+    'jpca',
+    'JPCAResult',
 
     # Permutation / null construction
     'permute_labels',
@@ -394,6 +396,8 @@ __all__ = [
     'transfer_entropy',
     'directed_connectivity',
     'directed_network',
+    'communication_subspace',
+    'CommunicationSubspaceResult',
 
     # Population decoding
     'majority_baseline',

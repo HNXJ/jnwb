@@ -952,6 +952,8 @@ algorithm column still describes the replaced code for both rows.
 | `PhysMAPResult` | result container | frozen dataclass, no __post_init__; binds the arrays and graph `physmap` built. |
 | `WaveMAPResult` | result container | frozen dataclass, no __post_init__; binds the arrays and graph `wavemap` built. |
 | `PACResult` | result container | Dataclass holding PAC coupling metrics, surrogate statistics, amplitude distribution, and diagnostics; no heavy `__post_init__`. |
+| `CommunicationSubspaceResult` | result container | Dataclass holding cross-validated reduced-rank regression R^2 curves, optimal rank, source/target bases, and surrogate statistics; no heavy `__post_init__`. |
+| `JPCAResult` | result container | Dataclass holding jPC projections, orthonormal basis, skew-symmetric dynamics matrix, oscillation frequencies, and covariance-matched surrogate statistics; no heavy `__post_init__`. |
 
 ## 8. Exports whose cost grows but which cannot be measured here
 
@@ -1004,6 +1006,8 @@ algorithm column still describes the replaced code for both rows.
 | `match_trials_by_covariates` | Cost is `O(N_a * N_b * F + min(N_a, N_b)^2 * max(N_a, N_b))` for pairwise feature distances and exact linear-sum assignment. Not measured: the order is derived from the code. |
 | `stratify_trials_by_power` | Cost is `O((N_a + N_b) * C * T log T + N_a * N_b * C * K)` for per-trial Welch band power and linear-sum assignment across `K` bands. Not measured: the order is derived from the code. |
 | `comodulogram` | Cost is `O((M + K) * N + M * K * (1 + B) * N)` for `M` phase bands, `K` amplitude bands, and `B` surrogates across `N` samples. Not measured: the order is derived from the code. |
+| `communication_subspace` | Cost is `O((1 + B) * K * (N * P * min(N, P) + N * Q * min(N, Q) + L * N * Q))` for `B` surrogates, `K` CV folds, `N` observations, `P` source features, `Q` target features, and `L` candidate ridge penalties. Not measured: the order is derived from the code. |
+| `jpca` | Cost is `O((1 + B) * (C * T * N * min(C * T, N) + d^3) + C^3 + T^3 + N^3 + B * (C^2 * T * N + C * T^2 * N + C * T * N^2))` for `B` covariance-matched surrogates, `C` conditions, `T` time bins, `N` neurons, and `d` kept components. Not measured: the order is derived from the code. |
 
 ## 9. Blockers
 

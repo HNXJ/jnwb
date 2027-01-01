@@ -236,6 +236,8 @@ EXPORT_MODULES: dict[str, str] = {
     # trajectory
     "build_time_resolved_matrix": "trajectory",
     "compute_population_trajectory": "trajectory",
+    "jpca": "trajectory",
+    "JPCAResult": "trajectory",
     # permutation
     "permute_labels": "permutation",
     "build_permutation_plan": "permutation",
@@ -312,6 +314,8 @@ EXPORT_MODULES: dict[str, str] = {
     "transfer_entropy": "connectivity",
     "directed_connectivity": "connectivity",
     "directed_network": "connectivity",
+    "communication_subspace": "connectivity",
+    "CommunicationSubspaceResult": "connectivity",
     # spiking
     "SpikeTrainsCSR": "spiking",
     "compute_response_metrics": "spiking",

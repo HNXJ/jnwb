@@ -273,6 +273,16 @@ print("Out-degrees:", topo["out_degrees"])
 print("Density:", topo["density"])
 ```
 
+### Communication subspace (`communication_subspace`)
+
+`communication_subspace(X, Y, *, n_surrogates, ...)` estimates the predictive dimensionality from
+a source population `X` `(n_obs, n_source)` to a target population `Y` `(n_obs, n_target)` via
+cross-validated ridge reduced-rank regression ([Semedo et al., 2019](references.md#directed-connectivity)),
+returning a `CommunicationSubspaceResult`. Centering and ridge selection run inside each training
+fold; pass `groups=` to hold out whole trials or blocks. `optimal_rank` applies the 1-SE rule
+(returning `0` when the mean baseline lies within 1 SEM of peak $R^2$). The estimate measures
+shared predictive variance, not monosynaptic or causal connectivity.
+
 ## References
 
 The methods on this page are cited in [References](references.md).

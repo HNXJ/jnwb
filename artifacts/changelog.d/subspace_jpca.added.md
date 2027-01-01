@@ -1,0 +1,1 @@
+- Add `communication_subspace` (`jnwb/connectivity/_subspace.py`) and `jpca` (`jnwb/trajectory.py`).

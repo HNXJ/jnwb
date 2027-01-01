@@ -433,6 +433,12 @@ def _rng_probes():
             lambda: jnwb.wavemap(w30, resolution=1.5, embedding=False, rng=r)),
         "wavemap_resolution_sweep": lambda r: _without_the_extra(
             lambda: jnwb.wavemap_resolution_sweep(w30, [1.5], n_runs=1, fraction=1.0, rng=r)),
+        "communication_subspace": lambda r: jnwb.communication_subspace(
+            g.normal(size=(30, 4)), g.normal(size=(30, 3)), n_folds=3, n_surrogates=0,
+            rng=r, signal_class="generic"),
+        "jpca": lambda r: jnwb.jpca(
+            g.normal(size=(3, 12, 4)), dt_s=0.01, n_components=4, n_surrogates=0,
+            rng=r, signal_class="generic"),
     }
 
 

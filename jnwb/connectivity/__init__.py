@@ -100,10 +100,14 @@ from ._network import (
     directed_connectivity as directed_connectivity,
     directed_network as directed_network,
 )
+from ._subspace import (
+    CommunicationSubspaceResult as CommunicationSubspaceResult,
+    communication_subspace as communication_subspace,
+)
 
 
 # Public classes keep the module path they had before the split, so pickles and reprs
 # that name it still resolve.
-for _cls in (DirectedResult,):
+for _cls in (DirectedResult, CommunicationSubspaceResult):
     _cls.__module__ = __name__
 del _cls

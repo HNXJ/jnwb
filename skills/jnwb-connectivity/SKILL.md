@@ -13,7 +13,7 @@ Directional coupling, lag asymmetry, Granger causality, phase slope index or tra
 
 Detailed parameter and diagnostic contracts live in [`references/directed_and_coupling.md`](references/directed_and_coupling.md).
 
-- Time-domain/spectral/nonparametric/time-reversed Granger, PSI, transfer entropy, wrappers, `jnwb.spike_mutual_information`, `jnwb.partial_coherence`, `jnwb.coherence_bias_floor`: see [`references/directed_and_coupling.md`](references/directed_and_coupling.md).
+- Time-domain/spectral/nonparametric/time-reversed Granger, PSI, transfer entropy, wrappers, `jnwb.communication_subspace`, `jnwb.spike_mutual_information`, `jnwb.partial_coherence`, `jnwb.coherence_bias_floor`: see [`references/directed_and_coupling.md`](references/directed_and_coupling.md).
 - `jnwb.cross_modal_comparison(tfr_data, spike_data, lag_range_ms=(-500, 500), bin_ms=None, n_permutations=1000, rng=None)`: Cross-modal correlation between `(n_times, n_trials)` series. **`bin_ms` selects which of two estimators runs, and the default is not the lag search.** With `bin_ms=None`, returns zero-lag correlation (`lag_ms=0.0`, there is no `lag_corrected_pvalue` key). With `bin_ms`, sweeps `lag_range_ms` (lag is negative when the LFP leads spikes); you read `lag_corrected_pvalue`, and `surrogate_seed_entropy` reproduces the null.
 
 ## 3. Invariants & Safeguards

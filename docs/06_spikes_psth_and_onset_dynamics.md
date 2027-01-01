@@ -195,6 +195,16 @@ trajectory_res = jnwb.compute_population_trajectory(
 )
 ```
 
+### Rotational population dynamics (`jpca`)
+
+`jpca(trajectories, *, dt_s, n_surrogates, ...)` fits the exact least-squares skew-symmetric
+dynamical matrix $M_{\text{skew}}$ to `(n_conditions, n_times, n_neurons)` trajectories
+([Churchland et al., 2012](references.md#representational-analysis)) and tests $R^2_{\text{skew}}$
+against a separable covariance-matched Gaussian tensor surrogate null preserving condition, time,
+and neuron marginal covariances ([Elsayed & Cunningham, 2017](references.md#representational-analysis)),
+returning a `JPCAResult`. Midpoint finite differences eliminate first-order Euler shrinkage bias on
+pure rotations, and smooth non-rotational dynamics are rejected by the covariance-matched null.
+
 ---
 
 ## 5. Unit Quality Measures (`jnwb.unit_quality`)

@@ -944,6 +944,15 @@ _RETURN_CONTENT_PROBES = {
         np.random.default_rng(0).normal(size=2000), 1000.0, (6.0, 10.0), (40.0, 60.0),
         n_surrogates=10, rng=0,
     ),
+    "communication_subspace": lambda: jnwb.communication_subspace(
+        np.random.default_rng(0).normal(size=(40, 4)),
+        np.random.default_rng(1).normal(size=(40, 3)),
+        n_folds=3, n_surrogates=0, rng=0, signal_class="generic",
+    ),
+    "jpca": lambda: jnwb.jpca(
+        np.random.default_rng(0).normal(size=(4, 15, 6)),
+        dt_s=0.01, n_components=4, n_surrogates=0, rng=0, signal_class="generic",
+    ),
 }
 
 
