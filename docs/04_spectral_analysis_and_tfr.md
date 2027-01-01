@@ -203,6 +203,10 @@ because the fit removes no peaks; `robust=True` lessens a peak's bias without re
 -exponent. `aperiodic_fit` returns that exponent, near +2 for this trace. `spectral_tilt`
 returns the slope, near -2, under the key `slope`.
 
+### Wideband Generalized Phase & Traveling Waves (`generalized_phase`)
+
+`generalized_phase(data, fs, *, freq_range_hz=(5.0, 40.0), channel_positions=None, pitch_um=None, n_surrogates, ...)` computes wideband generalized phase in `[-pi, pi]`, amplitude, and instantaneous frequency via PCHIP interpolation over negative-frequency epochs, returning a `GeneralizedPhaseResult`. When `channel_positions` or `pitch_um` is supplied on at least `D + 2` channels, it also estimates circular spatial phase gradients (requiring unaliased spacing `|k . dr| < pi`), Phase Gradient Directionality (`pgd`), unit propagation `direction`, apparent phase `speed` (interpretable during high-`pgd` wave epochs), and one-sided (`"greater"`) spatial-shuffle `p_value` over non-trimmed samples (`edge_trim_samples`).
+
 ## 2. Digital Filtering (`jnwb.filtering`)
 
 Zero-phase (`zero_phase=True`, acausal forward-backward) and causal (`zero_phase=False`) filtering via Second-Order Sections (SOS):

@@ -1,13 +1,14 @@
 ---
 name: jnwb-lfp-spectral
 description: Signal-agnostic filtering, Morlet wavelet complex TFR, streaming accumulation,
-  coherence, phase-amplitude coupling (PAC), comodulograms, and artifact repair.
+  generalized phase, traveling-wave PGD, coherence, phase-amplitude coupling (PAC),
+  comodulograms, and artifact repair.
 ---
 
 # `jnwb-lfp-spectral` — LFP, Spectral Analysis & TFR Accumulation
 
 ## 1. Trigger
-Continuous or trial-aligned spectra, complex time-frequency representations (TFR), multi-trial accumulation, cross-area coherence, phase-amplitude coupling (PAC), comodulograms, or artifact detection and repair on any regularly sampled signal (EEG, MEG, LFP, binned/smoothed firing rates, or synthetic series).
+Continuous or trial-aligned spectra, complex time-frequency representations (TFR), wideband generalized phase and spatial traveling-wave phase gradients, multi-trial accumulation, cross-area coherence, phase-amplitude coupling (PAC), comodulograms, or artifact detection and repair on any regularly sampled signal (EEG, MEG, LFP, binned/smoothed firing rates, or synthetic series).
 
 ## 2. Routing
 
@@ -27,6 +28,7 @@ The "Artifacts" routing rows live in [`references/artifacts.md`](references/arti
 3. **Artifact substitution**: `repair_lfp_trials` substitutes the cross-trial median. `info` has no `frac_flagged` key: that value is the second return, and `info.get('frac_flagged', 0)` skips the check silently. The reported value is `max_fraction_trials_flagged_at_a_sample`, guarded by the `max_trial_fraction` argument (default 0.5). A sample flagged on more than that fraction of trials is treated as time-locked signal and never substituted, because past half the median is drawn mostly from flagged trials.
 4. **Band edges**: `jnwb.CANONICAL_BANDS` is theta (4.0, 8.0), alpha (8.0, 14.0), beta (14.0, 30.0), low_gamma (30.0, 50.0) and high_gamma (50.0, 80.0) Hz. The band masks keep a bin when `lo <= f <= hi`, so both edges are inclusive, and a grid bin exactly at a shared edge (8 Hz, when the grid has one) counts in both adjacent bands.
 5. **Phase-amplitude coupling (PAC) & power stratification**: `modulation_index`, `mean_vector_length`, `phase_amplitude_coupling`, and `comodulogram` are signal-agnostic on any regularly sampled 1-D or 2-D continuous series (EEG, iEEG, MEG, LFP, binned/smoothed firing rates, or synthetic series; never pool distinct signal classes). Before comparing conditions whose phase- or amplitude-band power differs, match trials with `stratify_trials_by_power` or `match_trials_by_covariates`; also verify `phase_resultant_length`, `bandwidth_sufficient` (`amp_band_hz` width $\ge 2 f_{p,\max}$), nonsinusoidal harmonics, `edge_trim_samples`, explicit `"time_shift"` vs `"trial_shuffle"` nulls, and BH-FDR `q_values` on comodulograms.
+6. **Generalized phase & spatial traveling waves**: `generalized_phase` reports apparent phase speed (never axonal conduction velocity), which is physically meaningful only during coherent high-`pgd` epochs and requires unaliased contact spacing ($|\mathbf{k}\cdot\Delta\mathbf{r}| < \pi$, or $|\mathbf{k}|\Delta x < \pi/\sqrt{2}$ along 2-D lattice diagonals). Trim filter/Hilbert edges with `edge_trim_samples`, inspect `diagnostics["n_flat_traces"]` and `diagnostics["max_abs_dphi_rad"]`, and note that on 3-channel 1-D shafts reflection preserves PGD (`p_value >= 1/3`).
 
 ## 4. Minimal Workflow
 ```python

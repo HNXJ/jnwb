@@ -76,10 +76,14 @@ from ._stratify import (
     match_trials_by_covariates,
     stratify_trials_by_power,
 )
+from ._gp import (
+    GeneralizedPhaseResult,
+    generalized_phase,
+)
 
 # Public classes keep the module path they had before the split, so pickles and reprs
 # that name it still resolve.
-for _cls in (AperiodicFitResult, PACResult):
+for _cls in (AperiodicFitResult, PACResult, GeneralizedPhaseResult):
     _cls.__module__ = __name__
 del _cls
 

@@ -372,6 +372,8 @@ __all__ = [
     'match_trials_by_covariates',
     'stratify_trials_by_power',
     'comodulogram',
+    'GeneralizedPhaseResult',
+    'generalized_phase',
     'bipolar_reference',
     'laplacian_reference',
     'common_average_reference',

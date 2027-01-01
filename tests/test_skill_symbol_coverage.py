@@ -87,6 +87,7 @@ RETURNED_BY = {
     "TickClock": ["derive_tick_clock"],
     "EffectiveRate": ["effective_rate"],
     "FactorAnalysisResult": ["factor_analysis"],
+    "GeneralizedPhaseResult": ["generalized_phase"],
     "ComplexTFR": ["complex_tfr"],
     "DPCAResult": ["dpca"],
     "DirectedResult": ["granger", "granger_spectral", "phase_slope_index", "transfer_entropy",

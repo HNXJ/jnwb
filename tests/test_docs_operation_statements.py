@@ -462,6 +462,9 @@ def _rng_probes():
         "temporal_generalization": lambda r: jnwb.temporal_generalization(
             g.normal(size=(20, 4, 5)), np.arange(20) % 2, n_splits=3,
             n_surrogates=0, rng=r, signal_class="generic"),
+        "generalized_phase": lambda r: jnwb.generalized_phase(
+            g.normal(size=(4, 100)), 500.0, pitch_um=100.0,
+            n_surrogates=5, rng=r, signal_class="lfp"),
     }
 
 

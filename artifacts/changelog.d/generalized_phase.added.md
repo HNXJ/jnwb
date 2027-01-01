@@ -1,0 +1,1 @@
+- Added `generalized_phase` and `GeneralizedPhaseResult` for wideband phase and wave PGD (`jnwb/spectral/_gp.py`).

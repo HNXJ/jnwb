@@ -1,6 +1,6 @@
 # Complete API Reference
 
-All 303 core functions, classes, and constants exported in the top-level jnwb namespace.
+All 305 core functions, classes, and constants exported in the top-level jnwb namespace.
 
 > Generated from `jnwb.__all__`, `inspect.signature`, and runtime docstrings. Do not edit by hand — run `python scripts/generate_api_md.py --write`.
 
@@ -363,6 +363,7 @@ All 303 core functions, classes, and constants exported in the top-level jnwb na
 | Symbol | Type | Signature / Description |
 |---|---|---|
 | jnwb.AperiodicFitResult | class | *Container for 1/f aperiodic spectral parameter estimates.* |
+| jnwb.GeneralizedPhaseResult | class | *Result of :func:`generalized_phase`.* |
 | jnwb.PACResult | class | *Result container returned by :func:`phase_amplitude_coupling`.* |
 | jnwb.aggregate_to_db | function | `(power, baseline, *, how: str, aggregate_over = None, nan_policy: str = 'propagate')`<br>*Form a power ratio, aggregate on the RATIO scale, and take ``10*log10`` exactly once.* |
 | jnwb.aperiodic_fit | function | `(freqs_hz: numpy.ndarray = <required>, psd: numpy.ndarray = <required>, freq_range_hz: Tuple[float, float] = <required>, mode: str = 'fixed', *, robust: bool = False, freqs: numpy.ndarray = <required>, freq_range: Tuple[float, float] = <required>) -> jnwb.spectral.AperiodicFitResult | List[typing.Any]`<br>*Fit aperiodic 1/f spectral parameters directly to an existing power spectrum.* |
@@ -376,6 +377,7 @@ All 303 core functions, classes, and constants exported in the top-level jnwb na
 | jnwb.compute_psd | function | `(lfp_data: numpy.ndarray, fs: float, axis: int = 0, *, nperseg: int | None = None)`<br>*Welch power spectral density of a plain LFP array.* |
 | jnwb.cross_area_coherence | function | `(lfp_area1: numpy.ndarray, lfp_area2: numpy.ndarray, fs: float | None = None, sampling_rate: float | None = None, freq_bands_hz: Dict[str, Tuple[float, float]] | str | None = None, device: str = 'cpu', rng: int | numpy.random._generator.Generator | None = 42, n_surrogates: int = 50, n_jobs: int = 1, nperseg: int | None = None, noverlap: int | None = None, *, freq_bands: Dict[str, Tuple[float, float]] | str | None = None) -> Dict`<br>*Compute frequency-resolved coherence between two LFP signals.* |
 | jnwb.current_source_density_1d | function | `(lfp_matrix: numpy.ndarray, pitch_um: float, conductivity_s_per_m: float, axis: int = 0, *, bad_channel_mask: numpy.ndarray | None = None) -> numpy.ndarray`<br>*Compute physical 1D Current Source Density (CSD) along a laminar electrode array.* |
+| jnwb.generalized_phase | function | `(data: np.ndarray, fs: float, *, freq_range_hz: Optional[Tuple[float, float]] = (5.0, 40.0), filter_order: int = 4, neg_freq_window_factor: float = 3.0, channel_positions: Optional[np.ndarray] = None, pitch_um: Optional[float] = None, position_unit: str = 'um', edge_trim_samples: int = 0, n_surrogates: int, rng: RNGLike = 42, signal_class: str = _OMITTED) -> GeneralizedPhaseResult`<br>*Compute wideband generalized phase and spatial traveling-wave phase gradients.* |
 | jnwb.harmonic_analysis | function | `(lfp_trace: numpy.ndarray, fs: float | None = None, sampling_rate: float | None = None, freq_range_hz: Tuple[float, float] = (1.0, 90.0), harmonic_orders: int = 3, device: str = 'cpu', *, freq_range: Tuple[float, float] = (1.0, 90.0)) -> Dict`<br>*Decompose LFP trace into fundamental and harmonic components.* |
 | jnwb.imaginary_coherency | function | `(x: numpy.ndarray, y: numpy.ndarray, fs: float | None = None, sampling_rate: float | None = None, freq_range_hz: Tuple[float, float] = (1.0, 90.0), nperseg: int | None = None, noverlap: int | None = None, device: str = 'cpu', *, signal_class: str | Tuple[str, str] = _OMITTED, freq_range: Tuple[float, float] = (1.0, 90.0)) -> Dict[str, float]`<br>*Imaginary part of coherency (Nolte et al. 2004) between two continuous signals.* |
 | jnwb.laplacian_reference | function | `(channel_data: numpy.ndarray, channel_order: numpy.ndarray | None = None, *, bad_channel_mask: numpy.ndarray | None = None) -> numpy.ndarray`<br>*1D nearest-neighbor Laplacian re-reference along a probe's depth order.* |

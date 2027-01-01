@@ -296,6 +296,8 @@ EXPORT_MODULES: dict[str, str] = {
     "match_trials_by_covariates": "spectral",
     "stratify_trials_by_power": "spectral",
     "comodulogram": "spectral",
+    "GeneralizedPhaseResult": "spectral",
+    "generalized_phase": "spectral",
     "bipolar_reference": "spectral",
     "laplacian_reference": "spectral",
     "common_average_reference": "spectral",
