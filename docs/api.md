@@ -1,6 +1,6 @@
 # Complete API Reference
 
-All 309 core functions, classes, and constants exported in the top-level jnwb namespace.
+All 311 core functions, classes, and constants exported in the top-level jnwb namespace.
 
 > Generated from `jnwb.__all__`, `inspect.signature`, and runtime docstrings. Do not edit by hand — run `python scripts/generate_api_md.py --write`.
 
@@ -366,6 +366,7 @@ All 309 core functions, classes, and constants exported in the top-level jnwb na
 | jnwb.GeneralizedPhaseResult | class | *Result of :func:`generalized_phase`.* |
 | jnwb.OscillatoryBurstsResult | class | *Result of :func:`oscillatory_bursts`.* |
 | jnwb.PACResult | class | *Result container returned by :func:`phase_amplitude_coupling`.* |
+| jnwb.WaveletCoherenceResult | class | *Result of :func:`wavelet_coherence`.* |
 | jnwb.aggregate_to_db | function | `(power, baseline, *, how: str, aggregate_over = None, nan_policy: str = 'propagate')`<br>*Form a power ratio, aggregate on the RATIO scale, and take ``10*log10`` exactly once.* |
 | jnwb.aperiodic_fit | function | `(freqs_hz: numpy.ndarray = <required>, psd: numpy.ndarray = <required>, freq_range_hz: Tuple[float, float] = <required>, mode: str = 'fixed', *, robust: bool = False, freqs: numpy.ndarray = <required>, freq_range: Tuple[float, float] = <required>) -> jnwb.spectral.AperiodicFitResult | List[typing.Any]`<br>*Fit aperiodic 1/f spectral parameters directly to an existing power spectrum.* |
 | jnwb.band_power | function | `(lfp_trace: numpy.ndarray, fs: float | None = None, sampling_rate: float | None = None, freq_range_hz: Tuple[float, float] = (1.0, 90.0), normalize: bool = True, baseline: numpy.ndarray | None = None, device: str = 'cpu', *, freq_range: Tuple[float, float] = (1.0, 90.0)) -> float`<br>*Mean power spectral density over a frequency band.* |
@@ -393,6 +394,7 @@ All 309 core functions, classes, and constants exported in the top-level jnwb na
 | jnwb.stratify_trials_by_power | function | `(signals_a: np.ndarray, signals_b: np.ndarray, *, fs: float, bands_hz: Union[Mapping[str, Tuple[float, float]], Tuple[float, float]], max_z_distance: float = 0.5, log_power: bool = True, metric: str = 'chebyshev') -> Dict[str, Any]`<br>*Match trials 1-to-1 across two conditions by joint band power.* |
 | jnwb.to_db | function | `(ratio)`<br>*``10*log10(ratio)`` with divide and invalid warnings silenced — average power, divide by baseline, then take the logarithm exactly once.* |
 | jnwb.voltage_curvature_1d | function | `(lfp_matrix: numpy.ndarray, pitch_um: float, axis: int = 0, *, bad_channel_mask: numpy.ndarray | None = None) -> numpy.ndarray`<br>*Compute the discrete second spatial derivative of extracellular potential along a laminar probe.* |
+| jnwb.wavelet_coherence | function | `(x: np.ndarray, y: np.ndarray, fs: float, freqs_hz: Any, *, n_cycles: Union[float, np.ndarray] = 5.0, exclude_coi: bool = True, coi_sigma: Optional[float] = None, n_surrogates: int, rng: RNGLike = 42, signal_class: Union[str, Tuple[str, str]] = _OMITTED) -> WaveletCoherenceResult`<br>*Compute time-frequency across-trial Morlet wavelet coherence, imaginary coherency, and wPLI.* |
 | jnwb.wpli | function | `(x: numpy.ndarray, y: numpy.ndarray, fs: float | None = None, sampling_rate: float | None = None, freq_range_hz: Tuple[float, float] = (1.0, 90.0), nperseg: int | None = None, noverlap: int | None = None, device: str = 'cpu', *, freq_range: Tuple[float, float] = (1.0, 90.0), detrend: str | bool | None = 'constant') -> Dict[str, typing.Any]`<br>*Weighted Phase Lag Index (wPLI) between two continuous signals.* |
 
 ## Module: jnwb.spiking

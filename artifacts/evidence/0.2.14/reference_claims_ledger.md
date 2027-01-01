@@ -20,12 +20,12 @@ no cell, so those 7 are among the `unrecorded` lines unless a later record names
 
 Source read names the commit whose diff of the cell was read, or the ruling, or `none`. A cell read against its text names the URL read and the quote (at most 15 words) that decides it; `none: <what was tried>` when no text was reachable or the text cannot decide the claim.
 
-- claim cells: 126
+- claim cells: 127
 - cut: 59
 - reworded: 6
 - confirmed: 18
 - kept: 14
-- unrecorded: 29
+- unrecorded: 30
 
 | Section | Reference | Column | Verdict | Source read |
 |---|---|---|---|---|
@@ -57,6 +57,7 @@ Source read names the commit whose diff of the cell was read, or the ruling, or 
 | Coherence and phase | Canolty, R. T., Edwards, E., Dalal, S. S., Soltani, M., Nagarajan, S. S., Kirsch, H. E., Berger, M. S., Barbaro, N. M., & Knight, R. T. (2006) | claim | confirmed | PDF (Science 313: 1626-1628, read 2026-12-17): "The (normalized) temporal mean of this composite signal provides a sensitive measure" |
 | Coherence and phase | Davis, Z. W., Muller, L., Martinez-Trujillo, J., Sejnowski, T., & Reynolds, J. H. (2020) | claim | unrecorded | none: added with generalized_phase in 0.3.6 |
 | Coherence and phase | Rubino, D., Robbins, K. A., & Hatsopoulos, N. G. (2006) | claim | unrecorded | none: added with generalized_phase in 0.3.6 |
+| Coherence and phase | Lachaux, J.-P., Lutz, A., Rudrauf, D., Cosmelli, D., Le Van Quyen, M., Martinerie, J., & Varela, F. (2002) | claim | unrecorded | none: added with wavelet_coherence in 0.3.6 |
 | Directed connectivity | Granger, C. W. J. (1969) | claim | cut | 3ba28202 diff: claim cut to what the title, abstract and code decide |
 | Directed connectivity | Geweke, J. (1982) | claim | cut | 3ba28202 diff: claim cut to what the title, abstract and code decide |
 | Directed connectivity | Geweke, J. F. (1984) | claim | cut | 3ba28202 diff: claim cut to what the title, abstract and code decide |

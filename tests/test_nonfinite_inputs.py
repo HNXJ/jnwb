@@ -264,6 +264,7 @@ LEAF = {
     'waveform_spread': 'waveform',
     'wavemap': 'waveforms',
     'wavemap_resolution_sweep': 'waveforms',
+    'wavelet_coherence': 'x',
     'wpli': 'x',
     'xflip': 'data',
     'zflip': 'freq_range',
@@ -576,6 +577,13 @@ def _overrides(rng):
             "freqs_hz": np.array([20.0, 30.0]),
             "n_surrogates": 0,
             "signal_class": "lfp"},
+        "wavelet_coherence": {
+            "x": rng.standard_normal((4, 200)),
+            "y": rng.standard_normal((4, 200)),
+            "fs": 500.0,
+            "freqs_hz": np.array([20.0, 30.0]),
+            "n_surrogates": 0,
+            "signal_class": "lfp"},
         "classify_response_significance": {
             "metrics": {"response_count": 10,
                         "response_counts": np.array([3, 4, 3]),
@@ -880,7 +888,7 @@ def _plain_functions():
 
 def test_examined_set_covers_every_plain_function():
     names = _plain_functions()
-    assert len(names) == 212, f"expected 212 plain functions, saw {len(names)}"
+    assert len(names) == 213, f"expected 213 plain functions, saw {len(names)}"
     assert set(EXEMPT) | set(LEAF) | set(NAN_PROPAGATES) == set(names)
     assert set(LEAF) & set(EXEMPT) == set()
     assert set(LEAF) & set(NAN_PROPAGATES) == set()

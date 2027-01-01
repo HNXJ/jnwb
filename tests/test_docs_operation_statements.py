@@ -471,6 +471,9 @@ def _rng_probes():
         "oscillatory_bursts": lambda r: jnwb.oscillatory_bursts(
             g.normal(size=500), 500.0, np.array([20.0, 30.0]),
             n_surrogates=3, rng=r, signal_class="lfp"),
+        "wavelet_coherence": lambda r: jnwb.wavelet_coherence(
+            g.normal(size=(4, 200)), g.normal(size=(4, 200)), 500.0,
+            np.array([20.0, 30.0]), n_surrogates=3, rng=r, signal_class="lfp"),
     }
 
 

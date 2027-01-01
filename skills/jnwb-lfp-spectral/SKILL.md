@@ -1,8 +1,8 @@
 ---
 name: jnwb-lfp-spectral
 description: Signal-agnostic filtering, Morlet wavelet complex TFR, streaming accumulation,
-  generalized phase, traveling-wave PGD, single-trial oscillatory bursts, coherence,
-  phase-amplitude coupling (PAC), comodulograms, and artifact repair.
+  generalized phase, traveling-wave PGD, single-trial oscillatory bursts, wavelet coherence,
+  coherence, phase-amplitude coupling (PAC), comodulograms, and artifact repair.
 ---
 
 # `jnwb-lfp-spectral` — LFP, Spectral Analysis & TFR Accumulation
@@ -30,6 +30,7 @@ The "Artifacts" routing rows live in [`references/artifacts.md`](references/arti
 5. **Phase-amplitude coupling (PAC) & power stratification**: `modulation_index`, `mean_vector_length`, `phase_amplitude_coupling`, and `comodulogram` are signal-agnostic on any regularly sampled 1-D or 2-D continuous series (EEG, iEEG, MEG, LFP, binned/smoothed firing rates, or synthetic series; never pool distinct signal classes). Before comparing conditions whose phase- or amplitude-band power differs, match trials with `stratify_trials_by_power` or `match_trials_by_covariates`; also verify `phase_resultant_length`, `bandwidth_sufficient` (`amp_band_hz` width $\ge 2 f_{p,\max}$), nonsinusoidal harmonics, `edge_trim_samples`, explicit `"time_shift"` vs `"trial_shuffle"` nulls, and BH-FDR `q_values` on comodulograms.
 6. **Generalized phase & spatial traveling waves**: `generalized_phase` reports apparent phase speed (never axonal conduction velocity), which is physically meaningful only during coherent high-`pgd` epochs and requires unaliased contact spacing ($|\mathbf{k}\cdot\Delta\mathbf{r}| < \pi$, or $|\mathbf{k}|\Delta x < \pi/\sqrt{2}$ along 2-D lattice diagonals). Trim filter/Hilbert edges with `edge_trim_samples`, inspect `diagnostics["n_flat_traces"]` and `diagnostics["max_abs_dphi_rad"]`, and note that on 3-channel 1-D shafts reflection preserves PGD (`p_value >= 1/3`).
 7. **Single-trial oscillatory bursts (`oscillatory_bursts`)**: Never treat `n_bursts > 0` alone as evidence of non-stationary bursting; pass `n_surrogates > 0` to evaluate `p_occupancy` and `p_rate` (see `docs/references.md` for stationary Gaussian crossing rates, FT phase-randomization null limits, and component departures). Keep `exclude_coi=True`, inspect `diagnostics["valid_duration_per_freq_s"]` across wide bands, and report `duration_ms` as wavelet-convolved supra-threshold duration.
+8. **Time-frequency wavelet coherence (`wavelet_coherence`)**: Compare `coherence` against `imag_coherency`, `wpli_debiased_sq`, and `surrogate_coherence_mean` to separate trial-by-trial lagged coupling from zero-lag mixing, finite-trial bias, and shared stimulus-locked ERPs. Report global max-statistic FWER (`p_global_coherence`, `p_global_wpli`) alongside BH-FDR (`q_coherence`, `q_wpli`), and never infer lead/lag direction from unsigned `wpli` (see `docs/references.md`).
 
 ## 4. Minimal Workflow
 ```python

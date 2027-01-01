@@ -300,6 +300,8 @@ EXPORT_MODULES: dict[str, str] = {
     "generalized_phase": "spectral",
     "OscillatoryBurstsResult": "spectral",
     "oscillatory_bursts": "spectral",
+    "WaveletCoherenceResult": "spectral",
+    "wavelet_coherence": "spectral",
     "bipolar_reference": "spectral",
     "laplacian_reference": "spectral",
     "common_average_reference": "spectral",

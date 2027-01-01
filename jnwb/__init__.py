@@ -376,6 +376,8 @@ __all__ = [
     'generalized_phase',
     'OscillatoryBurstsResult',
     'oscillatory_bursts',
+    'WaveletCoherenceResult',
+    'wavelet_coherence',
     'bipolar_reference',
     'laplacian_reference',
     'common_average_reference',

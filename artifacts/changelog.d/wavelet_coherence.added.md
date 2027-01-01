@@ -1,0 +1,1 @@
+- Add `wavelet_coherence` and `WaveletCoherenceResult` in `jnwb/spectral/_wcoh.py` with trial-shuffle surrogates.
