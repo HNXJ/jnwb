@@ -1023,6 +1023,10 @@ _RETURN_CONTENT_PROBES = {
         np.random.default_rng(0).normal(size=(8, 12)),
         bin_ms=20.0, n_bootstrap=0, rng=0, signal_class="generic",
     ),
+    "detect_cell_assemblies": lambda: jnwb.detect_cell_assemblies(
+        np.random.default_rng(0).poisson(2.0, size=(6, 40)),
+        null_method="marchenko_pastur", n_surrogates=0, rng=0, signal_class="spikes",
+    ),
     "partial_directed_coherence": lambda: jnwb.partial_directed_coherence(
         np.random.default_rng(0).normal(size=(3, 120)),
         fs=200.0, order=2, n_freqs=32, n_surrogates=0, rng=0, signal_class="lfp",

@@ -1,0 +1,1 @@
+- Add `detect_cell_assemblies` and `CellAssembliesResult` in `jnwb/spiking.py` (`tests/test_cell_assemblies.py`).

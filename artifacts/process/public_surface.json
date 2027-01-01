@@ -11,6 +11,7 @@
     "AperiodicFitResult",
     "CANONICAL_BANDS",
     "CCAResult",
+    "CellAssembliesResult",
     "ChannelIndexError",
     "ChannelQualityReport",
     "ColumnNotFoundError",
@@ -162,6 +163,7 @@
     "derive_tick_clock",
     "detect_bad_channels",
     "detect_band_outliers",
+    "detect_cell_assemblies",
     "detect_continuous_artifacts",
     "detect_trial_cycles",
     "devour",
@@ -334,6 +336,7 @@
   ],
   "modules": [
     "__init__",
+    "_assemblies",
     "_backend",
     "_bins",
     "_ccg",

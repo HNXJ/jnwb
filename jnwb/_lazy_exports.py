@@ -372,6 +372,8 @@ EXPORT_MODULES: dict[str, str] = {
     "PopulationCouplingResult": "spiking",
     "intrinsic_timescale": "spiking",
     "IntrinsicTimescaleResult": "spiking",
+    "detect_cell_assemblies": "spiking",
+    "CellAssembliesResult": "spiking",
     # rf
     "RFMapResult": "rf",
     "fit_rf_gaussian_2d": "rf",

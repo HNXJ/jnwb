@@ -78,6 +78,7 @@ MODULE_DISPOSITION: Dict[str, Disposition] = {
     "vis.wavemap": "public",
     "visual_qc": "public",
     "wavemap": "public",
+    "_assemblies": "module-internal",
     "_backend": "module-internal",
     "_bins": "module-internal",
     "_ccg": "module-internal",

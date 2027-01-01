@@ -484,6 +484,9 @@ def _rng_probes():
             g.poisson(2.0, size=(4, 40)), bin_ms=5.0, n_surrogates=3, rng=r),
         "intrinsic_timescale": lambda r: jnwb.intrinsic_timescale(
             g.normal(size=(8, 12)), bin_ms=20.0, n_bootstrap=3, rng=r, signal_class="generic"),
+        "detect_cell_assemblies": lambda r: jnwb.detect_cell_assemblies(
+            g.poisson(2.0, size=(6, 40)),
+            null_method="circular_shift", n_surrogates=3, rng=r, signal_class="spikes"),
         "decoder_activation_patterns": lambda r: jnwb.decoder_activation_patterns(
             g.normal(size=(16, 4)), g.normal(size=4),
             n_bootstrap=3, rng=r, signal_class="generic"),

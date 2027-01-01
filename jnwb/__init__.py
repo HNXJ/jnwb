@@ -463,6 +463,8 @@ __all__ = [
     'PopulationCouplingResult',
     'intrinsic_timescale',
     'IntrinsicTimescaleResult',
+    'detect_cell_assemblies',
+    'CellAssembliesResult',
 
     # Receptive field mapping
     'rf',

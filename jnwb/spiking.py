@@ -5064,3 +5064,278 @@ def intrinsic_timescale(
         params=params,
     )
 
+
+@_hmm_dataclass
+class CellAssembliesResult(_HMMDictAccessMixin):
+    r"""Result of :func:`detect_cell_assemblies` (Lopes-dos-Santos et al., 2013).
+
+    Supports both attribute access (``res.patterns``) and dictionary-style
+    access (``res["patterns"]``).
+
+    Attributes:
+        patterns: Unit-norm assembly weight vectors of shape
+            ``(n_assemblies, n_units)``, zero on inactive/constant units,
+            sign-oriented so the largest-magnitude weight is positive, and
+            sorted by descending shared variance ``w_k^T C w_k``.
+        activations: Time-resolved zero-diagonal assembly activation strength
+            :math:`R_k(t) = z(t)^\top (w_k w_k^\top - \mathrm{diag}(w_k^2)) z(t)`
+            of shape ``(n_assemblies, n_bins)`` (2-D input) or
+            ``(n_assemblies, n_trials, n_bins)`` (3-D input).
+        member_mask: Boolean mask of above-uniform positive assembly members
+            (``patterns > 1 / sqrt(n_active_units)``), shape
+            ``(n_assemblies, n_units)``. Patterns are sign-oriented so the
+            largest-magnitude weight is positive; strongly anti-correlated
+            units with negative weights (``patterns < -1 / sqrt(n_active_units)``)
+            are excluded from ``member_mask`` while quadratic ``activations``
+            remain sign-invariant.
+        eigenvalues: Correlation matrix eigenvalues of active units sorted
+            descending, shape ``(n_active_units,)``.
+        eigenvalue_threshold: Analytical Marchenko-Pastur upper bound
+            :math:`(1 + \sqrt{N_{\text{act}} / T})^2` or empirical
+            ``1 - alpha`` sample quantile of circular-shift maximum eigenvalues.
+        eigenvalue_p_values: Max-eigenvalue FWER Phipson-Smyth p-values
+            ``(1 + b) / (n_surrogates + 1)`` of shape ``(n_active_units,)``
+            under ``null_method='circular_shift'``, or ``None`` under
+            ``null_method='marchenko_pastur'``.
+        n_significant: Number of significant eigenvalues. Under
+            ``'marchenko_pastur'``, counts ``eigenvalues > eigenvalue_threshold``;
+            under ``'circular_shift'``, counts ``eigenvalue_p_values <= alpha``
+            (which requires ``n_surrogates >= ceil(1 / alpha) - 1`` to reject
+            and may differ slightly from ``eigenvalues > eigenvalue_threshold``
+            at finite ``n_surrogates``).
+        n_assemblies: Number of extracted assemblies (equals ``n_significant``
+            unless ``n_assemblies`` was explicitly specified; forced to ``0``
+            when ``is_degenerate=True``).
+        active_mask: Boolean mask of non-constant units, shape ``(n_units,)``.
+        n_active_units: Count of non-constant units included in the correlation
+            matrix.
+        n_units: Total number of input units/features.
+        n_trials: Number of trials (``1`` for 2-D input).
+        n_bins: Number of time bins per trial.
+        converged: ``True`` if symmetric FastICA converged (or ``rotation='pca'``
+            or ``n_assemblies <= 1``).
+        n_iter: Number of FastICA iterations executed.
+        is_degenerate: ``True`` when fewer than 2 non-constant active units
+            exist.
+        seed_entropy: Integer RNG seed entropy recorded for reproducibility.
+        params: Recorded call parameters (plain JSON-serializable builtins).
+    """
+
+    patterns: np.ndarray
+    activations: np.ndarray
+    member_mask: np.ndarray
+    eigenvalues: np.ndarray
+    eigenvalue_threshold: float
+    eigenvalue_p_values: Optional[np.ndarray]
+    n_significant: int
+    n_assemblies: int
+    active_mask: np.ndarray
+    n_active_units: int
+    n_units: int
+    n_trials: int
+    n_bins: int
+    converged: bool
+    n_iter: int
+    is_degenerate: bool
+    seed_entropy: int
+    params: Dict[str, Any] = _hmm_field(default_factory=dict)
+
+    def to_dict(self) -> Dict[str, Any]:
+        """Serialize all fields to JSON-friendly Python builtins."""
+        return {
+            "patterns": self.patterns.tolist(),
+            "activations": self.activations.tolist(),
+            "member_mask": self.member_mask.tolist(),
+            "eigenvalues": self.eigenvalues.tolist(),
+            "eigenvalue_threshold": float(self.eigenvalue_threshold),
+            "eigenvalue_p_values": (
+                None if self.eigenvalue_p_values is None else self.eigenvalue_p_values.tolist()
+            ),
+            "n_significant": int(self.n_significant),
+            "n_assemblies": int(self.n_assemblies),
+            "active_mask": self.active_mask.tolist(),
+            "n_active_units": int(self.n_active_units),
+            "n_units": int(self.n_units),
+            "n_trials": int(self.n_trials),
+            "n_bins": int(self.n_bins),
+            "converged": bool(self.converged),
+            "n_iter": int(self.n_iter),
+            "is_degenerate": bool(self.is_degenerate),
+            "seed_entropy": int(self.seed_entropy),
+            "params": dict(self.params),
+        }
+
+
+def detect_cell_assemblies(
+    activity: Any,
+    *,
+    null_method: str,
+    n_surrogates: int,
+    alpha: float = 0.05,
+    rotation: str = "ica",
+    n_assemblies: Optional[int] = None,
+    max_iter: int = 500,
+    tol: float = 1e-6,
+    rng: Optional[Union[int, np.random.Generator]] = 42,
+    signal_class: Any = _OMITTED,
+) -> CellAssembliesResult:
+    r"""Detect co-active neural cell assemblies via RMT-PCA and FastICA.
+
+    Implements the PCA/ICA cell-assembly framework of Lopes-dos-Santos,
+    Ribeiro & Tort (2013):
+
+    1. **Standardization:** Non-constant active units are z-scored across all
+       :math:`T = n_{\text{trials}} \cdot n_{\text{bins}}` time bins into
+       :math:`Z \in \mathbb{R}^{N_{\text{act}} \times T}` with correlation
+       matrix :math:`C = \frac{1}{T} Z Z^\top`.
+    2. **Significant subspace selection:** Eigenvalues of :math:`C` are tested
+       against either:
+
+       - ``null_method='marchenko_pastur'`` (Marchenko & Pastur, 1967):
+         analytical upper bound :math:`\lambda_+ = (1 + \sqrt{N_{\text{act}} / T})^2`.
+         Assumes temporally independent bins; temporal smoothing or slow drift
+         can inflate false assembly counts under this bound.
+       - ``null_method='circular_shift'``: empirical max-eigenvalue FWER null
+         obtained by circularly shifting each unit independently per trial
+         (preserving per-unit autocorrelation and marginal distributions),
+         yielding Phipson-Smyth ``eigenvalue_p_values``. Because per-(unit,
+         trial) shifts break cross-unit temporal alignment, independent units
+         sharing a stimulus-locked evoked PSTH/ERP can still exceed this null
+         unless trial-mean evoked responses are subtracted beforehand or
+         ongoing/baseline epochs are analyzed.
+
+    3. **Pattern extraction:** Under ``rotation='ica'`` (default), symmetric
+       FastICA (Hyvärinen, 1999; ``logcosh`` nonlinearity, SVD decorrelation)
+       rotates the whitened significant PCA subspace and maps forward mixing
+       columns :math:`P_{\text{sig}} \Lambda^{1/2} W^\top` back to unit space,
+       recovering both disjoint and overlapping cell assemblies without
+       suppressor bleed-through. Pass ``rotation='pca'`` for orthogonal PCA
+       patterns without ICA rotation.
+    4. **Zero-diagonal activation strength:** For each unit-norm pattern
+       :math:`w_k`, time-resolved co-activation strength is computed in
+       :math:`O(K N T)` via:
+
+       .. math::
+
+           R_k(t) = z(t)^\top \bigl(w_k w_k^\top - \mathrm{diag}(w_k^2)\bigr) z(t)
+                  = (w_k^\top z(t))^2 - \sum_i w_{k, i}^2 z_i(t)^2
+
+       which vanishes identically when only one neuron fires at time :math:`t`
+       and has zero expectation for independent neurons.
+
+    Detected assemblies reflect statistical co-fluctuation across bins and are
+    not proof of direct synaptic connectivity.
+
+    Args:
+        activity: Finite real-valued binned population activity (spike counts,
+            firing rates, calcium traces, or LFP envelopes) of shape
+            ``(n_units, n_bins)`` or ``(n_trials, n_units, n_bins)`` with
+            ``n_units >= 2``, ``n_bins >= 2``, and ``n_trials * n_bins >= 3``.
+        null_method: Required null criterion for significant eigenvalue count:
+            ``'marchenko_pastur'`` (analytical i.i.d. RMT bound; requires
+            ``n_surrogates=0``) or ``'circular_shift'`` (autocorrelation-
+            preserving empirical max-eigenvalue null; requires
+            ``n_surrogates >= 1``).
+        n_surrogates: Number of circular-shift surrogates (required keyword;
+            must be ``0`` for ``'marchenko_pastur'`` and ``>= 1`` for
+            ``'circular_shift'``).
+        alpha: Family-wise significance level in ``(0, 1)`` for
+            ``null_method='circular_shift'`` (default ``0.05``).
+        rotation: Subspace basis method: ``'ica'`` (default; symmetric FastICA)
+            or ``'pca'`` (orthogonal principal components).
+        n_assemblies: Optional explicit assembly count override (``>= 1`` up to
+            active correlation matrix rank; ``None`` uses ``n_significant``).
+        max_iter: Maximum FastICA iterations (default ``500``).
+        tol: FastICA convergence tolerance in ``(0, 1)`` on
+            ``max |1 - |<w_new, w>||`` (default ``1e-6``).
+        rng: Random seed (``int``), ``numpy.random.Generator``, or ``None`` for
+            fresh OS entropy. Controls FastICA initialization and circular-shift
+            surrogates; reproducible via ``result.seed_entropy``.
+        signal_class: Signal-class identifier (e.g. ``'spikes'``, ``'lfp'``,
+            ``'ieeg'``, ``'eeg'``, ``'meg'``, ``'muae'``, ``'generic'``).
+
+    Returns:
+        :class:`CellAssembliesResult` with unit-norm ``patterns``, zero-diagonal
+        ``activations``, ``member_mask``, ``eigenvalues``,
+        ``eigenvalue_threshold``, optional ``eigenvalue_p_values``, and
+        convergence diagnostics.
+
+    Raises:
+        ValueError: On non-numeric/boolean/complex/non-finite/masked inputs,
+            invalid shapes, unsupported ``null_method``/``rotation``,
+            mismatched ``n_surrogates``, invalid ``alpha``/``n_assemblies``/
+            ``max_iter``/``tol``/``signal_class``, or ``n_assemblies`` exceeding
+            active correlation matrix rank.
+        TypeError: On omitted ``null_method``/``n_surrogates`` or invalid ``rng``.
+
+    References:
+        Lopes-dos-Santos, V., Ribeiro, S., & Tort, A. B. L. (2013). Detecting
+        cell assemblies in large neuronal populations. *Journal of Neuroscience
+        Methods*, 220(2), 149-166. doi:10.1016/j.jneumeth.2013.04.010
+
+        Marchenko, V. A., & Pastur, L. A. (1967). Distribution of eigenvalues
+        for some sets of random matrices. *Mathematics of the USSR-Sbornik*,
+        1(4), 457-483. doi:10.1070/SM1967v001n04ABEH001994
+
+        Hyvärinen, A. (1999). Fast and robust fixed-point algorithms for
+        independent component analysis. *IEEE Transactions on Neural Networks*,
+        10(3), 626-634. doi:10.1109/72.761722
+
+        Phipson, B., & Smyth, G. K. (2010). Permutation p-values should never be
+        zero: calculating exact p-values when permutations are randomly drawn.
+        *Statistical Applications in Genetics and Molecular Biology*, 9(1).
+        doi:10.2202/1544-6115.1585
+    """
+    from ._assemblies import _compute_cell_assemblies, _validate_assemblies_inputs
+
+    func_name = "detect_cell_assemblies"
+    _check_signal_class(func_name, signal_class, 1)
+    cfg = _validate_assemblies_inputs(
+        activity,
+        null_method,
+        n_surrogates,
+        alpha,
+        rotation,
+        n_assemblies,
+        max_iter,
+        tol,
+        func_name,
+    )
+    gen, seed_entropy = recorded_rng(rng, func_name)
+    out = _compute_cell_assemblies(cfg, gen, func_name)
+
+    params: Dict[str, Any] = {
+        "null_method": str(cfg["null_method"]),
+        "n_surrogates": int(cfg["n_surrogates"]),
+        "alpha": float(cfg["alpha"]),
+        "rotation": str(cfg["rotation"]),
+        "n_assemblies_requested": cfg["n_assemblies"],
+        "max_iter": int(cfg["max_iter"]),
+        "tol": float(cfg["tol"]),
+        "signal_class": None if signal_class is _OMITTED else signal_class,
+        "surrogate_scheme": (
+            "circular_shift" if cfg["null_method"] == "circular_shift" else None
+        ),
+        "surrogate_seed_entropy": int(seed_entropy),
+    }
+    return CellAssembliesResult(
+        patterns=out["patterns"],
+        activations=out["activations"],
+        member_mask=out["member_mask"],
+        eigenvalues=out["eigenvalues"],
+        eigenvalue_threshold=out["eigenvalue_threshold"],
+        eigenvalue_p_values=out["eigenvalue_p_values"],
+        n_significant=out["n_significant"],
+        n_assemblies=out["n_assemblies"],
+        active_mask=out["active_mask"],
+        n_active_units=out["n_active_units"],
+        n_units=int(cfg["n_units"]),
+        n_trials=int(cfg["n_trials"]),
+        n_bins=int(cfg["n_bins"]),
+        converged=out["converged"],
+        n_iter=out["n_iter"],
+        is_degenerate=out["is_degenerate"],
+        seed_entropy=int(seed_entropy),
+        params=params,
+    )
+

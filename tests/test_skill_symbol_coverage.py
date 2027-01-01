@@ -105,6 +105,7 @@ RETURNED_BY = {
     "PoissonHMMResult": ["poisson_hmm"],
     "PopulationCouplingResult": ["population_coupling"],
     "IntrinsicTimescaleResult": ["intrinsic_timescale"],
+    "CellAssembliesResult": ["detect_cell_assemblies"],
     "Preflight": ["preflight"],
     "RaggedIndexReport": ["check_ragged_indices"],
     "RaggedIndexRepair": ["repair_ragged_index"],

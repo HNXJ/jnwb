@@ -334,6 +334,18 @@ activity ([Murray et al., 2014](references.md#spiking-population-measures)), ret
 per-unit curves, and optional trial-bootstrap percentile intervals. Across-trial mean subtraction
 removes shared stimulus-locked PSTHs or ERPs before estimating temporal memory.
 
+### Cell assembly detection (`detect_cell_assemblies`)
+
+`detect_cell_assemblies(activity, *, null_method, n_surrogates, alpha=0.05, rotation="ica", n_assemblies=None, rng=42, signal_class=...)`
+identifies co-active neural ensembles on `(n_units, n_bins)` or `(n_trials, n_units, n_bins)` binned
+activity ([Lopes-dos-Santos, Ribeiro & Tort, 2013](references.md#spiking-population-measures)) by
+thresholding correlation-matrix eigenvalues against either the analytical
+[Marchenko & Pastur (1967)](references.md#spiking-population-measures) bound or an
+autocorrelation-preserving circular-shift max-eigenvalue null, extracting disjoint or overlapping
+unit-norm `patterns` via symmetric FastICA ([Hyvärinen, 1999](references.md#spiking-population-measures)),
+and projecting time-resolved zero-diagonal `activations` $R_k(t) = z(t)^\top(w_k w_k^\top - \mathrm{diag}(w_k^2))z(t)$
+into a `CellAssembliesResult`.
+
 ---
 
 ## 5. Unit Quality Measures (`jnwb.unit_quality`)
