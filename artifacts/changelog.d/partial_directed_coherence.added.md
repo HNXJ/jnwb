@@ -1,0 +1,1 @@
+- Added `partial_directed_coherence` and `PDCResult` for multivariate PDC/gPDC and DTF (`jnwb/connectivity/_pdc.py`).

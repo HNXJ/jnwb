@@ -207,6 +207,7 @@ LEAF = {
     'oscillatory_bursts': 'data',
     'paired_fire_prob_test': 'fires_null',
     'partial_coherence': 'fs',
+    'partial_directed_coherence': 'data',
     'permute_labels': 'y',
     'phase_amplitude_coupling': 'signal_phase',
     'match_trials_by_covariates': 'covariates_a',
@@ -602,6 +603,13 @@ def _overrides(rng):
             "other": np.linspace(0.12, 0.92, 8),
             "method": "victor_purpura",
             "q_hz": 10.0},
+        "partial_directed_coherence": {
+            "data": rng.standard_normal((3, 120)),
+            "fs": 200.0,
+            "order": 2,
+            "n_freqs": 32,
+            "n_surrogates": 0,
+            "signal_class": "lfp"},
         "decoder_activation_patterns": {
             "X": rng.standard_normal((16, 4)),
             "weights": rng.standard_normal(4),
@@ -926,7 +934,7 @@ def _plain_functions():
 
 def test_examined_set_covers_every_plain_function():
     names = _plain_functions()
-    assert len(names) == 220, f"expected 220 plain functions, saw {len(names)}"
+    assert len(names) == 221, f"expected 221 plain functions, saw {len(names)}"
     assert set(EXEMPT) | set(LEAF) | set(NAN_PROPAGATES) == set(names)
     assert set(LEAF) & set(EXEMPT) == set()
     assert set(LEAF) & set(NAN_PROPAGATES) == set()

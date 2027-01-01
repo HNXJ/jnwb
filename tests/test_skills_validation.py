@@ -1015,6 +1015,10 @@ _RETURN_CONTENT_PROBES = {
         np.linspace(0.1, 0.9, 8), np.linspace(0.12, 0.92, 8),
         method="victor_purpura", q_hz=10.0,
     ),
+    "partial_directed_coherence": lambda: jnwb.partial_directed_coherence(
+        np.random.default_rng(0).normal(size=(3, 120)),
+        fs=200.0, order=2, n_freqs=32, n_surrogates=0, rng=0, signal_class="lfp",
+    ),
     "decoder_activation_patterns": lambda: jnwb.decoder_activation_patterns(
         np.random.default_rng(0).normal(size=(16, 4)),
         np.random.default_rng(1).normal(size=4),

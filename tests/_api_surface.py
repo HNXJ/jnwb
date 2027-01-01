@@ -105,6 +105,7 @@ MODULE_DISPOSITION: Dict[str, Disposition] = {
     "connectivity._granger": "module-internal",
     "connectivity._information": "module-internal",
     "connectivity._network": "module-internal",
+    "connectivity._pdc": "module-internal",
     "connectivity._psi": "module-internal",
     "connectivity._subspace": "module-internal",
     "connectivity._transfer_entropy": "module-internal",

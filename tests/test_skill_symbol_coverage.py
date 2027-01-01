@@ -100,6 +100,7 @@ RETURNED_BY = {
     "NWBValidationReport": ["validate_nwb"],
     "OscillatoryBurstsResult": ["oscillatory_bursts"],
     "PACResult": ["phase_amplitude_coupling"],
+    "PDCResult": ["partial_directed_coherence"],
     "PointProcessGLMResult": ["point_process_glm"],
     "PoissonHMMResult": ["poisson_hmm"],
     "Preflight": ["preflight"],

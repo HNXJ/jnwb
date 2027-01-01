@@ -273,6 +273,21 @@ print("Out-degrees:", topo["out_degrees"])
 print("Density:", topo["density"])
 ```
 
+### Partial directed coherence & directed transfer function (`partial_directed_coherence`)
+
+`partial_directed_coherence(data, *, fs, n_surrogates, ...)` fits a joint $K$-channel MVAR($p$)
+model to `(n_channels, n_times)` or `(n_trials, n_channels, n_times)` series
+([Lütkepohl, 2005](references.md#directed-connectivity)) and returns a `PDCResult` holding
+squared Partial Directed Coherence (`pdc[src, tgt, f]`, isolating direct frequency-specific
+influence while conditioning on all other recorded channels;
+[Baccalá & Sameshima, 2001](references.md#directed-connectivity);
+[Baccalá, Takahashi & Sameshima, 2007](references.md#directed-connectivity)) and squared Directed
+Transfer Function (`dtf[src, tgt, f]`, capturing total direct plus indirect cascade flow;
+[Kamiński & Blinowska, 1991](references.md#directed-connectivity)), with optional band averages,
+companion-matrix stability diagnostics, and circular-shift or trial-shuffle BH-FDR surrogate tests.
+Use `normalization="generalized"` (default) whenever channels differ in amplitude scale, and pass
+broadband signals rather than pre-bandpassed traces.
+
 ### Communication subspace (`communication_subspace`)
 
 `communication_subspace(X, Y, *, n_surrogates, ...)` estimates the predictive dimensionality from

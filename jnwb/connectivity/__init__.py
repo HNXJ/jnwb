@@ -108,10 +108,14 @@ from ._cca import (
     CCAResult as CCAResult,
     canonical_correlation as canonical_correlation,
 )
+from ._pdc import (
+    PDCResult as PDCResult,
+    partial_directed_coherence as partial_directed_coherence,
+)
 
 
 # Public classes keep the module path they had before the split, so pickles and reprs
 # that name it still resolve.
-for _cls in (DirectedResult, CommunicationSubspaceResult, CCAResult):
+for _cls in (DirectedResult, CommunicationSubspaceResult, CCAResult, PDCResult):
     _cls.__module__ = __name__
 del _cls

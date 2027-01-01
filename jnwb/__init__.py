@@ -420,6 +420,8 @@ __all__ = [
     'CommunicationSubspaceResult',
     'canonical_correlation',
     'CCAResult',
+    'partial_directed_coherence',
+    'PDCResult',
 
     # Population decoding
     'majority_baseline',

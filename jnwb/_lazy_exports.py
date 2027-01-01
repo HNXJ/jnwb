@@ -342,6 +342,8 @@ EXPORT_MODULES: dict[str, str] = {
     "CommunicationSubspaceResult": "connectivity",
     "canonical_correlation": "connectivity",
     "CCAResult": "connectivity",
+    "partial_directed_coherence": "connectivity",
+    "PDCResult": "connectivity",
     # spiking
     "SpikeTrainsCSR": "spiking",
     "compute_response_metrics": "spiking",
