@@ -942,8 +942,10 @@ def temporal_generalization(
         chance = 1.0 / float(n_classes)
     elif score_name == "roc_auc":
         chance = 0.5
-    else:
+    elif score_name == "accuracy":
         chance = maj_base
+    else:
+        raise ValueError(f"{func_name}: unrecognized scoring {score_name!r}.")
 
     p_diag = q_diag = p_mat = q_mat = s_mean = s_std = None
     n_valid_mat = None
