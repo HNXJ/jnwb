@@ -238,3 +238,7 @@ jnwb.save_figure_suite(
 # - outputs/figures/fig01_overview_page1.pdf
 # - outputs/figures/fig01_overview_page1.svg
 ```
+
+## References
+
+The methods on this page are cited in [References](references.md).
