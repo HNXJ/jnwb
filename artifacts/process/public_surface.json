@@ -347,6 +347,7 @@
     "_rng",
     "_rsa_ceiling",
     "_sfc",
+    "_spike_dist",
     "_spread",
     "_sta",
     "_tangling",

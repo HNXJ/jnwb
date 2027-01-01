@@ -439,6 +439,9 @@ def _rng_probes():
         "canonical_correlation": lambda r: jnwb.canonical_correlation(
             g.normal(size=(30, 4)), g.normal(size=(30, 3)), n_folds=3, n_surrogates=0,
             rng=r, signal_class="generic"),
+        "partial_directed_coherence": lambda r: jnwb.partial_directed_coherence(
+            g.normal(size=(3, 80)), fs=200.0, order=2, n_freqs=16, n_surrogates=0,
+            rng=r, signal_class="lfp"),
         "jpca": lambda r: jnwb.jpca(
             g.normal(size=(3, 12, 4)), dt_s=0.01, n_components=4, n_surrogates=0,
             rng=r, signal_class="generic"),

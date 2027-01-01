@@ -176,28 +176,11 @@ class PDCResult(DictAccessMixin):
         }
 
 
-def _validate_pdc_inputs(
-    data: Any,
-    fs: Any,
-    order: Any,
-    max_order: Any,
-    criterion: Any,
-    n_freqs: Any,
-    bands_hz: Any,
-    normalization: Any,
-    ridge: Any,
-    detrend: Any,
-    n_surrogates: Any,
-    surrogate_method: Any,
-    func_name: str,
-) -> Dict[str, Any]:
-    """Validate all inputs for :func:`partial_directed_coherence`."""
+def _validate_pdc_array(data: Any, func_name: str) -> Tuple[np.ndarray, int, int, int]:
+    """Validate multichannel ``data`` into 3-D float64 ``(n_trials, n_channels, n_times)``."""
     if _contains_masked_element(data):
         raise ValueError(f"{func_name}: data must not be or contain a MaskedArray.")
-    if (
-        isinstance(data, (str, bytes, dict, set, frozenset))
-        or _is_dataframe_like(data)
-    ):
+    if isinstance(data, (str, bytes, dict, set, frozenset)) or _is_dataframe_like(data):
         raise ValueError(
             f"{func_name}: data must be a 2-D (n_channels, n_times) or 3-D "
             f"(n_trials, n_channels, n_times) real numeric array; got {type(data).__name__}."
@@ -222,10 +205,7 @@ def _validate_pdc_inputs(
     if not np.all(np.isfinite(out)):
         raise ValueError(f"{func_name}: data contains non-finite values.")
 
-    if out.ndim == 2:
-        data_3d = out[None, :, :]
-    else:
-        data_3d = out
+    data_3d = out[None, :, :] if out.ndim == 2 else out
     n_trials, n_channels, n_times = (
         int(data_3d.shape[0]),
         int(data_3d.shape[1]),
@@ -236,54 +216,155 @@ def _validate_pdc_inputs(
             f"{func_name}: requires n_trials >= 1, n_channels >= 2, and n_times >= 4; "
             f"got shape {out.shape}."
         )
+    return data_3d, n_trials, n_channels, n_times
 
-    if isinstance(fs, (bool, np.bool_)) or not isinstance(fs, (int, float, np.integer, np.floating)):
-        raise ValueError(f"{func_name}: fs must be a positive finite float; got {fs!r}.")
-    try:
-        fs_val = float(fs)
-    except OverflowError as exc:
-        raise ValueError(f"{func_name}: fs must be positive and finite; got {fs!r}.") from exc
-    if not math.isfinite(fs_val) or fs_val <= 0.0:
-        raise ValueError(f"{func_name}: fs must be positive and finite; got {fs!r}.")
 
-    if isinstance(ridge, (bool, np.bool_)) or not isinstance(
-        ridge, (int, float, np.integer, np.floating)
+def _parse_positive_or_nonneg_float(
+    val: Any, name: str, *, allow_zero: bool, func_name: str
+) -> float:
+    if isinstance(val, (bool, np.bool_)) or not isinstance(
+        val, (int, float, np.integer, np.floating)
     ):
-        raise ValueError(f"{func_name}: ridge must be a non-negative finite float; got {ridge!r}.")
+        kind = "non-negative" if allow_zero else "positive"
+        raise ValueError(f"{func_name}: {name} must be a {kind} finite float; got {val!r}.")
     try:
-        ridge_val = float(ridge)
+        fval = float(val)
     except OverflowError as exc:
+        kind = "non-negative" if allow_zero else "positive"
+        raise ValueError(f"{func_name}: {name} must be {kind} and finite; got {val!r}.") from exc
+    bad = fval < 0.0 if allow_zero else fval <= 0.0
+    if not math.isfinite(fval) or bad:
+        kind = "non-negative" if allow_zero else "positive"
+        raise ValueError(f"{func_name}: {name} must be {kind} and finite; got {val!r}.")
+    return 0.0 if fval == 0.0 else fval
+
+
+def _validate_pdc_order(
+    order: Any,
+    max_order: Any,
+    n_trials: int,
+    n_channels: int,
+    n_times: int,
+    ridge_val: float,
+    func_name: str,
+) -> Tuple[Union[str, int], int]:
+    """Validate ``order`` and ``max_order`` against sample count and parameter budget."""
+    if isinstance(order, str):
+        if order.lower() != "auto":
+            raise ValueError(
+                f"{func_name}: order must be 'auto' or an integer >= 1; got {order!r}."
+            )
+        if isinstance(max_order, (bool, np.bool_)) or not isinstance(
+            max_order, (int, np.integer)
+        ):
+            raise ValueError(
+                f"{func_name}: max_order must be an integer >= 1; got {max_order!r}."
+            )
+        max_ord = int(max_order)
+        if max_ord < 1 or max_ord >= n_times - 1:
+            raise ValueError(
+                f"{func_name}: max_order must satisfy 1 <= max_order < n_times - 1 "
+                f"({n_times - 1}); got {max_ord}."
+            )
+        n_eff = n_trials * (n_times - max_ord)
+        n_params = n_channels * max_ord + 1
+        if ridge_val == 0.0 and n_eff <= n_params:
+            raise ValueError(
+                f"{func_name}: insufficient samples for unregularized MVAR(max_order={max_ord}): "
+                f"n_eff={n_eff} <= n_params={n_params}. Lower max_order or pass ridge > 0."
+            )
+        return "auto", max_ord
+
+    if isinstance(order, (bool, np.bool_)) or not isinstance(order, (int, np.integer)):
+        raise ValueError(f"{func_name}: order must be 'auto' or an integer >= 1; got {order!r}.")
+    ord_int = int(order)
+    if ord_int < 1 or ord_int >= n_times - 1:
         raise ValueError(
-            f"{func_name}: ridge must be non-negative and finite; got {ridge!r}."
-        ) from exc
-    if not math.isfinite(ridge_val) or ridge_val < 0.0:
-        raise ValueError(f"{func_name}: ridge must be non-negative and finite; got {ridge!r}.")
-    if ridge_val == 0.0:
-        ridge_val = 0.0
+            f"{func_name}: order must satisfy 1 <= order < n_times - 1 ({n_times - 1}); "
+            f"got {ord_int}."
+        )
+    n_eff = n_trials * (n_times - ord_int)
+    n_params = n_channels * ord_int + 1
+    if ridge_val == 0.0 and n_eff <= n_params:
+        raise ValueError(
+            f"{func_name}: insufficient samples for unregularized MVAR(order={ord_int}): "
+            f"n_eff={n_eff} <= n_params={n_params}. Lower order or pass ridge > 0."
+        )
+    return ord_int, ord_int
+
+
+def _validate_pdc_bands(
+    bands_hz: Any, fs_val: float, func_name: str
+) -> Optional[Dict[str, Tuple[float, float]]]:
+    """Validate optional ``bands_hz`` mapping within ``[0, fs / 2]``."""
+    if bands_hz is None:
+        return None
+    if not isinstance(bands_hz, dict) or len(bands_hz) == 0:
+        raise ValueError(
+            f"{func_name}: bands_hz must be None or a non-empty dict of (f_low, f_high) pairs."
+        )
+    parsed: Dict[str, Tuple[float, float]] = {}
+    nyq = 0.5 * fs_val
+    for name, bounds in bands_hz.items():
+        if not isinstance(name, str) or not name:
+            raise ValueError(f"{func_name}: band names must be non-empty strings; got {name!r}.")
+        if not isinstance(bounds, (tuple, list)) or len(bounds) != 2:
+            raise ValueError(
+                f"{func_name}: band {name!r} must be a (low_hz, high_hz) 2-tuple; got {bounds!r}."
+            )
+        lo_f = _parse_positive_or_nonneg_float(
+            bounds[0], f"band {name!r} low_hz", allow_zero=True, func_name=func_name
+        )
+        hi_f = _parse_positive_or_nonneg_float(
+            bounds[1], f"band {name!r} high_hz", allow_zero=False, func_name=func_name
+        )
+        if not (0.0 <= lo_f < hi_f <= nyq):
+            raise ValueError(
+                f"{func_name}: band {name!r} must satisfy 0 <= low < high <= fs/2 ({nyq}); "
+                f"got ({lo_f}, {hi_f})."
+            )
+        parsed[name] = (lo_f, hi_f)
+    return parsed
+
+
+def _validate_pdc_inputs(
+    data: Any,
+    fs: Any,
+    order: Any,
+    max_order: Any,
+    criterion: Any,
+    n_freqs: Any,
+    bands_hz: Any,
+    normalization: Any,
+    ridge: Any,
+    detrend: Any,
+    n_surrogates: Any,
+    surrogate_method: Any,
+    func_name: str,
+) -> Dict[str, Any]:
+    """Validate all inputs for :func:`partial_directed_coherence`."""
+    data_3d, n_trials, n_channels, n_times = _validate_pdc_array(data, func_name)
+    fs_val = _parse_positive_or_nonneg_float(fs, "fs", allow_zero=False, func_name=func_name)
+    ridge_val = _parse_positive_or_nonneg_float(
+        ridge, "ridge", allow_zero=True, func_name=func_name
+    )
 
     if not isinstance(criterion, str) or criterion.lower() not in _VALID_CRITERIA:
         raise ValueError(
             f"{func_name}: criterion must be one of {_VALID_CRITERIA}; got {criterion!r}."
         )
-    crit_mode = criterion.lower()
-
     if not isinstance(normalization, str) or normalization.lower() not in _VALID_NORMALIZATIONS:
         raise ValueError(
             f"{func_name}: normalization must be one of {_VALID_NORMALIZATIONS}; "
             f"got {normalization!r}."
         )
-    norm_mode = normalization.lower()
-
     if not isinstance(detrend, (bool, np.bool_)):
         raise ValueError(f"{func_name}: detrend must be a boolean; got {detrend!r}.")
-    detrend_flag = bool(detrend)
-
     if isinstance(n_freqs, (bool, np.bool_)) or not isinstance(n_freqs, (int, np.integer)):
         raise ValueError(f"{func_name}: n_freqs must be an integer >= 2; got {n_freqs!r}.")
     n_freqs_val = int(n_freqs)
     if n_freqs_val < 2:
         raise ValueError(f"{func_name}: n_freqs must be >= 2; got {n_freqs_val}.")
-
     if isinstance(n_surrogates, (bool, np.bool_)) or not isinstance(
         n_surrogates, (int, np.integer)
     ):
@@ -293,7 +374,6 @@ def _validate_pdc_inputs(
     n_surr_val = int(n_surrogates)
     if n_surr_val < 0:
         raise ValueError(f"{func_name}: n_surrogates must be >= 0; got {n_surr_val}.")
-
     if (
         not isinstance(surrogate_method, str)
         or surrogate_method.lower() not in _VALID_SURROGATE_METHODS
@@ -309,87 +389,10 @@ def _validate_pdc_inputs(
             f"got {n_trials}."
         )
 
-    if isinstance(order, str):
-        if order.lower() != "auto":
-            raise ValueError(
-                f"{func_name}: order must be 'auto' or an integer >= 1; got {order!r}."
-            )
-        order_val: Union[str, int] = "auto"
-        if isinstance(max_order, (bool, np.bool_)) or not isinstance(
-            max_order, (int, np.integer)
-        ):
-            raise ValueError(
-                f"{func_name}: max_order must be an integer >= 1; got {max_order!r}."
-            )
-        max_ord_val = int(max_order)
-        if max_ord_val < 1 or max_ord_val >= n_times - 1:
-            raise ValueError(
-                f"{func_name}: max_order must satisfy 1 <= max_order < n_times - 1 "
-                f"({n_times - 1}); got {max_ord_val}."
-            )
-        n_eff_min = n_trials * (n_times - max_ord_val)
-        n_params_max = n_channels * max_ord_val + 1
-        if ridge_val == 0.0 and n_eff_min <= n_params_max:
-            raise ValueError(
-                f"{func_name}: insufficient samples for unregularized MVAR(max_order={max_ord_val}): "
-                f"n_eff={n_eff_min} <= n_params={n_params_max}. Lower max_order or pass ridge > 0."
-            )
-    elif isinstance(order, (bool, np.bool_)) or not isinstance(order, (int, np.integer)):
-        raise ValueError(f"{func_name}: order must be 'auto' or an integer >= 1; got {order!r}.")
-    else:
-        ord_int = int(order)
-        if ord_int < 1 or ord_int >= n_times - 1:
-            raise ValueError(
-                f"{func_name}: order must satisfy 1 <= order < n_times - 1 "
-                f"({n_times - 1}); got {ord_int}."
-            )
-        n_eff_fixed = n_trials * (n_times - ord_int)
-        n_params_fixed = n_channels * ord_int + 1
-        if ridge_val == 0.0 and n_eff_fixed <= n_params_fixed:
-            raise ValueError(
-                f"{func_name}: insufficient samples for unregularized MVAR(order={ord_int}): "
-                f"n_eff={n_eff_fixed} <= n_params={n_params_fixed}. Lower order or pass ridge > 0."
-            )
-        order_val = ord_int
-        max_ord_val = ord_int
-
-    parsed_bands: Optional[Dict[str, Tuple[float, float]]] = None
-    if bands_hz is not None:
-        if not isinstance(bands_hz, dict) or len(bands_hz) == 0:
-            raise ValueError(
-                f"{func_name}: bands_hz must be None or a non-empty dict of (f_low, f_high) pairs."
-            )
-        parsed_bands = {}
-        nyq = 0.5 * fs_val
-        for name, bounds in bands_hz.items():
-            if not isinstance(name, str) or not name:
-                raise ValueError(f"{func_name}: band names must be non-empty strings; got {name!r}.")
-            if not isinstance(bounds, (tuple, list)) or len(bounds) != 2:
-                raise ValueError(
-                    f"{func_name}: band {name!r} must be a (low_hz, high_hz) 2-tuple; got {bounds!r}."
-                )
-            lo_raw, hi_raw = bounds
-            if (
-                isinstance(lo_raw, (bool, np.bool_))
-                or isinstance(hi_raw, (bool, np.bool_))
-                or not isinstance(lo_raw, (int, float, np.integer, np.floating))
-                or not isinstance(hi_raw, (int, float, np.integer, np.floating))
-            ):
-                raise ValueError(
-                    f"{func_name}: band {name!r} bounds must be finite numbers; got {bounds!r}."
-                )
-            try:
-                lo_f, hi_f = float(lo_raw), float(hi_raw)
-            except OverflowError as exc:
-                raise ValueError(
-                    f"{func_name}: band {name!r} bounds must be finite; got {bounds!r}."
-                ) from exc
-            if not (math.isfinite(lo_f) and math.isfinite(hi_f)) or not (0.0 <= lo_f < hi_f <= nyq):
-                raise ValueError(
-                    f"{func_name}: band {name!r} must satisfy 0 <= low < high <= fs/2 ({nyq}); "
-                    f"got ({lo_f}, {hi_f})."
-                )
-            parsed_bands[name] = (lo_f, hi_f)
+    order_val, max_ord_val = _validate_pdc_order(
+        order, max_order, n_trials, n_channels, n_times, ridge_val, func_name
+    )
+    parsed_bands = _validate_pdc_bands(bands_hz, fs_val, func_name)
 
     return {
         "data_3d": data_3d,
@@ -399,15 +402,19 @@ def _validate_pdc_inputs(
         "fs": fs_val,
         "order": order_val,
         "max_order": max_ord_val,
-        "criterion": crit_mode,
+        "criterion": criterion.lower(),
         "n_freqs": n_freqs_val,
         "bands_hz": parsed_bands,
-        "normalization": norm_mode,
+        "normalization": normalization.lower(),
         "ridge": ridge_val,
-        "detrend": detrend_flag,
+        "detrend": bool(detrend),
         "n_surrogates": n_surr_val,
         "surrogate_method": surr_mode,
     }
+
+
+def _log10_product(a: float, b: float) -> float:
+    return math.log10(a) + math.log10(b)
 
 
 def _standardize_channels(
@@ -446,7 +453,7 @@ def _standardize_channels(
         if not math.isfinite(rms) or rms <= _ZERO_RTOL:
             return x_unit, log10_scale, True
         x_unit[:, c, :] = xn / rms
-        log10_scale[c] = math.log10(col_mag) + math.log10(rms)
+        log10_scale[c] = _log10_product(col_mag, rms)
 
     return x_unit, log10_scale, False
 
@@ -475,31 +482,24 @@ def _fit_mvar(
         sl = x_unit[:, :, t0 - k : n_times - k].transpose(0, 2, 1).reshape(n_eff, n_channels)
         z_mat[:, 1 + (k - 1) * n_channels : 1 + k * n_channels] = sl
 
-    try:
-        if ridge <= 0.0:
-            beta, _, _, _ = np.linalg.lstsq(z_mat, y_mat, rcond=None)
-        else:
-            # Overflow-safe augmented SVD least squares (unpenalized intercept)
-            pen = math.sqrt(ridge) * math.sqrt(float(n_eff))
-            if not math.isfinite(pen):
-                return (
-                    np.full((order, n_channels, n_channels), np.nan, dtype=np.float64),
-                    np.full((n_channels, n_channels), np.nan, dtype=np.float64),
-                    True,
-                )
-            z_aug = np.zeros((n_eff + n_channels * order, n_cols), dtype=np.float64)
-            z_aug[:n_eff, :] = z_mat
-            diag_idx = np.arange(n_channels * order)
-            z_aug[n_eff + diag_idx, 1 + diag_idx] = pen
-            y_aug = np.zeros((n_eff + n_channels * order, n_channels), dtype=np.float64)
-            y_aug[:n_eff, :] = y_mat
-            beta, _, _, _ = np.linalg.lstsq(z_aug, y_aug, rcond=None)
-    except np.linalg.LinAlgError:
-        return (
-            np.full((order, n_channels, n_channels), np.nan, dtype=np.float64),
-            np.full((n_channels, n_channels), np.nan, dtype=np.float64),
-            True,
-        )
+    if ridge <= 0.0:
+        beta, _, _, _ = np.linalg.lstsq(z_mat, y_mat, rcond=None)
+    else:
+        # Overflow-safe augmented SVD least squares (unpenalized intercept)
+        pen = math.sqrt(ridge) * math.sqrt(float(n_eff))
+        if not math.isfinite(pen):
+            return (
+                np.full((order, n_channels, n_channels), np.nan, dtype=np.float64),
+                np.full((n_channels, n_channels), np.nan, dtype=np.float64),
+                True,
+            )
+        z_aug = np.zeros((n_eff + n_channels * order, n_cols), dtype=np.float64)
+        z_aug[:n_eff, :] = z_mat
+        diag_idx = np.arange(n_channels * order)
+        z_aug[n_eff + diag_idx, 1 + diag_idx] = pen
+        y_aug = np.zeros((n_eff + n_channels * order, n_channels), dtype=np.float64)
+        y_aug[:n_eff, :] = y_mat
+        beta, _, _, _ = np.linalg.lstsq(z_aug, y_aug, rcond=None)
 
     if not np.all(np.isfinite(beta)):
         return (
@@ -526,10 +526,7 @@ def _is_singular_covariance(sigma_ml: np.ndarray) -> bool:
     """Return True if ``sigma_ml`` is numerically rank-deficient (e.g. duplicated channels)."""
     if not np.all(np.isfinite(sigma_ml)):
         return True
-    try:
-        eigs = np.linalg.eigvalsh(0.5 * (sigma_ml + sigma_ml.T))
-    except np.linalg.LinAlgError:
-        return True
+    eigs = np.linalg.eigvalsh(0.5 * (sigma_ml + sigma_ml.T))
     if not np.all(np.isfinite(eigs)):
         return True
     max_eig = float(np.max(eigs))
@@ -539,6 +536,8 @@ def _is_singular_covariance(sigma_ml: np.ndarray) -> bool:
 
 def _companion_spectral_radius(a_lags: np.ndarray) -> float:
     """Compute maximum eigenvalue modulus of the MVAR companion matrix."""
+    if not np.all(np.isfinite(a_lags)):
+        return float("nan")
     order, n_channels, _ = a_lags.shape
     dim = order * n_channels
     comp = np.zeros((dim, dim), dtype=np.float64)
@@ -548,10 +547,7 @@ def _companion_spectral_radius(a_lags: np.ndarray) -> float:
         comp[n_channels:, : (order - 1) * n_channels] = np.eye(
             (order - 1) * n_channels, dtype=np.float64
         )
-    try:
-        eigs = np.linalg.eigvals(comp)
-    except np.linalg.LinAlgError:
-        return float("nan")
+    eigs = np.linalg.eigvals(comp)
     if not np.all(np.isfinite(eigs)):
         return float("nan")
     return float(np.max(np.abs(eigs)))
@@ -584,10 +580,12 @@ def _select_mvar_order(
                     penalty = (2.0 * n_free) / float(n_common)
                 elif criterion == "bic":
                     penalty = (math.log(float(n_common)) * n_free) / float(n_common)
-                else:
+                elif criterion == "hqic":
                     penalty = (
                         2.0 * math.log(math.log(max(float(n_common), 3.0))) * n_free
                     ) / float(n_common)
+                else:
+                    raise ValueError(f"partial_directed_coherence: unknown criterion {criterion!r}.")
                 score = float(logdet + penalty)
         scores[p] = score
         if score < best_score:
@@ -647,10 +645,13 @@ def _pdc_dtf_from_mvar(
     if not np.all(np.isfinite(a_bar)):
         return nan_arr, nan_arr.copy(), True
 
-    try:
-        h_mat = np.linalg.inv(a_bar)
-    except np.linalg.LinAlgError:
+    # Guard against singular A_bar(f) explicitly via singular values before inverting
+    s_vals = np.linalg.svd(a_bar, compute_uv=False)
+    if not np.all(np.isfinite(s_vals)) or np.any(
+        s_vals[:, -1] <= _ZERO_RTOL * np.maximum(1.0, s_vals[:, 0])
+    ):
         return nan_arr, nan_arr.copy(), True
+    h_mat = np.linalg.inv(a_bar)
     if not np.all(np.isfinite(h_mat)):
         return nan_arr, nan_arr.copy(), True
 
@@ -746,12 +747,12 @@ def partial_directed_coherence(
     frequency ``f``, ``pdc[src, :, f].sum() == 1`` (outflow normalization) and
     ``dtf[:, tgt, f].sum() == 1`` (inflow normalization).
 
-    **Qualifications:** Like parametric Granger causality, PDC and DTF measure
+    **Qualifications:** Like parametric Granger prediction, PDC and DTF measure
     linear predictive directionality under the fitted stationary MVAR(:math:`p`)
-    model, not proof of monosynaptic or causal interaction, and are not immune
-    to instantaneous volume conduction, unobserved common inputs, or asymmetric
-    measurement noise. Band-pass filtering prior to MVAR fitting distorts
-    order selection and spectral poles; pass broadband series and read
+    model, not proof of monosynaptic or anatomical coupling, and are not
+    immune to instantaneous volume conduction, unobserved common inputs, or
+    asymmetric measurement noise. Band-pass filtering prior to MVAR fitting
+    distorts order selection and spectral poles; pass broadband series and read
     ``band_pdc`` / ``band_dtf``. Prefer ``normalization='generalized'``
     (default) whenever channels differ in amplitude scale.
 

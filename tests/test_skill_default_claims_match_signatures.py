@@ -96,6 +96,8 @@ CLAIMS = [
      jnwb.vflip_aperiodic_gi_from_lfp, "null_method", "permutation"),
     ("jnwb-nwb-io", "above `10.0` V by default and fails above `max_plausible_volts` when set",
      jnwb.validate_nwb, "max_plausible_volts", None),
+    ("jnwb-connectivity", 'default `normalization="generalized"`',
+     jnwb.partial_directed_coherence, "normalization", "generalized"),
 ]
 
 _MENTION = re.compile(r"\bdefaults?\b|\bby default\b", re.IGNORECASE)
