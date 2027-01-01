@@ -117,6 +117,8 @@ __all__ = [
     'JRSAResult',
     'rdm',
     'rdm_similarity',
+    'rsa_noise_ceiling',
+    'RSANoiseCeilingResult',
 
     # Core ontology objects (immutable, stable)
     'Query',

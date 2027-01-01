@@ -20,12 +20,12 @@ no cell, so those 7 are among the `unrecorded` lines unless a later record names
 
 Source read names the commit whose diff of the cell was read, or the ruling, or `none`. A cell read against its text names the URL read and the quote (at most 15 words) that decides it; `none: <what was tried>` when no text was reachable or the text cannot decide the claim.
 
-- claim cells: 130
+- claim cells: 131
 - cut: 59
 - reworded: 6
 - confirmed: 18
 - kept: 14
-- unrecorded: 33
+- unrecorded: 34
 
 | Section | Reference | Column | Verdict | Source read |
 |---|---|---|---|---|
@@ -109,6 +109,7 @@ Source read names the commit whose diff of the cell was read, or the ruling, or 
 | Representational analysis | Cortes, C., & Vapnik, V. (1995) | claim | cut | 3ba28202 diff: claim cut to what the title, abstract and code decide |
 | Representational analysis | King, J.-R., & Dehaene, S. (2014) | claim | unrecorded | none: added with temporal_generalization in 0.3.6 |
 | Representational analysis | Haufe, S., Meinecke, F., Görgen, K., Dähne, S., Haynes, J.-D., Blankertz, B., & Bießmann, F. (2014) | claim | unrecorded | none: added with decoder_activation_patterns in 0.3.6 |
+| Representational analysis | Nili, H., Wingfield, C., Walther, A., Su, L., Marslen-Wilson, W., & Kriegeskorte, N. (2014) | claim | unrecorded | none: added with rsa_noise_ceiling in 0.3.6 |
 | Directed connectivity | Semedo, J. D., Zandvakili, A., Machens, C. K., Yu, B. M., & Kohn, A. (2019) | claim | unrecorded | none: added with communication_subspace in 0.3.6 |
 | Directed connectivity | Hotelling, H. (1936) | claim | unrecorded | none: added with canonical_correlation in 0.3.6 |
 | Directed connectivity | Vinod, H. D. (1976) | claim | unrecorded | none: added with canonical_correlation in 0.3.6 |

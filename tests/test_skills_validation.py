@@ -1016,6 +1016,10 @@ _RETURN_CONTENT_PROBES = {
         np.random.default_rng(1).normal(size=4),
         n_bootstrap=0, rng=0, signal_class="generic",
     ),
+    "rsa_noise_ceiling": lambda: jnwb.rsa_noise_ceiling(
+        np.abs(np.random.default_rng(0).normal(size=(4, 10))) + 0.1,
+        metric="spearman",
+    ),
 }
 
 

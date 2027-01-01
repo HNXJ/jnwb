@@ -90,6 +90,7 @@ MODULE_DISPOSITION: Dict[str, Disposition] = {
     "_parallel": "module-internal",
     "_precision": "module-internal",
     "_rng": "module-internal",
+    "_rsa_ceiling": "module-internal",
     "_sfc": "module-internal",
     "_spread": "module-internal",
     "_sta": "module-internal",

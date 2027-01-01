@@ -241,3 +241,201 @@ def rdm_similarity(
         return cos_sim, float("nan")
     else:
         raise ValueError(f"Unknown similarity metric '{metric}'. Choose 'spearman', 'pearson', 'kendall', or 'cosine'.")
+
+
+from copy import deepcopy as _rsa_deepcopy  # noqa: E402
+from dataclasses import dataclass as _rsa_dataclass, field as _rsa_field  # noqa: E402
+from typing import Any as _RSAAny, Dict as _RSADict  # noqa: E402
+from ._dictlike import DictAccessMixin as _RSADictAccessMixin  # noqa: E402
+
+
+@_rsa_dataclass
+class RSANoiseCeilingResult(_RSADictAccessMixin):
+    """Result of :func:`rsa_noise_ceiling`.
+
+    Supports both attribute access (``res.upper_bound``) and dictionary-style
+    access (``res["upper_bound"]``).
+
+    Attributes:
+        upper_bound: Upper noise-ceiling bound (mean similarity of each
+            subject/session RDM to the group reference RDM).
+        lower_bound: Lower noise-ceiling bound (mean leave-one-RDM-out
+            similarity of each RDM to the remaining RDMs' reference).
+        upper_sem: Standard error of ``per_rdm_upper`` across RDMs
+            (``std(ddof=1) / sqrt(n_rdms)``).
+        lower_sem: Standard error of ``per_rdm_lower`` across RDMs
+            (``std(ddof=1) / sqrt(n_rdms)``).
+        per_rdm_upper: 1-D array of per-RDM upper-bound similarities, shape
+            ``(n_rdms,)``.
+        per_rdm_lower: 1-D array of per-RDM leave-one-out lower-bound
+            similarities, shape ``(n_rdms,)``.
+        reference_rdm: Unit-norm condensed group reference vector used for the
+            upper bound (zero vector if standardized RDMs cancel identically,
+            ``NaN`` if ``has_degenerate_rdm``), shape ``(n_pairs,)``. Note that
+            when ``reference_rdm`` (or a leave-one-out reference) cancels to the
+            zero vector, the corresponding ``per_rdm_upper``/``per_rdm_lower``
+            entry is recorded as ``0.0`` (whereas calling :func:`rdm_similarity`
+            against a zero vector directly returns ``NaN``).
+        n_rdms: Number of input RDMs ``M``.
+        n_conditions: Number of conditions ``N``.
+        n_pairs: Number of upper-triangular pairs ``N * (N - 1) // 2``.
+        metric: Similarity metric used (``'spearman'``, ``'pearson'``,
+            ``'kendall'``, or ``'cosine'``).
+        has_degenerate_rdm: ``True`` if any input RDM is constant (for
+            correlation metrics) or all-zero (for ``'cosine'``), yielding
+            ``NaN`` bounds.
+        params: Recorded call parameters.
+    """
+
+    upper_bound: float
+    lower_bound: float
+    upper_sem: float
+    lower_sem: float
+    per_rdm_upper: np.ndarray
+    per_rdm_lower: np.ndarray
+    reference_rdm: np.ndarray
+    n_rdms: int
+    n_conditions: int
+    n_pairs: int
+    metric: str
+    has_degenerate_rdm: bool
+    params: _RSADict[str, _RSAAny] = _rsa_field(default_factory=dict)
+
+    def to_dict(self) -> _RSADict[str, _RSAAny]:
+        """Serialize all fields to JSON-friendly Python builtins."""
+        return {
+            "upper_bound": float(self.upper_bound),
+            "lower_bound": float(self.lower_bound),
+            "upper_sem": float(self.upper_sem),
+            "lower_sem": float(self.lower_sem),
+            "per_rdm_upper": self.per_rdm_upper.tolist(),
+            "per_rdm_lower": self.per_rdm_lower.tolist(),
+            "reference_rdm": self.reference_rdm.tolist(),
+            "n_rdms": int(self.n_rdms),
+            "n_conditions": int(self.n_conditions),
+            "n_pairs": int(self.n_pairs),
+            "metric": str(self.metric),
+            "has_degenerate_rdm": bool(self.has_degenerate_rdm),
+            "params": _rsa_deepcopy(self.params),
+        }
+
+
+def rsa_noise_ceiling(
+    rdms: _RSAAny,
+    *,
+    metric: str = "spearman",
+) -> RSANoiseCeilingResult:
+    r"""Estimate lower and upper RSA noise-ceiling bounds across subjects, sessions, or splits.
+
+    Given :math:`M \ge 2` independent representational dissimilarity matrices
+    (RDMs) over the same :math:`N \ge 3` conditions, estimates the range of
+    expected representational similarity that the true noiseless model RDM can
+    achieve given measurement noise across replicates (Nili et al., 2014):
+
+    - **Upper bound**: each RDM is normalized to its metric-specific unit
+      representation :math:`u_i` (unit-norm centered ranks for ``'spearman'``
+      and ``'kendall'``, unit-norm centered distances for ``'pearson'``, and
+      unit-norm distances for ``'cosine'``), averaged via order-invariant
+      exact summation into the group reference
+      :math:`\bar{u} = \frac{1}{M}\sum_{i=1}^M u_i`, and scored via
+      :math:`\frac{1}{M}\sum_{i=1}^M \mathrm{sim}(r_i, \bar{u})`. Because each
+      :math:`r_i` contributes to :math:`\bar{u}`, this overfits noise and bounds
+      the true model's expected similarity from above:
+
+      - For ``'pearson'`` and ``'cosine'``, ``upper_bound`` is provably the
+        exact global maximum over all candidate models (by Cauchy-Schwarz), and
+        ``lower_bound <= upper_bound`` holds unconditionally.
+      - For ``'spearman'``, standardized rank-averaging is the closed-form
+        Nili et al. (2014) estimator: when subject RDMs and ``reference_rdm``
+        are untied, it achieves the exact maximum over all *untied* candidate
+        models (by the rearrangement inequality), whereas **tied (categorical)
+        candidate models can strictly exceed ``upper_bound``** because ties
+        shrink the rank-norm denominator.
+      - For ``'kendall'``, ``jnwb`` applies the same closed-form standardized
+        rank-average reference scored with Kendall's :math:`\tau_b` (matching
+        :func:`rdm_similarity`) rather than Nili et al.'s (2014) iterative
+        :math:`\tau_a` optimization or a discrete Kemeny-Young rank optimum;
+        tied/categorical candidate models can likewise exceed ``upper_bound``.
+    - **Lower bound**: for each replicate :math:`i`, forms the leave-one-out
+      reference :math:`\bar{u}_{-i} = \frac{1}{M-1}\sum_{j \ne i} u_j` directly
+      from the remaining replicates and averages
+      :math:`\mathrm{sim}(r_i, \bar{u}_{-i})`. Because :math:`r_i` is held out,
+      this underestimates the true model's expected similarity and bounds the
+      ceiling from below.
+
+    **Cancellation and metric qualifications:** When standardized RDMs cancel
+    identically so that :math:`\bar{u} = 0` or :math:`\bar{u}_{-i} = 0` (within
+    numerical tolerance), the corresponding similarity is defined as ``0.0``
+    (exact Cauchy-Schwarz supremum for ``'pearson'``/``'cosine'``; note that
+    calling :func:`rdm_similarity` directly on a zero vector returns ``NaN``).
+    Nili et al. (2014) recommend :math:`\tau_a` with iterative optimization when
+    comparing against heavily tied categorical model RDMs; under ``'spearman'``
+    or ``'kendall'`` (:math:`\tau_b`), treat ``upper_bound`` as a closed-form
+    benchmark over continuous/untied models rather than a hard supremum over
+    tied categorical models. Replicates must be independent (e.g. distinct
+    subjects, sessions, or disjoint trial splits); shared noise across
+    replicates inflates both bounds.
+
+    Args:
+        rdms: Sequence of ``M >= 2`` matching RDMs (each 1-D condensed of length
+            ``N*(N-1)//2`` or 2-D square symmetric zero-diagonal ``(N, N)`` with
+            ``N >= 3``), or a 2-D ``(M, N*(N-1)//2)`` / 3-D ``(M, N, N)``
+            numeric array.
+        metric: Similarity metric: ``'spearman'`` (default), ``'pearson'``,
+            ``'kendall'``, or ``'cosine'``.
+
+    Returns:
+        :class:`RSANoiseCeilingResult` with ``upper_bound``, ``lower_bound``,
+        across-RDM SEMs, per-RDM profiles, and group ``reference_rdm``.
+
+    Raises:
+        ValueError: If fewer than 2 RDMs or fewer than 3 conditions are
+            supplied, RDMs differ in size, any RDM is non-finite, non-numeric,
+            boolean, complex, asymmetric, or has a nonzero diagonal, or
+            ``metric`` is unsupported.
+
+    References:
+        Nili, H., Wingfield, C., Walther, A., Su, L., Marslen-Wilson, W., &
+        Kriegeskorte, N. (2014). A Toolbox for Representational Similarity
+        Analysis. *PLoS Computational Biology*, 10(4), e1003553.
+        doi:10.1371/journal.pcbi.1003553
+
+        Kriegeskorte, N., Mur, M., & Bandettini, P. (2008). Representational
+        similarity analysis -- connecting the branches of systems neuroscience.
+        *Frontiers in Systems Neuroscience*, 2, 4.
+        doi:10.3389/neuro.06.004.2008
+    """
+    from ._rsa_ceiling import (
+        _coerce_rdm_list,
+        _compute_noise_ceiling,
+        _validate_ceiling_metric,
+    )
+
+    func_name = "rsa_noise_ceiling"
+    metric_name = _validate_ceiling_metric(metric, func_name)
+    mat, n_conditions = _coerce_rdm_list(rdms, _as_condensed_rdm, func_name)
+    n_rdms, n_pairs = int(mat.shape[0]), int(mat.shape[1])
+
+    out = _compute_noise_ceiling(mat, metric_name)
+    params: _RSADict[str, _RSAAny] = {
+        "metric": metric_name,
+        "n_rdms": n_rdms,
+        "n_conditions": n_conditions,
+        "n_pairs": n_pairs,
+    }
+    return RSANoiseCeilingResult(
+        upper_bound=out["upper_bound"],
+        lower_bound=out["lower_bound"],
+        upper_sem=out["upper_sem"],
+        lower_sem=out["lower_sem"],
+        per_rdm_upper=out["per_rdm_upper"],
+        per_rdm_lower=out["per_rdm_lower"],
+        reference_rdm=out["reference_rdm"],
+        n_rdms=n_rdms,
+        n_conditions=n_conditions,
+        n_pairs=n_pairs,
+        metric=metric_name,
+        has_degenerate_rdm=out["has_degenerate_rdm"],
+        params=params,
+    )
+

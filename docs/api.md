@@ -1,6 +1,6 @@
 # Complete API Reference
 
-All 315 core functions, classes, and constants exported in the top-level jnwb namespace.
+All 317 core functions, classes, and constants exported in the top-level jnwb namespace.
 
 > Generated from `jnwb.__all__`, `inspect.signature`, and runtime docstrings. Do not edit by hand — run `python scripts/generate_api_md.py --write`.
 
@@ -357,8 +357,10 @@ All 315 core functions, classes, and constants exported in the top-level jnwb na
 
 | Symbol | Type | Signature / Description |
 |---|---|---|
+| jnwb.RSANoiseCeilingResult | class | *Result of :func:`rsa_noise_ceiling`.* |
 | jnwb.rdm | function | `(X: np.ndarray, metric: str = 'correlation', condensed: bool = True, device: str = 'cpu') -> np.ndarray`<br>*Compute a Representational Dissimilarity Matrix (RDM) from feature vectors.* |
 | jnwb.rdm_similarity | function | `(rdm1: np.ndarray, rdm2: np.ndarray, metric: str = 'spearman') -> Tuple[float, float]`<br>*Compute second-order representational similarity between two RDMs.* |
+| jnwb.rsa_noise_ceiling | function | `(rdms: _RSAAny, *, metric: str = 'spearman') -> RSANoiseCeilingResult`<br>*Estimate lower and upper RSA noise-ceiling bounds across subjects, sessions, or splits.* |
 
 ## Module: jnwb.spectral
 

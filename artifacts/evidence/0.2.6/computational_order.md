@@ -962,6 +962,7 @@ algorithm column still describes the replaced code for both rows.
 | `WaveletCoherenceResult` | result container | Dataclass holding time-frequency across-trial Morlet wavelet coherence, imaginary coherency, wPLI, phase difference, COI/valid masks, and optional trial-shuffle p/q maps and global max-statistic FWER p-values; no heavy `__post_init__`. |
 | `SpikeTriggeredAverageResult` | result container | Dataclass holding lag grid, spike-triggered average, parallel SEM, peak/range summaries, and optional surrogate p/q values, global max-deviation FWER p-value, and simultaneous acceptance envelopes; no heavy `__post_init__`. |
 | `ActivationPatternsResult` | result container | Dataclass holding Haufe forward activation patterns, correlation patterns, weight-to-pattern cosines, rank/condition diagnostics, and optional fixed-weight bootstrap SEMs and percentile CIs; no heavy `__post_init__`. |
+| `RSANoiseCeilingResult` | result container | Dataclass holding Nili lower and upper RSA noise-ceiling bounds, across-RDM SEMs, per-RDM profiles, and group reference RDM; no heavy `__post_init__`. |
 | `JPCAResult` | result container | Dataclass holding jPC projections, orthonormal basis, skew-symmetric dynamics matrix, oscillation frequencies, and covariance-matched surrogate statistics; no heavy `__post_init__`. |
 | `DPCAResult` | result container | Dataclass holding per-marginalization dPCA projections, orthonormal encoders, decoders, ANOVA variance shares, demixing scores, and surrogate p-values; no heavy `__post_init__`. |
 | `PoissonHMMResult` | result container | Dataclass holding Poisson HMM state firing rates, transition matrix, Viterbi MAP states, posteriors, log-likelihood, AIC/BIC, and optional CV log-likelihood; no heavy `__post_init__`. |
@@ -1036,6 +1037,7 @@ algorithm column still describes the replaced code for both rows.
 | `wavelet_coherence` | Cost is `O(M * F * L_fft log L_fft + (1 + B) * M * V + V log V)` with `O(M * V)` coefficient storage and chunked surrogate buffers for `M` trials, `F` frequencies, `V <= F * T` valid time-frequency cells, `B` trial-shuffle surrogates, and FFT length `L_fft = next_fast_len(T + K_max - 1)`. Not measured: the order is derived from the code. |
 | `spike_triggered_average` | Cost is `O((1 + B) * N_used * L + B * L + L log L)` with chunked snippet buffers and `O(B * L)` surrogate storage for `B` surrogates, `N_used` interior spikes, and `L` lag samples. Not measured: the order is derived from the code. |
 | `decoder_activation_patterns` | Cost is `O((1 + B) * T * (N * P * K + N * K^2) + B * P * K * T * log(max(B, 2)))` without forming the `P x P` feature covariance matrix for `N` trials, `P` features, `K` targets, `T` time slices, and `B` bootstrap replicates. Not measured: the order is derived from the code. |
+| `rsa_noise_ceiling` | Cost is `O(M^2 * L)` for `pearson`/`cosine` and `O(M^2 * L + M * L log L)` for `spearman`/`kendall` across `M` RDMs and `L = N(N-1)/2` condition pairs due to direct leave-one-out exact summation and near-tie snapping. Not measured: the order is derived from the code. |
 
 ## 9. Blockers
 

@@ -19,6 +19,7 @@
 ### Representational similarity
 - `jnwb.rdm(X, metric="correlation", condensed=True)`: Representational dissimilarity matrix.
 - `jnwb.rdm_similarity(rdm1, rdm2, metric="spearman")` → `(statistic, p_value)`: Parametric p treats RDM cells as independent; use condition-label permutation for inference.
+- `jnwb.rsa_noise_ceiling(rdms, *, metric="spearman")` → `RSANoiseCeilingResult`: Estimates Nili et al. (2014) lower (leave-one-RDM-out) and upper (group-reference) RSA noise-ceiling bounds across `M >= 2` independent condensed or square RDMs (`N >= 3` conditions), returning `upper_bound`, `lower_bound`, `upper_sem`, `lower_sem`, `per_rdm_upper`, `per_rdm_lower`, and `reference_rdm` (`metric` in `"spearman"`, `"pearson"`, `"kendall"` $\tau_b$ closed-form rank-average, `"cosine"`). Tied categorical models can exceed `upper_bound` under `"spearman"`/`"kendall"`; constant (correlation) or all-zero (`cosine`) RDMs set `has_degenerate_rdm=True` and return `NaN`.
 - `jnwb.jrsa(x1, x2, metric="rsa", stats=True, null="iid"|"circular_shift", block_len=None)`: Joint RSA with permutation nulls (result type `JRSAResult`). `granger_ssr_ftest` and `transfer_entropy_histogram_nats` measure `x2 -> x1`; `phase_slope` is positive when `x1` leads `x2`. `sliding=True` windows along the null axis (or features with `adim=-1`) and reports raw `p` and max-stat `q`.
 
 | `null` | Resamples `x2` along permuted axis (last for paired, axis 0 for axis-0 metrics) by | Use |

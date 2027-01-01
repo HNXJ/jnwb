@@ -216,6 +216,8 @@ EXPORT_MODULES: dict[str, str] = {
     "JRSAResult": "jrsa",
     "rdm": "rsa",
     "rdm_similarity": "rsa",
+    "rsa_noise_ceiling": "rsa",
+    "RSANoiseCeilingResult": "rsa",
     # wavemap
     "WaveMAPResult": "wavemap",
     "align_waveforms": "wavemap",

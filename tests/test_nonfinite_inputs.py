@@ -226,6 +226,7 @@ LEAF = {
     'rate_in_window': 'spike_times',
     'rdm': 'X',
     'rdm_similarity': 'rdm1',
+    'rsa_noise_ceiling': 'rdms',
     'refractory_contamination': 'spike_times',
     'relative_power': 'baseline',
     'repair_band_artifacts': 'freqs_hz',
@@ -597,6 +598,9 @@ def _overrides(rng):
             "weights": rng.standard_normal(4),
             "n_bootstrap": 0,
             "signal_class": "generic"},
+        "rsa_noise_ceiling": {
+            "rdms": np.abs(rng.standard_normal((4, 10))) + 0.1,
+            "metric": "spearman"},
         "classify_response_significance": {
             "metrics": {"response_count": 10,
                         "response_counts": np.array([3, 4, 3]),
@@ -901,7 +905,7 @@ def _plain_functions():
 
 def test_examined_set_covers_every_plain_function():
     names = _plain_functions()
-    assert len(names) == 215, f"expected 215 plain functions, saw {len(names)}"
+    assert len(names) == 216, f"expected 216 plain functions, saw {len(names)}"
     assert set(EXEMPT) | set(LEAF) | set(NAN_PROPAGATES) == set(names)
     assert set(LEAF) & set(EXEMPT) == set()
     assert set(LEAF) & set(NAN_PROPAGATES) == set()

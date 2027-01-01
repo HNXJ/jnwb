@@ -179,6 +179,18 @@ recompute the similarity (Kriegeskorte et al. 2008, "Step 5"). `rdm_similarity` 
 caller, and `jnwb.jrsa` with `stats=True` runs a permutation null. With `metric="cosine"` the p
 value is `nan`.
 
+### RSA Noise Ceiling (`rsa_noise_ceiling`)
+
+`rsa_noise_ceiling(rdms, *, metric="spearman")` estimates lower (leave-one-RDM-out) and upper
+(group-reference) representational noise-ceiling bounds across $M \ge 2$ independent RDMs over
+$N \ge 3$ conditions ([Nili et al., 2014](references.md#representational-analysis)), returning an
+`RSANoiseCeilingResult` with `upper_bound`, `lower_bound`, `upper_sem`, `lower_sem`,
+`per_rdm_upper`, `per_rdm_lower`, and `reference_rdm`. For `"pearson"` and `"cosine"`, the upper
+bound is the exact Cauchy-Schwarz maximum across all candidate models; for `"spearman"` and
+`"kendall"` ($\tau_b$), `jnwb` uses a closed-form standardized rank-average reference (not Nili
+et al.'s iterative $\tau_a$ optimization), so heavily tied categorical models can exceed
+`upper_bound`. Replicates must be independent (shared noise inflates both bounds).
+
 ![Synthetic RDMs and windowed jRSA trace](assets/figures/fig19_rdms_and_jrsa.png#only-light)
 ![Synthetic RDMs and windowed jRSA trace](assets/figures/fig19_rdms_and_jrsa.dark.png#only-dark)
 
