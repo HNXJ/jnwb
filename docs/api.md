@@ -1,6 +1,6 @@
 # Complete API Reference
 
-All 305 core functions, classes, and constants exported in the top-level jnwb namespace.
+All 307 core functions, classes, and constants exported in the top-level jnwb namespace.
 
 > Generated from `jnwb.__all__`, `inspect.signature`, and runtime docstrings. Do not edit by hand — run `python scripts/generate_api_md.py --write`.
 
@@ -397,12 +397,14 @@ All 305 core functions, classes, and constants exported in the top-level jnwb na
 
 | Symbol | Type | Signature / Description |
 |---|---|---|
+| jnwb.CrossCorrelogramResult | class | *Result of :func:`cross_correlogram`.* |
 | jnwb.PointProcessGLMResult | class | *Result of :func:`point_process_glm`.* |
 | jnwb.PoissonHMMResult | class | *Result of :func:`poisson_hmm`.* |
 | jnwb.SpikeFieldCouplingResult | class | *Result of :func:`spike_field_coupling`.* |
 | jnwb.SpikeTrainsCSR | class | *Read-only Compressed Sparse Row (CSR) multi-unit spike-train container.* |
 | jnwb.classify_response_significance | function | `(metrics: Dict[str, float], zscore_threshold: float = 1.96, min_spike_count: int = 5, *, alpha: float = 0.05) -> Dict[str, bool | float]`<br>*Classify a unit's response against its baseline from `compute_response_metrics` output.* |
 | jnwb.compute_response_metrics | function | `(spike_times: numpy.ndarray, epoch_onsets: numpy.ndarray, baseline_window_s: Tuple[float, float] | None = None, response_window_s: Tuple[float, float] | None = None, z_score: bool = True, *, baseline_window: Tuple[float, float] | None = None, response_window: Tuple[float, float] | None = None) -> Dict[str, typing.Any]`<br>*Compute firing rate and spike count metrics for stimulus responses.* |
+| jnwb.cross_correlogram | function | `(source_spikes: typing.Any, target_spikes: typing.Any, *, bin_ms: float, max_lag_ms: float = 50.0, jitter_ms: float | None = 25.0, normalization: str = 'geometric_mean', n_surrogates: int, alpha: float = 0.05, rng: int | numpy.random._generator.Generator | None = 42) -> jnwb.spiking.CrossCorrelogramResult`<br>*Compute a jitter-corrected spike-train cross-correlogram (Amarasingham et al., 2012).* |
 | jnwb.fano_factor | function | `(spike_times, onsets_s, *_positional, window_s: Tuple[float, float] = _REQUIRED, summary: str) -> Dict[str, typing.Any]`<br>*Fano factor per unit across trials, summarised over units (Churchland et al. 2010).* |
 | jnwb.fleiss_kappa | function | `(counts: numpy.ndarray) -> float`<br>*Fleiss' kappa: chance-corrected agreement of many raters on nominal categories (Fleiss 1971).* |
 | jnwb.gaussian_smooth_rate | function | `(rate: numpy.ndarray, bin_ms: float, sigma_ms: float = 20.0, axis: int = -1, nan_policy: str = 'propagate') -> numpy.ndarray`<br>*Apply symmetrical, acausal Gaussian smoothing to a binned firing rate trace.* |

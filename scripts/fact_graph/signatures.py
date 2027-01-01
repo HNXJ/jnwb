@@ -26,6 +26,8 @@ SIGNAL_PARAMETERS: Dict[str, str] = {
     "spike_times": "spikes",
     "spike_times1": "spikes",
     "spike_times2": "spikes",
+    "source_spikes": "spikes",
+    "target_spikes": "spikes",
     "spike_data": "spikes",
     "unit_spike_times": "spikes",
     "spike_waveforms": "spikes",

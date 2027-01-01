@@ -346,6 +346,8 @@ EXPORT_MODULES: dict[str, str] = {
     "PointProcessGLMResult": "spiking",
     "spike_field_coupling": "spiking",
     "SpikeFieldCouplingResult": "spiking",
+    "cross_correlogram": "spiking",
+    "CrossCorrelogramResult": "spiking",
     # rf
     "RFMapResult": "rf",
     "fit_rf_gaussian_2d": "rf",

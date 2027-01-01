@@ -253,6 +253,20 @@ PLV, preferred phase, Rayleigh statistics, and circular-shift (total locking) or
 (induced locking) surrogate p-values with BH-FDR `q_values`, returning a
 `SpikeFieldCouplingResult`.
 
+### Jitter-corrected spike cross-correlogram (`cross_correlogram`)
+
+`cross_correlogram(source_spikes, target_spikes, *, bin_ms, max_lag_ms, jitter_ms, n_surrogates, ...)`
+counts spike-pair lags $\tau = t_{\text{target}} - t_{\text{source}}$ across symmetric half-open bins, subtracts
+the exact analytical disjoint-interval uniform jitter expectation ([Amarasingham et al., 2012](references.md#spiking-population-measures)),
+and normalizes by geometric-mean spike count ([Smith & Kohn, 2008](references.md#spiking-population-measures),
+without a finite-trial overlap taper), source rate (Hz), or raw counts, returning a `CrossCorrelogramResult`.
+Setting `n_surrogates > 0` adds pointwise one-sided Phipson-Smyth p-values with BH-FDR `q_excitatory`/`q_inhibitory`,
+one-sided global max/min-statistic FWER p-values, and two-sided (`alpha/2` per tail) simultaneous acceptance
+bands ([Fujisawa et al., 2008](references.md#spiking-population-measures)). Interval jitter tests the conditional
+independent-given-interval-counts null (it destroys sub-`jitter_ms` refractoriness and bursting), and a sharp
+peak reflects millisecond-scale functional coupling (putative synaptic or common-input drive), not proof of a
+monosynaptic connection on its own.
+
 ---
 
 ## 5. Unit Quality Measures (`jnwb.unit_quality`)
@@ -342,6 +356,9 @@ type.
 ## References
 
 - Vinck et al. (2010)
+- Amarasingham et al. (2012)
+- Fujisawa et al. (2008)
+- Smith & Kohn (2008)
 - Lee et al. (2021)
 - Lambiotte et al. (2008)
 - Lee et al. (2023)

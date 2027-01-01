@@ -993,6 +993,11 @@ _RETURN_CONTENT_PROBES = {
         np.random.default_rng(0).normal(size=(4, 100)),
         500.0, pitch_um=100.0, n_surrogates=0, rng=0, signal_class="lfp",
     ),
+    "cross_correlogram": lambda: jnwb.cross_correlogram(
+        np.sort(np.random.default_rng(0).uniform(0.0, 2.0, 30)),
+        np.sort(np.random.default_rng(1).uniform(0.0, 2.0, 30)),
+        bin_ms=1.0, n_surrogates=0, rng=0,
+    ),
 }
 
 

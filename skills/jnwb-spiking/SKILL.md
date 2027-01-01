@@ -18,7 +18,7 @@ Detailed parameter and error contracts live in [`references/spiking_and_onsets.m
 - Smoothing & onset fitting: `jnwb.causal_exp_smooth`, `jnwb.causal_gaussian_smooth`, `jnwb.gaussian_smooth_rate`, `jnwb.fit_exponential_onset`, `jnwb.onset_model`
 - Response metrics & significance: `jnwb.compute_response_metrics`, `jnwb.classify_response_significance`
 - Receptive field mapping (`jnwb.rf`): `jnwb.map_rf_grid`, `jnwb.map_rf_spikes`, `jnwb.map_rf_continuous`, `jnwb.fit_rf_gaussian_2d`, `jnwb.rf_overlap`, `jnwb.RFMapResult`
-- Phase locking, spike-field coupling, correlation, Fano, bursts, discrete-state HMM, point-process GLM, wrapper: `jnwb.phase_locking_index`, `jnwb.spike_field_coupling`, `jnwb.fleiss_kappa`, `jnwb.spike_count_correlation`, `jnwb.noise_correlation`, `jnwb.fano_factor`, `jnwb.network_burst_index`, `jnwb.poisson_hmm`, `jnwb.point_process_glm`, `jnwb.UnitAnalyzer()`
+- Phase locking, spike-field coupling, cross-correlogram, correlation, Fano, bursts, discrete-state HMM, point-process GLM, wrapper: `jnwb.phase_locking_index`, `jnwb.spike_field_coupling`, `jnwb.cross_correlogram`, `jnwb.fleiss_kappa`, `jnwb.spike_count_correlation`, `jnwb.noise_correlation`, `jnwb.fano_factor`, `jnwb.network_burst_index`, `jnwb.poisson_hmm`, `jnwb.point_process_glm`, `jnwb.UnitAnalyzer()`
 
 Note: `peak_to_mean_contrast` (alias `pli`) is a histogram contrast with a sample-count bias of about 1/sqrt(N) under noise; use `jnwb.pairwise_phase_consistency` on spike phases instead. With zero spikes, `n_spikes` is 0 and `pli`, `preferred_phase`, `rayleigh_z` and `rayleigh_pvalue` are NaN.
 
@@ -28,6 +28,7 @@ Note: `peak_to_mean_contrast` (alias `pli`) is a histogram contrast with a sampl
 2. **Onset Bound Checking**: Check `fit['bound_status']`; mark `'lower'` or `'upper'` as censored, not interior physiological onset.
 3. **Time Base Units**: `st` and `onsets` are in seconds; `win_ms`, `bin_ms`, and `tau_ms` are in milliseconds.
 4. **Receptive-field mapping (`jnwb.rf`)**: Permutation `p_value` tests spatial selectivity only (`df_within == 0` yields `NaN`); `rf_overlap` requires converged fits (`fit_converged=True`), and callers should pass an explicit `rng`.
+5. **Cross-correlograms (`cross_correlogram`)**: Positive lag $\tau = t_{\text{target}} - t_{\text{source}} > 0$ means source precedes target (`asymmetry_index` is positive when source leads target for excitatory excess and inverts sign for inhibitory excess). Set `jitter_ms > bin_ms` (default 25 ms) to remove co-modulation much slower than `jitter_ms`; note that interval jitter destroys sub-`jitter_ms` refractoriness and bursting, `p_global_*` are one-sided while `global_*_band` use `alpha/2` per tail, and a sharp peak indicates millisecond-scale functional coupling (putative synaptic or common-input drive), not proof of a monosynaptic connection.
 
 ## 4. Minimal Workflow
 ```python

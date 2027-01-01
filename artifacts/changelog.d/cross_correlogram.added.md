@@ -1,0 +1,1 @@
+- Added `cross_correlogram` and `CrossCorrelogramResult` for interval-jitter-corrected CCGs in `jnwb/spiking.py`.

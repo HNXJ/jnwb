@@ -143,6 +143,13 @@ DECLARATIONS: Dict[str, Declaration] = {
         unit="unitless PPC/PLV with Hz, radians, and counts",
         base="seconds",
     ),
+    "jnwb.spiking.cross_correlogram": Declaration(
+        input_class=frozenset({"spikes"}),
+        estimator="interval-jitter-corrected spike-train cross-correlogram",
+        estimand="millisecond-scale pairwise spike temporal correlation",
+        unit="coincidences per geometric-mean spike, Hz, or counts vs ms lag",
+        base="seconds",
+    ),
     # "Input class: one unit's spike times in seconds"; "Unitless, between 0 and 1".
     "jnwb.unit_quality.presence_ratio": Declaration(
         input_class=frozenset({"spikes"}),

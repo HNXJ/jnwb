@@ -957,6 +957,7 @@ algorithm column still describes the replaced code for both rows.
 | `SpikeFieldCouplingResult` | result container | Dataclass holding frequency-resolved spike-field PPC0/PPC1/PPC2, PLV, Rayleigh, and surrogate statistics; no heavy `__post_init__`. |
 | `TemporalGeneralizationResult` | result container | Dataclass holding cross-temporal decoding generalization matrix, diagonal curve, SEMs, chance level, and optional permutation p/q matrices; no heavy `__post_init__`. |
 | `GeneralizedPhaseResult` | result container | Dataclass holding wideband generalized phase, amplitude, instantaneous frequency, negative-frequency mask, and optional spatial traveling-wave PGD, direction, speed, and spatial-shuffle p-value; no heavy `__post_init__`. |
+| `CrossCorrelogramResult` | result container | Dataclass holding lag axis, raw/jitter-expected/corrected CCG counts and normalized curves, peak/trough summaries, asymmetry index, and optional pointwise plus global max-statistic significance; no heavy `__post_init__`. |
 | `JPCAResult` | result container | Dataclass holding jPC projections, orthonormal basis, skew-symmetric dynamics matrix, oscillation frequencies, and covariance-matched surrogate statistics; no heavy `__post_init__`. |
 | `DPCAResult` | result container | Dataclass holding per-marginalization dPCA projections, orthonormal encoders, decoders, ANOVA variance shares, demixing scores, and surrogate p-values; no heavy `__post_init__`. |
 | `PoissonHMMResult` | result container | Dataclass holding Poisson HMM state firing rates, transition matrix, Viterbi MAP states, posteriors, log-likelihood, AIC/BIC, and optional CV log-likelihood; no heavy `__post_init__`. |
@@ -1026,6 +1027,7 @@ algorithm column still describes the replaced code for both rows.
 | `spike_field_coupling` | Cost is `O(M * F * T log T + (1 + B) * F * S)` for `M` trials, `F` frequencies, `T` time samples, `B` surrogates, and `S` total spikes. Not measured: the order is derived from the code. |
 | `temporal_generalization` | Cost is `O((1 + B) * K * T * (K_in * (N * P * min(N, P) + L * N * min(N, P) * C) + T * N_te * P * C))` for `B` permutations, `K` outer folds, `K_in <= 3` inner folds (1 when ungrouped), `T` time bins, `N` trials, `P` features, `L` ridge candidates, and `C` classes. Not measured: the order is derived from the code. |
 | `generalized_phase` | Cost is `O(M * C * T log T + C^2 * (D + log C) + C * K_nbr * D^2 + (1 + B) * M * S * K_nbr * D * T)` for `M` trials, `C` channels, `T` samples, `D` spatial dimensions, `S` local gradient sites, `K_nbr` local neighbors, and `B` spatial-shuffle surrogates. Not measured: the order is derived from the code. |
+| `cross_correlogram` | Cost is `O((1 + B) * (S_src log S_src + S_tgt log S_tgt + S_src log S_tgt + P_window) + (max_lag / jitter) * (U_int log U_int + jitter / bin))` with `O(n_bins)` jitter-expectation memory for `B` interval-jitter surrogates, `S_src` source spikes, `S_tgt` target spikes, `P_window` in-window spike pairs, and `U_int` occupied jitter intervals. Not measured: the order is derived from the code. |
 
 ## 9. Blockers
 

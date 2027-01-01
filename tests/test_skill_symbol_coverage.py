@@ -84,6 +84,7 @@ RETURNED_BY = {
     "CCAResult": ["canonical_correlation"],
     "ChannelQualityReport": ["assess_channel_quality"],
     "CommunicationSubspaceResult": ["communication_subspace"],
+    "CrossCorrelogramResult": ["cross_correlogram"],
     "TickClock": ["derive_tick_clock"],
     "EffectiveRate": ["effective_rate"],
     "FactorAnalysisResult": ["factor_analysis"],

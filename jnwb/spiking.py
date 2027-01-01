@@ -3491,4 +3491,425 @@ def spike_field_coupling(
     )
 
 
+from copy import deepcopy as _ccg_deepcopy  # noqa: E402
+
+from ._ccg import (  # noqa: E402
+    _count_ccg_trials,
+    _exact_interval_jitter_expected,
+    _run_ccg_jitter_surrogates,
+    _validate_ccg_options,
+    _validate_spike_input,
+)
+
+
+@_hmm_dataclass
+class CrossCorrelogramResult(_HMMDictAccessMixin):
+    """Result of :func:`cross_correlogram`.
+
+    Attributes:
+        lags_ms: Symmetric bin centers in milliseconds ``[-max_lag_ms, ..., +max_lag_ms]``
+            where positive lags denote ``source`` firing before ``target``
+            (``tau = t_target - t_source > 0``), shape ``(2 * n_half + 1,)``.
+        raw_counts: Raw coincidence counts per lag bin summed across trials,
+            shape ``(n_bins,)``.
+        jitter_expected_counts: Exact analytical expected coincidence counts under
+            uniform disjoint-interval jitter (Amarasingham et al., 2012), or ``None``
+            when ``jitter_ms=None``.
+        corrected_counts: Jitter-subtracted excess coincidence counts
+            ``raw_counts - jitter_expected_counts`` (equals ``raw_counts`` when
+            ``jitter_ms=None``), shape ``(n_bins,)``.
+        ccg_raw: Normalized raw cross-correlogram (by ``geometric_mean``,
+            ``source_rate``, or ``counts``), shape ``(n_bins,)``.
+        ccg_jitter_mean: Normalized analytical interval-jitter baseline, or
+            ``None`` when ``jitter_ms=None``.
+        ccg_corrected: Normalized jitter-corrected cross-correlogram, shape
+            ``(n_bins,)``.
+        peak_lag_ms: Lag (ms) of maximum ``ccg_corrected`` (ties broken toward the
+            smallest lag; ``NaN`` if empty).
+        peak_value: Maximum value of ``ccg_corrected`` (``NaN`` if empty).
+        trough_lag_ms: Lag (ms) of minimum ``ccg_corrected`` (ties broken toward
+            the smallest lag; ``NaN`` if empty).
+        trough_value: Minimum value of ``ccg_corrected`` (``NaN`` if empty).
+        asymmetry_index: Signed directional lag asymmetry over nonzero lags,
+            ``(sum(ccg_corrected[lags > 0]) - sum(ccg_corrected[lags < 0])) /
+            (sum(|ccg_corrected[lags > 0]|) + sum(|ccg_corrected[lags < 0]|))``
+            in ``[-1, 1]`` (lag ``0`` excluded; ``NaN`` if denominator is zero or
+            empty). Positive values indicate ``source`` leading ``target`` for
+            positive (excitatory) excess and invert sign for negative (inhibitory)
+            excess.
+        p_excitatory: Pointwise one-sided (``"greater"``) Phipson-Smyth p-values
+            across lags when ``n_surrogates > 0``, else ``None``.
+        p_inhibitory: Pointwise one-sided (``"less"``) Phipson-Smyth p-values
+            across lags when ``n_surrogates > 0``, else ``None``.
+        q_excitatory: BH-FDR adjusted excitatory q-values across the ``n_bins``
+            lags when ``n_surrogates > 0``, else ``None``.
+        q_inhibitory: BH-FDR adjusted inhibitory q-values across the ``n_bins``
+            lags when ``n_surrogates > 0``, else ``None``.
+        p_global_excitatory: One-sided family-wise error controlled global
+            max-statistic p-value across all lags (Fujisawa et al., 2008) when
+            ``n_surrogates > 0``, else ``None``. Checking both one-sided global
+            p-values at ``alpha`` gives two-sided FWER up to ``2 * alpha``; compare
+            each against ``alpha / 2`` for two-sided FWER control at ``alpha``.
+        p_global_inhibitory: One-sided family-wise error controlled global
+            min-statistic p-value across all lags when ``n_surrogates > 0``, else
+            ``None``.
+        global_upper_band: Empirical ``1 - alpha / 2`` quantile of surrogate global
+            maximum normalized excess (two-sided simultaneous upper band at level
+            ``alpha``; Fujisawa et al., 2008) when ``n_surrogates > 0``, else
+            ``None``. Linear quantile interpolation at small ``n_surrogates``
+            (``n_surrogates < 2 / alpha - 1``) can sit below the empirical maximum
+            even when the Phipson-Smyth p-value floor exceeds ``alpha / 2``.
+        global_lower_band: Empirical ``alpha / 2`` quantile of surrogate global
+            minimum normalized excess (two-sided simultaneous lower band at level
+            ``alpha``) when ``n_surrogates > 0``, else ``None``.
+        surrogate_std: Normalized sample SD of surrogate excess per bin (``NaN``
+            when ``n_surrogates < 2``) when ``n_surrogates > 0``, else ``None``.
+        seed_entropy: Integer entropy reproducing jitter surrogates when passed
+            back as ``rng=``.
+        n_source_spikes: Total source spike count across all trials.
+        n_target_spikes: Total target spike count across all trials.
+        n_trials: Number of trials.
+        params: Provenance dictionary of resolved call parameters.
+        diagnostics: Normalization factor, jitter-window metadata, and empty-train flags.
+    """
+
+    lags_ms: np.ndarray
+    raw_counts: np.ndarray
+    jitter_expected_counts: Optional[np.ndarray]
+    corrected_counts: np.ndarray
+    ccg_raw: np.ndarray
+    ccg_jitter_mean: Optional[np.ndarray]
+    ccg_corrected: np.ndarray
+    peak_lag_ms: float
+    peak_value: float
+    trough_lag_ms: float
+    trough_value: float
+    asymmetry_index: float
+    p_excitatory: Optional[np.ndarray]
+    p_inhibitory: Optional[np.ndarray]
+    q_excitatory: Optional[np.ndarray]
+    q_inhibitory: Optional[np.ndarray]
+    p_global_excitatory: Optional[float]
+    p_global_inhibitory: Optional[float]
+    global_upper_band: Optional[float]
+    global_lower_band: Optional[float]
+    surrogate_std: Optional[np.ndarray]
+    seed_entropy: int
+    n_source_spikes: int
+    n_target_spikes: int
+    n_trials: int
+    params: Dict[str, Any] = _hmm_field(default_factory=dict)
+    diagnostics: Dict[str, Any] = _hmm_field(default_factory=dict)
+
+    def to_dict(self) -> Dict[str, Any]:
+        return {
+            "lags_ms": self.lags_ms.tolist(),
+            "raw_counts": self.raw_counts.tolist(),
+            "jitter_expected_counts": (
+                None if self.jitter_expected_counts is None else self.jitter_expected_counts.tolist()
+            ),
+            "corrected_counts": self.corrected_counts.tolist(),
+            "ccg_raw": self.ccg_raw.tolist(),
+            "ccg_jitter_mean": (
+                None if self.ccg_jitter_mean is None else self.ccg_jitter_mean.tolist()
+            ),
+            "ccg_corrected": self.ccg_corrected.tolist(),
+            "peak_lag_ms": float(self.peak_lag_ms),
+            "peak_value": float(self.peak_value),
+            "trough_lag_ms": float(self.trough_lag_ms),
+            "trough_value": float(self.trough_value),
+            "asymmetry_index": float(self.asymmetry_index),
+            "p_excitatory": None if self.p_excitatory is None else self.p_excitatory.tolist(),
+            "p_inhibitory": None if self.p_inhibitory is None else self.p_inhibitory.tolist(),
+            "q_excitatory": None if self.q_excitatory is None else self.q_excitatory.tolist(),
+            "q_inhibitory": None if self.q_inhibitory is None else self.q_inhibitory.tolist(),
+            "p_global_excitatory": (
+                None if self.p_global_excitatory is None else float(self.p_global_excitatory)
+            ),
+            "p_global_inhibitory": (
+                None if self.p_global_inhibitory is None else float(self.p_global_inhibitory)
+            ),
+            "global_upper_band": (
+                None if self.global_upper_band is None else float(self.global_upper_band)
+            ),
+            "global_lower_band": (
+                None if self.global_lower_band is None else float(self.global_lower_band)
+            ),
+            "surrogate_std": None if self.surrogate_std is None else self.surrogate_std.tolist(),
+            "seed_entropy": int(self.seed_entropy),
+            "n_source_spikes": int(self.n_source_spikes),
+            "n_target_spikes": int(self.n_target_spikes),
+            "n_trials": int(self.n_trials),
+            "params": _ccg_deepcopy(self.params),
+            "diagnostics": _ccg_deepcopy(self.diagnostics),
+        }
+
+
+def cross_correlogram(
+    source_spikes: Any,
+    target_spikes: Any,
+    *,
+    bin_ms: float,
+    max_lag_ms: float = 50.0,
+    jitter_ms: Optional[float] = 25.0,
+    normalization: str = "geometric_mean",
+    n_surrogates: int,
+    alpha: float = 0.05,
+    rng: RNGLike = DEFAULT_SEED,
+) -> CrossCorrelogramResult:
+    """Compute a jitter-corrected spike-train cross-correlogram (Amarasingham et al., 2012).
+
+    Counts spike coincidences at lag ``tau = t_target - t_source`` across symmetric
+    half-open bins ``[edges[k], edges[k+1])`` centered at ``0`` ms, where positive
+    lags denote ``source`` firing before ``target``. When ``jitter_ms`` is given,
+    subtracts the exact analytical expectation under independent uniform spike
+    jitter within fixed disjoint intervals ``[m * J, (m + 1) * J)`` anchored at
+    ``t = 0`` (exact piecewise-quadratic integral of the triangular lag kernel of
+    ``U_2 - U_1``; Amarasingham et al., 2012), removing firing-rate co-modulation
+    much slower than ``jitter_ms`` without Monte Carlo baseline noise.
+
+    When ``n_surrogates > 0``, draws exchangeable two-train disjoint-interval
+    jitter surrogates (matching the exact analytical null) to compute pointwise
+    one-sided excitatory (``"greater"``) and inhibitory (``"less"``) Phipson-Smyth
+    p-values, separate per-tail BH-FDR q-values across ``n_bins``, one-sided
+    family-wise error controlled global max/min-statistic p-values, and two-sided
+    simultaneous acceptance bands (``global_upper_band``, ``global_lower_band`` at
+    the ``1 - alpha / 2`` and ``alpha / 2`` quantiles; Fujisawa et al., 2008).
+
+    **Scientific qualifications:**
+    - A sharp peak or trough on a jitter-corrected CCG indicates millisecond-scale
+      functional temporal coupling (putative synaptic drive or shared fast common
+      input), never proof of a monosynaptic connection on its own.
+    - Two-train independent uniform interval jitter tests the conditional
+      independent-given-interval-counts null; it destroys sub-``jitter_ms``
+      autocorrelation, refractory periods, and burst structure in both trains,
+      is anchored to the fixed ``t = 0`` interval grid (finite-sample boundary
+      phase sensitivity), and calling ``cross_correlogram(s, s, ...)`` includes
+      ``N`` self-coincidences at lag ``0``.
+    - ``normalization="geometric_mean"`` divides by ``sqrt(N_source * N_target)``
+      (Smith & Kohn, 2008) without a finite-trial triangular overlap factor
+      ``theta(tau) = T - |tau|`` (because raw spike-time inputs carry no trial
+      duration), matching closely when ``max_lag_ms`` is much smaller than the
+      recording or trial duration.
+
+    Args:
+        source_spikes: 1-D array of source spike times in seconds, or sequence of
+            1-D per-trial spike-time arrays matching ``target_spikes`` length.
+        target_spikes: 1-D array of target spike times in seconds, or sequence of
+            1-D per-trial spike-time arrays matching ``source_spikes`` length.
+        bin_ms: Lag bin width in milliseconds (finite scalar > 0; required, no default).
+        max_lag_ms: Maximum lag magnitude in milliseconds; must be an exact
+            positive integer multiple of ``bin_ms`` (default ``50.0``).
+        jitter_ms: Disjoint interval jitter width in milliseconds (must be
+            strictly greater than ``bin_ms``; default ``25.0``), or ``None`` to
+            skip jitter correction.
+        normalization: Scaling applied to ``ccg_raw``, ``ccg_jitter_mean``, and
+            ``ccg_corrected``: ``"geometric_mean"`` (divides by
+            ``sqrt(N_source * N_target)``, dimensionless coincidences per
+            geometric-mean spike; Smith & Kohn, 2008), ``"source_rate"`` (divides
+            by ``N_source * bin_s``, yielding coincidences per source spike per
+            second in Hz), or ``"counts"``.
+        n_surrogates: Number of two-train interval-jitter surrogates (``0`` skips
+            surrogate testing; required keyword argument).
+        alpha: Two-sided significance level in ``(0, 1)`` for the simultaneous
+            global acceptance bands (``alpha / 2`` per tail; default ``0.05``).
+        rng: Random seed (``int``), ``numpy.random.Generator``, or ``None`` for
+            fresh OS entropy. Reproducible via ``result.seed_entropy``.
+
+    Returns:
+        :class:`CrossCorrelogramResult` with ``lags_ms``, raw/jitter/corrected
+        counts and normalized curves, peak/trough summaries, ``asymmetry_index``,
+        and optional pointwise + global max-statistic significance fields.
+
+    Raises:
+        ValueError: On invalid spike array shapes/dtypes/non-finite values,
+            mismatched single-trial vs multi-trial layouts or trial counts,
+            invalid ``bin_ms``/``max_lag_ms``/``jitter_ms``/``normalization``/
+            ``n_surrogates``/``alpha``, non-integer ``max_lag_ms / bin_ms``,
+            excessive bin counts or timestamp-to-jitter ratios, or
+            ``n_surrogates > 0`` with ``jitter_ms=None``.
+        TypeError: On invalid ``rng`` type or omitted ``bin_ms`` or ``n_surrogates``.
+
+    References:
+        Amarasingham, A., Harrison, M. T., Hatsopoulos, N. G., & Geman, S. (2012).
+        Conditional modeling and the jitter method of spike resampling.
+        *Journal of Neurophysiology*, 107(2), 517-531. doi:10.1152/jn.00633.2011
+
+        Fujisawa, S., Amarasingham, A., Harrison, M. T., & Buzsáki, G. (2008).
+        Behavior-dependent short-term assembly dynamics in the medial prefrontal
+        cortex. *Nature Neuroscience*, 11(7), 823-833. doi:10.1038/nn.2134
+
+        Smith, M. A., & Kohn, A. (2008). Spatial and temporal scales of neuronal
+        correlation in primary visual cortex. *Journal of Neuroscience*, 28(48),
+        12591-12603. doi:10.1523/JNEUROSCI.2929-08.2008
+
+        Phipson, B., & Smyth, G. K. (2010). Permutation p-values should never be
+        zero: calculating exact p-values when permutations are randomly drawn.
+        *Statistical Applications in Genetics and Molecular Biology*, 9(1).
+        doi:10.2202/1544-6115.1585
+
+        Benjamini, Y., & Hochberg, Y. (1995). Controlling the false discovery
+        rate: a practical and powerful approach to multiple testing. *Journal of
+        the Royal Statistical Society Series B*, 57(1), 289-300.
+        doi:10.1111/j.2517-6161.1995.tb02031.x
+    """
+    func_name = "cross_correlogram"
+    src_trials, src_is_1d = _validate_spike_input(source_spikes, "source_spikes", func_name)
+    tgt_trials, tgt_is_1d = _validate_spike_input(target_spikes, "target_spikes", func_name)
+    if src_is_1d != tgt_is_1d or len(src_trials) != len(tgt_trials):
+        raise ValueError(
+            f"{func_name}: source_spikes and target_spikes must share layout and trial count "
+            f"(got {len(src_trials)} vs {len(tgt_trials)} trials)."
+        )
+
+    bin_val, max_val, n_half, jit_val, norm_name, n_surr, alpha_val = _validate_ccg_options(
+        bin_ms, max_lag_ms, jitter_ms, normalization, n_surrogates, alpha, func_name
+    )
+    gen, seed_entropy = recorded_rng(rng, func_name)
+
+    n_trials = len(src_trials)
+    n_src = int(sum(s.size for s in src_trials))
+    n_tgt = int(sum(t.size for t in tgt_trials))
+    n_bins = 2 * n_half + 1
+    bin_s = bin_val / 1000.0
+    lags_ms = (np.arange(n_bins, dtype=np.float64) - float(n_half)) * bin_val
+    edges_s = (np.arange(n_bins + 1, dtype=np.float64) - float(n_half) - 0.5) * bin_s
+
+    raw_counts = _count_ccg_trials(src_trials, tgt_trials, edges_s).astype(np.float64)
+
+    if jit_val is not None:
+        jitter_s = jit_val / 1000.0
+        jitter_expected: Optional[np.ndarray] = _exact_interval_jitter_expected(
+            src_trials, tgt_trials, edges_s, jitter_s
+        )
+        corrected_counts = raw_counts - jitter_expected
+    else:
+        jitter_s = None
+        jitter_expected = None
+        corrected_counts = raw_counts.copy()
+
+    empty_pair = (n_src == 0) or (n_tgt == 0)
+    if norm_name == "geometric_mean":
+        norm_denom = float(np.sqrt(float(n_src) * float(n_tgt)))
+    elif norm_name == "source_rate":
+        norm_denom = float(n_src) * bin_s
+    elif norm_name == "counts":
+        norm_denom = 1.0
+    else:
+        raise ValueError(f"{func_name}: unrecognized normalization {norm_name!r}.")
+
+    if norm_denom > 0.0 and not empty_pair:
+        norm_scale = 1.0 / norm_denom
+        ccg_raw = raw_counts * norm_scale
+        ccg_jit = None if jitter_expected is None else jitter_expected * norm_scale
+        ccg_corr = corrected_counts * norm_scale
+        peak_idx = int(np.argmax(ccg_corr))
+        trough_idx = int(np.argmin(ccg_corr))
+        peak_lag = float(lags_ms[peak_idx])
+        peak_val = float(ccg_corr[peak_idx])
+        trough_lag = float(lags_ms[trough_idx])
+        trough_val = float(ccg_corr[trough_idx])
+        pos_mask = lags_ms > 0.0
+        neg_mask = lags_ms < 0.0
+        pos_sum = float(np.sum(ccg_corr[pos_mask]))
+        neg_sum = float(np.sum(ccg_corr[neg_mask]))
+        abs_denom = float(np.sum(np.abs(ccg_corr[pos_mask])) + np.sum(np.abs(ccg_corr[neg_mask])))
+        asym = (pos_sum - neg_sum) / abs_denom if abs_denom > 0.0 else float("nan")
+    else:
+        norm_scale = float("nan")
+        ccg_raw = np.full(n_bins, np.nan, dtype=np.float64) if norm_name != "counts" else raw_counts.copy()
+        ccg_jit = (
+            None
+            if jitter_expected is None
+            else (np.full(n_bins, np.nan, dtype=np.float64) if norm_name != "counts" else jitter_expected.copy())
+        )
+        ccg_corr = np.full(n_bins, np.nan, dtype=np.float64) if norm_name != "counts" else corrected_counts.copy()
+        peak_lag = float("nan")
+        peak_val = float("nan")
+        trough_lag = float("nan")
+        trough_val = float("nan")
+        asym = float("nan")
+
+    p_exc = p_inh = q_exc = q_inh = surr_std = None
+    p_glob_exc = p_glob_inh = glob_up = glob_lo = None
+    if n_surr > 0 and jitter_expected is not None and jitter_s is not None:
+        if not empty_pair:
+            sres = _run_ccg_jitter_surrogates(
+                src_trials,
+                tgt_trials,
+                edges_s,
+                jitter_s,
+                jitter_expected,
+                corrected_counts,
+                n_surr,
+                alpha_val,
+                gen,
+            )
+            p_exc = sres["p_excitatory"]
+            p_inh = sres["p_inhibitory"]
+            q_exc = sres["q_excitatory"]
+            q_inh = sres["q_inhibitory"]
+            p_glob_exc = sres["p_global_excitatory"]
+            p_glob_inh = sres["p_global_inhibitory"]
+            glob_up = float(sres["global_upper_band_counts"] * norm_scale)
+            glob_lo = float(sres["global_lower_band_counts"] * norm_scale)
+            surr_std = sres["surrogate_std_counts"] * norm_scale
+        else:
+            p_exc = np.full(n_bins, np.nan, dtype=np.float64)
+            p_inh = np.full(n_bins, np.nan, dtype=np.float64)
+            q_exc = np.full(n_bins, np.nan, dtype=np.float64)
+            q_inh = np.full(n_bins, np.nan, dtype=np.float64)
+            p_glob_exc = float("nan")
+            p_glob_inh = float("nan")
+            glob_up = float("nan")
+            glob_lo = float("nan")
+            surr_std = np.full(n_bins, np.nan, dtype=np.float64)
+
+    diagnostics: Dict[str, Any] = {
+        "is_1d_input": src_is_1d,
+        "empty_pair": empty_pair,
+        "n_bins": n_bins,
+        "normalization_denominator": norm_denom,
+    }
+    params: Dict[str, Any] = {
+        "bin_ms": bin_val,
+        "max_lag_ms": max_val,
+        "jitter_ms": jit_val,
+        "normalization": norm_name,
+        "n_surrogates": n_surr,
+        "alpha": alpha_val,
+        "surrogate_scheme": None if n_surr == 0 else "interval_jitter",
+        "surrogate_seed_entropy": int(seed_entropy),
+    }
+    return CrossCorrelogramResult(
+        lags_ms=lags_ms,
+        raw_counts=raw_counts,
+        jitter_expected_counts=jitter_expected,
+        corrected_counts=corrected_counts,
+        ccg_raw=ccg_raw,
+        ccg_jitter_mean=ccg_jit,
+        ccg_corrected=ccg_corr,
+        peak_lag_ms=peak_lag,
+        peak_value=peak_val,
+        trough_lag_ms=trough_lag,
+        trough_value=trough_val,
+        asymmetry_index=asym,
+        p_excitatory=p_exc,
+        p_inhibitory=p_inh,
+        q_excitatory=q_exc,
+        q_inhibitory=q_inh,
+        p_global_excitatory=p_glob_exc,
+        p_global_inhibitory=p_glob_inh,
+        global_upper_band=glob_up,
+        global_lower_band=glob_lo,
+        surrogate_std=surr_std,
+        seed_entropy=int(seed_entropy),
+        n_source_spikes=n_src,
+        n_target_spikes=n_tgt,
+        n_trials=n_trials,
+        params=params,
+        diagnostics=diagnostics,
+    )
+
+
 

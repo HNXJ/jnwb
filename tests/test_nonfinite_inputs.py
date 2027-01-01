@@ -177,6 +177,7 @@ LEAF = {
     'gaussian_smooth_rate': 'bin_ms',
     'gaze_departure_onsets': 'trial_starts',
     'generalized_phase': 'data',
+    'cross_correlogram': 'source_spikes',
     'get_snr_analysis': 'units_df[snr]',
     'granger': 'X',
     'granger_nonparametric': 'X',
@@ -563,6 +564,11 @@ def _overrides(rng):
             "fs": 500.0,
             "n_surrogates": 0,
             "signal_class": "lfp"},
+        "cross_correlogram": {
+            "source_spikes": np.sort(rng.uniform(0.0, 2.0, 25)),
+            "target_spikes": np.sort(rng.uniform(0.0, 2.0, 25)),
+            "bin_ms": 1.0,
+            "n_surrogates": 0},
         "classify_response_significance": {
             "metrics": {"response_count": 10,
                         "response_counts": np.array([3, 4, 3]),
@@ -867,7 +873,7 @@ def _plain_functions():
 
 def test_examined_set_covers_every_plain_function():
     names = _plain_functions()
-    assert len(names) == 210, f"expected 210 plain functions, saw {len(names)}"
+    assert len(names) == 211, f"expected 211 plain functions, saw {len(names)}"
     assert set(EXEMPT) | set(LEAF) | set(NAN_PROPAGATES) == set(names)
     assert set(LEAF) & set(EXEMPT) == set()
     assert set(LEAF) & set(NAN_PROPAGATES) == set()

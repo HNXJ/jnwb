@@ -437,6 +437,8 @@ __all__ = [
     'PointProcessGLMResult',
     'spike_field_coupling',
     'SpikeFieldCouplingResult',
+    'cross_correlogram',
+    'CrossCorrelogramResult',
 
     # Receptive field mapping
     'rf',
