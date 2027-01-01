@@ -2586,6 +2586,328 @@ def _eval_glm_cv(
     return cv_d2, cv_sem, cv_bps, fold_d2, selected_ridges
 
 
+def _validate_glm_float(val: Any, name: str, *, strict_pos: bool, func_name: str) -> float:
+    if isinstance(val, (bool, np.bool_, str, bytes)):
+        bound_msg = "positive" if strict_pos else "non-negative"
+        raise ValueError(f"{func_name}: {name} must be a {bound_msg} finite float; got {val!r}.")
+    try:
+        out = float(val)
+    except (TypeError, ValueError):
+        bound_msg = "positive" if strict_pos else "non-negative"
+        raise ValueError(f"{func_name}: {name} must be a {bound_msg} finite float; got {val!r}.") from None
+    bad = (not np.isfinite(out)) or (out <= 0.0 if strict_pos else out < 0.0)
+    if bad:
+        bound_msg = "strictly positive" if strict_pos else ">= 0"
+        raise ValueError(f"{func_name}: {name} must be finite and {bound_msg}; got {val!r}.")
+    return out
+
+
+def _validate_glm_y_X(
+    y: np.ndarray, X: np.ndarray, func_name: str
+) -> Tuple[np.ndarray, np.ndarray, np.ndarray, bool]:
+    from scipy.special import gammaln
+
+    raw_y = np.asarray(y)
+    if raw_y.dtype.kind not in ("i", "u", "f"):
+        raise ValueError(
+            f"{func_name}: y must be real-valued numeric spike counts (not bool/complex/string/object); "
+            f"got dtype {raw_y.dtype}."
+        )
+    y_arr = np.asarray(raw_y, dtype=np.float64)
+    if y_arr.ndim != 1 or y_arr.shape[0] < 2:
+        raise ValueError(f"{func_name}: y must be a 1-D array with at least 2 observations; got shape {y_arr.shape}.")
+    if not np.all(np.isfinite(y_arr)):
+        raise ValueError(f"{func_name}: y contains {int(np.sum(~np.isfinite(y_arr)))} non-finite value(s).")
+    if np.any(y_arr < 0.0):
+        raise ValueError(f"{func_name}: y must be non-negative.")
+    log_fact = gammaln(y_arr + 1.0)
+    if not np.all(np.isfinite(log_fact)):
+        raise ValueError(f"{func_name}: y contains count(s) too large for finite log-factorial evaluation.")
+    non_integer = bool(np.any(y_arr != np.floor(y_arr)))
+    if non_integer:
+        warnings.warn(
+            f"{func_name}: y contains non-integer values; evaluating continuous "
+            "gammaln(y + 1) yields an unnormalized quasi-Poisson score whose AIC/BIC are not "
+            "exact discrete likelihood criteria.",
+            UserWarning,
+            stacklevel=3,
+        )
+
+    raw_X = np.asarray(X)
+    if raw_X.dtype.kind not in ("i", "u", "f"):
+        raise ValueError(
+            f"{func_name}: X must be a real-valued numeric 2-D array (not bool/complex/string/object); "
+            f"got dtype {raw_X.dtype}."
+        )
+    X_arr = np.asarray(raw_X, dtype=np.float64)
+    if X_arr.ndim != 2:
+        raise ValueError(f"{func_name}: X must be 2-D (n_obs, n_features); got shape {X_arr.shape}.")
+    if not np.all(np.isfinite(X_arr)):
+        raise ValueError(f"{func_name}: X contains {int(np.sum(~np.isfinite(X_arr)))} non-finite value(s).")
+    if X_arr.shape[0] != y_arr.shape[0]:
+        raise ValueError(
+            f"{func_name}: X has {X_arr.shape[0]} rows but y has {y_arr.shape[0]} observations; must match."
+        )
+    if X_arr.shape[1] < 1:
+        raise ValueError(f"{func_name}: X must have at least 1 feature column; got shape {X_arr.shape}.")
+    return y_arr, X_arr, log_fact, non_integer
+
+
+def _validate_glm_ridge_grid(
+    ridge_grid: Optional[Union[float, _GLM_Sequence[float]]],
+    n_folds_int: int,
+    func_name: str,
+) -> Tuple[float, ...]:
+    if ridge_grid is None:
+        return (1e-4, 1e-3, 1e-2, 1e-1, 1.0, 10.0) if n_folds_int >= 2 else (1e-2,)
+    if isinstance(ridge_grid, (bool, np.bool_, str, bytes)):
+        raise ValueError(f"{func_name}: ridge_grid must be a float or sequence of non-negative finite floats.")
+    if isinstance(ridge_grid, (int, float, np.integer, np.floating)):
+        cand_list = [ridge_grid]
+    elif isinstance(ridge_grid, np.ndarray):
+        if ridge_grid.ndim != 1:
+            raise ValueError(f"{func_name}: ridge_grid array must be 1-D; got shape {ridge_grid.shape}.")
+        cand_list = ridge_grid.tolist()
+    elif isinstance(ridge_grid, _GLM_Sequence):
+        cand_list = list(ridge_grid)
+    else:
+        raise ValueError(f"{func_name}: ridge_grid must be a float or sequence of non-negative finite floats.")
+    if not cand_list:
+        raise ValueError(f"{func_name}: ridge_grid must be non-empty.")
+    ridge_tuple = tuple(
+        _validate_glm_float(rv, "ridge_grid entry", strict_pos=False, func_name=func_name)
+        for rv in cand_list
+    )
+    if n_folds_int == 0 and len(ridge_tuple) > 1:
+        raise ValueError(
+            f"{func_name}: multiple ridge_grid values require n_folds >= 2 for cross-validated selection; "
+            "pass a single float when n_folds=0."
+        )
+    return ridge_tuple
+
+
+def _validate_glm_groups(
+    groups: Optional[np.ndarray], n_obs: int, n_folds_int: int, func_name: str
+) -> Optional[np.ndarray]:
+    if groups is None:
+        return None
+    g_raw = np.asarray(groups)
+    if g_raw.ndim != 1 or g_raw.shape[0] != n_obs:
+        raise ValueError(
+            f"{func_name}: groups must be a 1-D array of length n_obs={n_obs}; got shape {g_raw.shape}."
+        )
+    if g_raw.dtype == np.bool_ or np.iscomplexobj(g_raw):
+        raise ValueError(
+            f"{func_name}: groups must hold discrete real/string labels (not bool/complex); got dtype {g_raw.dtype}."
+        )
+    if np.issubdtype(g_raw.dtype, np.floating) and not np.all(np.isfinite(g_raw)):
+        raise ValueError(f"{func_name}: groups contains non-finite value(s).")
+    if g_raw.dtype == object:
+        for item in g_raw:
+            if item is None or isinstance(item, (bool, np.bool_, complex, np.complexfloating)):
+                raise ValueError(f"{func_name}: groups contains invalid label {item!r}.")
+            if not isinstance(item, _GLM_Hashable):
+                raise ValueError(f"{func_name}: groups contains unhashable label {item!r}.")
+            if isinstance(item, (float, np.floating)) and not np.isfinite(item):
+                raise ValueError(f"{func_name}: groups contains non-finite value(s).")
+    label_map: Dict[Any, int] = {}
+    encoded = np.empty(n_obs, dtype=np.int64)
+    is_obj = g_raw.dtype == object
+    for idx, item in enumerate(g_raw.tolist()):
+        key = (type(item).__name__, item) if is_obj else item
+        if key not in label_map:
+            label_map[key] = len(label_map)
+        encoded[idx] = label_map[key]
+    if n_folds_int >= 2 and len(label_map) < n_folds_int:
+        raise ValueError(
+            f"{func_name}: groups has only {len(label_map)} unique group(s), fewer than n_folds={n_folds_int}."
+        )
+    return encoded
+
+
+def _validate_glm_feature_groups(
+    feature_groups: Optional[_GLM_Mapping[str, _GLM_Sequence[int]]],
+    n_features: int,
+    func_name: str,
+) -> Optional[Dict[str, Tuple[int, ...]]]:
+    if feature_groups is None:
+        return None
+    if not isinstance(feature_groups, _GLM_Mapping) or len(feature_groups) == 0:
+        raise ValueError(f"{func_name}: feature_groups must be a non-empty mapping of name -> column indices.")
+    parsed: Dict[str, Tuple[int, ...]] = {}
+    for gname, cols in feature_groups.items():
+        if not isinstance(gname, str) or not gname.strip():
+            raise ValueError(f"{func_name}: feature_groups keys must be non-empty strings; got {gname!r}.")
+        if isinstance(cols, np.ndarray):
+            if cols.ndim != 1:
+                raise ValueError(f"{func_name}: feature_groups[{gname!r}] array must be 1-D; got shape {cols.shape}.")
+            cols_iter = cols.tolist()
+        elif isinstance(cols, (str, bytes)) or not isinstance(cols, _GLM_Sequence):
+            raise ValueError(f"{func_name}: feature_groups[{gname!r}] must be a sequence of integer column indices.")
+        else:
+            cols_iter = list(cols)
+        col_list: List[int] = []
+        seen: set[int] = set()
+        for c in cols_iter:
+            if isinstance(c, (bool, np.bool_)) or not isinstance(c, (int, np.integer)):
+                raise ValueError(f"{func_name}: feature_groups[{gname!r}] index must be an integer; got {c!r}.")
+            ci = int(c)
+            if ci < 0 or ci >= n_features:
+                raise ValueError(
+                    f"{func_name}: feature_groups[{gname!r}] index {ci} out of bounds for n_features={n_features}."
+                )
+            if ci in seen:
+                raise ValueError(f"{func_name}: feature_groups[{gname!r}] contains duplicate index {ci}.")
+            seen.add(ci)
+            col_list.append(ci)
+        if not col_list:
+            raise ValueError(f"{func_name}: feature_groups[{gname!r}] must be non-empty.")
+        parsed[gname] = tuple(sorted(col_list))
+    return parsed
+
+
+def _build_glm_inner_folds(
+    outer_folds: List[Tuple[np.ndarray, np.ndarray]],
+    group_ids: Optional[np.ndarray],
+    ridge_tuple: Tuple[float, ...],
+    gen: np.random.Generator,
+    func_name: str,
+) -> Tuple[List[Optional[List[Tuple[np.ndarray, np.ndarray]]]], str]:
+    if len(ridge_tuple) <= 1:
+        return [None] * len(outer_folds), "none"
+    inner_per_outer: List[Optional[List[Tuple[np.ndarray, np.ndarray]]]] = []
+    scheme = "none"
+    warned_single_group = False
+    warned_tiny_fold = False
+    for tr_idx, _ in outer_folds:
+        if tr_idx.size < 2:
+            if not warned_tiny_fold:
+                warnings.warn(
+                    f"{func_name}: outer training fold has fewer than 2 observations; "
+                    "skipping inner ridge_grid selection and using ridge_grid[0] for that fold.",
+                    UserWarning,
+                    stacklevel=3,
+                )
+                warned_tiny_fold = True
+            inner_per_outer.append(None)
+            scheme = "skipped_tiny_training_fold"
+            continue
+        if group_ids is not None:
+            tr_g = group_ids[tr_idx]
+            n_tr_g = int(np.unique(tr_g).size)
+            if n_tr_g >= 2:
+                inner_per_outer.append(_make_glm_folds(tr_idx.size, min(3, n_tr_g), tr_g, gen))
+                if scheme == "none":
+                    scheme = "grouped_inner_kfold"
+                continue
+            if not warned_single_group:
+                warnings.warn(
+                    f"{func_name}: outer training fold contains only 1 unique group; "
+                    "falling back to ungrouped inner K-fold for ridge_grid selection "
+                    "(pass >= 3 unique groups or a single ridge value to avoid this).",
+                    UserWarning,
+                    stacklevel=3,
+                )
+                warned_single_group = True
+            inner_per_outer.append(_make_glm_folds(tr_idx.size, min(3, tr_idx.size), None, gen))
+            scheme = "inner_kfold_single_group_fallback"
+            continue
+        inner_per_outer.append(_make_glm_folds(tr_idx.size, min(3, tr_idx.size), None, gen))
+        if scheme == "none":
+            scheme = "inner_kfold"
+    return inner_per_outer, scheme
+
+
+def _select_glm_best_ridge(
+    y_arr: np.ndarray,
+    X_arr: np.ndarray,
+    bin_val: float,
+    outer_folds: List[Tuple[np.ndarray, np.ndarray]],
+    ridge_tuple: Tuple[float, ...],
+    std_flag: bool,
+    max_iter_int: int,
+    tol_val: float,
+) -> float:
+    if len(ridge_tuple) == 1:
+        return float(ridge_tuple[0])
+    best_ridge = float(ridge_tuple[0])
+    best_outer_dev = np.inf
+    for lam in ridge_tuple:
+        d_sum = 0.0
+        for tr_idx, va_idx in outer_folds:
+            b0_o, c_o, _, _, _, _, _, _ = _fit_poisson_ridge_irls(
+                y_arr[tr_idx], X_arr[tr_idx], bin_val, lam, std_flag, max_iter_int, tol_val
+            )
+            mu_o = _predict_poisson_mu(X_arr[va_idx], b0_o, c_o, bin_val)
+            d_sum += _poisson_deviance(y_arr[va_idx], mu_o)
+        if d_sum < best_outer_dev:
+            best_outer_dev = d_sum
+            best_ridge = float(lam)
+    return best_ridge
+
+
+def _partition_glm_groups(
+    y_arr: np.ndarray,
+    X_arr: np.ndarray,
+    bin_val: float,
+    parsed_groups: Dict[str, Tuple[int, ...]],
+    *,
+    outer_folds: Optional[List[Tuple[np.ndarray, np.ndarray]]],
+    inner_folds_per_outer: List[Optional[List[Tuple[np.ndarray, np.ndarray]]]],
+    ridge_tuple: Tuple[float, ...],
+    best_ridge: float,
+    std_flag: bool,
+    max_iter_int: int,
+    tol_val: float,
+    full_d2: float,
+    null_dev_all: float,
+) -> Tuple[Dict[str, float], Dict[str, float], str]:
+    n_features = X_arr.shape[1]
+    group_unique: Dict[str, float] = {}
+    group_marginal: Dict[str, float] = {}
+    use_cv = outer_folds is not None
+    basis = "cv" if use_cv else "train"
+
+    for gname, gcols in parsed_groups.items():
+        gset = set(gcols)
+        keep_drop = [j for j in range(n_features) if j not in gset]
+        if not keep_drop:
+            d2_without = 0.0 if np.isfinite(full_d2) else float("nan")
+        elif use_cv:
+            assert outer_folds is not None
+            d2_without, _, _, _, _ = _eval_glm_cv(
+                y_arr, X_arr[:, keep_drop], bin_val, outer_folds, inner_folds_per_outer,
+                ridge_tuple, std_flag, max_iter_int, tol_val,
+            )
+        else:
+            b0_d, c_d, _, _, _, _, _, _ = _fit_poisson_ridge_irls(
+                y_arr, X_arr[:, keep_drop], bin_val, best_ridge, std_flag, max_iter_int, tol_val
+            )
+            mu_d = _predict_poisson_mu(X_arr[:, keep_drop], b0_d, c_d, bin_val)
+            d2_without = r_squared(_poisson_deviance(y_arr, mu_d), null_dev_all, floor=1e-12)
+
+        if use_cv:
+            assert outer_folds is not None
+            d2_alone, _, _, _, _ = _eval_glm_cv(
+                y_arr, X_arr[:, list(gcols)], bin_val, outer_folds, inner_folds_per_outer,
+                ridge_tuple, std_flag, max_iter_int, tol_val,
+            )
+        else:
+            b0_m, c_m, _, _, _, _, _, _ = _fit_poisson_ridge_irls(
+                y_arr, X_arr[:, list(gcols)], bin_val, best_ridge, std_flag, max_iter_int, tol_val
+            )
+            mu_m = _predict_poisson_mu(X_arr[:, list(gcols)], b0_m, c_m, bin_val)
+            d2_alone = r_squared(_poisson_deviance(y_arr, mu_m), null_dev_all, floor=1e-12)
+
+        group_unique[gname] = (
+            float(full_d2 - d2_without)
+            if (np.isfinite(full_d2) and np.isfinite(d2_without))
+            else float("nan")
+        )
+        group_marginal[gname] = float(d2_alone)
+    return group_unique, group_marginal, basis
+
+
 def point_process_glm(
     y: np.ndarray,
     X: np.ndarray,
@@ -2672,64 +2994,12 @@ def point_process_glm(
           correlations and visual signalling in a complete neuronal population.
           *Nature* 454(7207), 995-999. doi:10.1038/nature07140
     """
-    from scipy.special import gammaln
-
     func_name = "point_process_glm"
     _check_signal_class(func_name, signal_class, 1)
 
-    if isinstance(bin_s, (bool, np.bool_, str, bytes)):
-        raise ValueError(f"{func_name}: bin_s must be a positive finite float (seconds); got {bin_s!r}.")
-    try:
-        bin_val = float(bin_s)
-    except (TypeError, ValueError):
-        raise ValueError(f"{func_name}: bin_s must be a positive finite float (seconds); got {bin_s!r}.") from None
-    if not np.isfinite(bin_val) or bin_val <= 0.0:
-        raise ValueError(f"{func_name}: bin_s must be finite and strictly positive (seconds); got {bin_s!r}.")
-
-    raw_y = np.asarray(y)
-    if raw_y.dtype.kind not in ("i", "u", "f"):
-        raise ValueError(
-            f"{func_name}: y must be real-valued numeric spike counts (not bool/complex/string/object); "
-            f"got dtype {raw_y.dtype}."
-        )
-    y_arr = np.asarray(raw_y, dtype=np.float64)
-    if y_arr.ndim != 1 or y_arr.shape[0] < 2:
-        raise ValueError(f"{func_name}: y must be a 1-D array with at least 2 observations; got shape {y_arr.shape}.")
-    if not np.all(np.isfinite(y_arr)):
-        raise ValueError(f"{func_name}: y contains {int(np.sum(~np.isfinite(y_arr)))} non-finite value(s).")
-    if np.any(y_arr < 0.0):
-        raise ValueError(f"{func_name}: y must be non-negative.")
-    log_fact = gammaln(y_arr + 1.0)
-    if not np.all(np.isfinite(log_fact)):
-        raise ValueError(f"{func_name}: y contains count(s) too large for finite log-factorial evaluation.")
-    non_integer = bool(np.any(y_arr != np.floor(y_arr)))
-    if non_integer:
-        warnings.warn(
-            f"{func_name}: y contains non-integer values; evaluating continuous "
-            "gammaln(y + 1) yields an unnormalized quasi-Poisson score whose AIC/BIC are not "
-            "exact discrete likelihood criteria.",
-            UserWarning,
-            stacklevel=2,
-        )
-
-    raw_X = np.asarray(X)
-    if raw_X.dtype.kind not in ("i", "u", "f"):
-        raise ValueError(
-            f"{func_name}: X must be a real-valued numeric 2-D array (not bool/complex/string/object); "
-            f"got dtype {raw_X.dtype}."
-        )
-    X_arr = np.asarray(raw_X, dtype=np.float64)
-    if X_arr.ndim != 2:
-        raise ValueError(f"{func_name}: X must be 2-D (n_obs, n_features); got shape {X_arr.shape}.")
-    if not np.all(np.isfinite(X_arr)):
-        raise ValueError(f"{func_name}: X contains {int(np.sum(~np.isfinite(X_arr)))} non-finite value(s).")
+    bin_val = _validate_glm_float(bin_s, "bin_s", strict_pos=True, func_name=func_name)
+    y_arr, X_arr, log_fact, non_integer = _validate_glm_y_X(y, X, func_name)
     n_obs, n_features = X_arr.shape
-    if n_obs != y_arr.shape[0]:
-        raise ValueError(
-            f"{func_name}: X has {n_obs} rows but y has {y_arr.shape[0]} observations; must match."
-        )
-    if n_features < 1:
-        raise ValueError(f"{func_name}: X must have at least 1 feature column; got shape {X_arr.shape}.")
 
     if not isinstance(standardize, (bool, np.bool_)):
         raise ValueError(f"{func_name}: standardize must be a bool; got {standardize!r}.")
@@ -2738,15 +3008,7 @@ def point_process_glm(
     if isinstance(max_iter, (bool, np.bool_)) or not isinstance(max_iter, (int, np.integer)) or int(max_iter) < 1:
         raise ValueError(f"{func_name}: max_iter must be an integer >= 1; got {max_iter!r}.")
     max_iter_int = int(max_iter)
-
-    if isinstance(tol, (bool, np.bool_, str, bytes)):
-        raise ValueError(f"{func_name}: tol must be a finite float >= 0; got {tol!r}.")
-    try:
-        tol_val = float(tol)
-    except (TypeError, ValueError):
-        raise ValueError(f"{func_name}: tol must be a finite float >= 0; got {tol!r}.") from None
-    if not np.isfinite(tol_val) or tol_val < 0.0:
-        raise ValueError(f"{func_name}: tol must be finite and >= 0; got {tol!r}.")
+    tol_val = _validate_glm_float(tol, "tol", strict_pos=False, func_name=func_name)
 
     if isinstance(n_folds, (bool, np.bool_)) or not isinstance(n_folds, (int, np.integer)) or int(n_folds) < 0:
         raise ValueError(f"{func_name}: n_folds must be 0 or an integer >= 2; got {n_folds!r}.")
@@ -2754,121 +3016,9 @@ def point_process_glm(
     if n_folds_int == 1 or n_folds_int > n_obs:
         raise ValueError(f"{func_name}: n_folds ({n_folds_int}) must be 0 or in [2, n_obs={n_obs}].")
 
-    if ridge_grid is None:
-        ridge_tuple: Tuple[float, ...] = (
-            (1e-4, 1e-3, 1e-2, 1e-1, 1.0, 10.0) if n_folds_int >= 2 else (1e-2,)
-        )
-    else:
-        if isinstance(ridge_grid, (bool, np.bool_, str, bytes)):
-            raise ValueError(f"{func_name}: ridge_grid must be a float or sequence of non-negative finite floats.")
-        if isinstance(ridge_grid, (int, float, np.integer, np.floating)):
-            cand_list = [ridge_grid]
-        elif isinstance(ridge_grid, np.ndarray):
-            if ridge_grid.ndim != 1:
-                raise ValueError(f"{func_name}: ridge_grid array must be 1-D; got shape {ridge_grid.shape}.")
-            cand_list = ridge_grid.tolist()
-        elif isinstance(ridge_grid, _GLM_Sequence):
-            cand_list = list(ridge_grid)
-        else:
-            raise ValueError(f"{func_name}: ridge_grid must be a float or sequence of non-negative finite floats.")
-        if len(cand_list) == 0:
-            raise ValueError(f"{func_name}: ridge_grid must be non-empty.")
-        parsed_ridges: List[float] = []
-        for rv in cand_list:
-            if isinstance(rv, (bool, np.bool_, str, bytes)):
-                raise ValueError(f"{func_name}: ridge_grid entry must be a non-negative finite float; got {rv!r}.")
-            try:
-                rf = float(rv)
-            except (TypeError, ValueError):
-                raise ValueError(f"{func_name}: ridge_grid entry must be a non-negative finite float; got {rv!r}.") from None
-            if not np.isfinite(rf) or rf < 0.0:
-                raise ValueError(f"{func_name}: ridge_grid entries must be finite and >= 0; got {rv!r}.")
-            parsed_ridges.append(rf)
-        ridge_tuple = tuple(parsed_ridges)
-
-    if n_folds_int == 0 and len(ridge_tuple) > 1:
-        raise ValueError(
-            f"{func_name}: multiple ridge_grid values require n_folds >= 2 for cross-validated selection; "
-            "pass a single float when n_folds=0."
-        )
-
-    # Validate groups
-    group_ids: Optional[np.ndarray] = None
-    if groups is not None:
-        g_raw = np.asarray(groups)
-        if g_raw.ndim != 1 or g_raw.shape[0] != n_obs:
-            raise ValueError(
-                f"{func_name}: groups must be a 1-D array of length n_obs={n_obs}; got shape {g_raw.shape}."
-            )
-        if g_raw.dtype == np.bool_ or np.iscomplexobj(g_raw):
-            raise ValueError(
-                f"{func_name}: groups must hold discrete real/string labels (not bool/complex); got dtype {g_raw.dtype}."
-            )
-        if np.issubdtype(g_raw.dtype, np.floating):
-            if not np.all(np.isfinite(g_raw)):
-                raise ValueError(f"{func_name}: groups contains non-finite value(s).")
-        elif g_raw.dtype == object:
-            for item in g_raw:
-                if item is None or isinstance(item, (bool, np.bool_, complex, np.complexfloating)):
-                    raise ValueError(f"{func_name}: groups contains invalid label {item!r}.")
-                if not isinstance(item, _GLM_Hashable):
-                    raise ValueError(f"{func_name}: groups contains unhashable label {item!r}.")
-                if isinstance(item, (float, np.floating)) and not np.isfinite(item):
-                    raise ValueError(f"{func_name}: groups contains non-finite value(s).")
-        label_map: Dict[Any, int] = {}
-        encoded = np.empty(n_obs, dtype=np.int64)
-        for idx, item in enumerate(g_raw.tolist()):
-            key = (type(item).__name__, item) if g_raw.dtype == object else item
-            if key not in label_map:
-                label_map[key] = len(label_map)
-            encoded[idx] = label_map[key]
-        group_ids = encoded
-        if n_folds_int >= 2 and len(label_map) < n_folds_int:
-            raise ValueError(
-                f"{func_name}: groups has only {len(label_map)} unique group(s), fewer than n_folds={n_folds_int}."
-            )
-
-    # Validate feature_groups
-    parsed_groups: Optional[Dict[str, Tuple[int, ...]]] = None
-    if feature_groups is not None:
-        if not isinstance(feature_groups, _GLM_Mapping) or len(feature_groups) == 0:
-            raise ValueError(f"{func_name}: feature_groups must be a non-empty mapping of name -> column indices.")
-        parsed_groups = {}
-        for gname, cols in feature_groups.items():
-            if not isinstance(gname, str) or not gname.strip():
-                raise ValueError(f"{func_name}: feature_groups keys must be non-empty strings; got {gname!r}.")
-            if isinstance(cols, np.ndarray):
-                if cols.ndim != 1:
-                    raise ValueError(
-                        f"{func_name}: feature_groups[{gname!r}] array must be 1-D; got shape {cols.shape}."
-                    )
-                cols_iter = cols.tolist()
-            elif isinstance(cols, (str, bytes)) or not isinstance(cols, _GLM_Sequence):
-                raise ValueError(f"{func_name}: feature_groups[{gname!r}] must be a sequence of integer column indices.")
-            else:
-                cols_iter = list(cols)
-            col_list: List[int] = []
-            seen: set[int] = set()
-            for c in cols_iter:
-                if isinstance(c, (bool, np.bool_)) or not isinstance(c, (int, np.integer)):
-                    raise ValueError(
-                        f"{func_name}: feature_groups[{gname!r}] index must be an integer; got {c!r}."
-                    )
-                ci = int(c)
-                if ci < 0 or ci >= n_features:
-                    raise ValueError(
-                        f"{func_name}: feature_groups[{gname!r}] index {ci} out of bounds for n_features={n_features}."
-                    )
-                if ci in seen:
-                    raise ValueError(
-                        f"{func_name}: feature_groups[{gname!r}] contains duplicate index {ci}."
-                    )
-                seen.add(ci)
-                col_list.append(ci)
-            if not col_list:
-                raise ValueError(f"{func_name}: feature_groups[{gname!r}] must be non-empty.")
-            parsed_groups[gname] = tuple(sorted(col_list))
-
+    ridge_tuple = _validate_glm_ridge_grid(ridge_grid, n_folds_int, func_name)
+    group_ids = _validate_glm_groups(groups, n_obs, n_folds_int, func_name)
+    parsed_groups = _validate_glm_feature_groups(feature_groups, n_features, func_name)
     gen, seed_entropy = recorded_rng(rng, func_name)
 
     all_zero = bool(np.sum(y_arr) <= 0.0)
@@ -2888,76 +3038,19 @@ def point_process_glm(
 
     if n_folds_int >= 2:
         outer_folds = _make_glm_folds(n_obs, n_folds_int, group_ids, gen)
-        if len(ridge_tuple) > 1:
-            warned_single_group = False
-            warned_tiny_fold = False
-            for tr_idx, _ in outer_folds:
-                if tr_idx.size < 2:
-                    if not warned_tiny_fold:
-                        warnings.warn(
-                            f"{func_name}: outer training fold has fewer than 2 observations; "
-                            "skipping inner ridge_grid selection and using ridge_grid[0] for that fold.",
-                            UserWarning,
-                            stacklevel=2,
-                        )
-                        warned_tiny_fold = True
-                    inner_folds_per_outer.append(None)
-                    inner_cv_scheme = "skipped_tiny_training_fold"
-                elif group_ids is not None:
-                    tr_g = group_ids[tr_idx]
-                    n_tr_g = int(np.unique(tr_g).size)
-                    if n_tr_g >= 2:
-                        n_in = min(3, n_tr_g)
-                        inner_folds_per_outer.append(_make_glm_folds(tr_idx.size, n_in, tr_g, gen))
-                        if inner_cv_scheme == "none":
-                            inner_cv_scheme = "grouped_inner_kfold"
-                    else:
-                        if not warned_single_group:
-                            warnings.warn(
-                                f"{func_name}: outer training fold contains only 1 unique group; "
-                                "falling back to ungrouped inner K-fold for ridge_grid selection "
-                                "(pass >= 3 unique groups or a single ridge value to avoid this).",
-                                UserWarning,
-                                stacklevel=2,
-                            )
-                            warned_single_group = True
-                        n_in = min(3, tr_idx.size)
-                        inner_folds_per_outer.append(_make_glm_folds(tr_idx.size, n_in, None, gen))
-                        inner_cv_scheme = "inner_kfold_single_group_fallback"
-                else:
-                    n_in = min(3, tr_idx.size)
-                    inner_folds_per_outer.append(_make_glm_folds(tr_idx.size, n_in, None, gen))
-                    if inner_cv_scheme == "none":
-                        inner_cv_scheme = "inner_kfold"
-        else:
-            inner_folds_per_outer = [None] * n_folds_int
-
+        inner_folds_per_outer, inner_cv_scheme = _build_glm_inner_folds(
+            outer_folds, group_ids, ridge_tuple, gen, func_name
+        )
         cv_d2, cv_sem, cv_bps, fold_d2, fold_ridges = _eval_glm_cv(
             y_arr, X_arr, bin_val, outer_folds, inner_folds_per_outer,
             ridge_tuple, std_flag, max_iter_int, tol_val,
         )
-
-        # Choose final full-fit ridge minimizing pooled outer-CV deviance
-        if len(ridge_tuple) == 1:
-            best_ridge = float(ridge_tuple[0])
-        else:
-            best_ridge = float(ridge_tuple[0])
-            best_outer_dev = np.inf
-            for lam in ridge_tuple:
-                d_sum = 0.0
-                for tr_idx, va_idx in outer_folds:
-                    b0_o, c_o, _, _, _, _, _, _ = _fit_poisson_ridge_irls(
-                        y_arr[tr_idx], X_arr[tr_idx], bin_val, lam, std_flag, max_iter_int, tol_val
-                    )
-                    mu_o = _predict_poisson_mu(X_arr[va_idx], b0_o, c_o, bin_val)
-                    d_sum += _poisson_deviance(y_arr[va_idx], mu_o)
-                if d_sum < best_outer_dev:
-                    best_outer_dev = d_sum
-                    best_ridge = float(lam)
+        best_ridge = _select_glm_best_ridge(
+            y_arr, X_arr, bin_val, outer_folds, ridge_tuple, std_flag, max_iter_int, tol_val
+        )
     else:
         best_ridge = float(ridge_tuple[0])
 
-    # Full-data fit at best_ridge
     intercept, coef_orig, coef_std, converged, n_iter, eff_df, stopping_reason, damped_steps = (
         _fit_poisson_ridge_irls(
             y_arr, X_arr, bin_val, best_ridge, std_flag, max_iter_int, tol_val
@@ -2973,53 +3066,23 @@ def point_process_glm(
     aic = float(2.0 * n_params_nominal - 2.0 * full_ll)
     bic = float(n_params_nominal * np.log(float(n_obs)) - 2.0 * full_ll)
 
-    # Nested drop-one unique and marginal deviance partitioning
     group_unique: Optional[Dict[str, float]] = None
     group_marginal: Optional[Dict[str, float]] = None
     partition_basis = "none"
-
     if parsed_groups is not None:
-        group_unique = {}
-        group_marginal = {}
-        if n_folds_int >= 2:
-            assert outer_folds is not None and cv_d2 is not None
-            partition_basis = "cv"
-            for gname, gcols in parsed_groups.items():
-                gset = set(gcols)
-                keep_drop = [j for j in range(n_features) if j not in gset]
-                if not keep_drop:
-                    d2_without = 0.0 if np.isfinite(cv_d2) else float("nan")
-                else:
-                    d2_without, _, _, _, _ = _eval_glm_cv(
-                        y_arr, X_arr[:, keep_drop], bin_val, outer_folds, inner_folds_per_outer,
-                        ridge_tuple, std_flag, max_iter_int, tol_val,
-                    )
-                d2_alone, _, _, _, _ = _eval_glm_cv(
-                    y_arr, X_arr[:, list(gcols)], bin_val, outer_folds, inner_folds_per_outer,
-                    ridge_tuple, std_flag, max_iter_int, tol_val,
-                )
-                group_unique[gname] = float(cv_d2 - d2_without) if (np.isfinite(cv_d2) and np.isfinite(d2_without)) else float("nan")
-                group_marginal[gname] = float(d2_alone)
-        else:
-            partition_basis = "train"
-            for gname, gcols in parsed_groups.items():
-                gset = set(gcols)
-                keep_drop = [j for j in range(n_features) if j not in gset]
-                if not keep_drop:
-                    d2_without = 0.0 if np.isfinite(train_d2) else float("nan")
-                else:
-                    b0_d, c_d, _, _, _, _, _, _ = _fit_poisson_ridge_irls(
-                        y_arr, X_arr[:, keep_drop], bin_val, best_ridge, std_flag, max_iter_int, tol_val
-                    )
-                    mu_d = _predict_poisson_mu(X_arr[:, keep_drop], b0_d, c_d, bin_val)
-                    d2_without = r_squared(_poisson_deviance(y_arr, mu_d), null_dev_all, floor=1e-12)
-                b0_m, c_m, _, _, _, _, _, _ = _fit_poisson_ridge_irls(
-                    y_arr, X_arr[:, list(gcols)], bin_val, best_ridge, std_flag, max_iter_int, tol_val
-                )
-                mu_m = _predict_poisson_mu(X_arr[:, list(gcols)], b0_m, c_m, bin_val)
-                d2_alone = r_squared(_poisson_deviance(y_arr, mu_m), null_dev_all, floor=1e-12)
-                group_unique[gname] = float(train_d2 - d2_without) if (np.isfinite(train_d2) and np.isfinite(d2_without)) else float("nan")
-                group_marginal[gname] = float(d2_alone)
+        base_d2 = cv_d2 if (outer_folds is not None and cv_d2 is not None) else train_d2
+        group_unique, group_marginal, partition_basis = _partition_glm_groups(
+            y_arr, X_arr, bin_val, parsed_groups,
+            outer_folds=outer_folds,
+            inner_folds_per_outer=inner_folds_per_outer,
+            ridge_tuple=ridge_tuple,
+            best_ridge=best_ridge,
+            std_flag=std_flag,
+            max_iter_int=max_iter_int,
+            tol_val=tol_val,
+            full_d2=base_d2,
+            null_dev_all=null_dev_all,
+        )
 
     diagnostics: Dict[str, Any] = {
         "effective_df": float(eff_df),
