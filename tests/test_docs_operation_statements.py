@@ -477,6 +477,9 @@ def _rng_probes():
         "spike_triggered_average": lambda r: jnwb.spike_triggered_average(
             np.linspace(0.2, 0.8, 12), g.normal(size=500), 500.0,
             win_ms=(-40.0, 40.0), n_surrogates=3, rng=r),
+        "decoder_activation_patterns": lambda r: jnwb.decoder_activation_patterns(
+            g.normal(size=(16, 4)), g.normal(size=4),
+            n_bootstrap=3, rng=r, signal_class="generic"),
     }
 
 

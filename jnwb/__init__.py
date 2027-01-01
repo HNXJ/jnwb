@@ -422,6 +422,8 @@ __all__ = [
     'build_representation_ladder',
     'temporal_generalization',
     'TemporalGeneralizationResult',
+    'decoder_activation_patterns',
+    'ActivationPatternsResult',
 
     # Spiking response metrics
     'open_hdf5_array',

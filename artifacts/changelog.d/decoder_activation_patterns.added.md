@@ -1,0 +1,1 @@
+- Add `decoder_activation_patterns` and `ActivationPatternsResult` in `jnwb/_haufe.py` and `jnwb/decoding.py`.

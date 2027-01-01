@@ -1022,6 +1022,307 @@ def temporal_generalization(
     )
 
 
+@_tgm_dataclass
+class ActivationPatternsResult(_TGMDictAccessMixin):
+    """Result of :func:`decoder_activation_patterns`.
+
+    Supports both attribute access (``res.patterns``) and dictionary-style
+    access (``res["patterns"]``).
+
+    Attributes:
+        patterns: Forward activation patterns
+            :math:`A = \\Sigma_X W \\Sigma_{\\hat{S}}^{-1}` (Haufe et al., 2014),
+            matching ``weights.shape`` (``NaN`` on degenerate slices).
+        correlation_patterns: Dimensionless feature-to-decoder-score Pearson
+            correlations :math:`\\mathrm{Corr}(X_j, \\hat{S}_k) \\in [-1, 1]`,
+            matching ``weights.shape`` (``NaN`` on constant features or
+            degenerate slices).
+        weight_to_pattern_cosine: Cosine similarity between each backward weight
+            vector and its corresponding forward activation pattern (scalar
+            float for 1-D ``weights``, shape ``(n_targets,)``, ``(n_times,)``,
+            or ``(n_targets, n_times)``). Values well below ``1.0`` indicate
+            substantial noise-covariance suppressor rotation between ``W`` and
+            ``A``.
+        effective_rank: 1-D integer array of shape ``(n_times,)`` giving the
+            retained rank of :math:`\\Sigma_{\\hat{S}}` at each slice.
+        condition_number: 1-D float array of shape ``(n_times,)`` giving the
+            condition number :math:`(\\sigma_{\\max} / \\sigma_{\\min})^2` of
+            :math:`\\Sigma_{\\hat{S}}` (``inf`` when rank-deficient or
+            degenerate).
+        pattern_sem: Bootstrap standard error of ``patterns`` across fixed-weight
+            resamples, matching ``weights.shape`` (all ``NaN`` when
+            ``n_bootstrap == 0``).
+        pattern_ci_low: Lower percentile bootstrap bound at ``ci_level``,
+            matching ``weights.shape`` (all ``NaN`` when ``n_bootstrap == 0``).
+        pattern_ci_high: Upper percentile bootstrap bound at ``ci_level``,
+            matching ``weights.shape`` (all ``NaN`` when ``n_bootstrap == 0``).
+        n_trials: Number of observations ``N``.
+        n_features: Number of features ``P``.
+        n_targets: Number of decoded targets/components ``K``.
+        n_times: Number of time slices (``1`` for 2-D ``X``).
+        n_degenerate_slices: Count of time slices whose latent scores had zero
+            variance (returning ``NaN`` patterns).
+        n_bootstrap: Number of bootstrap replicates evaluated.
+        seed_entropy: Integer seed entropy reproducing bootstrap draws via
+            ``rng=result.seed_entropy``.
+        params: Recorded call parameters.
+        diagnostics: Additional diagnostics (e.g., valid bootstrap counts).
+    """
+
+    patterns: np.ndarray
+    correlation_patterns: np.ndarray
+    weight_to_pattern_cosine: Union[float, np.ndarray]
+    effective_rank: np.ndarray
+    condition_number: np.ndarray
+    pattern_sem: np.ndarray
+    pattern_ci_low: np.ndarray
+    pattern_ci_high: np.ndarray
+    n_trials: int
+    n_features: int
+    n_targets: int
+    n_times: int
+    n_degenerate_slices: int
+    n_bootstrap: int
+    seed_entropy: int
+    params: Dict[str, object] = _tgm_field(default_factory=dict)
+    diagnostics: Dict[str, object] = _tgm_field(default_factory=dict)
+
+    def to_dict(self) -> Dict[str, object]:
+        """Serialize all fields to JSON-friendly Python builtins."""
+        cos_val = (
+            float(self.weight_to_pattern_cosine)
+            if np.ndim(self.weight_to_pattern_cosine) == 0
+            else np.asarray(self.weight_to_pattern_cosine).tolist()
+        )
+        return {
+            "patterns": self.patterns.tolist(),
+            "correlation_patterns": self.correlation_patterns.tolist(),
+            "weight_to_pattern_cosine": cos_val,
+            "effective_rank": self.effective_rank.tolist(),
+            "condition_number": self.condition_number.tolist(),
+            "pattern_sem": self.pattern_sem.tolist(),
+            "pattern_ci_low": self.pattern_ci_low.tolist(),
+            "pattern_ci_high": self.pattern_ci_high.tolist(),
+            "n_trials": int(self.n_trials),
+            "n_features": int(self.n_features),
+            "n_targets": int(self.n_targets),
+            "n_times": int(self.n_times),
+            "n_degenerate_slices": int(self.n_degenerate_slices),
+            "n_bootstrap": int(self.n_bootstrap),
+            "seed_entropy": int(self.seed_entropy),
+            "params": _tgm_deepcopy(self.params),
+            "diagnostics": _tgm_deepcopy(self.diagnostics),
+        }
+
+
+def decoder_activation_patterns(
+    X: np.ndarray,
+    weights: np.ndarray,
+    *,
+    standardize: bool = False,
+    rcond: float = 1e-12,
+    n_bootstrap: int = 0,
+    ci_level: float = 0.95,
+    groups: Union[np.ndarray, None] = None,
+    rng: RNGLike = DEFAULT_SEED,
+    signal_class: str = _TGM_OMITTED,
+) -> ActivationPatternsResult:
+    r"""Transform linear backward decoder weights into interpretable forward activation patterns.
+
+    Linear discriminative backward weights :math:`W` cannot be interpreted
+    directly as feature/channel activation maps because correlated nuisance
+    noise receives non-zero suppressor weights to cancel noise. Under the
+    linear forward model :math:`X = S A^\top + \varepsilon` with latent scores
+    :math:`\hat{S} = X_c W`, the exact forward activation patterns are
+    (Haufe et al., 2014):
+
+    .. math::
+        A = \Sigma_X W \Sigma_{\hat{S}}^{-1}
+
+    Computed directly via thin SVD of :math:`\hat{S}` in :math:`O(N P K)` time
+    and :math:`O(N P + N K + P K)` memory per slice without forming the dense
+    :math:`P \times P` covariance matrix :math:`\Sigma_X`.
+
+    **Identifying assumptions and multi-target behavior:** :math:`A` recovers
+    true generative forward patterns under a linear forward model
+    :math:`X = S A^\top + \varepsilon` with :math:`\mathrm{Cov}(S, \varepsilon) = 0`
+    when :math:`\hat{S}` accurately recovers :math:`S` (up to an invertible
+    linear map); finite-sample, regularized, or misspecified decoders instead
+    map feature covariance with the estimated scores :math:`\hat{S}`, not
+    necessarily causal sources. For multi-target ``weights`` (``K >= 2``),
+    ``patterns`` uses the joint Moore-Penrose pseudoinverse
+    :math:`\Sigma_{\hat{S}}^+` (with unnormalized singular-value threshold
+    ``rcond`` across targets, so a zero/nullspace column gets ``0.0`` in
+    ``patterns`` and ``NaN`` in ``correlation_patterns``), whereas
+    ``correlation_patterns[:, k]`` reports each target's marginal feature
+    correlation.
+
+    **Matching feature scaling:** Pass ``standardize=True`` when caller-fitted
+    ``weights`` were estimated on z-scored features (the scalar difference
+    between ``ddof=0`` and ``ddof=1`` standardization cancels identically in
+    :math:`A = \Sigma_Z W \Sigma_{\hat{S}}^{-1}`); leave ``standardize=False``
+    (default) when ``weights`` live in raw feature units. Note that
+    :func:`nested_cv_linear_svm` and :func:`temporal_generalization` return CV
+    scores rather than fitted weight arrays, so pass weights from your fitted
+    linear model.
+
+    **Fixed-weight bootstrap qualification:** Setting ``n_bootstrap > 0``
+    computes percentile confidence intervals and ``pattern_sem`` by resampling
+    trials (or whole ``groups`` when ``groups`` is supplied) while holding
+    ``weights`` fixed. This quantifies sampling uncertainty of the covariance
+    transformation :math:`A` conditional on ``W``, not weight-estimation
+    uncertainty from refitting the decoder.
+
+    Args:
+        X: Feature matrix of shape ``(n_trials, n_features)`` or time-resolved
+            tensor ``(n_trials, n_features, n_times)`` with ``n_trials >= 2``.
+        weights: Backward weight array matching ``X``:
+            ``(n_features,)`` or ``(n_features, n_targets)`` for 2-D ``X``;
+            ``(n_features, n_times)`` or ``(n_features, n_targets, n_times)``
+            for 3-D ``X``.
+        standardize: If ``True``, z-score each feature across trials (``ddof=0``)
+            before computing patterns (default ``False``).
+        rcond: Relative singular-value-squared cutoff in ``[0, 1)`` for
+            pseudoinverting :math:`\Sigma_{\hat{S}}` (default ``1e-12``).
+        n_bootstrap: Number of fixed-weight bootstrap replicates (``0`` skips
+            bootstrapping; default ``0``).
+        ci_level: Two-sided percentile confidence level in ``(0, 1)`` (default
+            ``0.95``).
+        groups: Optional 1-D group labels of length ``n_trials`` for cluster
+            bootstrapping whole blocks/sessions when ``n_bootstrap > 0``.
+        rng: Random seed (``int``), ``numpy.random.Generator``, or ``None`` for
+            fresh OS entropy. Reproducible via ``result.seed_entropy``.
+        signal_class: Signal class label (e.g. ``"lfp"``, ``"eeg"``, ``"meg"``,
+            ``"ieeg"``, ``"muae"``, ``"spikes"``, ``"generic"``).
+
+    Returns:
+        :class:`ActivationPatternsResult` with forward ``patterns``,
+        ``correlation_patterns``, ``weight_to_pattern_cosine``, rank/condition
+        diagnostics, and optional fixed-weight bootstrap intervals.
+
+    Raises:
+        ValueError: On non-numeric/boolean/complex/non-finite inputs, invalid or
+            mismatched shapes, ``n_trials < 2``, invalid ``standardize``/
+            ``rcond``/``n_bootstrap``/``ci_level``/``groups``/``signal_class``,
+            or cluster bootstrap with fewer than 2 distinct groups.
+        TypeError: On invalid ``rng`` type.
+
+    References:
+        Haufe, S., Meinecke, F., Görgen, K., Dähne, S., Haynes, J.-D.,
+        Blankertz, B., & Bießmann, F. (2014). On the interpretation of weight
+        vectors of linear models in multivariate neuroimaging. *NeuroImage*,
+        87, 96-110. doi:10.1016/j.neuroimage.2013.10.067
+    """
+    from ._haufe import (
+        _run_haufe_bootstrap,
+        _solve_slice_haufe,
+        _squeeze_k_array,
+        _squeeze_pk_array,
+        _validate_haufe_arrays,
+        _validate_haufe_options,
+    )
+
+    func_name = "decoder_activation_patterns"
+    _tgm_check_signal_class(func_name, signal_class, 1)
+    arr_cfg = _validate_haufe_arrays(X, weights, func_name)
+    opt_cfg = _validate_haufe_options(
+        standardize,
+        rcond,
+        n_bootstrap,
+        ci_level,
+        groups,
+        arr_cfg["n_trials"],
+        func_name,
+    )
+    gen, seed_entropy = recorded_rng(rng, func_name)
+
+    x_3d = arr_cfg["x_3d"]
+    w_3d = arr_cfg["w_3d"]
+    n_features = arr_cfg["n_features"]
+    n_targets = arr_cfg["n_targets"]
+    n_times = arr_cfg["n_times"]
+    std_flag = opt_cfg["standardize"]
+    rcond_val = opt_cfg["rcond"]
+    n_boot = opt_cfg["n_bootstrap"]
+    ci_val = opt_cfg["ci_level"]
+    group_indices = opt_cfg["group_indices"]
+
+    pats_3d = np.full((n_features, n_targets, n_times), np.nan, dtype=np.float64)
+    corr_3d = np.full((n_features, n_targets, n_times), np.nan, dtype=np.float64)
+    cos_2d = np.full((n_targets, n_times), np.nan, dtype=np.float64)
+    eff_rank = np.zeros(n_times, dtype=np.int64)
+    cond_num = np.full(n_times, float("inf"), dtype=np.float64)
+    n_deg = 0
+
+    for t in range(n_times):
+        pat_t, corr_t, cos_t, rank_t, cond_t, deg_t = _solve_slice_haufe(
+            x_3d[:, :, t], w_3d[:, :, t], std_flag, rcond_val
+        )
+        pats_3d[:, :, t] = pat_t
+        corr_3d[:, :, t] = corr_t
+        cos_2d[:, t] = cos_t
+        eff_rank[t] = rank_t
+        cond_num[t] = cond_t
+        if deg_t:
+            n_deg += 1
+
+    if n_boot > 0:
+        sem_3d, lo_3d, hi_3d, valid_boot = _run_haufe_bootstrap(
+            x_3d, w_3d, std_flag, rcond_val, n_boot, ci_val, group_indices, gen
+        )
+    else:
+        sem_3d = np.full_like(pats_3d, np.nan)
+        lo_3d = np.full_like(pats_3d, np.nan)
+        hi_3d = np.full_like(pats_3d, np.nan)
+        valid_boot = np.zeros(n_times, dtype=np.int64)
+
+    sq_k = arr_cfg["squeeze_target"]
+    sq_t = arr_cfg["squeeze_time"]
+    cos_out_arr = _squeeze_k_array(cos_2d, sq_k, sq_t)
+    cos_out: Union[float, np.ndarray] = float(cos_out_arr) if cos_out_arr.ndim == 0 else cos_out_arr
+
+    if n_boot == 0:
+        scheme: Union[str, None] = None
+    elif group_indices is not None:
+        scheme = "group_bootstrap"
+    else:
+        scheme = "trial_bootstrap"
+
+    params: Dict[str, object] = {
+        "standardize": std_flag,
+        "rcond": rcond_val,
+        "n_bootstrap": n_boot,
+        "ci_level": ci_val,
+        "has_groups": group_indices is not None,
+        "exchangeability_scheme": scheme,
+        "surrogate_seed_entropy": int(seed_entropy),
+        "signal_class": None if signal_class is _TGM_OMITTED else signal_class,
+    }
+    diagnostics: Dict[str, object] = {
+        "n_valid_bootstrap_replicates": valid_boot.tolist(),
+    }
+
+    return ActivationPatternsResult(
+        patterns=_squeeze_pk_array(pats_3d, sq_k, sq_t),
+        correlation_patterns=_squeeze_pk_array(corr_3d, sq_k, sq_t),
+        weight_to_pattern_cosine=cos_out,
+        effective_rank=eff_rank,
+        condition_number=cond_num,
+        pattern_sem=_squeeze_pk_array(sem_3d, sq_k, sq_t),
+        pattern_ci_low=_squeeze_pk_array(lo_3d, sq_k, sq_t),
+        pattern_ci_high=_squeeze_pk_array(hi_3d, sq_k, sq_t),
+        n_trials=arr_cfg["n_trials"],
+        n_features=n_features,
+        n_targets=n_targets,
+        n_times=n_times,
+        n_degenerate_slices=n_deg,
+        n_bootstrap=n_boot,
+        seed_entropy=int(seed_entropy),
+        params=params,
+        diagnostics=diagnostics,
+    )
+
+
 from ._lazy_exports import make_lazy_getattr
 
 _FACADE_EXPORTS = {

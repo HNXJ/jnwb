@@ -81,6 +81,19 @@ test above-chance decoding (below-chance reversals give `p` near `1.0`). Pass `g
 `StratifiedGroupKFold` and default `"within_group"` permutations (requires `>= 2` classes in at
 least one group; opting into `permutation_scheme="global"` with `groups=` breaks group exchangeability).
 
+### Forward activation patterns (`decoder_activation_patterns`)
+
+`decoder_activation_patterns(X, weights, *, standardize=False, n_bootstrap=0, groups=None, ...)`
+transforms backward linear decoder weights $W$ into forward activation patterns
+$A = \Sigma_X W \Sigma_{\hat{S}}^{-1}$ ([Haufe et al., 2014](references.md#representational-analysis))
+via thin SVD in $O(NPK)$ time without forming $\Sigma_X$, returning an
+`ActivationPatternsResult` with `patterns`, dimensionless `correlation_patterns`,
+`weight_to_pattern_cosine` (suppressor-rotation diagnostic), rank/condition diagnostics, and
+optional fixed-weight trial or cluster bootstrap intervals (`pattern_sem`, `pattern_ci_low`,
+`pattern_ci_high`, quantifying covariance-transformation uncertainty conditional on `W`, not
+decoder-refitting variance). Pass `standardize=True` when `weights` were fitted on z-scored
+features.
+
 ### Baselines & Fold Partitions
 
 ```python

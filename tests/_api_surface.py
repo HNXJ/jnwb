@@ -83,6 +83,7 @@ MODULE_DISPOSITION: Dict[str, Disposition] = {
     "_ccg": "module-internal",
     "_declarations": "module-internal",
     "_dictlike": "module-internal",
+    "_haufe": "module-internal",
     "_lazy_exports": "module-internal",
     "_layout": "module-internal",
     "_nwb_common": "module-internal",

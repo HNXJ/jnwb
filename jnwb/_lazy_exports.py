@@ -119,6 +119,8 @@ EXPORT_MODULES: dict[str, str] = {
     "build_representation_ladder": "decoding",
     "temporal_generalization": "decoding",
     "TemporalGeneralizationResult": "decoding",
+    "decoder_activation_patterns": "decoding",
+    "ActivationPatternsResult": "decoding",
     # onset fitting
     "causal_exp_smooth": "onset_fitting",
     "causal_gaussian_smooth": "onset_fitting",

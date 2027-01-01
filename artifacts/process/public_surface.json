@@ -1,6 +1,7 @@
 {
   "symbols": [
     "AcquisitionNotFoundError",
+    "ActivationPatternsResult",
     "AlignedDataset",
     "Alignment",
     "AmbiguousAcquisitionError",
@@ -147,6 +148,7 @@
     "cross_modal_comparison",
     "curate_and_label",
     "current_source_density_1d",
+    "decoder_activation_patterns",
     "derive_tick_clock",
     "detect_bad_channels",
     "detect_band_outliers",
@@ -321,6 +323,7 @@
     "_ccg",
     "_declarations",
     "_dictlike",
+    "_haufe",
     "_jaxfne_fit",
     "_layout",
     "_lazy_exports",

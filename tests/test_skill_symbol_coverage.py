@@ -80,6 +80,7 @@ ONTOLOGY = [
 # Containers a routed operation returns. Routing the operation routes the container; the
 # mapping below is checked against the live return annotation.
 RETURNED_BY = {
+    "ActivationPatternsResult": ["decoder_activation_patterns"],
     "AperiodicFitResult": ["aperiodic_fit"],
     "CCAResult": ["canonical_correlation"],
     "ChannelQualityReport": ["assess_channel_quality"],
