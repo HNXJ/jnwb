@@ -267,6 +267,18 @@ independent-given-interval-counts null (it destroys sub-`jitter_ms` refractorine
 peak reflects millisecond-scale functional coupling (putative synaptic or common-input drive), not proof of a
 monosynaptic connection on its own.
 
+### Spike-triggered continuous averaging (`spike_triggered_average`)
+
+`spike_triggered_average(spike_times, field, fs, *, win_ms, baseline_ms=None, detrend=None, n_surrogates, surrogate_method="circular_shift", ...)`
+linearly interpolates continuous-time snippets of 1-D or 2-D `field` around interior spikes across `win_ms`
+without zero-padding edges ([Fries et al., 2001](references.md#spiking-population-measures);
+[Schwartz et al., 2006](references.md#spiking-population-measures)), returning a `SpikeTriggeredAverageResult`
+with `sta`, `sta_sem`, `peak_lag_ms`, `peak_value`, and `peak_to_trough`. Setting `n_surrogates > 0` adds
+pointwise two-sided Phipson-Smyth p-values with BH-FDR `q_values`, an exchangeable global max-deviation FWER
+`p_global`, and two-sided (`alpha/2` per tail) simultaneous envelopes (`global_upper_band`, `global_lower_band`);
+use `surrogate_method="trial_shuffle"` on multi-trial recordings to preserve shared stimulus-locked ERPs and
+PSTHs in the null.
+
 ---
 
 ## 5. Unit Quality Measures (`jnwb.unit_quality`)

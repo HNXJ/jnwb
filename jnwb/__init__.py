@@ -443,6 +443,8 @@ __all__ = [
     'SpikeFieldCouplingResult',
     'cross_correlogram',
     'CrossCorrelogramResult',
+    'spike_triggered_average',
+    'SpikeTriggeredAverageResult',
 
     # Receptive field mapping
     'rf',

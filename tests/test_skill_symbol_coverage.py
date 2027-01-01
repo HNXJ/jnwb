@@ -108,6 +108,7 @@ RETURNED_BY = {
     "PooledLaminarContrastResult": ["pooled_laminar_contrast"],
     "RFMapResult": ["map_rf_grid"],
     "SpikeFieldCouplingResult": ["spike_field_coupling"],
+    "SpikeTriggeredAverageResult": ["spike_triggered_average"],
     "SubspaceAlignmentResult": ["subspace_alignment"],
     "TemporalGeneralizationResult": ["temporal_generalization"],
     "VFlip2Result": ["vflip2"],

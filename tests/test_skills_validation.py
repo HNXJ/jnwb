@@ -1007,6 +1007,10 @@ _RETURN_CONTENT_PROBES = {
         np.random.default_rng(1).normal(size=(4, 200)),
         500.0, np.array([20.0, 30.0]), n_surrogates=0, rng=0, signal_class="lfp",
     ),
+    "spike_triggered_average": lambda: jnwb.spike_triggered_average(
+        np.linspace(0.2, 0.8, 12), np.random.default_rng(0).normal(size=500),
+        500.0, win_ms=(-40.0, 40.0), n_surrogates=0, rng=0,
+    ),
 }
 
 

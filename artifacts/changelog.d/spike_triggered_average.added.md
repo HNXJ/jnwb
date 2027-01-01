@@ -1,0 +1,1 @@
+- Add `spike_triggered_average` and `SpikeTriggeredAverageResult` in `jnwb/_sta.py` and `jnwb/spiking.py`.

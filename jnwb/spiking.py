@@ -3912,4 +3912,416 @@ def cross_correlogram(
     )
 
 
+@_hmm_dataclass
+class SpikeTriggeredAverageResult(_HMMDictAccessMixin):
+    """Result of :func:`spike_triggered_average`.
+
+    Supports both attribute access (``res.sta``) and dictionary-style access
+    (``res["sta"]``).
+
+    Attributes:
+        lags_ms: 1-D lag grid in milliseconds, shape ``(n_lags,)`` (negative
+            lags precede the spike; positive lags follow the spike).
+        sta: 1-D spike-triggered average waveform in input field units, shape
+            ``(n_lags,)`` (``NaN`` if ``n_spikes_used == 0``).
+        sta_sem: 1-D standard error of the mean across spike snippets
+            (``ddof=1`` divided by ``sqrt(n_spikes_used)``; ``NaN`` when
+            ``n_spikes_used < 2``), shape ``(n_lags,)``.
+        peak_lag_ms: Lag in milliseconds of the largest ``|sta|`` excursion
+            (``NaN`` when ``flat_field`` or ``n_spikes_used == 0``).
+        peak_value: Signed ``sta`` value at ``peak_lag_ms`` in input field
+            units (``NaN`` when ``flat_field`` or ``n_spikes_used == 0``).
+        peak_to_trough: Non-negative peak-to-trough range
+            ``max(sta) - min(sta)`` in input field units (``0.0`` on flat
+            fields; ``NaN`` when ``n_spikes_used == 0``).
+        surrogate_mean: Mean surrogate STA across surrogates, shape
+            ``(n_lags,)`` (``NaN`` when ``n_surrogates == 0`` or
+            ``n_spikes_used == 0``).
+        surrogate_std: Standard deviation (``ddof=1``) across surrogate STAs,
+            shape ``(n_lags,)`` (``NaN`` when ``n_surrogates < 2`` or
+            ``n_spikes_used == 0``).
+        sta_z: Pointwise z-score ``(sta - surrogate_mean) / surrogate_std``
+            (``NaN`` where ``surrogate_std <= 0`` or ``n_surrogates < 2``),
+            shape ``(n_lags,)``.
+        p_values: Pointwise two-sided Phipson-Smyth surrogate p-values, shape
+            ``(n_lags,)``.
+        q_values: Benjamini-Hochberg FDR-adjusted pointwise p-values across
+            lags, shape ``(n_lags,)``.
+        p_global: Global max-deviation FWER p-value computed from the
+            exchangeable grand-mean-centered maximum absolute excursion across
+            ``{obs, surr_1, ..., surr_B}`` (``NaN`` when ``n_surrogates == 0``
+            or ``n_spikes_used == 0``).
+        global_upper_band: Upper simultaneous ``(1 - alpha / 2)`` acceptance
+            envelope around ``surrogate_mean``, shape ``(n_lags,)``.
+        global_lower_band: Lower simultaneous ``(alpha / 2)`` acceptance
+            envelope around ``surrogate_mean``, shape ``(n_lags,)``.
+        n_spikes_total: Total spike count supplied across all trials.
+        n_spikes_used: Spikes whose full lag window fell inside the recording.
+        n_spikes_excluded_edge: Spikes dropped because their window extended
+            beyond recording boundaries (never zero-padded).
+        n_trials: Number of trials (``1`` for 1-D ``field``).
+        n_surrogates: Number of surrogates evaluated.
+        flat_field: ``True`` if ``field`` is constant across all samples.
+        seed_entropy: Integer seed entropy reproducing the surrogate stream via
+            ``rng=result.seed_entropy``.
+        params: Recorded call parameters.
+    """
+
+    lags_ms: np.ndarray
+    sta: np.ndarray
+    sta_sem: np.ndarray
+    peak_lag_ms: float
+    peak_value: float
+    peak_to_trough: float
+    surrogate_mean: np.ndarray
+    surrogate_std: np.ndarray
+    sta_z: np.ndarray
+    p_values: np.ndarray
+    q_values: np.ndarray
+    p_global: float
+    global_upper_band: np.ndarray
+    global_lower_band: np.ndarray
+    n_spikes_total: int
+    n_spikes_used: int
+    n_spikes_excluded_edge: int
+    n_trials: int
+    n_surrogates: int
+    flat_field: bool
+    seed_entropy: int
+    params: Dict[str, Any] = _hmm_field(default_factory=dict)
+
+    def to_dict(self) -> Dict[str, Any]:
+        """Serialize all fields to JSON-friendly Python builtins."""
+        return {
+            "lags_ms": self.lags_ms.tolist(),
+            "sta": self.sta.tolist(),
+            "sta_sem": self.sta_sem.tolist(),
+            "peak_lag_ms": float(self.peak_lag_ms),
+            "peak_value": float(self.peak_value),
+            "peak_to_trough": float(self.peak_to_trough),
+            "surrogate_mean": self.surrogate_mean.tolist(),
+            "surrogate_std": self.surrogate_std.tolist(),
+            "sta_z": self.sta_z.tolist(),
+            "p_values": self.p_values.tolist(),
+            "q_values": self.q_values.tolist(),
+            "p_global": float(self.p_global),
+            "global_upper_band": self.global_upper_band.tolist(),
+            "global_lower_band": self.global_lower_band.tolist(),
+            "n_spikes_total": int(self.n_spikes_total),
+            "n_spikes_used": int(self.n_spikes_used),
+            "n_spikes_excluded_edge": int(self.n_spikes_excluded_edge),
+            "n_trials": int(self.n_trials),
+            "n_surrogates": int(self.n_surrogates),
+            "flat_field": bool(self.flat_field),
+            "seed_entropy": int(self.seed_entropy),
+            "params": dict(self.params),
+        }
+
+
+def spike_triggered_average(
+    spike_times: Union[np.ndarray, Any],
+    field: np.ndarray,
+    fs: float,
+    *,
+    win_ms: Tuple[float, float],
+    t0_s: float = 0.0,
+    baseline_ms: Optional[Tuple[float, float]] = None,
+    detrend: Optional[str] = None,
+    n_surrogates: int,
+    surrogate_method: str = "circular_shift",
+    alpha: float = 0.05,
+    rng: RNGLike = DEFAULT_SEED,
+) -> SpikeTriggeredAverageResult:
+    """Compute time-domain spike-triggered average (STA) of a continuous signal.
+
+    Extracts continuous-time linearly interpolated snippets of ``field`` around
+    each interior spike timestamp across ``win_ms`` (negative lags precede the
+    spike; positive lags follow the spike), excluding spikes whose timestamp or
+    full lag window falls outside the recording without zero-padding, and
+    computes the spike-weighted mean ``sta`` and descriptive snippet-wise
+    standard error ``sta_sem`` (treating overlapping snippets as independent;
+    Fries et al., 2001; Schwartz et al., 2006).
+
+    Works on any regularly sampled 1-D ``(n_times,)`` or trial-aligned 2-D
+    ``(n_trials, n_times)`` continuous trace (LFP, EEG, MEG, CSD, firing rate,
+    or behavioral signal) paired with spike timestamps in seconds. Note that
+    with ``detrend=None`` and ``baseline_ms=None``, ``peak_lag_ms`` and
+    ``peak_value`` (``argmax(|sta|)``) reflect any DC offset in ``field``.
+
+    **Surrogate nulls and evoked-response qualification:**
+    - ``surrogate_method="circular_shift"`` applies integer-sample circular
+      shifts to interior spike timestamps independently within each trial's
+      valid interior interval, preserving exact spike counts, sub-sample
+      interpolation offsets, inter-spike intervals (modulo one wrap), and the
+      untouched continuous field. It tests total spike-field locking (evoked
+      plus induced) against a stationary time-shift null (note that a strictly
+      periodic spike train on a strictly periodic sinusoid of the same
+      frequency whose period divides the valid span remains amplitude-matched
+      under every shift; on a single short 1-D trace where ``win_ms`` or field
+      autocorrelation spans a noticeable fraction of the recording, uniform
+      shifts occasionally land near zero and reduce ``p_global`` power while
+      preserving exact null calibration).
+    - ``surrogate_method="trial_shuffle"`` (requires 2-D ``field`` with
+      ``n_trials >= 2``) uniformly permutes trial indices of ``field`` relative
+      to ``spike_times``, preserving both the stimulus-locked firing-rate PSTH
+      and the stimulus-locked field ERP. ``surrogate_mean`` captures the
+      stimulus-locked baseline while ``p_global`` and ``p_values`` test
+      specifically for trial-by-trial induced spike-field coupling (slow
+      across-trial excitability co-modulation can still reject this null).
+
+    **Multiple testing:** Adjacent STA lags are strongly autocorrelated;
+    ``q_values`` applies Benjamini-Hochberg FDR (which assumes independence or
+    PRDS across lags), whereas ``p_global`` provides exact finite-sample FWER
+    control via the exchangeable grand-mean-centered maximum absolute excursion
+    across ``{obs, surr_1, ..., surr_B}``. ``global_upper_band`` and
+    ``global_lower_band`` report two-sided (``alpha / 2`` per tail)
+    simultaneous acceptance envelopes centered on ``surrogate_mean``.
+
+    Args:
+        spike_times: 1-D spike timestamps in seconds (for 1-D ``field``) or
+            sequence of ``n_trials`` 1-D arrays (for 2-D ``field``).
+        field: 1-D ``(n_times,)`` or 2-D ``(n_trials, n_times)`` finite real
+            continuous signal.
+        fs: Sampling rate of ``field`` in Hz (strictly positive finite scalar).
+        win_ms: Required ``(start_ms, end_ms)`` lag window around each spike
+            in milliseconds, with ``start_ms < end_ms``.
+        t0_s: Timestamp in seconds of ``field[..., 0]`` (default ``0.0``).
+        baseline_ms: Optional ``(b_start_ms, b_end_ms)`` window inside
+            ``win_ms`` subtracted from each snippet before averaging (mutually
+            exclusive with ``detrend="constant"``).
+        detrend: Optional per-snippet offset removal: ``None`` (default) or
+            ``"constant"`` (subtracts each snippet's full-window mean).
+        n_surrogates: Number of surrogate draws (``0`` skips surrogate testing;
+            required keyword).
+        surrogate_method: ``"circular_shift"`` (default) or ``"trial_shuffle"``.
+        alpha: Two-sided simultaneous band error rate in ``(0, 1)`` (default
+            ``0.05``).
+        rng: Random seed (``int``), ``numpy.random.Generator``, or ``None`` for
+            fresh OS entropy. Reproducible via ``result.seed_entropy``.
+
+    Returns:
+        :class:`SpikeTriggeredAverageResult` with ``lags_ms``, ``sta``,
+        ``sta_sem``, peak/range summaries, and optional surrogate significance
+        and simultaneous acceptance bands.
+
+    Raises:
+        ValueError: On non-numeric/boolean/complex/non-finite inputs, shape
+            mismatches, invalid ``fs``/``t0_s``/``win_ms``/``baseline_ms``/
+            ``detrend``/``n_surrogates``/``surrogate_method``/``alpha``, or
+            ``"trial_shuffle"`` on fewer than 2 trials.
+        TypeError: On omitted ``win_ms``/``n_surrogates`` or invalid ``rng``.
+
+    References:
+        Fries, P., Reynolds, J. H., Rorie, A. E., & Desimone, R. (2001).
+        Modulation of oscillatory neuronal synchronization by selective visual
+        attention. *Science*, 291(5508), 1560-1563.
+        doi:10.1126/science.1055465
+
+        Schwartz, O., Pillow, J. W., Rust, N. C., & Simoncelli, E. P. (2006).
+        Spike-triggered neural characterization. *Journal of Vision*, 6(4),
+        484-507. doi:10.1167/6.4.13
+
+        Phipson, B., & Smyth, G. K. (2010). Permutation p-values should never be
+        zero: calculating exact p-values when permutations are randomly drawn.
+        *Statistical Applications in Genetics and Molecular Biology*, 9(1).
+        doi:10.2202/1544-6115.1585
+
+        Benjamini, Y., & Hochberg, Y. (1995). Controlling the false discovery
+        rate: a practical and powerful approach to multiple testing. *Journal of
+        the Royal Statistical Society: Series B*, 57(1), 289-300.
+        doi:10.1111/j.2517-6161.1995.tb02031.x
+    """
+    from ._sta import (
+        _compute_sta_mean_and_sem,
+        _extract_valid_spike_positions,
+        _run_sta_surrogates,
+        _validate_sta_inputs,
+    )
+
+    func_name = "spike_triggered_average"
+    cfg = _validate_sta_inputs(
+        spike_times,
+        field,
+        fs,
+        win_ms,
+        t0_s,
+        baseline_ms,
+        detrend,
+        n_surrogates,
+        surrogate_method,
+        alpha,
+        func_name,
+    )
+    gen, seed_entropy = recorded_rng(rng, func_name)
+
+    field_2d = cfg["field_2d"]
+    n_trials, n_times = field_2d.shape
+    lags_samples = cfg["lags_samples"]
+    lags_ms = cfg["lags_ms"]
+    n_lags = int(lags_ms.size)
+    n_surr = int(cfg["n_surrogates"])
+    detrend_mode = cfg["detrend"]
+    base_mask = cfg["base_mask"]
+
+    valid_u, n_total, n_used, i_min, i_max = _extract_valid_spike_positions(
+        cfg["spike_list"], n_times, cfg["fs"], cfg["t0_s"], cfg["i_start"], cfg["i_end"]
+    )
+    n_excl = n_total - n_used
+    first_val = float(field_2d.flat[0])
+    flat_field = bool(np.all(field_2d == first_val))
+
+    params: Dict[str, Any] = {
+        "fs": cfg["fs"],
+        "t0_s": cfg["t0_s"],
+        "win_ms": cfg["win_ms"],
+        "baseline_ms": cfg["baseline_ms"],
+        "detrend": detrend_mode,
+        "n_surrogates": n_surr,
+        "surrogate_method": cfg["surrogate_method"],
+        "surrogate_scheme": None if n_surr == 0 else cfg["surrogate_method"],
+        "surrogate_seed_entropy": int(seed_entropy),
+        "alpha": cfg["alpha"],
+    }
+
+    nan_vec = lambda: np.full(n_lags, np.nan, dtype=np.float64)
+
+    if n_used == 0:
+        return SpikeTriggeredAverageResult(
+            lags_ms=lags_ms,
+            sta=nan_vec(),
+            sta_sem=nan_vec(),
+            peak_lag_ms=float("nan"),
+            peak_value=float("nan"),
+            peak_to_trough=float("nan"),
+            surrogate_mean=nan_vec(),
+            surrogate_std=nan_vec(),
+            sta_z=nan_vec(),
+            p_values=nan_vec(),
+            q_values=nan_vec(),
+            p_global=float("nan"),
+            global_upper_band=nan_vec(),
+            global_lower_band=nan_vec(),
+            n_spikes_total=n_total,
+            n_spikes_used=0,
+            n_spikes_excluded_edge=n_excl,
+            n_trials=n_trials,
+            n_surrogates=n_surr,
+            flat_field=flat_field,
+            seed_entropy=int(seed_entropy),
+            params=params,
+        )
+
+    if flat_field:
+        const_out = 0.0 if (detrend_mode == "constant" or base_mask is not None) else first_val
+        sta = np.full(n_lags, const_out, dtype=np.float64)
+        sta_sem = np.zeros(n_lags, dtype=np.float64) if n_used >= 2 else nan_vec()
+        surr_mean = np.full(n_lags, const_out, dtype=np.float64) if n_surr > 0 else nan_vec()
+        surr_std = np.zeros(n_lags, dtype=np.float64) if n_surr >= 2 else nan_vec()
+        p_vals = np.ones(n_lags, dtype=np.float64) if n_surr > 0 else nan_vec()
+        q_vals = np.ones(n_lags, dtype=np.float64) if n_surr > 0 else nan_vec()
+        p_glob = 1.0 if n_surr > 0 else float("nan")
+        band = np.full(n_lags, const_out, dtype=np.float64) if n_surr > 0 else nan_vec()
+        return SpikeTriggeredAverageResult(
+            lags_ms=lags_ms,
+            sta=sta,
+            sta_sem=sta_sem,
+            peak_lag_ms=float("nan"),
+            peak_value=float("nan"),
+            peak_to_trough=0.0,
+            surrogate_mean=surr_mean,
+            surrogate_std=surr_std,
+            sta_z=nan_vec(),
+            p_values=p_vals,
+            q_values=q_vals,
+            p_global=p_glob,
+            global_upper_band=band.copy(),
+            global_lower_band=band.copy(),
+            n_spikes_total=n_total,
+            n_spikes_used=n_used,
+            n_spikes_excluded_edge=n_excl,
+            n_trials=n_trials,
+            n_surrogates=n_surr,
+            flat_field=True,
+            seed_entropy=int(seed_entropy),
+            params=params,
+        )
+
+    # Pre-scale to [-1, 1] before parallel variance and surrogates so uniform extreme scales
+    # (1e-300..1e300) do not underflow or overflow; remove global mean first when per-snippet
+    # constant/baseline subtraction is enabled so large DC offsets do not cancel in sums.
+    scale = float(np.max(np.abs(field_2d)))
+    field_scaled = field_2d / scale
+    if detrend_mode == "constant" or base_mask is not None:
+        field_scaled = field_scaled - float(np.mean(field_scaled))
+    sta_scaled, sem_scaled = _compute_sta_mean_and_sem(
+        field_scaled, valid_u, lags_samples, detrend_mode, base_mask
+    )
+    sta = sta_scaled * scale
+    sta_sem = sem_scaled * scale
+
+    peak_idx = int(np.argmax(np.abs(sta_scaled)))
+    peak_lag_ms = float(lags_ms[peak_idx])
+    peak_value = float(sta[peak_idx])
+    peak_to_trough = float((np.max(sta_scaled) - np.min(sta_scaled)) * scale)
+
+    if n_surr > 0:
+        sres = _run_sta_surrogates(
+            field_scaled=field_scaled,
+            valid_u=valid_u,
+            lags_samples=lags_samples,
+            detrend=detrend_mode,
+            base_mask=base_mask,
+            n_used=n_used,
+            i_min=i_min,
+            i_max=i_max,
+            surrogate_method=cfg["surrogate_method"],
+            n_surr=n_surr,
+            alpha=cfg["alpha"],
+            gen=gen,
+        )
+        surr_mean = sres["surrogate_mean_scaled"] * scale
+        surr_std = sres["surrogate_std_scaled"] * scale
+        sta_z = sres["sta_z"]
+        p_vals = sres["p_values"]
+        q_vals = sres["q_values"]
+        p_glob = sres["p_global"]
+        glob_up = sres["global_upper_scaled"] * scale
+        glob_lo = sres["global_lower_scaled"] * scale
+    else:
+        surr_mean = nan_vec()
+        surr_std = nan_vec()
+        sta_z = nan_vec()
+        p_vals = nan_vec()
+        q_vals = nan_vec()
+        p_glob = float("nan")
+        glob_up = nan_vec()
+        glob_lo = nan_vec()
+
+    return SpikeTriggeredAverageResult(
+        lags_ms=lags_ms,
+        sta=sta,
+        sta_sem=sta_sem,
+        peak_lag_ms=peak_lag_ms,
+        peak_value=peak_value,
+        peak_to_trough=peak_to_trough,
+        surrogate_mean=surr_mean,
+        surrogate_std=surr_std,
+        sta_z=sta_z,
+        p_values=p_vals,
+        q_values=q_vals,
+        p_global=p_glob,
+        global_upper_band=glob_up,
+        global_lower_band=glob_lo,
+        n_spikes_total=n_total,
+        n_spikes_used=n_used,
+        n_spikes_excluded_edge=n_excl,
+        n_trials=n_trials,
+        n_surrogates=n_surr,
+        flat_field=False,
+        seed_entropy=int(seed_entropy),
+        params=params,
+    )
+
+
+
 

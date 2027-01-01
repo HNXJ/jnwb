@@ -352,6 +352,8 @@ EXPORT_MODULES: dict[str, str] = {
     "SpikeFieldCouplingResult": "spiking",
     "cross_correlogram": "spiking",
     "CrossCorrelogramResult": "spiking",
+    "spike_triggered_average": "spiking",
+    "SpikeTriggeredAverageResult": "spiking",
     # rf
     "RFMapResult": "rf",
     "fit_rf_gaussian_2d": "rf",
