@@ -1,6 +1,6 @@
 # Complete API Reference
 
-All 301 core functions, classes, and constants exported in the top-level jnwb namespace.
+All 303 core functions, classes, and constants exported in the top-level jnwb namespace.
 
 > Generated from `jnwb.__all__`, `inspect.signature`, and runtime docstrings. Do not edit by hand — run `python scripts/generate_api_md.py --write`.
 
@@ -113,12 +113,14 @@ All 301 core functions, classes, and constants exported in the top-level jnwb na
 
 | Symbol | Type | Signature / Description |
 |---|---|---|
+| jnwb.TemporalGeneralizationResult | class | *Result of :func:`temporal_generalization`.* |
 | jnwb.assign_outer_folds | function | `(trials: pd.DataFrame, *, analysis_cols: tuple = ('session', 'analysis', 'slot_key'), group_col: str = 'cycle') -> pd.DataFrame`<br>*Assign deterministic leave-one-group-out outer folds without touching features.* |
 | jnwb.build_inner_validation_partitions | function | `(outer_trials: pd.DataFrame, *, analysis_cols: tuple = ('session', 'analysis', 'slot_key')) -> pd.DataFrame`<br>*Build nested inner train/validation partitions from outer-training groups.* |
 | jnwb.build_representation_ladder | function | `(raster: np.ndarray, *, modality: str = 'SPK', spatial_axis_metadata: Union[Mapping[str, object], None] = None) -> Dict[str, object]`<br>*Return R0/R1/R2 representation contracts without fitting a model.* |
 | jnwb.fold_majority_baseline | function | `(y_train: np.ndarray, y_test: np.ndarray) -> float`<br>*Accuracy of predicting the training-fold majority class on the held-out fold.* |
 | jnwb.majority_baseline | function | `(labels: np.ndarray) -> float`<br>*Accuracy of always predicting the most frequent class in ``labels``.* |
 | jnwb.nested_cv_linear_svm | function | `(X: np.ndarray, labels: np.ndarray, n_splits: int, rng: RNGLike = 42, *, groups: Union[np.ndarray, None] = None) -> Dict[str, Union[float, np.ndarray, dict, str]]`<br>*Outer stratified CV; inner GridSearchCV for C. No synthetic metrics.* |
+| jnwb.temporal_generalization | function | `(X: np.ndarray, labels: np.ndarray, *, n_splits: int = 5, groups: _TGMOpt[np.ndarray] = None, ridge_grid: _TGMOpt[_TGMSeq[float]] = None, standardize: bool = True, scoring: str = 'balanced_accuracy', n_surrogates: int, permutation_scheme: _TGMOpt[str] = None, rng: RNGLike = 42, signal_class: str = _OMITTED) -> TemporalGeneralizationResult`<br>*Compute cross-temporal population decoding generalization (King & Dehaene, 2014).* |
 
 ## Module: jnwb.execution
 

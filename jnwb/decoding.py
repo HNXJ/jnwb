@@ -671,6 +671,355 @@ def build_representation_ladder(
     }
 
 
+from copy import deepcopy as _tgm_deepcopy  # noqa: E402
+from dataclasses import dataclass as _tgm_dataclass, field as _tgm_field  # noqa: E402
+from typing import Any as _TGMAny, Optional as _TGMOpt, Sequence as _TGMSeq  # noqa: E402
+
+from ._dictlike import DictAccessMixin as _TGMDictAccessMixin  # noqa: E402
+from ._rng import recorded_rng  # noqa: E402
+from ._tgm import (  # noqa: E402
+    _build_tgm_folds,
+    _evaluate_tgm_folds,
+    _run_tgm_surrogates,
+    _validate_tgm_X,
+    _validate_tgm_groups,
+    _validate_tgm_labels,
+    _validate_tgm_options,
+    _weighted_matrix_summary,
+)
+from ._units import _OMITTED as _TGM_OMITTED, _check_signal_class as _tgm_check_signal_class  # noqa: E402
+
+
+@_tgm_dataclass
+class TemporalGeneralizationResult(_TGMDictAccessMixin):
+    """Result of :func:`temporal_generalization`.
+
+    Attributes:
+        matrix: Cross-temporal generalization matrix ``matrix[t_train, t_test]``
+            of mean held-out decoding scores, shape ``(n_times, n_times)``.
+        matrix_sem: Observation-weighted standard error of ``matrix`` across
+            outer CV folds, shape ``(n_times, n_times)``.
+        per_fold_matrix: Per-fold held-out generalization scores, shape
+            ``(n_splits, n_times, n_times)``.
+        diagonal: Time-resolved decoding curve ``np.diag(matrix)``, shape
+            ``(n_times,)``.
+        diagonal_sem: Standard error of ``diagonal`` across folds, shape
+            ``(n_times,)``.
+        chance_level: Theoretical chance score (``1 / n_classes`` for
+            ``balanced_accuracy``, ``0.5`` for ``roc_auc``, or
+            ``majority_baseline_accuracy`` for ``accuracy``).
+        majority_baseline_accuracy: Whole-dataset majority-class baseline
+            from :func:`majority_baseline`.
+        classes: Sorted unique class labels, shape ``(n_classes,)``.
+        p_diagonal: One-sided (``greater``) Phipson-Smyth permutation p-values
+            along the diagonal when ``n_surrogates > 0``, else ``None``.
+        q_diagonal: Benjamini-Hochberg FDR-adjusted q-values across finite
+            ``p_diagonal`` entries when ``n_surrogates > 0``, else ``None``.
+        p_matrix: One-sided (``greater``) Phipson-Smyth permutation p-values
+            across the full ``(n_times, n_times)`` matrix when
+            ``n_surrogates > 0``, else ``None``.
+        q_matrix: Benjamini-Hochberg FDR-adjusted q-values across all finite
+            cells of ``p_matrix`` when ``n_surrogates > 0``, else ``None``.
+        surrogate_diagonal_mean: Mean surrogate diagonal score when
+            ``n_surrogates > 0``, else ``None``.
+        surrogate_diagonal_std: Sample SD of surrogate diagonal score when
+            ``n_surrogates > 0`` (``NaN`` when ``n_valid < 2``), else ``None``.
+        seed_entropy: Integer entropy reproducing folds and surrogates when
+            passed back as ``rng=``.
+        n_trials: Number of trials.
+        n_features: Number of features (units or channels).
+        n_times: Number of time bins.
+        n_splits: Number of outer CV folds.
+        params: Provenance dictionary of resolved call parameters.
+        diagnostics: Grouping, class-count, and surrogate validity notes.
+    """
+
+    matrix: np.ndarray
+    matrix_sem: np.ndarray
+    per_fold_matrix: np.ndarray
+    diagonal: np.ndarray
+    diagonal_sem: np.ndarray
+    chance_level: float
+    majority_baseline_accuracy: float
+    classes: np.ndarray
+    p_diagonal: _TGMOpt[np.ndarray]
+    q_diagonal: _TGMOpt[np.ndarray]
+    p_matrix: _TGMOpt[np.ndarray]
+    q_matrix: _TGMOpt[np.ndarray]
+    surrogate_diagonal_mean: _TGMOpt[np.ndarray]
+    surrogate_diagonal_std: _TGMOpt[np.ndarray]
+    seed_entropy: int
+    n_trials: int
+    n_features: int
+    n_times: int
+    n_splits: int
+    params: Dict[str, _TGMAny] = _tgm_field(default_factory=dict)
+    diagnostics: Dict[str, _TGMAny] = _tgm_field(default_factory=dict)
+
+    def to_dict(self) -> Dict[str, _TGMAny]:
+        return {
+            "matrix": self.matrix.tolist(),
+            "matrix_sem": self.matrix_sem.tolist(),
+            "per_fold_matrix": self.per_fold_matrix.tolist(),
+            "diagonal": self.diagonal.tolist(),
+            "diagonal_sem": self.diagonal_sem.tolist(),
+            "chance_level": float(self.chance_level),
+            "majority_baseline_accuracy": float(self.majority_baseline_accuracy),
+            "classes": self.classes.tolist(),
+            "p_diagonal": None if self.p_diagonal is None else self.p_diagonal.tolist(),
+            "q_diagonal": None if self.q_diagonal is None else self.q_diagonal.tolist(),
+            "p_matrix": None if self.p_matrix is None else self.p_matrix.tolist(),
+            "q_matrix": None if self.q_matrix is None else self.q_matrix.tolist(),
+            "surrogate_diagonal_mean": (
+                None
+                if self.surrogate_diagonal_mean is None
+                else self.surrogate_diagonal_mean.tolist()
+            ),
+            "surrogate_diagonal_std": (
+                None
+                if self.surrogate_diagonal_std is None
+                else self.surrogate_diagonal_std.tolist()
+            ),
+            "seed_entropy": int(self.seed_entropy),
+            "n_trials": int(self.n_trials),
+            "n_features": int(self.n_features),
+            "n_times": int(self.n_times),
+            "n_splits": int(self.n_splits),
+            "params": _tgm_deepcopy(self.params),
+            "diagnostics": _tgm_deepcopy(self.diagnostics),
+        }
+
+
+def temporal_generalization(
+    X: np.ndarray,
+    labels: np.ndarray,
+    *,
+    n_splits: int = 5,
+    groups: _TGMOpt[np.ndarray] = None,
+    ridge_grid: _TGMOpt[_TGMSeq[float]] = None,
+    standardize: bool = True,
+    scoring: str = "balanced_accuracy",
+    n_surrogates: int,
+    permutation_scheme: _TGMOpt[str] = None,
+    rng: RNGLike = DEFAULT_SEED,
+    signal_class: str = _TGM_OMITTED,
+) -> TemporalGeneralizationResult:
+    """Compute cross-temporal population decoding generalization (King & Dehaene, 2014).
+
+    Trains a class-balanced, scale-invariant L2-regularized linear classifier
+    at every time point ``t_train`` inside each stratified outer CV fold and
+    evaluates held-out decoding across every time point ``t_test`` on the same
+    held-out fold, yielding the temporal generalization matrix
+    ``matrix[t_train, t_test]``. Centering, optional standardization, and ridge
+    selection (weighted LOO PRESS when ungrouped, inner grouped CV when
+    ``groups`` is supplied) execute strictly inside each outer training fold
+    and apply ``t_train`` preprocessing statistics to every ``t_test``.
+
+    When ``n_surrogates > 0``, condition labels are permuted through
+    :func:`jnwb.permute_labels` (``"within_group"`` by default when ``groups``
+    is supplied, ``"global"`` otherwise) to compute one-sided (``greater``)
+    Phipson-Smyth p-values and Benjamini-Hochberg FDR q-values along both the
+    diagonal and the full generalization matrix. Because ``p_diagonal`` and
+    ``p_matrix`` are one-sided (``greater``), below-chance inverted reversals
+    yield ``p`` near ``1.0`` rather than small p-values. Under ``"global"``
+    permutations, outer CV folds are rebuilt on each permuted label vector using
+    the same splitting rule so observed and surrogate splits remain exchangeable.
+    Features with relative SD ``<= 1e-12`` of their mean magnitude on a training
+    fold are treated as constant and zeroed for that fold. When inner grouped CV
+    cannot form a valid split (e.g., ``< 2`` training groups or single-class
+    inner folds), ridge selection falls back to weighted LOO PRESS and increments
+    ``diagnostics["inner_grouped_cv_fallbacks"]``. Note that cross-validated
+    fold scores share training data across folds (so ``matrix_sem`` is a
+    fold-variability SEM rather than an i.i.d. variance estimate), and adjacent
+    time-by-time TGM cells are positively correlated under BH-FDR.
+
+    Args:
+        X: Trial-aligned population array of shape
+            ``(n_trials, n_features, n_times)``.
+        labels: 1-D array of discrete class labels of length ``n_trials``
+            (>= 2 distinct classes).
+        n_splits: Number of stratified outer CV folds (integer >= 2).
+        groups: Optional 1-D group identifier array of length ``n_trials``
+            holding out whole blocks, cycles, or sessions across folds via
+            ``StratifiedGroupKFold``.
+        ridge_grid: Optional non-empty 1-D sequence of positive relative ridge
+            multipliers searched inside each training fold. Defaults to
+            ``(1e-3, 1e-2, 1e-1, 1.0, 10.0, 100.0)``.
+        standardize: If ``True`` (default), z-score features strictly inside
+            each ``(fold, t_train)`` training split and apply those statistics
+            to every held-out ``t_test``.
+        scoring: Held-out scoring metric: ``"balanced_accuracy"`` (default,
+            chance ``1 / n_classes``), ``"accuracy"``, or ``"roc_auc"``
+            (binary classification only).
+        n_surrogates: Number of label-permutation null draws (``0`` skips
+            significance testing; required keyword argument).
+        permutation_scheme: ``"global"`` or ``"within_group"``; defaults to
+            ``"within_group"`` when ``groups`` is supplied, else ``"global"``.
+        rng: Random seed (``int``), ``numpy.random.Generator``, or ``None``
+            for fresh OS entropy. Reproducible via ``result.seed_entropy``.
+        signal_class: Signal modality class (one of ``SIGNAL_CLASSES``).
+
+    Returns:
+        :class:`TemporalGeneralizationResult` with ``matrix``, ``diagonal``,
+        SEMs, ``chance_level``, ``majority_baseline_accuracy``, and optional
+        permutation ``p_diagonal``/``q_diagonal`` and ``p_matrix``/``q_matrix``.
+
+    Raises:
+        ValueError: On invalid shapes, non-numeric/boolean/complex/non-finite
+            ``X``, missing/non-finite/complex/non-comparable ``labels`` or
+            ``groups``, fewer than 2 classes, ``scoring='roc_auc'`` on
+            non-binary labels, invalid ``n_splits``/``ridge_grid``/
+            ``standardize``/``scoring``/``n_surrogates``/``permutation_scheme``/
+            ``signal_class``, ``permutation_scheme='within_group'`` when every
+            group holds a single class with ``n_surrogates > 0``, or outer
+            training folds missing any class.
+        TypeError: On invalid ``rng`` type or omitted ``n_surrogates``.
+
+    References:
+        King, J.-R., & Dehaene, S. (2014). Characterizing the dynamics of
+        mental representations: the temporal generalization method. *Trends in
+        Cognitive Sciences*, 18(4), 203-210. doi:10.1016/j.tics.2014.01.002
+
+        Varma, S., & Simon, R. (2006). Bias in error estimation when using
+        cross-validation for model selection. *BMC Bioinformatics*, 7(1).
+        doi:10.1186/1471-2105-7-91
+
+        Phipson, B., & Smyth, G. K. (2010). Permutation p-values should never
+        be zero: calculating exact p-values when permutations are randomly
+        drawn. *Statistical Applications in Genetics and Molecular Biology*,
+        9(1). doi:10.2202/1544-6115.1585
+
+        Benjamini, Y., & Hochberg, Y. (1995). Controlling the false discovery
+        rate: a practical and powerful approach to multiple testing. *Journal
+        of the Royal Statistical Society Series B*, 57(1), 289-300.
+        doi:10.1111/j.2517-6161.1995.tb02031.x
+    """
+    func_name = "temporal_generalization"
+    _tgm_check_signal_class(func_name, signal_class, 1)
+
+    X_arr = _validate_tgm_X(X, func_name)
+    n_trials, n_features, n_times = X_arr.shape
+    classes, y_int, counts = _validate_tgm_labels(labels, n_trials, func_name)
+    n_classes = int(classes.size)
+    group_codes = _validate_tgm_groups(groups, n_trials, func_name)
+    n_splits_int, grid_arr, std_flag, score_name, n_surr, scheme = _validate_tgm_options(
+        n_splits,
+        ridge_grid,
+        standardize,
+        scoring,
+        n_classes,
+        n_surrogates,
+        permutation_scheme,
+        group_codes,
+        y_int,
+        func_name,
+    )
+
+    gen, seed_entropy = recorded_rng(rng, func_name)
+    folds = _build_tgm_folds(
+        y_int, counts, n_classes, n_splits_int, group_codes, gen, func_name, strict=True
+    )
+    fold_sizes = np.array([te.size for _, te in folds], dtype=np.int64)
+    inner_base_seed = int(gen.integers(0, 2**31 - 1))
+
+    per_fold, eval_diag = _evaluate_tgm_folds(
+        X_arr,
+        y_int,
+        n_classes,
+        folds,
+        group_codes,
+        grid_arr,
+        std_flag,
+        score_name,
+        inner_base_seed,
+    )
+    matrix, matrix_sem = _weighted_matrix_summary(per_fold, fold_sizes)
+    diagonal = np.diag(matrix).copy()
+    diagonal_sem = np.diag(matrix_sem).copy()
+
+    maj_base = float(majority_baseline(y_int))
+    if score_name == "balanced_accuracy":
+        chance = 1.0 / float(n_classes)
+    elif score_name == "roc_auc":
+        chance = 0.5
+    else:
+        chance = maj_base
+
+    p_diag = q_diag = p_mat = q_mat = s_mean = s_std = None
+    n_valid_mat = None
+    if n_surr > 0:
+        surr_res = _run_tgm_surrogates(
+            X_arr,
+            y_int,
+            counts,
+            n_classes,
+            n_splits_int,
+            folds,
+            fold_sizes,
+            group_codes,
+            grid_arr,
+            std_flag,
+            score_name,
+            scheme,
+            n_surr,
+            matrix,
+            gen,
+            func_name,
+        )
+        p_diag = surr_res["p_diagonal"]
+        q_diag = surr_res["q_diagonal"]
+        p_mat = surr_res["p_matrix"]
+        q_mat = surr_res["q_matrix"]
+        s_mean = surr_res["surrogate_diagonal_mean"]
+        s_std = surr_res["surrogate_diagonal_std"]
+        n_valid_mat = surr_res["n_valid_surrogates_matrix"]
+
+    diagnostics: Dict[str, _TGMAny] = {
+        "grouped_cv": group_codes is not None,
+        "n_unique_groups": None if group_codes is None else int(np.unique(group_codes).size),
+        "n_classes": n_classes,
+        "class_counts": [int(c) for c in counts],
+        "inner_grouped_cv_fallbacks": int(eval_diag["inner_grouped_cv_fallbacks"]),
+        "partial_class_test_folds": int(eval_diag["partial_class_test_folds"]),
+        "nonfinite_score_cells": int(eval_diag["nonfinite_score_cells"]),
+        "n_valid_surrogates_matrix": n_valid_mat,
+    }
+    params: Dict[str, _TGMAny] = {
+        "n_splits": n_splits_int,
+        "ridge_grid": [float(v) for v in grid_arr],
+        "standardize": std_flag,
+        "scoring": score_name,
+        "n_surrogates": n_surr,
+        "permutation_scheme": None if n_surr == 0 else scheme,
+        "surrogate_scheme": None if n_surr == 0 else scheme,
+        "surrogate_seed_entropy": int(seed_entropy),
+        "signal_class": None if signal_class is _TGM_OMITTED else signal_class,
+    }
+    return TemporalGeneralizationResult(
+        matrix=matrix,
+        matrix_sem=matrix_sem,
+        per_fold_matrix=per_fold,
+        diagonal=diagonal,
+        diagonal_sem=diagonal_sem,
+        chance_level=chance,
+        majority_baseline_accuracy=maj_base,
+        classes=classes,
+        p_diagonal=p_diag,
+        q_diagonal=q_diag,
+        p_matrix=p_mat,
+        q_matrix=q_mat,
+        surrogate_diagonal_mean=s_mean,
+        surrogate_diagonal_std=s_std,
+        seed_entropy=int(seed_entropy),
+        n_trials=n_trials,
+        n_features=n_features,
+        n_times=n_times,
+        n_splits=n_splits_int,
+        params=params,
+        diagnostics=diagnostics,
+    )
+
+
 from ._lazy_exports import make_lazy_getattr
 
 _FACADE_EXPORTS = {

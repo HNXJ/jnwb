@@ -985,6 +985,10 @@ _RETURN_CONTENT_PROBES = {
         np.random.default_rng(0).normal(size=2000),
         1000.0, [20.0, 40.0], n_surrogates=0, rng=0,
     ),
+    "temporal_generalization": lambda: jnwb.temporal_generalization(
+        np.random.default_rng(0).normal(size=(20, 4, 5)),
+        np.arange(20) % 2, n_splits=3, n_surrogates=0, rng=0, signal_class="generic",
+    ),
 }
 
 

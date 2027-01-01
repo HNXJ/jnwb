@@ -106,6 +106,7 @@ RETURNED_BY = {
     "RFMapResult": ["map_rf_grid"],
     "SpikeFieldCouplingResult": ["spike_field_coupling"],
     "SubspaceAlignmentResult": ["subspace_alignment"],
+    "TemporalGeneralizationResult": ["temporal_generalization"],
     "VFlip2Result": ["vflip2"],
     "VFlipAperiodicResult": ["vflip_aperiodic_gi", "vflip_aperiodic_gi_from_lfp"],
     "VFlipGIDiagnosis": ["diagnose_vflip_gi"],

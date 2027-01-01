@@ -1,19 +1,19 @@
 ---
 name: jnwb-population
-description: Population decoding, nested CV linear SVM, neural trajectories, joint
-  representational similarity analysis (jRSA), and subspace geometry.
+description: Population decoding, nested CV linear SVM, temporal generalization, neural
+  trajectories, joint representational similarity analysis (jRSA), and subspace geometry.
 ---
 
 # `jnwb-population` — Population Decoding, Trajectories & jRSA
 
 ## 1. Trigger
-Population decoders (linear SVM), cross-validated representational geometry, state-space trajectories, or joint RSA (jRSA).
+Population decoders (linear SVM, temporal generalization), cross-validated representational geometry, state-space trajectories, or joint RSA (jRSA).
 
 ## 2. Routing
 
 Detailed parameter, CV, and `jrsa` null-scheme contracts live in [`references/decoding_and_jrsa.md`](references/decoding_and_jrsa.md).
 
-- Nested CV linear SVM & fold partitions: `jnwb.nested_cv_linear_svm`, `jnwb.assign_outer_folds`, `jnwb.build_inner_validation_partitions`, `jnwb.majority_baseline`, `jnwb.fold_majority_baseline`
+- Nested CV linear SVM, temporal generalization & fold partitions: `jnwb.nested_cv_linear_svm`, `jnwb.temporal_generalization`, `jnwb.assign_outer_folds`, `jnwb.build_inner_validation_partitions`, `jnwb.majority_baseline`, `jnwb.fold_majority_baseline`
 - Feature ladder & trajectories: `jnwb.build_representation_ladder`, `jnwb.build_time_resolved_matrix`, `jnwb.compute_population_trajectory(session, area, epochs_df, time_window_ms=..., bin_ms=20.0, n_components=3, quality=None, device="cpu", *, label="center")`, `jnwb.jpca`, `jnwb.dpca`, `jnwb.factor_analysis`, `jnwb.subspace_alignment`, `jnwb.PopulationAnalyzer()`
 - Representational similarity: `jnwb.rdm`, `jnwb.rdm_similarity`, `jnwb.jrsa`
 

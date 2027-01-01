@@ -2,7 +2,7 @@
 
 ## 1. Population Decoding & Nested Cross-Validation (`jnwb.decoding`)
 
-`jnwb.decoding` provides a linear support vector machine (SVM) decoder with nested cross-validation, majority baselines, and separate fold-partitioning functions that hold out whole groups against temporal autocorrelation leakage.
+`jnwb.decoding` provides a linear support vector machine (SVM) decoder with nested cross-validation, cross-temporal population generalization (`temporal_generalization`), majority baselines, and separate fold-partitioning functions that hold out whole groups against temporal autocorrelation leakage.
 
 The diagram below has three entry points and no edge between them, which is the separation this
 page turns on: the partitioning chain on the trial table never reaches `nested_cv_linear_svm`.
@@ -67,6 +67,19 @@ Panel A of that figure is the per-fold accuracy drawn against `majority_baseline
 which is the comparison the paragraph above asks for. Panel B is `jnwb.nested_cv_linear_svm`'s out-of-fold AUC against its chance of 0.5, and its F1. Both
 are row-wise folds on synthetic data, so the number is the upper bound described above, not a
 grouped result.
+
+### Temporal generalization (`temporal_generalization`)
+
+`temporal_generalization(X, labels, *, n_surrogates, ...)` computes the cross-temporal
+generalization matrix `matrix[t_train, t_test]` on `(n_trials, n_features, n_times)` arrays
+([King & Dehaene, 2014](references.md#representational-analysis)), returning a
+`TemporalGeneralizationResult`. A class-balanced, scale-invariant ridge classifier is fitted
+strictly inside each outer fold at every `t_train` and applied with `t_train` standardization
+statistics across every held-out `t_test`. With `n_surrogates > 0`, one-sided (`"greater"`)
+Phipson-Smyth p-values and BH-FDR q-values (`p_diagonal`/`q_diagonal`, `p_matrix`/`q_matrix`)
+test above-chance decoding (below-chance reversals give `p` near `1.0`). Pass `groups=` for
+`StratifiedGroupKFold` and default `"within_group"` permutations (requires `>= 2` classes in at
+least one group; opting into `permutation_scheme="global"` with `groups=` breaks group exchangeability).
 
 ### Baselines & Fold Partitions
 

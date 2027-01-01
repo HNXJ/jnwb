@@ -1,0 +1,1 @@
+- Add `temporal_generalization` and `TemporalGeneralizationResult` in `jnwb/decoding.py`.

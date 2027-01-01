@@ -459,6 +459,9 @@ def _rng_probes():
         "spike_field_coupling": lambda r: jnwb.spike_field_coupling(
             np.linspace(0.3, 1.7, 25), g.normal(size=2000), 1000.0, [20.0, 40.0],
             n_surrogates=0, rng=r),
+        "temporal_generalization": lambda r: jnwb.temporal_generalization(
+            g.normal(size=(20, 4, 5)), np.arange(20) % 2, n_splits=3,
+            n_surrogates=0, rng=r, signal_class="generic"),
     }
 
 

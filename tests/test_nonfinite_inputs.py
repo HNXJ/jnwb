@@ -242,6 +242,7 @@ LEAF = {
     'spike_count_correlation': 'window_s',
     'spike_mutual_information': 'time_window_s',
     'subspace_alignment': 'A',
+    'temporal_generalization': 'X',
     'transfer_entropy': 'X',
     'unit_census_report': 'units_df[firing_rate]',
     'vflip': 'freqs_hz',
@@ -550,6 +551,12 @@ def _overrides(rng):
             "n_dims": 2,
             "n_surrogates": 0,
             "signal_class": "generic"},
+        "temporal_generalization": {
+            "X": rng.standard_normal((20, 4, 5)),
+            "labels": np.arange(20) % 2,
+            "n_splits": 3,
+            "n_surrogates": 0,
+            "signal_class": "generic"},
         "classify_response_significance": {
             "metrics": {"response_count": 10,
                         "response_counts": np.array([3, 4, 3]),
@@ -854,7 +861,7 @@ def _plain_functions():
 
 def test_examined_set_covers_every_plain_function():
     names = _plain_functions()
-    assert len(names) == 208, f"expected 208 plain functions, saw {len(names)}"
+    assert len(names) == 209, f"expected 209 plain functions, saw {len(names)}"
     assert set(EXEMPT) | set(LEAF) | set(NAN_PROPAGATES) == set(names)
     assert set(LEAF) & set(EXEMPT) == set()
     assert set(LEAF) & set(NAN_PROPAGATES) == set()

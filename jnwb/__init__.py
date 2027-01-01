@@ -414,6 +414,8 @@ __all__ = [
     'assign_outer_folds',
     'build_inner_validation_partitions',
     'build_representation_ladder',
+    'temporal_generalization',
+    'TemporalGeneralizationResult',
 
     # Spiking response metrics
     'open_hdf5_array',
