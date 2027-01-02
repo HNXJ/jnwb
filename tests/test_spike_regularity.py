@@ -287,18 +287,19 @@ def test_extreme_surprise_underflow_recovery_and_min_burst_spikes_two() -> None:
     assert math.isfinite(s_3)
     assert s_3 == pytest.approx(expected_3, rel=1e-10)
 
-    # End-to-end extreme burst must NOT be silently dropped.
-    bg = np.arange(0.0, 2000.0, 10.0)  # 200 spikes over 2000 s (0.1 Hz)
+    # End-to-end extreme burst must traverse the underflow fallback (mu=0.012, log10 P ~ -346)
+    # and must NOT be silently dropped.
+    bg = np.arange(0.0, 2000.0, 10.0)  # 200 spikes over 5000 s (0.06 Hz with 100-spike burst)
     burst = 500.0 + np.linspace(0.0, 0.2, 100)
     res_ext = spike_regularity_and_bursts(
         np.sort(np.concatenate([bg, burst])),
-        duration_s=2000.0,
+        duration_s=5000.0,
         surprise_threshold=3.0,
         min_burst_spikes=3,
         signal_class="spikes",
     )
     assert res_ext.n_bursts >= 1
-    assert any(b["n_spikes"] >= 100 and b["surprise"] > 200.0 for b in res_ext.bursts)
+    assert any(b["n_spikes"] >= 100 and b["surprise"] > 320.0 for b in res_ext.bursts)
 
     # min_burst_spikes=2 detects tight 2-spike doublets.
     bg2 = np.arange(0.0, 20.0, 1.0)
@@ -320,6 +321,33 @@ def test_extreme_surprise_underflow_recovery_and_min_burst_spikes_two() -> None:
     assert res_empty.is_degenerate is True
     assert res_empty.burst_rate_hz == 0.0
     assert math.isnan(res_empty.burst_spike_fraction)
+
+
+def test_pdtrc_parity_and_dense_train_speed() -> None:
+    import time
+
+    from jnwb._spike_regularity import _poisson_surprise_base10
+
+    for n_sp, lam, dt in (
+        (2, 1.0, 0.05),
+        (3, 5.0, 0.02),
+        (5, 2.0, 0.10),
+        (10, 0.5, 0.30),
+        (25, 10.0, 0.50),
+        (40, 2.0, 15.0),
+    ):
+        expected = -float(poisson.logsf(n_sp - 2, lam * dt)) / math.log(10.0)
+        got = _poisson_surprise_base10(n_sp, lam, dt)
+        assert got == pytest.approx(max(0.0, expected), rel=1e-12, abs=1e-12)
+
+    rng = np.random.default_rng(31415)
+    st = np.cumsum(rng.exponential(1.0 / 50.0, size=50_000))
+    t0 = time.perf_counter()
+    res = spike_regularity_and_bursts(st, signal_class="spikes")
+    elapsed = time.perf_counter() - t0
+    assert elapsed < 2.0, f"50k-spike burst detection took {elapsed:.2f}s (expected < 2.0s)"
+    assert res.n_spikes == 50_000
+    assert res.cv2 == pytest.approx(1.0, abs=0.03)
 
 
 def test_sub_picosecond_duration_guard() -> None:

@@ -6,7 +6,7 @@ import math
 from typing import Any
 
 import numpy as np
-from scipy.stats import poisson
+from scipy.special import pdtrc
 
 from ._crossnobis import _contains_masked_element
 from ._rsa_ceiling import _contains_bool_element, _is_dataframe_like
@@ -207,16 +207,18 @@ def _poisson_surprise_base10(n_spikes: int, lam: float, dt: float) -> float:
     homogeneous Poisson process of rate ``lam`` span an Erlang(``n - 1``, ``lam``) wait,
     whose exact probability of finishing within ``dt`` is ``P(Pois(lam * dt) >= n - 1)``.
 
-    SciPy's ``poisson.logsf`` calls ``log(pdtrc(...))``, which underflows to ``-inf``
-    below ``~4.94e-324``. When that occurs with ``mu < k`` (``k = n_spikes - 1``), we
-    evaluate the exact convergent series in log space:
+    SciPy's ``pdtrc`` computes the Poisson upper tail directly in C and returns
+    ``0.0`` when it underflows below ``~4.94e-324``. When that occurs with
+    ``mu < k`` (``k = n_spikes - 1``), we evaluate the exact convergent series
+    in log space:
     ``logpmf(k, mu) + log1p(sum_{j>=1} prod_{r=1}^j mu / (k + r))``.
     """
     mu = lam * dt
     if mu <= 0.0 or not math.isfinite(mu):
         return float("nan")
     k = n_spikes - 1
-    log_p = float(poisson.logsf(k - 1, mu))
+    p_tail = float(pdtrc(k - 1, mu))
+    log_p = math.log(p_tail) if (math.isfinite(p_tail) and p_tail > 0.0) else float("-inf")
     if not math.isfinite(log_p) and mu < float(k):
         log_pmf = float(k) * math.log(mu) - mu - math.lgamma(k + 1)
         extra = 0.0

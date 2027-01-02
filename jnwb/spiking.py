@@ -5576,8 +5576,8 @@ class SpikeRegularityResult(_HMMDictAccessMixin):
         is_degenerate: ``True`` when no valid ISI pairs exist or effective
             duration is non-positive.
         params: Resolved call parameters.
-        diagnostics: Rate source, degenerate reason, zero-sum pairs, and
-            skipped zero-duration burst windows.
+        diagnostics: Rate source, degenerate reason, zero-sum pairs, non-finite
+            sum pairs, and skipped zero-duration burst windows.
     """
 
     cv: float
@@ -5667,7 +5667,7 @@ def spike_regularity_and_bursts(
     ``10``, i.e. base-10 ``4.34``), and (2) conditional on a burst starting at
     spike ``i``, the exact Erlang(``n - 1``, ``lambda``) waiting-time tail
     ``-log10 P(Pois(lambda * dt) >= n - 1)`` is computed via
-    ``scipy.stats.poisson.logsf(n - 2, lambda * dt)`` with an exact convergent
+    ``scipy.special.pdtrc(n - 2, lambda * dt)`` with an exact convergent
     log-space series fallback when ``pdtrc`` underflows below ``~4.94e-324``,
     rather than the unconditioned ``n``-spike Poisson tail.
 
