@@ -1,0 +1,1 @@
+- Added `kernel_csd` and `KernelCSDResult` for 1-D kCSD in `jnwb/laminar/_kcsd.py` (`tests/test_kernel_csd.py`).

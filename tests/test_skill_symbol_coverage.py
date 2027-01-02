@@ -96,6 +96,7 @@ RETURNED_BY = {
                        "directed_connectivity"],
     "JPCAResult": ["jpca"],
     "JRSAResult": ["jrsa"],
+    "KernelCSDResult": ["kernel_csd"],
     "LaminarCurationResult": ["curate_and_label"],
     "NWBValidationReport": ["validate_nwb"],
     "OscillatoryBurstsResult": ["oscillatory_bursts"],

@@ -20,12 +20,12 @@ no cell, so those 7 are among the `unrecorded` lines unless a later record names
 
 Source read names the commit whose diff of the cell was read, or the ruling, or `none`. A cell read against its text names the URL read and the quote (at most 15 words) that decides it; `none: <what was tried>` when no text was reachable or the text cannot decide the claim.
 
-- claim cells: 146
+- claim cells: 147
 - cut: 59
 - reworded: 6
 - confirmed: 18
 - kept: 14
-- unrecorded: 49
+- unrecorded: 50
 
 | Section | Reference | Column | Verdict | Source read |
 |---|---|---|---|---|
@@ -45,6 +45,7 @@ Source read names the commit whose diff of the cell was read, or the ruling, or 
 | Laminar analysis | Nicholson, C., & Freeman, J. A. (1975) | claim | cut | 84ba900b diff: claim cut to what the abstract and the code decide |
 | Laminar analysis | Major, A. J., et al. (2025) | claim | reworded | https://pmc.ncbi.nlm.nih.gov/articles/PMC13504716/ "The algorithm identifies low- and high-frequency ranges with maximal laminar power gradients" |
 | Laminar analysis | Mendoza-Halliday, D., et al. (2023) | claim | cut | 84ba900b diff: claim cut to what the abstract and the code decide |
+| Laminar analysis | Potworowski, J., Jakuczun, W., Łęski, S., & Wójcik, D. (2012) | claim | unrecorded | none: added with kernel_csd in 0.3.6 |
 | Coherence and phase | Nolte, G., et al. (2004) | claim | cut | 3ba28202 diff: claim cut to what the title, abstract and code decide |
 | Coherence and phase | Vinck, M., et al. (2011) | claim | cut | 84ba900b diff: claim cut to what the abstract and the code decide |
 | Coherence and phase | Vinck, M., et al. (2010) | claim | cut | 84ba900b diff: claim cut to what the abstract and the code decide |

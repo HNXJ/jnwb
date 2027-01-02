@@ -233,6 +233,8 @@ __all__ = [
     'VFlipAperiodicResult',
     'pooled_laminar_contrast',
     'PooledLaminarContrastResult',
+    'kernel_csd',
+    'KernelCSDResult',
     'resample_to_crossover_grid',
     'xflip',
     'XFlipResult',

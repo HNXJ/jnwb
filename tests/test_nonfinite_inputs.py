@@ -190,6 +190,7 @@ LEAF = {
     'interpolate_channel_runs': 'data',
     'isi_cv': 'spike_times',
     'jpca': 'trajectories',
+    'kernel_csd': 'potentials',
     'laplacian_reference': 'channel_data',
     'majority_baseline': 'labels',
     'mann_whitney_p_floor': 'n1',
@@ -702,6 +703,11 @@ def _overrides(rng):
             "data": rng.standard_normal((4, 200)) + 5.0,
             "bad_mask": np.zeros(4, dtype=bool)},
         "jrsa": {"x1": rng.standard_normal((20, 6)) + 5.0, "null": "iid"},
+        "kernel_csd": {
+            "potentials": rng.standard_normal(8),
+            "positions_um": np.arange(8, dtype=np.float64) * 100.0,
+            "conductivity_s_per_m": 0.3,
+            "signal_class": "lfp"},
         "comodulogram": {
             "signal_phase": _arr1d(rng, 2000),
             "fs": 1000.0,
@@ -957,7 +963,7 @@ def _plain_functions():
 
 def test_examined_set_covers_every_plain_function():
     names = _plain_functions()
-    assert len(names) == 225, f"expected 225 plain functions, saw {len(names)}"
+    assert len(names) == 226, f"expected 226 plain functions, saw {len(names)}"
     assert set(EXEMPT) | set(LEAF) | set(NAN_PROPAGATES) == set(names)
     assert set(LEAF) & set(EXEMPT) == set()
     assert set(LEAF) & set(NAN_PROPAGATES) == set()

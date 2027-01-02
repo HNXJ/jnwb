@@ -79,11 +79,15 @@ from ._pooled import (
     pooled_laminar_contrast,
     resample_to_crossover_grid,
 )
+from ._kcsd import (
+    KernelCSDResult,
+    kernel_csd,
+)
 
 log = logging.getLogger(__name__)
 
 # Public classes report the package path, so pickles and reprs survive a private-module move.
-for _cls in (VFlipResult, VFlip2Result, VFlipGIResult, VFlipGIDiagnosis, VFlipAperiodicResult, XFlipResult, ZFlipResult, PooledLaminarContrastResult):
+for _cls in (VFlipResult, VFlip2Result, VFlipGIResult, VFlipGIDiagnosis, VFlipAperiodicResult, XFlipResult, ZFlipResult, PooledLaminarContrastResult, KernelCSDResult):
     _cls.__module__ = __name__
 del _cls
 

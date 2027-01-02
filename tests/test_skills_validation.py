@@ -1006,6 +1006,12 @@ _RETURN_CONTENT_PROBES = {
         np.random.default_rng(0).normal(size=500),
         500.0, (6.0, 14.0), signal_class="lfp",
     ),
+    "kernel_csd": lambda: jnwb.kernel_csd(
+        np.random.default_rng(0).normal(size=8),
+        np.arange(8, dtype=np.float64) * 100.0,
+        conductivity_s_per_m=0.3,
+        signal_class="lfp",
+    ),
     "wavelet_coherence": lambda: jnwb.wavelet_coherence(
         np.random.default_rng(0).normal(size=(4, 200)),
         np.random.default_rng(1).normal(size=(4, 200)),

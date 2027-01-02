@@ -1,6 +1,6 @@
 # Complete API Reference
 
-All 335 core functions, classes, and constants exported in the top-level jnwb namespace.
+All 337 core functions, classes, and constants exported in the top-level jnwb namespace.
 
 > Generated from `jnwb.__all__`, `inspect.signature`, and runtime docstrings. Do not edit by hand — run `python scripts/generate_api_md.py --write`.
 
@@ -162,6 +162,7 @@ All 335 core functions, classes, and constants exported in the top-level jnwb na
 
 | Symbol | Type | Signature / Description |
 |---|---|---|
+| jnwb.KernelCSDResult | class | *Result of :func:`kernel_csd` (1-D kCSD; Potworowski et al., 2012).* |
 | jnwb.PooledLaminarContrastResult | class | *Per-bin results of :func:`pooled_laminar_contrast`.* |
 | jnwb.VFlip2Result | class | *The best channel window vFLIP2 found, and whether its omega clears the cut.* |
 | jnwb.VFlipAperiodicResult | class | *Result of :func:`vflip_aperiodic_gi` / :func:`vflip_aperiodic_gi_from_lfp`.* |
@@ -173,6 +174,7 @@ All 335 core functions, classes, and constants exported in the top-level jnwb na
 | jnwb.aperiodic_excess_psd | function | `(psd: np.ndarray, freqs_hz: np.ndarray, *, fit_band_hz: Tuple[float, float] = (4.0, 150.0), bad_channel_mask: Optional[np.ndarray] = None, quantile_tau: float = 0.3, tukey_pos_c: float = 1.5, max_iter: int = 50, tol: float = 1e-10) -> Tuple[np.ndarray, np.ndarray, np.ndarray]`<br>*Subtract per-contact octave-weighted quantile-L1 + Tukey biweight log-log aperiodic baseline.* |
 | jnwb.diagnose_vflip_gi | function | `(psd: np.ndarray, freqs_hz: np.ndarray, *, contact_spacing_um: float, orientation: str = 'both', layer4_thickness_mm: Optional[float] = None, omega_cut: Union[float, str] = 'geometry', norm_band_hz: Optional[Tuple[float, float]] = None, bad_channel_mask: Optional[np.ndarray] = None, compare_vflip2: bool = False) -> VFlipGIDiagnosis`<br>*Run :func:`vflip_gi` unmodified with heuristic domain, 1/f-tilt, and single-band checks.* |
 | jnwb.gain_invariant_psd | function | `(psd: np.ndarray, freqs_hz: np.ndarray, *, norm_band_hz: Optional[Tuple[float, float]] = None, bad_channel_mask: Optional[np.ndarray] = None) -> np.ndarray`<br>*Normalize each contact's PSD by its geometric mean over ``norm_band_hz``.* |
+| jnwb.kernel_csd | function | `(potentials: Any, positions_um: Any, *, conductivity_s_per_m: float, source_radius_um: float = 500.0, basis_width_um: Optional[float] = None, n_basis: int = 300, eval_positions_um: Optional[Any] = None, reg_lambda: Optional[float] = None, lambda_grid: Optional[Any] = None, bad_channel_mask: Optional[Any] = None, signal_class: Any = _OMITTED) -> KernelCSDResult`<br>*Estimate 1-D Kernel Current Source Density (Potworowski et al., 2012).* |
 | jnwb.label_layers | function | `(vflip_result: VFlipResult, probe_geometry: Any, *, granular_thickness_um: float = 400.0, bad_channel_mask: Optional[np.ndarray] = None, depth_range_um: Optional[Tuple[float, float]] = None, contact_range: Optional[Tuple[float, float]] = None, depth_axis: Optional[str] = None, shallow_end: Optional[str] = None) -> Dict[Any, str]`<br>*Assign cortical layer labels (superficial, input, deep) to probe contacts.* |
 | jnwb.pooled_laminar_contrast | function | `(a: Sequence[Any], b: Sequence[Any], probe_ids: Sequence[Any], n_shuffles: int, rng: RNGLike, unit_ids: Optional[Sequence[Any]] = None, null: str = 'units') -> PooledLaminarContrastResult`<br>*Pool a two-condition laminar contrast across probes, with per-bin tests.* |
 | jnwb.resample_to_crossover_grid | function | `(profiles: Sequence[Any], depths_um: Sequence[Any], crossover_um: Any, grid_um: Any) -> Tuple[np.ndarray, np.ndarray]`<br>*Resample each probe's depth profile onto a grid relative to its crossover.* |

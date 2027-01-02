@@ -197,6 +197,8 @@ EXPORT_MODULES: dict[str, str] = {
     "ZFlipResult": "laminar",
     "pooled_laminar_contrast": "laminar",
     "PooledLaminarContrastResult": "laminar",
+    "kernel_csd": "laminar",
+    "KernelCSDResult": "laminar",
     "resample_to_crossover_grid": "laminar",
     "curate_and_label": "laminar_curation",
     "detect_bad_channels": "laminar_curation",

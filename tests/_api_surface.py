@@ -123,6 +123,7 @@ MODULE_DISPOSITION: Dict[str, Disposition] = {
     "jrsa._metrics": "module-internal",
     "jrsa._result": "module-internal",
     "jrsa._stages": "module-internal",
+    "laminar._kcsd": "module-internal",
     "laminar._labels": "module-internal",
     "laminar._pooled": "module-internal",
     "laminar._vflip": "module-internal",
