@@ -416,6 +416,8 @@ __all__ = [
     'detrended_fluctuation_analysis',
     'LZComplexityResult',
     'lempel_ziv_complexity',
+    'RecurrenceQuantificationResult',
+    'recurrence_quantification',
     'bipolar_reference',
     'laplacian_reference',
     'common_average_reference',

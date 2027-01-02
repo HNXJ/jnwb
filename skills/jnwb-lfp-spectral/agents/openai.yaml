@@ -3,7 +3,7 @@ interface:
   description: Signal-agnostic filtering, Morlet wavelet complex TFR, streaming accumulation,
     generalized phase, traveling-wave PGD, single-trial oscillatory bursts, cycle-by-cycle
     waveform shape analysis, bispectrum/bicoherence, IRASA fractal/oscillatory separation,
-    spatio-spectral decomposition (SSD), inter-trial phase coherence (ITPC), multiscale sample entropy (MSE/RCMSE), detrended fluctuation analysis (DFA), Lempel-Ziv complexity (LZ76/LZc/LZs), wavelet coherence, coherence, phase-amplitude
+    spatio-spectral decomposition (SSD), inter-trial phase coherence (ITPC), multiscale sample entropy (MSE/RCMSE), detrended fluctuation analysis (DFA), Lempel-Ziv complexity (LZ76/LZc/LZs), recurrence quantification analysis (RQA), wavelet coherence, coherence, phase-amplitude
     coupling (PAC), comodulograms, and artifact repair.
 policy:
   allow_implicit_invocation: true

@@ -1,0 +1,1 @@
+- Add `recurrence_quantification` and `RecurrenceQuantificationResult` in `jnwb/spectral/_rqa.py`.

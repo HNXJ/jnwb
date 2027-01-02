@@ -120,6 +120,10 @@ from ._lzc import (
     LZComplexityResult,
     lempel_ziv_complexity,
 )
+from ._rqa import (
+    RecurrenceQuantificationResult,
+    recurrence_quantification,
+)
 
 # Public classes keep the module path they had before the split, so pickles and reprs
 # that name it still resolve.
@@ -137,6 +141,7 @@ for _cls in (
     MultiscaleEntropyResult,
     DFAResult,
     LZComplexityResult,
+    RecurrenceQuantificationResult,
 ):
     _cls.__module__ = __name__
 del _cls

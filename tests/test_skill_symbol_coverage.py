@@ -119,6 +119,7 @@ RETURNED_BY = {
     "TCAResult": ["tensor_component_analysis"],
     "DFAResult": ["detrended_fluctuation_analysis"],
     "LZComplexityResult": ["lempel_ziv_complexity"],
+    "RecurrenceQuantificationResult": ["recurrence_quantification"],
     "IntrinsicTimescaleResult": ["intrinsic_timescale"],
     "CellAssembliesResult": ["detect_cell_assemblies"],
     "MeanMatchedFanoResult": ["mean_matched_fano_factor"],

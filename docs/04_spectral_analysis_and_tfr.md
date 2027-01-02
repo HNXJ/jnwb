@@ -247,6 +247,10 @@ returns the slope, near -2, under the key `slope`.
 
 `lempel_ziv_complexity(data, *, binarize="median", multichannel=False, null_method, n_surrogates, rng=42, signal_class=...)` computes exact exhaustive LZ76 phrase counts normalized by `n / log2(n)`, returning an `LZComplexityResult` with `lzc`, `raw_count`, `per_trial_lzc`, `per_trial_raw_count`, and `sequence_length`. Choose `binarize="median"` on continuous traces or `"hilbert_median"` on demeaned analytic amplitude envelopes; set `multichannel=True` on `(n_channels, n_samples)` or `(n_trials, n_channels, n_samples)` arrays for sample-interleaved multichannel `LZc` (`multichannel=False` computes single-channel `LZs`). Set `n_surrogates > 0` with `null_method="time_shuffle"` (breaks temporal and cross-channel structure) or `"phase_randomization"` (uses shared phases across channels within each multichannel trial to preserve per-channel power spectra and cross-channel linear coherence).
 
+### Recurrence Quantification Analysis (`recurrence_quantification`)
+
+`recurrence_quantification(data, *, embed_dim=3, delay=1, threshold=None, target_rr=None, metric="euclidean", min_line=2, theiler_radius=1, null_method, n_surrogates, rng=42, signal_class=...)` builds delay-embedded symmetric recurrence plots over off-Theiler pairs (`|i - j| >= theiler_radius`) and returns a `RecurrenceQuantificationResult` with `recurrence_rate`, `determinism`, `laminarity`, `trapping_time`, `mean_diagonal_length`, `max_diagonal_length`, `diagonal_entropy`, and `max_vertical_length`. Pass either fixed `threshold` or quantile `target_rr` (default `0.05` when both are omitted). Set `n_surrogates > 0` with `null_method="time_shuffle"` or `"phase_randomization"`; under fixed `threshold`, surrogates reuse each trial's original distance scaling.
+
 ## 2. Digital Filtering (`jnwb.filtering`)
 
 Zero-phase (`zero_phase=True`, acausal forward-backward) and causal (`zero_phase=False`) filtering via Second-Order Sections (SOS):
