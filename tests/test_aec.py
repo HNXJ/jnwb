@@ -229,9 +229,10 @@ def test_extreme_scales_degenerate_rng_replay_and_json() -> None:
 
     n_pts = 400
     t_v = np.arange(n_pts, dtype=np.float64) / fs
-    zr = np.exp(1j * 2.0 * np.pi * 20.0 * t_v)
+    env = 1.0 + 0.6 * np.sin(2.0 * np.pi * 2.5 * t_v)
+    zr = env * np.exp(1j * 2.0 * np.pi * 20.0 * t_v)
     zr[:100] = 0.0
-    zt = np.exp(1j * (2.0 * np.pi * 20.0 * t_v + 0.0)) + 1e-11 * rng.normal(size=n_pts)
+    zt = env * np.exp(1j * (2.0 * np.pi * 20.0 * t_v + 0.0)) + 1e-11 * rng.normal(size=n_pts)
     r_log_tiny = _directional_orth_corr(np.abs(zr), np.where(np.abs(zr) > 0, zr / np.where(np.abs(zr) > 0, np.abs(zr), 1.0), 0.0), zt, float(np.max(np.abs(zt))), float(np.max(np.abs(zr))), "log")
     assert math.isfinite(r_log_tiny)
 

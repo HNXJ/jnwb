@@ -253,6 +253,8 @@ def test_null_fpr_and_invalid_inputs() -> None:
     with pytest.raises(ValueError, match="underflows or overflows"):
         fisher_information(x, y, delta_s=1e-200, n_permutations=0, signal_class="generic")
     with pytest.raises(ValueError, match="underflows or overflows"):
+        fisher_information(x, y, delta_s=1e-160, n_permutations=0, signal_class="generic")
+    with pytest.raises(ValueError, match="underflows or overflows"):
         fisher_information(x, y, delta_s=1e200, n_permutations=0, signal_class="generic")
     with pytest.raises(ValueError, match="labels"):
         fisher_information(

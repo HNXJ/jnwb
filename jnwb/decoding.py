@@ -1526,8 +1526,9 @@ class FisherInformationResult(DictAccessMixin):
 
     Attributes:
         fisher_info: Bias-corrected linear Fisher information (Kanitscheider et
-            al., 2015) when ``shrinkage='none'``, else naive regularized Fisher
-            information (``is_bias_corrected=False``). ``NaN`` if degenerate.
+            al., 2015) when ``shrinkage='none' (or 0.0)``, else naive
+            regularized Fisher information (``is_bias_corrected=False``).
+            ``NaN`` if degenerate.
         fisher_info_naive: Uncorrected plug-in Fisher information
             ``dmu^T S^-1 dmu / delta_s^2``.
         fisher_info_shuffled: Bias-corrected independent-noise (diagonal
@@ -1537,7 +1538,8 @@ class FisherInformationResult(DictAccessMixin):
             information-limiting correlations, ``> 1`` beneficial correlations),
             else ``NaN``.
         analytical_se: Analytical standard error of ``fisher_info`` when
-            ``shrinkage='none'`` and ``nu > p_active + 3``, else ``None``.
+            ``shrinkage='none' (or 0.0)`` and ``nu > p_active + 3``, else
+            ``None``.
         analytical_ci: Normal ``ci_level`` analytical confidence interval
             ``(lo, hi)`` when ``analytical_se`` is available, else ``None``.
         noise_eigenvalues: Descending eigenvalues of the pooled (or
@@ -1657,10 +1659,10 @@ def fisher_information(
             each with at least 2 trials; missing/non-finite labels refused).
         delta_s: Positive stimulus/condition separation scale (divides Fisher
             information by ``delta_s**2``).
-        shrinkage: ``"none"`` (exact bias-corrected, requires
+        shrinkage: ``"none"`` (or ``0.0``; exact bias-corrected, requires
             ``n_trials >= p_active + 4``), ``"ledoit_wolf"`` (scale-invariant
             correlation-standardized shrinkage; uncorrected), or fixed float in
-            ``[0.0, 1.0]``.
+            ``(0.0, 1.0]``.
         subset_sizes: Optional non-empty sequence of feature subset sizes for
             scaling curves.
         n_subsets: Number of without-replacement feature subsets per size.

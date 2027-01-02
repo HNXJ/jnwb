@@ -512,11 +512,11 @@ def _compute_fisher_information(
         raise ValueError(f"{func_name}: delta_s must be > 0; got {ds_f}.")
     with np.errstate(over="ignore", under="ignore"):
         ds2 = ds_f * ds_f
-    if ds2 == 0.0 or not math.isfinite(ds2):
+        inv_ds2 = 1.0 / ds2 if ds2 != 0.0 else math.inf
+    if ds2 == 0.0 or not math.isfinite(ds2) or not math.isfinite(inv_ds2):
         raise ValueError(
             f"{func_name}: delta_s ({ds_f!r}) underflows or overflows delta_s**2 in float64."
         )
-    inv_ds2 = 1.0 / ds2
 
     ci_f = _check_finite_float(ci_level, "ci_level", func_name)
     if not (0.0 < ci_f < 1.0):
