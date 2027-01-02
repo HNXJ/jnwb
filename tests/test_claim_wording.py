@@ -95,6 +95,13 @@ ALLOWED: tuple[tuple[str, str, str], ...] = (
     ("jnwb/vis/hierarchy.py", "prevalence or onset latency", ONSET),
     ("jnwb/vis/hierarchy.py", '"Onset latency (ms)"', ONSET),
     ("jnwb/vis/spiking.py", "by latency or response category", ONSET),
+    ("docs/06_spikes_psth_and_onset_dynamics.md", "Hankel time-delay embedding", METHOD),
+    ("docs/10_operation_specifications.md", "Hankel time-delay embedding", METHOD),
+    ("docs/references.md", "Hankel time-delay embedding", METHOD),
+    ("skills/jnwb-population/SKILL.md", "Hankel time-delay embedding", METHOD),
+    ("skills/jnwb-population/references/decoding_and_jrsa.md", "Hankel time-delay embedding", METHOD),
+    ("jnwb/trajectory.py", "Hankel time-delay embedding", METHOD),
+    ("jnwb/trajectory.py", "can cause anti-conservative p-values", CAVEAT),
 )
 
 
