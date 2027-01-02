@@ -381,6 +381,17 @@ activity ([Murray et al., 2014](references.md#spiking-population-measures)), ret
 per-unit curves, and optional trial-bootstrap percentile intervals. Across-trial mean subtraction
 removes shared stimulus-locked PSTHs or ERPs before estimating temporal memory.
 
+### Branching ratio (`branching_ratio`)
+
+`branching_ratio(activity, *, bin_ms, min_lag_bins=1, max_lag_bins=None, fit_model="exponential", n_bootstrap=0, ci_level=0.95, null_method, n_surrogates, rng=42, signal_class=...)`
+estimates the subsampling-invariant branching ratio $m$ and implied timescale
+$\tau = -\Delta t / \ln(m)$ from pooled within-trial multistep regression slopes $r_k$
+([Wilting & Priesemann, 2018](references.md#spiking-population-measures)), returning a
+`BranchingRatioResult` alongside biased lag-1 `m_naive`, `fit_r2`, `fit_energy`, optional trial or
+circular-block bootstrap CIs (`m_ci`, `tau_ms_ci`), and `"time_shuffle"` Phipson-Smyth surrogate
+statistics on `fit_energy` (identifiable under `b = 0`). Use `fit_model="exponential_offset"` when
+slow trial-level baseline drift adds an offset to $r_k$.
+
 ### Cell assembly detection (`detect_cell_assemblies`)
 
 `detect_cell_assemblies(activity, *, null_method, n_surrogates, alpha=0.05, rotation="ica", n_assemblies=None, rng=42, signal_class=...)`

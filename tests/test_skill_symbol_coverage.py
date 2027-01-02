@@ -123,6 +123,7 @@ RETURNED_BY = {
     "PermutationEntropyResult": ["permutation_entropy"],
     "TRFResult": ["temporal_response_function"],
     "IntrinsicTimescaleResult": ["intrinsic_timescale"],
+    "BranchingRatioResult": ["branching_ratio"],
     "CellAssembliesResult": ["detect_cell_assemblies"],
     "MeanMatchedFanoResult": ["mean_matched_fano_factor"],
     "ITPCResult": ["inter_trial_phase_coherence"],

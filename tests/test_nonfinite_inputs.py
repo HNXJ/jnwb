@@ -235,6 +235,7 @@ LEAF = {
     'ssd': 'data',
     'population_coupling': 'activity',
     'intrinsic_timescale': 'activity',
+    'branching_ratio': 'activity',
     'detect_cell_assemblies': 'activity',
     'mean_matched_fano_factor': 'counts',
     'inter_trial_phase_coherence': 'data',
@@ -748,6 +749,12 @@ def _overrides(rng):
             "bin_ms": 20.0,
             "n_bootstrap": 0,
             "signal_class": "generic"},
+        "branching_ratio": {
+            "activity": rng.poisson(2.0, size=(4, 40)).astype(np.float64),
+            "bin_ms": 5.0,
+            "null_method": "time_shuffle",
+            "n_surrogates": 0,
+            "signal_class": "spikes"},
         "detect_cell_assemblies": {
             "activity": rng.poisson(2.0, size=(6, 40)).astype(float),
             "null_method": "marchenko_pastur",
@@ -1123,7 +1130,7 @@ def _plain_functions():
 
 def test_examined_set_covers_every_plain_function():
     names = _plain_functions()
-    assert len(names) == 250, f"expected 250 plain functions, saw {len(names)}"
+    assert len(names) == 251, f"expected 251 plain functions, saw {len(names)}"
     assert set(EXEMPT) | set(LEAF) | set(NAN_PROPAGATES) == set(names)
     assert set(LEAF) & set(EXEMPT) == set()
     assert set(LEAF) & set(NAN_PROPAGATES) == set()

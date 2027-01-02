@@ -5735,3 +5735,223 @@ def spike_regularity_and_bursts(
     out = _compute_spike_regularity_and_bursts(cfg, checked_class)
     return SpikeRegularityResult(**out)
 
+
+from copy import deepcopy as _br_deepcopy  # noqa: E402
+
+
+@_hmm_dataclass
+class BranchingRatioResult(_HMMDictAccessMixin):
+    """Structured result of :func:`branching_ratio`.
+
+    Attributes:
+        branching_ratio: Subsampling-invariant multistep regression (MR)
+            branching ratio ``m_hat`` (Wilting & Priesemann, 2018), or ``0.0``
+            when all fitted amplitudes hit zero (``NaN`` if degenerate).
+        m_naive: Naive lag-1 OLS autoregressive slope ``r_1`` (downward biased
+            under spatial subsampling).
+        tau_ms: Implied autocorrelation timescale ``-bin_ms / ln(m_hat)`` in
+            milliseconds (``0.0`` when ``m_hat == 0.0``; ``NaN`` if
+            degenerate).
+        b: Fitted exponential amplitude ``b >= 0``.
+        offset: Fitted additive offset ``c`` when
+            ``fit_model="exponential_offset"``, else ``None``.
+        fit_energy: Identifiable exponential-decay variance reduction
+            ``SSE_null - SSE_fit`` (``sum((b * m^k)^2)`` for
+            ``"exponential"``, ``sum((b * (m^k - mean(m^k)))^2)`` for
+            ``"exponential_offset"``). Used as the ``"time_shuffle"`` test
+            statistic because ``m`` is unidentified under ``b = 0``.
+        fit_r2: Coefficient of determination ``R^2`` of the exponential fit to
+            the multistep slopes ``r_k``.
+        bound_status: ``"lower"`` or ``"upper"`` if ``m_hat`` lies on a fit
+            boundary, else ``None``.
+        lags_bins: Integer lag axis in bins of shape ``(n_lags,)``.
+        lags_ms: Lag axis in milliseconds of shape ``(n_lags,)``.
+        mr_slopes: Pooled within-trial OLS slopes ``r_k`` at each lag.
+        m_ci: Percentile confidence interval ``(lo, hi)`` for
+            ``branching_ratio`` when ``n_bootstrap > 0`` and at least ``2``
+            valid replicates exist (and ``n_bins >= 8 * max_lag_bins`` for
+            single-trial input), else ``None``.
+        tau_ms_ci: Percentile confidence interval ``(lo, hi)`` for ``tau_ms``
+            when ``n_bootstrap > 0`` and at least ``2`` valid replicates exist
+            (and ``n_bins >= 8 * max_lag_bins`` for single-trial input), else
+            ``None``.
+        p_value: Right-tailed Phipson-Smyth ``"time_shuffle"`` p-value on
+            ``fit_energy`` when ``n_surrogates > 0`` and ``fit_energy`` is
+            finite, else ``None``.
+        z_score: Standardized effect ``(fit_energy - surrogate_energy_mean) /
+            surrogate_energy_std`` when ``n_valid_surrogates >= 2`` and null
+            varies, else ``NaN`` (or ``None`` when skipped).
+        surrogate_energy_mean: Mean valid surrogate ``fit_energy``, or
+            ``None``.
+        surrogate_energy_std: Sample SD (``ddof=1``) of valid surrogate
+            ``fit_energy`` (``NaN`` if ``n_valid_surrogates < 2`` or constant
+            null), or ``None``.
+        fit_model: ``"exponential"`` or ``"exponential_offset"``.
+        n_trials: Trial count (``1`` for 1-D continuous input).
+        n_bins: Time-bin count per trial.
+        is_degenerate: ``True`` when activity is constant or fewer than 3
+            finite lags exist.
+        seed_entropy: Integer seed entropy reproducing bootstrap and
+            surrogate draws.
+        params: Provenance dictionary of resolved parameters.
+        diagnostics: Finite lag counts, valid draw counts, bootstrap scheme,
+            and any ``bootstrap_skipped_reason`` /
+            ``surrogate_skipped_reason``.
+    """
+
+    branching_ratio: float
+    m_naive: float
+    tau_ms: float
+    b: float
+    offset: float | None
+    fit_energy: float
+    fit_r2: float
+    bound_status: str | None
+    lags_bins: np.ndarray
+    lags_ms: np.ndarray
+    mr_slopes: np.ndarray
+    m_ci: tuple[float, float] | None
+    tau_ms_ci: tuple[float, float] | None
+    p_value: float | None
+    z_score: float | None
+    surrogate_energy_mean: float | None
+    surrogate_energy_std: float | None
+    fit_model: str
+    n_trials: int
+    n_bins: int
+    is_degenerate: bool
+    seed_entropy: int
+    params: dict[str, Any] = _hmm_field(default_factory=dict)
+    diagnostics: dict[str, Any] = _hmm_field(default_factory=dict)
+
+    def to_dict(self) -> dict[str, Any]:
+        """Serialize result fields into JSON-safe Python types."""
+        return {
+            "branching_ratio": self.branching_ratio,
+            "m_naive": self.m_naive,
+            "tau_ms": self.tau_ms,
+            "b": self.b,
+            "offset": self.offset,
+            "fit_energy": self.fit_energy,
+            "fit_r2": self.fit_r2,
+            "bound_status": self.bound_status,
+            "lags_bins": self.lags_bins.tolist(),
+            "lags_ms": self.lags_ms.tolist(),
+            "mr_slopes": self.mr_slopes.tolist(),
+            "m_ci": None if self.m_ci is None else list(self.m_ci),
+            "tau_ms_ci": None if self.tau_ms_ci is None else list(self.tau_ms_ci),
+            "p_value": self.p_value,
+            "z_score": self.z_score,
+            "surrogate_energy_mean": self.surrogate_energy_mean,
+            "surrogate_energy_std": self.surrogate_energy_std,
+            "fit_model": self.fit_model,
+            "n_trials": self.n_trials,
+            "n_bins": self.n_bins,
+            "is_degenerate": self.is_degenerate,
+            "seed_entropy": self.seed_entropy,
+            "params": _br_deepcopy(self.params),
+            "diagnostics": _br_deepcopy(self.diagnostics),
+        }
+
+
+def branching_ratio(
+    activity: Any,
+    *,
+    bin_ms: float,
+    min_lag_bins: int = 1,
+    max_lag_bins: int | None = None,
+    fit_model: str = "exponential",
+    n_bootstrap: int = 0,
+    ci_level: float = 0.95,
+    null_method: str,
+    n_surrogates: int,
+    rng: RNGLike = DEFAULT_SEED,
+    signal_class: Any = _OMITTED,
+) -> BranchingRatioResult:
+    """Estimate the subsampling-invariant branching ratio via multistep regression.
+
+    Implements the multistep regression (MR) estimator of Wilting & Priesemann
+    (2018), fitting ``r_k = b * m^k`` (or ``b * m^k + c`` under
+    ``fit_model="exponential_offset"``) to pooled within-trial OLS lag slopes
+    ``r_k``. Spatial subsampling attenuates ``b`` (and ``m_naive = r_1``)
+    while leaving ``m`` unbiased under stationary stochastic dynamics.
+
+    Only ``null_method="time_shuffle"`` is offered because linear Fourier
+    phase randomization preserves the circular autocovariance identically, so
+    linear OLS slopes ``r_k`` are invariant up to ``O(k/T)`` endpoint wrap.
+    Surrogate p- and z-values test the identifiable decay energy
+    ``fit_energy = SSE_null - SSE_fit`` rather than raw ``m_hat``, because
+    ``m`` is unidentified when ``b = 0``. For ``n_bootstrap > 0``, trial
+    resampling is used when ``n_trials >= 2`` and non-concatenated circular
+    blocks (requiring ``n_bins >= 8 * max_lag_bins`` for at least two
+    non-inflating blocks of length ``>= 4 * max_lag_bins``) when
+    ``n_trials == 1``. Shorter single trials skip bootstrap CIs with
+    ``diagnostics["bootstrap_skipped_reason"] = "insufficient_bins_for_block_bootstrap"``.
+
+    Args:
+        activity: Real finite 1-D ``(n_bins,)`` or 2-D ``(n_trials, n_bins)``
+            activity array (e.g., summed population spike counts or continuous
+            envelope).
+        bin_ms: Positive finite bin width in milliseconds.
+        min_lag_bins: Minimum lag in bins (integer ``>= 1``).
+        max_lag_bins: Optional maximum lag in bins (integer in
+            ``[min_lag_bins + 2, n_bins - 3]``). ``None`` selects a bounded
+            quarter-window span up to ``40`` bins.
+        fit_model: ``"exponential"`` or ``"exponential_offset"``.
+        n_bootstrap: Number of bootstrap replicates for percentile CIs
+            (``0`` skips; single-trial ``circular_block`` requires
+            ``n_bins >= 8 * max_lag_bins``, otherwise skipped with ``None``
+            CIs and a diagnostic reason).
+        ci_level: Confidence level in ``(0, 1)``.
+        null_method: Required keyword-only surrogate scheme (``"time_shuffle"``
+            only).
+        n_surrogates: Required keyword-only non-negative integer number of
+            surrogate draws (``0`` skips).
+        rng: Random seed, ``np.random.Generator``, or ``None``.
+        signal_class: Optional modality tag (see ``SIGNAL_CLASSES``).
+
+    Returns:
+        :class:`BranchingRatioResult` supporting attribute access, mapping
+        access, and ``.to_dict()``.
+
+    Raises:
+        TypeError: If ``bin_ms``, ``null_method``, or ``n_surrogates`` is
+            omitted, or ``rng`` is invalid.
+        ValueError: If ``activity`` is non-numeric, boolean, complex, masked,
+            pandas object, non-finite, wrong rank, or too short; or if any
+            hyperparameter or ``signal_class`` is invalid.
+
+    References:
+        Wilting, J., & Priesemann, V. (2018). Inferring collective dynamical
+        states from widely unobserved systems. Nature Communications, 9, 2325.
+        doi:10.1038/s41467-018-04725-4
+
+        Phipson, B., & Smyth, G. K. (2010). Permutation p-values should never
+        be zero: calculating exact p-values when permutations are randomly
+        drawn. Statistical Applications in Genetics and Molecular Biology,
+        9(1). doi:10.2202/1544-6115.1585
+    """
+    from ._branching_ratio import _compute_branching_ratio, _validate_branching_inputs
+
+    func_name = "branching_ratio"
+    _check_signal_class(func_name, signal_class, 1)
+    checked_class = None if signal_class is _OMITTED else signal_class
+    cfg = _validate_branching_inputs(
+        activity,
+        bin_ms=bin_ms,
+        min_lag_bins=min_lag_bins,
+        max_lag_bins=max_lag_bins,
+        fit_model=fit_model,
+        n_bootstrap=n_bootstrap,
+        ci_level=ci_level,
+        null_method=null_method,
+        n_surrogates=n_surrogates,
+        func_name=func_name,
+    )
+    gen, seed_entropy = recorded_rng(rng, func_name)
+    out = _compute_branching_ratio(
+        cfg, gen=gen, seed_entropy=seed_entropy, checked_class=checked_class
+    )
+    out["params"]["surrogate_seed_entropy"] = int(seed_entropy)
+    return BranchingRatioResult(**out)
+

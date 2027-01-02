@@ -20,12 +20,12 @@ no cell, so those 7 are among the `unrecorded` lines unless a later record names
 
 Source read names the commit whose diff of the cell was read, or the ruling, or `none`. A cell read against its text names the URL read and the quote (at most 15 words) that decides it; `none: <what was tried>` when no text was reachable or the text cannot decide the claim.
 
-- claim cells: 185
+- claim cells: 186
 - cut: 59
 - reworded: 6
 - confirmed: 18
 - kept: 14
-- unrecorded: 88
+- unrecorded: 89
 
 | Section | Reference | Column | Verdict | Source read |
 |---|---|---|---|---|
@@ -214,3 +214,4 @@ Source read names the commit whose diff of the cell was read, or the ruling, or 
 | Representational analysis | Crosse, M. J., Di Liberto, G. M., Bednar, A., & Lalor, E. C. (2016) | claim | unrecorded | none: added with `temporal_response_function` in 0.3.6 |
 | Representational analysis | Theunissen, F. E., David, S. V., Singh, N. C., Hsu, A., Vinje, W. E., & Gallant, J. L. (2001) | claim | unrecorded | none: added with `temporal_response_function` in 0.3.6 |
 | Representational analysis | Holdgraf, C. R., Rieger, J. W., Micheli, C., Martin, S., Knight, R. T., & Theunissen, F. E. (2017) | claim | unrecorded | none: added with `temporal_response_function` in 0.3.6 |
+| Spiking population measures | Wilting, J., & Priesemann, V. (2018) | claim | unrecorded | none: added with `branching_ratio` in 0.3.6 |

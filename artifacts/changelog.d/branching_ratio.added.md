@@ -1,0 +1,1 @@
+- Add `branching_ratio` and `BranchingRatioResult` (`jnwb/_branching_ratio.py`, `jnwb/spiking.py`).

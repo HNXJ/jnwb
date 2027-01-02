@@ -510,6 +510,8 @@ __all__ = [
     'PopulationCouplingResult',
     'intrinsic_timescale',
     'IntrinsicTimescaleResult',
+    'branching_ratio',
+    'BranchingRatioResult',
     'detect_cell_assemblies',
     'CellAssembliesResult',
     'mean_matched_fano_factor',
