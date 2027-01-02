@@ -225,6 +225,17 @@ alignment indices with random-subspace alignment and orthogonality p-values
 ([Elsayed et al., 2016](references.md#representational-analysis)), returning a
 `SubspaceAlignmentResult`.
 
+### Gaussian-process factor analysis (`gpfa`)
+
+`gpfa(spike_counts, *, bin_s, n_components=3, sqrt_transform=True, n_folds=0, max_iter=100, tol=1e-6, min_var_frac=0.01, max_tau_s=10.0, init_tau_s=None, rng=42, signal_class=...)`
+extracts smooth single-trial latent trajectories and per-dimension temporal timescales from
+`(n_trials, n_neurons, n_bins)` or `(n_neurons, n_bins)` activity via whitened Woodbury EM,
+analytical L-BFGS-B timescale optimization, SVD orthonormalization, and optional trial-level
+K-fold cross-validation ([Yu et al., 2009](references.md#representational-analysis)), returning a
+`GPFAResult`. Variance-stabilizing `sqrt_transform=True` requires non-negative counts; pass a
+sequence of candidate `n_components` with `n_folds >= 2` to select dimensionality on held-out
+trials without leakage.
+
 ### Cross-validated shared-variance PCA (`cross_validated_pca`)
 
 `cross_validated_pca(x1, x2, *, n_components=None, center=True, symmetrize=True, fit_range=None, ...)`

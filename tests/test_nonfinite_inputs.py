@@ -170,6 +170,7 @@ LEAF = {
     'evoked_csd_sink': 'erp',
     'exact_sign_flip': 'diffs',
     'factor_analysis': 'X',
+    'gpfa': 'spike_counts',
     'fano_factor': 'window_s',
     'fdr_correct': 'p_values',
     'filter_by_criteria': 'df[firing_rate]',
@@ -572,6 +573,12 @@ def _overrides(rng):
             "n_factors": 2,
             "n_folds": 0,
             "signal_class": "generic"},
+        "gpfa": {
+            "spike_counts": rng.poisson(2.0, size=(6, 4, 8)).astype(float),
+            "bin_s": 0.025,
+            "n_components": 2,
+            "max_iter": 8,
+            "signal_class": "spikes"},
         "subspace_alignment": {
             "A": rng.standard_normal((20, 5)),
             "B": rng.standard_normal((20, 5)),
@@ -1028,7 +1035,7 @@ def _plain_functions():
 
 def test_examined_set_covers_every_plain_function():
     names = _plain_functions()
-    assert len(names) == 236, f"expected 236 plain functions, saw {len(names)}"
+    assert len(names) == 237, f"expected 237 plain functions, saw {len(names)}"
     assert set(EXEMPT) | set(LEAF) | set(NAN_PROPAGATES) == set(names)
     assert set(LEAF) & set(EXEMPT) == set()
     assert set(LEAF) & set(NAN_PROPAGATES) == set()

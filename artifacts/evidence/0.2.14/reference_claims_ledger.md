@@ -132,7 +132,7 @@ Source read names the commit whose diff of the cell was read, or the ruling, or 
 | Representational analysis | Elsayed, G. F., & Cunningham, J. P. (2017) | claim | unrecorded | none: added with jpca in 0.3.6 |
 | Representational analysis | Kobak, D., Brendel, W., Constantinidis, C., Feierstein, C. E., Kepecs, A., Mainen, Z. F., Qi, X.-L., Romo, R., Uchida, N., & Machens, C. K. (2016) | claim | unrecorded | none: added with dpca in 0.3.6 |
 | Representational analysis | Rubin, D. B., & Thayer, D. T. (1982) | claim | unrecorded | none: added with factor_analysis in 0.3.6 |
-| Representational analysis | Yu, B. M., Cunningham, J. P., Santhanam, G., Ryu, S. I., Shenoy, K. V., & Sahani, M. (2009) | claim | unrecorded | none: added with factor_analysis in 0.3.6 |
+| Representational analysis | Yu, B. M., Cunningham, J. P., Santhanam, G., Ryu, S. I., Shenoy, K. V., & Sahani, M. (2009) | claim | unrecorded | none: added with factor_analysis and extended with gpfa in 0.3.6 |
 | Representational analysis | Stringer, C., Pachitariu, M., Steinmetz, N., Carandini, M., & Harris, K. D. (2019) | claim | unrecorded | none: added with cross_validated_pca in 0.3.6 |
 | Representational analysis | Russo, A. A., Bittner, S. R., Perkins, S. M., Seely, J. S., London, B. M., Lara, A. H., Miri, A., Marshall, N. J., Kohn, A., Jessell, T. M., Abbott, L. F., Cunningham, J. P., & Churchland, M. M. (2018) | claim | unrecorded | none: added with trajectory_tangling in 0.3.6 |
 | Representational analysis | Björck, Å., & Golub, G. H. (1973) | claim | unrecorded | none: added with subspace_alignment in 0.3.6 |

@@ -975,6 +975,10 @@ _RETURN_CONTENT_PROBES = {
         np.random.default_rng(0).normal(size=(24, 5)),
         n_factors=2, n_folds=3, rng=0, signal_class="generic",
     ),
+    "gpfa": lambda: jnwb.gpfa(
+        np.random.default_rng(0).poisson(2.0, size=(6, 4, 8)),
+        bin_s=0.025, n_components=2, n_folds=0, max_iter=8, rng=0, signal_class="spikes",
+    ),
     "subspace_alignment": lambda: jnwb.subspace_alignment(
         np.random.default_rng(0).normal(size=(20, 5)),
         np.random.default_rng(1).normal(size=(20, 5)),

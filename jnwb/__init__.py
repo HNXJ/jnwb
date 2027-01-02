@@ -282,6 +282,8 @@ __all__ = [
     'DPCAResult',
     'factor_analysis',
     'FactorAnalysisResult',
+    'gpfa',
+    'GPFAResult',
     'subspace_alignment',
     'SubspaceAlignmentResult',
     'cross_validated_pca',

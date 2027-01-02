@@ -381,6 +381,7 @@ def _svd_numpy(matrix: np.ndarray, n_components: int) -> Tuple[np.ndarray, np.nd
 
 from dataclasses import dataclass, field  # noqa: E402
 from ._dictlike import DictAccessMixin  # noqa: E402
+from ._gpfa import _compute_gpfa  # noqa: E402
 from ._rng import DEFAULT_SEED, RNGLike, recorded_rng  # noqa: E402
 from ._spread import r_squared  # noqa: E402
 from ._units import _OMITTED, _check_signal_class  # noqa: E402
@@ -2990,5 +2991,202 @@ def ged(
         checked_class=checked_class,
     )
     return GEDResult(**out)
+
+
+@dataclass
+class GPFAResult(DictAccessMixin):
+    """Structured result of :func:`gpfa`.
+
+    Attributes:
+        n_components: Selected (or requested) latent dimensionality ``q >= 0``.
+        latents: Orthonormalized single-trial latent trajectories
+            ``x_orth = S V^T x_raw`` of shape ``(n_trials, n_components, n_bins)``
+            satisfying ``orthonormal_basis @ latents == loadings @ raw_latents``.
+        raw_latents: Unorthonormalized posterior mean latent trajectories
+            ``E[x | y]`` of shape ``(n_trials, n_components, n_bins)``, aligned
+            with ``timescales_s`` and ``loadings`` in descending raw column
+            variance ``||C[:, k]||^2``.
+        loadings: Fitted loading matrix ``C`` of shape
+            ``(n_neurons, n_components)`` (zeros on inactive/constant neurons).
+        orthonormal_basis: SVD-orthonormalized basis ``U`` of shape
+            ``(n_neurons, n_components)`` with sign-canonicalized columns.
+        private_variances: Diagonal private noise variances ``diag(R)`` of
+            shape ``(n_neurons,)`` (zeros on inactive/constant neurons).
+        mean: Per-neuron mean ``d`` of shape ``(n_neurons,)`` in working units
+            (square-root units when ``sqrt_transform=True``).
+        timescales_s: Fitted Gaussian-process kernel timescales ``tau_k`` in
+            seconds, shape ``(n_components,)``, aligned with ``raw_latents``.
+        shared_eigenvalues: Descending squared singular values ``S^2`` of the
+            fitted loading matrix ``C``, shape ``(n_components,)``.
+        log_likelihood: Total marginal Gaussian log-likelihood in original
+            working units (adjusted by exact centering/scaling Jacobian).
+        cv_log_likelihood_by_dim: Mapping ``q -> total held-out CV
+            log-likelihood`` when ``n_folds >= 2``, else ``None``.
+        cv_log_likelihood_sem_by_dim: Mapping ``q -> across-fold SEM`` of
+            per-trial validation log-likelihood when ``n_folds >= 2``, else
+            ``None``.
+        active_mask: Boolean mask of shape ``(n_neurons,)`` marking
+            non-constant neurons included in the fit.
+        converged: ``True`` if EM met relative log-likelihood tolerance ``tol``.
+        n_iter: Number of EM iterations executed by the final fit.
+        is_degenerate: ``True`` when all neurons were constant.
+        seed_entropy: Integer entropy reproducing CV splits via ``rng=``.
+        params: Provenance dictionary of resolved call parameters.
+        diagnostics: Active/inactive counts, Heywood floor count, scale factor,
+            degenerate reason, and ``ll_history``.
+    """
+
+    n_components: int
+    latents: np.ndarray
+    raw_latents: np.ndarray
+    loadings: np.ndarray
+    orthonormal_basis: np.ndarray
+    private_variances: np.ndarray
+    mean: np.ndarray
+    timescales_s: np.ndarray
+    shared_eigenvalues: np.ndarray
+    log_likelihood: float
+    cv_log_likelihood_by_dim: dict[int, float] | None
+    cv_log_likelihood_sem_by_dim: dict[int, float] | None
+    active_mask: np.ndarray
+    converged: bool
+    n_iter: int
+    is_degenerate: bool
+    seed_entropy: int
+    params: dict[str, Any] = field(default_factory=dict)
+    diagnostics: dict[str, Any] = field(default_factory=dict)
+
+    def to_dict(self) -> dict[str, Any]:
+        """Return a JSON-serializable dictionary representation."""
+        return {
+            "n_components": int(self.n_components),
+            "latents": self.latents.tolist(),
+            "raw_latents": self.raw_latents.tolist(),
+            "loadings": self.loadings.tolist(),
+            "orthonormal_basis": self.orthonormal_basis.tolist(),
+            "private_variances": self.private_variances.tolist(),
+            "mean": self.mean.tolist(),
+            "timescales_s": self.timescales_s.tolist(),
+            "shared_eigenvalues": self.shared_eigenvalues.tolist(),
+            "log_likelihood": float(self.log_likelihood),
+            "cv_log_likelihood_by_dim": (
+                None
+                if self.cv_log_likelihood_by_dim is None
+                else {int(k): float(v) for k, v in self.cv_log_likelihood_by_dim.items()}
+            ),
+            "cv_log_likelihood_sem_by_dim": (
+                None
+                if self.cv_log_likelihood_sem_by_dim is None
+                else {int(k): float(v) for k, v in self.cv_log_likelihood_sem_by_dim.items()}
+            ),
+            "active_mask": self.active_mask.tolist(),
+            "converged": bool(self.converged),
+            "n_iter": int(self.n_iter),
+            "is_degenerate": bool(self.is_degenerate),
+            "seed_entropy": int(self.seed_entropy),
+            "params": dict(self.params),
+            "diagnostics": dict(self.diagnostics),
+        }
+
+
+def gpfa(
+    spike_counts: Any,
+    *,
+    bin_s: float,
+    n_components: int | _Sequence[int] = 3,
+    sqrt_transform: bool = True,
+    n_folds: int = 0,
+    max_iter: int = 100,
+    tol: float = 1e-6,
+    min_var_frac: float = 0.01,
+    max_tau_s: float = 10.0,
+    init_tau_s: float | None = None,
+    rng: RNGLike = DEFAULT_SEED,
+    signal_class: Any = _OMITTED,
+) -> GPFAResult:
+    """Fit Gaussian-Process Factor Analysis (GPFA) to single-trial neural activity.
+
+    Extracts smooth, low-dimensional single-trial latent trajectories and
+    per-dimension temporal smoothness timescales using exact whitened Woodbury
+    EM inference, closed-form joint ``[C, d]`` M-steps, analytical L-BFGS-B
+    timescale optimization, SVD orthonormalization, and optional trial-level
+    K-fold cross-validation (Yu et al., 2009).
+
+    Args:
+        spike_counts: 3-D ``(n_trials, n_neurons, n_bins)`` or 2-D
+            ``(n_neurons, n_bins)`` finite real numeric array (``n_bins >= 3``).
+            When ``sqrt_transform=True``, all entries must be non-negative.
+        bin_s: Positive finite bin duration in seconds.
+        n_components: Latent dimensionality ``q >= 1``, or a non-empty sequence
+            of candidate ints (requires ``n_folds >= 2`` when passing multiple
+            candidates).
+        sqrt_transform: Exact Python ``bool``. Apply variance-stabilizing
+            square-root transform before fitting (Yu et al., 2009).
+        n_folds: Number of trial-level K-fold CV splits (``0`` skips CV;
+            ``>= 2`` enables strictly held-out evaluation and selects the
+            candidate maximizing total held-out log-likelihood).
+        max_iter: Maximum EM iterations (``>= 1``).
+        tol: Positive relative log-likelihood convergence tolerance.
+        min_var_frac: Heywood variance-floor fraction in ``(0, 1)``.
+        max_tau_s: Upper bound on GP kernel timescales in seconds
+            (``>= 0.5 * bin_s``).
+        init_tau_s: Optional initial GP timescale in seconds within
+            ``[0.5 * bin_s, max_tau_s]``.
+        rng: Random seed, ``np.random.Generator``, or ``None`` validated via
+            :func:`jnwb._rng.recorded_rng`.
+        signal_class: Optional signal class tag validated via
+            :func:`jnwb._units._check_signal_class`.
+
+    Returns:
+        GPFAResult: Structured dataclass supporting attribute and mapping
+        access and ``.to_dict()``.
+
+    Raises:
+        TypeError: If ``bin_s`` is omitted or ``rng`` is invalid.
+        ValueError: On non-numeric/boolean/complex/non-finite/masked/DataFrame
+            inputs, negative counts when ``sqrt_transform=True``, invalid
+            shapes, out-of-range hyperparameters (including ``init_tau_s``
+            outside ``[0.5 * bin_s, max_tau_s]``), multiple candidates with
+            ``n_folds < 2``, ``n_folds > n_trials``, or ``n_components``
+            exceeding the active (non-constant) neuron count.
+
+    Notes:
+        - Data undergo per-neuron mean-centering and global max-abs scaling
+          prior to EM (preserving relative neuron variances; strictly inside
+          each training fold during CV) with the exact Jacobian adjustment
+          applied to ``log_likelihood``. Neurons constant in any CV training
+          fold are excluded from CV scoring (recorded in
+          ``diagnostics["cv_neurons_dropped_in_fold"]``). A ``1e-12`` scaled
+          variance floor prevents singular updates, and raw
+          ``private_variances`` and ``shared_eigenvalues`` saturate outside
+          roughly ``~[1e-154, 1e154]`` due to squaring in ``float64``.
+        - All-constant inputs return ``is_degenerate=True`` with
+          ``n_components=0`` and ``diagnostics["reason"]="all_neurons_constant"``.
+
+    References:
+        Yu, B. M., Cunningham, J. P., Santhanam, G., Ryu, S. I., Shenoy, K. V.,
+        & Sahani, M. (2009). Gaussian-process factor analysis for low-dimensional
+        single-trial analysis of neural population activity. Journal of
+        Neurophysiology, 102(1), 614-635. doi:10.1152/jn.90941.2008
+    """
+    _check_signal_class("gpfa", signal_class, 1)
+    checked_class = None if signal_class is _OMITTED else signal_class
+    gen, seed_entropy = recorded_rng(rng, "gpfa")
+    out = _compute_gpfa(
+        spike_counts,
+        bin_s=bin_s,
+        n_components=n_components,
+        sqrt_transform=sqrt_transform,
+        n_folds=n_folds,
+        max_iter=max_iter,
+        tol=tol,
+        min_var_frac=min_var_frac,
+        max_tau_s=max_tau_s,
+        init_tau_s=init_tau_s,
+        gen=gen,
+        seed_entropy=seed_entropy,
+        checked_class=checked_class,
+    )
+    return GPFAResult(**out)
 
 

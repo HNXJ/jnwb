@@ -1,0 +1,1 @@
+- Added `gpfa` / `GPFAResult` (`jnwb/_gpfa.py`, `jnwb/trajectory.py`, `tests/test_gpfa.py`).

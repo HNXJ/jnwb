@@ -509,6 +509,9 @@ def _rng_probes():
         "gaussian_copula_mi": lambda r: jnwb.gaussian_copula_mi(
             g.normal(size=(30, 2)), g.normal(size=(30, 2)),
             n_surrogates=3, rng=r, signal_class="generic"),
+        "gpfa": lambda r: jnwb.gpfa(
+            g.poisson(2.0, size=(6, 4, 8)), bin_s=0.025,
+            n_components=2, n_folds=3, max_iter=8, rng=r, signal_class="spikes"),
         "decoder_activation_patterns": lambda r: jnwb.decoder_activation_patterns(
             g.normal(size=(16, 4)), g.normal(size=4),
             n_bootstrap=3, rng=r, signal_class="generic"),
