@@ -1,0 +1,1 @@
+- Added `multiset_cca` and `MultisetCCAResult` in `jnwb/connectivity/_mcca.py` (`tests/test_mcca.py`).

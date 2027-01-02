@@ -954,6 +954,7 @@ algorithm column still describes the replaced code for both rows.
 | `PACResult` | result container | Dataclass holding PAC coupling metrics, surrogate statistics, amplitude distribution, and diagnostics; no heavy `__post_init__`. |
 | `CommunicationSubspaceResult` | result container | Dataclass holding cross-validated reduced-rank regression R^2 curves, optimal rank, source/target bases, and surrogate statistics; no heavy `__post_init__`. |
 | `CCAResult` | result container | Dataclass holding cross-validated canonical correlations, canonical weights, orthonormal bases, variate scores, and surrogate statistics; no heavy `__post_init__`. |
+| `MultisetCCAResult` | result container | Dataclass holding multiset MAXVAR cross-validated correlations, pairwise correlation matrices, eigenvalues, normalized shared variance, per-view weights/bases/scores/loadings, and optional surrogate p/q maps; no heavy `__post_init__`. |
 | `SpikeFieldCouplingResult` | result container | Dataclass holding frequency-resolved spike-field PPC0/PPC1/PPC2, PLV, Rayleigh, and surrogate statistics; no heavy `__post_init__`. |
 | `TemporalGeneralizationResult` | result container | Dataclass holding cross-temporal decoding generalization matrix, diagonal curve, SEMs, chance level, and optional permutation p/q matrices; no heavy `__post_init__`. |
 | `GeneralizedPhaseResult` | result container | Dataclass holding wideband generalized phase, amplitude, instantaneous frequency, negative-frequency mask, and optional spatial traveling-wave PGD, direction, speed, and spatial-shuffle p-value; no heavy `__post_init__`. |
@@ -1072,6 +1073,7 @@ algorithm column still describes the replaced code for both rows.
 | `ccgp` | Cost is `O((1 + B) * (m_0 * m_1 * N * P * min(N, P) + m_0! * m_0^2 * P))` (exact PS only when `m_0 == m_1 <= 6`) for `B` surrogates, `N` trials, `P` features, and dichotomy condition counts `(m_0, m_1)`. Not measured: the order is derived from the code. |
 | `mean_matched_fano_factor` | Cost is `O(M * K * T + T * M log M + R * T * M)` for `M` pooled `(condition, unit)` points, `K` trials per condition, `T` time bins, and `R = n_resamples` draws (sparse sort-based histogram grouping plus without-replacement bin subsampling). Not measured: the order is derived from the code. |
 | `inter_trial_phase_coherence` | Cost is `O(K * C * F * L_fft log L_fft + (1 + B) * K * C * F * T + V log V)` for `K` trials, `C` channels, `F` frequencies, `T` retained samples, `V <= C * F * T` valid COI cells, `B` surrogates, and Morlet FFT length `L_fft = next_fast_len(T_raw + L_wav - 1)`. Not measured: the order is derived from the code. |
+| `multiset_cca` | Cost is `O((1 + B) * K * K_in * (sum_m N * p_m * min(N, p_m) + L * N * R_sum * min(N, R_sum) + L * k * sum_m p_m * min(N, p_m)))` for `B` surrogates, `K` outer folds, `K_in <= 3` inner folds, `N` observations, `M` views of dimension `p_m`, total retained rank `R_sum = sum_m min(N, p_m)`, `k` components, and `L` candidate ridge values. Not measured: the order is derived from the code. |
 
 ## 9. Blockers
 

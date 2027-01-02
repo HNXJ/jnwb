@@ -83,6 +83,7 @@ RETURNED_BY = {
     "ActivationPatternsResult": ["decoder_activation_patterns"],
     "AperiodicFitResult": ["aperiodic_fit"],
     "CCAResult": ["canonical_correlation"],
+    "MultisetCCAResult": ["multiset_cca"],
     "CCGPResult": ["ccgp"],
     "ChannelQualityReport": ["assess_channel_quality"],
     "CommunicationSubspaceResult": ["communication_subspace"],

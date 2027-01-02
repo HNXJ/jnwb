@@ -434,6 +434,8 @@ __all__ = [
     'CommunicationSubspaceResult',
     'canonical_correlation',
     'CCAResult',
+    'multiset_cca',
+    'MultisetCCAResult',
     'partial_directed_coherence',
     'PDCResult',
 

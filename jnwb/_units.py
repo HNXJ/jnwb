@@ -214,10 +214,15 @@ def _check_signal_class(func_name: str, signal_class: Any, n_inputs: int) -> Non
         return
     if isinstance(signal_class, str):
         pair = (signal_class,) * n_inputs
-    elif isinstance(signal_class, tuple) and n_inputs == 2 and len(signal_class) == 2:
+    elif isinstance(signal_class, tuple) and n_inputs >= 2 and len(signal_class) == n_inputs:
         pair = signal_class
     else:
-        shape = "one class" if n_inputs == 1 else "one class or a pair (class_1, class_2)"
+        if n_inputs == 1:
+            shape = "one class"
+        elif n_inputs == 2:
+            shape = "one class or a pair (class_1, class_2)"
+        else:
+            shape = f"one class or a {n_inputs}-tuple"
         raise ValueError(
             f"{func_name}: signal_class takes {shape}, each {allowed}; got {signal_class!r}."
         )
@@ -229,7 +234,8 @@ def _check_signal_class(func_name: str, signal_class: Any, n_inputs: int) -> Non
                 f"{func_name}: spikes and LFP are never pooled; signal_class={signal_class!r} "
                 "names both. Call once for each class."
             )
+        distinct = sorted(set(pair))
         raise ValueError(
             f"{func_name}: distinct signal classes are never pooled; signal_class={signal_class!r} "
-            f"mixes {pair[0]!r} and {pair[1]!r}. Call once for each class."
+            f"mixes {distinct[0]!r} and {distinct[1]!r}. Call once for each class."
         )

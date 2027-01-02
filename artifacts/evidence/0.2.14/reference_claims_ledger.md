@@ -20,12 +20,12 @@ no cell, so those 7 are among the `unrecorded` lines unless a later record names
 
 Source read names the commit whose diff of the cell was read, or the ruling, or `none`. A cell read against its text names the URL read and the quote (at most 15 words) that decides it; `none: <what was tried>` when no text was reachable or the text cannot decide the claim.
 
-- claim cells: 153
+- claim cells: 154
 - cut: 59
 - reworded: 6
 - confirmed: 18
 - kept: 14
-- unrecorded: 56
+- unrecorded: 57
 
 | Section | Reference | Column | Verdict | Source read |
 |---|---|---|---|---|
@@ -123,6 +123,7 @@ Source read names the commit whose diff of the cell was read, or the ruling, or 
 | Directed connectivity | Vinod, H. D. (1976) | claim | unrecorded | none: added with canonical_correlation in 0.3.6 |
 | Directed connectivity | Hardoon, D. R., Szedmák, S., & Shawe-Taylor, J. (2004) | claim | unrecorded | none: added with canonical_correlation in 0.3.6 |
 | Directed connectivity | Semedo, J. D., Gokcen, E., Machens, C. K., Kohn, A., & Yu, B. M. (2020) | claim | unrecorded | none: added with canonical_correlation in 0.3.6 |
+| Directed connectivity | Kettenring, J. R. (1971) | claim | unrecorded | none: added with multiset_cca in 0.3.6 |
 | Directed connectivity | Baccalá, L. A., & Sameshima, K. (2001) | claim | unrecorded | none: added with partial_directed_coherence in 0.3.6 |
 | Directed connectivity | Baccalá, L. A., Takahashi, D. Y., & Sameshima, K. (2007) | claim | unrecorded | none: added with partial_directed_coherence in 0.3.6 |
 | Directed connectivity | Kamiński, M. J., & Blinowska, K. J. (1991) | claim | unrecorded | none: added with partial_directed_coherence in 0.3.6 |

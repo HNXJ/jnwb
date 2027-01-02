@@ -502,6 +502,10 @@ def _rng_probes():
         "inter_trial_phase_coherence": lambda r: jnwb.inter_trial_phase_coherence(
             g.normal(size=(6, 120)), 250.0, np.array([20.0, 30.0]),
             null_method="phase_randomize", n_surrogates=3, rng=r, signal_class="lfp"),
+        "multiset_cca": lambda r: jnwb.multiset_cca(
+            [g.normal(size=(30, 3)) for _ in range(3)],
+            n_components=1, ridge=0.1, n_folds=3, n_surrogates=3,
+            surrogate_method="row_shuffle", rng=r, signal_class="generic"),
         "decoder_activation_patterns": lambda r: jnwb.decoder_activation_patterns(
             g.normal(size=(16, 4)), g.normal(size=4),
             n_bootstrap=3, rng=r, signal_class="generic"),
