@@ -11,6 +11,7 @@ al., 1992).
 from __future__ import annotations
 
 import math
+import sys
 from collections.abc import Sequence
 from copy import deepcopy
 from dataclasses import dataclass, field
@@ -31,6 +32,7 @@ from ._mse import _two_sided_ps_pvalue, _validate_data_1d_2d
 _NULL_METHODS = ("time_shuffle", "phase_randomization")
 _VALID_ORDERS = (1, 2, 3)
 _ZERO_FLUCT_REL_TOL = 1e-12
+_LOG10_FLOAT_MAX = math.log10(sys.float_info.max)
 
 
 @dataclass
@@ -630,11 +632,10 @@ def detrended_fluctuation_analysis(
         val = float(log10_f_abs[i])
         if not math.isfinite(val):
             fluctuation[i] = 0.0
+        elif val >= _LOG10_FLOAT_MAX:
+            fluctuation[i] = math.inf
         else:
-            try:
-                fluctuation[i] = 10.0 ** val
-            except OverflowError:
-                fluctuation[i] = math.inf
+            fluctuation[i] = 10.0 ** val
 
     # Fit in scaled log10 space to preserve full precision at extreme magnitudes
     # and match single-trial per_trial_alpha exactly.
