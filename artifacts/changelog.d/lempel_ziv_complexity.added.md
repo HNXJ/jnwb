@@ -1,1 +1,1 @@
-- Add `lempel_ziv_complexity` and `LZComplexityResult` in `spectral/_lzc.py` for `LZs` and multichannel `LZc`.
+- Add `lempel_ziv_complexity` and `LZComplexityResult` in `jnwb/spectral/_lzc.py` for `LZs` and multichannel `LZc`.
