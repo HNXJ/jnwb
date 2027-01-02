@@ -1,0 +1,1 @@
+- Add `multiscale_entropy` and `MultiscaleEntropyResult` for MSE/RCMSE with FT surrogates (`_mse.py`, `test_mse.py`).

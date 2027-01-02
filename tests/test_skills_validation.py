@@ -1031,6 +1031,10 @@ _RETURN_CONTENT_PROBES = {
         250.0, np.array([20.0, 30.0]),
         null_method="phase_randomize", n_surrogates=0, rng=0, signal_class="lfp",
     ),
+    "multiscale_entropy": lambda: jnwb.multiscale_entropy(
+        np.random.default_rng(0).normal(size=(3, 50)),
+        scales=3, n_surrogates=3, rng=0, signal_class="lfp",
+    ),
     "multiset_cca": lambda: jnwb.multiset_cca(
         [np.random.default_rng(i).normal(size=(30, 3)) for i in range(3)],
         n_components=1, ridge=0.1, n_folds=3, n_surrogates=0, rng=0, signal_class="generic",

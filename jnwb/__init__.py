@@ -406,6 +406,8 @@ __all__ = [
     'ssd',
     'ITPCResult',
     'inter_trial_phase_coherence',
+    'MultiscaleEntropyResult',
+    'multiscale_entropy',
     'bipolar_reference',
     'laplacian_reference',
     'common_average_reference',

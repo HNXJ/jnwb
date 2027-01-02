@@ -108,6 +108,10 @@ from ._itpc import (
     ITPCResult,
     inter_trial_phase_coherence,
 )
+from ._mse import (
+    MultiscaleEntropyResult,
+    multiscale_entropy,
+)
 
 # Public classes keep the module path they had before the split, so pickles and reprs
 # that name it still resolve.
@@ -122,6 +126,7 @@ for _cls in (
     IRASAResult,
     SSDResult,
     ITPCResult,
+    MultiscaleEntropyResult,
 ):
     _cls.__module__ = __name__
 del _cls

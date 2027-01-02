@@ -235,6 +235,7 @@ LEAF = {
     'detect_cell_assemblies': 'activity',
     'mean_matched_fano_factor': 'counts',
     'inter_trial_phase_coherence': 'data',
+    'multiscale_entropy': 'data',
     'multiset_cca': 'views',
     'gaussian_copula_mi': 'x',
     'spike_triggered_average': 'field',
@@ -642,6 +643,11 @@ def _overrides(rng):
             "fs": 250.0,
             "freqs_hz": np.array([20.0, 30.0]),
             "null_method": "phase_randomize",
+            "n_surrogates": 0,
+            "signal_class": "lfp"},
+        "multiscale_entropy": {
+            "data": rng.standard_normal((4, 60)),
+            "scales": 3,
             "n_surrogates": 0,
             "signal_class": "lfp"},
         "multiset_cca": {
@@ -1063,7 +1069,7 @@ def _plain_functions():
 
 def test_examined_set_covers_every_plain_function():
     names = _plain_functions()
-    assert len(names) == 241, f"expected 241 plain functions, saw {len(names)}"
+    assert len(names) == 242, f"expected 242 plain functions, saw {len(names)}"
     assert set(EXEMPT) | set(LEAF) | set(NAN_PROPAGATES) == set(names)
     assert set(LEAF) & set(EXEMPT) == set()
     assert set(LEAF) & set(NAN_PROPAGATES) == set()

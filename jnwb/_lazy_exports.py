@@ -335,6 +335,8 @@ EXPORT_MODULES: dict[str, str] = {
     "ssd": "spectral",
     "ITPCResult": "spectral",
     "inter_trial_phase_coherence": "spectral",
+    "MultiscaleEntropyResult": "spectral",
+    "multiscale_entropy": "spectral",
     "bipolar_reference": "spectral",
     "laplacian_reference": "spectral",
     "common_average_reference": "spectral",
