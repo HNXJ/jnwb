@@ -239,6 +239,7 @@ LEAF = {
     'inter_trial_phase_coherence': 'data',
     'multiscale_entropy': 'data',
     'detrended_fluctuation_analysis': 'data',
+    'lempel_ziv_complexity': 'data',
     'multiset_cca': 'views',
     'gaussian_copula_mi': 'x',
     'partial_information_decomposition': 'x1',
@@ -655,6 +656,11 @@ def _overrides(rng):
             "n_surrogates": 0,
             "signal_class": "lfp"},
         "detrended_fluctuation_analysis": {
+            "data": rng.standard_normal((3, 64)),
+            "null_method": "time_shuffle",
+            "n_surrogates": 0,
+            "signal_class": "lfp"},
+        "lempel_ziv_complexity": {
             "data": rng.standard_normal((3, 64)),
             "null_method": "time_shuffle",
             "n_surrogates": 0,
@@ -1095,7 +1101,7 @@ def _plain_functions():
 
 def test_examined_set_covers_every_plain_function():
     names = _plain_functions()
-    assert len(names) == 246, f"expected 246 plain functions, saw {len(names)}"
+    assert len(names) == 247, f"expected 247 plain functions, saw {len(names)}"
     assert set(EXEMPT) | set(LEAF) | set(NAN_PROPAGATES) == set(names)
     assert set(LEAF) & set(EXEMPT) == set()
     assert set(LEAF) & set(NAN_PROPAGATES) == set()

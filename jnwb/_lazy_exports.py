@@ -343,6 +343,8 @@ EXPORT_MODULES: dict[str, str] = {
     "multiscale_entropy": "spectral",
     "DFAResult": "spectral",
     "detrended_fluctuation_analysis": "spectral",
+    "LZComplexityResult": "spectral",
+    "lempel_ziv_complexity": "spectral",
     "bipolar_reference": "spectral",
     "laplacian_reference": "spectral",
     "common_average_reference": "spectral",

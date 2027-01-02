@@ -20,12 +20,12 @@ no cell, so those 7 are among the `unrecorded` lines unless a later record names
 
 Source read names the commit whose diff of the cell was read, or the ruling, or `none`. A cell read against its text names the URL read and the quote (at most 15 words) that decides it; `none: <what was tried>` when no text was reachable or the text cannot decide the claim.
 
-- claim cells: 173
+- claim cells: 176
 - cut: 59
 - reworded: 6
 - confirmed: 18
 - kept: 14
-- unrecorded: 76
+- unrecorded: 79
 
 | Section | Reference | Column | Verdict | Source read |
 |---|---|---|---|---|
@@ -46,6 +46,9 @@ Source read names the commit whose diff of the cell was read, or the ruling, or 
 | Signal processing | Wu, S.-D., Wu, C.-W., Lin, S.-G., Lee, K.-Y., & Peng, C.-K. (2014) | claim | unrecorded | none: added with multiscale_entropy in 0.3.6 |
 | Signal processing | Peng, C.-K., Buldyrev, S. V., Havlin, S., Simons, M., Stanley, H. E., & Goldberger, A. L. (1994) | claim | unrecorded | none: added with detrended_fluctuation_analysis in 0.3.6 |
 | Signal processing | Hardstone, R., Poil, S.-S., Schiavone, G., Jansen, R., Nikulin, V. V., Mansvelder, H. D., & Linkenkaer-Hansen, K. (2012) | claim | unrecorded | none: added with detrended_fluctuation_analysis in 0.3.6 |
+| Signal processing | Lempel, A., & Ziv, J. (1976) | claim | unrecorded | none: added with lempel_ziv_complexity in 0.3.6 |
+| Signal processing | Kaspar, F., & Schuster, H. G. (1987) | claim | unrecorded | none: added with lempel_ziv_complexity in 0.3.6 |
+| Signal processing | Schartner, M., Seth, A., Noirhomme, Q., Boly, M., Bruno, M.-A., Laureys, S., & Barrett, A. (2015) | claim | unrecorded | none: added with lempel_ziv_complexity in 0.3.6 |
 | Laminar analysis | Mendoza-Halliday, D., et al. (2024) | claim | cut | 84ba900b diff: claim cut to what the abstract and the code decide |
 | Laminar analysis | Bastos, A. M., et al. (2018) | claim | cut | 84ba900b diff: claim cut to what the abstract and the code decide |
 | Laminar analysis | Bastos, A. M., et al. (2021) | claim | confirmed | https://elifesciences.org/articles/60824 "The cross-over between the relative power of the gamma and alpha-beta bands was used" |

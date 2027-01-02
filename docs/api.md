@@ -1,6 +1,6 @@
 # Complete API Reference
 
-All 377 core functions, classes, and constants exported in the top-level jnwb namespace.
+All 379 core functions, classes, and constants exported in the top-level jnwb namespace.
 
 > Generated from `jnwb.__all__`, `inspect.signature`, and runtime docstrings. Do not edit by hand — run `python scripts/generate_api_md.py --write`.
 
@@ -393,6 +393,7 @@ All 377 core functions, classes, and constants exported in the top-level jnwb na
 | jnwb.GeneralizedPhaseResult | class | *Result of :func:`generalized_phase`.* |
 | jnwb.IRASAResult | class | *Structured result of :func:`jnwb.irasa`.* |
 | jnwb.ITPCResult | class | *Structured result of :func:`inter_trial_phase_coherence`.* |
+| jnwb.LZComplexityResult | class | *Structured result of :func:`lempel_ziv_complexity`.* |
 | jnwb.MultiscaleEntropyResult | class | *Structured result of :func:`multiscale_entropy`.* |
 | jnwb.OscillatoryBurstsResult | class | *Result of :func:`oscillatory_bursts`.* |
 | jnwb.PACResult | class | *Result container returned by :func:`phase_amplitude_coupling`.* |
@@ -419,6 +420,7 @@ All 377 core functions, classes, and constants exported in the top-level jnwb na
 | jnwb.inter_trial_phase_coherence | function | `(data: Any, fs: float, freqs_hz: Any, *, n_cycles: float | np.ndarray = 6.0, null_method: str, n_surrogates: int, rng: RNGLike = 42, edge_trim_s: float = 0.0, exclude_coi: bool = True, coi_sigma: float | None = None, signal_class: Any = _OMITTED) -> ITPCResult`<br>*Compute time-frequency Inter-Trial Phase Coherence and evoked/induced power.* |
 | jnwb.irasa | function | `(data: Any, fs: float, *, freq_range_hz: tuple[float, float] | None = None, hset: Any = (1.1, 1.15, 1.2, 1.25, 1.3, 1.35, 1.4, 1.45, 1.5, 1.55, 1.6, 1.65, 1.7, 1.75, 1.8, 1.85, 1.9), nperseg: int | None = None, noverlap: int | None = None, fit_aperiodic: bool = True, signal_class: Any = _OMITTED) -> IRASAResult`<br>*Separate scale-free fractal and oscillatory power spectra via IRASA.* |
 | jnwb.laplacian_reference | function | `(channel_data: numpy.ndarray, channel_order: numpy.ndarray | None = None, *, bad_channel_mask: numpy.ndarray | None = None) -> numpy.ndarray`<br>*1D nearest-neighbor Laplacian re-reference along a probe's depth order.* |
+| jnwb.lempel_ziv_complexity | function | `(data: Any, *, binarize: str = 'median', multichannel: bool = False, null_method: str, n_surrogates: int, rng: RNGLike = 42, signal_class: Any = _OMITTED) -> LZComplexityResult`<br>*Compute Kaspar-Schuster normalized Lempel-Ziv complexity (LZ76).* |
 | jnwb.match_trials_by_covariates | function | `(covariates_a: np.ndarray, covariates_b: np.ndarray, *, max_distance: float = 0.5, standardize: bool = True, metric: str = 'chebyshev') -> Dict[str, Any]`<br>*Match trials 1-to-1 across two conditions within a covariate caliper.* |
 | jnwb.mean_vector_length | function | `(phase: np.ndarray, amplitude: np.ndarray, *, lag_samples: int = 0) -> Dict[str, float]`<br>*Compute Canolty et al. (2006) mean vector length from phase and amplitude.* |
 | jnwb.modulation_index | function | `(phase: np.ndarray, amplitude: np.ndarray, *, n_bins: int = 18, per_trial: bool = False) -> Dict[str, Any]`<br>*Compute Tort et al. (2010) Kullback-Leibler modulation index from phase and amplitude.* |

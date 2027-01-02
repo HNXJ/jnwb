@@ -414,6 +414,8 @@ __all__ = [
     'multiscale_entropy',
     'DFAResult',
     'detrended_fluctuation_analysis',
+    'LZComplexityResult',
+    'lempel_ziv_complexity',
     'bipolar_reference',
     'laplacian_reference',
     'common_average_reference',

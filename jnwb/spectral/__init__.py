@@ -116,6 +116,10 @@ from ._dfa import (
     DFAResult,
     detrended_fluctuation_analysis,
 )
+from ._lzc import (
+    LZComplexityResult,
+    lempel_ziv_complexity,
+)
 
 # Public classes keep the module path they had before the split, so pickles and reprs
 # that name it still resolve.
@@ -132,6 +136,7 @@ for _cls in (
     ITPCResult,
     MultiscaleEntropyResult,
     DFAResult,
+    LZComplexityResult,
 ):
     _cls.__module__ = __name__
 del _cls

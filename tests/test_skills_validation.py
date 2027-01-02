@@ -1040,6 +1040,10 @@ _RETURN_CONTENT_PROBES = {
         min_window=6, max_window=16, n_windows=4,
         null_method="time_shuffle", n_surrogates=3, rng=0, signal_class="lfp",
     ),
+    "lempel_ziv_complexity": lambda: jnwb.lempel_ziv_complexity(
+        np.random.default_rng(0).normal(size=(2, 64)),
+        null_method="time_shuffle", n_surrogates=3, rng=0, signal_class="lfp",
+    ),
     "dynamic_mode_decomposition": lambda: jnwb.dynamic_mode_decomposition(
         np.random.default_rng(0).normal(size=(3, 4, 25)),
         0.01, n_folds=3, null_method="circular_shift", n_surrogates=3, rng=0, signal_class="lfp",

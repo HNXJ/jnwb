@@ -306,7 +306,8 @@ def _tca_similarity(
     r = int(w1.shape[0])
     cos_prod = (a1.T @ a2) * (b1.T @ b2) * (c1.T @ c2)
     max_w = np.maximum(w1[:, None], w2[None, :])
-    w_pen = 1.0 - np.abs(w1[:, None] - w2[None, :]) / np.where(max_w > 0.0, max_w, 1.0)
+    min_w = np.minimum(w1[:, None], w2[None, :])
+    w_pen = min_w / np.where(max_w > 0.0, max_w, 1.0)
     sim_mat = np.where(max_w > 0.0, w_pen * cos_prod, 0.0)
     row_ind, col_ind = linear_sum_assignment(-sim_mat)
     # Handle degenerate all-zero pairs cleanly.
@@ -450,7 +451,7 @@ def _compute_tca(
 
     ss_res = err_best * err_best
     r2_val = float(_r_squared(ss_res, ss_tot))
-    explained_energy = float(1.0 - ss_res / ss_energy)
+    explained_energy = float(_r_squared(ss_res, ss_energy))
     recon_err = float(math.sqrt(ss_res / ss_energy))
 
     cv_r2_val: float | None = None
