@@ -335,6 +335,10 @@ linear co-variation, not causal interaction.
 
 `convergent_cross_mapping(x, y, *, embed_dim=3, delay=1, library_sizes=None, n_lib_samples=20, theiler_radius=None, null_method, n_surrogates, rng=42, signal_class=...)` tests nonlinear directional coupling between shadow manifolds reconstructed within each trial ([Sugihara et al., 2012](references.md#directed-connectivity); [Takens, 1981](references.md#directed-connectivity)), returning a `CCMResult`. Following the library direction convention, `x_to_y` reports $\rho(X, \hat{X} \mid M_Y)$ (testing $X \to Y$) and `y_to_x` reports $\rho(Y, \hat{Y} \mid M_X)$ (testing $Y \to X$), paired with convergence gains `rho(L_max) - rho(L_min)` and cached-weight Phipson-Smyth surrogates (`"phase_randomization"`, `"circular_shift"`, `"trial_shuffle"`, or `"time_shuffle"`).
 
+### Kuramoto synchrony and metastability (`kuramoto_metastability`)
+
+`kuramoto_metastability(data, *, fs=None, band_hz=None, input_type="signal", groups=None, filter_order=4, edge_trim_s=0.0, null_method, n_surrogates, rng=42, signal_class=...)` computes the complex Kuramoto order parameter across channels or oscillators ([Kuramoto, 1984](references.md#coherence-and-phase)), global synchrony and temporal metastability (`ddof=0`; [Cabral et al., 2011](references.md#coherence-and-phase)), and optional community metastability and chimera index when `groups` defines at least two multi-channel communities ([Shanahan, 2010](references.md#coherence-and-phase)). It returns a `KuramotoMetastabilityResult` with uncorrected Phipson-Smyth surrogate p-values (`"circular_shift"`, `"trial_shuffle"`, or `"phase_randomization"`). Instantaneous phase coherence is sensitive to zero-lag volume conduction; prefer bipolar or CSD referencing and pair with lag-specific measures.
+
 ## References
 
 The methods on this page are cited in [References](references.md).

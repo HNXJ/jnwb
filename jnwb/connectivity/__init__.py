@@ -136,10 +136,14 @@ from ._ccm import (
     CCMResult as CCMResult,
     convergent_cross_mapping as convergent_cross_mapping,
 )
+from ._kuramoto import (
+    KuramotoMetastabilityResult as KuramotoMetastabilityResult,
+    kuramoto_metastability as kuramoto_metastability,
+)
 
 
 # Public classes keep the module path they had before the split, so pickles and reprs
 # that name it still resolve.
-for _cls in (DirectedResult, CommunicationSubspaceResult, CCAResult, MultisetCCAResult, GaussianCopulaMIResult, PIDResult, CrossFrequencyDirectionalityResult, AmplitudeEnvelopeCorrelationResult, PDCResult, CCMResult):
+for _cls in (DirectedResult, CommunicationSubspaceResult, CCAResult, MultisetCCAResult, GaussianCopulaMIResult, PIDResult, CrossFrequencyDirectionalityResult, AmplitudeEnvelopeCorrelationResult, PDCResult, CCMResult, KuramotoMetastabilityResult):
     _cls.__module__ = __name__
 del _cls

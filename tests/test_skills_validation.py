@@ -1091,6 +1091,12 @@ _RETURN_CONTENT_PROBES = {
         n_lib_samples=3, null_method="circular_shift",
         n_surrogates=0, rng=0, signal_class="generic",
     ),
+    "kuramoto_metastability": lambda: jnwb.kuramoto_metastability(
+        np.random.default_rng(0).normal(size=(4, 3, 120)),
+        fs=250.0, band_hz=(10.0, 25.0),
+        null_method="circular_shift", n_surrogates=0, rng=0,
+        signal_class="lfp",
+    ),
     "ged": lambda: jnwb.ged(
         np.random.default_rng(0).normal(size=(4, 40)),
         np.random.default_rng(1).normal(size=(4, 40)),

@@ -395,6 +395,8 @@ EXPORT_MODULES: dict[str, str] = {
     "PDCResult": "connectivity",
     "convergent_cross_mapping": "connectivity",
     "CCMResult": "connectivity",
+    "kuramoto_metastability": "connectivity",
+    "KuramotoMetastabilityResult": "connectivity",
     # spiking
     "SpikeTrainsCSR": "spiking",
     "compute_response_metrics": "spiking",

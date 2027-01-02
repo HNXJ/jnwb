@@ -1,6 +1,6 @@
 # Complete API Reference
 
-All 391 core functions, classes, and constants exported in the top-level jnwb namespace.
+All 393 core functions, classes, and constants exported in the top-level jnwb namespace.
 
 > Generated from `jnwb.__all__`, `inspect.signature`, and runtime docstrings. Do not edit by hand — run `python scripts/generate_api_md.py --write`.
 
@@ -87,6 +87,7 @@ All 391 core functions, classes, and constants exported in the top-level jnwb na
 | jnwb.CrossFrequencyDirectionalityResult | class | *Structured result of :func:`cross_frequency_directionality`.* |
 | jnwb.DirectedResult | class | *Uniform return type for every directed connectivity estimator.* |
 | jnwb.GaussianCopulaMIResult | class | *Structured result of :func:`gaussian_copula_mi`.* |
+| jnwb.KuramotoMetastabilityResult | class | *Structured result of :func:`kuramoto_metastability`.* |
 | jnwb.MultisetCCAResult | class | *Structured result of :func:`multiset_cca`.* |
 | jnwb.PDCResult | class | *Result of :func:`partial_directed_coherence`.* |
 | jnwb.PIDResult | class | *Structured result of :func:`partial_information_decomposition`.* |
@@ -104,6 +105,7 @@ All 391 core functions, classes, and constants exported in the top-level jnwb na
 | jnwb.granger_nonparametric | function | `(X, Y, *, fs: float, bands_hz = <required>, n_freqs: int = 256, n_surrogates: int = 0, rng: RNGLike = 0, detrend: Optional[str] = 'zscore', time_axis: int = -1, signal_class: Union[str, Tuple[str, str]] = _OMITTED, seed: Any = 0, bands: Any = <required>) -> DirectedResult`<br>*Frequency-resolved Granger causality by spectral factorization, with no fitted model.* |
 | jnwb.granger_spectral | function | `(X, Y, fs: float, order: Union[int, str] = 'auto', max_lag: int = 20, criterion: str = 'bic', n_freqs: int = 256, bands_hz: Union[str, Dict[str, Tuple[float, float]], Tuple[float, float], None] = None, ridge: float = 0.0, detrend: Optional[str] = 'zscore', n_surrogates: int = 0, rng: RNGLike = 0, time_axis: int = -1, *, signal_class: Union[str, Tuple[str, str]] = _OMITTED, seed: Any = 0, bands: Any = None) -> DirectedResult`<br>*Frequency-resolved Granger causality (Geweke, 1982) — directionality per band.* |
 | jnwb.granger_time_reversed | function | `(X, Y, *, order: int, n_surrogates: int = 0, rng: RNGLike = 0, detrend: Optional[str] = 'zscore', time_axis: int = -1, signal_class: Union[str, Tuple[str, str]] = _OMITTED, seed: Any = 0) -> DirectedResult`<br>*Time-reversed Granger control: a directed claim needs the net flow to change sign under reversal.* |
+| jnwb.kuramoto_metastability | function | `(data: Any, *, fs: float | None = None, band_hz: tuple[float, float] | None = None, input_type: str = 'signal', groups: Any | None = None, filter_order: int = 4, edge_trim_s: float = 0.0, null_method: str, n_surrogates: int, rng: RNGLike = 42, signal_class: str | None = _OMITTED) -> KuramotoMetastabilityResult`<br>*Compute Kuramoto synchrony, metastability, and optional chimera index.* |
 | jnwb.multiset_cca | function | `(views: Sequence[np.ndarray] | np.ndarray, *, n_components: int | None = None, ridge: float | None = None, ridge_grid: Sequence[float] | None = None, n_folds: int = 5, groups: np.ndarray | None = None, standardize: bool = False, n_surrogates: int, surrogate_method: str = 'circular_shift', rng: RNGLike = 42, signal_class: Any = _OMITTED) -> MultisetCCAResult`<br>*Estimate shared linear dimensions across ``M >= 2`` views via MAXVAR GCCA.* |
 | jnwb.network_topology | function | `(adjacency_matrix: np.ndarray, threshold: float = 0.3) -> Dict[str, Union[float, int, List[int]]]`<br>*Compute network graph metrics from a correlation or Granger causality matrix.* |
 | jnwb.partial_directed_coherence | function | `(data: Any, *, fs: float, order: Union[int, str] = 'auto', max_order: int = 10, criterion: str = 'bic', n_freqs: int = 256, bands_hz: Optional[Dict[str, Tuple[float, float]]] = None, normalization: str = 'generalized', ridge: float = 0.0, detrend: bool = True, n_surrogates: int, surrogate_method: str = 'circular_shift', rng: RNGLike = 42, signal_class: Any = _OMITTED) -> PDCResult`<br>*Compute multivariate Partial Directed Coherence (PDC/gPDC) and DTF/gDTF.* |

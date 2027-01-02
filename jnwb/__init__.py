@@ -468,6 +468,8 @@ __all__ = [
     'PDCResult',
     'convergent_cross_mapping',
     'CCMResult',
+    'kuramoto_metastability',
+    'KuramotoMetastabilityResult',
 
     # Population decoding
     'majority_baseline',

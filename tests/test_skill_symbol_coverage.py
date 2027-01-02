@@ -83,6 +83,7 @@ RETURNED_BY = {
     "ActivationPatternsResult": ["decoder_activation_patterns"],
     "AmplitudeEnvelopeCorrelationResult": ["amplitude_envelope_correlation"],
     "CCMResult": ["convergent_cross_mapping"],
+    "KuramotoMetastabilityResult": ["kuramoto_metastability"],
     "AperiodicFitResult": ["aperiodic_fit"],
     "CCAResult": ["canonical_correlation"],
     "MultisetCCAResult": ["multiset_cca"],
