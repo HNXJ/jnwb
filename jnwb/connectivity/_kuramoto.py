@@ -1,8 +1,8 @@
 """Kuramoto order parameter, synchrony, metastability, and chimera index.
 
-Quantifies instantaneous phase coherence across oscillators or channels using
+Quantifies instantaneous phase alignment across oscillators or channels using
 the complex Kuramoto order parameter (Kuramoto, 1984), temporal metastability
-of global synchrony (Cabral et al., 2011), and community-structured
+of the global order parameter (Cabral et al., 2011), and community-structured
 metastability and chimera indices (Shanahan, 2010), with Phipson-Smyth
 surrogate inference (Theiler et al., 1992; Phipson & Smyth, 2010).
 
@@ -613,6 +613,12 @@ def kuramoto_metastability(
 
     Returns:
         :class:`KuramotoMetastabilityResult`.
+
+    Raises:
+        TypeError: If ``rng`` is not a valid seed or generator.
+        ValueError: If ``data``, ``fs``, ``band_hz``, ``input_type``,
+            ``groups``, ``filter_order``, ``edge_trim_s``, ``null_method``,
+            ``n_surrogates``, or ``signal_class`` fails validation.
 
     Notes:
         Instantaneous phase coherence is sensitive to zero-lag volume
