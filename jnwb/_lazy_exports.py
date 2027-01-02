@@ -360,6 +360,8 @@ EXPORT_MODULES: dict[str, str] = {
     "CCAResult": "connectivity",
     "multiset_cca": "connectivity",
     "MultisetCCAResult": "connectivity",
+    "gaussian_copula_mi": "connectivity",
+    "GaussianCopulaMIResult": "connectivity",
     "partial_directed_coherence": "connectivity",
     "PDCResult": "connectivity",
     # spiking

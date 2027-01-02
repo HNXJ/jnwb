@@ -506,6 +506,9 @@ def _rng_probes():
             [g.normal(size=(30, 3)) for _ in range(3)],
             n_components=1, ridge=0.1, n_folds=3, n_surrogates=3,
             surrogate_method="row_shuffle", rng=r, signal_class="generic"),
+        "gaussian_copula_mi": lambda r: jnwb.gaussian_copula_mi(
+            g.normal(size=(30, 2)), g.normal(size=(30, 2)),
+            n_surrogates=3, rng=r, signal_class="generic"),
         "decoder_activation_patterns": lambda r: jnwb.decoder_activation_patterns(
             g.normal(size=(16, 4)), g.normal(size=4),
             n_bootstrap=3, rng=r, signal_class="generic"),

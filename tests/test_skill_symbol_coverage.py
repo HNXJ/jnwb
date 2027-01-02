@@ -92,6 +92,7 @@ RETURNED_BY = {
     "EffectiveRate": ["effective_rate"],
     "FactorAnalysisResult": ["factor_analysis"],
     "GEDResult": ["ged"],
+    "GaussianCopulaMIResult": ["gaussian_copula_mi"],
     "GeneralizedPhaseResult": ["generalized_phase"],
     "ComplexTFR": ["complex_tfr"],
     "DPCAResult": ["dpca"],

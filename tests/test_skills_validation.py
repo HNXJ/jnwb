@@ -1027,6 +1027,11 @@ _RETURN_CONTENT_PROBES = {
         [np.random.default_rng(i).normal(size=(30, 3)) for i in range(3)],
         n_components=1, ridge=0.1, n_folds=3, n_surrogates=0, rng=0, signal_class="generic",
     ),
+    "gaussian_copula_mi": lambda: jnwb.gaussian_copula_mi(
+        np.random.default_rng(0).normal(size=(30, 2)),
+        np.random.default_rng(1).normal(size=(30, 2)),
+        n_surrogates=0, rng=0, signal_class="generic",
+    ),
     "ged": lambda: jnwb.ged(
         np.random.default_rng(0).normal(size=(4, 40)),
         np.random.default_rng(1).normal(size=(4, 40)),

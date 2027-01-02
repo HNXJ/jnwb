@@ -436,6 +436,8 @@ __all__ = [
     'CCAResult',
     'multiset_cca',
     'MultisetCCAResult',
+    'gaussian_copula_mi',
+    'GaussianCopulaMIResult',
     'partial_directed_coherence',
     'PDCResult',
 

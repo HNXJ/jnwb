@@ -13,7 +13,7 @@ Directional coupling, lag asymmetry, Granger causality, phase slope index or tra
 
 Detailed parameter and diagnostic contracts live in [`references/directed_and_coupling.md`](references/directed_and_coupling.md).
 
-- Time-domain/spectral/nonparametric/time-reversed Granger, multivariate PDC/DTF, PSI, transfer entropy, wrappers, `jnwb.partial_directed_coherence`, `jnwb.communication_subspace`, `jnwb.canonical_correlation`, `jnwb.multiset_cca`, `jnwb.spike_mutual_information`, `jnwb.partial_coherence`, `jnwb.coherence_bias_floor`: see [`references/directed_and_coupling.md`](references/directed_and_coupling.md).
+- Time-domain/spectral/nonparametric/time-reversed Granger, multivariate PDC/DTF, PSI, transfer entropy, wrappers, `jnwb.partial_directed_coherence`, `jnwb.communication_subspace`, `jnwb.canonical_correlation`, `jnwb.multiset_cca`, `jnwb.gaussian_copula_mi`, `jnwb.spike_mutual_information`, `jnwb.partial_coherence`, `jnwb.coherence_bias_floor`: see [`references/directed_and_coupling.md`](references/directed_and_coupling.md).
 - `jnwb.cross_modal_comparison(tfr_data, spike_data, lag_range_ms=(-500, 500), bin_ms=None, n_permutations=1000, rng=None)`: Cross-modal correlation between `(n_times, n_trials)` series. **`bin_ms` selects which of two estimators runs, and the default is not the lag search.** With `bin_ms=None`, returns zero-lag correlation (`lag_ms=0.0`, there is no `lag_corrected_pvalue` key). With `bin_ms`, sweeps `lag_range_ms` (lag is negative when the LFP leads spikes); you read `lag_corrected_pvalue`, and `surrogate_seed_entropy` reproduces the null.
 
 ## 3. Invariants & Safeguards
@@ -26,6 +26,7 @@ Detailed parameter and diagnostic contracts live in [`references/directed_and_co
 7. **Estimator**: `granger` and `granger_spectral` fit parametric VAR, and `granger_nonparametric` computes Welch + Wilson spectral factorization; the nonparametric multitaper estimate of Bastos et al. (2020) and Vezoli et al. (2021) is not implemented, so decline to match their values.
 8. **Distance**: normalize coherence graphs by mean off-pair coherence at the same contact separation before thresholding ([Pitfalls](../../docs/references.md#pitfalls)).
 9. **Signal-agnostic arrays & SNR-asymmetry control**: directed estimators accept any regularly sampled `(n_trials, n_times)` or `(n_times,)` array with any of the 7 `SIGNAL_CLASSES` (`"spikes"`, `"lfp"`, `"ieeg"`, `"eeg"`, `"meg"`, `"muae"`, `"generic"`). Before comparing conditions with differing band power or SNR, match trials with `jnwb.stratify_trials_by_power` or `jnwb.match_trials_by_covariates` and run `jnwb.granger_time_reversed` to guard against SNR-driven direction reversal.
+10. **Gaussian-copula MI (`gaussian_copula_mi`)**: Measures monotonic (linear or nonlinear) statistical dependence in bits with Wishart digamma bias correction; keep `bias_correct=True` when comparing blocks of unequal dimensionality or sample size. When conditioning on a confounder `z`, inspect `interaction_information_bits = I(X; Y) - I(X; Y | Z)` (positive = redundancy, negative = joint-only co-information) alongside the residual-permutation `p_value`. Near-deterministic monotonic relationships return `inf` (`diagnostics["near_deterministic"]=True`).
 
 ## 4. Minimal Workflow
 ```python

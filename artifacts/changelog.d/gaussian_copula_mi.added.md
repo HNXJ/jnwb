@@ -1,0 +1,1 @@
+- Added `gaussian_copula_mi` / `GaussianCopulaMIResult` (`jnwb/connectivity/_gcmi.py`, `tests/test_gcmi.py`).

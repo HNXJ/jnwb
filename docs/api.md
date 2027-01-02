@@ -1,6 +1,6 @@
 # Complete API Reference
 
-All 355 core functions, classes, and constants exported in the top-level jnwb namespace.
+All 357 core functions, classes, and constants exported in the top-level jnwb namespace.
 
 > Generated from `jnwb.__all__`, `inspect.signature`, and runtime docstrings. Do not edit by hand — run `python scripts/generate_api_md.py --write`.
 
@@ -83,6 +83,7 @@ All 355 core functions, classes, and constants exported in the top-level jnwb na
 | jnwb.CCAResult | class | *Result of :func:`canonical_correlation`.* |
 | jnwb.CommunicationSubspaceResult | class | *Result of :func:`communication_subspace`.* |
 | jnwb.DirectedResult | class | *Uniform return type for every directed connectivity estimator.* |
+| jnwb.GaussianCopulaMIResult | class | *Structured result of :func:`gaussian_copula_mi`.* |
 | jnwb.MultisetCCAResult | class | *Structured result of :func:`multiset_cca`.* |
 | jnwb.PDCResult | class | *Result of :func:`partial_directed_coherence`.* |
 | jnwb.as_trials | function | `(X, time_axis: int = -1, name: str = 'X', allow_ragged: bool = True) -> np.ndarray`<br>*Normalize any supported signal container to a ``(n_trials, n_times)`` float array.* |
@@ -91,6 +92,7 @@ All 355 core functions, classes, and constants exported in the top-level jnwb na
 | jnwb.communication_subspace | function | `(X: np.ndarray, Y: np.ndarray, *, max_rank: Optional[int] = None, n_folds: int = 5, ridge_grid: Optional[Sequence[float]] = None, groups: Optional[np.ndarray] = None, n_surrogates: int, surrogate_method: str = 'circular_shift', rng: RNGLike = 42, signal_class: Union[str, Tuple[str, str]] = _OMITTED) -> CommunicationSubspaceResult`<br>*Estimate a low-dimensional predictive communication subspace from ``X`` to ``Y``.* |
 | jnwb.directed_connectivity | function | `(X, Y, method: str = 'granger', **kwargs) -> DirectedResult`<br>*One entry point for every estimator in ``DIRECTED_METHODS``.* |
 | jnwb.directed_network | function | `(signals, method: str = 'granger', labels: Optional[Sequence[str]] = None, fdr: bool = True, fdr_method: str = 'bh', n_jobs: int = 1, *, conditional: bool = False, signal_class: str = _OMITTED, **kwargs) -> Dict[str, Any]`<br>*All-pairs directed connectivity over N nodes.* |
+| jnwb.gaussian_copula_mi | function | `(x: Any, y: Any, *, z: Any = None, y_type: str = 'continuous', bias_correct: bool = True, n_surrogates: int, surrogate_method: str = 'row_shuffle', groups: Any = None, rng: RNGLike = 42, signal_class: Any = _OMITTED) -> GaussianCopulaMIResult`<br>*Compute multivariate Gaussian-Copula Mutual Information (Ince et al., 2017).* |
 | jnwb.granger | function | `(X, Y, order: Union[int, str] = 'auto', max_lag: int = 20, criterion: str = 'bic', Z = None, ridge: float = 0.0, detrend: Optional[str] = 'zscore', n_surrogates: int = 0, rng: RNGLike = 0, time_axis: int = -1, *, signal_class: Union[str, Tuple[str, str]] = _OMITTED, seed: Any = 0, device: str = 'cpu') -> DirectedResult`<br>*Bivariate or conditional Granger causality between two arbitrary signals.* |
 | jnwb.granger_nonparametric | function | `(X, Y, *, fs: float, bands_hz = <required>, n_freqs: int = 256, n_surrogates: int = 0, rng: RNGLike = 0, detrend: Optional[str] = 'zscore', time_axis: int = -1, signal_class: Union[str, Tuple[str, str]] = _OMITTED, seed: Any = 0, bands: Any = <required>) -> DirectedResult`<br>*Frequency-resolved Granger causality by spectral factorization, with no fitted model.* |
 | jnwb.granger_spectral | function | `(X, Y, fs: float, order: Union[int, str] = 'auto', max_lag: int = 20, criterion: str = 'bic', n_freqs: int = 256, bands_hz: Union[str, Dict[str, Tuple[float, float]], Tuple[float, float], None] = None, ridge: float = 0.0, detrend: Optional[str] = 'zscore', n_surrogates: int = 0, rng: RNGLike = 0, time_axis: int = -1, *, signal_class: Union[str, Tuple[str, str]] = _OMITTED, seed: Any = 0, bands: Any = None) -> DirectedResult`<br>*Frequency-resolved Granger causality (Geweke, 1982) — directionality per band.* |

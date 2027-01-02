@@ -112,6 +112,10 @@ from ._mcca import (
     MultisetCCAResult as MultisetCCAResult,
     multiset_cca as multiset_cca,
 )
+from ._gcmi import (
+    GaussianCopulaMIResult as GaussianCopulaMIResult,
+    gaussian_copula_mi as gaussian_copula_mi,
+)
 from ._pdc import (
     PDCResult as PDCResult,
     partial_directed_coherence as partial_directed_coherence,
@@ -120,6 +124,6 @@ from ._pdc import (
 
 # Public classes keep the module path they had before the split, so pickles and reprs
 # that name it still resolve.
-for _cls in (DirectedResult, CommunicationSubspaceResult, CCAResult, MultisetCCAResult, PDCResult):
+for _cls in (DirectedResult, CommunicationSubspaceResult, CCAResult, MultisetCCAResult, GaussianCopulaMIResult, PDCResult):
     _cls.__module__ = __name__
 del _cls

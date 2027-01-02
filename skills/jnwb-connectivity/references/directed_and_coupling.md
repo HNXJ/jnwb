@@ -20,3 +20,6 @@ Cross-modal correlation (`jnwb.cross_modal_comparison`) is routed in [`SKILL.md`
 ### Coherence and bias floor
 - `jnwb.partial_coherence(X, Y, Z, *, fs, freq_bands_hz, n_surrogates=50)`: Coherence of X and Y given Z from the Welch cross-spectral inverse; singular matrices raise naming the frequency. Also returns `unconditioned_band_coherence`.
 - `jnwb.coherence_bias_floor(signals, *, fs, freq_bands_hz, n_draws=200)`: Finite-epoch coherence bias floor from epoch derangements over `(n_sites, n_epochs, n_times)`. Exceeding the floor does not establish significance.
+
+### Information measures
+- `jnwb.gaussian_copula_mi(x, y, *, z=None, y_type="continuous", bias_correct=True, n_surrogates, surrogate_method="row_shuffle", groups=None, rng=42, signal_class=...)` → `GaussianCopulaMIResult`: Multivariate rank-based Gaussian-copula mutual information and conditional mutual information in bits with Wishart digamma bias subtraction (Ince et al., 2017), supporting continuous and discrete `y_type`, optional confounder `z` (returning `unconditional_mi_bits` and `interaction_information_bits`), and Freedman-Lane residual-permutation Phipson-Smyth `p_value`.

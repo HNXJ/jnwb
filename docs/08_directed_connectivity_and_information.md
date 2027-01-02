@@ -315,6 +315,10 @@ linear co-variation, not causal interaction.
 
 `multiset_cca(views, *, n_components=None, ridge=None, ridge_grid=None, n_folds=5, groups=None, standardize=False, n_surrogates, surrogate_method="circular_shift", rng=42, signal_class=...)` generalizes `canonical_correlation` to `M >= 2` simultaneous populations or recording sites via regularized MAXVAR Generalized CCA ([Kettenring, 1971](references.md#directed-connectivity); [Vinod, 1976](references.md#directed-connectivity); [Hardoon et al., 2004](references.md#directed-connectivity)), returning a `MultisetCCAResult`. Preprocessing and relative ridge selection run strictly inside each training fold. It reports held-out mean off-diagonal `cv_correlations`, the full `cv_pairwise_correlations` matrix identifying which subsets of views share each mode, MAXVAR `eigenvalues` and `normalized_shared_variance`, orthonormal `view_bases`, forward feature-to-consensus `view_loadings`, and optional global independence-null Phipson-Smyth `p_values` (not sequential residual nulls), BH-FDR `q_values`, and max-statistic FWER `p_global`.
 
+### Gaussian-copula mutual information (`gaussian_copula_mi`)
+
+`gaussian_copula_mi(x, y, *, z=None, y_type="continuous", bias_correct=True, n_surrogates, surrogate_method="row_shuffle", groups=None, rng=42, signal_class=...)` estimates multivariate mutual information `I(X; Y)` and conditional mutual information `I(X; Y | Z)` in bits via rank-based Gaussian copula normalization and Wishart digamma bias subtraction ([Ince et al., 2017](references.md#information-measures)), returning a `GaussianCopulaMIResult`. It supports continuous-continuous and continuous-discrete (`y_type="discrete"`) pairings, invariant to strictly increasing marginal transforms. When `z` is provided, it also reports `unconditional_mi_bits` and `interaction_information_bits = I(X; Y) - I(X; Y | Z)` (positive redundancy, negative joint-only co-information), with Freedman-Lane residual-permutation Phipson-Smyth p-values (re-projected onto `col(Z)^perp` for continuous `y`).
+
 ## References
 
 The methods on this page are cited in [References](references.md).
