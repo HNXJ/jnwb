@@ -24,18 +24,18 @@ from __future__ import annotations
 
 import itertools
 import math
-from copy import deepcopy
-from dataclasses import dataclass, field
-from typing import Any
+from typing import TYPE_CHECKING, Any
 
 import numpy as np
 
-from ._dictlike import DictAccessMixin
 from ._rng import recorded_rng
 from ._units import _OMITTED, _check_signal_class
 from .permutation import _count_at_least_as_extreme, _p_from_count
 from .spectral._bursts import _to_finite_float
 from .spectral._gp import _contains_bool_element
+
+if TYPE_CHECKING:
+    from .decoding import CCGPResult
 
 _NULL_METHODS = ("geometric", "trial_label")
 _DUST_EPS_FACTOR = 16.0
@@ -374,6 +374,8 @@ def _empty_ccgp_result(
     seed_entropy: int,
     params: dict[str, Any],
 ) -> CCGPResult:
+    from .decoding import CCGPResult
+
     return CCGPResult(
         ccgp_score=float("nan"),
         split_accuracies=np.full((m0, m1), float("nan"), dtype=np.float64),
@@ -395,92 +397,6 @@ def _empty_ccgp_result(
         seed_entropy=int(seed_entropy),
         params=params,
     )
-
-
-@dataclass
-class CCGPResult(DictAccessMixin):
-    """Structured result of :func:`jnwb.ccgp`.
-
-    Attributes:
-        ccgp_score: Mean leave-one-condition-pair-out balanced accuracy in
-            ``[0, 1]`` (chance = ``0.5``).
-        split_accuracies: Balanced accuracy per held-out condition pair
-            ``(c0, c1)``, shape ``(m_0, m_1)``.
-        parallelism_score: Exact permutation-maximized mean pairwise cosine
-            similarity between cross-dichotomy coding vectors in ``[-1, 1]``
-            (Bernardi et al., 2020) when ``m_0 == m_1 <= 6``, else ``NaN``.
-        parallelism_exact: ``True`` if ``parallelism_score`` was computed by
-            exact enumeration over all ``m_0!`` bijections.
-        full_decoding_accuracy: Stratified in-distribution CV balanced decoding
-            accuracy across all conditions (``NaN`` if any condition has ``< 2``
-            trials; deterministic round-robin fold assignment in input order).
-        p_ccgp: One-sided (``"greater"``) Phipson-Smyth p-value for
-            ``ccgp_score`` when ``n_surrogates > 0``, else ``None``.
-        p_parallelism: One-sided (``"greater"``) Phipson-Smyth p-value for
-            ``parallelism_score`` when ``n_surrogates > 0`` and
-            ``parallelism_exact`` is ``True``, else ``None``.
-        surrogate_ccgp_mean: Mean of the null CCGP distribution (``NaN`` when
-            ``n_surrogates == 0``).
-        surrogate_ccgp_std: Sample SD (``ddof=1``) of the null CCGP
-            distribution (``NaN`` when ``n_surrogates < 2``).
-        surrogate_parallelism_mean: Mean of the null PS distribution.
-        surrogate_parallelism_std: Sample SD (``ddof=1``) of the null PS
-            distribution.
-        n_trials: Total trial count.
-        n_features: Total input feature count.
-        n_conditions_side0: Number of unique conditions in dichotomy side 0.
-        n_conditions_side1: Number of unique conditions in dichotomy side 1.
-        n_splits: Number of leave-one-pair-out splits (``m_0 * m_1``).
-        is_degenerate: ``True`` if all features are constant or below the
-            ``16 * eps`` numerical dust floor.
-        seed_entropy: Integer entropy reproducing null draws via ``rng=``.
-        params: Run parameters including ``null_method`` and
-            ``surrogate_seed_entropy``.
-    """
-
-    ccgp_score: float
-    split_accuracies: np.ndarray
-    parallelism_score: float
-    parallelism_exact: bool
-    full_decoding_accuracy: float
-    p_ccgp: float | None
-    p_parallelism: float | None
-    surrogate_ccgp_mean: float
-    surrogate_ccgp_std: float
-    surrogate_parallelism_mean: float
-    surrogate_parallelism_std: float
-    n_trials: int
-    n_features: int
-    n_conditions_side0: int
-    n_conditions_side1: int
-    n_splits: int
-    is_degenerate: bool
-    seed_entropy: int
-    params: dict[str, Any] = field(default_factory=dict)
-
-    def to_dict(self) -> dict[str, Any]:
-        """Return a JSON-serializable dictionary representation."""
-        return {
-            "ccgp_score": float(self.ccgp_score),
-            "split_accuracies": np.asarray(self.split_accuracies, dtype=np.float64).tolist(),
-            "parallelism_score": float(self.parallelism_score),
-            "parallelism_exact": bool(self.parallelism_exact),
-            "full_decoding_accuracy": float(self.full_decoding_accuracy),
-            "p_ccgp": None if self.p_ccgp is None else float(self.p_ccgp),
-            "p_parallelism": None if self.p_parallelism is None else float(self.p_parallelism),
-            "surrogate_ccgp_mean": float(self.surrogate_ccgp_mean),
-            "surrogate_ccgp_std": float(self.surrogate_ccgp_std),
-            "surrogate_parallelism_mean": float(self.surrogate_parallelism_mean),
-            "surrogate_parallelism_std": float(self.surrogate_parallelism_std),
-            "n_trials": int(self.n_trials),
-            "n_features": int(self.n_features),
-            "n_conditions_side0": int(self.n_conditions_side0),
-            "n_conditions_side1": int(self.n_conditions_side1),
-            "n_splits": int(self.n_splits),
-            "is_degenerate": bool(self.is_degenerate),
-            "seed_entropy": int(self.seed_entropy),
-            "params": deepcopy(self.params),
-        }
 
 
 def ccgp(
@@ -646,6 +562,8 @@ def ccgp(
     full_acc = _compute_full_decoding_accuracy(X_act, cond_idx, y_all, n_conds, ridge_val, std_flag)
 
     if n_surr == 0:
+        from .decoding import CCGPResult
+
         return CCGPResult(
             ccgp_score=ccgp_obs,
             split_accuracies=split_acc,
@@ -721,6 +639,8 @@ def ccgp(
         p_ps = None
         ps_mean = float("nan")
         ps_std = float("nan")
+
+    from .decoding import CCGPResult
 
     return CCGPResult(
         ccgp_score=ccgp_obs,

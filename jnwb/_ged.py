@@ -26,19 +26,19 @@ https://doi.org/10.2202/1544-6115.1585
 
 from __future__ import annotations
 
-from copy import deepcopy
-from dataclasses import dataclass, field
-from typing import Any
+from typing import TYPE_CHECKING, Any
 
 import numpy as np
 from scipy.linalg import eigh
 
-from ._dictlike import DictAccessMixin
 from ._rng import recorded_rng
 from ._units import _OMITTED, _check_signal_class
 from .permutation import _p_from_count, _tie_width
 from .spectral._bursts import _to_finite_float
 from .spectral._gp import _contains_bool_element
+
+if TYPE_CHECKING:
+    from .trajectory import GEDResult
 
 _MIN_CHANNELS = 2
 _MIN_POOLED_SAMPLES = 2
@@ -247,6 +247,8 @@ def _empty_ged_result(
     seed_entropy: int,
     params: dict[str, Any],
 ) -> GEDResult:
+    from .trajectory import GEDResult
+
     src_s_shape = (0, n_times_s) if is_2d else (n_trials_s, 0, n_times_s)
     src_r_shape = (0, n_times_r) if is_2d else (n_trials_r, 0, n_times_r)
     return GEDResult(
@@ -365,94 +367,6 @@ def _trial_perm_pvalues(
         else float("nan")
     )
     return p_vals, mean_max, std_max
-
-
-@dataclass
-class GEDResult(DictAccessMixin):
-    """Structured result of :func:`jnwb.ged`.
-
-    Attributes:
-        filters: Backward spatial filters ``W`` of shape ``(n_channels, k)`` in
-            ``1 / (input units)``, satisfying ``W^T C_R_reg W = I_k`` and
-            ``W^T C_S W = diag(eigenvalues)``.
-        patterns: Haufe forward activation patterns
-            ``A = C_S W diag(1 / eigenvalues)`` of shape ``(n_channels, k)`` in
-            ``input units`` (interpret these, not ``filters``, for spatial or
-            laminar source localization).
-        eigenvalues: Descending generalized eigenvalues of shape ``(k,)``
-            (signal-to-reference variance ratios, or second-moment ratios when
-            ``center=False``).
-        csp_eigenvalues: Common Spatial Patterns normalized ratios
-            ``eigenvalues / (1 + eigenvalues)`` in ``[0, 1]`` (saturating to
-            ``1.0`` in ``float64`` above ``~1e16``).
-        variance_explained: Share of total generalized eigenvalue sum carried by
-            each returned component, ``eigenvalues / sum(all_eigenvalues)``.
-        sources_signal: Projected signal time series ``W^T X_S_centered`` when
-            ``center=True`` (or ``W^T X_S`` when ``center=False``) of shape
-            ``(k, n_times_s)`` (2-D) or ``(n_trials_s, k, n_times_s)`` (3-D).
-            ``sources_signal[j]`` has ``ddof=1`` variance ``eigenvalues[j]``
-            when ``center=True`` (uncentered mean square when ``center=False``).
-        sources_reference: Projected reference time series ``W^T X_R_centered``
-            when ``center=True`` (or ``W^T X_R`` when ``center=False``) of shape
-            ``(k, n_times_r)`` (2-D) or ``(n_trials_r, k, n_times_r)`` (3-D).
-            ``sources_reference[j]`` has unit ``ddof=1`` variance only when
-            ``reg == 0`` and ``center=True`` (unit uncentered mean square when
-            ``reg == 0`` and ``center=False``; else ``W^T C_R_reg W = I_k``).
-        p_values: One-sided (``"greater"``) Phipson-Smyth max-eigenvalue FWER
-            permutation p-values of shape ``(k,)`` when ``n_surrogates > 0``,
-            else ``None``.
-        surrogate_max_eigenvalue_mean: Mean of the null max-eigenvalue
-            distribution when ``n_surrogates > 0``, else ``NaN``.
-        surrogate_max_eigenvalue_std: Sample SD (``ddof=1``) of the null
-            max-eigenvalue distribution when ``n_surrogates >= 2``, else ``NaN``.
-        effective_rank: Retained rank of the regularized reference covariance
-            matrix ``C_R_reg`` after ``rank_tol`` (``reg > 0`` lifts zero-variance
-            or CAR null modes into the retained subspace).
-        n_channels: Input channel count.
-        n_components: Number of returned components ``k``.
-        is_degenerate: ``True`` if either covariance vanished below numerical
-            precision or lost rank.
-        seed_entropy: Integer entropy reproducing permutations via ``rng=``.
-        params: Run parameters including ``surrogate_seed_entropy``.
-    """
-
-    filters: np.ndarray
-    patterns: np.ndarray
-    eigenvalues: np.ndarray
-    csp_eigenvalues: np.ndarray
-    variance_explained: np.ndarray
-    sources_signal: np.ndarray
-    sources_reference: np.ndarray
-    p_values: np.ndarray | None
-    surrogate_max_eigenvalue_mean: float
-    surrogate_max_eigenvalue_std: float
-    effective_rank: int
-    n_channels: int
-    n_components: int
-    is_degenerate: bool
-    seed_entropy: int
-    params: dict[str, Any] = field(default_factory=dict)
-
-    def to_dict(self) -> dict[str, Any]:
-        """Return a JSON-serializable dictionary representation."""
-        return {
-            "filters": np.asarray(self.filters, dtype=np.float64).tolist(),
-            "patterns": np.asarray(self.patterns, dtype=np.float64).tolist(),
-            "eigenvalues": np.asarray(self.eigenvalues, dtype=np.float64).tolist(),
-            "csp_eigenvalues": np.asarray(self.csp_eigenvalues, dtype=np.float64).tolist(),
-            "variance_explained": np.asarray(self.variance_explained, dtype=np.float64).tolist(),
-            "sources_signal": np.asarray(self.sources_signal, dtype=np.float64).tolist(),
-            "sources_reference": np.asarray(self.sources_reference, dtype=np.float64).tolist(),
-            "p_values": None if self.p_values is None else np.asarray(self.p_values, dtype=np.float64).tolist(),
-            "surrogate_max_eigenvalue_mean": float(self.surrogate_max_eigenvalue_mean),
-            "surrogate_max_eigenvalue_std": float(self.surrogate_max_eigenvalue_std),
-            "effective_rank": int(self.effective_rank),
-            "n_channels": int(self.n_channels),
-            "n_components": int(self.n_components),
-            "is_degenerate": bool(self.is_degenerate),
-            "seed_entropy": int(self.seed_entropy),
-            "params": deepcopy(self.params),
-        }
 
 
 def ged(
@@ -682,6 +596,8 @@ def ged(
         p_vals = None
         null_mean = float("nan")
         null_std = float("nan")
+
+    from .trajectory import GEDResult
 
     return GEDResult(
         filters=filters_out,
