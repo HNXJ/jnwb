@@ -24,18 +24,13 @@ from __future__ import annotations
 
 import itertools
 import math
-from typing import TYPE_CHECKING, Any
+from typing import Any
 
 import numpy as np
 
-from ._rng import recorded_rng
-from ._units import _OMITTED, _check_signal_class
 from .permutation import _count_at_least_as_extreme, _p_from_count
 from .spectral._bursts import _to_finite_float
 from .spectral._gp import _contains_bool_element
-
-if TYPE_CHECKING:
-    from .decoding import CCGPResult
 
 _NULL_METHODS = ("geometric", "trial_label")
 _DUST_EPS_FACTOR = 16.0
@@ -373,119 +368,45 @@ def _empty_ccgp_result(
     m1: int,
     seed_entropy: int,
     params: dict[str, Any],
-) -> CCGPResult:
-    from .decoding import CCGPResult
-
-    return CCGPResult(
-        ccgp_score=float("nan"),
-        split_accuracies=np.full((m0, m1), float("nan"), dtype=np.float64),
-        parallelism_score=float("nan"),
-        parallelism_exact=False,
-        full_decoding_accuracy=float("nan"),
-        p_ccgp=None,
-        p_parallelism=None,
-        surrogate_ccgp_mean=float("nan"),
-        surrogate_ccgp_std=float("nan"),
-        surrogate_parallelism_mean=float("nan"),
-        surrogate_parallelism_std=float("nan"),
-        n_trials=int(n_trials),
-        n_features=int(n_feat),
-        n_conditions_side0=int(m0),
-        n_conditions_side1=int(m1),
-        n_splits=int(m0 * m1),
-        is_degenerate=True,
-        seed_entropy=int(seed_entropy),
-        params=params,
-    )
+) -> dict[str, Any]:
+    return {
+        "ccgp_score": float("nan"),
+        "split_accuracies": np.full((m0, m1), float("nan"), dtype=np.float64),
+        "parallelism_score": float("nan"),
+        "parallelism_exact": False,
+        "full_decoding_accuracy": float("nan"),
+        "p_ccgp": None,
+        "p_parallelism": None,
+        "surrogate_ccgp_mean": float("nan"),
+        "surrogate_ccgp_std": float("nan"),
+        "surrogate_parallelism_mean": float("nan"),
+        "surrogate_parallelism_std": float("nan"),
+        "n_trials": int(n_trials),
+        "n_features": int(n_feat),
+        "n_conditions_side0": int(m0),
+        "n_conditions_side1": int(m1),
+        "n_splits": int(m0 * m1),
+        "is_degenerate": True,
+        "seed_entropy": int(seed_entropy),
+        "params": params,
+    }
 
 
-def ccgp(
+def _compute_ccgp(
     X: Any,
     dichotomy: Any,
     conditions: Any,
     *,
     null_method: str,
     n_surrogates: int,
-    ridge: float = 1.0,
-    standardize: bool = True,
-    rng: Any = 42,
-    signal_class: Any = _OMITTED,
-) -> CCGPResult:
-    """Compute Cross-Condition Generalization Performance (CCGP) and Parallelism Score.
-
-    Evaluates whether a linear decoder trained to separate a binary
-    ``dichotomy`` on a subset of ``conditions`` generalizes to held-out
-    condition pairs (Bernardi et al., 2020), alongside exact
-    permutation-maximized Parallelism Score (PS) for balanced dichotomy sizes
-    and an in-distribution stratified CV decoding comparator.
-
-    Args:
-        X: 2-D ``(n_trials, n_features)`` finite real numeric array
-            (``n_trials >= 4``, ``n_features >= 1``).
-        dichotomy: 1-D sequence of length ``n_trials`` with exactly 2 distinct
-            hashable non-null labels.
-        conditions: 1-D sequence of length ``n_trials`` with hashable non-null
-            condition labels. Each condition must belong to exactly one
-            dichotomy side, with at least 2 unique conditions per side.
-        null_method: Required null model name: ``"geometric"`` (random isotropic
-            centroid displacements preserving Euclidean norm and within-condition
-            trial noise in grand-standardized space when ``standardize=True``,
-            scored without re-standardization to preserve exact isotropy and
-            residuals) or ``"trial_label"`` (condition-size-preserving trial
-            permutation).
-        n_surrogates: Required integer ``>= 0`` specifying surrogate draws
-            (``0`` skips null testing).
-        ridge: Strictly positive dimensionless L2 ridge multiplier scaled by
-            the mean squared singular value of the weighted training matrix.
-        standardize: Exact Python ``bool``. If ``True``, standardize features
-            strictly inside each fold (and grand-standardize active features for
-            Parallelism Score and the ``"geometric"`` null).
-        rng: Random seed, ``np.random.Generator``, or ``None`` validated via
-            :func:`jnwb._rng.recorded_rng`.
-        signal_class: Optional signal class tag validated via
-            :func:`jnwb._units._check_signal_class`.
-
-    Returns:
-        CCGPResult: Structured dataclass supporting attribute and mapping
-        access and ``.to_dict()``.
-
-    Raises:
-        TypeError: If required keyword arguments are omitted or ``rng`` is
-            invalid.
-        ValueError: On invalid shapes, non-finite/boolean/complex/masked inputs,
-            non-binary ``dichotomy``, condition-to-dichotomy conflicts, fewer
-            than 2 conditions per dichotomy side, or invalid hyperparameters.
-
-    Notes:
-        - Strong in-distribution ``full_decoding_accuracy`` paired with chance
-          ``ccgp_score`` and low/negative ``parallelism_score`` indicates
-          high-dimensional / nonlinear (e.g., XOR) coding rather than abstract
-          factorized representations (Bernardi et al., 2020).
-        - ``parallelism_score`` is computed by exact enumeration over ``m_0!``
-          bijections when ``m_0 == m_1 <= 6``; unequal or larger sets return
-          ``NaN`` with ``parallelism_exact=False``.
-        - Zero-norm centroid differences contribute ``0.0`` cosine similarity.
-        - All-constant or sub-dust (``<= 16 * eps``) ``X`` returns
-          ``is_degenerate=True`` with ``NaN`` scores.
-        - Under ``standardize=True``, independent per-feature unit scaling
-          preserves invariance across arbitrarily large cross-feature scale
-          ratios (including ``1e-200`` beside ``1e200``).
-
-    References:
-        Bernardi, S., Benna, M. K., Rigotti, M., Munuera, J., Fusi, S., &
-        Salzman, C. D. (2020). The geometry of abstraction in the hippocampus
-        and prefrontal cortex. Cell, 183(4), 954-967.e21.
-        doi:10.1016/j.cell.2020.09.031
-
-        Phipson, B., & Smyth, G. K. (2010). Permutation p-values should never be
-        zero: calculating exact p-values when permutations are randomly drawn.
-        Statistical Applications in Genetics and Molecular Biology, 9(1).
-        doi:10.2202/1544-6115.1585
-    """
+    ridge: float,
+    standardize: bool,
+    gen: np.random.Generator,
+    seed_entropy: int,
+    checked_class: Any,
+) -> dict[str, Any]:
+    """Validate inputs and compute CCGP/PS fields returned as a dict for ``CCGPResult``."""
     func_name = "ccgp"
-    _check_signal_class(func_name, signal_class, 1)
-    checked_class = None if signal_class is _OMITTED else signal_class
-    gen, seed_entropy = recorded_rng(rng, func_name)
 
     X = _validate_X(X, func_name)
     n_trials, n_feat = X.shape
@@ -562,29 +483,27 @@ def ccgp(
     full_acc = _compute_full_decoding_accuracy(X_act, cond_idx, y_all, n_conds, ridge_val, std_flag)
 
     if n_surr == 0:
-        from .decoding import CCGPResult
-
-        return CCGPResult(
-            ccgp_score=ccgp_obs,
-            split_accuracies=split_acc,
-            parallelism_score=ps_obs,
-            parallelism_exact=ps_exact,
-            full_decoding_accuracy=full_acc,
-            p_ccgp=None,
-            p_parallelism=None,
-            surrogate_ccgp_mean=float("nan"),
-            surrogate_ccgp_std=float("nan"),
-            surrogate_parallelism_mean=float("nan"),
-            surrogate_parallelism_std=float("nan"),
-            n_trials=int(n_trials),
-            n_features=int(n_feat),
-            n_conditions_side0=int(m0),
-            n_conditions_side1=int(m1),
-            n_splits=int(m0 * m1),
-            is_degenerate=False,
-            seed_entropy=int(seed_entropy),
-            params=params,
-        )
+        return {
+            "ccgp_score": ccgp_obs,
+            "split_accuracies": split_acc,
+            "parallelism_score": ps_obs,
+            "parallelism_exact": ps_exact,
+            "full_decoding_accuracy": full_acc,
+            "p_ccgp": None,
+            "p_parallelism": None,
+            "surrogate_ccgp_mean": float("nan"),
+            "surrogate_ccgp_std": float("nan"),
+            "surrogate_parallelism_mean": float("nan"),
+            "surrogate_parallelism_std": float("nan"),
+            "n_trials": int(n_trials),
+            "n_features": int(n_feat),
+            "n_conditions_side0": int(m0),
+            "n_conditions_side1": int(m1),
+            "n_splits": int(m0 * m1),
+            "is_degenerate": False,
+            "seed_entropy": int(seed_entropy),
+            "params": params,
+        }
 
     null_ccgp = np.empty(n_surr, dtype=np.float64)
     null_ps = np.full(n_surr, float("nan"), dtype=np.float64)
@@ -640,26 +559,24 @@ def ccgp(
         ps_mean = float("nan")
         ps_std = float("nan")
 
-    from .decoding import CCGPResult
-
-    return CCGPResult(
-        ccgp_score=ccgp_obs,
-        split_accuracies=split_acc,
-        parallelism_score=ps_obs,
-        parallelism_exact=ps_exact,
-        full_decoding_accuracy=full_acc,
-        p_ccgp=p_ccgp,
-        p_parallelism=p_ps,
-        surrogate_ccgp_mean=ccgp_mean,
-        surrogate_ccgp_std=ccgp_std,
-        surrogate_parallelism_mean=ps_mean,
-        surrogate_parallelism_std=ps_std,
-        n_trials=int(n_trials),
-        n_features=int(n_feat),
-        n_conditions_side0=int(m0),
-        n_conditions_side1=int(m1),
-        n_splits=int(m0 * m1),
-        is_degenerate=False,
-        seed_entropy=int(seed_entropy),
-        params=params,
-    )
+    return {
+        "ccgp_score": ccgp_obs,
+        "split_accuracies": split_acc,
+        "parallelism_score": ps_obs,
+        "parallelism_exact": ps_exact,
+        "full_decoding_accuracy": full_acc,
+        "p_ccgp": p_ccgp,
+        "p_parallelism": p_ps,
+        "surrogate_ccgp_mean": ccgp_mean,
+        "surrogate_ccgp_std": ccgp_std,
+        "surrogate_parallelism_mean": ps_mean,
+        "surrogate_parallelism_std": ps_std,
+        "n_trials": int(n_trials),
+        "n_features": int(n_feat),
+        "n_conditions_side0": int(m0),
+        "n_conditions_side1": int(m1),
+        "n_splits": int(m0 * m1),
+        "is_degenerate": False,
+        "seed_entropy": int(seed_entropy),
+        "params": params,
+    }

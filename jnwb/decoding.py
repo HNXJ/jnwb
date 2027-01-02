@@ -12,7 +12,7 @@ matrices and task-specific decoders belong in downstream project code.
 from __future__ import annotations
 
 import logging
-from typing import Dict, List, Mapping, Union
+from typing import Any, Dict, List, Mapping, Union
 
 import numpy as np
 import pandas as pd
@@ -1409,9 +1409,109 @@ class CCGPResult(_TGMDictAccessMixin):
         }
 
 
-from ._ccgp import ccgp  # noqa: E402
+from ._ccgp import _compute_ccgp  # noqa: E402
+from ._units import _OMITTED, _check_signal_class  # noqa: E402
 
-ccgp.__module__ = __name__
+
+def ccgp(
+    X: Any,
+    dichotomy: Any,
+    conditions: Any,
+    *,
+    null_method: str,
+    n_surrogates: int,
+    ridge: float = 1.0,
+    standardize: bool = True,
+    rng: RNGLike = DEFAULT_SEED,
+    signal_class: Any = _OMITTED,
+) -> CCGPResult:
+    """Compute Cross-Condition Generalization Performance (CCGP) and Parallelism Score.
+
+    Evaluates whether a linear decoder trained to separate a binary
+    ``dichotomy`` on a subset of ``conditions`` generalizes to held-out
+    condition pairs (Bernardi et al., 2020), alongside exact
+    permutation-maximized Parallelism Score (PS) for balanced dichotomy sizes
+    and an in-distribution stratified CV decoding comparator.
+
+    Args:
+        X: 2-D ``(n_trials, n_features)`` finite real numeric array
+            (``n_trials >= 4``, ``n_features >= 1``).
+        dichotomy: 1-D sequence of length ``n_trials`` with exactly 2 distinct
+            hashable non-null labels.
+        conditions: 1-D sequence of length ``n_trials`` with hashable non-null
+            condition labels. Each condition must belong to exactly one
+            dichotomy side, with at least 2 unique conditions per side.
+        null_method: Required null model name: ``"geometric"`` (random isotropic
+            centroid displacements preserving Euclidean norm and within-condition
+            trial noise in grand-standardized space when ``standardize=True``,
+            scored without re-standardization to preserve exact isotropy and
+            residuals) or ``"trial_label"`` (condition-size-preserving trial
+            permutation).
+        n_surrogates: Required integer ``>= 0`` specifying surrogate draws
+            (``0`` skips null testing).
+        ridge: Strictly positive dimensionless L2 ridge multiplier scaled by
+            the mean squared singular value of the weighted training matrix.
+        standardize: Exact Python ``bool``. If ``True``, standardize features
+            strictly inside each fold (and grand-standardize active features for
+            Parallelism Score and the ``"geometric"`` null).
+        rng: Random seed, ``np.random.Generator``, or ``None`` validated via
+            :func:`jnwb._rng.recorded_rng`.
+        signal_class: Optional signal class tag validated via
+            :func:`jnwb._units._check_signal_class`.
+
+    Returns:
+        CCGPResult: Structured dataclass supporting attribute and mapping
+        access and ``.to_dict()``.
+
+    Raises:
+        TypeError: If required keyword arguments are omitted or ``rng`` is
+            invalid.
+        ValueError: On invalid shapes, non-finite/boolean/complex/masked inputs,
+            non-binary ``dichotomy``, condition-to-dichotomy conflicts, fewer
+            than 2 conditions per dichotomy side, or invalid hyperparameters.
+
+    Notes:
+        - Strong in-distribution ``full_decoding_accuracy`` paired with chance
+          ``ccgp_score`` and low/negative ``parallelism_score`` indicates
+          high-dimensional / nonlinear (e.g., XOR) coding rather than abstract
+          factorized representations (Bernardi et al., 2020).
+        - ``parallelism_score`` is computed by exact enumeration over ``m_0!``
+          bijections when ``m_0 == m_1 <= 6``; unequal or larger sets return
+          ``NaN`` with ``parallelism_exact=False``.
+        - Zero-norm centroid differences contribute ``0.0`` cosine similarity.
+        - All-constant or sub-dust (``<= 16 * eps``) ``X`` returns
+          ``is_degenerate=True`` with ``NaN`` scores.
+        - Under ``standardize=True``, independent per-feature unit scaling
+          preserves invariance across arbitrarily large cross-feature scale
+          ratios (including ``1e-200`` beside ``1e200``).
+
+    References:
+        Bernardi, S., Benna, M. K., Rigotti, M., Munuera, J., Fusi, S., &
+        Salzman, C. D. (2020). The geometry of abstraction in the hippocampus
+        and prefrontal cortex. Cell, 183(4), 954-967.e21.
+        doi:10.1016/j.cell.2020.09.031
+
+        Phipson, B., & Smyth, G. K. (2010). Permutation p-values should never be
+        zero: calculating exact p-values when permutations are randomly drawn.
+        Statistical Applications in Genetics and Molecular Biology, 9(1).
+        doi:10.2202/1544-6115.1585
+    """
+    _check_signal_class("ccgp", signal_class, 1)
+    checked_class = None if signal_class is _OMITTED else signal_class
+    gen, seed_entropy = recorded_rng(rng, "ccgp")
+    out = _compute_ccgp(
+        X,
+        dichotomy,
+        conditions,
+        null_method=null_method,
+        n_surrogates=n_surrogates,
+        ridge=ridge,
+        standardize=standardize,
+        gen=gen,
+        seed_entropy=seed_entropy,
+        checked_class=checked_class,
+    )
+    return CCGPResult(**out)
 
 
 from ._lazy_exports import make_lazy_getattr

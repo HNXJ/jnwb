@@ -2875,8 +2875,120 @@ class GEDResult(DictAccessMixin):
         }
 
 
-from ._ged import ged  # noqa: E402
+from ._ged import _compute_ged  # noqa: E402
 
-ged.__module__ = __name__
+
+def ged(
+    signal: Any,
+    reference: Any,
+    *,
+    n_components: Optional[int] = None,
+    rank_tol: float = 1e-6,
+    reg: float = 0.0,
+    center: bool = True,
+    n_surrogates: int,
+    rng: RNGLike = DEFAULT_SEED,
+    signal_class: Any = _OMITTED,
+) -> GEDResult:
+    """Compute Generalized Eigendecomposition (GED) contrasting two neural datasets.
+
+    Solves the rank-reduced generalized eigenvalue problem
+    ``C_S W = C_R_reg W diag(eigenvalues)`` maximizing the Rayleigh quotient
+    between the ``signal`` covariance ``C_S`` and the regularized ``reference``
+    covariance ``C_R_reg`` (Cohen, 2022), paired with Haufe et al. (2014)
+    forward activation patterns ``A = C_S W diag(1 / eigenvalues)`` and optional
+    trial-label permutation testing via parallel sufficient statistics
+    (Phipson & Smyth, 2010).
+
+    Args:
+        signal: 2-D ``(n_channels, n_samples)`` or 3-D
+            ``(n_trials_s, n_channels, n_times_s)`` finite real numeric array
+            (``n_channels >= 2``, pooled samples ``>= 2``).
+        reference: Matching-ndim array with the same ``n_channels``; trial count
+            and time length may differ from ``signal``.
+        n_components: Optional maximum number of components to return
+            (``1 <= n_components <= n_channels``; capped at ``effective_rank``).
+        rank_tol: Relative eigenvalue threshold in ``(0, 1)`` for rank-reduced
+            whitening of ``C_R_reg`` (handles CAR and duplicate channels).
+        reg: Diagonal shrinkage weight in ``[0, 1]`` blending ``C_R`` toward
+            ``(trace(C_R) / n_channels) * I``.
+        center: Exact Python ``bool``. If ``True``, subtract per-channel
+            condition means (covariance contrast, invariant to condition DC
+            offsets). If ``False``, use uncentered second-moment matrices
+            (captures mean shifts plus covariance changes).
+        n_surrogates: Number of trial-label permutations (``0`` skips testing).
+            Requires 3-D inputs with ``n_trials_s >= 2`` and ``n_trials_r >= 2``.
+        rng: Random seed, ``np.random.Generator``, or ``None`` validated via
+            :func:`jnwb._rng.recorded_rng`.
+        signal_class: Optional signal class tag validated via
+            :func:`jnwb._units._check_signal_class`.
+
+    Returns:
+        GEDResult: Structured dataclass supporting attribute and mapping access
+        and ``.to_dict()``.
+
+    Raises:
+        TypeError: If ``rng`` is not an ``int``, ``Generator``, or ``None``.
+        ValueError: On invalid shapes, mismatched ``ndim`` or channel counts,
+            boolean/complex/masked/non-finite inputs, invalid hyperparameters,
+            or ``n_surrogates > 0`` on 2-D or undersized 3-D inputs.
+
+    Notes:
+        - Interpret ``patterns`` (not ``filters``) for spatial or laminar depth
+          localization because backward filters combine signal amplification with
+          reference-noise suppression (Haufe et al., 2014).
+        - ``sources_signal`` and ``sources_reference`` are projected by ``W``
+          on condition-centered data when ``center=True`` (or raw scaled data
+          when ``center=False``), satisfying ``W^T C_R_reg W = I_k`` and
+          ``W^T C_S W = diag(eigenvalues)``. ``sources_signal[j]`` has
+          ``ddof=1`` variance ``eigenvalues[j]`` when ``center=True``
+          (uncentered mean square when ``center=False``); ``sources_reference[j]``
+          has unit variance/mean-square only when ``reg == 0``.
+        - When ``n_surrogates > 0``, parallel sufficient statistics are
+          algebraically identical to concatenating permuted trials. Under
+          ``center=True``, per-condition centering makes the trial-label
+          permutation null asymptotically (not strictly finite-sample)
+          exchangeable when trial counts are unbalanced with nonzero
+          trial-to-trial mean variance; unequal trial durations
+          (``n_times_s != n_times_r``) also weight each trial by its own sample
+          count and introduce finite-sample dispersion mismatch.
+        - All-zero, all-constant, or sub-floor inputs (relative variance
+          ``<= 1e-24``) return ``is_degenerate=True`` with empty component
+          arrays. Raw ``filters`` and ``patterns`` saturate outside roughly
+          ``float64`` exponent bounds while ``eigenvalues`` and projections
+          remain exact across ``1e-200 .. +-1.5e308``.
+
+    References:
+        Cohen, M. X. (2022). A tutorial on generalized eigendecomposition for
+        denoising, contrast enhancement, and dimension reduction in multichannel
+        electrophysiology. NeuroImage, 247, 118809.
+        doi:10.1016/j.neuroimage.2021.118809
+
+        Haufe, S., Meinecke, F., Görgen, K., Dähne, S., Haynes, J.-D., Blankertz,
+        B., & Bießmann, F. (2014). On the interpretation of weight vectors of
+        linear models in multivariate neuroimaging. NeuroImage, 87, 96-110.
+        doi:10.1016/j.neuroimage.2013.10.067
+
+        Phipson, B., & Smyth, G. K. (2010). Permutation p-values should never be
+        zero: calculating exact p-values when permutations are randomly drawn.
+        Statistical Applications in Genetics and Molecular Biology, 9(1).
+        doi:10.2202/1544-6115.1585
+    """
+    _check_signal_class("ged", signal_class, 1)
+    checked_class = None if signal_class is _OMITTED else signal_class
+    gen, seed_entropy = recorded_rng(rng, "ged")
+    out = _compute_ged(
+        signal,
+        reference,
+        n_components=n_components,
+        rank_tol=rank_tol,
+        reg=reg,
+        center=center,
+        n_surrogates=n_surrogates,
+        gen=gen,
+        seed_entropy=seed_entropy,
+        checked_class=checked_class,
+    )
+    return GEDResult(**out)
 
 
