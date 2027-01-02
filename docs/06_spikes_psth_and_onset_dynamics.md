@@ -368,7 +368,9 @@ Each function measures one sorted unit and keeps or rejects none. Sources are in
 | `amplitude_cutoff(amplitudes)` | spike amplitudes `(n_spikes,)` | estimated fraction of missed spikes |
 | `screen_units_against_labels(features, labels, ...)` | unit features, quality labels | held-out balanced accuracy and Cohen's kappa |
 
-Additional population spiking measures in `jnwb.spiking` include `fleiss_kappa`, `spike_count_correlation`, `noise_correlation`, `fano_factor`, and `network_burst_index` (documented in [API Reference](api.md#module-jnwbspiking)).
+Additional population spiking measures in `jnwb.spiking` include `fleiss_kappa`, `spike_count_correlation`, `noise_correlation`, `fano_factor`, `mean_matched_fano_factor`, and `network_burst_index` (documented in [API Reference](api.md#module-jnwbspiking)).
+
+`mean_matched_fano_factor(counts, *, n_resamples, n_bins, bin_width=None, rng=42, weighted=True, ci_level=0.95, min_matched_points=5, eps=0.01, signal_class=...)` computes time-resolved raw and mean-matched Fano factors (Churchland et al., 2010) on 3-D `(n_units, n_trials, n_times)`, 4-D `(n_conditions, n_units, n_trials, n_times)`, or sequences of 3-D condition arrays with unequal trial counts (pass `n_bins=int` with `bin_width=None`, or `n_bins=None` with `bin_width=float`). At each time bin it fits a zero-intercept variance-on-mean slope (weighted by $1 / (\mu + \varepsilon)^2$ when `weighted=True`), subsamples `(condition, unit)` points to share the greatest common mean-count distribution across all time bins, and reports Rubin-style combined confidence intervals alongside `matched_mean_count`, `common_histogram`, and overlap diagnostics. All-zero bins return `NaN`, never `0` or `1`.
 
 `trough_to_peak_ms` runs from the larger extremum to the opposite one after it, so it is never
 negative. The flatness and sharpness thresholds have no default and no published value.

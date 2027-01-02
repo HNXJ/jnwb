@@ -479,6 +479,8 @@ __all__ = [
     'IntrinsicTimescaleResult',
     'detect_cell_assemblies',
     'CellAssembliesResult',
+    'mean_matched_fano_factor',
+    'MeanMatchedFanoResult',
 
     # Receptive field mapping
     'rf',

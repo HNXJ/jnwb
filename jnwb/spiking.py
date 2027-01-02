@@ -5339,3 +5339,201 @@ def detect_cell_assemblies(
         params=params,
     )
 
+
+@_hmm_dataclass
+class MeanMatchedFanoResult(_HMMDictAccessMixin):
+    """Structured result of :func:`mean_matched_fano_factor`.
+
+    Attributes:
+        fano_raw: Unmatched zero-intercept regression slope of across-trial
+            variance on mean count at each time bin, shape ``(n_times,)``.
+            ``NaN`` when all mean counts at a bin are zero.
+        fano_raw_se: Analytical regression standard error of ``fano_raw``.
+        fano_raw_ci_low: Lower confidence bound for ``fano_raw``.
+        fano_raw_ci_high: Upper confidence bound for ``fano_raw``.
+        fano_matched: Mean-matched Fano factor averaged across ``n_resamples``
+            subsamples drawn from the greatest common mean-count distribution
+            (Churchland et al., 2010), shape ``(n_times,)``.
+        fano_matched_ci_low: Lower Rubin-style combined confidence bound
+            incorporating within-resample regression variance and
+            across-resample subsampling variance (``NaN`` when fewer than 2
+            finite resamples).
+        fano_matched_ci_high: Upper Rubin-style combined confidence bound
+            (``NaN`` when fewer than 2 finite resamples).
+        fano_matched_resample_sd: Sample SD (``ddof=1``) across finite
+            resamples (``NaN`` when fewer than 2 finite resamples).
+        raw_mean_count: Mean across-condition/unit spike count at each bin.
+        matched_mean_count: Mean spike count of the matched subsamples at each
+            bin (held nearly constant across time when mean matching succeeds).
+        raw_ratio_mean: Mean per-point variance/mean ratio over positive means.
+        raw_ratio_median: Median per-point variance/mean ratio over positive
+            means.
+        common_histogram: Greatest common point count per mean-count bin across
+            all time bins, shape ``(n_hist_bins,)``.
+        bin_edges: Histogram bin edges for mean-count matching, shape
+            ``(n_hist_bins + 1,)``.
+        n_matched_points: Total points retained in the greatest common
+            distribution.
+        n_total_points: Total ``(condition, unit)`` points supplied.
+        matched_fraction: ``n_matched_points / n_total_points``.
+        n_conditions: Number of condition arrays pooled.
+        n_times: Number of time bins.
+        is_degenerate: ``True`` if counts are all zero, overlap falls below
+            ``min_matched_points``, or all matched slopes are undefined
+            (``diagnostics["reason"] == "zero_matched_slope"``).
+        seed_entropy: Integer entropy reproducing subsamples via ``rng=``.
+        params: Run parameters including ``surrogate_seed_entropy``.
+        diagnostics: Match-overlap diagnostics and per-bin finite resample
+            counts.
+    """
+
+    fano_raw: np.ndarray
+    fano_raw_se: np.ndarray
+    fano_raw_ci_low: np.ndarray
+    fano_raw_ci_high: np.ndarray
+    fano_matched: np.ndarray
+    fano_matched_ci_low: np.ndarray
+    fano_matched_ci_high: np.ndarray
+    fano_matched_resample_sd: np.ndarray
+    raw_mean_count: np.ndarray
+    matched_mean_count: np.ndarray
+    raw_ratio_mean: np.ndarray
+    raw_ratio_median: np.ndarray
+    common_histogram: np.ndarray
+    bin_edges: np.ndarray
+    n_matched_points: int
+    n_total_points: int
+    matched_fraction: float
+    n_conditions: int
+    n_times: int
+    is_degenerate: bool
+    seed_entropy: int
+    params: Dict[str, Any] = _hmm_field(default_factory=dict)
+    diagnostics: Dict[str, Any] = _hmm_field(default_factory=dict)
+
+    def to_dict(self) -> Dict[str, Any]:
+        """Return a JSON-serializable dictionary representation."""
+        return {
+            "fano_raw": np.asarray(self.fano_raw, dtype=np.float64).tolist(),
+            "fano_raw_se": np.asarray(self.fano_raw_se, dtype=np.float64).tolist(),
+            "fano_raw_ci_low": np.asarray(self.fano_raw_ci_low, dtype=np.float64).tolist(),
+            "fano_raw_ci_high": np.asarray(self.fano_raw_ci_high, dtype=np.float64).tolist(),
+            "fano_matched": np.asarray(self.fano_matched, dtype=np.float64).tolist(),
+            "fano_matched_ci_low": np.asarray(self.fano_matched_ci_low, dtype=np.float64).tolist(),
+            "fano_matched_ci_high": np.asarray(self.fano_matched_ci_high, dtype=np.float64).tolist(),
+            "fano_matched_resample_sd": np.asarray(self.fano_matched_resample_sd, dtype=np.float64).tolist(),
+            "raw_mean_count": np.asarray(self.raw_mean_count, dtype=np.float64).tolist(),
+            "matched_mean_count": np.asarray(self.matched_mean_count, dtype=np.float64).tolist(),
+            "raw_ratio_mean": np.asarray(self.raw_ratio_mean, dtype=np.float64).tolist(),
+            "raw_ratio_median": np.asarray(self.raw_ratio_median, dtype=np.float64).tolist(),
+            "common_histogram": np.asarray(self.common_histogram, dtype=np.int64).tolist(),
+            "bin_edges": np.asarray(self.bin_edges, dtype=np.float64).tolist(),
+            "n_matched_points": int(self.n_matched_points),
+            "n_total_points": int(self.n_total_points),
+            "matched_fraction": float(self.matched_fraction),
+            "n_conditions": int(self.n_conditions),
+            "n_times": int(self.n_times),
+            "is_degenerate": bool(self.is_degenerate),
+            "seed_entropy": int(self.seed_entropy),
+            "params": _ccg_deepcopy(self.params),
+            "diagnostics": _ccg_deepcopy(self.diagnostics),
+        }
+
+
+def mean_matched_fano_factor(
+    counts: Any,
+    *,
+    n_resamples: int,
+    n_bins: Optional[int],
+    bin_width: Optional[float] = None,
+    rng: RNGLike = DEFAULT_SEED,
+    weighted: bool = True,
+    ci_level: float = 0.95,
+    min_matched_points: int = 5,
+    eps: float = 0.01,
+    signal_class: Any = _OMITTED,
+) -> MeanMatchedFanoResult:
+    """Compute time-resolved mean-matched Fano factor (Churchland et al., 2010).
+
+    Removes firing-rate confounds from trial-to-trial variability quenching by
+    subsampling ``(condition, unit)`` points at each time bin to share the
+    greatest common mean-count distribution across all time bins and fitting a
+    zero-intercept variance-on-mean regression slope (weighted by
+    ``1 / (mu + eps)^2`` when ``weighted=True``).
+
+    Args:
+        counts: Non-negative finite real spike counts as a 3-D array
+            ``(n_units, n_trials, n_times)``, a 4-D array
+            ``(n_conditions, n_units, n_trials, n_times)``, or a non-empty
+            sequence of 3-D arrays with matching ``n_times`` (allowing unequal
+            trial counts across conditions). Each condition requires
+            ``n_trials >= 2`` for unbiased sample variance (``ddof=1``).
+        n_resamples: Required positive integer specifying random subsamples
+            drawn from the greatest common distribution at each time bin.
+        n_bins: Required number of equal-width mean-count bins spanning
+            ``[0, max_mean]`` (must be ``>= 2``), or ``None`` when
+            ``bin_width`` is supplied.
+        bin_width: Optional positive histogram bin width in counts for mean
+            matching. Supply exactly one of ``bin_width`` or ``n_bins``.
+        rng: Random seed, ``np.random.Generator``, or ``None`` validated via
+            :func:`jnwb._rng.recorded_rng`.
+        weighted: Exact Python ``bool``. If ``True``, weight regression points
+            by ``1 / (mu + eps)^2`` (Churchland et al., 2010); if ``False``,
+            use unweighted zero-intercept OLS.
+        ci_level: Confidence level strictly in ``(0, 1)`` (default ``0.95``).
+        min_matched_points: Minimum total points in the greatest common
+            distribution before flagging ``is_degenerate=True`` and returning
+            ``NaN`` matched curves (default ``5``).
+        eps: Strictly positive stabilization constant in the regression weights
+            ``1 / (mu + eps)^2`` (default ``0.01``).
+        signal_class: Signal class identifier (e.g., ``'spikes'``, ``'lfp'``,
+            ``'generic'``); validated via
+            :func:`jnwb._units._check_signal_class` (omitting emits a
+            ``FutureWarning``).
+
+    Returns:
+        MeanMatchedFanoResult: Structured dataclass supporting attribute and
+        mapping access and ``.to_dict()``.
+
+    Raises:
+        TypeError: If ``n_resamples`` or ``n_bins`` is omitted or ``rng`` is
+            invalid.
+        ValueError: On negative/non-finite/boolean/complex/masked counts,
+            invalid shapes, mismatched condition ``n_times``, or invalid
+            hyperparameters.
+
+    Notes:
+        - Confidence intervals for ``fano_matched`` combine within-resample
+          regression variance ``V_w`` and across-resample variance ``V_b`` via
+          ``V_total = mean(V_w) + (1 + 1 / n_fin) * V_b``.
+        - Zero-mean time bins yield ``NaN`` slopes, never ``0`` or ``1``.
+        - Stationary Poisson counts yield expected slope ``1.0`` regardless of
+          firing-rate changes; doubly stochastic rate modulation yields slopes
+          above ``1.0`` scaling with mean rate.
+
+    References:
+        Churchland, M. M., et al. (2010). Stimulus onset quenches neural
+        variability: a widespread cortical phenomenon. Nature Neuroscience,
+        13(3), 369-378. doi:10.1038/nn.2501
+    """
+    from ._mean_matched_fano import _compute_mean_matched_fano
+
+    _check_signal_class("mean_matched_fano_factor", signal_class, 1)
+    checked_class = None if signal_class is _OMITTED else signal_class
+    gen, seed_entropy = recorded_rng(rng, "mean_matched_fano_factor")
+    out = _compute_mean_matched_fano(
+        counts,
+        n_resamples=n_resamples,
+        bin_width=bin_width,
+        n_bins=n_bins,
+        weighted=weighted,
+        ci_level=ci_level,
+        min_matched_points=min_matched_points,
+        eps=eps,
+        gen=gen,
+        seed_entropy=seed_entropy,
+        checked_class=checked_class,
+    )
+    out["params"]["surrogate_seed_entropy"] = int(seed_entropy)
+    return MeanMatchedFanoResult(**out)
+

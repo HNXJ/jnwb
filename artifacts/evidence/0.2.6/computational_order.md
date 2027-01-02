@@ -978,6 +978,7 @@ algorithm column still describes the replaced code for both rows.
 | `SSDResult` | result container | Dataclass holding backward spatial filters, Haufe forward activation patterns, descending SNR eigenvalues, `W`-projected narrowband/broadband sources (`Var(sources[j]) = eigenvalues[j]`), and `C_n_reg` rank diagnostics; no heavy `__post_init__`. |
 | `GEDResult` | result container | Dataclass holding backward spatial filters, Haufe forward activation patterns, descending SNR/CSP eigenvalues, variance explained, `W`-projected signal/reference sources, optional trial-label permutation p-values, and `C_R_reg` rank diagnostics; no heavy `__post_init__`. |
 | `CCGPResult` | result container | Dataclass holding leave-one-pair-out CCGP score, split accuracy matrix, exact Parallelism Score, in-distribution CV comparator, and optional geometric/trial-label null p-values; no heavy `__post_init__`. |
+| `MeanMatchedFanoResult` | result container | Dataclass holding raw and mean-matched Fano factor curves, Rubin-style combined confidence intervals, matched mean counts, common histogram edges/counts, and overlap diagnostics; no heavy `__post_init__`. |
 | `JPCAResult` | result container | Dataclass holding jPC projections, orthonormal basis, skew-symmetric dynamics matrix, oscillation frequencies, and covariance-matched surrogate statistics; no heavy `__post_init__`. |
 | `DPCAResult` | result container | Dataclass holding per-marginalization dPCA projections, orthonormal encoders, decoders, ANOVA variance shares, demixing scores, and surrogate p-values; no heavy `__post_init__`. |
 | `PoissonHMMResult` | result container | Dataclass holding Poisson HMM state firing rates, transition matrix, Viterbi MAP states, posteriors, log-likelihood, AIC/BIC, and optional CV log-likelihood; no heavy `__post_init__`. |
@@ -1068,6 +1069,7 @@ algorithm column still describes the replaced code for both rows.
 | `ssd` | Cost is `O(M * C * T * P + C^2 * M * T_eval + C^3)` for `M` trials, `C` channels, `T` samples (`T_eval = T - 2 * edge_trim_samples`), and Butterworth SOS order `P` (zero-phase filtering, covariance matrices, and two symmetric `C x C` eigendecompositions). Not measured: the order is derived from the code. |
 | `ged` | Cost is `O(C^2 * (N_S + N_R) + (1 + B) * (M_tot * C^2 + C^3))` for `C` channels, pooled samples `N_S`, `N_R`, total trials `M_tot`, and `B` trial-label permutations (exact sufficient-statistic covariances and two symmetric `C x C` eigendecompositions per draw). Not measured: the order is derived from the code. |
 | `ccgp` | Cost is `O((1 + B) * (m_0 * m_1 * N * P * min(N, P) + m_0! * m_0^2 * P))` (exact PS only when `m_0 == m_1 <= 6`) for `B` surrogates, `N` trials, `P` features, and dichotomy condition counts `(m_0, m_1)`. Not measured: the order is derived from the code. |
+| `mean_matched_fano_factor` | Cost is `O(M * K * T + T * M log M + R * T * M)` for `M` pooled `(condition, unit)` points, `K` trials per condition, `T` time bins, and `R = n_resamples` draws (sparse sort-based histogram grouping plus without-replacement bin subsampling). Not measured: the order is derived from the code. |
 
 ## 9. Blockers
 

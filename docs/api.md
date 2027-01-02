@@ -1,6 +1,6 @@
 # Complete API Reference
 
-All 347 core functions, classes, and constants exported in the top-level jnwb namespace.
+All 349 core functions, classes, and constants exported in the top-level jnwb namespace.
 
 > Generated from `jnwb.__all__`, `inspect.signature`, and runtime docstrings. Do not edit by hand — run `python scripts/generate_api_md.py --write`.
 
@@ -424,6 +424,7 @@ All 347 core functions, classes, and constants exported in the top-level jnwb na
 | jnwb.CellAssembliesResult | class | *Result of :func:`detect_cell_assemblies` (Lopes-dos-Santos et al., 2013).* |
 | jnwb.CrossCorrelogramResult | class | *Result of :func:`cross_correlogram`.* |
 | jnwb.IntrinsicTimescaleResult | class | *Result of :func:`intrinsic_timescale` (Murray et al., 2014).* |
+| jnwb.MeanMatchedFanoResult | class | *Structured result of :func:`mean_matched_fano_factor`.* |
 | jnwb.PointProcessGLMResult | class | *Result of :func:`point_process_glm`.* |
 | jnwb.PoissonHMMResult | class | *Result of :func:`poisson_hmm`.* |
 | jnwb.PopulationCouplingResult | class | *Result of :func:`population_coupling` (Okun et al., 2015).* |
@@ -439,6 +440,7 @@ All 347 core functions, classes, and constants exported in the top-level jnwb na
 | jnwb.fleiss_kappa | function | `(counts: numpy.ndarray) -> float`<br>*Fleiss' kappa: chance-corrected agreement of many raters on nominal categories (Fleiss 1971).* |
 | jnwb.gaussian_smooth_rate | function | `(rate: numpy.ndarray, bin_ms: float, sigma_ms: float = 20.0, axis: int = -1, nan_policy: str = 'propagate') -> numpy.ndarray`<br>*Apply symmetrical, acausal Gaussian smoothing to a binned firing rate trace.* |
 | jnwb.intrinsic_timescale | function | `(activity: typing.Any, *, bin_ms: float, max_lag_ms: float | None = None, min_lag_ms: float | None = None, tau_bounds_ms: Tuple[float, float] | None = None, n_bootstrap: int = 0, ci_level: float = 0.95, rng: int | numpy.random._generator.Generator | None = 42, signal_class: typing.Any = _OMITTED) -> jnwb.spiking.IntrinsicTimescaleResult`<br>*Estimate neural intrinsic timescale via exponential autocorrelation decay.* |
+| jnwb.mean_matched_fano_factor | function | `(counts: typing.Any, *, n_resamples: int, n_bins: int | None, bin_width: float | None = None, rng: int | numpy.random._generator.Generator | None = 42, weighted: bool = True, ci_level: float = 0.95, min_matched_points: int = 5, eps: float = 0.01, signal_class: typing.Any = _OMITTED) -> jnwb.spiking.MeanMatchedFanoResult`<br>*Compute time-resolved mean-matched Fano factor (Churchland et al., 2010).* |
 | jnwb.network_burst_index | function | `(spike_times, *_positional, window_s: Tuple[float, float] = _REQUIRED, bin_ms: float, threshold_hz: float, min_duration_ms: float) -> Dict[str, typing.Any]`<br>*Fraction of spikes inside network bursts found from the population rate (Wagenaar et al. 2006).* |
 | jnwb.noise_correlation | function | `(counts, condition_id, *, min_trials: int) -> Dict[str, typing.Any]`<br>*Trial-based noise correlation: Pearson r of within-condition residual counts (Cohen and Kohn 2011).* |
 | jnwb.pairwise_phase_consistency | function | `(phases: numpy.ndarray, axis: int = -1) -> float | numpy.ndarray`<br>*Compute the Pairwise Phase Consistency (PPC) across angular samples (Vinck et al., 2010).* |

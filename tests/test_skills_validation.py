@@ -1059,6 +1059,10 @@ _RETURN_CONTENT_PROBES = {
         np.random.default_rng(0).poisson(2.0, size=(6, 40)),
         null_method="marchenko_pastur", n_surrogates=0, rng=0, signal_class="spikes",
     ),
+    "mean_matched_fano_factor": lambda: jnwb.mean_matched_fano_factor(
+        np.random.default_rng(0).poisson(4.0, size=(10, 8, 2)),
+        n_resamples=3, n_bins=8, rng=0, signal_class="spikes",
+    ),
     "partial_directed_coherence": lambda: jnwb.partial_directed_coherence(
         np.random.default_rng(0).normal(size=(3, 120)),
         fs=200.0, order=2, n_freqs=32, n_surrogates=0, rng=0, signal_class="lfp",

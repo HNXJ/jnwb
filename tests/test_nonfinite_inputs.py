@@ -227,6 +227,7 @@ LEAF = {
     'population_coupling': 'activity',
     'intrinsic_timescale': 'activity',
     'detect_cell_assemblies': 'activity',
+    'mean_matched_fano_factor': 'counts',
     'spike_triggered_average': 'field',
     'poisson_hmm': 'spike_counts',
     'pooled_laminar_contrast': 'a',
@@ -648,6 +649,11 @@ def _overrides(rng):
             "null_method": "marchenko_pastur",
             "n_surrogates": 0,
             "signal_class": "spikes"},
+        "mean_matched_fano_factor": {
+            "counts": rng.poisson(4.0, size=(10, 8, 2)).astype(float),
+            "n_resamples": 3,
+            "n_bins": 8,
+            "signal_class": "spikes"},
         "partial_directed_coherence": {
             "data": rng.standard_normal((3, 120)),
             "fs": 200.0,
@@ -996,7 +1002,7 @@ def _plain_functions():
 
 def test_examined_set_covers_every_plain_function():
     names = _plain_functions()
-    assert len(names) == 231, f"expected 231 plain functions, saw {len(names)}"
+    assert len(names) == 232, f"expected 232 plain functions, saw {len(names)}"
     assert set(EXEMPT) | set(LEAF) | set(NAN_PROPAGATES) == set(names)
     assert set(LEAF) & set(EXEMPT) == set()
     assert set(LEAF) & set(NAN_PROPAGATES) == set()

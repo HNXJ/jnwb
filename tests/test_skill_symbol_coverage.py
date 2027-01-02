@@ -109,6 +109,7 @@ RETURNED_BY = {
     "PopulationCouplingResult": ["population_coupling"],
     "IntrinsicTimescaleResult": ["intrinsic_timescale"],
     "CellAssembliesResult": ["detect_cell_assemblies"],
+    "MeanMatchedFanoResult": ["mean_matched_fano_factor"],
     "Preflight": ["preflight"],
     "RaggedIndexReport": ["check_ragged_indices"],
     "RaggedIndexRepair": ["repair_ragged_index"],

@@ -91,6 +91,7 @@ MODULE_DISPOSITION: Dict[str, Disposition] = {
     "_haufe": "module-internal",
     "_lazy_exports": "module-internal",
     "_layout": "module-internal",
+    "_mean_matched_fano": "module-internal",
     "_nwb_common": "module-internal",
     "_parallel": "module-internal",
     "_pop_coupling": "module-internal",
