@@ -228,6 +228,7 @@ LEAF = {
     'intrinsic_timescale': 'activity',
     'detect_cell_assemblies': 'activity',
     'mean_matched_fano_factor': 'counts',
+    'inter_trial_phase_coherence': 'data',
     'spike_triggered_average': 'field',
     'poisson_hmm': 'spike_counts',
     'pooled_laminar_contrast': 'a',
@@ -617,6 +618,13 @@ def _overrides(rng):
             "fs": 250.0,
             "signal_band_hz": (18.0, 22.0),
             "signal_class": "lfp"},
+        "inter_trial_phase_coherence": {
+            "data": rng.standard_normal((6, 120)),
+            "fs": 250.0,
+            "freqs_hz": np.array([20.0, 30.0]),
+            "null_method": "phase_randomize",
+            "n_surrogates": 0,
+            "signal_class": "lfp"},
         "wavelet_coherence": {
             "x": rng.standard_normal((4, 200)),
             "y": rng.standard_normal((4, 200)),
@@ -1002,7 +1010,7 @@ def _plain_functions():
 
 def test_examined_set_covers_every_plain_function():
     names = _plain_functions()
-    assert len(names) == 232, f"expected 232 plain functions, saw {len(names)}"
+    assert len(names) == 233, f"expected 233 plain functions, saw {len(names)}"
     assert set(EXEMPT) | set(LEAF) | set(NAN_PROPAGATES) == set(names)
     assert set(LEAF) & set(EXEMPT) == set()
     assert set(LEAF) & set(NAN_PROPAGATES) == set()

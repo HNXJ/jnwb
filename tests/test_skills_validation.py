@@ -1018,6 +1018,11 @@ _RETURN_CONTENT_PROBES = {
         np.random.default_rng(0).normal(size=(4, 200)),
         250.0, (18.0, 22.0), signal_class="lfp",
     ),
+    "inter_trial_phase_coherence": lambda: jnwb.inter_trial_phase_coherence(
+        np.random.default_rng(0).normal(size=(6, 120)),
+        250.0, np.array([20.0, 30.0]),
+        null_method="phase_randomize", n_surrogates=0, rng=0, signal_class="lfp",
+    ),
     "ged": lambda: jnwb.ged(
         np.random.default_rng(0).normal(size=(4, 40)),
         np.random.default_rng(1).normal(size=(4, 40)),

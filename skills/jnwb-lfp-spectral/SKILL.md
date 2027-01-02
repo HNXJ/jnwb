@@ -3,7 +3,7 @@ name: jnwb-lfp-spectral
 description: Signal-agnostic filtering, Morlet wavelet complex TFR, streaming accumulation,
   generalized phase, traveling-wave PGD, single-trial oscillatory bursts, cycle-by-cycle
   waveform shape analysis, bispectrum/bicoherence, IRASA fractal/oscillatory separation,
-  spatio-spectral decomposition (SSD), wavelet coherence, coherence, phase-amplitude
+  spatio-spectral decomposition (SSD), inter-trial phase coherence (ITPC), wavelet coherence, coherence, phase-amplitude
   coupling (PAC), comodulograms, and artifact repair.
 ---
 
@@ -37,6 +37,7 @@ The "Artifacts" routing rows live in [`references/artifacts.md`](references/arti
 10. **Bispectrum and bicoherence (`bicoherence`)**: Always pass explicit `n_surrogates > 0` for inference because finite-segment squared bicoherence carries an `O(1/K)` positive bias even on stationary Gaussian noise. Surrogates randomize phases at the trial level prior to Welch segmentation to preserve overlap correlations; however, plain FT randomization Gaussianizes marginals and uses no taper, so non-Gaussian stationary noise, drift/endpoint jumps, and stimulus-locked ERPs can also reject. Inspect the self-harmonic diagonal `(f, f) -> 2f` (`self_harmonic_bicoherence`, `self_harmonic_biphase`) to separate single-oscillator harmonic asymmetry from cross-frequency quadratic phase coupling.
 11. **IRASA fractal/oscillatory separation (`irasa`)**: Keep output frequencies strictly at or below `fs / (2 * max(hset))` to prevent downsampling aliasing. `aperiodic_exponent` is positive (opposite sign to `spectral_tilt`'s `slope`), and finite-sample `oscillatory` residuals can be slightly negative. Note that IRASA assumes an approximately scale-free fractal background and can leak broad spectral knees or very wide peaks into `fractal` (see `docs/references.md`).
 12. **Spatio-spectral decomposition (`ssd`)**: Interpret forward `patterns` (not backward `filters`) for spatial or laminar localization. The nominal noise bandwidth-ratio approximation holds for wide explicit `noise_band_hz` on flat spectra; cascaded `sosfiltfilt` attenuates narrow default flanks and `1/f` backgrounds weight the lower flank more heavily. Use `edge_trim_samples` on short trials to discard filter-edge transients, and pass `reg > 0` when sample counts are small relative to channel count (note `reg > 0` raises `effective_rank` of `C_n_reg`; see `docs/references.md`).
+13. **Inter-trial phase coherence (`inter_trial_phase_coherence`)**: Compare `itpc_unbiased_sq` (not raw `itpc`, whose positive finite-trial bias scales as `1/sqrt(K)`; `itpc^2` scales as `1/K`) when conditions differ in trial count. Keep `exclude_coi=True` and use `edge_trim_s` when edge transients contaminate the window. Read `evoked_power` and `induced_power` in linear `(input units)^2` before any log transform; `total_power = evoked_power + induced_power`. Note that `"circular_shift"` rotates strictly within each frequency's valid COI window and switches to `rayleigh_z` when any trial cell is silent (`k_draw` may vary), while `"phase_randomize"` applies a uniform scalar phase offset per trial (not Fourier FFT phase randomization).
 
 ## 4. Minimal Workflow
 ```python

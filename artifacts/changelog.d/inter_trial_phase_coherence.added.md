@@ -1,0 +1,1 @@
+Added `inter_trial_phase_coherence` and `ITPCResult` for time-frequency ITPC, unbiased squared coherence, Rayleigh tests, and linear evoked/induced power decomposition (Tallon-Baudry et al., 1996; Vinck et al., 2010; Cohen, 2014). (`artifacts/changelog.d/inter_trial_phase_coherence.added.md`)

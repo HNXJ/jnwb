@@ -20,12 +20,12 @@ no cell, so those 7 are among the `unrecorded` lines unless a later record names
 
 Source read names the commit whose diff of the cell was read, or the ruling, or `none`. A cell read against its text names the URL read and the quote (at most 15 words) that decides it; `none: <what was tried>` when no text was reachable or the text cannot decide the claim.
 
-- claim cells: 152
+- claim cells: 153
 - cut: 59
 - reworded: 6
 - confirmed: 18
 - kept: 14
-- unrecorded: 55
+- unrecorded: 56
 
 | Section | Reference | Column | Verdict | Source read |
 |---|---|---|---|---|
@@ -63,6 +63,7 @@ Source read names the commit whose diff of the cell was read, or the ruling, or 
 | Coherence and phase | Davis, Z. W., Muller, L., Martinez-Trujillo, J., Sejnowski, T., & Reynolds, J. H. (2020) | claim | unrecorded | none: added with generalized_phase in 0.3.6 |
 | Coherence and phase | Rubino, D., Robbins, K. A., & Hatsopoulos, N. G. (2006) | claim | unrecorded | none: added with generalized_phase in 0.3.6 |
 | Coherence and phase | Lachaux, J.-P., Lutz, A., Rudrauf, D., Cosmelli, D., Le Van Quyen, M., Martinerie, J., & Varela, F. (2002) | claim | unrecorded | none: added with wavelet_coherence in 0.3.6 |
+| Coherence and phase | Tallon-Baudry, C., Bertrand, O., Delpuech, C., & Pernier, J. (1996) | claim | unrecorded | none: added with inter_trial_phase_coherence in 0.3.6 |
 | Directed connectivity | Granger, C. W. J. (1969) | claim | cut | 3ba28202 diff: claim cut to what the title, abstract and code decide |
 | Directed connectivity | Geweke, J. (1982) | claim | cut | 3ba28202 diff: claim cut to what the title, abstract and code decide |
 | Directed connectivity | Geweke, J. F. (1984) | claim | cut | 3ba28202 diff: claim cut to what the title, abstract and code decide |

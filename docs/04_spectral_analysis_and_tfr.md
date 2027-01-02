@@ -231,6 +231,10 @@ returns the slope, near -2, under the key `slope`.
 
 `ssd(data, fs, signal_band_hz, *, noise_band_hz=None, noise_gap_hz=1.0, filter_order=2, n_components=None, rank_tol=1e-6, reg=0.0, edge_trim_samples=0, signal_class=...)` solves the rank-reduced generalized eigenvalue problem maximizing narrowband power in `signal_band_hz` relative to flanking broadband noise, returning an `SSDResult` with backward `filters`, Haufe forward activation `patterns`, descending SNR `eigenvalues`, and projected `sources` (`Var(sources[j]) == eigenvalues[j]`, scaled in flanking-noise SD units when `reg == 0`; `W^T C_n_reg W = I_k` when `reg > 0`). Use `patterns` (not `filters`) for spatial or laminar depth localization.
 
+### Inter-Trial Phase Coherence (`inter_trial_phase_coherence`)
+
+`inter_trial_phase_coherence(data, fs, freqs_hz, *, n_cycles=6.0, null_method, n_surrogates, rng=42, edge_trim_s=0.0, exclude_coi=True, coi_sigma=None, signal_class=...)` computes time-frequency phase locking and linear power decomposition across trial-aligned 2-D `(n_trials, n_times)` or 3-D `(n_trials, n_channels, n_times)` signals via `complex_tfr`, returning an `ITPCResult`. It reports raw `itpc`, trial-count-unbiased squared coherence `(K * itpc^2 - 1) / (K - 1)`, the finite-sample Zar/Berens Rayleigh approximation `rayleigh_p`, and linear `total_power = evoked_power + induced_power` (`evoked_fraction` in `[0, 1]`). Silent or constant-DC trials are excluded from `n_trials_effective` rather than assigned phase `0`. Setting `n_surrogates > 0` runs `"circular_shift"` (within each frequency's valid COI window) or `"phase_randomize"` (per-trial uniform scalar phase offset, not Fourier FFT phase randomization) with Phipson-Smyth `p_values`, BH-FDR `q_values` (assuming independence/PRDS across correlated Morlet bins), and max-statistic FWER `p_global`.
+
 ## 2. Digital Filtering (`jnwb.filtering`)
 
 Zero-phase (`zero_phase=True`, acausal forward-backward) and causal (`zero_phase=False`) filtering via Second-Order Sections (SOS):

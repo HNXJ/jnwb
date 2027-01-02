@@ -499,6 +499,9 @@ def _rng_probes():
         "mean_matched_fano_factor": lambda r: jnwb.mean_matched_fano_factor(
             g.poisson(4.0, size=(10, 8, 2)),
             n_resamples=3, n_bins=8, rng=r, signal_class="spikes"),
+        "inter_trial_phase_coherence": lambda r: jnwb.inter_trial_phase_coherence(
+            g.normal(size=(6, 120)), 250.0, np.array([20.0, 30.0]),
+            null_method="phase_randomize", n_surrogates=3, rng=r, signal_class="lfp"),
         "decoder_activation_patterns": lambda r: jnwb.decoder_activation_patterns(
             g.normal(size=(16, 4)), g.normal(size=4),
             n_bootstrap=3, rng=r, signal_class="generic"),

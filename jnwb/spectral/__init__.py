@@ -104,6 +104,10 @@ from ._ssd import (
     SSDResult,
     ssd,
 )
+from ._itpc import (
+    ITPCResult,
+    inter_trial_phase_coherence,
+)
 
 # Public classes keep the module path they had before the split, so pickles and reprs
 # that name it still resolve.
@@ -117,6 +121,7 @@ for _cls in (
     BicoherenceResult,
     IRASAResult,
     SSDResult,
+    ITPCResult,
 ):
     _cls.__module__ = __name__
 del _cls

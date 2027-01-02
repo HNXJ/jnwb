@@ -110,6 +110,7 @@ RETURNED_BY = {
     "IntrinsicTimescaleResult": ["intrinsic_timescale"],
     "CellAssembliesResult": ["detect_cell_assemblies"],
     "MeanMatchedFanoResult": ["mean_matched_fano_factor"],
+    "ITPCResult": ["inter_trial_phase_coherence"],
     "Preflight": ["preflight"],
     "RaggedIndexReport": ["check_ragged_indices"],
     "RaggedIndexRepair": ["repair_ragged_index"],

@@ -398,6 +398,8 @@ __all__ = [
     'irasa',
     'SSDResult',
     'ssd',
+    'ITPCResult',
+    'inter_trial_phase_coherence',
     'bipolar_reference',
     'laplacian_reference',
     'common_average_reference',
