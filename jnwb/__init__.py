@@ -287,6 +287,8 @@ __all__ = [
     'GPFAResult',
     'intrinsic_dimensionality',
     'IntrinsicDimensionalityResult',
+    'dynamic_mode_decomposition',
+    'DMDResult',
     'subspace_alignment',
     'SubspaceAlignmentResult',
     'cross_validated_pca',

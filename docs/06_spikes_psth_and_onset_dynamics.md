@@ -248,6 +248,19 @@ intervals (`twonn_ci`, `mle_ci`, reflecting subsample variability rather than ca
 CIs). Exact duplicate rows are removed before nearest-neighbor queries; `participation_ratio` uses
 all `n_samples`.
 
+### Dynamic Mode Decomposition (`dynamic_mode_decomposition`)
+
+`dynamic_mode_decomposition(data, dt_s, *, rank=None, n_delays=1, exact=True, center=False, n_folds=0, null_method, n_surrogates, rng=42, signal_class=...)`
+extracts coupled spatio-temporal oscillatory modes, discrete eigenvalues, frequencies (Hz),
+growth rates (`1/s`), and damping timescales (s) from 2-D `(n_channels, n_times)` or 3-D
+`(n_trials, n_channels, n_times)` recordings ([Schmid, 2010](references.md#representational-analysis))
+with per-trial Hankel time-delay embedding ([Brunton et al., 2016](references.md#representational-analysis))
+that never straddles trial boundaries, returning a `DMDResult`. Use `n_folds >= 2` on 3-D inputs
+for leak-free held-out trial 1-step observable `cv_r2`, and pass `n_surrogates > 0` with explicit
+`null_method="circular_shift"` (tests cross-channel coupling; endpoint-wrap jumps on non-periodic
+finite traces can lower surrogate 1-step `R^2` by `O(1 / n_times)` on autocorrelated channels) or
+`"time_shuffle"` (tests temporal transitions).
+
 ### Cross-validated shared-variance PCA (`cross_validated_pca`)
 
 `cross_validated_pca(x1, x2, *, n_components=None, center=True, symmetrize=True, fit_range=None, ...)`

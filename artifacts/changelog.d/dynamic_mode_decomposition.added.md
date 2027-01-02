@@ -1,0 +1,1 @@
+- Add `dynamic_mode_decomposition` and `DMDResult` with Hankel delay embedding and CV (`_dmd.py`, `test_dmd.py`).

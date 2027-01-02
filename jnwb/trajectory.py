@@ -381,6 +381,7 @@ def _svd_numpy(matrix: np.ndarray, n_components: int) -> Tuple[np.ndarray, np.nd
 
 from dataclasses import dataclass, field  # noqa: E402
 from ._dictlike import DictAccessMixin  # noqa: E402
+from ._dmd import _compute_dmd  # noqa: E402
 from ._gpfa import _compute_gpfa  # noqa: E402
 from ._intrinsic_dim import _compute_intrinsic_dimensionality  # noqa: E402
 from ._rng import DEFAULT_SEED, RNGLike, recorded_rng  # noqa: E402
@@ -3378,5 +3379,224 @@ def intrinsic_dimensionality(
         checked_class=checked_class,
     )
     return IntrinsicDimensionalityResult(**out)
+
+
+@dataclass
+class DMDResult(DictAccessMixin):
+    """Structured result of :func:`dynamic_mode_decomposition`.
+
+    Attributes:
+        eigenvalues: Discrete-time DMD eigenvalues ``lambda_k``, complex128
+            shape ``(rank,)``.
+        frequencies_hz: Oscillation frequencies ``Im(log(lambda_k)) / (2*pi*dt_s)``
+            in Hz (``0.0`` when ``|lambda_k| <= 1e-15``).
+        growth_rates_per_s: Exponential growth/decay rates
+            ``Re(log(lambda_k)) / dt_s`` in ``1/s`` (``NaN`` when
+            ``|lambda_k| <= 1e-15``).
+        timescales_s: Damping timescales ``-1 / growth_rate`` in seconds where
+            ``growth_rate < -1e-12``, else ``NaN``.
+        modes: Complex observable spatial DMD modes extracted from the first
+            ``n_channels`` rows of unit-norm delay-embedded modes, shape
+            ``(n_channels, rank)``.
+        mode_amplitudes: RMS initial-snapshot amplitude magnitudes across
+            trials for unit-norm delay-embedded modes (``||Phi_aug[:, k]||_2 == 1``,
+            not unit-norm observable-row ``modes``), in input data units,
+            shape ``(rank,)``. Note that for stationary oscillations with
+            ``n_delays > 1``, amplitudes scale approximately as ``sqrt(n_delays)``.
+        singular_values: Kept snapshot SVD singular values in input data units,
+            shape ``(rank,)``.
+        r2: In-sample 1-step observable-channel ``R^2`` (``NaN`` if degenerate).
+        cv_r2: Leak-free held-out trial K-fold 1-step observable ``R^2`` when
+            ``n_folds >= 2``, else ``None``.
+        spectral_radius: Maximum discrete-time eigenvalue magnitude
+            ``max(|eigenvalues|)`` (``NaN`` if degenerate).
+        p_value: Right-tailed Phipson-Smyth surrogate p-value on ``cv_r2``
+            (when ``n_folds >= 2``) else ``r2``, when ``n_surrogates > 0``,
+            else ``None``.
+        surrogate_r2_mean: Mean surrogate ``R^2`` when ``n_surrogates > 0``,
+            else ``None``.
+        surrogate_r2_std: Sample SD (``ddof=1``) of surrogate ``R^2`` when
+            ``n_surrogates > 0`` (``NaN`` if ``< 2`` valid draws), else
+            ``None``.
+        rank: Retained DMD rank.
+        n_delays: Hankel time-delay embedding depth.
+        n_trials: Number of trials (``1`` for 2-D input).
+        n_channels: Number of observable channels.
+        n_times: Number of time samples per trial.
+        dt_s: Sampling interval in seconds.
+        n_surrogates: Number of surrogate draws evaluated.
+        is_degenerate: ``True`` if input is constant/zero or numerically
+            rank-zero.
+        seed_entropy: Integer entropy reproducing surrogates via ``rng=``.
+        params: Provenance dictionary of resolved call parameters.
+        diagnostics: Numerical rank, snapshot count, zero-eigenvalue, fallback,
+            and surrogate-validity counts.
+    """
+
+    eigenvalues: np.ndarray
+    frequencies_hz: np.ndarray
+    growth_rates_per_s: np.ndarray
+    timescales_s: np.ndarray
+    modes: np.ndarray
+    mode_amplitudes: np.ndarray
+    singular_values: np.ndarray
+    r2: float
+    cv_r2: float | None
+    spectral_radius: float
+    p_value: float | None
+    surrogate_r2_mean: float | None
+    surrogate_r2_std: float | None
+    rank: int
+    n_delays: int
+    n_trials: int
+    n_channels: int
+    n_times: int
+    dt_s: float
+    n_surrogates: int
+    is_degenerate: bool
+    seed_entropy: int
+    params: dict[str, Any] = field(default_factory=dict)
+    diagnostics: dict[str, Any] = field(default_factory=dict)
+
+    def to_dict(self) -> dict[str, Any]:
+        """Serialize result fields into JSON-safe Python types."""
+        return {
+            "eigenvalues": {
+                "real": self.eigenvalues.real.tolist(),
+                "imag": self.eigenvalues.imag.tolist(),
+            },
+            "frequencies_hz": self.frequencies_hz.tolist(),
+            "growth_rates_per_s": self.growth_rates_per_s.tolist(),
+            "timescales_s": self.timescales_s.tolist(),
+            "modes": {
+                "real": self.modes.real.tolist(),
+                "imag": self.modes.imag.tolist(),
+            },
+            "mode_amplitudes": self.mode_amplitudes.tolist(),
+            "singular_values": self.singular_values.tolist(),
+            "r2": self.r2,
+            "cv_r2": self.cv_r2,
+            "spectral_radius": self.spectral_radius,
+            "p_value": self.p_value,
+            "surrogate_r2_mean": self.surrogate_r2_mean,
+            "surrogate_r2_std": self.surrogate_r2_std,
+            "rank": self.rank,
+            "n_delays": self.n_delays,
+            "n_trials": self.n_trials,
+            "n_channels": self.n_channels,
+            "n_times": self.n_times,
+            "dt_s": self.dt_s,
+            "n_surrogates": self.n_surrogates,
+            "is_degenerate": self.is_degenerate,
+            "seed_entropy": self.seed_entropy,
+            "params": dict(self.params),
+            "diagnostics": dict(self.diagnostics),
+        }
+
+
+def dynamic_mode_decomposition(
+    data: Any,
+    dt_s: float,
+    *,
+    rank: int | float | None = None,
+    n_delays: int = 1,
+    exact: bool = True,
+    center: bool = False,
+    n_folds: int = 0,
+    null_method: str,
+    n_surrogates: int,
+    rng: RNGLike = DEFAULT_SEED,
+    signal_class: Any = _OMITTED,
+) -> DMDResult:
+    """Compute exact or projected Dynamic Mode Decomposition (DMD).
+
+    Extracts coupled spatio-temporal oscillatory modes, frequencies, growth
+    rates, and damping timescales from 2-D ``(n_channels, n_times)`` or 3-D
+    ``(n_trials, n_channels, n_times)`` neural recordings following Schmid
+    (2010), with optional per-trial Hankel time-delay embedding (Brunton et
+    al., 2016) without straddling trial boundaries. Supports leak-free
+    trial-level K-fold cross-validated 1-step observable ``R^2`` and explicit
+    ``"circular_shift"`` (breaks cross-channel coupling while preserving each
+    channel's autocorrelation) or ``"time_shuffle"`` (preserves instantaneous
+    spatial covariance while destroying temporal transitions) surrogate nulls
+    using right-tailed Phipson-Smyth p-values (Phipson & Smyth, 2010). Note that
+    on non-periodic finite traces, ``"circular_shift"`` introduces one
+    endpoint-wrap jump per channel and trial that lowers surrogate 1-step
+    ``R^2`` by ``O(1 / n_times)`` and can cause anti-conservative p-values on
+    uncoupled autocorrelated channels; inspect ``cv_r2 - surrogate_r2_mean``
+    alongside ``p_value``.
+
+    Args:
+        data: Real numeric 2-D ``(n_channels, n_times)`` or 3-D
+            ``(n_trials, n_channels, n_times)`` array.
+        dt_s: Positive sampling interval in seconds.
+        rank: ``None`` (full numerical rank), positive integer rank in
+            ``[1, min(n_delays * n_channels, n_trials * (n_times - n_delays))]``,
+            or float energy fraction in ``(0, 1]``.
+        n_delays: Hankel time-delay embedding depth (integer ``>= 1``).
+        exact: If ``True``, compute exact DMD modes ``Y V S^-1 W`` (falling
+            back to projected modes per column when its max-abs entry is
+            ``<= 1e-15`` or non-finite, e.g., when ``lambda_k = 0``);
+            if ``False``, compute projected modes ``U W``.
+        center: If ``True``, subtract per-channel mean computed strictly on
+            training trials.
+        n_folds: ``0`` (no CV) or integer ``>= 2`` for trial-level K-fold
+            ``cv_r2`` on 3-D inputs.
+        null_method: Surrogate null scheme: ``"circular_shift"`` (requires
+            ``n_channels >= 2`` when ``n_surrogates > 0``) or
+            ``"time_shuffle"`` (keyword-only, required).
+        n_surrogates: Number of surrogate draws (keyword-only, required; ``0``
+            skips surrogate inference).
+        rng: Random seed, ``np.random.Generator``, or ``None``.
+        signal_class: Optional modality tag (see ``SIGNAL_CLASSES``).
+
+    Returns:
+        :class:`DMDResult`.
+
+    Raises:
+        TypeError: If ``data``, ``dt_s``, or ``rank`` has an unsupported type,
+            ``null_method``/``n_surrogates`` is omitted, or ``rng`` is invalid.
+        ValueError: If ``data`` is boolean, complex, masked, empty, non-finite,
+            wrongly shaped, or shorter than ``n_delays + 2``; if ``dt_s``,
+            ``rank``, ``n_delays``, ``exact``, ``center``, ``n_folds``,
+            ``null_method``, ``n_surrogates``, or ``signal_class`` is invalid;
+            if ``null_method="circular_shift"`` is requested with
+            ``n_surrogates > 0`` on 1-channel input; or if an integer ``rng``
+            is negative.
+
+    References:
+        Schmid, P. J. (2010). Dynamic mode decomposition of numerical and
+        experimental data. Journal of Fluid Mechanics, 656, 5-28.
+        doi:10.1017/S0022112010001217
+
+        Brunton, B. W., Johnson, L. A., Ojemann, J. G., & Kutz, J. N. (2016).
+        Extracting spatial-temporal coherent patterns in large-scale neural
+        recordings using dynamic mode decomposition. Journal of Neuroscience
+        Methods, 258, 1-15.
+        doi:10.1016/j.jneumeth.2015.10.010
+
+        Phipson, B., & Smyth, G. K. (2010). Permutation p-values should never
+        be zero: calculating exact p-values when permutations are randomly
+        drawn. Statistical Applications in Genetics and Molecular Biology,
+        9(1). doi:10.2202/1544-6115.1585
+    """
+    _check_signal_class("dynamic_mode_decomposition", signal_class, 1)
+    checked_class = None if signal_class is _OMITTED else signal_class
+    gen, seed_entropy = recorded_rng(rng, "dynamic_mode_decomposition")
+    out = _compute_dmd(
+        data,
+        dt_s,
+        rank=rank,
+        n_delays=n_delays,
+        exact=exact,
+        center=center,
+        n_folds=n_folds,
+        null_method=null_method,
+        n_surrogates=n_surrogates,
+        gen=gen,
+        seed_entropy=seed_entropy,
+        checked_class=checked_class,
+    )
+    return DMDResult(**out)
 
 

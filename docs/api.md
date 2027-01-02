@@ -1,6 +1,6 @@
 # Complete API Reference
 
-All 369 core functions, classes, and constants exported in the top-level jnwb namespace.
+All 371 core functions, classes, and constants exported in the top-level jnwb namespace.
 
 > Generated from `jnwb.__all__`, `inspect.signature`, and runtime docstrings. Do not edit by hand — run `python scripts/generate_api_md.py --write`.
 
@@ -511,6 +511,7 @@ All 369 core functions, classes, and constants exported in the top-level jnwb na
 | Symbol | Type | Signature / Description |
 |---|---|---|
 | jnwb.CrossValidatedPCAResult | class | *Result of :func:`cross_validated_pca`.* |
+| jnwb.DMDResult | class | *Structured result of :func:`dynamic_mode_decomposition`.* |
 | jnwb.DPCAResult | class | *Result of :func:`dpca`.* |
 | jnwb.FactorAnalysisResult | class | *Result of :func:`factor_analysis`.* |
 | jnwb.GEDResult | class | *Structured result of :func:`jnwb.ged`.* |
@@ -523,6 +524,7 @@ All 369 core functions, classes, and constants exported in the top-level jnwb na
 | jnwb.compute_population_trajectory | function | `(session, area: str, epochs_df: pandas.DataFrame, time_window_ms: Tuple[float, float], bin_ms: float = 20.0, n_components: int = 3, quality: str | None = None, device: str = 'cpu', *, bin_size_ms: typing.Any = 20.0, label: Literal['center', 'right'] = 'center') -> Dict[str, numpy.ndarray | List[int] | float | str]`<br>*Compute population trajectory using standardized correlation PCA (SVD). Supports GPU SVD acceleration via PyTorch if device='cuda' and CUDA is available.* |
 | jnwb.cross_validated_pca | function | `(x1: typing.Any, x2: typing.Any, *, n_components: int | None = None, center: bool = True, symmetrize: bool = True, fit_range: Tuple[int, int] | None = None, signal_class: typing.Any = _OMITTED) -> jnwb.trajectory.CrossValidatedPCAResult`<br>*Estimate the cross-validated shared-variance eigenspectrum across independent repeats.* |
 | jnwb.dpca | function | `(X: numpy.ndarray, *, n_components: int = 3, marginalizations: Mapping[str, Sequence[Tuple[int, ...]]] | None = None, regularization: float = 0.0001, n_surrogates: int, rng: int | numpy.random._generator.Generator | None = 42, signal_class: str = _OMITTED) -> jnwb.trajectory.DPCAResult`<br>*Demixed principal component analysis decomposing variance by experimental factors.* |
+| jnwb.dynamic_mode_decomposition | function | `(data: typing.Any, dt_s: float, *, rank: int | float | None = None, n_delays: int = 1, exact: bool = True, center: bool = False, n_folds: int = 0, null_method: str, n_surrogates: int, rng: int | numpy.random._generator.Generator | None = 42, signal_class: typing.Any = _OMITTED) -> jnwb.trajectory.DMDResult`<br>*Compute exact or projected Dynamic Mode Decomposition (DMD).* |
 | jnwb.factor_analysis | function | `(X: numpy.ndarray, *, n_factors: int | collections.abc.Sequence, n_folds: int = 5, groups: numpy.ndarray | None = None, max_iter: int = 200, tol: float = 1e-06, min_private_var: float = 1e-06, rng: int | numpy.random._generator.Generator | None = 42, signal_class: typing.Any = _OMITTED) -> jnwb.trajectory.FactorAnalysisResult`<br>*Decompose population covariance into shared latent factors and private noise via EM.* |
 | jnwb.ged | function | `(signal: typing.Any, reference: typing.Any, *, n_components: int | None = None, rank_tol: float = 1e-06, reg: float = 0.0, center: bool = True, n_surrogates: int, rng: int | numpy.random._generator.Generator | None = 42, signal_class: typing.Any = _OMITTED) -> jnwb.trajectory.GEDResult`<br>*Compute Generalized Eigendecomposition (GED) contrasting two neural datasets.* |
 | jnwb.gpfa | function | `(spike_counts: typing.Any, *, bin_s: float, n_components: int | Sequence[int] = 3, sqrt_transform: bool = True, n_folds: int = 0, max_iter: int = 100, tol: float = 1e-06, min_var_frac: float = 0.01, max_tau_s: float = 10.0, init_tau_s: float | None = None, rng: int | numpy.random._generator.Generator | None = 42, signal_class: typing.Any = _OMITTED) -> jnwb.trajectory.GPFAResult`<br>*Fit Gaussian-Process Factor Analysis (GPFA) to single-trial neural activity.* |

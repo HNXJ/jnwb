@@ -20,12 +20,12 @@ no cell, so those 7 are among the `unrecorded` lines unless a later record names
 
 Source read names the commit whose diff of the cell was read, or the ruling, or `none`. A cell read against its text names the URL read and the quote (at most 15 words) that decides it; `none: <what was tried>` when no text was reachable or the text cannot decide the claim.
 
-- claim cells: 166
+- claim cells: 168
 - cut: 59
 - reworded: 6
 - confirmed: 18
 - kept: 14
-- unrecorded: 69
+- unrecorded: 71
 
 | Section | Reference | Column | Verdict | Source read |
 |---|---|---|---|---|
@@ -143,6 +143,8 @@ Source read names the commit whose diff of the cell was read, or the ruling, or 
 | Representational analysis | Björck, Å., & Golub, G. H. (1973) | claim | unrecorded | none: added with subspace_alignment in 0.3.6 |
 | Representational analysis | Elsayed, G. F., Lara, A. H., Kaufman, M. T., Churchland, M. M., & Cunningham, J. P. (2016) | claim | unrecorded | none: added with subspace_alignment in 0.3.6 |
 | Representational analysis | Facco, E., d'Errico, M., Rodriguez, A., & Laio, A. (2017) | claim | unrecorded | none: added with intrinsic_dimensionality in 0.3.6 |
+| Representational analysis | Schmid, P. J. (2010) | claim | unrecorded | none: added with dynamic_mode_decomposition in 0.3.6 |
+| Representational analysis | Brunton, B. W., Johnson, L. A., Ojemann, J. G., & Kutz, J. N. (2016) | claim | unrecorded | none: added with dynamic_mode_decomposition in 0.3.6 |
 | Representational analysis | Kanitscheider, I., Coen-Cagli, R., Kohn, A., & Pouget, A. (2015) | claim | unrecorded | none: added with fisher_information in 0.3.6 |
 | Representational analysis | Moreno-Bote, R., Beck, J., Kanitscheider, I., Pitkow, X., Latham, P., & Pouget, A. (2014) | claim | unrecorded | none: added with fisher_information in 0.3.6 |
 | Spiking population measures | Rabiner, L. R. (1989) | claim | unrecorded | none: added with poisson_hmm in 0.3.6 |
