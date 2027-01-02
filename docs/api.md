@@ -1,6 +1,6 @@
 # Complete API Reference
 
-All 337 core functions, classes, and constants exported in the top-level jnwb namespace.
+All 339 core functions, classes, and constants exported in the top-level jnwb namespace.
 
 > Generated from `jnwb.__all__`, `inspect.signature`, and runtime docstrings. Do not edit by hand — run `python scripts/generate_api_md.py --write`.
 
@@ -373,6 +373,7 @@ All 337 core functions, classes, and constants exported in the top-level jnwb na
 | Symbol | Type | Signature / Description |
 |---|---|---|
 | jnwb.AperiodicFitResult | class | *Container for 1/f aperiodic spectral parameter estimates.* |
+| jnwb.BicoherenceResult | class | *Structured result of :func:`jnwb.bicoherence`.* |
 | jnwb.CycleByCycleResult | class | *Result of :func:`cycle_by_cycle` (Cole & Voytek, 2019).* |
 | jnwb.GeneralizedPhaseResult | class | *Result of :func:`generalized_phase`.* |
 | jnwb.OscillatoryBurstsResult | class | *Result of :func:`oscillatory_bursts`.* |
@@ -381,6 +382,7 @@ All 337 core functions, classes, and constants exported in the top-level jnwb na
 | jnwb.aggregate_to_db | function | `(power, baseline, *, how: str, aggregate_over = None, nan_policy: str = 'propagate')`<br>*Form a power ratio, aggregate on the RATIO scale, and take ``10*log10`` exactly once.* |
 | jnwb.aperiodic_fit | function | `(freqs_hz: numpy.ndarray = <required>, psd: numpy.ndarray = <required>, freq_range_hz: Tuple[float, float] = <required>, mode: str = 'fixed', *, robust: bool = False, freqs: numpy.ndarray = <required>, freq_range: Tuple[float, float] = <required>) -> jnwb.spectral.AperiodicFitResult | List[typing.Any]`<br>*Fit aperiodic 1/f spectral parameters directly to an existing power spectrum.* |
 | jnwb.band_power | function | `(lfp_trace: numpy.ndarray, fs: float | None = None, sampling_rate: float | None = None, freq_range_hz: Tuple[float, float] = (1.0, 90.0), normalize: bool = True, baseline: numpy.ndarray | None = None, device: str = 'cpu', *, freq_range: Tuple[float, float] = (1.0, 90.0)) -> float`<br>*Mean power spectral density over a frequency band.* |
+| jnwb.bicoherence | function | `(data: Any, fs: float, *, nperseg: int | None = None, noverlap: int | None = None, window: str = 'hann', detrend: str = 'constant', f_max_hz: float | None = None, normalization: str = 'kim_powers', n_surrogates: int, alpha: float = 0.05, rng: RNGLike = 42, signal_class: Any = _OMITTED) -> BicoherenceResult`<br>*Compute the bispectrum, squared bicoherence, and biphase for quadratic phase coupling.* |
 | jnwb.bipolar_reference | function | `(channel_data: numpy.ndarray, channel_order: numpy.ndarray | None = None, *, bad_channel_mask: numpy.ndarray | None = None) -> numpy.ndarray`<br>*Bipolar (adjacent-channel difference) re-reference along a probe's depth order.* |
 | jnwb.coherence_bias_floor | function | `(signals, *, fs: float, freq_bands_hz = <required>, freq_bands = <required>, pairing: str = 'random_pairs', n_draws: int = 200, rng: int | numpy.random._generator.Generator | None = 0, nperseg: int | None = None, noverlap: int | None = None) -> Dict`<br>*The coherence that randomly paired epochs produce: the bias floor of a finite epoch count.* |
 | jnwb.common_average_reference | function | `(channel_data: numpy.ndarray, *, bad_channel_mask: numpy.ndarray | None = None, mask_bad_output: bool = True) -> numpy.ndarray`<br>*Common Average Reference (CAR) excluding masked bad contacts.* |

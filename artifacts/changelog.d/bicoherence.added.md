@@ -1,0 +1,1 @@
+- Added `bicoherence` and `BicoherenceResult` in `jnwb/spectral/_bicoherence.py` (`tests/test_bicoherence.py`).

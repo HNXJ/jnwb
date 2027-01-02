@@ -390,6 +390,8 @@ __all__ = [
     'wavelet_coherence',
     'CycleByCycleResult',
     'cycle_by_cycle',
+    'BicoherenceResult',
+    'bicoherence',
     'bipolar_reference',
     'laplacian_reference',
     'common_average_reference',

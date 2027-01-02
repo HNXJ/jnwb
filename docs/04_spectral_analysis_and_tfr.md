@@ -219,6 +219,10 @@ returns the slope, near -2, under the key `slope`.
 
 `cycle_by_cycle(data, fs, f_range_hz, *, lowpass_hz=None, filter_order=4, center_extrema="peak", ..., signal_class=...)` segments 1-D or 2-D signals into time-domain oscillation cycles by bracketing extrema with a zero-phase narrowband filter and localizing peaks, troughs, and half-amplitude flank crossings on the demeaned broadband (or optionally low-passed) waveform, returning a `CycleByCycleResult` with per-cycle `period_ms`, `volt_amp`, `rise_decay_symmetry`, `peak_trough_symmetry`, `monotonicity`, consistency-based `is_burst` flags, and burst-cycle means. Strong departures from `0.5` symmetry diagnose nonsinusoidal harmonics that can confound narrowband PAC.
 
+### Bispectral & Bicoherence Analysis (`bicoherence`)
+
+`bicoherence(data, fs, *, nperseg=None, noverlap=None, window="hann", detrend="constant", f_max_hz=None, normalization="kim_powers", n_surrogates, alpha=0.05, rng=42, signal_class=...)` evaluates the bispectrum, squared bicoherence (`"kim_powers"` Cauchy-Schwarz in `[0, 1]` or `"skewness"`), biphase, and self-harmonic diagonal `(f, f) -> 2f` across the interior principal triangle `0 < f2 <= f1`, `f1 + f2 < fs / 2`, `f1 + f2 <= f_max_hz`, returning a `BicoherenceResult`. Finite-segment squared bicoherence carries an `O(1/K)` positive bias on stationary Gaussian noise; pass `n_surrogates > 0` for trial-level Fourier phase-randomized surrogates (preserving Welch overlap correlation) with pointwise Phipson-Smyth `p_values`, BH-FDR `q_values`, and global max-statistic FWER `p_global`. Diagonal peaks at `(f, f)` flag nonsinusoidal second-harmonic waveform asymmetry.
+
 ## 2. Digital Filtering (`jnwb.filtering`)
 
 Zero-phase (`zero_phase=True`, acausal forward-backward) and causal (`zero_phase=False`) filtering via Second-Order Sections (SOS):

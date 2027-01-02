@@ -119,6 +119,7 @@ LEAF = {
     'bad_trials_single_channel': 'trial_waveforms',
     'band_power': 'baseline',
     'bandpass_filter': 'data',
+    'bicoherence': 'data',
     'bin_spikes': 'window_s',
     'bipolar_reference': 'channel_data',
     'build_inner_validation_partitions': 'outer_trials[outer_fold]',
@@ -595,6 +596,12 @@ def _overrides(rng):
             "fs": 500.0,
             "f_range_hz": (6.0, 14.0),
             "signal_class": "lfp"},
+        "bicoherence": {
+            "data": rng.standard_normal(500),
+            "fs": 500.0,
+            "nperseg": 100,
+            "n_surrogates": 0,
+            "signal_class": "lfp"},
         "wavelet_coherence": {
             "x": rng.standard_normal((4, 200)),
             "y": rng.standard_normal((4, 200)),
@@ -963,7 +970,7 @@ def _plain_functions():
 
 def test_examined_set_covers_every_plain_function():
     names = _plain_functions()
-    assert len(names) == 226, f"expected 226 plain functions, saw {len(names)}"
+    assert len(names) == 227, f"expected 227 plain functions, saw {len(names)}"
     assert set(EXEMPT) | set(LEAF) | set(NAN_PROPAGATES) == set(names)
     assert set(LEAF) & set(EXEMPT) == set()
     assert set(LEAF) & set(NAN_PROPAGATES) == set()

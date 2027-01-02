@@ -92,6 +92,10 @@ from ._bycycle import (
     CycleByCycleResult,
     cycle_by_cycle,
 )
+from ._bicoherence import (
+    BicoherenceResult,
+    bicoherence,
+)
 
 # Public classes keep the module path they had before the split, so pickles and reprs
 # that name it still resolve.
@@ -102,6 +106,7 @@ for _cls in (
     OscillatoryBurstsResult,
     WaveletCoherenceResult,
     CycleByCycleResult,
+    BicoherenceResult,
 ):
     _cls.__module__ = __name__
 del _cls

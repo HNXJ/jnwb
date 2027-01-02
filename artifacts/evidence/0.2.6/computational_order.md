@@ -973,6 +973,7 @@ algorithm column still describes the replaced code for both rows.
 | `CellAssembliesResult` | result container | Dataclass holding unit-norm assembly weight patterns, zero-diagonal activation strength time series, member mask, correlation eigenvalues, null threshold/p-values, and FastICA convergence diagnostics; no heavy `__post_init__`. |
 | `CycleByCycleResult` | result container | Dataclass holding per-cycle timing, amplitude, rise-decay/peak-trough symmetry, monotonicity, consistency, and burst-cycle summary statistics; no heavy `__post_init__`. |
 | `KernelCSDResult` | result container | Dataclass holding 1-D kCSD estimates, forward-reconstructed potentials, evaluation/good depths, bad-channel mask, and analytical LOO-CV regularization diagnostics; no heavy `__post_init__`. |
+| `BicoherenceResult` | result container | Dataclass holding principal-triangle bispectrum, squared bicoherence, biphase, self-harmonic diagonal, peak coordinates, and optional trial-level FT surrogate significance; no heavy `__post_init__`. |
 | `JPCAResult` | result container | Dataclass holding jPC projections, orthonormal basis, skew-symmetric dynamics matrix, oscillation frequencies, and covariance-matched surrogate statistics; no heavy `__post_init__`. |
 | `DPCAResult` | result container | Dataclass holding per-marginalization dPCA projections, orthonormal encoders, decoders, ANOVA variance shares, demixing scores, and surrogate p-values; no heavy `__post_init__`. |
 | `PoissonHMMResult` | result container | Dataclass holding Poisson HMM state firing rates, transition matrix, Viterbi MAP states, posteriors, log-likelihood, AIC/BIC, and optional CV log-likelihood; no heavy `__post_init__`. |
@@ -1058,6 +1059,7 @@ algorithm column still describes the replaced code for both rows.
 | `detect_cell_assemblies` | Cost is `O((1 + B) * (N_act^2 * T_tot + N_act^3) + I * (K^2 * T_tot + K^3) + K * N_act * T_tot)` for `B` circular-shift surrogates (`0` under Marchenko-Pastur), `N_act` active units, `T_tot = M * T` total bins, `K` assemblies, and `I` FastICA iterations. Not measured: the order is derived from the code. |
 | `cycle_by_cycle` | Cost is `O(M * T * P + C log C)` for `M` trials, `T` samples per trial, Butterworth SOS order `P`, and `C` detected cycles (zero-phase SOS filtering, single-pass zero-crossing extremum bracketing, linear flank interpolation, and `rankdata` amplitude-fraction ranking). Not measured: the order is derived from the code. |
 | `kernel_csd` | Cost is `O(N_good^3 + (N_good + N_eval) * M * (Q + N_good) + (|Lambda| * N_good + N_eval) * N_good * T)` for `N_good` unmasked electrodes, `N_eval` evaluation depths, `M` Gaussian basis functions, `Q = 64` split Gauss-Legendre quadrature nodes, `|Lambda|` candidate ridge values, and `T` time samples. Not measured: the order is derived from the code. |
+| `bicoherence` | Cost is `O((1 + B) * (K * L log L + K * P) + P log P)` for `B` trial-level FT phase-randomized surrogates, `K` segments of length `L = nperseg`, and `P` principal-triangle bifrequency cells, computed in bounded triangle chunks. Not measured: the order is derived from the code. |
 
 ## 9. Blockers
 

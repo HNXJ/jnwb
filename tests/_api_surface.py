@@ -132,6 +132,7 @@ MODULE_DISPOSITION: Dict[str, Disposition] = {
     "laminar._vflip_aperiodic": "module-internal",
     "laminar._xflip": "module-internal",
     "laminar._zflip": "module-internal",
+    "spectral._bicoherence": "module-internal",
     "spectral._bursts": "module-internal",
     "spectral._bycycle": "module-internal",
     "spectral._common": "module-internal",
