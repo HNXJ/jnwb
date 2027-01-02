@@ -520,6 +520,9 @@ def _rng_probes():
         "gaussian_copula_mi": lambda r: jnwb.gaussian_copula_mi(
             g.normal(size=(30, 2)), g.normal(size=(30, 2)),
             n_surrogates=3, rng=r, signal_class="generic"),
+        "partial_information_decomposition": lambda r: jnwb.partial_information_decomposition(
+            g.normal(size=(30, 2)), g.normal(size=(30, 2)), g.normal(size=30),
+            n_surrogates=3, rng=r, signal_class="generic"),
         "cross_frequency_directionality": lambda r: jnwb.cross_frequency_directionality(
             g.normal(size=(4, 400)), 500.0, (4.0, 12.0), (45.0, 85.0),
             nperseg=200, n_surrogates=3, rng=r, signal_class="lfp"),

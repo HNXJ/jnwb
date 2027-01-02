@@ -240,6 +240,7 @@ LEAF = {
     'detrended_fluctuation_analysis': 'data',
     'multiset_cca': 'views',
     'gaussian_copula_mi': 'x',
+    'partial_information_decomposition': 'x1',
     'spike_triggered_average': 'field',
     'poisson_hmm': 'spike_counts',
     'pooled_laminar_contrast': 'a',
@@ -675,6 +676,12 @@ def _overrides(rng):
             "y": rng.standard_normal((30, 2)),
             "n_surrogates": 0,
             "signal_class": "generic"},
+        "partial_information_decomposition": {
+            "x1": rng.standard_normal((30, 2)),
+            "x2": rng.standard_normal((30, 2)),
+            "y": rng.standard_normal(30),
+            "n_surrogates": 0,
+            "signal_class": "generic"},
         "cross_frequency_directionality": {
             "signal_phase": rng.standard_normal((4, 400)),
             "fs": 500.0,
@@ -1082,7 +1089,7 @@ def _plain_functions():
 
 def test_examined_set_covers_every_plain_function():
     names = _plain_functions()
-    assert len(names) == 244, f"expected 244 plain functions, saw {len(names)}"
+    assert len(names) == 245, f"expected 245 plain functions, saw {len(names)}"
     assert set(EXEMPT) | set(LEAF) | set(NAN_PROPAGATES) == set(names)
     assert set(LEAF) & set(EXEMPT) == set()
     assert set(LEAF) & set(NAN_PROPAGATES) == set()

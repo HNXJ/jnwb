@@ -450,6 +450,8 @@ __all__ = [
     'MultisetCCAResult',
     'gaussian_copula_mi',
     'GaussianCopulaMIResult',
+    'partial_information_decomposition',
+    'PIDResult',
     'cross_frequency_directionality',
     'CrossFrequencyDirectionalityResult',
     'partial_directed_coherence',

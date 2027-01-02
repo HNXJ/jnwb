@@ -1,0 +1,1 @@
+- Add `partial_information_decomposition` and `PIDResult` in `_pid.py` for Gaussian-copula MMI-PID atoms in bits.

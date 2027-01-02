@@ -1053,6 +1053,12 @@ _RETURN_CONTENT_PROBES = {
         np.random.default_rng(1).normal(size=(30, 2)),
         n_surrogates=0, rng=0, signal_class="generic",
     ),
+    "partial_information_decomposition": lambda: jnwb.partial_information_decomposition(
+        np.random.default_rng(0).normal(size=(30, 2)),
+        np.random.default_rng(1).normal(size=(30, 2)),
+        np.random.default_rng(2).normal(size=30),
+        n_surrogates=0, rng=0, signal_class="generic",
+    ),
     "cross_frequency_directionality": lambda: jnwb.cross_frequency_directionality(
         np.random.default_rng(0).normal(size=(4, 400)),
         500.0, (4.0, 12.0), (45.0, 85.0),

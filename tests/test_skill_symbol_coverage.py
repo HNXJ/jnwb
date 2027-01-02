@@ -97,6 +97,7 @@ RETURNED_BY = {
     "GPFAResult": ["gpfa"],
     "GEDResult": ["ged"],
     "GaussianCopulaMIResult": ["gaussian_copula_mi"],
+    "PIDResult": ["partial_information_decomposition"],
     "GeneralizedPhaseResult": ["generalized_phase"],
     "ComplexTFR": ["complex_tfr"],
     "DPCAResult": ["dpca"],

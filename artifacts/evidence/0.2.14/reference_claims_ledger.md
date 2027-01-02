@@ -20,12 +20,12 @@ no cell, so those 7 are among the `unrecorded` lines unless a later record names
 
 Source read names the commit whose diff of the cell was read, or the ruling, or `none`. A cell read against its text names the URL read and the quote (at most 15 words) that decides it; `none: <what was tried>` when no text was reachable or the text cannot decide the claim.
 
-- claim cells: 170
+- claim cells: 171
 - cut: 59
 - reworded: 6
 - confirmed: 18
 - kept: 14
-- unrecorded: 73
+- unrecorded: 74
 
 | Section | Reference | Column | Verdict | Source read |
 |---|---|---|---|---|
@@ -83,6 +83,7 @@ Source read names the commit whose diff of the cell was read, or the ruling, or 
 | Directed connectivity | Winkler, I., Panknin, D., Bartz, D., Müller, K.-R., & Haufe, S. (2016) | claim | cut | 3ba28202 diff: claim cut to what the title, abstract and code decide |
 | Information measures | Shannon, C. E. (1948) | claim | cut | 3ba28202 diff: claim cut to what the title, abstract and code decide |
 | Information measures | Ince, R. A. A., Giordano, B. L., Kayser, C., Rousselet, G. A., Gross, J., & Schyns, P. G. (2017) | claim | unrecorded | none: added with gaussian_copula_mi in 0.3.6 |
+| Information measures | Barrett, A. B. (2015) | claim | unrecorded | none: added with partial_information_decomposition in 0.3.6 |
 | Statistics | Maris, E., & Oostenveld, R. (2007) | claim | cut | 3ba28202 diff: claim cut to what the title, abstract and code decide |
 | Statistics | Phipson, B., & Smyth, G. K. (2010) | claim | cut | 84ba900b diff: claim cut to what the abstract and the code decide |
 | Statistics | Benjamini, Y., & Hochberg, Y. (1995) | claim | cut | 3ba28202 diff: claim cut to what the title, abstract and code decide |

@@ -116,6 +116,10 @@ from ._gcmi import (
     GaussianCopulaMIResult as GaussianCopulaMIResult,
     gaussian_copula_mi as gaussian_copula_mi,
 )
+from ._pid import (
+    PIDResult as PIDResult,
+    partial_information_decomposition as partial_information_decomposition,
+)
 from ._cfd import (
     CrossFrequencyDirectionalityResult as CrossFrequencyDirectionalityResult,
     cross_frequency_directionality as cross_frequency_directionality,
@@ -132,6 +136,6 @@ from ._pdc import (
 
 # Public classes keep the module path they had before the split, so pickles and reprs
 # that name it still resolve.
-for _cls in (DirectedResult, CommunicationSubspaceResult, CCAResult, MultisetCCAResult, GaussianCopulaMIResult, CrossFrequencyDirectionalityResult, AmplitudeEnvelopeCorrelationResult, PDCResult):
+for _cls in (DirectedResult, CommunicationSubspaceResult, CCAResult, MultisetCCAResult, GaussianCopulaMIResult, PIDResult, CrossFrequencyDirectionalityResult, AmplitudeEnvelopeCorrelationResult, PDCResult):
     _cls.__module__ = __name__
 del _cls
