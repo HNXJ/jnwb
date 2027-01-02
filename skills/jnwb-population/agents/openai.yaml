@@ -1,6 +1,7 @@
 interface:
   display_name: jnwb-population
   description: Population decoding, nested CV linear SVM, temporal generalization, neural
-    trajectories, joint representational similarity analysis (jRSA), and subspace geometry.
+    trajectories, generalized eigendecomposition (GED), joint representational similarity
+    analysis (jRSA), and subspace geometry.
 policy:
   allow_implicit_invocation: true

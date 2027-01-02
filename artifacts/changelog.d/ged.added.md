@@ -1,0 +1,1 @@
+- Added `ged` and `GEDResult` in `jnwb/_ged.py` (`tests/test_ged.py`).

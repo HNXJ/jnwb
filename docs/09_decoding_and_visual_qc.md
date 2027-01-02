@@ -94,6 +94,20 @@ optional fixed-weight trial or cluster bootstrap intervals (`pattern_sem`, `patt
 decoder-refitting variance). Pass `standardize=True` when `weights` were fitted on z-scored
 features.
 
+### Generalized eigendecomposition (`ged`)
+
+`ged(signal, reference, *, n_components=None, rank_tol=1e-6, reg=0.0, center=True, n_surrogates, rng=42, signal_class=...)`
+contrasts two matching-channel 2-D `(n_channels, n_samples)` or 3-D `(n_trials, n_channels, n_times)`
+arrays by solving $C_S W = C_{R,\mathrm{reg}} W \operatorname{diag}(\lambda)$ ([Cohen, 2022](references.md#representational-analysis)),
+returning a `GEDResult` with backward `filters`, Haufe forward activation `patterns`
+([Haufe et al., 2014](references.md#representational-analysis)), SNR `eigenvalues`,
+`csp_eigenvalues = eigenvalues / (1 + eigenvalues)`, `variance_explained`, and `W`-projected
+`sources_signal` and `sources_reference` (unit reference variance only when `reg == 0`;
+`reg > 0` raises `effective_rank` of `C_R_reg`). Set `center=False` to include condition mean shifts;
+pass `n_surrogates > 0` on 3-D inputs for trial-label permutation max-eigenvalue FWER `p_values`
+(asymptotically exchangeable under per-condition `center=True` centering). Use `patterns` (not
+`filters`) for spatial or laminar localization.
+
 ### Baselines & Fold Partitions
 
 ```python

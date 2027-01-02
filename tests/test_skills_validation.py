@@ -1018,6 +1018,11 @@ _RETURN_CONTENT_PROBES = {
         np.random.default_rng(0).normal(size=(4, 200)),
         250.0, (18.0, 22.0), signal_class="lfp",
     ),
+    "ged": lambda: jnwb.ged(
+        np.random.default_rng(0).normal(size=(4, 40)),
+        np.random.default_rng(1).normal(size=(4, 40)),
+        n_surrogates=0, signal_class="generic",
+    ),
     "kernel_csd": lambda: jnwb.kernel_csd(
         np.random.default_rng(0).normal(size=8),
         np.arange(8, dtype=np.float64) * 100.0,

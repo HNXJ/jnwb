@@ -258,6 +258,8 @@ EXPORT_MODULES: dict[str, str] = {
     "CrossValidatedPCAResult": "trajectory",
     "trajectory_tangling": "trajectory",
     "TrajectoryTanglingResult": "trajectory",
+    "ged": "trajectory",
+    "GEDResult": "trajectory",
     # permutation
     "permute_labels": "permutation",
     "build_permutation_plan": "permutation",

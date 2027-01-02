@@ -288,6 +288,8 @@ __all__ = [
     'CrossValidatedPCAResult',
     'trajectory_tangling',
     'TrajectoryTanglingResult',
+    'ged',
+    'GEDResult',
 
     # Permutation / null construction
     'permute_labels',

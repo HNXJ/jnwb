@@ -2784,3 +2784,9 @@ def trajectory_tangling(
     )
 
 
+from ._ged import GEDResult, ged  # noqa: E402
+
+ged.__module__ = __name__
+GEDResult.__module__ = __name__
+
+
