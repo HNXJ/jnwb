@@ -518,6 +518,8 @@ __all__ = [
     'IntrinsicTimescaleResult',
     'branching_ratio',
     'BranchingRatioResult',
+    'neuronal_avalanches',
+    'AvalancheResult',
     'detect_cell_assemblies',
     'CellAssembliesResult',
     'mean_matched_fano_factor',

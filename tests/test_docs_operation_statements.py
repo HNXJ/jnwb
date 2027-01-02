@@ -523,6 +523,10 @@ def _rng_probes():
         "branching_ratio": lambda r: jnwb.branching_ratio(
             g.poisson(2.0, size=(4, 40)).astype(np.float64), bin_ms=5.0,
             null_method="time_shuffle", n_surrogates=3, rng=r, signal_class="spikes"),
+        "neuronal_avalanches": lambda r: jnwb.neuronal_avalanches(
+            g.poisson(0.6, size=(4, 80)).astype(np.float64), threshold=0.0,
+            min_avalanches=5, null_method="time_shuffle", n_surrogates=3, rng=r,
+            signal_class="spikes"),
         "detect_cell_assemblies": lambda r: jnwb.detect_cell_assemblies(
             g.poisson(2.0, size=(6, 40)),
             null_method="circular_shift", n_surrogates=3, rng=r, signal_class="spikes"),

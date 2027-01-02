@@ -427,6 +427,8 @@ EXPORT_MODULES: dict[str, str] = {
     "IntrinsicTimescaleResult": "spiking",
     "branching_ratio": "spiking",
     "BranchingRatioResult": "spiking",
+    "neuronal_avalanches": "spiking",
+    "AvalancheResult": "spiking",
     "detect_cell_assemblies": "spiking",
     "CellAssembliesResult": "spiking",
     "mean_matched_fano_factor": "spiking",

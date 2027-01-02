@@ -5955,3 +5955,192 @@ def branching_ratio(
     out["params"]["surrogate_seed_entropy"] = int(seed_entropy)
     return BranchingRatioResult(**out)
 
+
+@_hmm_dataclass
+class AvalancheResult(_HMMDictAccessMixin):
+    """Structured result of :func:`neuronal_avalanches`."""
+
+    sizes: np.ndarray
+    durations: np.ndarray
+    n_avalanches: int
+    branching_parameter_naive: float
+    size_exponent: float
+    size_min_used: float
+    size_max_used: float | None
+    size_ks: float
+    size_n_tail: int
+    size_llr_exp: dict[str, float]
+    size_llr_lognormal: dict[str, float]
+    duration_exponent: float
+    duration_min_used: float
+    duration_max_used: float | None
+    duration_ks: float
+    duration_n_tail: int
+    duration_llr_exp: dict[str, float]
+    duration_llr_lognormal: dict[str, float]
+    scaling_exponent_fit: float
+    scaling_exponent_pred: float
+    scaling_gap: float
+    scaling_r2: float
+    scaling_durations: np.ndarray
+    scaling_mean_sizes: np.ndarray
+    p_mean_size: float | None
+    z_mean_size: float | None
+    p_mean_duration: float | None
+    z_mean_duration: float | None
+    surrogate_summary: dict[str, Any]
+    n_trials: int
+    n_bins: int
+    is_degenerate: bool
+    seed_entropy: int
+    params: dict[str, Any] = _hmm_field(default_factory=dict)
+    diagnostics: dict[str, Any] = _hmm_field(default_factory=dict)
+
+    def to_dict(self) -> dict[str, Any]:
+        """Serialize result fields into JSON-ready Python types."""
+        return {
+            "sizes": self.sizes.tolist(),
+            "durations": self.durations.tolist(),
+            "n_avalanches": int(self.n_avalanches),
+            "branching_parameter_naive": float(self.branching_parameter_naive),
+            "size_exponent": float(self.size_exponent),
+            "size_min_used": float(self.size_min_used),
+            "size_max_used": None if self.size_max_used is None else float(self.size_max_used),
+            "size_ks": float(self.size_ks),
+            "size_n_tail": int(self.size_n_tail),
+            "size_llr_exp": dict(self.size_llr_exp),
+            "size_llr_lognormal": dict(self.size_llr_lognormal),
+            "duration_exponent": float(self.duration_exponent),
+            "duration_min_used": float(self.duration_min_used),
+            "duration_max_used": (
+                None if self.duration_max_used is None else float(self.duration_max_used)
+            ),
+            "duration_ks": float(self.duration_ks),
+            "duration_n_tail": int(self.duration_n_tail),
+            "duration_llr_exp": dict(self.duration_llr_exp),
+            "duration_llr_lognormal": dict(self.duration_llr_lognormal),
+            "scaling_exponent_fit": float(self.scaling_exponent_fit),
+            "scaling_exponent_pred": float(self.scaling_exponent_pred),
+            "scaling_gap": float(self.scaling_gap),
+            "scaling_r2": float(self.scaling_r2),
+            "scaling_durations": self.scaling_durations.tolist(),
+            "scaling_mean_sizes": self.scaling_mean_sizes.tolist(),
+            "p_mean_size": None if self.p_mean_size is None else float(self.p_mean_size),
+            "z_mean_size": None if self.z_mean_size is None else float(self.z_mean_size),
+            "p_mean_duration": (
+                None if self.p_mean_duration is None else float(self.p_mean_duration)
+            ),
+            "z_mean_duration": (
+                None if self.z_mean_duration is None else float(self.z_mean_duration)
+            ),
+            "surrogate_summary": dict(self.surrogate_summary),
+            "n_trials": int(self.n_trials),
+            "n_bins": int(self.n_bins),
+            "is_degenerate": bool(self.is_degenerate),
+            "seed_entropy": int(self.seed_entropy),
+            "params": dict(self.params),
+            "diagnostics": dict(self.diagnostics),
+        }
+
+
+def neuronal_avalanches(
+    activity: Any,
+    *,
+    threshold: float = 0.0,
+    size_min: float | None = None,
+    size_max: float | None = None,
+    duration_min: int | None = None,
+    duration_max: int | None = None,
+    min_avalanches: int = 10,
+    null_method: str,
+    n_surrogates: int,
+    rng: RNGLike = DEFAULT_SEED,
+    signal_class: Any = _OMITTED,
+) -> AvalancheResult:
+    """Extract neuronal avalanches and test power-law, Vuong LLR, and crackling scaling.
+
+    Segments non-straddling contiguous epochs exceeding ``threshold`` (Beggs &
+    Plenz, 2003), fits exact bounded/unbounded discrete or continuous power-law
+    tails by MLE with KS ``xmin`` selection (Clauset, Shalizi & Newman, 2009),
+    compares against exponential and truncated lognormal alternatives on the
+    exact same tail via Vuong (1989) likelihood-ratio tests, evaluates the
+    crackling-noise scaling relation (Friedman et al., 2012), and runs optional
+    within-trial ``"time_shuffle"`` Phipson-Smyth surrogates.
+
+    Args:
+        activity: Real finite non-negative 1-D ``(n_bins,)`` or 2-D
+            ``(n_trials, n_bins)`` binned activity array.
+        threshold: Non-negative threshold separating active bins (``> threshold``).
+        size_min: Optional fixed lower bound for size tail fitting (``None``
+            selects by KS minimization).
+        size_max: Optional upper truncation bound for size tail fitting.
+        duration_min: Optional fixed lower bound for duration tail fitting.
+        duration_max: Optional upper truncation bound for duration tail fitting.
+        min_avalanches: Minimum avalanche count required for non-degenerate fitting.
+        null_method: Required keyword-only surrogate scheme (``"time_shuffle"``).
+            Within-trial permutations conserve both total size and total
+            duration, so ``p_mean_size`` and ``p_mean_duration`` are both
+            monotone in ``1 / n_avalanches`` (not independent tests).
+        n_surrogates: Required keyword-only number of surrogate draws (``>= 0``).
+        rng: Random seed, ``np.random.Generator``, or ``None``.
+        signal_class: Optional modality tag (see ``SIGNAL_CLASSES``).
+
+    Returns:
+        :class:`AvalancheResult` supporting attribute access, mapping access,
+        and ``.to_dict()``.
+
+    Raises:
+        TypeError: If ``null_method`` or ``n_surrogates`` is omitted, or
+            ``rng`` is invalid.
+        ValueError: If ``activity`` is negative, non-numeric, boolean, complex,
+            masked, pandas object, non-finite, wrong rank, or too short; or if
+            any hyperparameter or ``signal_class`` is invalid.
+
+    References:
+        Beggs, J. M., & Plenz, D. (2003). Neuronal avalanches in neocortical
+        circuits. *Journal of Neuroscience*, 23(35), 11167-11177.
+        doi:10.1523/JNEUROSCI.23-35-11167.2003
+
+        Clauset, A., Shalizi, C. R., & Newman, M. E. J. (2009). Power-law
+        distributions in empirical data. *SIAM Review*, 51(4), 661-703.
+        doi:10.1137/070710111
+
+        Friedman, N., Ito, S., Brinkman, B. A. W., Shimono, M., DeVille,
+        R. E. L., Dahmen, K. A., Beggs, J. M., & Butler, T. C. (2012).
+        Universal critical dynamics in high resolution neuronal avalanche data.
+        *Physical Review Letters*, 108(20), 208102.
+        doi:10.1103/PhysRevLett.108.208102
+
+        Vuong, Q. H. (1989). Likelihood ratio tests for model selection and
+        non-nested hypotheses. *Econometrica*, 57(2), 307-333.
+        doi:10.2307/1912557
+
+        Phipson, B., & Smyth, G. K. (2010). Permutation p-values should never
+        be zero: calculating exact p-values when permutations are randomly
+        drawn. *Statistical Applications in Genetics and Molecular Biology*,
+        9(1). doi:10.2202/1544-6115.1585
+    """
+    from ._avalanches import _compute_avalanches, _validate_avalanche_inputs
+
+    func_name = "neuronal_avalanches"
+    _check_signal_class(func_name, signal_class, 1)
+    checked_class = None if signal_class is _OMITTED else signal_class
+    cfg = _validate_avalanche_inputs(
+        activity,
+        threshold=threshold,
+        size_min=size_min,
+        size_max=size_max,
+        duration_min=duration_min,
+        duration_max=duration_max,
+        min_avalanches=min_avalanches,
+        null_method=null_method,
+        n_surrogates=n_surrogates,
+        func_name=func_name,
+    )
+    gen, seed_entropy = recorded_rng(rng, func_name)
+    out = _compute_avalanches(
+        cfg, gen=gen, seed_entropy=seed_entropy, checked_class=checked_class
+    )
+    out["params"]["surrogate_seed_entropy"] = int(seed_entropy)
+    return AvalancheResult(**out)
+

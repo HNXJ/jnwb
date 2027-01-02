@@ -10,6 +10,7 @@
     "AmbiguousMappingError",
     "AmplitudeEnvelopeCorrelationResult",
     "AperiodicFitResult",
+    "AvalancheResult",
     "BicoherenceResult",
     "BranchingRatioResult",
     "CANONICAL_BANDS",
@@ -284,6 +285,7 @@
     "nested_cv_linear_svm",
     "network_burst_index",
     "network_topology",
+    "neuronal_avalanches",
     "noise_correlation",
     "normalize_series_unit",
     "normalize_waveforms",
@@ -397,6 +399,7 @@
   "modules": [
     "__init__",
     "_assemblies",
+    "_avalanches",
     "_backend",
     "_bins",
     "_branching_ratio",

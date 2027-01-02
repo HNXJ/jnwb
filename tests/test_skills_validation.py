@@ -1148,6 +1148,11 @@ _RETURN_CONTENT_PROBES = {
         np.random.default_rng(0).poisson(2.0, size=(4, 40)).astype(np.float64),
         bin_ms=5.0, null_method="time_shuffle", n_surrogates=0, rng=0, signal_class="spikes",
     ),
+    "neuronal_avalanches": lambda: jnwb.neuronal_avalanches(
+        np.random.default_rng(0).poisson(0.6, size=(4, 80)).astype(np.float64),
+        threshold=0.0, min_avalanches=5, null_method="time_shuffle", n_surrogates=0,
+        rng=0, signal_class="spikes",
+    ),
     "detect_cell_assemblies": lambda: jnwb.detect_cell_assemblies(
         np.random.default_rng(0).poisson(2.0, size=(6, 40)),
         null_method="marchenko_pastur", n_surrogates=0, rng=0, signal_class="spikes",

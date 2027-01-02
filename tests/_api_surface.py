@@ -81,6 +81,7 @@ MODULE_DISPOSITION: Dict[str, Disposition] = {
     "_assemblies": "module-internal",
     "_backend": "module-internal",
     "_bins": "module-internal",
+    "_avalanches": "module-internal",
     "_branching_ratio": "module-internal",
     "_ccg": "module-internal",
     "_ccgp": "module-internal",

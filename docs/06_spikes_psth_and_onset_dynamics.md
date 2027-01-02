@@ -392,6 +392,19 @@ circular-block bootstrap CIs (`m_ci`, `tau_ms_ci`), and `"time_shuffle"` Phipson
 statistics on `fit_energy` (identifiable under `b = 0`). Use `fit_model="exponential_offset"` when
 slow trial-level baseline drift adds an offset to $r_k$.
 
+### Neuronal avalanches (`neuronal_avalanches`)
+
+`neuronal_avalanches(activity, *, threshold=0.0, size_min=None, size_max=None, duration_min=None, duration_max=None, min_avalanches=10, null_method, n_surrogates, rng=42, signal_class=...)`
+extracts non-straddling contiguous supra-threshold epochs and the naive empirical branching
+parameter ([Beggs & Plenz, 2003](references.md#spiking-population-measures)), fits exact
+bounded or unbounded power-law tails with KS `xmin` selection
+([Clauset, Shalizi & Newman, 2009](references.md#spiking-population-measures)), compares against
+exponential and truncated lognormal alternatives via [Vuong (1989)](references.md#spiking-population-measures)
+likelihood-ratio tests, evaluates the crackling-noise scaling relation
+([Friedman et al., 2012](references.md#spiking-population-measures)), and runs optional
+within-trial `"time_shuffle"` Phipson-Smyth surrogates on mean size and duration, returning an
+`AvalancheResult`. Do not infer criticality from a power-law exponent alone.
+
 ### Cell assembly detection (`detect_cell_assemblies`)
 
 `detect_cell_assemblies(activity, *, null_method, n_surrogates, alpha=0.05, rotation="ica", n_assemblies=None, rng=42, signal_class=...)`

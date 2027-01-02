@@ -126,6 +126,7 @@ RETURNED_BY = {
     "TRFResult": ["temporal_response_function"],
     "IntrinsicTimescaleResult": ["intrinsic_timescale"],
     "BranchingRatioResult": ["branching_ratio"],
+    "AvalancheResult": ["neuronal_avalanches"],
     "CellAssembliesResult": ["detect_cell_assemblies"],
     "MeanMatchedFanoResult": ["mean_matched_fano_factor"],
     "ITPCResult": ["inter_trial_phase_coherence"],
