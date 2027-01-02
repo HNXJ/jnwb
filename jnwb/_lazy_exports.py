@@ -256,6 +256,7 @@ EXPORT_MODULES: dict[str, str] = {
     "DPCAResult": "trajectory",
     "factor_analysis": "trajectory",
     "FactorAnalysisResult": "trajectory",
+    "FisherInformationResult": "decoding",
     "gpfa": "trajectory",
     "GPFAResult": "trajectory",
     "intrinsic_dimensionality": "trajectory",
@@ -409,6 +410,7 @@ EXPORT_MODULES: dict[str, str] = {
     # rf
     "RFMapResult": "rf",
     "fit_rf_gaussian_2d": "rf",
+    "fisher_information": "decoding",
     "map_rf_grid": "rf",
     "map_rf_spikes": "rf",
     "map_rf_continuous": "rf",

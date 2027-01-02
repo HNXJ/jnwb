@@ -1060,6 +1060,10 @@ _RETURN_CONTENT_PROBES = {
         np.repeat([0, 1], 8), np.repeat([0, 1, 2, 3], 4),
         null_method="trial_label", n_surrogates=0, rng=0, signal_class="generic",
     ),
+    "fisher_information": lambda: jnwb.fisher_information(
+        np.random.default_rng(0).normal(size=(24, 4)),
+        np.repeat([0, 1], 12), n_permutations=0, rng=0, signal_class="generic",
+    ),
     "kernel_csd": lambda: jnwb.kernel_csd(
         np.random.default_rng(0).normal(size=8),
         np.arange(8, dtype=np.float64) * 100.0,

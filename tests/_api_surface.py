@@ -87,6 +87,7 @@ MODULE_DISPOSITION: Dict[str, Disposition] = {
     "_cv_pca": "module-internal",
     "_declarations": "module-internal",
     "_dictlike": "module-internal",
+    "_fisher_info": "module-internal",
     "_ged": "module-internal",
     "_gpfa": "module-internal",
     "_intrinsic_dim": "module-internal",

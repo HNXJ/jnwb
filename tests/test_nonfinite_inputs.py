@@ -141,6 +141,7 @@ LEAF = {
     'communication_subspace': 'X',
     'canonical_correlation': 'X',
     'ccgp': 'X',
+    'fisher_information': 'X',
     'complex_tfr': 'data',
     'compute_multitaper_psd': 'data',
     'compute_population_trajectory': 'time_window_ms',
@@ -744,6 +745,11 @@ def _overrides(rng):
             "null_method": "trial_label",
             "n_surrogates": 0,
             "signal_class": "generic"},
+        "fisher_information": {
+            "X": rng.standard_normal((24, 4)),
+            "labels": np.repeat([0, 1], 12),
+            "n_permutations": 0,
+            "signal_class": "generic"},
         "trajectory_tangling": {
             "trajectories": rng.standard_normal((2, 10, 4)),
             "dt_s": 0.01,
@@ -1057,7 +1063,7 @@ def _plain_functions():
 
 def test_examined_set_covers_every_plain_function():
     names = _plain_functions()
-    assert len(names) == 240, f"expected 240 plain functions, saw {len(names)}"
+    assert len(names) == 241, f"expected 241 plain functions, saw {len(names)}"
     assert set(EXEMPT) | set(LEAF) | set(NAN_PROPAGATES) == set(names)
     assert set(LEAF) & set(EXEMPT) == set()
     assert set(LEAF) & set(NAN_PROPAGATES) == set()

@@ -93,6 +93,7 @@ RETURNED_BY = {
     "TickClock": ["derive_tick_clock"],
     "EffectiveRate": ["effective_rate"],
     "FactorAnalysisResult": ["factor_analysis"],
+    "FisherInformationResult": ["fisher_information"],
     "GPFAResult": ["gpfa"],
     "GEDResult": ["ged"],
     "GaussianCopulaMIResult": ["gaussian_copula_mi"],

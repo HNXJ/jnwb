@@ -352,6 +352,9 @@ def _rng_probes():
         "ccgp": lambda r: jnwb.ccgp(
             g.normal(size=(16, 4)), np.repeat([0, 1], 8), np.repeat([0, 1, 2, 3], 4),
             null_method="trial_label", n_surrogates=3, rng=r, signal_class="generic"),
+        "fisher_information": lambda r: jnwb.fisher_information(
+            g.normal(size=(24, 4)), np.repeat([0, 1], 12),
+            n_permutations=3, rng=r, signal_class="generic"),
         "ged": lambda r: jnwb.ged(
             g.normal(size=(4, 4, 30)), g.normal(size=(4, 4, 30)),
             n_surrogates=3, rng=r, signal_class="generic"),

@@ -1,0 +1,1 @@
+- Added `fisher_information` / `FisherInformationResult` (`_fisher_info.py`, `test_fisher_info.py`).

@@ -1514,6 +1514,212 @@ def ccgp(
     return CCGPResult(**out)
 
 
+from copy import deepcopy  # noqa: E402
+from dataclasses import dataclass, field  # noqa: E402
+from ._dictlike import DictAccessMixin  # noqa: E402
+from ._fisher_info import _compute_fisher_information, _validate_fisher_inputs  # noqa: E402
+
+
+@dataclass
+class FisherInformationResult(DictAccessMixin):
+    """Structured result of :func:`fisher_information`.
+
+    Attributes:
+        fisher_info: Bias-corrected linear Fisher information (Kanitscheider et
+            al., 2015) when ``shrinkage='none'``, else naive regularized Fisher
+            information (``is_bias_corrected=False``). ``NaN`` if degenerate.
+        fisher_info_naive: Uncorrected plug-in Fisher information
+            ``dmu^T S^-1 dmu / delta_s^2``.
+        fisher_info_shuffled: Bias-corrected independent-noise (diagonal
+            covariance) linear Fisher information comparator.
+        correlation_ratio: ``fisher_info / fisher_info_shuffled`` when
+            ``fisher_info_shuffled > 0`` (``< 1`` indicates net harmful
+            information-limiting correlations, ``> 1`` beneficial correlations),
+            else ``NaN``.
+        analytical_se: Analytical standard error of ``fisher_info`` when
+            ``shrinkage='none'`` and ``nu > p_active + 3``, else ``None``.
+        analytical_ci: Normal ``ci_level`` analytical confidence interval
+            ``(lo, hi)`` when ``analytical_se`` is available, else ``None``.
+        noise_eigenvalues: Descending eigenvalues of the pooled (or
+            regularized) within-class noise covariance in input data units.
+        signal_noise_cosines: ``|dmu^T v_k| / ||dmu||_2`` aligned with each
+            descending noise eigenvector (Moreno-Bote et al., 2014).
+        info_per_noise_mode: Per-mode Fisher information contribution
+            ``(dmu^T v_k)^2 / (lam_k * delta_s^2)``.
+        scaling_curve: Mapping ``subset_size -> dict`` of mean/SEM Fisher info,
+            mean/SEM shuffled info, and mean ratio when ``subset_sizes`` is
+            given, else ``None``.
+        p_value: Right-tailed Phipson-Smyth trial-label permutation p-value for
+            ``fisher_info`` when ``n_permutations > 0``, else ``None``.
+        p_value_shuffled: Right-tailed Phipson-Smyth permutation p-value for
+            ``fisher_info_shuffled`` when ``n_permutations > 0``, else ``None``.
+        is_bias_corrected: ``True`` iff unregularized (``shrinkage='none'`` or
+            ``0.0``).
+        shrinkage_intensity: Applied correlation-standardized shrinkage weight
+            in ``[0, 1]`` (``0.0`` for ``'none'``).
+        n_trials: Total trial count ``n0 + n1``.
+        n0: Trial count in class 0.
+        n1: Trial count in class 1.
+        n_features: Input feature count before dropping zero-variance features.
+        n_active_features: Feature count with nonzero within-class variance.
+        n_permutations: Number of permutation draws.
+        is_degenerate: ``True`` if zero active features or singular covariance.
+        seed_entropy: Integer entropy reproducing subsets and permutations.
+        params: Provenance dictionary of resolved call parameters.
+        diagnostics: Active/inactive counts, degrees of freedom, and reason.
+    """
+
+    fisher_info: float
+    fisher_info_naive: float
+    fisher_info_shuffled: float
+    correlation_ratio: float
+    analytical_se: float | None
+    analytical_ci: tuple[float, float] | None
+    noise_eigenvalues: np.ndarray
+    signal_noise_cosines: np.ndarray
+    info_per_noise_mode: np.ndarray
+    scaling_curve: dict[int, dict[str, float]] | None
+    p_value: float | None
+    p_value_shuffled: float | None
+    is_bias_corrected: bool
+    shrinkage_intensity: float
+    n_trials: int
+    n0: int
+    n1: int
+    n_features: int
+    n_active_features: int
+    n_permutations: int
+    is_degenerate: bool
+    seed_entropy: int
+    params: dict[str, Any] = field(default_factory=dict)
+    diagnostics: dict[str, Any] = field(default_factory=dict)
+
+    def to_dict(self) -> dict[str, Any]:
+        """Serialize result fields into JSON-safe Python types."""
+        return {
+            "fisher_info": self.fisher_info,
+            "fisher_info_naive": self.fisher_info_naive,
+            "fisher_info_shuffled": self.fisher_info_shuffled,
+            "correlation_ratio": self.correlation_ratio,
+            "analytical_se": self.analytical_se,
+            "analytical_ci": None if self.analytical_ci is None else list(self.analytical_ci),
+            "noise_eigenvalues": self.noise_eigenvalues.tolist(),
+            "signal_noise_cosines": self.signal_noise_cosines.tolist(),
+            "info_per_noise_mode": self.info_per_noise_mode.tolist(),
+            "scaling_curve": (
+                None
+                if self.scaling_curve is None
+                else {str(k): dict(v) for k, v in self.scaling_curve.items()}
+            ),
+            "p_value": self.p_value,
+            "p_value_shuffled": self.p_value_shuffled,
+            "is_bias_corrected": self.is_bias_corrected,
+            "shrinkage_intensity": self.shrinkage_intensity,
+            "n_trials": self.n_trials,
+            "n0": self.n0,
+            "n1": self.n1,
+            "n_features": self.n_features,
+            "n_active_features": self.n_active_features,
+            "n_permutations": self.n_permutations,
+            "is_degenerate": self.is_degenerate,
+            "seed_entropy": self.seed_entropy,
+            "params": deepcopy(self.params),
+            "diagnostics": deepcopy(self.diagnostics),
+        }
+
+
+def fisher_information(
+    X: Any,
+    labels: Any,
+    *,
+    delta_s: float = 1.0,
+    shrinkage: str | float = "none",
+    subset_sizes: Any = None,
+    n_subsets: int = 20,
+    n_permutations: int,
+    ci_level: float = 0.95,
+    rng: RNGLike = DEFAULT_SEED,
+    signal_class: Any = _OMITTED,
+) -> FisherInformationResult:
+    """Estimate bias-corrected linear Fisher information between two conditions.
+
+    Implements the exact two-sample bias-corrected estimator and analytical
+    variance of Kanitscheider et al. (2015), compares correlated vs shuffled
+    (independent-noise) information, decomposes signal-noise alignment across
+    noise covariance eigenvectors (Moreno-Bote et al., 2014), and supports
+    correlation-standardized Ledoit-Wolf shrinkage (Ledoit & Wolf, 2004),
+    subpopulation scaling curves, and trial-label permutation p-values
+    (Phipson & Smyth, 2010).
+
+    Args:
+        X: Real numeric 2-D array of shape ``(n_trials, n_features)``.
+        labels: 1-D binary class labels of length ``n_trials`` (exact 2 classes,
+            each with at least 2 trials; missing/non-finite labels refused).
+        delta_s: Positive stimulus/condition separation scale (divides Fisher
+            information by ``delta_s**2``).
+        shrinkage: ``"none"`` (exact bias-corrected, requires
+            ``n_trials >= p_active + 4``), ``"ledoit_wolf"`` (scale-invariant
+            correlation-standardized shrinkage; uncorrected), or fixed float in
+            ``[0.0, 1.0]``.
+        subset_sizes: Optional non-empty sequence of feature subset sizes for
+            scaling curves.
+        n_subsets: Number of without-replacement feature subsets per size.
+        n_permutations: Number of trial-label permutations (keyword-only,
+            required; ``0`` skips permutation inference).
+        ci_level: Confidence level in ``(0, 1)`` for ``analytical_ci``.
+        rng: Random seed, ``np.random.Generator``, or ``None``.
+        signal_class: Modality tag (see ``SIGNAL_CLASSES``).
+
+    Returns:
+        :class:`FisherInformationResult`.
+
+    Raises:
+        TypeError: If ``rng`` is invalid or ``n_permutations`` is omitted.
+        ValueError: If ``X``, ``labels``, or hyperparameters are invalid, if
+            ``labels`` does not hold exactly 2 classes with ``>= 2`` trials
+            each, or if unregularized ``shrinkage='none'`` has
+            ``n_trials < p_active + 4``.
+
+    References:
+        Kanitscheider, I., Coen-Cagli, R., Kohn, A., & Pouget, A. (2015).
+        Measuring Fisher information accurately in correlated neural
+        populations. *PLoS Computational Biology*, 11(6), e1004218.
+        doi:10.1371/journal.pcbi.1004218
+
+        Moreno-Bote, R., Beck, J., Kanitscheider, I., Pitkow, X., Latham, P.,
+        & Pouget, A. (2014). Information-limiting correlations. *Nature
+        Neuroscience*, 17(10), 1410-1417. doi:10.1038/nn.3807
+
+        Ledoit, O., & Wolf, M. (2004). A well-conditioned estimator for
+        large-dimensional covariance matrices. *Journal of Multivariate
+        Analysis*, 88(2), 365-411. doi:10.1016/S0047-259X(03)00096-4
+
+        Phipson, B., & Smyth, G. K. (2010). Permutation p-values should never
+        be zero: calculating exact p-values when permutations are randomly
+        drawn. *Statistical Applications in Genetics and Molecular Biology*,
+        9(1). doi:10.2202/1544-6115.1585
+    """
+    func_name = "fisher_information"
+    _check_signal_class(func_name, signal_class, 1)
+    checked_class = None if signal_class is _OMITTED else signal_class
+    x_arr, y_bin = _validate_fisher_inputs(X, labels, func_name)
+    gen, seed_entropy = recorded_rng(rng, func_name)
+    out = _compute_fisher_information(
+        x_arr,
+        y_bin,
+        delta_s=delta_s,
+        shrinkage=shrinkage,
+        subset_sizes=subset_sizes,
+        n_subsets=n_subsets,
+        n_permutations=n_permutations,
+        ci_level=ci_level,
+        gen=gen,
+        seed_entropy=seed_entropy,
+        checked_class=checked_class,
+    )
+    return FisherInformationResult(**out)
+
+
 from ._lazy_exports import make_lazy_getattr
 
 _FACADE_EXPORTS = {

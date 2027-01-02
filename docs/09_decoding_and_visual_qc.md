@@ -120,6 +120,18 @@ High `full_decoding_accuracy` paired with chance `ccgp_score` and low or negativ
 `null_method="geometric"` (isotropic norm-matched centroid randomization preserving noise) or
 `"trial_label"` (trial permutation) with explicit `n_surrogates`.
 
+### Bias-corrected linear Fisher information (`fisher_information`)
+
+`fisher_information(X, labels, *, delta_s=1.0, shrinkage="none", subset_sizes=None, n_subsets=20, n_permutations, ci_level=0.95, rng=42, signal_class=...)`
+estimates exact two-sample bias-corrected linear Fisher information and analytical confidence
+intervals ([Kanitscheider et al., 2015](references.md#representational-analysis)) alongside an
+independent-noise shuffled comparator (`fisher_info_shuffled`, `correlation_ratio`),
+differential-correlation noise-mode geometry ([Moreno-Bote et al., 2014](references.md#representational-analysis)),
+optional correlation-standardized Ledoit-Wolf shrinkage (`shrinkage="ledoit_wolf"` for high `p`),
+subpopulation scaling curves (`subset_sizes`), and trial-label permutation p-values, returning a
+`FisherInformationResult`. Only unregularized `shrinkage="none"` (or `0.0`, `n_trials >= p_active + 4`) is
+bias-corrected with analytical SE/CI.
+
 ### Baselines & Fold Partitions
 
 ```python
