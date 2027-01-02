@@ -1,1 +1,1 @@
-- Added `mean_matched_fano_factor` and `MeanMatchedFanoResult` for time-resolved mean-matched Fano factor variability-quenching analysis (Churchland et al., 2010). (`artifacts/changelog.d/mean_matched_fano_factor.added.md`)
+- Added `mean_matched_fano_factor` and `MeanMatchedFanoResult` in `jnwb/spiking.py` (`tests/test_mean_matched_fano.py`).
