@@ -216,6 +216,9 @@ class TestNoUnitLessWindowRemainsInThePublicApi:
         "jrsa.window",
         "XFlipResult.window",
         "ZFlipResult.window",
+        "detrended_fluctuation_analysis.min_window",
+        "detrended_fluctuation_analysis.max_window",
+        "DFAResult.n_segments_per_window",
     }
 
     def test_the_exempt_names_really_are_not_times(self):
@@ -235,6 +238,14 @@ class TestNoUnitLessWindowRemainsInThePublicApi:
         for owner in (jnwb.XFlipResult, jnwb.ZFlipResult):
             annotation = str(inspect.signature(owner).parameters["window"].annotation)
             assert "Tuple[int, int]" in annotation, f"{owner.__name__}.window is no longer a row pair"
+        for pname in ("min_window", "max_window"):
+            annotation = str(
+                inspect.signature(jnwb.detrended_fluctuation_analysis).parameters[pname].annotation
+            )
+            assert "int" in annotation, f"detrended_fluctuation_analysis.{pname} is no longer integer sample count"
+        seg_ann = str(inspect.signature(jnwb.DFAResult).parameters["n_segments_per_window"].annotation)
+        assert "ndarray" in seg_ann, "DFAResult.n_segments_per_window is no longer an ndarray of counts"
+        assert "n_segments_per_window: Total evaluated segments" in jnwb.DFAResult.__doc__
 
     def test_sweep(self):
         offenders = []
