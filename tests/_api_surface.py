@@ -100,6 +100,7 @@ MODULE_DISPOSITION: Dict[str, Disposition] = {
     "_rsa_ceiling": "module-internal",
     "_sfc": "module-internal",
     "_spike_dist": "module-internal",
+    "_spike_regularity": "module-internal",
     "_spread": "module-internal",
     "_sta": "module-internal",
     "_tangling": "module-internal",
