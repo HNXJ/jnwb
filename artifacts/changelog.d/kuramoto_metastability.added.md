@@ -1,1 +1,1 @@
-Added `kuramoto_metastability` and `KuramotoMetastabilityResult` for synchrony, metastability, and chimera index.
+- **added** (`kuramoto_metastability`): synchrony, metastability, and chimera index (`jnwb/connectivity/_kuramoto.py`).

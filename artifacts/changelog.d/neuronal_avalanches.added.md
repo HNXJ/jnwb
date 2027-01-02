@@ -1,1 +1,1 @@
-Added `neuronal_avalanches` and `AvalancheResult` for avalanche power-law MLE, Vuong LLR, and crackling scaling.
+- **added** (`neuronal_avalanches`): power-law MLE, Vuong LLR, and crackling scaling (`jnwb/_avalanches.py`).
