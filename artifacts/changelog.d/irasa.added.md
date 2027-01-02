@@ -1,0 +1,1 @@
+- Added `irasa` and `IRASAResult` in `jnwb/spectral/_irasa.py` (`tests/test_irasa.py`).

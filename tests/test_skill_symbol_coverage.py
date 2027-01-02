@@ -116,6 +116,7 @@ RETURNED_BY = {
     "CrossnobisRDMResult": ["crossnobis_rdm"],
     "CycleByCycleResult": ["cycle_by_cycle"],
     "BicoherenceResult": ["bicoherence"],
+    "IRASAResult": ["irasa"],
     "CrossValidatedPCAResult": ["cross_validated_pca"],
     "RSANoiseCeilingResult": ["rsa_noise_ceiling"],
     "SpikeFieldCouplingResult": ["spike_field_coupling"],

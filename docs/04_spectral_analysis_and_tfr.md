@@ -223,6 +223,10 @@ returns the slope, near -2, under the key `slope`.
 
 `bicoherence(data, fs, *, nperseg=None, noverlap=None, window="hann", detrend="constant", f_max_hz=None, normalization="kim_powers", n_surrogates, alpha=0.05, rng=42, signal_class=...)` evaluates the bispectrum, squared bicoherence (`"kim_powers"` Cauchy-Schwarz in `[0, 1]` or `"skewness"`), biphase, and self-harmonic diagonal `(f, f) -> 2f` across the interior principal triangle `0 < f2 <= f1`, `f1 + f2 < fs / 2`, `f1 + f2 <= f_max_hz`, returning a `BicoherenceResult`. Finite-segment squared bicoherence carries an `O(1/K)` positive bias on stationary Gaussian noise; pass `n_surrogates > 0` for trial-level Fourier phase-randomized surrogates (preserving Welch overlap correlation) with pointwise Phipson-Smyth `p_values`, BH-FDR `q_values`, and global max-statistic FWER `p_global`. Diagonal peaks at `(f, f)` flag nonsinusoidal second-harmonic waveform asymmetry.
 
+### Irregular-Resampling Auto-Spectral Analysis (`irasa`)
+
+`irasa(data, fs, *, freq_range_hz=None, hset=(1.10..1.90), nperseg=None, noverlap=None, fit_aperiodic=True, signal_class=...)` separates scale-free fractal (`1/f^beta`) power from narrowband oscillatory peaks nonparametrically by taking the median geometric mean of Welch Hann-windowed spectra across reciprocal polyphase-resampled `(h, 1/h)` pairs, returning an `IRASAResult` with `mixed`, `fractal`, `oscillatory = mixed - fractal`, and optional log-log OLS `aperiodic_exponent` (positive for `1/f^beta` decay), `aperiodic_offset`, and `aperiodic_r2`. Frequencies are restricted to `<= fs / (2 * max(hset))` to prevent resampling aliasing.
+
 ## 2. Digital Filtering (`jnwb.filtering`)
 
 Zero-phase (`zero_phase=True`, acausal forward-backward) and causal (`zero_phase=False`) filtering via Second-Order Sections (SOS):

@@ -96,6 +96,10 @@ from ._bicoherence import (
     BicoherenceResult,
     bicoherence,
 )
+from ._irasa import (
+    IRASAResult,
+    irasa,
+)
 
 # Public classes keep the module path they had before the split, so pickles and reprs
 # that name it still resolve.
@@ -107,6 +111,7 @@ for _cls in (
     WaveletCoherenceResult,
     CycleByCycleResult,
     BicoherenceResult,
+    IRASAResult,
 ):
     _cls.__module__ = __name__
 del _cls

@@ -318,6 +318,8 @@ EXPORT_MODULES: dict[str, str] = {
     "cycle_by_cycle": "spectral",
     "BicoherenceResult": "spectral",
     "bicoherence": "spectral",
+    "IRASAResult": "spectral",
+    "irasa": "spectral",
     "bipolar_reference": "spectral",
     "laplacian_reference": "spectral",
     "common_average_reference": "spectral",

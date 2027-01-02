@@ -392,6 +392,8 @@ __all__ = [
     'cycle_by_cycle',
     'BicoherenceResult',
     'bicoherence',
+    'IRASAResult',
+    'irasa',
     'bipolar_reference',
     'laplacian_reference',
     'common_average_reference',

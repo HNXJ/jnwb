@@ -2,8 +2,9 @@
 name: jnwb-lfp-spectral
 description: Signal-agnostic filtering, Morlet wavelet complex TFR, streaming accumulation,
   generalized phase, traveling-wave PGD, single-trial oscillatory bursts, cycle-by-cycle
-  waveform shape analysis, bispectrum/bicoherence, wavelet coherence, coherence,
-  phase-amplitude coupling (PAC), comodulograms, and artifact repair.
+  waveform shape analysis, bispectrum/bicoherence, IRASA fractal/oscillatory separation,
+  wavelet coherence, coherence, phase-amplitude coupling (PAC), comodulograms, and
+  artifact repair.
 ---
 
 # `jnwb-lfp-spectral` — LFP, Spectral Analysis & TFR Accumulation
@@ -34,6 +35,7 @@ The "Artifacts" routing rows live in [`references/artifacts.md`](references/arti
 8. **Time-frequency wavelet coherence (`wavelet_coherence`)**: Compare `coherence` against `imag_coherency`, `wpli_debiased_sq`, and `surrogate_coherence_mean` to separate trial-by-trial lagged coupling from zero-lag mixing, finite-trial bias, and shared stimulus-locked ERPs. Report global max-statistic FWER (`p_global_coherence`, `p_global_wpli`) alongside BH-FDR (`q_coherence`, `q_wpli`), and never infer lead/lag direction from unsigned `wpli` (see `docs/references.md`).
 9. **Cycle-by-cycle waveform analysis (`cycle_by_cycle`)**: Pass explicit `f_range_hz` strictly inside `(0, fs / 2)` and, when high-frequency noise contaminates raw extrema, pass `lowpass_hz` strictly above `f_range_hz[1]` (wide enough to retain 2nd/3rd harmonics). Strong departures of `rise_decay_symmetry` or `peak_trough_symmetry` from `0.5` indicate nonsinusoidal waveform harmonics that can generate spurious PAC without distinct coupled oscillators; note that `is_burst` uses deterministic consistency thresholds rather than a surrogate null test.
 10. **Bispectrum and bicoherence (`bicoherence`)**: Always pass explicit `n_surrogates > 0` for inference because finite-segment squared bicoherence carries an `O(1/K)` positive bias even on stationary Gaussian noise. Surrogates randomize phases at the trial level prior to Welch segmentation to preserve overlap correlations; however, plain FT randomization Gaussianizes marginals and uses no taper, so non-Gaussian stationary noise, drift/endpoint jumps, and stimulus-locked ERPs can also reject. Inspect the self-harmonic diagonal `(f, f) -> 2f` (`self_harmonic_bicoherence`, `self_harmonic_biphase`) to separate single-oscillator harmonic asymmetry from cross-frequency quadratic phase coupling.
+11. **IRASA fractal/oscillatory separation (`irasa`)**: Keep output frequencies strictly at or below `fs / (2 * max(hset))` to prevent downsampling aliasing. `aperiodic_exponent` is positive (opposite sign to `spectral_tilt`'s `slope`), and finite-sample `oscillatory` residuals can be slightly negative. Note that IRASA assumes an approximately scale-free fractal background and can leak broad spectral knees or very wide peaks into `fractal` (see `docs/references.md`).
 
 ## 4. Minimal Workflow
 ```python

@@ -1010,6 +1010,10 @@ _RETURN_CONTENT_PROBES = {
         np.random.default_rng(0).normal(size=500),
         500.0, nperseg=100, n_surrogates=0, rng=0, signal_class="lfp",
     ),
+    "irasa": lambda: jnwb.irasa(
+        np.random.default_rng(0).normal(size=500),
+        500.0, nperseg=100, signal_class="lfp",
+    ),
     "kernel_csd": lambda: jnwb.kernel_csd(
         np.random.default_rng(0).normal(size=8),
         np.arange(8, dtype=np.float64) * 100.0,

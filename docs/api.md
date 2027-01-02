@@ -1,6 +1,6 @@
 # Complete API Reference
 
-All 339 core functions, classes, and constants exported in the top-level jnwb namespace.
+All 341 core functions, classes, and constants exported in the top-level jnwb namespace.
 
 > Generated from `jnwb.__all__`, `inspect.signature`, and runtime docstrings. Do not edit by hand — run `python scripts/generate_api_md.py --write`.
 
@@ -376,6 +376,7 @@ All 339 core functions, classes, and constants exported in the top-level jnwb na
 | jnwb.BicoherenceResult | class | *Structured result of :func:`jnwb.bicoherence`.* |
 | jnwb.CycleByCycleResult | class | *Result of :func:`cycle_by_cycle` (Cole & Voytek, 2019).* |
 | jnwb.GeneralizedPhaseResult | class | *Result of :func:`generalized_phase`.* |
+| jnwb.IRASAResult | class | *Structured result of :func:`jnwb.irasa`.* |
 | jnwb.OscillatoryBurstsResult | class | *Result of :func:`oscillatory_bursts`.* |
 | jnwb.PACResult | class | *Result container returned by :func:`phase_amplitude_coupling`.* |
 | jnwb.WaveletCoherenceResult | class | *Result of :func:`wavelet_coherence`.* |
@@ -396,6 +397,7 @@ All 339 core functions, classes, and constants exported in the top-level jnwb na
 | jnwb.generalized_phase | function | `(data: np.ndarray, fs: float, *, freq_range_hz: Optional[Tuple[float, float]] = (5.0, 40.0), filter_order: int = 4, neg_freq_window_factor: float = 3.0, channel_positions: Optional[np.ndarray] = None, pitch_um: Optional[float] = None, position_unit: str = 'um', edge_trim_samples: int = 0, n_surrogates: int, rng: RNGLike = 42, signal_class: str = _OMITTED) -> GeneralizedPhaseResult`<br>*Compute wideband generalized phase and spatial traveling-wave phase gradients.* |
 | jnwb.harmonic_analysis | function | `(lfp_trace: numpy.ndarray, fs: float | None = None, sampling_rate: float | None = None, freq_range_hz: Tuple[float, float] = (1.0, 90.0), harmonic_orders: int = 3, device: str = 'cpu', *, freq_range: Tuple[float, float] = (1.0, 90.0)) -> Dict`<br>*Decompose LFP trace into fundamental and harmonic components.* |
 | jnwb.imaginary_coherency | function | `(x: numpy.ndarray, y: numpy.ndarray, fs: float | None = None, sampling_rate: float | None = None, freq_range_hz: Tuple[float, float] = (1.0, 90.0), nperseg: int | None = None, noverlap: int | None = None, device: str = 'cpu', *, signal_class: str | Tuple[str, str] = _OMITTED, freq_range: Tuple[float, float] = (1.0, 90.0)) -> Dict[str, float]`<br>*Imaginary part of coherency (Nolte et al. 2004) between two continuous signals.* |
+| jnwb.irasa | function | `(data: Any, fs: float, *, freq_range_hz: tuple[float, float] | None = None, hset: Any = (1.1, 1.15, 1.2, 1.25, 1.3, 1.35, 1.4, 1.45, 1.5, 1.55, 1.6, 1.65, 1.7, 1.75, 1.8, 1.85, 1.9), nperseg: int | None = None, noverlap: int | None = None, fit_aperiodic: bool = True, signal_class: Any = _OMITTED) -> IRASAResult`<br>*Separate scale-free fractal and oscillatory power spectra via IRASA.* |
 | jnwb.laplacian_reference | function | `(channel_data: numpy.ndarray, channel_order: numpy.ndarray | None = None, *, bad_channel_mask: numpy.ndarray | None = None) -> numpy.ndarray`<br>*1D nearest-neighbor Laplacian re-reference along a probe's depth order.* |
 | jnwb.match_trials_by_covariates | function | `(covariates_a: np.ndarray, covariates_b: np.ndarray, *, max_distance: float = 0.5, standardize: bool = True, metric: str = 'chebyshev') -> Dict[str, Any]`<br>*Match trials 1-to-1 across two conditions within a covariate caliper.* |
 | jnwb.mean_vector_length | function | `(phase: np.ndarray, amplitude: np.ndarray, *, lag_samples: int = 0) -> Dict[str, float]`<br>*Compute Canolty et al. (2006) mean vector length from phase and amplitude.* |
