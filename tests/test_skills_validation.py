@@ -979,6 +979,10 @@ _RETURN_CONTENT_PROBES = {
         np.random.default_rng(0).poisson(2.0, size=(6, 4, 8)),
         bin_s=0.025, n_components=2, n_folds=0, max_iter=8, rng=0, signal_class="spikes",
     ),
+    "intrinsic_dimensionality": lambda: jnwb.intrinsic_dimensionality(
+        np.random.default_rng(0).normal(size=(30, 5)),
+        k=6, n_bootstrap=0, rng=0, signal_class="generic",
+    ),
     "subspace_alignment": lambda: jnwb.subspace_alignment(
         np.random.default_rng(0).normal(size=(20, 5)),
         np.random.default_rng(1).normal(size=(20, 5)),

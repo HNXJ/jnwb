@@ -256,6 +256,8 @@ EXPORT_MODULES: dict[str, str] = {
     "FactorAnalysisResult": "trajectory",
     "gpfa": "trajectory",
     "GPFAResult": "trajectory",
+    "intrinsic_dimensionality": "trajectory",
+    "IntrinsicDimensionalityResult": "trajectory",
     "subspace_alignment": "trajectory",
     "SubspaceAlignmentResult": "trajectory",
     "cross_validated_pca": "trajectory",

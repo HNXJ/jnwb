@@ -1,6 +1,6 @@
 # Complete API Reference
 
-All 361 core functions, classes, and constants exported in the top-level jnwb namespace.
+All 363 core functions, classes, and constants exported in the top-level jnwb namespace.
 
 > Generated from `jnwb.__all__`, `inspect.signature`, and runtime docstrings. Do not edit by hand — run `python scripts/generate_api_md.py --write`.
 
@@ -509,6 +509,7 @@ All 361 core functions, classes, and constants exported in the top-level jnwb na
 | jnwb.FactorAnalysisResult | class | *Result of :func:`factor_analysis`.* |
 | jnwb.GEDResult | class | *Structured result of :func:`jnwb.ged`.* |
 | jnwb.GPFAResult | class | *Structured result of :func:`gpfa`.* |
+| jnwb.IntrinsicDimensionalityResult | class | *Structured result of :func:`intrinsic_dimensionality`.* |
 | jnwb.JPCAResult | class | *Result of :func:`jpca`.* |
 | jnwb.SubspaceAlignmentResult | class | *Result of :func:`subspace_alignment`.* |
 | jnwb.TrajectoryTanglingResult | class | *Result of :func:`trajectory_tangling`.* |
@@ -519,6 +520,7 @@ All 361 core functions, classes, and constants exported in the top-level jnwb na
 | jnwb.factor_analysis | function | `(X: numpy.ndarray, *, n_factors: int | collections.abc.Sequence, n_folds: int = 5, groups: numpy.ndarray | None = None, max_iter: int = 200, tol: float = 1e-06, min_private_var: float = 1e-06, rng: int | numpy.random._generator.Generator | None = 42, signal_class: typing.Any = _OMITTED) -> jnwb.trajectory.FactorAnalysisResult`<br>*Decompose population covariance into shared latent factors and private noise via EM.* |
 | jnwb.ged | function | `(signal: typing.Any, reference: typing.Any, *, n_components: int | None = None, rank_tol: float = 1e-06, reg: float = 0.0, center: bool = True, n_surrogates: int, rng: int | numpy.random._generator.Generator | None = 42, signal_class: typing.Any = _OMITTED) -> jnwb.trajectory.GEDResult`<br>*Compute Generalized Eigendecomposition (GED) contrasting two neural datasets.* |
 | jnwb.gpfa | function | `(spike_counts: typing.Any, *, bin_s: float, n_components: int | Sequence[int] = 3, sqrt_transform: bool = True, n_folds: int = 0, max_iter: int = 100, tol: float = 1e-06, min_var_frac: float = 0.01, max_tau_s: float = 10.0, init_tau_s: float | None = None, rng: int | numpy.random._generator.Generator | None = 42, signal_class: typing.Any = _OMITTED) -> jnwb.trajectory.GPFAResult`<br>*Fit Gaussian-Process Factor Analysis (GPFA) to single-trial neural activity.* |
+| jnwb.intrinsic_dimensionality | function | `(X: typing.Any, *, k: int | Sequence[int] = 10, discard_fraction: float = 0.1, standardize: bool = False, n_bootstrap: int = 0, ci_level: float = 0.95, subsample_fraction: float = 0.8, rng: int | numpy.random._generator.Generator | None = 42, signal_class: typing.Any = _OMITTED) -> jnwb.trajectory.IntrinsicDimensionalityResult`<br>*Estimate nonlinear intrinsic manifold dimensionality vs linear participation ratio.* |
 | jnwb.jpca | function | `(trajectories: numpy.ndarray, *, dt_s: float, n_components: int = 6, subtract_cross_condition_mean: bool = True, n_surrogates: int, surrogate_method: str = 'tme', rng: int | numpy.random._generator.Generator | None = 42, signal_class: str = _OMITTED) -> jnwb.trajectory.JPCAResult`<br>*Fit jPCA rotational dynamics with a covariance-matched tensor surrogate null.* |
 | jnwb.subspace_alignment | function | `(A: numpy.ndarray, B: numpy.ndarray, *, n_dims: int | None = None, input_mode: str = 'data', n_surrogates: int, rng: int | numpy.random._generator.Generator | None = 42, signal_class: typing.Any = _OMITTED) -> jnwb.trajectory.SubspaceAlignmentResult`<br>*Measure geometric alignment and orthogonality between two neural subspaces.* |
 | jnwb.trajectory_tangling | function | `(trajectories: typing.Any, *, dt_s: float, eps_fraction: float = 0.1, derivative: str = 'central', scope: str = 'pooled', n_components: int | None = None, signal_class: typing.Any = _OMITTED) -> jnwb.trajectory.TrajectoryTanglingResult`<br>*Compute neural population trajectory tangling (Russo et al., 2018).* |

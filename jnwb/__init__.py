@@ -284,6 +284,8 @@ __all__ = [
     'FactorAnalysisResult',
     'gpfa',
     'GPFAResult',
+    'intrinsic_dimensionality',
+    'IntrinsicDimensionalityResult',
     'subspace_alignment',
     'SubspaceAlignmentResult',
     'cross_validated_pca',

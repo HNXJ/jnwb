@@ -382,6 +382,7 @@ def _svd_numpy(matrix: np.ndarray, n_components: int) -> Tuple[np.ndarray, np.nd
 from dataclasses import dataclass, field  # noqa: E402
 from ._dictlike import DictAccessMixin  # noqa: E402
 from ._gpfa import _compute_gpfa  # noqa: E402
+from ._intrinsic_dim import _compute_intrinsic_dimensionality  # noqa: E402
 from ._rng import DEFAULT_SEED, RNGLike, recorded_rng  # noqa: E402
 from ._spread import r_squared  # noqa: E402
 from ._units import _OMITTED, _check_signal_class  # noqa: E402
@@ -3188,5 +3189,194 @@ def gpfa(
         checked_class=checked_class,
     )
     return GPFAResult(**out)
+
+
+@dataclass
+class IntrinsicDimensionalityResult(DictAccessMixin):
+    """Structured result of :func:`intrinsic_dimensionality`.
+
+    Attributes:
+        twonn_dim: Scale-free TwoNN intrinsic dimensionality estimate
+            (Facco et al., 2017), ``NaN`` if degenerate or equidistant.
+        twonn_r2: Coefficient of determination of the TwoNN log-log Pareto
+            fit (values near ``1`` indicate locally uniform manifold density).
+        mle_dim: Multi-scale Levina-Bickel MLE intrinsic dimension at
+            ``k_primary`` using MacKay-Ghahramani harmonic aggregation
+            (bias-reduced relative to arithmetic mean).
+        mle_dim_arithmetic: Original Levina-Bickel arithmetic-mean MLE at
+            ``k_primary`` (upward-biased for small ``k``).
+        mle_by_k: Mapping ``k -> harmonic MLE dimension`` across all requested
+            neighborhood sizes.
+        local_dims: Per-point local MLE estimates at ``k_primary`` (length
+            ``n_valid <= n_unique``, ``NaN`` for points with equidistant or
+            degenerate neighborhoods).
+        participation_ratio: Linear covariance participation ratio
+            ``(sum lam)^2 / sum lam^2`` computed via SVD on all ``n_samples``
+            before duplicate removal.
+        effective_rank_95: Smallest linear rank capturing at least 95% of
+            total variance across all ``n_samples``.
+        nonlinearity_ratio: ``participation_ratio / twonn_dim`` (near ``1`` on
+            isotropic linear subspaces, ``<= 1`` asymptotically on anisotropic
+            linear subspaces, ``>> 1`` on curved nonlinear manifolds).
+        twonn_ci: Unscaled without-replacement subsample percentile interval
+            ``(lo, hi)`` for ``twonn_dim`` when ``n_bootstrap > 0`` (reflects
+            subsample variability rather than a calibrated full-sample CI),
+            else ``None``.
+        twonn_sem: Subsample bootstrap SD of ``twonn_dim`` when
+            ``n_bootstrap > 0``, else ``None``.
+        mle_ci: Unscaled without-replacement subsample percentile interval
+            ``(lo, hi)`` for ``mle_dim`` when ``n_bootstrap > 0`` (reflects
+            subsample variability rather than a calibrated full-sample CI),
+            else ``None``.
+        mle_sem: Subsample bootstrap SD of ``mle_dim`` when
+            ``n_bootstrap > 0``, else ``None``.
+        n_samples: Input sample count before deduplication.
+        n_features: Input feature count before dropping constant columns.
+        n_unique: Unique sample count after exact row deduplication.
+        k_primary: Primary neighborhood size (median of requested ``k``).
+        is_degenerate: ``True`` if input was constant or yielded ``< 3`` valid
+            positive-neighbor points.
+        seed_entropy: Integer entropy reproducing subsamples via ``rng=``.
+        params: Provenance dictionary of resolved call parameters.
+        diagnostics: Active/inactive feature counts, duplicates dropped,
+            subsample size, and degenerate/equidistant reason.
+    """
+
+    twonn_dim: float
+    twonn_r2: float
+    mle_dim: float
+    mle_dim_arithmetic: float
+    mle_by_k: dict[int, float]
+    local_dims: np.ndarray
+    participation_ratio: float
+    effective_rank_95: int
+    nonlinearity_ratio: float
+    twonn_ci: tuple[float, float] | None
+    twonn_sem: float | None
+    mle_ci: tuple[float, float] | None
+    mle_sem: float | None
+    n_samples: int
+    n_features: int
+    n_unique: int
+    k_primary: int
+    is_degenerate: bool
+    seed_entropy: int
+    params: dict[str, Any] = field(default_factory=dict)
+    diagnostics: dict[str, Any] = field(default_factory=dict)
+
+    def to_dict(self) -> dict[str, Any]:
+        """Return a JSON-serializable dictionary representation."""
+        return {
+            "twonn_dim": float(self.twonn_dim),
+            "twonn_r2": float(self.twonn_r2),
+            "mle_dim": float(self.mle_dim),
+            "mle_dim_arithmetic": float(self.mle_dim_arithmetic),
+            "mle_by_k": {int(k): float(v) for k, v in self.mle_by_k.items()},
+            "local_dims": self.local_dims.tolist(),
+            "participation_ratio": float(self.participation_ratio),
+            "effective_rank_95": int(self.effective_rank_95),
+            "nonlinearity_ratio": float(self.nonlinearity_ratio),
+            "twonn_ci": (
+                None
+                if self.twonn_ci is None
+                else [float(self.twonn_ci[0]), float(self.twonn_ci[1])]
+            ),
+            "twonn_sem": None if self.twonn_sem is None else float(self.twonn_sem),
+            "mle_ci": (
+                None
+                if self.mle_ci is None
+                else [float(self.mle_ci[0]), float(self.mle_ci[1])]
+            ),
+            "mle_sem": None if self.mle_sem is None else float(self.mle_sem),
+            "n_samples": int(self.n_samples),
+            "n_features": int(self.n_features),
+            "n_unique": int(self.n_unique),
+            "k_primary": int(self.k_primary),
+            "is_degenerate": bool(self.is_degenerate),
+            "seed_entropy": int(self.seed_entropy),
+            "params": dict(self.params),
+            "diagnostics": dict(self.diagnostics),
+        }
+
+
+def intrinsic_dimensionality(
+    X: Any,
+    *,
+    k: int | _Sequence[int] = 10,
+    discard_fraction: float = 0.1,
+    standardize: bool = False,
+    n_bootstrap: int = 0,
+    ci_level: float = 0.95,
+    subsample_fraction: float = 0.8,
+    rng: RNGLike = DEFAULT_SEED,
+    signal_class: Any = _OMITTED,
+) -> IntrinsicDimensionalityResult:
+    """Estimate nonlinear intrinsic manifold dimensionality vs linear participation ratio.
+
+    Combines the scale-free TwoNN estimator (Facco et al., 2017) with
+    multi-scale Levina-Bickel MLE (Levina & Bickel, 2004; harmonic aggregation
+    per MacKay & Ghahramani, 2005) and the SVD linear participation ratio on
+    2-D ``(n_samples, n_features)`` population-state matrices.
+
+    Args:
+        X: 2-D ``(n_samples, n_features)`` finite real numeric array
+            (``n_samples >= 5``, ``n_features >= 1``).
+        k: Neighborhood size ``int >= 2`` or non-empty sequence of ints
+            ``>= 2`` for multi-scale Levina-Bickel MLE evaluation.
+        discard_fraction: Upper tail fraction in ``[0.0, 0.5)`` trimmed before
+            TwoNN log-log regression (default ``0.1`` per Facco et al., 2017).
+        standardize: Exact Python ``bool``. If ``True``, divide active columns
+            by their SD before global max-abs scaling and k-NN queries.
+        n_bootstrap: Number of without-replacement subsample bootstrap draws
+            (``0`` skips uncertainty estimation).
+        ci_level: Percentile confidence interval level in ``(0.0, 1.0)``.
+        subsample_fraction: Without-replacement subsample fraction in
+            ``(0.2, 1.0)`` used when ``n_bootstrap > 0``.
+        rng: Random seed, ``np.random.Generator``, or ``None`` validated via
+            :func:`jnwb._rng.recorded_rng`.
+        signal_class: Optional signal class tag validated via
+            :func:`jnwb._units._check_signal_class`.
+
+    Returns:
+        :class:`IntrinsicDimensionalityResult` supporting attribute and mapping
+        access and ``.to_dict()``.
+
+    Raises:
+        TypeError: If ``rng`` is invalid.
+        ValueError: On non-numeric/boolean/complex/non-finite/masked/DataFrame
+            inputs, invalid shape or hyperparameters, too few unique samples
+            after exact deduplication for ``max(k)``, or bootstrap subsample
+            size ``>= n_unique``.
+
+    References:
+        Facco, E., d'Errico, M., Rodriguez, A., & Laio, A. (2017). Estimating
+        the intrinsic dimension of datasets by a minimal neighborhood
+        information. Scientific Reports, 7, 12140.
+        doi:10.1038/s41598-017-11873-y
+
+        Levina, E., & Bickel, P. J. (2004). Maximum likelihood estimation of
+        intrinsic dimension. Advances in Neural Information Processing Systems,
+        17, 777-784.
+
+        MacKay, D. J. C., & Ghahramani, Z. (2005). Comments on "Maximum
+        likelihood estimation of intrinsic dimension" by E. Levina and P.
+        Bickel (2004). Technical note, University of Cambridge.
+    """
+    _check_signal_class("intrinsic_dimensionality", signal_class, 1)
+    checked_class = None if signal_class is _OMITTED else signal_class
+    gen, seed_entropy = recorded_rng(rng, "intrinsic_dimensionality")
+    out = _compute_intrinsic_dimensionality(
+        X,
+        k=k,
+        discard_fraction=discard_fraction,
+        standardize=standardize,
+        n_bootstrap=n_bootstrap,
+        ci_level=ci_level,
+        subsample_fraction=subsample_fraction,
+        gen=gen,
+        seed_entropy=seed_entropy,
+        checked_class=checked_class,
+    )
+    return IntrinsicDimensionalityResult(**out)
 
 

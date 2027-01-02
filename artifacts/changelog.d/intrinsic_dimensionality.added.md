@@ -1,0 +1,1 @@
+- Added `intrinsic_dimensionality` / `IntrinsicDimensionalityResult` (`_intrinsic_dim.py`, `test_intrinsic_dim.py`).

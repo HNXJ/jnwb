@@ -20,12 +20,12 @@ no cell, so those 7 are among the `unrecorded` lines unless a later record names
 
 Source read names the commit whose diff of the cell was read, or the ruling, or `none`. A cell read against its text names the URL read and the quote (at most 15 words) that decides it; `none: <what was tried>` when no text was reachable or the text cannot decide the claim.
 
-- claim cells: 159
+- claim cells: 160
 - cut: 59
 - reworded: 6
 - confirmed: 18
 - kept: 14
-- unrecorded: 62
+- unrecorded: 63
 
 | Section | Reference | Column | Verdict | Source read |
 |---|---|---|---|---|
@@ -138,6 +138,7 @@ Source read names the commit whose diff of the cell was read, or the ruling, or 
 | Representational analysis | Russo, A. A., Bittner, S. R., Perkins, S. M., Seely, J. S., London, B. M., Lara, A. H., Miri, A., Marshall, N. J., Kohn, A., Jessell, T. M., Abbott, L. F., Cunningham, J. P., & Churchland, M. M. (2018) | claim | unrecorded | none: added with trajectory_tangling in 0.3.6 |
 | Representational analysis | Björck, Å., & Golub, G. H. (1973) | claim | unrecorded | none: added with subspace_alignment in 0.3.6 |
 | Representational analysis | Elsayed, G. F., Lara, A. H., Kaufman, M. T., Churchland, M. M., & Cunningham, J. P. (2016) | claim | unrecorded | none: added with subspace_alignment in 0.3.6 |
+| Representational analysis | Facco, E., d'Errico, M., Rodriguez, A., & Laio, A. (2017) | claim | unrecorded | none: added with intrinsic_dimensionality in 0.3.6 |
 | Spiking population measures | Rabiner, L. R. (1989) | claim | unrecorded | none: added with poisson_hmm in 0.3.6 |
 | Spiking population measures | Escola, S., Fontanini, A., Katz, D., & Paninski, L. (2011) | claim | unrecorded | none: added with poisson_hmm in 0.3.6 |
 | Spiking population measures | Truccolo, W., Eden, U. T., Fellows, M. R., Donoghue, J. P., & Brown, E. N. (2005) | claim | unrecorded | none: added with point_process_glm in 0.3.6 |

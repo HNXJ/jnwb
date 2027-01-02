@@ -171,6 +171,7 @@ LEAF = {
     'exact_sign_flip': 'diffs',
     'factor_analysis': 'X',
     'gpfa': 'spike_counts',
+    'intrinsic_dimensionality': 'X',
     'fano_factor': 'window_s',
     'fdr_correct': 'p_values',
     'filter_by_criteria': 'df[firing_rate]',
@@ -580,6 +581,11 @@ def _overrides(rng):
             "n_components": 2,
             "max_iter": 8,
             "signal_class": "spikes"},
+        "intrinsic_dimensionality": {
+            "X": rng.standard_normal((30, 5)),
+            "k": 6,
+            "n_bootstrap": 0,
+            "signal_class": "generic"},
         "subspace_alignment": {
             "A": rng.standard_normal((20, 5)),
             "B": rng.standard_normal((20, 5)),
@@ -1044,7 +1050,7 @@ def _plain_functions():
 
 def test_examined_set_covers_every_plain_function():
     names = _plain_functions()
-    assert len(names) == 238, f"expected 238 plain functions, saw {len(names)}"
+    assert len(names) == 239, f"expected 239 plain functions, saw {len(names)}"
     assert set(EXEMPT) | set(LEAF) | set(NAN_PROPAGATES) == set(names)
     assert set(LEAF) & set(EXEMPT) == set()
     assert set(LEAF) & set(NAN_PROPAGATES) == set()

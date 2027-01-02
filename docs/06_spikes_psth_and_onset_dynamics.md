@@ -236,6 +236,18 @@ K-fold cross-validation ([Yu et al., 2009](references.md#representational-analys
 sequence of candidate `n_components` with `n_folds >= 2` to select dimensionality on held-out
 trials without leakage.
 
+### Intrinsic manifold dimensionality (`intrinsic_dimensionality`)
+
+`intrinsic_dimensionality(X, *, k=10, discard_fraction=0.1, standardize=False, n_bootstrap=0, ci_level=0.95, subsample_fraction=0.8, rng=42, signal_class=...)`
+estimates nonlinear intrinsic dimensionality on 2-D `(n_samples, n_features)` population-state
+matrices via scale-free TwoNN ([Facco et al., 2017](references.md#representational-analysis)) and
+multi-scale Levina-Bickel MLE with MacKay-Ghahramani harmonic aggregation, contrasted against the
+linear SVD `participation_ratio` and `nonlinearity_ratio = participation_ratio / twonn_dim`,
+returning an `IntrinsicDimensionalityResult` with optional unscaled without-replacement subsample
+intervals (`twonn_ci`, `mle_ci`, reflecting subsample variability rather than calibrated full-sample
+CIs). Exact duplicate rows are removed before nearest-neighbor queries; `participation_ratio` uses
+all `n_samples`.
+
 ### Cross-validated shared-variance PCA (`cross_validated_pca`)
 
 `cross_validated_pca(x1, x2, *, n_components=None, center=True, symmetrize=True, fit_range=None, ...)`

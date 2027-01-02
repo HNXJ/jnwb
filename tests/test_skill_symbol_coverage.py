@@ -111,6 +111,7 @@ RETURNED_BY = {
     "PointProcessGLMResult": ["point_process_glm"],
     "PoissonHMMResult": ["poisson_hmm"],
     "PopulationCouplingResult": ["population_coupling"],
+    "IntrinsicDimensionalityResult": ["intrinsic_dimensionality"],
     "IntrinsicTimescaleResult": ["intrinsic_timescale"],
     "CellAssembliesResult": ["detect_cell_assemblies"],
     "MeanMatchedFanoResult": ["mean_matched_fano_factor"],
