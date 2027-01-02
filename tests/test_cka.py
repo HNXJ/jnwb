@@ -4,6 +4,8 @@ from __future__ import annotations
 
 import json
 import math
+import subprocess
+import sys
 
 import numpy as np
 import pandas as pd
@@ -469,3 +471,19 @@ def test_cka_extreme_rbf_bandwidth_mixed_constant_and_group_jk_skip():
         null_method="row_shuffle", n_surrogates=0, signal_class="generic",
     )
     assert s_mu == pytest.approx(bf_p.cka, abs=1e-12)
+
+
+def test_cold_submodule_imports_have_no_cycle():
+    for stmt in (
+        "import jnwb._cka",
+        "import jnwb._trf",
+        "import jnwb._branching_ratio",
+        "import jnwb.connectivity._ccm",
+    ):
+        res = subprocess.run(
+            [sys.executable, "-c", stmt],
+            check=False,
+            capture_output=True,
+            text=True,
+        )
+        assert res.returncode == 0, f"{stmt} failed:\n{res.stderr}"

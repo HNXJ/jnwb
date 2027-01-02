@@ -15,7 +15,7 @@ from typing import Any
 import numpy as np
 
 from ._crossnobis import _contains_masked_element, _validate_labels_1d
-from ._rsa_ceiling import _contains_bool_element, _is_dataframe_like
+from ._rsa_ceiling import _contains_bool_element, _is_pandas_like
 from ._spread import is_constant, r_squared
 from .connectivity._cca import _check_nonbool_int
 from .permutation import _count_at_least_as_extreme, _p_from_count
@@ -28,14 +28,6 @@ __all__ = [
 
 _DEFAULT_ALPHAS = tuple(float(a) for a in np.logspace(-2.0, 6.0, 9))
 _MAX_PY_INT_FLOAT = 10**308
-
-
-def _is_pandas_like(obj: Any) -> bool:
-    """Reject pandas DataFrame / Series objects without importing pandas."""
-    if _is_dataframe_like(obj):
-        return True
-    mod = type(obj).__module__
-    return (mod == "pandas" or mod.startswith("pandas.")) and hasattr(obj, "index") and hasattr(obj, "iloc")
 
 
 def _check_finite_float(val: Any, name: str, func_name: str, *, positive: bool = False) -> float:

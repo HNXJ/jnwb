@@ -33,6 +33,14 @@ def _is_dataframe_like(obj: Any) -> bool:
     return hasattr(obj, "columns") and hasattr(obj, "iloc")
 
 
+def _is_pandas_like(obj: Any) -> bool:
+    """Reject pandas DataFrame / Series objects without importing pandas."""
+    if _is_dataframe_like(obj):
+        return True
+    mod = type(obj).__module__
+    return (mod == "pandas" or mod.startswith("pandas.")) and hasattr(obj, "index") and hasattr(obj, "iloc")
+
+
 def _coerce_rdm_list(rdms: Any, as_condensed_fn: Any, func_name: str) -> Tuple[np.ndarray, int]:
     """Validate and stack a collection of >= 2 matching RDMs into ``(M, L)`` float64."""
     if isinstance(rdms, (str, bytes, dict, set, frozenset, np.ma.MaskedArray)) or _is_dataframe_like(rdms):

@@ -41,9 +41,8 @@ from scipy.spatial import cKDTree
 from .._crossnobis import _contains_masked_element
 from .._dictlike import DictAccessMixin
 from .._rng import DEFAULT_SEED, RNGLike, recorded_rng
-from .._rsa_ceiling import _contains_bool_element
+from .._rsa_ceiling import _contains_bool_element, _is_pandas_like
 from .._spread import is_constant
-from .._trf import _is_pandas_like
 from .._units import _OMITTED, _check_signal_class
 from ..permutation import _count_at_least_as_extreme, _p_from_count
 from ..spectral._rqa import _safe_scale_params

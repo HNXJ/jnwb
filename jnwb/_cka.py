@@ -16,9 +16,8 @@ import numpy as np
 from scipy.spatial.distance import pdist, squareform
 
 from ._crossnobis import _contains_masked_element, _validate_labels_1d
-from ._rsa_ceiling import _contains_bool_element
+from ._rsa_ceiling import _contains_bool_element, _is_pandas_like
 from ._spread import is_constant
-from ._trf import _is_pandas_like
 from .connectivity._cca import _check_nonbool_int
 from .permutation import _count_at_least_as_extreme, _p_from_count
 
