@@ -259,6 +259,7 @@ LEAF = {
     'rdm': 'X',
     'rdm_similarity': 'rdm1',
     'crossnobis_rdm': 'X',
+    'centered_kernel_alignment': 'X',
     'cross_validated_pca': 'x1',
     'ged': 'signal',
     'trajectory_tangling': 'trajectories',
@@ -791,6 +792,12 @@ def _overrides(rng):
         "rsa_noise_ceiling": {
             "rdms": np.abs(rng.standard_normal((4, 10))) + 0.1,
             "metric": "spearman"},
+        "centered_kernel_alignment": {
+            "X": rng.standard_normal((12, 4)),
+            "Y": rng.standard_normal((12, 5)),
+            "null_method": "row_shuffle",
+            "n_surrogates": 0,
+            "signal_class": "generic"},
         "crossnobis_rdm": {
             "X": rng.standard_normal((24, 5)),
             "conditions": np.tile(["a", "b", "c"], 8),
@@ -1138,7 +1145,7 @@ def _plain_functions():
 
 def test_examined_set_covers_every_plain_function():
     names = _plain_functions()
-    assert len(names) == 252, f"expected 252 plain functions, saw {len(names)}"
+    assert len(names) == 253, f"expected 253 plain functions, saw {len(names)}"
     assert set(EXEMPT) | set(LEAF) | set(NAN_PROPAGATES) == set(names)
     assert set(LEAF) & set(EXEMPT) == set()
     assert set(LEAF) & set(NAN_PROPAGATES) == set()

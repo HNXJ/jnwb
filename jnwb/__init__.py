@@ -121,6 +121,8 @@ __all__ = [
     'CrossnobisRDMResult',
     'rsa_noise_ceiling',
     'RSANoiseCeilingResult',
+    'centered_kernel_alignment',
+    'CKAResult',
 
     # Core ontology objects (immutable, stable)
     'Query',

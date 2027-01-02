@@ -84,6 +84,7 @@ MODULE_DISPOSITION: Dict[str, Disposition] = {
     "_branching_ratio": "module-internal",
     "_ccg": "module-internal",
     "_ccgp": "module-internal",
+    "_cka": "module-internal",
     "_crossnobis": "module-internal",
     "_cv_pca": "module-internal",
     "_declarations": "module-internal",

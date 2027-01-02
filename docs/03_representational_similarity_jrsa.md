@@ -203,6 +203,10 @@ bound is the exact Cauchy-Schwarz maximum across all candidate models; for `"spe
 et al.'s iterative $\tau_a$ optimization), so heavily tied categorical models can exceed
 `upper_bound`. Replicates must be independent (shared noise inflates both bounds).
 
+### Centered kernel alignment (`centered_kernel_alignment`)
+
+`centered_kernel_alignment(X, Y, *, kernel="linear", rbf_sigma_scale=1.0, unbiased=True, groups=None, jackknife=False, null_method, n_surrogates, rng=42, signal_class=...)` computes orthogonal- and isotropic-scale-invariant linear or median-scaled RBF Centered Kernel Alignment ([Kornblith et al., 2019](references.md#representational-analysis); [Gretton et al., 2005](references.md#representational-analysis)), returning a `CKAResult`. Unbiased HSIC-1 (`unbiased=True`; Song et al., 2012, *JMLR* 13(47), 1393-1434, no DOI) removes the strong high-dimensional finite-sample bias retained in `cka_biased`, paired with optional exact $O(n^2)$ leave-one-row-out or leave-one-group-out `jackknife_se` and within-group `"row_shuffle"` or `"circular_shift"` Phipson-Smyth surrogates.
+
 ![Synthetic RDMs and windowed jRSA trace](assets/figures/fig19_rdms_and_jrsa.png#only-light)
 ![Synthetic RDMs and windowed jRSA trace](assets/figures/fig19_rdms_and_jrsa.dark.png#only-dark)
 

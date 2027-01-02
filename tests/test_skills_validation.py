@@ -1167,6 +1167,11 @@ _RETURN_CONTENT_PROBES = {
         np.abs(np.random.default_rng(0).normal(size=(4, 10))) + 0.1,
         metric="spearman",
     ),
+    "centered_kernel_alignment": lambda: jnwb.centered_kernel_alignment(
+        np.random.default_rng(0).normal(size=(12, 4)),
+        np.random.default_rng(1).normal(size=(12, 5)),
+        null_method="row_shuffle", n_surrogates=0, rng=0, signal_class="generic",
+    ),
     "crossnobis_rdm": lambda: jnwb.crossnobis_rdm(
         np.random.default_rng(0).normal(size=(24, 5)),
         np.tile(["a", "b", "c"], 8),

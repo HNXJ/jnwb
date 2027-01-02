@@ -552,6 +552,9 @@ def _rng_probes():
             g.normal(size=60), g.normal(size=60),
             n_lib_samples=3, null_method="circular_shift",
             n_surrogates=3, rng=r, signal_class="generic"),
+        "centered_kernel_alignment": lambda r: jnwb.centered_kernel_alignment(
+            g.normal(size=(12, 4)), g.normal(size=(12, 5)),
+            null_method="row_shuffle", n_surrogates=3, rng=r, signal_class="generic"),
         "gpfa": lambda r: jnwb.gpfa(
             g.poisson(2.0, size=(6, 4, 8)), bin_s=0.025,
             n_components=2, n_folds=3, max_iter=8, rng=r, signal_class="spikes"),

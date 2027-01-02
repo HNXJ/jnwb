@@ -142,6 +142,7 @@ RETURNED_BY = {
     "SSDResult": ["ssd"],
     "CrossValidatedPCAResult": ["cross_validated_pca"],
     "RSANoiseCeilingResult": ["rsa_noise_ceiling"],
+    "CKAResult": ["centered_kernel_alignment"],
     "SpikeFieldCouplingResult": ["spike_field_coupling"],
     "SpikeRegularityResult": ["spike_regularity_and_bursts"],
     "SpikeTrainDistanceResult": ["spike_train_distance"],

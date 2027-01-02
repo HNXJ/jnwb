@@ -225,6 +225,8 @@ EXPORT_MODULES: dict[str, str] = {
     "CrossnobisRDMResult": "rsa",
     "rsa_noise_ceiling": "rsa",
     "RSANoiseCeilingResult": "rsa",
+    "centered_kernel_alignment": "rsa",
+    "CKAResult": "rsa",
     # wavemap
     "WaveMAPResult": "wavemap",
     "align_waveforms": "wavemap",

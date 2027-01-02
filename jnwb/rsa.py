@@ -681,3 +681,198 @@ def crossnobis_rdm(
     )
 
 
+from dataclasses import dataclass as _cka_dataclass, field as _cka_field  # noqa: E402
+
+from ._rng import DEFAULT_SEED as _CKA_DEFAULT_SEED, RNGLike as _CKARNGLike, recorded_rng as _cka_recorded_rng  # noqa: E402
+from ._units import _OMITTED as _CKA_OMITTED, _check_signal_class as _cka_check_signal_class  # noqa: E402
+
+
+@_cka_dataclass
+class CKAResult(_RSADictAccessMixin):
+    """Structured result of :func:`centered_kernel_alignment`.
+
+    Attributes:
+        cka: Primary Centered Kernel Alignment (unbiased HSIC-1 ratio when
+            ``unbiased=True``, else biased HSIC ratio).
+        cka_biased: Biased Gretton-Kornblith CKA comparator computed on the
+            same kernel matrices.
+        hsic_xy: Cross-HSIC estimate for the selected estimator.
+        hsic_xx: Self-HSIC estimate of ``X``.
+        hsic_yy: Self-HSIC estimate of ``Y``.
+        jackknife_se: Leave-one-row-out or leave-one-group-out jackknife SE of
+            ``cka`` when ``jackknife=True`` and eligible, else ``None``.
+        p_value: Right-tailed Phipson-Smyth permutation p-value when
+            ``n_surrogates > 0``, else ``None``.
+        z_score: Surrogate z-score when ``n_surrogates >= 2`` and null varies,
+            ``NaN`` if constant/single draw, or ``None`` when skipped.
+        surrogate_mean: Mean valid surrogate CKA, or ``None``.
+        surrogate_std: Sample SD (``ddof=1``) of valid surrogate CKA (``NaN``
+            if ``< 2`` valid or constant null), or ``None``.
+        kernel: ``"linear"`` or ``"rbf"``.
+        unbiased: Whether unbiased HSIC-1 U-statistics were used for ``cka``.
+        n_samples: Number of shared observations (rows).
+        n_features_x: Feature count of ``X``.
+        n_features_y: Feature count of ``Y``.
+        is_degenerate: ``True`` if either representation is constant or
+            self-HSIC is non-positive.
+        seed_entropy: Integer seed entropy reproducing surrogate draws.
+        params: Provenance dictionary of resolved parameters.
+        diagnostics: Skip reasons, RBF bandwidths, and valid draw counts.
+    """
+
+    cka: float
+    cka_biased: float
+    hsic_xy: float
+    hsic_xx: float
+    hsic_yy: float
+    jackknife_se: float | None
+    p_value: float | None
+    z_score: float | None
+    surrogate_mean: float | None
+    surrogate_std: float | None
+    kernel: str
+    unbiased: bool
+    n_samples: int
+    n_features_x: int
+    n_features_y: int
+    is_degenerate: bool
+    seed_entropy: int
+    params: _RSADict[str, _RSAAny] = _cka_field(default_factory=dict)
+    diagnostics: _RSADict[str, _RSAAny] = _cka_field(default_factory=dict)
+
+    def to_dict(self) -> _RSADict[str, _RSAAny]:
+        """Serialize result fields into JSON-safe Python types."""
+        return {
+            "cka": self.cka,
+            "cka_biased": self.cka_biased,
+            "hsic_xy": self.hsic_xy,
+            "hsic_xx": self.hsic_xx,
+            "hsic_yy": self.hsic_yy,
+            "jackknife_se": self.jackknife_se,
+            "p_value": self.p_value,
+            "z_score": self.z_score,
+            "surrogate_mean": self.surrogate_mean,
+            "surrogate_std": self.surrogate_std,
+            "kernel": self.kernel,
+            "unbiased": self.unbiased,
+            "n_samples": self.n_samples,
+            "n_features_x": self.n_features_x,
+            "n_features_y": self.n_features_y,
+            "is_degenerate": self.is_degenerate,
+            "seed_entropy": self.seed_entropy,
+            "params": _rsa_deepcopy(self.params),
+            "diagnostics": _rsa_deepcopy(self.diagnostics),
+        }
+
+
+def centered_kernel_alignment(
+    X: _RSAAny,
+    Y: _RSAAny,
+    *,
+    kernel: str = "linear",
+    rbf_sigma_scale: float = 1.0,
+    unbiased: bool = True,
+    groups: _RSAAny = None,
+    jackknife: bool = False,
+    null_method: str,
+    n_surrogates: int,
+    rng: _CKARNGLike = _CKA_DEFAULT_SEED,
+    signal_class: _RSAAny = _CKA_OMITTED,
+) -> CKAResult:
+    """Compute linear or RBF Centered Kernel Alignment (CKA) with debiasing and nulls.
+
+    Measures similarity between two representations ``X`` ``(n_samples, p_x)``
+    and ``Y`` ``(n_samples, p_y)`` (Kornblith et al., 2019; Gretton et al.,
+    2005), invariant to orthogonal transformations and isotropic scaling of
+    each representation. When ``unbiased=True``, uses the exact ``O(n^2)``
+    unbiased HSIC-1 U-statistic (Song et al., 2012, *Journal of Machine
+    Learning Research* 13, 1393-1434) to remove the strong high-dimensional
+    finite-sample bias of the classic biased CKA (always reported alongside as
+    ``cka_biased``).
+
+    For ``kernel="rbf"``, bandwidth is set to ``rbf_sigma_scale`` times each
+    representation's median positive pairwise Euclidean distance (Kornblith et
+    al., 2019, Section 3.3). Optional ``jackknife=True`` computes an exact
+    ``O(n^2)`` leave-one-row-out or leave-one-group-out standard error using
+    fixed kernel matrices (for RBF, bandwidth is held fixed at the full-sample
+    median distance). Surrogate testing permutes rows/columns of ``L`` (within
+    ``groups`` when provided) using the fixed observed denominator
+    ``sqrt(hsic_xx * hsic_yy)``.
+
+    Args:
+        X: Real finite 2-D ``(n_samples, n_features_x)`` array.
+        Y: Real finite 2-D ``(n_samples, n_features_y)`` array matching
+            ``n_samples``.
+        kernel: ``"linear"`` or ``"rbf"``.
+        rbf_sigma_scale: Positive finite multiplier on each representation's
+            median positive pairwise Euclidean distance (validated for both
+            kernels).
+        unbiased: Exact Python ``bool``. If ``True``, use Song et al. (2012)
+            unbiased HSIC-1 (requires ``n_samples >= 4``); else biased HSIC
+            (requires ``n_samples >= 2``).
+        groups: Optional 1-D group labels of length ``n_samples`` restricting
+            surrogates within groups and defining leave-one-group-out
+            jackknife blocks.
+        jackknife: Exact Python ``bool``. If ``True``, compute jackknife SE.
+        null_method: Required keyword-only surrogate scheme: ``"row_shuffle"``
+            or ``"circular_shift"``.
+        n_surrogates: Required keyword-only non-negative integer number of
+            surrogate draws (``0`` skips).
+        rng: Random seed, ``np.random.Generator``, or ``None``.
+        signal_class: Optional modality tag (one class or matching 2-tuple;
+            see ``SIGNAL_CLASSES``).
+
+    Returns:
+        :class:`CKAResult` supporting attribute access, mapping access, and
+        ``.to_dict()``.
+
+    Raises:
+        TypeError: If ``null_method`` or ``n_surrogates`` is omitted, or
+            ``rng`` is invalid.
+        ValueError: If ``X``/``Y`` are non-numeric, boolean, complex, masked,
+            pandas objects, non-finite, non-2-D, shape-mismatched, or too
+            short; or if any hyperparameter, ``groups``, or ``signal_class``
+            is invalid.
+
+    References:
+        Kornblith, S., Norouzi, M., Lee, H., & Hinton, G. (2019). Similarity
+        of neural network representations revisited. arXiv:1905.00414.
+        doi:10.48550/arXiv.1905.00414
+
+        Gretton, A., Bousquet, O., Smola, A., & Schölkopf, B. (2005).
+        Measuring statistical dependence with Hilbert-Schmidt norms. Lecture
+        Notes in Computer Science, 63-77. doi:10.1007/11564089_7
+
+        Song, L., Smola, A., Gretton, A., Bedo, J., & Borgwardt, K. (2012).
+        Feature Selection via Dependence Maximization. Journal of Machine
+        Learning Research, 13(47), 1393-1434. (no DOI;
+        http://jmlr.org/papers/v13/song12a.html)
+
+        Phipson, B., & Smyth, G. K. (2010). Permutation p-values should never
+        be zero: calculating exact p-values when permutations are randomly
+        drawn. Statistical Applications in Genetics and Molecular Biology,
+        9(1). doi:10.2202/1544-6115.1585
+    """
+    from ._cka import _compute_cka, _validate_cka_inputs
+
+    func_name = "centered_kernel_alignment"
+    _cka_check_signal_class(func_name, signal_class, 2)
+    checked_class = None if signal_class is _CKA_OMITTED else signal_class
+    cfg = _validate_cka_inputs(
+        X,
+        Y,
+        kernel=kernel,
+        rbf_sigma_scale=rbf_sigma_scale,
+        unbiased=unbiased,
+        groups=groups,
+        jackknife=jackknife,
+        null_method=null_method,
+        n_surrogates=n_surrogates,
+        func_name=func_name,
+    )
+    gen, seed_entropy = _cka_recorded_rng(rng, func_name)
+    out = _compute_cka(cfg, gen=gen, seed_entropy=seed_entropy, checked_class=checked_class)
+    out["params"]["surrogate_seed_entropy"] = int(seed_entropy)
+    return CKAResult(**out)
+
+

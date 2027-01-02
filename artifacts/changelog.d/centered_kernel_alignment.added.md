@@ -1,0 +1,1 @@
+- **added** (`centered_kernel_alignment`, `CKAResult`): debiased linear/RBF CKA with jackknife SE (`jnwb/_cka.py`).
