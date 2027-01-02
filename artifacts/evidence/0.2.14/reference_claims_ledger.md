@@ -20,12 +20,12 @@ no cell, so those 7 are among the `unrecorded` lines unless a later record names
 
 Source read names the commit whose diff of the cell was read, or the ruling, or `none`. A cell read against its text names the URL read and the quote (at most 15 words) that decides it; `none: <what was tried>` when no text was reachable or the text cannot decide the claim.
 
-- claim cells: 154
+- claim cells: 157
 - cut: 59
 - reworded: 6
 - confirmed: 18
 - kept: 14
-- unrecorded: 57
+- unrecorded: 60
 
 | Section | Reference | Column | Verdict | Source read |
 |---|---|---|---|---|
@@ -94,7 +94,7 @@ Source read names the commit whose diff of the cell was read, or the ruling, or 
 | Spiking population measures | Nawrot, M. P., Aertsen, A., & Rotter, S. (1999) | claim | cut | 84ba900b diff: claim cut to what the abstract and the code decide |
 | Unit quality | Siegle, J. H., et al. (2021) | claim | cut | 84ba900b diff: claim cut to what the abstract and the code decide |
 | Unit quality | Jia, X., et al. (2019) | claim | cut | 84ba900b diff: claim cut to what the abstract and the code decide |
-| Unit quality | Shinomoto, S., et al. (2009) | claim | cut | 3ba28202 diff: claim cut to what the title, abstract and code decide |
+| Unit quality | Shinomoto, S., et al. (2009) | claim | cut | 3ba28202 diff: claim cut to what the title, abstract and code decide; lvr (eq. 4) note appended for spike_regularity_and_bursts in 0.3.6 |
 | Unit quality | Hill, D. N., Mehta, S. B., & Kleinfeld, D. (2011) | claim | cut | 3ba28202 diff: claim cut to what the title, abstract and code decide |
 | Unit quality | Llobet, V., Wyngaard, A., & Barbour, B. (2022) | claim | reworded | https://www.biorxiv.org/content/10.1101/2022.02.08.479192v1.full "We shall use the estimate for random contamination of Eq. (3)" |
 | Unit quality | Cohen, J. (1960) | claim | cut | 3ba28202 diff: claim cut to what the title, abstract and code decide |
@@ -152,6 +152,9 @@ Source read names the commit whose diff of the cell was read, or the ruling, or 
 | Spiking population measures | Lopes-dos-Santos, V., Ribeiro, S., & Tort, A. B. L. (2013) | claim | unrecorded | none: added with detect_cell_assemblies in 0.3.6 |
 | Spiking population measures | Marchenko, V. A., & Pastur, L. A. (1967) | claim | unrecorded | none: added with detect_cell_assemblies in 0.3.6 |
 | Spiking population measures | Hyvärinen, A. (1999) | claim | unrecorded | none: added with detect_cell_assemblies in 0.3.6 |
+| Spiking population measures | Shinomoto, S., Shima, K., & Tanji, J. (2003) | claim | unrecorded | none: added with spike_regularity_and_bursts in 0.3.6 |
+| Spiking population measures | Holt, G. R., Softky, W. R., Koch, C., & Douglas, R. J. (1996) | claim | unrecorded | none: added with spike_regularity_and_bursts in 0.3.6 |
+| Spiking population measures | Legendy, C. R., & Salcman, M. (1985) | claim | unrecorded | none: added with spike_regularity_and_bursts in 0.3.6 |
 | Artifact detection and repair | Bigdely-Shamlo, N., et al. (2015) | claim | cut | 3ba28202 diff: claim cut to what the title, abstract and code decide |
 | Artifact detection and repair | Leys, C., et al. (2013) | claim | cut | 3ba28202 diff: claim cut to what the title, abstract and code decide |
 | Core texts | Oppenheim, A. V., & Willsky, A. S. (1997) | claim | kept | ruling 2026-10-23 (keep the 14 core texts); todo row 11 |

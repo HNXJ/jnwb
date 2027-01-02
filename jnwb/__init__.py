@@ -485,6 +485,8 @@ __all__ = [
     'CellAssembliesResult',
     'mean_matched_fano_factor',
     'MeanMatchedFanoResult',
+    'spike_regularity_and_bursts',
+    'SpikeRegularityResult',
 
     # Receptive field mapping
     'rf',

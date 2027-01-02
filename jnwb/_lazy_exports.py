@@ -394,6 +394,8 @@ EXPORT_MODULES: dict[str, str] = {
     "CellAssembliesResult": "spiking",
     "mean_matched_fano_factor": "spiking",
     "MeanMatchedFanoResult": "spiking",
+    "spike_regularity_and_bursts": "spiking",
+    "SpikeRegularityResult": "spiking",
     # rf
     "RFMapResult": "rf",
     "fit_rf_gaussian_2d": "rf",

@@ -126,6 +126,7 @@ RETURNED_BY = {
     "CrossValidatedPCAResult": ["cross_validated_pca"],
     "RSANoiseCeilingResult": ["rsa_noise_ceiling"],
     "SpikeFieldCouplingResult": ["spike_field_coupling"],
+    "SpikeRegularityResult": ["spike_regularity_and_bursts"],
     "SpikeTrainDistanceResult": ["spike_train_distance"],
     "SpikeTriggeredAverageResult": ["spike_triggered_average"],
     "SubspaceAlignmentResult": ["subspace_alignment"],

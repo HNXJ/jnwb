@@ -1072,6 +1072,10 @@ _RETURN_CONTENT_PROBES = {
         np.random.default_rng(0).poisson(4.0, size=(10, 8, 2)),
         n_resamples=3, n_bins=8, rng=0, signal_class="spikes",
     ),
+    "spike_regularity_and_bursts": lambda: jnwb.spike_regularity_and_bursts(
+        np.sort(np.random.default_rng(0).uniform(0.0, 5.0, 40)),
+        signal_class="spikes",
+    ),
     "partial_directed_coherence": lambda: jnwb.partial_directed_coherence(
         np.random.default_rng(0).normal(size=(3, 120)),
         fs=200.0, order=2, n_freqs=32, n_surrogates=0, rng=0, signal_class="lfp",

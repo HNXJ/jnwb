@@ -1,0 +1,1 @@
+- Added `spike_regularity_and_bursts` / `SpikeRegularityResult` (`jnwb/spiking.py`, `tests/test_spike_regularity.py`).

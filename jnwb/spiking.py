@@ -5537,3 +5537,201 @@ def mean_matched_fano_factor(
     out["params"]["surrogate_seed_entropy"] = int(seed_entropy)
     return MeanMatchedFanoResult(**out)
 
+
+@_hmm_dataclass
+class SpikeRegularityResult(_HMMDictAccessMixin):
+    """Structured result of :func:`spike_regularity_and_bursts`.
+
+    Attributes:
+        cv: Global unbiased (``ddof=1``) ISI coefficient of variation
+            (``NaN`` if fewer than 2 ISIs or zero mean ISI).
+        cv2: Local variation ``CV2`` (Holt et al., 1996): ``0`` for perfectly
+            regular firing, ``1`` for stationary Poisson, ``> 1`` for bursty.
+        lv: Local variation ``Lv`` (Shinomoto et al., 2003): ``0`` regular,
+            ``1`` Poisson, ``> 1`` bursty.
+        lvr: Refractory-revised local variation ``LvR`` (Shinomoto et al.,
+            2009, eq. 4) with refractory constant ``refractory_ms``.
+        mean_isi_ms: Mean within-trial inter-spike interval in ms.
+        median_isi_ms: Median within-trial inter-spike interval in ms.
+        mean_rate_hz: Mean firing rate in Hz used for Poisson-surprise bursts
+            (``n_spikes / duration_s`` when ``duration_s`` is given, else
+            ``n_isis / observed_span_s``).
+        n_trials: Number of spike-train trials supplied.
+        n_spikes: Total spikes across all trials.
+        n_isis: Total within-trial inter-spike intervals.
+        n_isi_pairs: Number of finite positive-sum consecutive ISI pairs.
+        bursts: List of non-overlapping detected burst dictionaries with keys
+            ``trial_index``, ``start_s``, ``end_s``, ``duration_ms``,
+            ``n_spikes``, ``surprise``, ``mean_isi_ms``, and
+            ``intraburst_rate_hz``.
+        n_bursts: Number of detected bursts.
+        burst_rate_hz: Bursts per second over effective duration.
+        burst_spike_fraction: Fraction of total spikes belonging to bursts.
+        mean_spikes_per_burst: Mean spike count per detected burst (``NaN`` if
+            no bursts).
+        mean_burst_duration_ms: Mean burst duration in ms (``NaN`` if none).
+        mean_intraburst_rate_hz: Mean within-burst rate in Hz (``NaN`` if none).
+        max_surprise: Largest base-10 Poisson surprise among detected bursts
+            (``NaN`` if none).
+        is_degenerate: ``True`` when no valid ISI pairs exist or effective
+            duration is non-positive.
+        params: Resolved call parameters.
+        diagnostics: Rate source, degenerate reason, zero-sum pairs, and
+            skipped zero-duration burst windows.
+    """
+
+    cv: float
+    cv2: float
+    lv: float
+    lvr: float
+    mean_isi_ms: float
+    median_isi_ms: float
+    mean_rate_hz: float
+    n_trials: int
+    n_spikes: int
+    n_isis: int
+    n_isi_pairs: int
+    bursts: list[dict[str, Any]]
+    n_bursts: int
+    burst_rate_hz: float
+    burst_spike_fraction: float
+    mean_spikes_per_burst: float
+    mean_burst_duration_ms: float
+    mean_intraburst_rate_hz: float
+    max_surprise: float
+    is_degenerate: bool
+    params: dict[str, Any] = _hmm_field(default_factory=dict)
+    diagnostics: dict[str, Any] = _hmm_field(default_factory=dict)
+
+    def to_dict(self) -> dict[str, Any]:
+        """Return a JSON-serializable dictionary representation."""
+        return {
+            "cv": float(self.cv),
+            "cv2": float(self.cv2),
+            "lv": float(self.lv),
+            "lvr": float(self.lvr),
+            "mean_isi_ms": float(self.mean_isi_ms),
+            "median_isi_ms": float(self.median_isi_ms),
+            "mean_rate_hz": float(self.mean_rate_hz),
+            "n_trials": int(self.n_trials),
+            "n_spikes": int(self.n_spikes),
+            "n_isis": int(self.n_isis),
+            "n_isi_pairs": int(self.n_isi_pairs),
+            "bursts": _ccg_deepcopy(self.bursts),
+            "n_bursts": int(self.n_bursts),
+            "burst_rate_hz": float(self.burst_rate_hz),
+            "burst_spike_fraction": float(self.burst_spike_fraction),
+            "mean_spikes_per_burst": float(self.mean_spikes_per_burst),
+            "mean_burst_duration_ms": float(self.mean_burst_duration_ms),
+            "mean_intraburst_rate_hz": float(self.mean_intraburst_rate_hz),
+            "max_surprise": float(self.max_surprise),
+            "is_degenerate": bool(self.is_degenerate),
+            "params": _ccg_deepcopy(self.params),
+            "diagnostics": _ccg_deepcopy(self.diagnostics),
+        }
+
+
+def spike_regularity_and_bursts(
+    spike_times: Any,
+    *,
+    refractory_ms: float = 5.0,
+    surprise_threshold: float = 3.0,
+    min_burst_spikes: int = 3,
+    duration_s: Optional[float] = None,
+    signal_class: Any = _OMITTED,
+) -> SpikeRegularityResult:
+    """Compute rate-invariant firing regularity (CV2, Lv, LvR) and Poisson-surprise bursts.
+
+    Evaluates global ISI ``cv`` alongside local consecutive-ISI metrics that
+    suppress confounding firing-rate nonstationarity:
+
+    - **CV2** (Holt et al., 1996): mean of ``2 |I_i - I_{i+1}| / (I_i + I_{i+1})``.
+    - **Lv** (Shinomoto et al., 2003): mean of ``3 ((I_i - I_{i+1}) / (I_i + I_{i+1}))^2``.
+    - **LvR** (Shinomoto et al., 2009, eq. 4): mean of
+      ``3 ((I_i - I_{i+1}) / (I_i + I_{i+1}))^2 * (1 + 4 R / (I_i + I_{i+1}))``
+      where ``R = refractory_ms / 1000``. Setting ``refractory_ms=0.0`` recovers
+      ``lvr == lv`` identically.
+
+    Consecutive ISI pairs are formed strictly within each trial (never bridging
+    across separate trials). Duplicate timestamps yielding ``I_i + I_{i+1} == 0``
+    are excluded from local metrics and counted in
+    ``diagnostics["n_zero_sum_pairs"]``.
+
+    Single-unit burst detection follows Legendy & Salcman (1985) using greedy
+    forward extension and head trimming per trial (seed span cap
+    ``0.5 * (min_burst_spikes - 1) / lambda``, forward gap stop
+    ``2.0 / lambda``, and lookahead of ``10`` spikes past the current best
+    end), with two explicit departures: (1) surprise is reported on a
+    **base-10** logarithmic scale (``surprise_threshold=3.0`` corresponds to
+    ``p <= 1e-3``, more permissive than Legendy & Salcman's natural-log
+    ``10``, i.e. base-10 ``4.34``), and (2) conditional on a burst starting at
+    spike ``i``, the exact Erlang(``n - 1``, ``lambda``) waiting-time tail
+    ``-log10 P(Pois(lambda * dt) >= n - 1)`` is computed via
+    ``scipy.stats.poisson.logsf(n - 2, lambda * dt)`` with an exact convergent
+    log-space series fallback when ``pdtrc`` underflows below ``~4.94e-324``,
+    rather than the unconditioned ``n``-spike Poisson tail.
+
+    Args:
+        spike_times: 1-D spike-time array in seconds, or a sequence of per-trial
+            1-D spike-time arrays in seconds. Each trial is sorted independently.
+        refractory_ms: Refractory period constant ``R`` in ms for ``LvR``
+            (finite float >= 0, default ``5.0``).
+        surprise_threshold: Minimum base-10 Poisson surprise for retaining a
+            burst (finite float > 0, default ``3.0``).
+        min_burst_spikes: Minimum spikes per burst (integer >= 2, default ``3``).
+        duration_s: Optional total observation duration in seconds covering the
+            summed within-trial spike spans. When provided,
+            ``mean_rate_hz = n_spikes / duration_s``; when ``None``,
+            ``mean_rate_hz = n_isis / observed_span_s``.
+        signal_class: Signal class identifier (e.g., ``'spikes'``, ``'generic'``);
+            validated via :func:`jnwb._units._check_signal_class` (omitting
+            emits a ``FutureWarning``).
+
+    Returns:
+        SpikeRegularityResult: Structured dataclass supporting attribute and
+        mapping access and ``.to_dict()``.
+
+    Raises:
+        ValueError: On non-numeric/boolean/complex/non-finite/masked/DataFrame
+            inputs, 2-D arrays or mixed scalar/array sequences, overflowed
+            inter-spike intervals, invalid hyperparameters, or ``duration_s``
+            shorter than the observed within-trial spike span.
+
+    References:
+        Shinomoto, S., Shima, K., & Tanji, J. (2003). Differences in spiking
+        patterns among cortical neurons. Neural Computation, 15(12), 2823-2842.
+        doi:10.1162/089976603322518759
+
+        Shinomoto, S., et al. (2009). Relating neuronal firing patterns to
+        functional differentiation of cerebral cortex. PLoS Computational
+        Biology, 5(7), e1000433. doi:10.1371/journal.pcbi.1000433
+
+        Holt, G. R., Softky, W. R., Koch, C., & Douglas, R. J. (1996).
+        Comparison of discharge variability in vitro and in vivo in cat visual
+        cortex neurons. Journal of Neurophysiology, 75(5), 1806-1814.
+        doi:10.1152/jn.1996.75.5.1806
+
+        Legendy, C. R., & Salcman, M. (1985). Bursts and recurrences of bursts
+        in the spike trains of spontaneously active striate cortex neurons.
+        Journal of Neurophysiology, 53(4), 926-939.
+        doi:10.1152/jn.1985.53.4.926
+    """
+    from ._spike_regularity import (
+        _compute_spike_regularity_and_bursts,
+        _validate_regularity_inputs,
+    )
+
+    func_name = "spike_regularity_and_bursts"
+    _check_signal_class(func_name, signal_class, 1)
+    checked_class = None if signal_class is _OMITTED else signal_class
+    cfg = _validate_regularity_inputs(
+        spike_times,
+        refractory_ms,
+        surprise_threshold,
+        min_burst_spikes,
+        duration_s,
+        func_name,
+    )
+    out = _compute_spike_regularity_and_bursts(cfg, checked_class)
+    return SpikeRegularityResult(**out)
+

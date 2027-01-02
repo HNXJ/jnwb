@@ -1,6 +1,6 @@
 # Complete API Reference
 
-All 353 core functions, classes, and constants exported in the top-level jnwb namespace.
+All 355 core functions, classes, and constants exported in the top-level jnwb namespace.
 
 > Generated from `jnwb.__all__`, `inspect.signature`, and runtime docstrings. Do not edit by hand — run `python scripts/generate_api_md.py --write`.
 
@@ -433,6 +433,7 @@ All 353 core functions, classes, and constants exported in the top-level jnwb na
 | jnwb.PoissonHMMResult | class | *Result of :func:`poisson_hmm`.* |
 | jnwb.PopulationCouplingResult | class | *Result of :func:`population_coupling` (Okun et al., 2015).* |
 | jnwb.SpikeFieldCouplingResult | class | *Result of :func:`spike_field_coupling`.* |
+| jnwb.SpikeRegularityResult | class | *Structured result of :func:`spike_regularity_and_bursts`.* |
 | jnwb.SpikeTrainDistanceResult | class | *Result of :func:`spike_train_distance`.* |
 | jnwb.SpikeTrainsCSR | class | *Read-only Compressed Sparse Row (CSR) multi-unit spike-train container.* |
 | jnwb.SpikeTriggeredAverageResult | class | *Result of :func:`spike_triggered_average`.* |
@@ -454,6 +455,7 @@ All 353 core functions, classes, and constants exported in the top-level jnwb na
 | jnwb.population_coupling | function | `(activity: typing.Any, *, bin_ms: float, sigma_ms: float | None = 12.0, max_lag_ms: float = 0.0, n_surrogates: int, surrogate_method: str = 'circular_shift', rng: int | numpy.random._generator.Generator | None = 42) -> jnwb.spiking.PopulationCouplingResult`<br>*Compute single-neuron population coupling via leave-one-out stPR.* |
 | jnwb.spike_count_correlation | function | `(spike_times, *_positional, window_s: Tuple[float, float] = _REQUIRED, bin_ms: float) -> Dict[str, typing.Any]`<br>*Mean pairwise Pearson correlation of binned spike counts (Cohen and Kohn 2011).* |
 | jnwb.spike_field_coupling | function | `(spike_times: numpy.ndarray | Sequence[numpy.ndarray], field: numpy.ndarray, fs: float, freqs_hz: Sequence[float], *, t0_s: float = 0.0, n_cycles: float | Sequence[float] = 5.0, exclude_coi: bool = True, coi_sigma: float | None = None, n_surrogates: int, surrogate_method: str = 'circular_shift', rng: int | numpy.random._generator.Generator | None = 42) -> jnwb.spiking.SpikeFieldCouplingResult`<br>*Compute frequency-resolved spike-field phase coupling (PPC0, PPC1, PPC2, PLV).* |
+| jnwb.spike_regularity_and_bursts | function | `(spike_times: typing.Any, *, refractory_ms: float = 5.0, surprise_threshold: float = 3.0, min_burst_spikes: int = 3, duration_s: float | None = None, signal_class: typing.Any = _OMITTED) -> jnwb.spiking.SpikeRegularityResult`<br>*Compute rate-invariant firing regularity (CV2, Lv, LvR) and Poisson-surprise bursts.* |
 | jnwb.spike_train_distance | function | `(trains: typing.Any, other: typing.Any = None, *, method: str, q_hz: typing.Any = None, tau_s: typing.Any = None) -> jnwb.spiking.SpikeTrainDistanceResult`<br>*Compute exact Victor-Purpura or van Rossum spike-train metric distances.* |
 | jnwb.spike_triggered_average | function | `(spike_times: numpy.ndarray | typing.Any, field: numpy.ndarray, fs: float, *, win_ms: Tuple[float, float], t0_s: float = 0.0, baseline_ms: Tuple[float, float] | None = None, detrend: str | None = None, n_surrogates: int, surrogate_method: str = 'circular_shift', alpha: float = 0.05, rng: int | numpy.random._generator.Generator | None = 42) -> jnwb.spiking.SpikeTriggeredAverageResult`<br>*Compute time-domain spike-triggered average (STA) of a continuous signal.* |
 

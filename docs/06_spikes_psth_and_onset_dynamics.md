@@ -372,6 +372,8 @@ Additional population spiking measures in `jnwb.spiking` include `fleiss_kappa`,
 
 `mean_matched_fano_factor(counts, *, n_resamples, n_bins, bin_width=None, rng=42, weighted=True, ci_level=0.95, min_matched_points=5, eps=0.01, signal_class=...)` computes time-resolved raw and mean-matched Fano factors (Churchland et al., 2010) on 3-D `(n_units, n_trials, n_times)`, 4-D `(n_conditions, n_units, n_trials, n_times)`, or sequences of 3-D condition arrays with unequal trial counts (pass `n_bins=int` with `bin_width=None`, or `n_bins=None` with `bin_width=float`). At each time bin it fits a zero-intercept variance-on-mean slope (weighted by $1 / (\mu + \varepsilon)^2$ when `weighted=True`), subsamples `(condition, unit)` points to share the greatest common mean-count distribution across all time bins, and reports Rubin-style combined confidence intervals alongside `matched_mean_count`, `common_histogram`, and overlap diagnostics. All-zero bins return `NaN`, never `0` or `1`.
 
+`spike_regularity_and_bursts(spike_times, *, refractory_ms=5.0, surprise_threshold=3.0, min_burst_spikes=3, duration_s=None, signal_class=...)` evaluates global unbiased ISI `cv` alongside local consecutive-ISI metrics that suppress firing-rate nonstationarity: `cv2` ([Holt et al., 1996](references.md#spiking-population-measures)), `lv` ([Shinomoto et al., 2003](references.md#spiking-population-measures)), and refractory-revised `lvr` ([Shinomoto et al., 2009](references.md#unit-quality), eq. 4; `refractory_ms=0.0` recovers `lvr == lv`). Pairs never bridge across separate trials. Single-unit Poisson-surprise burst detection ([Legendy & Salcman, 1985](references.md#spiking-population-measures)) uses greedy forward extension and head trimming on a **base-10** logarithmic scale with the exact conditional Erlang-`(n - 1)` waiting-time tail `-log10 P(Pois(lambda * dt) >= n - 1)`, returning non-overlapping burst dicts and summary rates in a `SpikeRegularityResult`.
+
 `trough_to_peak_ms` runs from the larger extremum to the opposite one after it, so it is never
 negative. The flatness and sharpness thresholds have no default and no published value.
 Undefined input is NaN or a `ValueError` naming the reason, never 0.
@@ -442,6 +444,10 @@ type.
 - Smith & Kohn (2008)
 - Victor & Purpura (1997)
 - van Rossum (2001)
+- Shinomoto et al. (2003)
+- Shinomoto et al. (2009)
+- Holt et al. (1996)
+- Legendy & Salcman (1985)
 - Lee et al. (2021)
 - Lambiotte et al. (2008)
 - Lee et al. (2023)

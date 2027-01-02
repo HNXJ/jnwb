@@ -181,6 +181,14 @@ DECLARATIONS: Dict[str, Declaration] = {
         unit="unitless",
         base="seconds",
     ),
+    # "Rate-invariant firing regularity (CV2, Lv, LvR) and Poisson-surprise bursts"; seconds.
+    "jnwb.spiking.spike_regularity_and_bursts": Declaration(
+        input_class=frozenset({"spikes"}),
+        estimator="local ISI regularity and Poisson-surprise burst detector",
+        estimand="CV, CV2, Lv, LvR, and base-10 waiting-time surprise bursts",
+        unit="unitless, ms, Hz, and s",
+        base="seconds",
+    ),
     # "Spike times of unit 1 (seconds)"; "Mutual Information (MI) in bits".
     "jnwb.connectivity._information.spike_mutual_information": Declaration(
         input_class=frozenset({"spikes"}),
