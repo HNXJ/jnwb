@@ -1,6 +1,6 @@
 # Complete API Reference
 
-All 387 core functions, classes, and constants exported in the top-level jnwb namespace.
+All 389 core functions, classes, and constants exported in the top-level jnwb namespace.
 
 > Generated from `jnwb.__all__`, `inspect.signature`, and runtime docstrings. Do not edit by hand — run `python scripts/generate_api_md.py --write`.
 
@@ -82,6 +82,7 @@ All 387 core functions, classes, and constants exported in the top-level jnwb na
 |---|---|---|
 | jnwb.AmplitudeEnvelopeCorrelationResult | class | *Structured result of :func:`amplitude_envelope_correlation`.* |
 | jnwb.CCAResult | class | *Result of :func:`canonical_correlation`.* |
+| jnwb.CCMResult | class | *Structured result of :func:`convergent_cross_mapping`.* |
 | jnwb.CommunicationSubspaceResult | class | *Result of :func:`communication_subspace`.* |
 | jnwb.CrossFrequencyDirectionalityResult | class | *Structured result of :func:`cross_frequency_directionality`.* |
 | jnwb.DirectedResult | class | *Uniform return type for every directed connectivity estimator.* |
@@ -94,6 +95,7 @@ All 387 core functions, classes, and constants exported in the top-level jnwb na
 | jnwb.bin_spikes | function | `(spike_times, window_s: Optional[Tuple[float, float]] = None, bin_ms: float = 10.0, trial_starts: Optional[Sequence[float]] = None, output: str = 'count', return_centers: bool = False, *, window: Optional[Tuple[float, float]] = None, bin_size_ms: Any = 10.0, label: Literal['center', 'right'] = 'center', dtype: Any = None)`<br>*Bridge spike data into the ``(n_trials, n_bins)`` contract used by every estimator.* |
 | jnwb.canonical_correlation | function | `(X: np.ndarray, Y: np.ndarray, *, n_components: Optional[int] = None, ridge_x: Optional[float] = None, ridge_y: Optional[float] = None, ridge_grid: Optional[Sequence[float]] = None, n_folds: int = 5, groups: Optional[np.ndarray] = None, standardize: bool = False, n_surrogates: int, surrogate_method: str = 'circular_shift', rng: RNGLike = 42, signal_class: Union[str, Tuple[str, str]] = _OMITTED) -> CCAResult`<br>*Estimate symmetric shared linear subspaces via regularized CV-CCA.* |
 | jnwb.communication_subspace | function | `(X: np.ndarray, Y: np.ndarray, *, max_rank: Optional[int] = None, n_folds: int = 5, ridge_grid: Optional[Sequence[float]] = None, groups: Optional[np.ndarray] = None, n_surrogates: int, surrogate_method: str = 'circular_shift', rng: RNGLike = 42, signal_class: Union[str, Tuple[str, str]] = _OMITTED) -> CommunicationSubspaceResult`<br>*Estimate a low-dimensional predictive communication subspace from ``X`` to ``Y``.* |
+| jnwb.convergent_cross_mapping | function | `(x: Any, y: Any, *, embed_dim: int = 3, delay: int = 1, library_sizes: Sequence[int] | np.ndarray | None = None, n_lib_samples: int = 20, theiler_radius: int | None = None, null_method: str, n_surrogates: int, rng: RNGLike = 42, signal_class: Any = _OMITTED) -> CCMResult`<br>*Estimate nonlinear directional coupling via Convergent Cross Mapping (CCM).* |
 | jnwb.cross_frequency_directionality | function | `(signal_phase: Any, fs: float, phase_band_hz: tuple[float, float], amp_band_hz: tuple[float, float], *, signal_amp: Any = None, nperseg: int | None = None, noverlap: int | None = None, filter_order: int = 4, edge_trim_samples: int = 0, n_surrogates: int, surrogate_method: str = 'time_shift', rng: RNGLike = 42, signal_class: Any = _OMITTED) -> CrossFrequencyDirectionalityResult`<br>*Estimate Cross-Frequency Directionality (Jiang et al., 2015).* |
 | jnwb.directed_connectivity | function | `(X, Y, method: str = 'granger', **kwargs) -> DirectedResult`<br>*One entry point for every estimator in ``DIRECTED_METHODS``.* |
 | jnwb.directed_network | function | `(signals, method: str = 'granger', labels: Optional[Sequence[str]] = None, fdr: bool = True, fdr_method: str = 'bh', n_jobs: int = 1, *, conditional: bool = False, signal_class: str = _OMITTED, **kwargs) -> Dict[str, Any]`<br>*All-pairs directed connectivity over N nodes.* |

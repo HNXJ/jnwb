@@ -464,6 +464,8 @@ __all__ = [
     'CrossFrequencyDirectionalityResult',
     'partial_directed_coherence',
     'PDCResult',
+    'convergent_cross_mapping',
+    'CCMResult',
 
     # Population decoding
     'majority_baseline',

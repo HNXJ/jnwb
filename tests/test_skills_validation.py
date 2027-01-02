@@ -1085,6 +1085,12 @@ _RETURN_CONTENT_PROBES = {
         fs=250.0, band_hz=(10.0, 25.0),
         n_surrogates=0, rng=0, signal_class="lfp",
     ),
+    "convergent_cross_mapping": lambda: jnwb.convergent_cross_mapping(
+        np.random.default_rng(0).normal(size=60),
+        np.random.default_rng(1).normal(size=60),
+        n_lib_samples=3, null_method="circular_shift",
+        n_surrogates=0, rng=0, signal_class="generic",
+    ),
     "ged": lambda: jnwb.ged(
         np.random.default_rng(0).normal(size=(4, 40)),
         np.random.default_rng(1).normal(size=(4, 40)),

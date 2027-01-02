@@ -132,10 +132,14 @@ from ._pdc import (
     PDCResult as PDCResult,
     partial_directed_coherence as partial_directed_coherence,
 )
+from ._ccm import (
+    CCMResult as CCMResult,
+    convergent_cross_mapping as convergent_cross_mapping,
+)
 
 
 # Public classes keep the module path they had before the split, so pickles and reprs
 # that name it still resolve.
-for _cls in (DirectedResult, CommunicationSubspaceResult, CCAResult, MultisetCCAResult, GaussianCopulaMIResult, PIDResult, CrossFrequencyDirectionalityResult, AmplitudeEnvelopeCorrelationResult, PDCResult):
+for _cls in (DirectedResult, CommunicationSubspaceResult, CCAResult, MultisetCCAResult, GaussianCopulaMIResult, PIDResult, CrossFrequencyDirectionalityResult, AmplitudeEnvelopeCorrelationResult, PDCResult, CCMResult):
     _cls.__module__ = __name__
 del _cls

@@ -391,6 +391,8 @@ EXPORT_MODULES: dict[str, str] = {
     "CrossFrequencyDirectionalityResult": "connectivity",
     "partial_directed_coherence": "connectivity",
     "PDCResult": "connectivity",
+    "convergent_cross_mapping": "connectivity",
+    "CCMResult": "connectivity",
     # spiking
     "SpikeTrainsCSR": "spiking",
     "compute_response_metrics": "spiking",

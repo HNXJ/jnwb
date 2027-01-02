@@ -331,6 +331,10 @@ linear co-variation, not causal interaction.
 
 `amplitude_envelope_correlation(data, *, fs, band_hz, orthogonalize=True, envelope_transform="linear", filter_order=4, edge_trim_s=0.0, n_surrogates, surrogate_method="auto", min_shift_s=None, fdr_alpha=0.05, rng=42, signal_class=...)` computes pairwise raw and power-orthogonalized band-limited amplitude-envelope correlations across 2-D `(n_channels, n_samples)` or 3-D `(n_trials, n_channels, n_samples)` arrays ([Hipp et al., 2012](references.md#coherence-and-phase)), returning an `AmplitudeEnvelopeCorrelationResult`. Pairwise orthogonalization removes instantaneous zero-lag components before correlating linear or log envelopes (`"log"` matches Hipp et al.'s log-power transform), reporting `zero_lag_leakage = raw_aec - orth_aec` (which also includes attenuation of genuine lagged coupling). Optional `trial_shuffle` or `circular_shift` surrogates return two-sided Phipson-Smyth `p_values`, BH-FDR `q_values`/`significant`, and max-statistic FWER `p_global`.
 
+### Convergent cross mapping (`convergent_cross_mapping`)
+
+`convergent_cross_mapping(x, y, *, embed_dim=3, delay=1, library_sizes=None, n_lib_samples=20, theiler_radius=None, null_method, n_surrogates, rng=42, signal_class=...)` tests nonlinear directional coupling between shadow manifolds reconstructed within each trial ([Sugihara et al., 2012](references.md#directed-connectivity); [Takens, 1981](references.md#directed-connectivity)), returning a `CCMResult`. Following the library direction convention, `x_to_y` reports $\rho(X, \hat{X} \mid M_Y)$ (testing $X \to Y$) and `y_to_x` reports $\rho(Y, \hat{Y} \mid M_X)$ (testing $Y \to X$), paired with convergence gains `rho(L_max) - rho(L_min)` and cached-weight Phipson-Smyth surrogates (`"phase_randomization"`, `"circular_shift"`, `"trial_shuffle"`, or `"time_shuffle"`).
+
 ## References
 
 The methods on this page are cited in [References](references.md).

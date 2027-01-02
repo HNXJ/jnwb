@@ -20,12 +20,12 @@ no cell, so those 7 are among the `unrecorded` lines unless a later record names
 
 Source read names the commit whose diff of the cell was read, or the ruling, or `none`. A cell read against its text names the URL read and the quote (at most 15 words) that decides it; `none: <what was tried>` when no text was reachable or the text cannot decide the claim.
 
-- claim cells: 186
+- claim cells: 188
 - cut: 59
 - reworded: 6
 - confirmed: 18
 - kept: 14
-- unrecorded: 89
+- unrecorded: 91
 
 | Section | Reference | Column | Verdict | Source read |
 |---|---|---|---|---|
@@ -145,6 +145,8 @@ Source read names the commit whose diff of the cell was read, or the ruling, or 
 | Directed connectivity | Baccalá, L. A., Takahashi, D. Y., & Sameshima, K. (2007) | claim | unrecorded | none: added with partial_directed_coherence in 0.3.6 |
 | Directed connectivity | Kamiński, M. J., & Blinowska, K. J. (1991) | claim | unrecorded | none: added with partial_directed_coherence in 0.3.6 |
 | Directed connectivity | Jiang, H., Bahramisharif, A., van Gerven, M. A. J., & Jensen, O. (2015) | claim | unrecorded | none: added with cross_frequency_directionality in 0.3.6 |
+| Directed connectivity | Sugihara, G., May, R., Ye, H., Hsieh, C.-h., Deyle, E., Fogarty, M., & Munch, S. (2012) | claim | unrecorded | none: added with `convergent_cross_mapping` in 0.3.6 |
+| Directed connectivity | Takens, F. (1981) | claim | unrecorded | none: added with `convergent_cross_mapping` in 0.3.6 |
 | Representational analysis | Churchland, M. M., Cunningham, J. P., Kaufman, M. T., Foster, J. D., Nuyujukian, P., Ryu, S. I., & Shenoy, K. V. (2012) | claim | unrecorded | none: added with jpca in 0.3.6 |
 | Representational analysis | Elsayed, G. F., & Cunningham, J. P. (2017) | claim | unrecorded | none: added with jpca in 0.3.6 |
 | Representational analysis | Kobak, D., Brendel, W., Constantinidis, C., Feierstein, C. E., Kepecs, A., Mainen, Z. F., Qi, X.-L., Romo, R., Uchida, N., & Machens, C. K. (2016) | claim | unrecorded | none: added with dpca in 0.3.6 |

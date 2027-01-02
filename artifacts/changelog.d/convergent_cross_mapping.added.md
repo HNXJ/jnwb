@@ -1,0 +1,1 @@
+- **added** (`convergent_cross_mapping`, `CCMResult`): nonlinear CCM directionality (`jnwb/connectivity/_ccm.py`).

@@ -548,6 +548,10 @@ def _rng_probes():
         "amplitude_envelope_correlation": lambda r: jnwb.amplitude_envelope_correlation(
             g.normal(size=(4, 3, 200)), fs=250.0, band_hz=(10.0, 25.0),
             n_surrogates=3, rng=r, signal_class="lfp"),
+        "convergent_cross_mapping": lambda r: jnwb.convergent_cross_mapping(
+            g.normal(size=60), g.normal(size=60),
+            n_lib_samples=3, null_method="circular_shift",
+            n_surrogates=3, rng=r, signal_class="generic"),
         "gpfa": lambda r: jnwb.gpfa(
             g.poisson(2.0, size=(6, 4, 8)), bin_s=0.025,
             n_components=2, n_folds=3, max_iter=8, rng=r, signal_class="spikes"),
