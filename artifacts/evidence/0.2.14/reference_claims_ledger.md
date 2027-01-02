@@ -20,12 +20,12 @@ no cell, so those 7 are among the `unrecorded` lines unless a later record names
 
 Source read names the commit whose diff of the cell was read, or the ruling, or `none`. A cell read against its text names the URL read and the quote (at most 15 words) that decides it; `none: <what was tried>` when no text was reachable or the text cannot decide the claim.
 
-- claim cells: 149
+- claim cells: 150
 - cut: 59
 - reworded: 6
 - confirmed: 18
 - kept: 14
-- unrecorded: 52
+- unrecorded: 53
 
 | Section | Reference | Column | Verdict | Source read |
 |---|---|---|---|---|
@@ -40,6 +40,7 @@ Source read names the commit whose diff of the cell was read, or the ruling, or 
 | Signal processing | Cole, S., & Voytek, B. (2019) | claim | unrecorded | none: added with cycle_by_cycle in 0.3.6 |
 | Signal processing | Kim, Y. C., & Powers, E. J. (1979) | claim | unrecorded | none: added with bicoherence in 0.3.6 |
 | Signal processing | Wen, H., & Liu, Z. (2016) | claim | unrecorded | none: added with irasa in 0.3.6 |
+| Signal processing | Nikulin, V. V., Nolte, G., & Curio, G. (2011) | claim | unrecorded | none: added with ssd in 0.3.6 |
 | Laminar analysis | Mendoza-Halliday, D., et al. (2024) | claim | cut | 84ba900b diff: claim cut to what the abstract and the code decide |
 | Laminar analysis | Bastos, A. M., et al. (2018) | claim | cut | 84ba900b diff: claim cut to what the abstract and the code decide |
 | Laminar analysis | Bastos, A. M., et al. (2021) | claim | confirmed | https://elifesciences.org/articles/60824 "The cross-over between the relative power of the gamma and alpha-beta bands was used" |

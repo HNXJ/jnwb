@@ -117,6 +117,7 @@ RETURNED_BY = {
     "CycleByCycleResult": ["cycle_by_cycle"],
     "BicoherenceResult": ["bicoherence"],
     "IRASAResult": ["irasa"],
+    "SSDResult": ["ssd"],
     "CrossValidatedPCAResult": ["cross_validated_pca"],
     "RSANoiseCeilingResult": ["rsa_noise_ceiling"],
     "SpikeFieldCouplingResult": ["spike_field_coupling"],

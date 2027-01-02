@@ -100,6 +100,10 @@ from ._irasa import (
     IRASAResult,
     irasa,
 )
+from ._ssd import (
+    SSDResult,
+    ssd,
+)
 
 # Public classes keep the module path they had before the split, so pickles and reprs
 # that name it still resolve.
@@ -112,6 +116,7 @@ for _cls in (
     CycleByCycleResult,
     BicoherenceResult,
     IRASAResult,
+    SSDResult,
 ):
     _cls.__module__ = __name__
 del _cls

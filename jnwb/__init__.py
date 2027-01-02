@@ -394,6 +394,8 @@ __all__ = [
     'bicoherence',
     'IRASAResult',
     'irasa',
+    'SSDResult',
+    'ssd',
     'bipolar_reference',
     'laplacian_reference',
     'common_average_reference',

@@ -320,6 +320,8 @@ EXPORT_MODULES: dict[str, str] = {
     "bicoherence": "spectral",
     "IRASAResult": "spectral",
     "irasa": "spectral",
+    "SSDResult": "spectral",
+    "ssd": "spectral",
     "bipolar_reference": "spectral",
     "laplacian_reference": "spectral",
     "common_average_reference": "spectral",

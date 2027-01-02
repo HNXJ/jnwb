@@ -227,6 +227,10 @@ returns the slope, near -2, under the key `slope`.
 
 `irasa(data, fs, *, freq_range_hz=None, hset=(1.10..1.90), nperseg=None, noverlap=None, fit_aperiodic=True, signal_class=...)` separates scale-free fractal (`1/f^beta`) power from narrowband oscillatory peaks nonparametrically by taking the median geometric mean of Welch Hann-windowed spectra across reciprocal polyphase-resampled `(h, 1/h)` pairs, returning an `IRASAResult` with `mixed`, `fractal`, `oscillatory = mixed - fractal`, and optional log-log OLS `aperiodic_exponent` (positive for `1/f^beta` decay), `aperiodic_offset`, and `aperiodic_r2`. Frequencies are restricted to `<= fs / (2 * max(hset))` to prevent resampling aliasing.
 
+### Spatio-Spectral Decomposition (`ssd`)
+
+`ssd(data, fs, signal_band_hz, *, noise_band_hz=None, noise_gap_hz=1.0, filter_order=2, n_components=None, rank_tol=1e-6, reg=0.0, edge_trim_samples=0, signal_class=...)` solves the rank-reduced generalized eigenvalue problem maximizing narrowband power in `signal_band_hz` relative to flanking broadband noise, returning an `SSDResult` with backward `filters`, Haufe forward activation `patterns`, descending SNR `eigenvalues`, and projected `sources` (`Var(sources[j]) == eigenvalues[j]`, scaled in flanking-noise SD units when `reg == 0`; `W^T C_n_reg W = I_k` when `reg > 0`). Use `patterns` (not `filters`) for spatial or laminar depth localization.
+
 ## 2. Digital Filtering (`jnwb.filtering`)
 
 Zero-phase (`zero_phase=True`, acausal forward-backward) and causal (`zero_phase=False`) filtering via Second-Order Sections (SOS):

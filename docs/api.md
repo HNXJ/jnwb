@@ -1,6 +1,6 @@
 # Complete API Reference
 
-All 341 core functions, classes, and constants exported in the top-level jnwb namespace.
+All 343 core functions, classes, and constants exported in the top-level jnwb namespace.
 
 > Generated from `jnwb.__all__`, `inspect.signature`, and runtime docstrings. Do not edit by hand — run `python scripts/generate_api_md.py --write`.
 
@@ -379,6 +379,7 @@ All 341 core functions, classes, and constants exported in the top-level jnwb na
 | jnwb.IRASAResult | class | *Structured result of :func:`jnwb.irasa`.* |
 | jnwb.OscillatoryBurstsResult | class | *Result of :func:`oscillatory_bursts`.* |
 | jnwb.PACResult | class | *Result container returned by :func:`phase_amplitude_coupling`.* |
+| jnwb.SSDResult | class | *Structured result of :func:`jnwb.ssd`.* |
 | jnwb.WaveletCoherenceResult | class | *Result of :func:`wavelet_coherence`.* |
 | jnwb.aggregate_to_db | function | `(power, baseline, *, how: str, aggregate_over = None, nan_policy: str = 'propagate')`<br>*Form a power ratio, aggregate on the RATIO scale, and take ``10*log10`` exactly once.* |
 | jnwb.aperiodic_fit | function | `(freqs_hz: numpy.ndarray = <required>, psd: numpy.ndarray = <required>, freq_range_hz: Tuple[float, float] = <required>, mode: str = 'fixed', *, robust: bool = False, freqs: numpy.ndarray = <required>, freq_range: Tuple[float, float] = <required>) -> jnwb.spectral.AperiodicFitResult | List[typing.Any]`<br>*Fit aperiodic 1/f spectral parameters directly to an existing power spectrum.* |
@@ -407,6 +408,7 @@ All 341 core functions, classes, and constants exported in the top-level jnwb na
 | jnwb.phase_amplitude_coupling | function | `(signal_phase: np.ndarray, fs: float, phase_band_hz: Tuple[float, float], amp_band_hz: Tuple[float, float], *, signal_amp: Optional[np.ndarray] = None, method: str = 'tort_mi', n_bins: int = 18, filter_order: int = 4, n_surrogates: int = 200, surrogate_method: str = 'time_shift', min_shift_s: Optional[float] = None, edge_trim_samples: int = 0, lags_s: Optional[Sequence[float]] = None, per_trial: bool = False, rng: RNGLike = 42) -> PACResult`<br>*Compute phase-amplitude coupling between a phase band and an amplitude band.* |
 | jnwb.relative_power | function | `(power: numpy.ndarray, baseline: numpy.ndarray, *, model: str = 'mean_of_ratios', axis: int | Tuple[int, ...] | None = None, device: str = 'cpu') -> numpy.ndarray`<br>*Compute relative power of a signal against baseline under an explicit mathematical estimand.* |
 | jnwb.spectral_tilt | function | `(lfp_trace: numpy.ndarray, fs: float | None = None, sampling_rate: float | None = None, freq_range_hz: Tuple[float, float] = (1.0, 100.0), device: str = 'cpu', *, freq_range: Tuple[float, float] = (1.0, 100.0)) -> Dict`<br>*Fit 1/f spectral tilt via linear regression of log10 power versus log10 frequency.* |
+| jnwb.ssd | function | `(data: Any, fs: float, signal_band_hz: tuple[float, float], *, noise_band_hz: tuple[float, float] | None = None, noise_gap_hz: float = 1.0, filter_order: int = 2, n_components: int | None = None, rank_tol: float = 1e-06, reg: float = 0.0, edge_trim_samples: int = 0, signal_class: Any = _OMITTED) -> SSDResult`<br>*Extract narrowband oscillatory components via Spatio-Spectral Decomposition.* |
 | jnwb.stratify_trials_by_power | function | `(signals_a: np.ndarray, signals_b: np.ndarray, *, fs: float, bands_hz: Union[Mapping[str, Tuple[float, float]], Tuple[float, float]], max_z_distance: float = 0.5, log_power: bool = True, metric: str = 'chebyshev') -> Dict[str, Any]`<br>*Match trials 1-to-1 across two conditions by joint band power.* |
 | jnwb.to_db | function | `(ratio)`<br>*``10*log10(ratio)`` with divide and invalid warnings silenced — average power, divide by baseline, then take the logarithm exactly once.* |
 | jnwb.voltage_curvature_1d | function | `(lfp_matrix: numpy.ndarray, pitch_um: float, axis: int = 0, *, bad_channel_mask: numpy.ndarray | None = None) -> numpy.ndarray`<br>*Compute the discrete second spatial derivative of extracellular potential along a laminar probe.* |

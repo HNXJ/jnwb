@@ -222,6 +222,7 @@ LEAF = {
     'point_process_glm': 'y',
     'spike_field_coupling': 'field',
     'spike_train_distance': 'trains',
+    'ssd': 'data',
     'population_coupling': 'activity',
     'intrinsic_timescale': 'activity',
     'detect_cell_assemblies': 'activity',
@@ -608,6 +609,11 @@ def _overrides(rng):
             "fs": 500.0,
             "nperseg": 100,
             "signal_class": "lfp"},
+        "ssd": {
+            "data": rng.standard_normal((4, 200)),
+            "fs": 250.0,
+            "signal_band_hz": (18.0, 22.0),
+            "signal_class": "lfp"},
         "wavelet_coherence": {
             "x": rng.standard_normal((4, 200)),
             "y": rng.standard_normal((4, 200)),
@@ -976,7 +982,7 @@ def _plain_functions():
 
 def test_examined_set_covers_every_plain_function():
     names = _plain_functions()
-    assert len(names) == 228, f"expected 228 plain functions, saw {len(names)}"
+    assert len(names) == 229, f"expected 229 plain functions, saw {len(names)}"
     assert set(EXEMPT) | set(LEAF) | set(NAN_PROPAGATES) == set(names)
     assert set(LEAF) & set(EXEMPT) == set()
     assert set(LEAF) & set(NAN_PROPAGATES) == set()

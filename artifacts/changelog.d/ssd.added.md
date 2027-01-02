@@ -1,0 +1,1 @@
+- Added `ssd` and `SSDResult` in `jnwb/spectral/_ssd.py` (`tests/test_ssd.py`).
