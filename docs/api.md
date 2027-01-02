@@ -1,6 +1,6 @@
 # Complete API Reference
 
-All 383 core functions, classes, and constants exported in the top-level jnwb namespace.
+All 385 core functions, classes, and constants exported in the top-level jnwb namespace.
 
 > Generated from `jnwb.__all__`, `inspect.signature`, and runtime docstrings. Do not edit by hand — run `python scripts/generate_api_md.py --write`.
 
@@ -128,6 +128,7 @@ All 383 core functions, classes, and constants exported in the top-level jnwb na
 | jnwb.ActivationPatternsResult | class | *Result of :func:`decoder_activation_patterns`.* |
 | jnwb.CCGPResult | class | *Structured result of :func:`jnwb.ccgp`.* |
 | jnwb.FisherInformationResult | class | *Structured result of :func:`fisher_information`.* |
+| jnwb.TRFResult | class | *Structured result of :func:`temporal_response_function`.* |
 | jnwb.TemporalGeneralizationResult | class | *Result of :func:`temporal_generalization`.* |
 | jnwb.assign_outer_folds | function | `(trials: pd.DataFrame, *, analysis_cols: tuple = ('session', 'analysis', 'slot_key'), group_col: str = 'cycle') -> pd.DataFrame`<br>*Assign deterministic leave-one-group-out outer folds without touching features.* |
 | jnwb.build_inner_validation_partitions | function | `(outer_trials: pd.DataFrame, *, analysis_cols: tuple = ('session', 'analysis', 'slot_key')) -> pd.DataFrame`<br>*Build nested inner train/validation partitions from outer-training groups.* |
@@ -139,6 +140,7 @@ All 383 core functions, classes, and constants exported in the top-level jnwb na
 | jnwb.majority_baseline | function | `(labels: np.ndarray) -> float`<br>*Accuracy of always predicting the most frequent class in ``labels``.* |
 | jnwb.nested_cv_linear_svm | function | `(X: np.ndarray, labels: np.ndarray, n_splits: int, rng: RNGLike = 42, *, groups: Union[np.ndarray, None] = None) -> Dict[str, Union[float, np.ndarray, dict, str]]`<br>*Outer stratified CV; inner GridSearchCV for C. No synthetic metrics.* |
 | jnwb.temporal_generalization | function | `(X: np.ndarray, labels: np.ndarray, *, n_splits: int = 5, groups: _TGMOpt[np.ndarray] = None, ridge_grid: _TGMOpt[_TGMSeq[float]] = None, standardize: bool = True, scoring: str = 'balanced_accuracy', n_surrogates: int, permutation_scheme: _TGMOpt[str] = None, rng: RNGLike = 42, signal_class: str = _OMITTED) -> TemporalGeneralizationResult`<br>*Compute cross-temporal population decoding generalization (King & Dehaene, 2014).* |
+| jnwb.temporal_response_function | function | `(stimulus: Any, response: Any, *, fs: float, lag_window_s: tuple[float, float] = (0.0, 0.25), direction: str = 'forward', alphas: Sequence[float] | np.ndarray | None = None, n_folds: int = 5, groups: Any = None, standardize: bool = True, null_method: str, n_surrogates: int, rng: RNGLike = 42, signal_class: Any = _OMITTED) -> TRFResult`<br>*Fit a cross-validated ridge Multivariate Temporal Response Function (mTRF).* |
 
 ## Module: jnwb.execution
 

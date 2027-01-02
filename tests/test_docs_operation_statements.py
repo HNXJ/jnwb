@@ -369,6 +369,10 @@ def _rng_probes():
         "permutation_entropy": lambda r: jnwb.permutation_entropy(
             g.normal(size=(2, 40)),
             null_method="time_shuffle", n_surrogates=3, rng=r, signal_class="lfp"),
+        "temporal_response_function": lambda r: jnwb.temporal_response_function(
+            g.normal(size=(6, 40, 2)), g.normal(size=(6, 40, 2)),
+            fs=100.0, lag_window_s=(0.0, 0.04), n_folds=3,
+            null_method="circular_shift", n_surrogates=3, rng=r, signal_class="lfp"),
         "dynamic_mode_decomposition": lambda r: jnwb.dynamic_mode_decomposition(
             g.normal(size=(3, 4, 25)), 0.01, n_folds=3,
             null_method="circular_shift", n_surrogates=3, rng=r, signal_class="lfp"),

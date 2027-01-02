@@ -257,6 +257,8 @@ EXPORT_MODULES: dict[str, str] = {
     "factor_analysis": "trajectory",
     "FactorAnalysisResult": "trajectory",
     "FisherInformationResult": "decoding",
+    "temporal_response_function": "decoding",
+    "TRFResult": "decoding",
     "gpfa": "trajectory",
     "GPFAResult": "trajectory",
     "intrinsic_dimensionality": "trajectory",

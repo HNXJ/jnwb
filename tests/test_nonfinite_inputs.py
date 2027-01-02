@@ -142,6 +142,7 @@ LEAF = {
     'canonical_correlation': 'X',
     'ccgp': 'X',
     'fisher_information': 'X',
+    'temporal_response_function': 'stimulus',
     'complex_tfr': 'data',
     'compute_multitaper_psd': 'data',
     'compute_population_trajectory': 'time_window_ms',
@@ -800,6 +801,15 @@ def _overrides(rng):
             "labels": np.repeat([0, 1], 12),
             "n_permutations": 0,
             "signal_class": "generic"},
+        "temporal_response_function": {
+            "stimulus": rng.standard_normal((6, 40, 2)),
+            "response": rng.standard_normal((6, 40, 2)),
+            "fs": 100.0,
+            "lag_window_s": (0.0, 0.04),
+            "n_folds": 3,
+            "null_method": "circular_shift",
+            "n_surrogates": 0,
+            "signal_class": "generic"},
         "trajectory_tangling": {
             "trajectories": rng.standard_normal((2, 10, 4)),
             "dt_s": 0.01,
@@ -1113,7 +1123,7 @@ def _plain_functions():
 
 def test_examined_set_covers_every_plain_function():
     names = _plain_functions()
-    assert len(names) == 249, f"expected 249 plain functions, saw {len(names)}"
+    assert len(names) == 250, f"expected 250 plain functions, saw {len(names)}"
     assert set(EXEMPT) | set(LEAF) | set(NAN_PROPAGATES) == set(names)
     assert set(LEAF) & set(EXEMPT) == set()
     assert set(LEAF) & set(NAN_PROPAGATES) == set()

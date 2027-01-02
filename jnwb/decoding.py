@@ -1722,6 +1722,236 @@ def fisher_information(
     return FisherInformationResult(**out)
 
 
+from ._trf import _compute_trf, _validate_trf_inputs  # noqa: E402
+
+
+@dataclass
+class TRFResult(DictAccessMixin):
+    """Structured result of :func:`temporal_response_function`.
+
+    Attributes:
+        weights: Fitted temporal response weights of shape
+            ``(n_input_features, n_lags, n_output_features)`` in original
+            ``output_unit / input_unit`` scale (non-finite entries possible
+            when input/output scale ratios exceed float64 range).
+        intercept: Fitted output intercept vector of shape
+            ``(n_output_features,)`` in output units.
+        lags_s: Lag axis in seconds of shape ``(n_lags,)``.
+        lags_samples: Integer lag axis in samples of shape ``(n_lags,)``.
+        best_alpha: Selected ridge penalty maximizing mean held-out Pearson
+            ``r`` across non-constant outputs (ties broken by largest alpha).
+        alphas: Candidate ridge penalty grid of shape ``(n_alphas,)``.
+        alpha_cv_r: Mean held-out Pearson ``r`` across outputs for each
+            candidate ``alpha``.
+        cv_r: Out-of-fold Pearson ``r`` per output feature at ``best_alpha``.
+        cv_r2: Out-of-fold coefficient of determination ``R^2`` per output
+            feature at ``best_alpha``.
+        mean_cv_r: Mean of finite entries in ``cv_r`` (``NaN`` if none).
+        mean_cv_r2: Mean of finite entries in ``cv_r2`` (``NaN`` if none).
+        p_value: Right-tailed Phipson-Smyth surrogate p-value for
+            ``mean_cv_r`` when ``n_surrogates > 0`` and non-degenerate, else
+            ``None``.
+        z_score: Standardized effect ``(mean_cv_r - surrogate_r_mean) /
+            surrogate_r_std`` when ``n_surrogates >= 2`` and null varies, else
+            ``NaN`` (or ``None`` when skipped).
+        surrogate_r_mean: Mean of valid surrogate ``mean_cv_r`` draws, or
+            ``None``.
+        surrogate_r_std: Sample SD (``ddof=1``) of valid surrogate
+            ``mean_cv_r`` draws, or ``None``.
+        output_p_values: Right-tailed Phipson-Smyth surrogate p-value per
+            output feature, or ``None``.
+        output_q_values: Benjamini-Hochberg FDR-adjusted per-output surrogate
+            q-values, or ``None``.
+        direction: ``"forward"`` (encoding) or ``"backward"`` (decoding).
+        n_trials: Trial count (``1`` for continuous 1-D/2-D inputs).
+        n_valid_samples: Cropped valid sample count per trial.
+        n_input_features: Predictor feature count.
+        n_output_features: Target feature count.
+        is_degenerate: ``True`` if predictor or target is completely constant.
+        seed_entropy: Integer seed entropy reproducing surrogate draws.
+        params: Provenance dictionary of resolved parameters.
+        diagnostics: Valid slice bounds, constant-column counts, and flags.
+    """
+
+    weights: np.ndarray
+    intercept: np.ndarray
+    lags_s: np.ndarray
+    lags_samples: np.ndarray
+    best_alpha: float
+    alphas: np.ndarray
+    alpha_cv_r: np.ndarray
+    cv_r: np.ndarray
+    cv_r2: np.ndarray
+    mean_cv_r: float
+    mean_cv_r2: float
+    p_value: float | None
+    z_score: float | None
+    surrogate_r_mean: float | None
+    surrogate_r_std: float | None
+    output_p_values: np.ndarray | None
+    output_q_values: np.ndarray | None
+    direction: str
+    n_trials: int
+    n_valid_samples: int
+    n_input_features: int
+    n_output_features: int
+    is_degenerate: bool
+    seed_entropy: int
+    params: dict[str, Any] = field(default_factory=dict)
+    diagnostics: dict[str, Any] = field(default_factory=dict)
+
+    def to_dict(self) -> dict[str, Any]:
+        """Serialize result fields into JSON-safe Python types."""
+        return {
+            "weights": self.weights.tolist(),
+            "intercept": self.intercept.tolist(),
+            "lags_s": self.lags_s.tolist(),
+            "lags_samples": self.lags_samples.tolist(),
+            "best_alpha": self.best_alpha,
+            "alphas": self.alphas.tolist(),
+            "alpha_cv_r": self.alpha_cv_r.tolist(),
+            "cv_r": self.cv_r.tolist(),
+            "cv_r2": self.cv_r2.tolist(),
+            "mean_cv_r": self.mean_cv_r,
+            "mean_cv_r2": self.mean_cv_r2,
+            "p_value": self.p_value,
+            "z_score": self.z_score,
+            "surrogate_r_mean": self.surrogate_r_mean,
+            "surrogate_r_std": self.surrogate_r_std,
+            "output_p_values": (
+                None if self.output_p_values is None else self.output_p_values.tolist()
+            ),
+            "output_q_values": (
+                None if self.output_q_values is None else self.output_q_values.tolist()
+            ),
+            "direction": self.direction,
+            "n_trials": self.n_trials,
+            "n_valid_samples": self.n_valid_samples,
+            "n_input_features": self.n_input_features,
+            "n_output_features": self.n_output_features,
+            "is_degenerate": self.is_degenerate,
+            "seed_entropy": self.seed_entropy,
+            "params": deepcopy(self.params),
+            "diagnostics": deepcopy(self.diagnostics),
+        }
+
+
+def temporal_response_function(
+    stimulus: Any,
+    response: Any,
+    *,
+    fs: float,
+    lag_window_s: tuple[float, float] = (0.0, 0.25),
+    direction: str = "forward",
+    alphas: Sequence[float] | np.ndarray | None = None,
+    n_folds: int = 5,
+    groups: Any = None,
+    standardize: bool = True,
+    null_method: str,
+    n_surrogates: int,
+    rng: RNGLike = DEFAULT_SEED,
+    signal_class: Any = _OMITTED,
+) -> TRFResult:
+    """Fit a cross-validated ridge Multivariate Temporal Response Function (mTRF).
+
+    Models lagged linear stimulus-response mappings (Crosse et al., 2016;
+    Theunissen et al., 2001; Holdgraf et al., 2017) using valid-slice lag
+    matrices (no zero-padding bias and no cross-trial wrapping) and thin-SVD
+    ridge cross-validation. For ``direction="forward"``, predicts ``response``
+    from lagged ``stimulus`` ``X(t - k)``; for ``direction="backward"``,
+    reconstructs ``stimulus`` from future/past ``response`` ``X(t + k)``.
+
+    Surrogate testing evaluates held-out ``mean_cv_r`` and per-output ``cv_r``
+    at the fixed selected ``best_alpha`` reusing precomputed fold SVDs (rather
+    than re-tuning ``alpha`` inside every surrogate draw; when ``alphas`` spans
+    many candidates this can be slightly optimistic under the null). Under
+    ``null_method="trial_shuffle"``, supplying ``groups`` restricts permutations
+    within each group to preserve block exchangeability. Under
+    ``null_method="circular_shift"``, non-periodic edge wrapping introduces a
+    discontinuity and short shifts within the lag span remain conservative.
+
+    Args:
+        stimulus: Real finite 1-D ``(n_samples,)``, 2-D
+            ``(n_samples, n_stim_features)``, or 3-D
+            ``(n_trials, n_samples, n_stim_features)`` array.
+        response: Real finite array matching ``stimulus`` trial structure and
+            ``n_samples``.
+        fs: Positive finite sampling rate in Hz.
+        lag_window_s: Inclusive lag interval ``(tmin_s, tmax_s)`` in seconds.
+        direction: ``"forward"`` (encoding) or ``"backward"`` (decoding).
+        alphas: Optional 1-D sequence of strictly positive ridge penalties.
+            ``None`` uses ``np.logspace(-2, 6, 9)``.
+        n_folds: Number of CV folds (``>= 2``): contiguous time blocks for
+            1-D/2-D continuous input, or whole-trial / grouped folds for 3-D.
+        groups: Optional 1-D group labels of length ``n_trials`` for grouped
+            CV on 3-D inputs.
+        standardize: Exact Python ``bool``. If ``True``, centers and z-scores
+            lagged design columns inside each training fold.
+        null_method: Required keyword-only surrogate scheme:
+            ``"trial_shuffle"`` (requires 3-D input with ``n_trials >= 2``) or
+            ``"circular_shift"`` (independent per-trial circular shifts of
+            targets prior to valid-slice cropping).
+        n_surrogates: Required keyword-only non-negative integer number of
+            surrogate draws (``0`` skips surrogate testing).
+        rng: Random seed, ``np.random.Generator``, or ``None``.
+        signal_class: Optional modality tag (see ``SIGNAL_CLASSES``).
+
+    Returns:
+        :class:`TRFResult` supporting attribute access, mapping access, and
+        ``.to_dict()``.
+
+    Raises:
+        TypeError: If ``null_method`` or ``n_surrogates`` is omitted, ``rng``
+            is invalid, or required keyword arguments are missing.
+        ValueError: If inputs are non-numeric, boolean, complex, masked,
+            DataFrame, non-finite, shape-mismatched, or yield too few valid
+            samples/groups; or if any hyperparameter or ``signal_class`` is
+            invalid.
+
+    References:
+        Crosse, M. J., Di Liberto, G. M., Bednar, A., & Lalor, E. C. (2016).
+        The Multivariate Temporal Response Function (mTRF) Toolbox: A MATLAB
+        Toolbox for Relating Neural Signals to Continuous Stimuli. Frontiers in
+        Human Neuroscience, 10, 604. doi:10.3389/fnhum.2016.00604
+
+        Theunissen, F. E., David, S. V., Singh, N. C., Hsu, A., Vinje, W. E.,
+        & Gallant, J. L. (2001). Estimating spatio-temporal receptive fields of
+        auditory and visual neurons from their responses to natural stimuli.
+        Network: Computation in Neural Systems, 12(3), 289-316.
+        doi:10.1080/net.12.3.289.316
+
+        Holdgraf, C. R., Rieger, J. W., Micheli, C., Martin, S., Knight, R. T.,
+        & Theunissen, F. E. (2017). Encoding and Decoding Models in Cognitive
+        Electrophysiology. Frontiers in Systems Neuroscience, 11, 61.
+        doi:10.3389/fnsys.2017.00061
+
+        Phipson, B., & Smyth, G. K. (2010). Permutation p-values should never
+        be zero: calculating exact p-values when permutations are randomly
+        drawn. Statistical Applications in Genetics and Molecular Biology,
+        9(1). doi:10.2202/1544-6115.1585
+    """
+    func_name = "temporal_response_function"
+    _check_signal_class(func_name, signal_class, 1)
+    checked_class = None if signal_class is _OMITTED else signal_class
+    cfg = _validate_trf_inputs(
+        stimulus,
+        response,
+        fs=fs,
+        lag_window_s=lag_window_s,
+        direction=direction,
+        alphas=alphas,
+        n_folds=n_folds,
+        groups=groups,
+        standardize=standardize,
+        null_method=null_method,
+        n_surrogates=n_surrogates,
+        func_name=func_name,
+    )
+    gen, seed_entropy = recorded_rng(rng, func_name)
+    out = _compute_trf(cfg, gen=gen, seed_entropy=seed_entropy, checked_class=checked_class)
+    return TRFResult(**out)
+
+
 from ._lazy_exports import make_lazy_getattr
 
 _FACADE_EXPORTS = {

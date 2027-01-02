@@ -1099,6 +1099,12 @@ _RETURN_CONTENT_PROBES = {
         np.random.default_rng(0).normal(size=(24, 4)),
         np.repeat([0, 1], 12), n_permutations=0, rng=0, signal_class="generic",
     ),
+    "temporal_response_function": lambda: jnwb.temporal_response_function(
+        np.random.default_rng(0).normal(size=(6, 40, 2)),
+        np.random.default_rng(1).normal(size=(6, 40, 2)),
+        fs=100.0, lag_window_s=(0.0, 0.04), n_folds=3,
+        null_method="circular_shift", n_surrogates=0, rng=0, signal_class="generic",
+    ),
     "kernel_csd": lambda: jnwb.kernel_csd(
         np.random.default_rng(0).normal(size=8),
         np.arange(8, dtype=np.float64) * 100.0,

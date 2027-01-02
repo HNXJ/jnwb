@@ -474,6 +474,8 @@ __all__ = [
     'build_representation_ladder',
     'temporal_generalization',
     'TemporalGeneralizationResult',
+    'temporal_response_function',
+    'TRFResult',
     'decoder_activation_patterns',
     'ActivationPatternsResult',
     'AmplitudeEnvelopeCorrelationResult',

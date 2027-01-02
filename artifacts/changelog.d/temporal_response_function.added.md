@@ -1,0 +1,1 @@
+- Add `temporal_response_function` and `TRFResult` (`jnwb/_trf.py`, `jnwb/decoding.py`).

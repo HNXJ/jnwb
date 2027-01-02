@@ -132,6 +132,19 @@ subpopulation scaling curves (`subset_sizes`), and trial-label permutation p-val
 `FisherInformationResult`. Only unregularized `shrinkage="none"` (or `0.0`, `n_trials >= p_active + 4`) is
 bias-corrected with analytical SE/CI.
 
+### Temporal response functions (`temporal_response_function`)
+
+`temporal_response_function(stimulus, response, *, fs, lag_window_s=(0.0, 0.25), direction="forward", alphas=None, n_folds=5, groups=None, standardize=True, null_method, n_surrogates, rng=42, signal_class=...)`
+fits cross-validated ridge Multivariate Temporal Response Functions using valid-slice lag
+matrices (no zero-padding bias and no cross-trial wrapping) and thin-SVD ridge regularization
+([Crosse et al., 2016](references.md#representational-analysis);
+[Theunissen et al., 2001](references.md#representational-analysis);
+[Holdgraf et al., 2017](references.md#representational-analysis)). Set `direction="forward"`
+for encoding (`response` from `stimulus`) or `"backward"` for decoding (`stimulus` from
+`response`). Pass `null_method="trial_shuffle"` (on 3-D trials) or `"circular_shift"` with
+explicit `n_surrogates > 0` for Phipson-Smyth surrogate testing and Benjamini-Hochberg
+`output_q_values` evaluated at fixed `best_alpha`.
+
 ### Baselines & Fold Partitions
 
 ```python

@@ -20,12 +20,12 @@ no cell, so those 7 are among the `unrecorded` lines unless a later record names
 
 Source read names the commit whose diff of the cell was read, or the ruling, or `none`. A cell read against its text names the URL read and the quote (at most 15 words) that decides it; `none: <what was tried>` when no text was reachable or the text cannot decide the claim.
 
-- claim cells: 182
+- claim cells: 185
 - cut: 59
 - reworded: 6
 - confirmed: 18
 - kept: 14
-- unrecorded: 85
+- unrecorded: 88
 
 | Section | Reference | Column | Verdict | Source read |
 |---|---|---|---|---|
@@ -211,3 +211,6 @@ Source read names the commit whose diff of the cell was read, or the ruling, or 
 | Data format | Rübel, O., Tritt, A., Ly, R., Dichter, B. K., Ghosh, S., Niu, L., Baker, P., Soltesz, I., Ng, L., Svoboda, K., Frank, L., & Bouchard, K. E. (2022) | claim | confirmed | https://elifesciences.org/articles/78362 "allow convenient interfaces for writing and reading data according to the NWB schema" |
 | Representational analysis | Cohen, M. X. (2022) | claim | unrecorded | none: added with `ged` |
 | Representational analysis | Bernardi, S., Benna, M. K., Rigotti, M., Munuera, J., Fusi, S., & Salzman, C. D. (2020) | claim | unrecorded | none: added with `ccgp` |
+| Representational analysis | Crosse, M. J., Di Liberto, G. M., Bednar, A., & Lalor, E. C. (2016) | claim | unrecorded | none: added with `temporal_response_function` in 0.3.6 |
+| Representational analysis | Theunissen, F. E., David, S. V., Singh, N. C., Hsu, A., Vinje, W. E., & Gallant, J. L. (2001) | claim | unrecorded | none: added with `temporal_response_function` in 0.3.6 |
+| Representational analysis | Holdgraf, C. R., Rieger, J. W., Micheli, C., Martin, S., Knight, R. T., & Theunissen, F. E. (2017) | claim | unrecorded | none: added with `temporal_response_function` in 0.3.6 |

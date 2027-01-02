@@ -121,6 +121,7 @@ RETURNED_BY = {
     "LZComplexityResult": ["lempel_ziv_complexity"],
     "RecurrenceQuantificationResult": ["recurrence_quantification"],
     "PermutationEntropyResult": ["permutation_entropy"],
+    "TRFResult": ["temporal_response_function"],
     "IntrinsicTimescaleResult": ["intrinsic_timescale"],
     "CellAssembliesResult": ["detect_cell_assemblies"],
     "MeanMatchedFanoResult": ["mean_matched_fano_factor"],
