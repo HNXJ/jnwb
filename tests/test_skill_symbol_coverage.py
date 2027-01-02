@@ -88,6 +88,7 @@ RETURNED_BY = {
     "ChannelQualityReport": ["assess_channel_quality"],
     "CommunicationSubspaceResult": ["communication_subspace"],
     "CrossCorrelogramResult": ["cross_correlogram"],
+    "CrossFrequencyDirectionalityResult": ["cross_frequency_directionality"],
     "TickClock": ["derive_tick_clock"],
     "EffectiveRate": ["effective_rate"],
     "FactorAnalysisResult": ["factor_analysis"],

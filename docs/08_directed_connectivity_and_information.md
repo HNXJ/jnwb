@@ -319,6 +319,10 @@ linear co-variation, not causal interaction.
 
 `gaussian_copula_mi(x, y, *, z=None, y_type="continuous", bias_correct=True, n_surrogates, surrogate_method="row_shuffle", groups=None, rng=42, signal_class=...)` estimates multivariate mutual information `I(X; Y)` and conditional mutual information `I(X; Y | Z)` in bits via rank-based Gaussian copula normalization and Wishart digamma bias subtraction ([Ince et al., 2017](references.md#information-measures)), returning a `GaussianCopulaMIResult`. It supports continuous-continuous and continuous-discrete (`y_type="discrete"`) pairings, invariant to strictly increasing marginal transforms. When `z` is provided, it also reports `unconditional_mi_bits` and `interaction_information_bits = I(X; Y) - I(X; Y | Z)` (positive redundancy, negative joint-only co-information), with Freedman-Lane residual-permutation Phipson-Smyth p-values (re-projected onto `col(Z)^perp` for continuous `y`).
 
+### Cross-frequency directionality (`cross_frequency_directionality`)
+
+`cross_frequency_directionality(signal_phase, fs, phase_band_hz, amp_band_hz, *, signal_amp=None, nperseg=None, noverlap=None, filter_order=4, edge_trim_samples=0, n_surrogates, surrogate_method="time_shift", rng=42, signal_class=...)` computes the Phase Slope Index between a low-frequency phase-bearing signal and the Hilbert amplitude envelope of a bandpass-filtered high-frequency oscillation across `phase_band_hz` ([Jiang et al., 2015](references.md#directed-connectivity); [Nolte et al., 2008](references.md#directed-connectivity)), returning a `CrossFrequencyDirectionalityResult`. Positive `cfd` indicates low-frequency phase leads high-frequency amplitude; negative indicates amplitude leads phase. Zero-lag coupling yields `cfd` near `0`. Use `jackknife_z` for zero-lag-robust directional inference; two-sided Phipson-Smyth `p_value` tests global coupling (including zero-lag PAC). Warns when `amp_band_hz` is narrower than `2 * phase_band_hz[1]`.
+
 ## References
 
 The methods on this page are cited in [References](references.md).

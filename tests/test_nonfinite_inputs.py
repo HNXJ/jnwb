@@ -183,6 +183,7 @@ LEAF = {
     'gaze_departure_onsets': 'trial_starts',
     'generalized_phase': 'data',
     'cross_correlogram': 'source_spikes',
+    'cross_frequency_directionality': 'signal_phase',
     'get_snr_analysis': 'units_df[snr]',
     'granger': 'X',
     'granger_nonparametric': 'X',
@@ -647,6 +648,14 @@ def _overrides(rng):
             "y": rng.standard_normal((30, 2)),
             "n_surrogates": 0,
             "signal_class": "generic"},
+        "cross_frequency_directionality": {
+            "signal_phase": rng.standard_normal((4, 400)),
+            "fs": 500.0,
+            "phase_band_hz": (4.0, 12.0),
+            "amp_band_hz": (45.0, 85.0),
+            "nperseg": 200,
+            "n_surrogates": 0,
+            "signal_class": "lfp"},
         "wavelet_coherence": {
             "x": rng.standard_normal((4, 200)),
             "y": rng.standard_normal((4, 200)),
@@ -1035,7 +1044,7 @@ def _plain_functions():
 
 def test_examined_set_covers_every_plain_function():
     names = _plain_functions()
-    assert len(names) == 237, f"expected 237 plain functions, saw {len(names)}"
+    assert len(names) == 238, f"expected 238 plain functions, saw {len(names)}"
     assert set(EXEMPT) | set(LEAF) | set(NAN_PROPAGATES) == set(names)
     assert set(LEAF) & set(EXEMPT) == set()
     assert set(LEAF) & set(NAN_PROPAGATES) == set()

@@ -1036,6 +1036,11 @@ _RETURN_CONTENT_PROBES = {
         np.random.default_rng(1).normal(size=(30, 2)),
         n_surrogates=0, rng=0, signal_class="generic",
     ),
+    "cross_frequency_directionality": lambda: jnwb.cross_frequency_directionality(
+        np.random.default_rng(0).normal(size=(4, 400)),
+        500.0, (4.0, 12.0), (45.0, 85.0),
+        nperseg=200, n_surrogates=0, rng=0, signal_class="lfp",
+    ),
     "ged": lambda: jnwb.ged(
         np.random.default_rng(0).normal(size=(4, 40)),
         np.random.default_rng(1).normal(size=(4, 40)),
