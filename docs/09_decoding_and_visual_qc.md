@@ -108,6 +108,18 @@ pass `n_surrogates > 0` on 3-D inputs for trial-label permutation max-eigenvalue
 (asymptotically exchangeable under per-condition `center=True` centering). Use `patterns` (not
 `filters`) for spatial or laminar localization.
 
+### Cross-condition generalization performance (`ccgp`)
+
+`ccgp(X, dichotomy, conditions, *, null_method, n_surrogates, ridge=1.0, standardize=True, rng=42, signal_class=...)`
+measures abstract factorized geometry on 2-D `(n_trials, n_features)` arrays
+([Bernardi et al., 2020](references.md#representational-analysis)), returning a `CCGPResult` with
+leave-one-condition-pair-out `ccgp_score` (and `split_accuracies`), exact `m_0!`-bijection
+`parallelism_score` (for balanced `m_0 == m_1 <= 6`), and stratified CV `full_decoding_accuracy`.
+High `full_decoding_accuracy` paired with chance `ccgp_score` and low or negative
+`parallelism_score` indicates nonlinear context-specific coding rather than abstraction. Select
+`null_method="geometric"` (isotropic norm-matched centroid randomization preserving noise) or
+`"trial_label"` (trial permutation) with explicit `n_surrogates`.
+
 ### Baselines & Fold Partitions
 
 ```python

@@ -140,6 +140,7 @@ LEAF = {
     'coherence_bias_floor': 'signals',
     'communication_subspace': 'X',
     'canonical_correlation': 'X',
+    'ccgp': 'X',
     'complex_tfr': 'data',
     'compute_multitaper_psd': 'data',
     'compute_population_trajectory': 'time_window_ms',
@@ -675,6 +676,13 @@ def _overrides(rng):
             "reference": rng.standard_normal((4, 30)),
             "n_surrogates": 0,
             "signal_class": "generic"},
+        "ccgp": {
+            "X": rng.standard_normal((16, 4)),
+            "dichotomy": np.repeat([0, 1], 8),
+            "conditions": np.repeat([0, 1, 2, 3], 4),
+            "null_method": "trial_label",
+            "n_surrogates": 0,
+            "signal_class": "generic"},
         "trajectory_tangling": {
             "trajectories": rng.standard_normal((2, 10, 4)),
             "dt_s": 0.01,
@@ -988,7 +996,7 @@ def _plain_functions():
 
 def test_examined_set_covers_every_plain_function():
     names = _plain_functions()
-    assert len(names) == 230, f"expected 230 plain functions, saw {len(names)}"
+    assert len(names) == 231, f"expected 231 plain functions, saw {len(names)}"
     assert set(EXEMPT) | set(LEAF) | set(NAN_PROPAGATES) == set(names)
     assert set(LEAF) & set(EXEMPT) == set()
     assert set(LEAF) & set(NAN_PROPAGATES) == set()

@@ -349,6 +349,9 @@ def _rng_probes():
             s1, s2, s1[::-1] + s2, fs=1000.0, freq_bands="canonical", n_surrogates=5, rng=r),
         "coherence_bias_floor": lambda r: jnwb.coherence_bias_floor(
             g.normal(size=(2, 4, 500)), fs=1000.0, freq_bands="canonical", n_draws=5, rng=r),
+        "ccgp": lambda r: jnwb.ccgp(
+            g.normal(size=(16, 4)), np.repeat([0, 1], 8), np.repeat([0, 1, 2, 3], 4),
+            null_method="trial_label", n_surrogates=3, rng=r, signal_class="generic"),
         "ged": lambda r: jnwb.ged(
             g.normal(size=(4, 4, 30)), g.normal(size=(4, 4, 30)),
             n_surrogates=3, rng=r, signal_class="generic"),

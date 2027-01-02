@@ -121,6 +121,8 @@ EXPORT_MODULES: dict[str, str] = {
     "TemporalGeneralizationResult": "decoding",
     "decoder_activation_patterns": "decoding",
     "ActivationPatternsResult": "decoding",
+    "ccgp": "decoding",
+    "CCGPResult": "decoding",
     # onset fitting
     "causal_exp_smooth": "onset_fitting",
     "causal_gaussian_smooth": "onset_fitting",

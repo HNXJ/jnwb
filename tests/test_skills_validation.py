@@ -1023,6 +1023,11 @@ _RETURN_CONTENT_PROBES = {
         np.random.default_rng(1).normal(size=(4, 40)),
         n_surrogates=0, signal_class="generic",
     ),
+    "ccgp": lambda: jnwb.ccgp(
+        np.random.default_rng(0).normal(size=(16, 4)),
+        np.repeat([0, 1], 8), np.repeat([0, 1, 2, 3], 4),
+        null_method="trial_label", n_surrogates=0, rng=0, signal_class="generic",
+    ),
     "kernel_csd": lambda: jnwb.kernel_csd(
         np.random.default_rng(0).normal(size=8),
         np.arange(8, dtype=np.float64) * 100.0,

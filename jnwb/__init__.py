@@ -446,6 +446,8 @@ __all__ = [
     'TemporalGeneralizationResult',
     'decoder_activation_patterns',
     'ActivationPatternsResult',
+    'ccgp',
+    'CCGPResult',
 
     # Spiking response metrics
     'open_hdf5_array',

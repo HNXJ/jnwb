@@ -1,6 +1,6 @@
 # Complete API Reference
 
-All 345 core functions, classes, and constants exported in the top-level jnwb namespace.
+All 347 core functions, classes, and constants exported in the top-level jnwb namespace.
 
 > Generated from `jnwb.__all__`, `inspect.signature`, and runtime docstrings. Do not edit by hand — run `python scripts/generate_api_md.py --write`.
 
@@ -116,10 +116,12 @@ All 345 core functions, classes, and constants exported in the top-level jnwb na
 | Symbol | Type | Signature / Description |
 |---|---|---|
 | jnwb.ActivationPatternsResult | class | *Result of :func:`decoder_activation_patterns`.* |
+| jnwb.CCGPResult | class | *Structured result of :func:`jnwb.ccgp`.* |
 | jnwb.TemporalGeneralizationResult | class | *Result of :func:`temporal_generalization`.* |
 | jnwb.assign_outer_folds | function | `(trials: pd.DataFrame, *, analysis_cols: tuple = ('session', 'analysis', 'slot_key'), group_col: str = 'cycle') -> pd.DataFrame`<br>*Assign deterministic leave-one-group-out outer folds without touching features.* |
 | jnwb.build_inner_validation_partitions | function | `(outer_trials: pd.DataFrame, *, analysis_cols: tuple = ('session', 'analysis', 'slot_key')) -> pd.DataFrame`<br>*Build nested inner train/validation partitions from outer-training groups.* |
 | jnwb.build_representation_ladder | function | `(raster: np.ndarray, *, modality: str = 'SPK', spatial_axis_metadata: Union[Mapping[str, object], None] = None) -> Dict[str, object]`<br>*Return R0/R1/R2 representation contracts without fitting a model.* |
+| jnwb.ccgp | function | `(X: Any, dichotomy: Any, conditions: Any, *, null_method: str, n_surrogates: int, ridge: float = 1.0, standardize: bool = True, rng: Any = 42, signal_class: Any = _OMITTED) -> CCGPResult`<br>*Compute Cross-Condition Generalization Performance (CCGP) and Parallelism Score.* |
 | jnwb.decoder_activation_patterns | function | `(X: np.ndarray, weights: np.ndarray, *, standardize: bool = False, rcond: float = 1e-12, n_bootstrap: int = 0, ci_level: float = 0.95, groups: Union[np.ndarray, None] = None, rng: RNGLike = 42, signal_class: str = _OMITTED) -> ActivationPatternsResult`<br>*Transform linear backward decoder weights into interpretable forward activation patterns.* |
 | jnwb.fold_majority_baseline | function | `(y_train: np.ndarray, y_test: np.ndarray) -> float`<br>*Accuracy of predicting the training-fold majority class on the held-out fold.* |
 | jnwb.majority_baseline | function | `(labels: np.ndarray) -> float`<br>*Accuracy of always predicting the most frequent class in ``labels``.* |

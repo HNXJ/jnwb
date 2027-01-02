@@ -1323,6 +1323,12 @@ def decoder_activation_patterns(
     )
 
 
+from ._ccgp import CCGPResult, ccgp  # noqa: E402
+
+ccgp.__module__ = __name__
+CCGPResult.__module__ = __name__
+
+
 from ._lazy_exports import make_lazy_getattr
 
 _FACADE_EXPORTS = {

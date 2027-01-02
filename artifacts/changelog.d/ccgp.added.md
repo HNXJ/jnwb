@@ -1,0 +1,1 @@
+- Added `ccgp` and `CCGPResult` in `jnwb/_ccgp.py` (`tests/test_ccgp.py`).
