@@ -98,6 +98,7 @@ CLAIMS = [
      jnwb.validate_nwb, "max_plausible_volts", None),
     ("jnwb-connectivity", 'default `normalization="generalized"`',
      jnwb.partial_directed_coherence, "normalization", "generalized"),
+    ("jnwb-lfp-spectral", "narrow default flanks", jnwb.ssd, "noise_band_hz", None),
 ]
 
 _MENTION = re.compile(r"\bdefaults?\b|\bby default\b", re.IGNORECASE)
