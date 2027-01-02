@@ -174,6 +174,7 @@ LEAF = {
     'gpfa': 'spike_counts',
     'intrinsic_dimensionality': 'X',
     'dynamic_mode_decomposition': 'data',
+    'tensor_component_analysis': 'data',
     'fano_factor': 'window_s',
     'fdr_correct': 'p_values',
     'filter_by_criteria': 'df[firing_rate]',
@@ -664,6 +665,11 @@ def _overrides(rng):
             "null_method": "circular_shift",
             "n_surrogates": 0,
             "signal_class": "lfp"},
+        "tensor_component_analysis": {
+            "data": rng.standard_normal((6, 4, 8)),
+            "n_components": 2,
+            "n_restarts": 1,
+            "signal_class": "lfp"},
         "multiset_cca": {
             "views": rng.standard_normal((3, 30, 3)),
             "n_components": 1,
@@ -1089,7 +1095,7 @@ def _plain_functions():
 
 def test_examined_set_covers_every_plain_function():
     names = _plain_functions()
-    assert len(names) == 245, f"expected 245 plain functions, saw {len(names)}"
+    assert len(names) == 246, f"expected 246 plain functions, saw {len(names)}"
     assert set(EXEMPT) | set(LEAF) | set(NAN_PROPAGATES) == set(names)
     assert set(LEAF) & set(EXEMPT) == set()
     assert set(LEAF) & set(NAN_PROPAGATES) == set()

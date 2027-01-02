@@ -108,6 +108,7 @@ MODULE_DISPOSITION: Dict[str, Disposition] = {
     "_spread": "module-internal",
     "_sta": "module-internal",
     "_tangling": "module-internal",
+    "_tca": "module-internal",
     "_tgm": "module-internal",
     "_timescale": "module-internal",
     "_units": "module-internal",

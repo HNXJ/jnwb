@@ -1,0 +1,1 @@
+- Add `tensor_component_analysis` and `TCAResult` in `_tca.py` and `trajectory.py` for CP-ALS and NCP-HALS TCA.

@@ -262,6 +262,8 @@ EXPORT_MODULES: dict[str, str] = {
     "intrinsic_dimensionality": "trajectory",
     "IntrinsicDimensionalityResult": "trajectory",
     "dynamic_mode_decomposition": "trajectory",
+    "TCAResult": "trajectory",
+    "tensor_component_analysis": "trajectory",
     "DMDResult": "trajectory",
     "subspace_alignment": "trajectory",
     "SubspaceAlignmentResult": "trajectory",

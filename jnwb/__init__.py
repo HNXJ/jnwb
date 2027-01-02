@@ -288,6 +288,8 @@ __all__ = [
     'intrinsic_dimensionality',
     'IntrinsicDimensionalityResult',
     'dynamic_mode_decomposition',
+    'TCAResult',
+    'tensor_component_analysis',
     'DMDResult',
     'subspace_alignment',
     'SubspaceAlignmentResult',

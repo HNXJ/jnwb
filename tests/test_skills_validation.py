@@ -1044,6 +1044,10 @@ _RETURN_CONTENT_PROBES = {
         np.random.default_rng(0).normal(size=(3, 4, 25)),
         0.01, n_folds=3, null_method="circular_shift", n_surrogates=3, rng=0, signal_class="lfp",
     ),
+    "tensor_component_analysis": lambda: jnwb.tensor_component_analysis(
+        np.random.default_rng(0).normal(size=(5, 4, 6)),
+        n_components=2, n_restarts=2, rng=0, signal_class="lfp",
+    ),
     "multiset_cca": lambda: jnwb.multiset_cca(
         [np.random.default_rng(i).normal(size=(30, 3)) for i in range(3)],
         n_components=1, ridge=0.1, n_folds=3, n_surrogates=0, rng=0, signal_class="generic",

@@ -3600,3 +3600,187 @@ def dynamic_mode_decomposition(
     return DMDResult(**out)
 
 
+@dataclass
+class TCAResult(DictAccessMixin):
+    """Structured result of :func:`tensor_component_analysis`.
+
+    Attributes:
+        trial_factors: Unit-norm trial loadings, shape ``(n_trials, n_components)``.
+        feature_factors: Unit-norm feature/channel loadings, shape
+            ``(n_features, n_components)``.
+        time_factors: Unit-norm temporal loadings, shape ``(n_times, n_components)``.
+        weights: Nonnegative component scale weights sorted descending, shape
+            ``(n_components,)``.
+        r_squared: Variance explained ``R^2`` (``NaN`` for constant tensors where
+            total centered variance is zero).
+        explained_energy: ``1 - ||X - X_hat||_F^2 / ||X||_F^2`` (``1.0`` for
+            constant nonzero tensors).
+        reconstruction_error: Relative Frobenius error ``||X - X_hat||_F / ||X||_F``.
+        cv_r2: Leak-free speckled held-out entry ``R^2`` when ``cv_fraction > 0``,
+            else ``None``.
+        restart_errors: Relative Frobenius error per random restart, shape
+            ``(n_restarts,)``.
+        restart_similarities: Hungarian-matched signed factor similarity
+            (Williams et al., 2018, eq. 4; in ``[-1, 1]``) against the best
+            restart, shape ``(n_restarts,)``.
+        mean_similarity: Mean similarity across non-best restarts (``1.0`` when
+            ``n_restarts == 1``).
+        n_components: Number of rank-1 CP components fitted.
+        nonnegative: Whether nonnegative CP-HALS was used.
+        n_trials: Tensor axis-0 length.
+        n_features: Tensor axis-1 length.
+        n_times: Tensor axis-2 length.
+        n_restarts: Number of random initializations executed.
+        converged: Whether the best restart met relative tolerance ``tol``.
+        n_iter: Iterations executed by the best restart.
+        is_degenerate: ``True`` for an all-zero tensor.
+        seed_entropy: Integer entropy reproducing initializations and CV masks.
+        params: Resolved call parameters including ``surrogate_seed_entropy``.
+        diagnostics: Scaling, best restart index, convergence count, and CV
+            entry diagnostics.
+    """
+
+    trial_factors: np.ndarray
+    feature_factors: np.ndarray
+    time_factors: np.ndarray
+    weights: np.ndarray
+    r_squared: float
+    explained_energy: float
+    reconstruction_error: float
+    cv_r2: float | None
+    restart_errors: np.ndarray
+    restart_similarities: np.ndarray
+    mean_similarity: float
+    n_components: int
+    nonnegative: bool
+    n_trials: int
+    n_features: int
+    n_times: int
+    n_restarts: int
+    converged: bool
+    n_iter: int
+    is_degenerate: bool
+    seed_entropy: int
+    params: dict[str, Any] = field(default_factory=dict)
+    diagnostics: dict[str, Any] = field(default_factory=dict)
+
+    def to_dict(self) -> dict[str, Any]:
+        """Serialize result fields into JSON-safe Python types."""
+        from copy import deepcopy as _dc
+
+        return {
+            "trial_factors": self.trial_factors.tolist(),
+            "feature_factors": self.feature_factors.tolist(),
+            "time_factors": self.time_factors.tolist(),
+            "weights": self.weights.tolist(),
+            "r_squared": float(self.r_squared),
+            "explained_energy": float(self.explained_energy),
+            "reconstruction_error": float(self.reconstruction_error),
+            "cv_r2": None if self.cv_r2 is None else float(self.cv_r2),
+            "restart_errors": self.restart_errors.tolist(),
+            "restart_similarities": self.restart_similarities.tolist(),
+            "mean_similarity": float(self.mean_similarity),
+            "n_components": int(self.n_components),
+            "nonnegative": bool(self.nonnegative),
+            "n_trials": int(self.n_trials),
+            "n_features": int(self.n_features),
+            "n_times": int(self.n_times),
+            "n_restarts": int(self.n_restarts),
+            "converged": bool(self.converged),
+            "n_iter": int(self.n_iter),
+            "is_degenerate": bool(self.is_degenerate),
+            "seed_entropy": int(self.seed_entropy),
+            "params": _dc(self.params),
+            "diagnostics": _dc(self.diagnostics),
+        }
+
+
+def tensor_component_analysis(
+    data: Any,
+    *,
+    n_components: int,
+    nonnegative: bool = False,
+    n_restarts: int = 3,
+    max_iter: int = 200,
+    tol: float = 1e-6,
+    ridge: float = 1e-8,
+    cv_fraction: float = 0.0,
+    rng: RNGLike = DEFAULT_SEED,
+    signal_class: Any = _OMITTED,
+) -> TCAResult:
+    """Decompose a 3-D neural tensor via CP-ALS or Nonnegative CP-HALS (TCA).
+
+    Fits a rank-``n_components`` Canonical Polyadic decomposition to a 3-D
+    array ``(n_trials, n_features, n_times)`` following Kolda & Bader (2009)
+    (CP-ALS and unit-norm canonical scaling) and Williams et al. (2018),
+    returning unit-norm trial, feature, and temporal factor matrices sorted by
+    descending component weight, along with Hungarian-matched multi-restart
+    signed similarity scores (Williams et al., 2018, eq. 4) and optional
+    single-restart speckled masked-entry cross-validation ``cv_r2``.
+
+    Args:
+        data: Real numeric 3-D array of shape ``(n_trials, n_features, n_times)``
+            with every axis length ``>= 2``. Must be nonnegative when
+            ``nonnegative=True``.
+        n_components: Required keyword-only integer number of rank-1
+            components (``>= 1``).
+        nonnegative: Exact Python ``bool``. If ``True``, use nonnegative
+            hierarchical alternating least squares (NCP-HALS); else
+            unconstrained CP-ALS.
+        n_restarts: Number of random initializations (integer ``>= 1``).
+        max_iter: Maximum alternating iterations per restart (integer ``>= 1``).
+        tol: Relative reconstruction-error convergence tolerance (``>= 0.0``).
+        ridge: Nonnegative diagonal regularization added to Gram matrices
+            (``>= 0.0``). Under mode-wise renormalization, large ``ridge > 0``
+            concentrates shrinkage onto mode 2 (``time_factors``).
+        cv_fraction: Fraction of tensor entries held out for single-restart
+            speckled masked-entry EM cross-validation in ``[0.0, 0.5)``
+            (``0.0`` skips; higher variance than the multi-restart main fit).
+            Scaling uses observed entries only.
+        rng: Random seed, ``np.random.Generator``, or ``None``.
+        signal_class: Optional modality tag (see ``SIGNAL_CLASSES``).
+
+    Returns:
+        :class:`TCAResult` supporting attribute access, mapping access, and
+        ``.to_dict()``.
+
+    Raises:
+        TypeError: If ``n_components`` is omitted, ``data`` has an unsupported
+            type, or ``rng`` is invalid.
+        ValueError: If ``data`` is boolean, complex, masked, DataFrame,
+            non-finite, wrong ndim, has any axis ``< 2``, or contains negative
+            values with ``nonnegative=True``; or if any hyperparameter or
+            ``signal_class`` is invalid.
+
+    References:
+        Williams, A. H., Kim, T. H., Wang, F., Vyas, S., Ryu, S. I., Shenoy,
+        K. V., Schnitzer, M., Kolda, T. G., & Ganguli, S. (2018). Unsupervised
+        Discovery of Demixed, Low-Dimensional Neural Dynamics across Multiple
+        Timescales through Tensor Component Analysis. Neuron, 98(6),
+        1099-1115.e8. doi:10.1016/j.neuron.2018.05.015
+
+        Kolda, T. G., & Bader, B. W. (2009). Tensor Decompositions and
+        Applications. SIAM Review, 51(3), 455-500. doi:10.1137/07070111X
+    """
+    from ._tca import _compute_tca
+
+    _check_signal_class("tensor_component_analysis", signal_class, 1)
+    checked_class = None if signal_class is _OMITTED else signal_class
+    gen, seed_entropy = recorded_rng(rng, "tensor_component_analysis")
+    out = _compute_tca(
+        data,
+        n_components=n_components,
+        nonnegative=nonnegative,
+        n_restarts=n_restarts,
+        max_iter=max_iter,
+        tol=tol,
+        ridge=ridge,
+        cv_fraction=cv_fraction,
+        gen=gen,
+        seed_entropy=seed_entropy,
+        checked_class=checked_class,
+    )
+    out["params"]["surrogate_seed_entropy"] = int(seed_entropy)
+    return TCAResult(**out)
+
+

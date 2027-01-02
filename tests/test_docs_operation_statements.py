@@ -363,6 +363,9 @@ def _rng_probes():
         "dynamic_mode_decomposition": lambda r: jnwb.dynamic_mode_decomposition(
             g.normal(size=(3, 4, 25)), 0.01, n_folds=3,
             null_method="circular_shift", n_surrogates=3, rng=r, signal_class="lfp"),
+        "tensor_component_analysis": lambda r: jnwb.tensor_component_analysis(
+            g.normal(size=(5, 4, 6)), n_components=2, n_restarts=2,
+            rng=r, signal_class="lfp"),
         "ged": lambda r: jnwb.ged(
             g.normal(size=(4, 4, 30)), g.normal(size=(4, 4, 30)),
             n_surrogates=3, rng=r, signal_class="generic"),

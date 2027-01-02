@@ -261,6 +261,17 @@ for leak-free held-out trial 1-step observable `cv_r2`, and pass `n_surrogates >
 finite traces can lower surrogate 1-step `R^2` by `O(1 / n_times)` on autocorrelated channels) or
 `"time_shuffle"` (tests temporal transitions).
 
+### Tensor Component Analysis (`tensor_component_analysis`)
+
+`tensor_component_analysis(data, *, n_components, nonnegative=False, n_restarts=3, max_iter=200, tol=1e-6, ridge=1e-8, cv_fraction=0.0, rng=42, signal_class=...)`
+decomposes 3-D `(n_trials, n_features, n_times)` tensors via unconstrained CP-ALS
+([Kolda & Bader, 2009](references.md#representational-analysis)) or nonnegative CP-HALS,
+following [Williams et al. (2018)](references.md#representational-analysis), returning a `TCAResult`
+with unit-norm `trial_factors`, `feature_factors`, and `time_factors`, descending `weights`,
+`r_squared`, `explained_energy`, and Hungarian-matched multi-restart signed `restart_similarities`.
+Pass `cv_fraction` in `(0.0, 0.5)` for leak-free single-restart speckled masked-entry `cv_r2` to
+select `n_components`.
+
 ### Cross-validated shared-variance PCA (`cross_validated_pca`)
 
 `cross_validated_pca(x1, x2, *, n_components=None, center=True, symmetrize=True, fit_range=None, ...)`

@@ -1,7 +1,7 @@
 ---
 name: jnwb-population
 description: Population decoding, nested CV linear SVM, temporal generalization, cross-condition
-  generalization performance (CCGP), neural trajectories, generalized eigendecomposition
+  generalization performance (CCGP), neural trajectories, tensor component analysis (TCA), generalized eigendecomposition
   (GED), joint representational similarity analysis (jRSA), and subspace geometry.
 ---
 
@@ -15,7 +15,7 @@ Population decoders (linear SVM, temporal generalization, cross-condition genera
 Detailed parameter, CV, and `jrsa` null-scheme contracts live in [`references/decoding_and_jrsa.md`](references/decoding_and_jrsa.md).
 
 - Nested CV linear SVM, temporal generalization, forward activation patterns & fold partitions: `jnwb.nested_cv_linear_svm`, `jnwb.temporal_generalization`, `jnwb.decoder_activation_patterns`, `jnwb.ccgp`, `jnwb.fisher_information`, `jnwb.assign_outer_folds`, `jnwb.build_inner_validation_partitions`, `jnwb.majority_baseline`, `jnwb.fold_majority_baseline`
-- Feature ladder & trajectories: `jnwb.build_representation_ladder`, `jnwb.build_time_resolved_matrix`, `jnwb.compute_population_trajectory(session, area, epochs_df, time_window_ms=..., bin_ms=20.0, n_components=3, quality=None, device="cpu", *, label="center")`, `jnwb.jpca`, `jnwb.dpca`, `jnwb.factor_analysis`, `jnwb.gpfa`, `jnwb.intrinsic_dimensionality`, `jnwb.dynamic_mode_decomposition`, `jnwb.subspace_alignment`, `jnwb.cross_validated_pca`, `jnwb.trajectory_tangling`, `jnwb.ged`, `jnwb.PopulationAnalyzer()`
+- Feature ladder & trajectories: `jnwb.build_representation_ladder`, `jnwb.build_time_resolved_matrix`, `jnwb.compute_population_trajectory(session, area, epochs_df, time_window_ms=..., bin_ms=20.0, n_components=3, quality=None, device="cpu", *, label="center")`, `jnwb.jpca`, `jnwb.dpca`, `jnwb.factor_analysis`, `jnwb.gpfa`, `jnwb.intrinsic_dimensionality`, `jnwb.dynamic_mode_decomposition`, `jnwb.tensor_component_analysis`, `jnwb.subspace_alignment`, `jnwb.cross_validated_pca`, `jnwb.trajectory_tangling`, `jnwb.ged`, `jnwb.PopulationAnalyzer()`
 - Representational similarity: `jnwb.rdm`, `jnwb.rdm_similarity`, `jnwb.crossnobis_rdm`, `jnwb.rsa_noise_ceiling`, `jnwb.jrsa`
 
 ## 3. Invariants & Safeguards
@@ -27,6 +27,7 @@ Detailed parameter, CV, and `jrsa` null-scheme contracts live in [`references/de
 6. **Generalized eigendecomposition (`ged`)**: Interpret forward `patterns` (not backward `filters`) for spatial or laminar localization; pass `center=False` only when condition mean shifts are part of the contrast; pass `n_surrogates > 0` on 3-D trial arrays for max-eigenvalue FWER permutation testing (note `reg > 0` raises `effective_rank` of `C_R_reg`; see `docs/references.md`).
 7. **Abstraction geometry (`ccgp`)**: Contrast `ccgp_score` and `parallelism_score` against `full_decoding_accuracy`: high in-distribution decoding with chance CCGP and low/negative PS indicates nonlinear context-specific coding rather than abstract factorized structure. Choose `null_method` explicitly (`"geometric"` tests parallel alignment above random centroid directions preserving noise; `"trial_label"` tests trial-label exchangeability; see `docs/references.md`).
 8. **Dynamic mode decomposition (`dynamic_mode_decomposition`)**: Use Hankel time-delay embedding (`n_delays > 1`) for standing waves or low channel counts where a single real snapshot cannot represent a conjugate oscillatory pair. On 3-D multi-trial recordings, evaluate held-out `cv_r2` (`n_folds >= 2`) rather than in-sample `r2`, and choose `null_method` explicitly (`"circular_shift"` breaks cross-channel coupling while preserving autocorrelation, requiring `n_channels >= 2` — note endpoint-wrap jumps on non-periodic finite traces lower surrogate 1-step `R^2` by `O(1/n_times)` and can inflate false positives on uncoupled autocorrelated channels; `"time_shuffle"` preserves instantaneous spatial covariance while destroying temporal transitions).
+9. **Tensor component analysis (`tensor_component_analysis`)**: Always run multiple restarts (`n_restarts >= 3`) and inspect `mean_similarity` (Hungarian-matched eq. 4 score; Williams et al., 2018) before interpreting individual factors — low similarity flags non-unique or over-parameterized rank choices. Pair `r_squared` with speckled masked-entry `cv_r2` (`cv_fraction` in `(0.0, 0.5)`) to select `n_components`. Set `nonnegative=True` for nonnegative rate/power/envelope tensors.
 
 ## 4. Minimal Workflow
 ```python
