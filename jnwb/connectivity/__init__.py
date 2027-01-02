@@ -120,6 +120,10 @@ from ._cfd import (
     CrossFrequencyDirectionalityResult as CrossFrequencyDirectionalityResult,
     cross_frequency_directionality as cross_frequency_directionality,
 )
+from ._aec import (
+    AmplitudeEnvelopeCorrelationResult as AmplitudeEnvelopeCorrelationResult,
+    amplitude_envelope_correlation as amplitude_envelope_correlation,
+)
 from ._pdc import (
     PDCResult as PDCResult,
     partial_directed_coherence as partial_directed_coherence,
@@ -128,6 +132,6 @@ from ._pdc import (
 
 # Public classes keep the module path they had before the split, so pickles and reprs
 # that name it still resolve.
-for _cls in (DirectedResult, CommunicationSubspaceResult, CCAResult, MultisetCCAResult, GaussianCopulaMIResult, CrossFrequencyDirectionalityResult, PDCResult):
+for _cls in (DirectedResult, CommunicationSubspaceResult, CCAResult, MultisetCCAResult, GaussianCopulaMIResult, CrossFrequencyDirectionalityResult, AmplitudeEnvelopeCorrelationResult, PDCResult):
     _cls.__module__ = __name__
 del _cls

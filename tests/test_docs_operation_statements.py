@@ -512,6 +512,9 @@ def _rng_probes():
         "cross_frequency_directionality": lambda r: jnwb.cross_frequency_directionality(
             g.normal(size=(4, 400)), 500.0, (4.0, 12.0), (45.0, 85.0),
             nperseg=200, n_surrogates=3, rng=r, signal_class="lfp"),
+        "amplitude_envelope_correlation": lambda r: jnwb.amplitude_envelope_correlation(
+            g.normal(size=(4, 3, 200)), fs=250.0, band_hz=(10.0, 25.0),
+            n_surrogates=3, rng=r, signal_class="lfp"),
         "gpfa": lambda r: jnwb.gpfa(
             g.poisson(2.0, size=(6, 4, 8)), bin_s=0.025,
             n_components=2, n_folds=3, max_iter=8, rng=r, signal_class="spikes"),

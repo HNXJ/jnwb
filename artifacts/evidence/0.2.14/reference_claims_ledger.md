@@ -20,12 +20,12 @@ no cell, so those 7 are among the `unrecorded` lines unless a later record names
 
 Source read names the commit whose diff of the cell was read, or the ruling, or `none`. A cell read against its text names the URL read and the quote (at most 15 words) that decides it; `none: <what was tried>` when no text was reachable or the text cannot decide the claim.
 
-- claim cells: 160
+- claim cells: 161
 - cut: 59
 - reworded: 6
 - confirmed: 18
 - kept: 14
-- unrecorded: 63
+- unrecorded: 64
 
 | Section | Reference | Column | Verdict | Source read |
 |---|---|---|---|---|
@@ -73,6 +73,7 @@ Source read names the commit whose diff of the cell was read, or the ruling, or 
 | Directed connectivity | Marschinski, R., & Kantz, H. (2002) | claim | cut | 84ba900b diff: claim cut to what the abstract and the code decide |
 | Directed connectivity | Wilson, G. T. (1972) | claim | cut | 3ba28202 diff: claim cut to what the title, abstract and code decide |
 | Directed connectivity | Dhamala, M., Rangarajan, G., & Ding, M. (2008) | claim | cut | 84ba900b diff: claim cut to what the abstract and the code decide |
+| Coherence and phase | Hipp, J. F., Hawellek, D. J., Corbetta, M., Siegel, M., & Engel, A. K. (2012) | claim | unrecorded | none: added with amplitude_envelope_correlation in 0.3.6 |
 | Directed connectivity | Haufe, S., Nikulin, V. V., Müller, K.-R., & Nolte, G. (2013) | claim | cut | 3ba28202 diff: claim cut to what the title, abstract and code decide |
 | Directed connectivity | Winkler, I., Panknin, D., Bartz, D., Müller, K.-R., & Haufe, S. (2016) | claim | cut | 3ba28202 diff: claim cut to what the title, abstract and code decide |
 | Information measures | Shannon, C. E. (1948) | claim | cut | 3ba28202 diff: claim cut to what the title, abstract and code decide |

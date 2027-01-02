@@ -349,6 +349,7 @@ __all__ = [
     # Waveform clustering (WaveMAP; UMAP and Louvain need the wavemap extra)
     'WaveMAPResult',
     'align_waveforms',
+    'amplitude_envelope_correlation',
     'normalize_waveforms',
     'wavemap',
     'wavemap_resolution_sweep',
@@ -458,6 +459,7 @@ __all__ = [
     'TemporalGeneralizationResult',
     'decoder_activation_patterns',
     'ActivationPatternsResult',
+    'AmplitudeEnvelopeCorrelationResult',
     'ccgp',
     'CCGPResult',
 

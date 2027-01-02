@@ -1,6 +1,6 @@
 # Complete API Reference
 
-All 363 core functions, classes, and constants exported in the top-level jnwb namespace.
+All 365 core functions, classes, and constants exported in the top-level jnwb namespace.
 
 > Generated from `jnwb.__all__`, `inspect.signature`, and runtime docstrings. Do not edit by hand — run `python scripts/generate_api_md.py --write`.
 
@@ -80,6 +80,7 @@ All 363 core functions, classes, and constants exported in the top-level jnwb na
 
 | Symbol | Type | Signature / Description |
 |---|---|---|
+| jnwb.AmplitudeEnvelopeCorrelationResult | class | *Structured result of :func:`amplitude_envelope_correlation`.* |
 | jnwb.CCAResult | class | *Result of :func:`canonical_correlation`.* |
 | jnwb.CommunicationSubspaceResult | class | *Result of :func:`communication_subspace`.* |
 | jnwb.CrossFrequencyDirectionalityResult | class | *Structured result of :func:`cross_frequency_directionality`.* |
@@ -87,6 +88,7 @@ All 363 core functions, classes, and constants exported in the top-level jnwb na
 | jnwb.GaussianCopulaMIResult | class | *Structured result of :func:`gaussian_copula_mi`.* |
 | jnwb.MultisetCCAResult | class | *Structured result of :func:`multiset_cca`.* |
 | jnwb.PDCResult | class | *Result of :func:`partial_directed_coherence`.* |
+| jnwb.amplitude_envelope_correlation | function | `(data: Any, *, fs: float, band_hz: tuple[float, float], orthogonalize: bool = True, envelope_transform: str = 'linear', filter_order: int = 4, edge_trim_s: float = 0.0, n_surrogates: int, surrogate_method: str = 'auto', min_shift_s: float | None = None, fdr_alpha: float = 0.05, rng: RNGLike = 42, signal_class: Any = _OMITTED) -> AmplitudeEnvelopeCorrelationResult`<br>*Compute raw and orthogonalized amplitude-envelope correlation (Hipp et al., 2012).* |
 | jnwb.as_trials | function | `(X, time_axis: int = -1, name: str = 'X', allow_ragged: bool = True) -> np.ndarray`<br>*Normalize any supported signal container to a ``(n_trials, n_times)`` float array.* |
 | jnwb.bin_spikes | function | `(spike_times, window_s: Optional[Tuple[float, float]] = None, bin_ms: float = 10.0, trial_starts: Optional[Sequence[float]] = None, output: str = 'count', return_centers: bool = False, *, window: Optional[Tuple[float, float]] = None, bin_size_ms: Any = 10.0, label: Literal['center', 'right'] = 'center', dtype: Any = None)`<br>*Bridge spike data into the ``(n_trials, n_bins)`` contract used by every estimator.* |
 | jnwb.canonical_correlation | function | `(X: np.ndarray, Y: np.ndarray, *, n_components: Optional[int] = None, ridge_x: Optional[float] = None, ridge_y: Optional[float] = None, ridge_grid: Optional[Sequence[float]] = None, n_folds: int = 5, groups: Optional[np.ndarray] = None, standardize: bool = False, n_surrogates: int, surrogate_method: str = 'circular_shift', rng: RNGLike = 42, signal_class: Union[str, Tuple[str, str]] = _OMITTED) -> CCAResult`<br>*Estimate symmetric shared linear subspaces via regularized CV-CCA.* |

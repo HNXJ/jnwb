@@ -323,6 +323,10 @@ linear co-variation, not causal interaction.
 
 `cross_frequency_directionality(signal_phase, fs, phase_band_hz, amp_band_hz, *, signal_amp=None, nperseg=None, noverlap=None, filter_order=4, edge_trim_samples=0, n_surrogates, surrogate_method="time_shift", rng=42, signal_class=...)` computes the Phase Slope Index between a low-frequency phase-bearing signal and the Hilbert amplitude envelope of a bandpass-filtered high-frequency oscillation across `phase_band_hz` ([Jiang et al., 2015](references.md#directed-connectivity); [Nolte et al., 2008](references.md#directed-connectivity)), returning a `CrossFrequencyDirectionalityResult`. Positive `cfd` indicates low-frequency phase leads high-frequency amplitude; negative indicates amplitude leads phase. Zero-lag coupling yields `cfd` near `0`. Use `jackknife_z` for zero-lag-robust directional inference; two-sided Phipson-Smyth `p_value` tests global coupling (including zero-lag PAC). Warns when `amp_band_hz` is narrower than `2 * phase_band_hz[1]`.
 
+### Orthogonalized amplitude-envelope correlation (`amplitude_envelope_correlation`)
+
+`amplitude_envelope_correlation(data, *, fs, band_hz, orthogonalize=True, envelope_transform="linear", filter_order=4, edge_trim_s=0.0, n_surrogates, surrogate_method="auto", min_shift_s=None, fdr_alpha=0.05, rng=42, signal_class=...)` computes pairwise raw and power-orthogonalized band-limited amplitude-envelope correlations across 2-D `(n_channels, n_samples)` or 3-D `(n_trials, n_channels, n_samples)` arrays ([Hipp et al., 2012](references.md#coherence-and-phase)), returning an `AmplitudeEnvelopeCorrelationResult`. Pairwise orthogonalization removes instantaneous zero-lag components before correlating linear or log envelopes (`"log"` matches Hipp et al.'s log-power transform), reporting `zero_lag_leakage = raw_aec - orth_aec` (which also includes attenuation of genuine lagged coupling). Optional `trial_shuffle` or `circular_shift` surrogates return two-sided Phipson-Smyth `p_values`, BH-FDR `q_values`/`significant`, and max-statistic FWER `p_global`.
+
 ## References
 
 The methods on this page are cited in [References](references.md).

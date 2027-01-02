@@ -1045,6 +1045,11 @@ _RETURN_CONTENT_PROBES = {
         500.0, (4.0, 12.0), (45.0, 85.0),
         nperseg=200, n_surrogates=0, rng=0, signal_class="lfp",
     ),
+    "amplitude_envelope_correlation": lambda: jnwb.amplitude_envelope_correlation(
+        np.random.default_rng(0).normal(size=(4, 3, 200)),
+        fs=250.0, band_hz=(10.0, 25.0),
+        n_surrogates=0, rng=0, signal_class="lfp",
+    ),
     "ged": lambda: jnwb.ged(
         np.random.default_rng(0).normal(size=(4, 40)),
         np.random.default_rng(1).normal(size=(4, 40)),

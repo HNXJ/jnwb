@@ -81,6 +81,7 @@ ONTOLOGY = [
 # mapping below is checked against the live return annotation.
 RETURNED_BY = {
     "ActivationPatternsResult": ["decoder_activation_patterns"],
+    "AmplitudeEnvelopeCorrelationResult": ["amplitude_envelope_correlation"],
     "AperiodicFitResult": ["aperiodic_fit"],
     "CCAResult": ["canonical_correlation"],
     "MultisetCCAResult": ["multiset_cca"],

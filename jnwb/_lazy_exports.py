@@ -121,6 +121,7 @@ EXPORT_MODULES: dict[str, str] = {
     "TemporalGeneralizationResult": "decoding",
     "decoder_activation_patterns": "decoding",
     "ActivationPatternsResult": "decoding",
+    "AmplitudeEnvelopeCorrelationResult": "connectivity",
     "ccgp": "decoding",
     "CCGPResult": "decoding",
     # onset fitting
@@ -227,6 +228,7 @@ EXPORT_MODULES: dict[str, str] = {
     # wavemap
     "WaveMAPResult": "wavemap",
     "align_waveforms": "wavemap",
+    "amplitude_envelope_correlation": "connectivity",
     "normalize_waveforms": "wavemap",
     "wavemap": "wavemap",
     "wavemap_resolution_sweep": "wavemap",

@@ -1,0 +1,1 @@
+- Added `amplitude_envelope_correlation` / `AmplitudeEnvelopeCorrelationResult` (`_aec.py`, `test_aec.py`).
