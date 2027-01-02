@@ -12,6 +12,7 @@ matrices and task-specific decoders belong in downstream project code.
 from __future__ import annotations
 
 import logging
+from collections.abc import Sequence
 from typing import Any, Dict, List, Mapping, Union
 
 import numpy as np
@@ -1929,6 +1930,11 @@ def temporal_response_function(
         be zero: calculating exact p-values when permutations are randomly
         drawn. Statistical Applications in Genetics and Molecular Biology,
         9(1). doi:10.2202/1544-6115.1585
+
+        Benjamini, Y., & Hochberg, Y. (1995). Controlling the false discovery
+        rate: a practical and powerful approach to multiple testing. Journal of
+        the Royal Statistical Society: Series B (Methodological), 57(1),
+        289-300. doi:10.1111/j.2517-6161.1995.tb02031.x
     """
     func_name = "temporal_response_function"
     _check_signal_class(func_name, signal_class, 1)

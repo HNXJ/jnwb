@@ -295,6 +295,33 @@ def _build_lag_design(
     return z.reshape(n_trials, n_valid, n_in * n_lags)
 
 
+def _validate_trf_alphas(alphas: Any, func_name: str) -> np.ndarray:
+    """Validate and deduplicate candidate positive ridge penalties."""
+    if alphas is None:
+        return np.asarray(_DEFAULT_ALPHAS, dtype=np.float64)
+    if (
+        isinstance(alphas, (str, bytes, dict, set, frozenset))
+        or _contains_masked_element(alphas)
+        or _is_pandas_like(alphas)
+        or _contains_bool_element(alphas)
+    ):
+        raise ValueError(f"{func_name}: alphas must be a 1-D sequence of positive floats.")
+    try:
+        a_raw = np.asarray(alphas)
+    except Exception as exc:
+        raise ValueError(f"{func_name}: alphas must be numeric.") from exc
+    if a_raw.ndim != 1 or a_raw.size == 0:
+        raise ValueError(f"{func_name}: alphas must be a non-empty 1-D sequence.")
+    if a_raw.dtype == np.bool_ or np.iscomplexobj(a_raw) or not np.issubdtype(
+        a_raw.dtype, np.number
+    ):
+        raise ValueError(f"{func_name}: alphas must be real numeric; got {a_raw.dtype}.")
+    alpha_arr = np.unique(np.asarray(a_raw, dtype=np.float64))
+    if not np.all(np.isfinite(alpha_arr)) or np.any(alpha_arr <= 0.0):
+        raise ValueError(f"{func_name}: all alphas must be finite and strictly positive.")
+    return alpha_arr
+
+
 def _validate_trf_inputs(
     stimulus: Any,
     response: Any,
@@ -374,29 +401,7 @@ def _validate_trf_inputs(
 
     n_folds_i = _check_nonbool_int(n_folds, "n_folds", 2, func_name)
 
-    if alphas is None:
-        alpha_arr = np.asarray(_DEFAULT_ALPHAS, dtype=np.float64)
-    else:
-        if (
-            isinstance(alphas, (str, bytes, dict, set, frozenset))
-            or _contains_masked_element(alphas)
-            or _is_pandas_like(alphas)
-            or _contains_bool_element(alphas)
-        ):
-            raise ValueError(f"{func_name}: alphas must be a 1-D sequence of positive floats.")
-        try:
-            a_raw = np.asarray(alphas)
-        except Exception as exc:
-            raise ValueError(f"{func_name}: alphas must be numeric.") from exc
-        if a_raw.ndim != 1 or a_raw.size == 0:
-            raise ValueError(f"{func_name}: alphas must be a non-empty 1-D sequence.")
-        if a_raw.dtype == np.bool_ or np.iscomplexobj(a_raw) or not np.issubdtype(
-            a_raw.dtype, np.number
-        ):
-            raise ValueError(f"{func_name}: alphas must be real numeric; got {a_raw.dtype}.")
-        alpha_arr = np.unique(np.asarray(a_raw, dtype=np.float64))
-        if not np.all(np.isfinite(alpha_arr)) or np.any(alpha_arr <= 0.0):
-            raise ValueError(f"{func_name}: all alphas must be finite and strictly positive.")
+    alpha_arr = _validate_trf_alphas(alphas, func_name)
 
     if not isinstance(standardize, bool):
         raise ValueError(
@@ -574,6 +579,136 @@ def _safe_dot_nonzero(vec: np.ndarray, mat: np.ndarray) -> np.ndarray:
     return out
 
 
+def _run_trf_surrogates(
+    *,
+    y_3d: np.ndarray,
+    y_s_all: np.ndarray,
+    y_ganc: np.ndarray,
+    y_gcsh: np.ndarray,
+    y_gscale: np.ndarray,
+    y_gconst: np.ndarray,
+    fold_svds: list[Any],
+    best_alpha: float,
+    cv_r: np.ndarray,
+    mean_cv_r: float,
+    n_trials: int,
+    n_samples: int,
+    n_valid: int,
+    t_start: int,
+    t_stop: int,
+    n_out: int,
+    n_surr: int,
+    null_method: str,
+    group_ids: np.ndarray | None,
+    gen: np.random.Generator,
+) -> tuple[
+    float | None,
+    float | None,
+    float | None,
+    float | None,
+    np.ndarray | None,
+    np.ndarray | None,
+    int,
+    bool,
+]:
+    """Run fixed-alpha within-group trial-shuffle or circular-shift surrogates."""
+    p_value: float | None = None
+    z_score: float | None = None
+    surr_r_mean: float | None = None
+    surr_r_std: float | None = None
+    output_p_values: np.ndarray | None = None
+    output_q_values: np.ndarray | None = None
+    n_valid_surr = 0
+
+    group_trial_indices = None
+    if group_ids is not None and null_method == "trial_shuffle":
+        group_trial_indices = [np.flatnonzero(group_ids == g) for g in np.unique(group_ids)]
+    within_group = bool(group_trial_indices is not None)
+
+    if not (n_surr > 0 and math.isfinite(mean_cv_r)):
+        return (
+            p_value, z_score, surr_r_mean, surr_r_std,
+            output_p_values, output_q_values, n_valid_surr, within_group,
+        )
+
+    # Scale full-trial Y for circular shift without wrapping across trials.
+    y_3d_s_raw = _apply_shift_scale_2d(
+        y_3d.reshape(n_trials * n_samples, n_out), y_ganc, y_gcsh, y_gscale, y_gconst
+    ).reshape(n_trials, n_samples, n_out)
+    fold_a_va = [
+        (tr_idx, va_idx, u_mat.T, z_va_v * (s_vec / (s_vec * s_vec + best_alpha))[np.newaxis, :])
+        for tr_idx, va_idx, u_mat, s_vec, z_va_v in fold_svds
+    ]
+    surr_mean_r = np.full(n_surr, np.nan, dtype=np.float64)
+    surr_out_r = np.full((n_surr, n_out), np.nan, dtype=np.float64)
+    y_oof_b = np.empty_like(y_s_all)
+
+    for b in range(n_surr):
+        if null_method == "trial_shuffle":
+            if group_trial_indices is not None:
+                perm = np.arange(n_trials, dtype=np.int64)
+                for g_idx in group_trial_indices:
+                    if g_idx.size > 1:
+                        perm[g_idx] = g_idx[gen.permutation(g_idx.size)]
+            else:
+                perm = gen.permutation(n_trials)
+            y_b = y_3d_s_raw[perm, t_start:t_stop, :].reshape(n_trials * n_valid, n_out)
+        else:
+            shifts = gen.integers(1, n_samples, size=n_trials)
+            y_shift = np.empty((n_trials, n_valid, n_out), dtype=np.float64)
+            for r in range(n_trials):
+                rolled = np.roll(y_3d_s_raw[r], int(shifts[r]), axis=0)
+                y_shift[r] = rolled[t_start:t_stop]
+            y_b = y_shift.reshape(n_trials * n_valid, n_out)
+
+        for tr_idx, va_idx, ut_mat, a_va in fold_a_va:
+            yt_b = y_b[tr_idx]
+            ym_b = np.mean(yt_b, axis=0)
+            y_oof_b[va_idx] = ym_b[np.newaxis, :] + a_va @ (ut_mat @ (yt_b - ym_b[np.newaxis, :]))
+
+        rb = _safe_pearson_r_cols(y_b, y_oof_b)
+        surr_out_r[b] = rb
+        frb = rb[np.isfinite(rb)]
+        if frb.size > 0:
+            surr_mean_r[b] = float(np.mean(frb))
+
+    fin_s = surr_mean_r[np.isfinite(surr_mean_r)]
+    n_valid_surr = int(fin_s.size)
+    if n_valid_surr > 0:
+        surr_r_mean = float(np.mean(fin_s))
+        if n_valid_surr >= 2 and not is_constant(fin_s):
+            surr_r_std = float(np.std(fin_s, ddof=1))
+            z_score = (
+                float((mean_cv_r - surr_r_mean) / surr_r_std) if surr_r_std > 0.0 else math.nan
+            )
+        else:
+            surr_r_std = math.nan
+            z_score = math.nan
+        cnt = _count_at_least_as_extreme(fin_s, mean_cv_r, "greater")
+        p_value = float(_p_from_count(cnt, n_valid_surr, "greater"))
+
+    op = np.full(n_out, np.nan, dtype=np.float64)
+    for j in range(n_out):
+        if not math.isfinite(cv_r[j]):
+            continue
+        fj = surr_out_r[:, j]
+        fj = fj[np.isfinite(fj)]
+        if fj.size > 0:
+            cj = _count_at_least_as_extreme(fj, float(cv_r[j]), "greater")
+            op[j] = float(_p_from_count(cj, int(fj.size), "greater"))
+    output_p_values = op
+    oq = np.full(n_out, np.nan, dtype=np.float64)
+    fin_op = np.isfinite(op)
+    if np.any(fin_op):
+        oq[fin_op] = np.asarray(fdr_correct(op[fin_op], method="bh"), dtype=np.float64)
+    output_q_values = oq
+
+    return (
+        p_value, z_score, surr_r_mean, surr_r_std,
+        output_p_values, output_q_values, n_valid_surr, within_group,
+    )
+
+
 def _compute_trf(
     cfg: dict[str, Any],
     *,
@@ -704,90 +839,37 @@ def _compute_trf(
     # Surrogate testing at fixed best_alpha reusing precomputed fold SVDs.
     n_surr = int(cfg["n_surrogates"])
     null_method = str(cfg["null_method"])
-    p_value: float | None = None
-    z_score: float | None = None
-    surr_r_mean: float | None = None
-    surr_r_std: float | None = None
-    output_p_values: np.ndarray | None = None
-    output_q_values: np.ndarray | None = None
-    n_valid_surr = 0
-
-    group_trial_indices = None
-    if group_ids is not None and null_method == "trial_shuffle":
-        group_trial_indices = [np.flatnonzero(group_ids == g) for g in np.unique(group_ids)]
-
-    if n_surr > 0 and math.isfinite(mean_cv_r):
-        # Scale full-trial Y for circular shift without wrapping across trials.
-        y_3d_s_raw = _apply_shift_scale_2d(
-            y_3d.reshape(n_trials * n_samples, n_out), y_ganc, y_gcsh, y_gscale, y_gconst
-        ).reshape(n_trials, n_samples, n_out)
-        fold_a_va = [
-            (tr_idx, va_idx, u_mat.T, z_va_v * (s_vec / (s_vec * s_vec + best_alpha))[np.newaxis, :])
-            for tr_idx, va_idx, u_mat, s_vec, z_va_v in fold_svds
-        ]
-        surr_mean_r = np.full(n_surr, np.nan, dtype=np.float64)
-        surr_out_r = np.full((n_surr, n_out), np.nan, dtype=np.float64)
-        y_oof_b = np.empty_like(y_s_all)
-
-        for b in range(n_surr):
-            if null_method == "trial_shuffle":
-                if group_trial_indices is not None:
-                    perm = np.arange(n_trials, dtype=np.int64)
-                    for g_idx in group_trial_indices:
-                        if g_idx.size > 1:
-                            perm[g_idx] = g_idx[gen.permutation(g_idx.size)]
-                else:
-                    perm = gen.permutation(n_trials)
-                y_b = y_3d_s_raw[perm, t_start:t_stop, :].reshape(n_trials * n_valid, n_out)
-            else:
-                shifts = gen.integers(1, n_samples, size=n_trials)
-                y_shift = np.empty((n_trials, n_valid, n_out), dtype=np.float64)
-                for r in range(n_trials):
-                    rolled = np.roll(y_3d_s_raw[r], int(shifts[r]), axis=0)
-                    y_shift[r] = rolled[t_start:t_stop]
-                y_b = y_shift.reshape(n_trials * n_valid, n_out)
-
-            for tr_idx, va_idx, ut_mat, a_va in fold_a_va:
-                yt_b = y_b[tr_idx]
-                ym_b = np.mean(yt_b, axis=0)
-                y_oof_b[va_idx] = ym_b[np.newaxis, :] + a_va @ (ut_mat @ (yt_b - ym_b[np.newaxis, :]))
-
-            rb = _safe_pearson_r_cols(y_b, y_oof_b)
-            surr_out_r[b] = rb
-            frb = rb[np.isfinite(rb)]
-            if frb.size > 0:
-                surr_mean_r[b] = float(np.mean(frb))
-
-        fin_s = surr_mean_r[np.isfinite(surr_mean_r)]
-        n_valid_surr = int(fin_s.size)
-        if n_valid_surr > 0:
-            surr_r_mean = float(np.mean(fin_s))
-            if n_valid_surr >= 2 and not is_constant(fin_s):
-                surr_r_std = float(np.std(fin_s, ddof=1))
-                z_score = (
-                    float((mean_cv_r - surr_r_mean) / surr_r_std) if surr_r_std > 0.0 else math.nan
-                )
-            else:
-                surr_r_std = math.nan
-                z_score = math.nan
-            cnt = _count_at_least_as_extreme(fin_s, mean_cv_r, "greater")
-            p_value = float(_p_from_count(cnt, n_valid_surr, "greater"))
-
-        op = np.full(n_out, np.nan, dtype=np.float64)
-        for j in range(n_out):
-            if not math.isfinite(cv_r[j]):
-                continue
-            fj = surr_out_r[:, j]
-            fj = fj[np.isfinite(fj)]
-            if fj.size > 0:
-                cj = _count_at_least_as_extreme(fj, float(cv_r[j]), "greater")
-                op[j] = float(_p_from_count(cj, int(fj.size), "greater"))
-        output_p_values = op
-        oq = np.full(n_out, np.nan, dtype=np.float64)
-        fin_op = np.isfinite(op)
-        if np.any(fin_op):
-            oq[fin_op] = np.asarray(fdr_correct(op[fin_op], method="bh"), dtype=np.float64)
-        output_q_values = oq
+    (
+        p_value,
+        z_score,
+        surr_r_mean,
+        surr_r_std,
+        output_p_values,
+        output_q_values,
+        n_valid_surr,
+        within_group_shuffle,
+    ) = _run_trf_surrogates(
+        y_3d=y_3d,
+        y_s_all=y_s_all,
+        y_ganc=y_ganc,
+        y_gcsh=y_gcsh,
+        y_gscale=y_gscale,
+        y_gconst=y_gconst,
+        fold_svds=fold_svds,
+        best_alpha=best_alpha,
+        cv_r=cv_r,
+        mean_cv_r=mean_cv_r,
+        n_trials=n_trials,
+        n_samples=n_samples,
+        n_valid=n_valid,
+        t_start=t_start,
+        t_stop=t_stop,
+        n_out=n_out,
+        n_surr=n_surr,
+        null_method=null_method,
+        group_ids=group_ids,
+        gen=gen,
+    )
 
     return {
         "weights": weights,
@@ -834,6 +916,6 @@ def _compute_trf(
             "n_constant_predictor_cols": int(np.sum(z_co_f)),
             "n_constant_target_cols": int(np.sum(y_gconst)),
             "fixed_alpha_surrogates": True,
-            "within_group_shuffle": bool(group_trial_indices is not None),
+            "within_group_shuffle": within_group_shuffle,
         },
     }
