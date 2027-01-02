@@ -209,6 +209,7 @@ class TestNoUnitLessWindowRemainsInThePublicApi:
     #   XFlipResult.block_bounds -- Tuple[Tuple[int, int], ...], channel index intervals
     #   jrsa.window -- sample indices along the aligned axis; jrsa takes no sampling rate
     NOT_A_TIME = {
+        "bicoherence.window",
         "phase_slope_index.window",
         "vflip_from_lfp.window",
         "XFlipResult.block_bounds",
@@ -219,7 +220,7 @@ class TestNoUnitLessWindowRemainsInThePublicApi:
 
     def test_the_exempt_names_really_are_not_times(self):
         """The exemption list is a claim about those parameters, so check the claim."""
-        for qualified in ("phase_slope_index.window", "vflip_from_lfp.window"):
+        for qualified in ("bicoherence.window", "phase_slope_index.window", "vflip_from_lfp.window"):
             fn, pname = qualified.split(".")
             param = inspect.signature(getattr(jnwb, fn)).parameters[pname]
             # These modules use `from __future__ import annotations`, so the annotation

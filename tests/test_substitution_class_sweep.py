@@ -655,6 +655,11 @@ ACCEPTED_CHAIN_ELSE = {
      ("auto", "superficial_to_deep"), 1):
         "vflip checks orientation against valid_orientations and raises before it calls "
         "_resolve_orientation; the else is the 'deep_to_superficial' branch.",
+    ("spectral/_bicoherence.py", "_detrend_and_normalize_rows", "CHAIN_NO_ELSE", "detrend",
+     ("constant", "linear"), 1):
+        "detrend is checked against _VALID_DETRENDS = ('constant', 'linear', 'none') in "
+        "_validate_window_and_options and raises on any other value; falling through is "
+        "the 'none' branch.",
     ("spectral/_decibels.py", "relative_power", "CHAIN_ELSE", "model",
      ("mean_of_ratios", "ratio_of_means"), 1):
         "model is checked against RELATIVE_POWER_MODELS and raises; the else is the "
