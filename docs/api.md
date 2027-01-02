@@ -1,6 +1,6 @@
 # Complete API Reference
 
-All 371 core functions, classes, and constants exported in the top-level jnwb namespace.
+All 373 core functions, classes, and constants exported in the top-level jnwb namespace.
 
 > Generated from `jnwb.__all__`, `inspect.signature`, and runtime docstrings. Do not edit by hand — run `python scripts/generate_api_md.py --write`.
 
@@ -387,6 +387,7 @@ All 371 core functions, classes, and constants exported in the top-level jnwb na
 | jnwb.AperiodicFitResult | class | *Container for 1/f aperiodic spectral parameter estimates.* |
 | jnwb.BicoherenceResult | class | *Structured result of :func:`jnwb.bicoherence`.* |
 | jnwb.CycleByCycleResult | class | *Result of :func:`cycle_by_cycle` (Cole & Voytek, 2019).* |
+| jnwb.DFAResult | class | *Structured result of :func:`detrended_fluctuation_analysis`.* |
 | jnwb.GeneralizedPhaseResult | class | *Result of :func:`generalized_phase`.* |
 | jnwb.IRASAResult | class | *Structured result of :func:`jnwb.irasa`.* |
 | jnwb.ITPCResult | class | *Structured result of :func:`inter_trial_phase_coherence`.* |
@@ -409,6 +410,7 @@ All 371 core functions, classes, and constants exported in the top-level jnwb na
 | jnwb.cross_area_coherence | function | `(lfp_area1: numpy.ndarray, lfp_area2: numpy.ndarray, fs: float | None = None, sampling_rate: float | None = None, freq_bands_hz: Dict[str, Tuple[float, float]] | str | None = None, device: str = 'cpu', rng: int | numpy.random._generator.Generator | None = 42, n_surrogates: int = 50, n_jobs: int = 1, nperseg: int | None = None, noverlap: int | None = None, *, freq_bands: Dict[str, Tuple[float, float]] | str | None = None) -> Dict`<br>*Compute frequency-resolved coherence between two LFP signals.* |
 | jnwb.current_source_density_1d | function | `(lfp_matrix: numpy.ndarray, pitch_um: float, conductivity_s_per_m: float, axis: int = 0, *, bad_channel_mask: numpy.ndarray | None = None) -> numpy.ndarray`<br>*Compute physical 1D Current Source Density (CSD) along a laminar electrode array.* |
 | jnwb.cycle_by_cycle | function | `(data: Any, fs: float, f_range_hz: Tuple[float, float], *, lowpass_hz: Optional[float] = None, filter_order: int = 4, center_extrema: str = 'peak', amp_fraction_threshold: float = 0.0, amp_consistency_threshold: float = 0.5, period_consistency_threshold: float = 0.5, monotonicity_threshold: float = 0.8, min_n_cycles: int = 3, signal_class: Any = _OMITTED) -> CycleByCycleResult`<br>*Time-domain cycle-by-cycle waveform shape and burst analysis (Cole & Voytek, 2019).* |
+| jnwb.detrended_fluctuation_analysis | function | `(data: Any, *, window_sizes: Sequence[int] | np.ndarray | None = None, min_window: int | None = None, max_window: int | None = None, n_windows: int = 12, order: int = 1, overlap: float = 0.5, null_method: str, n_surrogates: int, rng: RNGLike = 42, signal_class: Any = _OMITTED) -> DFAResult`<br>*Compute Detrended Fluctuation Analysis (DFA) scaling exponent ``alpha``.* |
 | jnwb.generalized_phase | function | `(data: np.ndarray, fs: float, *, freq_range_hz: Optional[Tuple[float, float]] = (5.0, 40.0), filter_order: int = 4, neg_freq_window_factor: float = 3.0, channel_positions: Optional[np.ndarray] = None, pitch_um: Optional[float] = None, position_unit: str = 'um', edge_trim_samples: int = 0, n_surrogates: int, rng: RNGLike = 42, signal_class: str = _OMITTED) -> GeneralizedPhaseResult`<br>*Compute wideband generalized phase and spatial traveling-wave phase gradients.* |
 | jnwb.harmonic_analysis | function | `(lfp_trace: numpy.ndarray, fs: float | None = None, sampling_rate: float | None = None, freq_range_hz: Tuple[float, float] = (1.0, 90.0), harmonic_orders: int = 3, device: str = 'cpu', *, freq_range: Tuple[float, float] = (1.0, 90.0)) -> Dict`<br>*Decompose LFP trace into fundamental and harmonic components.* |
 | jnwb.imaginary_coherency | function | `(x: numpy.ndarray, y: numpy.ndarray, fs: float | None = None, sampling_rate: float | None = None, freq_range_hz: Tuple[float, float] = (1.0, 90.0), nperseg: int | None = None, noverlap: int | None = None, device: str = 'cpu', *, signal_class: str | Tuple[str, str] = _OMITTED, freq_range: Tuple[float, float] = (1.0, 90.0)) -> Dict[str, float]`<br>*Imaginary part of coherency (Nolte et al. 2004) between two continuous signals.* |

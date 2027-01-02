@@ -339,6 +339,8 @@ EXPORT_MODULES: dict[str, str] = {
     "inter_trial_phase_coherence": "spectral",
     "MultiscaleEntropyResult": "spectral",
     "multiscale_entropy": "spectral",
+    "DFAResult": "spectral",
+    "detrended_fluctuation_analysis": "spectral",
     "bipolar_reference": "spectral",
     "laplacian_reference": "spectral",
     "common_average_reference": "spectral",

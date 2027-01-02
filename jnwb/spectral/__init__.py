@@ -112,6 +112,10 @@ from ._mse import (
     MultiscaleEntropyResult,
     multiscale_entropy,
 )
+from ._dfa import (
+    DFAResult,
+    detrended_fluctuation_analysis,
+)
 
 # Public classes keep the module path they had before the split, so pickles and reprs
 # that name it still resolve.
@@ -127,6 +131,7 @@ for _cls in (
     SSDResult,
     ITPCResult,
     MultiscaleEntropyResult,
+    DFAResult,
 ):
     _cls.__module__ = __name__
 del _cls

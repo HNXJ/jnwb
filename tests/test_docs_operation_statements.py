@@ -357,6 +357,9 @@ def _rng_probes():
             n_permutations=3, rng=r, signal_class="generic"),
         "multiscale_entropy": lambda r: jnwb.multiscale_entropy(
             g.normal(size=(3, 40)), scales=3, n_surrogates=3, rng=r, signal_class="lfp"),
+        "detrended_fluctuation_analysis": lambda r: jnwb.detrended_fluctuation_analysis(
+            g.normal(size=(2, 64)), min_window=6, max_window=16, n_windows=4,
+            null_method="time_shuffle", n_surrogates=3, rng=r, signal_class="lfp"),
         "dynamic_mode_decomposition": lambda r: jnwb.dynamic_mode_decomposition(
             g.normal(size=(3, 4, 25)), 0.01, n_folds=3,
             null_method="circular_shift", n_surrogates=3, rng=r, signal_class="lfp"),

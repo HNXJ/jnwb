@@ -115,6 +115,7 @@ RETURNED_BY = {
     "PopulationCouplingResult": ["population_coupling"],
     "IntrinsicDimensionalityResult": ["intrinsic_dimensionality"],
     "DMDResult": ["dynamic_mode_decomposition"],
+    "DFAResult": ["detrended_fluctuation_analysis"],
     "IntrinsicTimescaleResult": ["intrinsic_timescale"],
     "CellAssembliesResult": ["detect_cell_assemblies"],
     "MeanMatchedFanoResult": ["mean_matched_fano_factor"],

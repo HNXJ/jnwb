@@ -237,6 +237,7 @@ LEAF = {
     'mean_matched_fano_factor': 'counts',
     'inter_trial_phase_coherence': 'data',
     'multiscale_entropy': 'data',
+    'detrended_fluctuation_analysis': 'data',
     'multiset_cca': 'views',
     'gaussian_copula_mi': 'x',
     'spike_triggered_average': 'field',
@@ -649,6 +650,11 @@ def _overrides(rng):
         "multiscale_entropy": {
             "data": rng.standard_normal((4, 60)),
             "scales": 3,
+            "n_surrogates": 0,
+            "signal_class": "lfp"},
+        "detrended_fluctuation_analysis": {
+            "data": rng.standard_normal((3, 64)),
+            "null_method": "time_shuffle",
             "n_surrogates": 0,
             "signal_class": "lfp"},
         "dynamic_mode_decomposition": {
@@ -1076,7 +1082,7 @@ def _plain_functions():
 
 def test_examined_set_covers_every_plain_function():
     names = _plain_functions()
-    assert len(names) == 243, f"expected 243 plain functions, saw {len(names)}"
+    assert len(names) == 244, f"expected 244 plain functions, saw {len(names)}"
     assert set(EXEMPT) | set(LEAF) | set(NAN_PROPAGATES) == set(names)
     assert set(LEAF) & set(EXEMPT) == set()
     assert set(LEAF) & set(NAN_PROPAGATES) == set()

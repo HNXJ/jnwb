@@ -1,0 +1,1 @@
+- Add `detrended_fluctuation_analysis` and `DFAResult` in `_dfa.py` for LRTC scaling exponents with surrogates.

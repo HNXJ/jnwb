@@ -410,6 +410,8 @@ __all__ = [
     'inter_trial_phase_coherence',
     'MultiscaleEntropyResult',
     'multiscale_entropy',
+    'DFAResult',
+    'detrended_fluctuation_analysis',
     'bipolar_reference',
     'laplacian_reference',
     'common_average_reference',
