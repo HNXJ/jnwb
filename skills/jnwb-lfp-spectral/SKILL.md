@@ -3,7 +3,7 @@ name: jnwb-lfp-spectral
 description: Signal-agnostic filtering, Morlet wavelet complex TFR, streaming accumulation,
   generalized phase, traveling-wave PGD, single-trial oscillatory bursts, cycle-by-cycle
   waveform shape analysis, bispectrum/bicoherence, IRASA fractal/oscillatory separation,
-  spatio-spectral decomposition (SSD), inter-trial phase coherence (ITPC), multiscale sample entropy (MSE/RCMSE), detrended fluctuation analysis (DFA), Lempel-Ziv complexity (LZ76/LZc/LZs), recurrence quantification analysis (RQA), wavelet coherence, coherence, phase-amplitude
+  spatio-spectral decomposition (SSD), inter-trial phase coherence (ITPC), multiscale sample entropy (MSE/RCMSE), detrended fluctuation analysis (DFA), Lempel-Ziv complexity (LZ76/LZc/LZs), recurrence quantification analysis (RQA), permutation entropy (PE/C_JS), wavelet coherence, coherence, phase-amplitude
   coupling (PAC), comodulograms, and artifact repair.
 ---
 
@@ -42,6 +42,7 @@ The "Artifacts" routing rows live in [`references/artifacts.md`](references/arti
 15. **Detrended fluctuation analysis (`detrended_fluctuation_analysis`)**: Always inspect `r_squared` before interpreting `alpha` as a scale-free exponent (`~0.5` white noise, `~1.0` pink `1/f`, `~1.5` Brownian motion). Use `order=2` or `3` when slow linear or quadratic trends contaminate continuous traces (`min_window >= order + 2`). Apply DFA to band-limited amplitude envelopes when quantifying oscillatory long-range temporal correlations (Hardstone et al., 2012). Always pass explicit `null_method` (`"time_shuffle"` to test LRTC against white noise; `"phase_randomization"` for FT surrogates preserving the empirical power spectrum) and `n_surrogates > 0`.
 16. **Lempel-Ziv complexity (`lempel_ziv_complexity`)**: Choose `binarize="median"` for continuous waveforms or `"hilbert_median"` for amplitude-envelope complexity (constant envelopes map to all zeros). Set `multichannel=True` for sample-interleaved multichannel `LZc` (`multichannel=False` computes single-channel `LZs`; Schartner et al., 2015). Always pass explicit `null_method` (`"time_shuffle"` destroys temporal and cross-channel structure; `"phase_randomization"` preserves per-channel power spectra and, in multichannel mode, linear cross-channel coherence via shared phases) and `n_surrogates > 0`.
 17. **Recurrence quantification analysis (`recurrence_quantification`)**: Choose either fixed `threshold` or quantile `target_rr` (default `0.05`); under fixed `threshold`, surrogates reuse each trial's original distance scaling. Keep `theiler_radius` large enough to exclude tangential autocorrelation along the main diagonal before interpreting `determinism`, `laminarity`, or `trapping_time`, and pass explicit `null_method` (`"time_shuffle"` or `"phase_randomization"`) and `n_surrogates > 0`.
+18. **Permutation entropy (`permutation_entropy`)**: Keep `order` in `[2, 7]` so `order! << n_vectors` avoids undersampled ordinal histograms; inspect `tie_fraction` on quantized or low-resolution signals (ties break by order of appearance). Pair `entropy` (`H`) with Jensen-Shannon `statistical_complexity` (`C_JS`) to separate randomness (`H ~ 1, C_JS ~ 0`) from structured dynamics, use `weighted=True` when amplitude variance carries signal, and pass explicit `null_method` and `n_surrogates > 0`.
 
 ## 4. Minimal Workflow
 ```python

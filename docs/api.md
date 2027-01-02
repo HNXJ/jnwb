@@ -1,6 +1,6 @@
 # Complete API Reference
 
-All 381 core functions, classes, and constants exported in the top-level jnwb namespace.
+All 383 core functions, classes, and constants exported in the top-level jnwb namespace.
 
 > Generated from `jnwb.__all__`, `inspect.signature`, and runtime docstrings. Do not edit by hand — run `python scripts/generate_api_md.py --write`.
 
@@ -397,6 +397,7 @@ All 381 core functions, classes, and constants exported in the top-level jnwb na
 | jnwb.MultiscaleEntropyResult | class | *Structured result of :func:`multiscale_entropy`.* |
 | jnwb.OscillatoryBurstsResult | class | *Result of :func:`oscillatory_bursts`.* |
 | jnwb.PACResult | class | *Result container returned by :func:`phase_amplitude_coupling`.* |
+| jnwb.PermutationEntropyResult | class | *Structured result of :func:`permutation_entropy`.* |
 | jnwb.RecurrenceQuantificationResult | class | *Structured result of :func:`recurrence_quantification`.* |
 | jnwb.SSDResult | class | *Structured result of :func:`jnwb.ssd`.* |
 | jnwb.WaveletCoherenceResult | class | *Result of :func:`wavelet_coherence`.* |
@@ -428,6 +429,7 @@ All 381 core functions, classes, and constants exported in the top-level jnwb na
 | jnwb.multiscale_entropy | function | `(data: Any, *, scales: int | Sequence[int] = 10, m: int = 2, r: float = 0.2, r_mode: str = 'fixed', composite: bool = True, n_surrogates: int, rng: RNGLike = 42, signal_class: Any = _OMITTED) -> MultiscaleEntropyResult`<br>*Compute Multiscale Sample Entropy (MSE) or Refined Composite MSE (RCMSE).* |
 | jnwb.oscillatory_bursts | function | `(data: np.ndarray, fs: float, freqs_hz: Any, *, n_cycles: Union[float, np.ndarray] = 7.0, threshold_medians: float = 6.0, min_cycles: float = 1.0, exclude_coi: bool = True, coi_sigma: Optional[float] = None, n_surrogates: int, rng: RNGLike = 42, signal_class: str = _OMITTED) -> OscillatoryBurstsResult`<br>*Detect single-trial transient oscillatory bursts on a Morlet TFR (Shin et al., 2017; Lundqvist et al., 2016).* |
 | jnwb.partial_coherence | function | `(X, Y, Z, *, fs: float, freq_bands_hz = <required>, freq_bands = <required>, nperseg: int | None = None, noverlap: int | None = None, n_surrogates: int = 50, rng: int | numpy.random._generator.Generator | None = 42, n_jobs: int = 1) -> Dict`<br>*Partial coherence of X and Y given one conditioning signal Z (Dahlhaus, 2000).* |
+| jnwb.permutation_entropy | function | `(data: Any, *, order: int = 3, delay: int = 1, weighted: bool = False, null_method: str, n_surrogates: int, rng: RNGLike = 42, signal_class: Any = _OMITTED) -> PermutationEntropyResult`<br>*Compute ordinal Permutation Entropy and Jensen-Shannon complexity.* |
 | jnwb.phase_amplitude_coupling | function | `(signal_phase: np.ndarray, fs: float, phase_band_hz: Tuple[float, float], amp_band_hz: Tuple[float, float], *, signal_amp: Optional[np.ndarray] = None, method: str = 'tort_mi', n_bins: int = 18, filter_order: int = 4, n_surrogates: int = 200, surrogate_method: str = 'time_shift', min_shift_s: Optional[float] = None, edge_trim_samples: int = 0, lags_s: Optional[Sequence[float]] = None, per_trial: bool = False, rng: RNGLike = 42) -> PACResult`<br>*Compute phase-amplitude coupling between a phase band and an amplitude band.* |
 | jnwb.recurrence_quantification | function | `(data: Any, *, embed_dim: int = 3, delay: int = 1, threshold: float | None = None, target_rr: float | None = None, metric: str = 'euclidean', min_line: int = 2, theiler_radius: int = 1, null_method: str, n_surrogates: int, rng: RNGLike = 42, signal_class: Any = _OMITTED) -> RecurrenceQuantificationResult`<br>*Compute delay-embedded Recurrence Quantification Analysis (RQA).* |
 | jnwb.relative_power | function | `(power: numpy.ndarray, baseline: numpy.ndarray, *, model: str = 'mean_of_ratios', axis: int | Tuple[int, ...] | None = None, device: str = 'cpu') -> numpy.ndarray`<br>*Compute relative power of a signal against baseline under an explicit mathematical estimand.* |

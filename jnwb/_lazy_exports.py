@@ -347,6 +347,8 @@ EXPORT_MODULES: dict[str, str] = {
     "lempel_ziv_complexity": "spectral",
     "RecurrenceQuantificationResult": "spectral",
     "recurrence_quantification": "spectral",
+    "PermutationEntropyResult": "spectral",
+    "permutation_entropy": "spectral",
     "bipolar_reference": "spectral",
     "laplacian_reference": "spectral",
     "common_average_reference": "spectral",

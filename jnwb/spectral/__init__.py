@@ -124,6 +124,10 @@ from ._rqa import (
     RecurrenceQuantificationResult,
     recurrence_quantification,
 )
+from ._perm_entropy import (
+    PermutationEntropyResult,
+    permutation_entropy,
+)
 
 # Public classes keep the module path they had before the split, so pickles and reprs
 # that name it still resolve.
@@ -142,6 +146,7 @@ for _cls in (
     DFAResult,
     LZComplexityResult,
     RecurrenceQuantificationResult,
+    PermutationEntropyResult,
 ):
     _cls.__module__ = __name__
 del _cls

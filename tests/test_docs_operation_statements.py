@@ -366,6 +366,9 @@ def _rng_probes():
         "recurrence_quantification": lambda r: jnwb.recurrence_quantification(
             g.normal(size=(2, 40)),
             null_method="time_shuffle", n_surrogates=3, rng=r, signal_class="lfp"),
+        "permutation_entropy": lambda r: jnwb.permutation_entropy(
+            g.normal(size=(2, 40)),
+            null_method="time_shuffle", n_surrogates=3, rng=r, signal_class="lfp"),
         "dynamic_mode_decomposition": lambda r: jnwb.dynamic_mode_decomposition(
             g.normal(size=(3, 4, 25)), 0.01, n_folds=3,
             null_method="circular_shift", n_surrogates=3, rng=r, signal_class="lfp"),

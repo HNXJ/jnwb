@@ -251,6 +251,10 @@ returns the slope, near -2, under the key `slope`.
 
 `recurrence_quantification(data, *, embed_dim=3, delay=1, threshold=None, target_rr=None, metric="euclidean", min_line=2, theiler_radius=1, null_method, n_surrogates, rng=42, signal_class=...)` builds delay-embedded symmetric recurrence plots over off-Theiler pairs (`|i - j| >= theiler_radius`) and returns a `RecurrenceQuantificationResult` with `recurrence_rate`, `determinism`, `laminarity`, `trapping_time`, `mean_diagonal_length`, `max_diagonal_length`, `diagonal_entropy`, and `max_vertical_length`. Pass either fixed `threshold` or quantile `target_rr` (default `0.05` when both are omitted). Set `n_surrogates > 0` with `null_method="time_shuffle"` or `"phase_randomization"`; under fixed `threshold`, surrogates reuse each trial's original distance scaling.
 
+### Permutation Entropy (`permutation_entropy`)
+
+`permutation_entropy(data, *, order=3, delay=1, weighted=False, null_method, n_surrogates, rng=42, signal_class=...)` encodes ordinal patterns of length `order` (`2..7`) via vectorized Lehmer ranking with stable order-of-appearance tie breaking (which biases `H` downward on flat or quantized series) and returns a `PermutationEntropyResult` with normalized `entropy` (`H`), `raw_entropy` (nats), Jensen-Shannon `statistical_complexity` (`C_JS = Q_J * H`, averaged across active trials as `mean(Q_J_t * H_t)`), `js_divergence` (`Q_J`), `pattern_probs`, and `tie_fraction`. Set `weighted=True` to weight patterns by local embedded vector variance evaluated on unit-scaled traces. Set `n_surrogates > 0` with `null_method="time_shuffle"` or `"phase_randomization"` for two-sided Phipson-Smyth surrogate tests on both `H` and `C_JS`.
+
 ## 2. Digital Filtering (`jnwb.filtering`)
 
 Zero-phase (`zero_phase=True`, acausal forward-backward) and causal (`zero_phase=False`) filtering via Second-Order Sections (SOS):

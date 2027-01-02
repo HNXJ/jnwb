@@ -1,0 +1,1 @@
+- Add `permutation_entropy` and `PermutationEntropyResult` in `jnwb/spectral/_perm_entropy.py`.

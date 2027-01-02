@@ -164,6 +164,7 @@ MODULE_DISPOSITION: Dict[str, Disposition] = {
     "spectral._dfa": "module-internal",
     "spectral._lzc": "module-internal",
     "spectral._rqa": "module-internal",
+    "spectral._perm_entropy": "module-internal",
     "spectral._wcoh": "module-internal",
     "statistics._analysis": "module-internal",
     "statistics._autocorrelation": "module-internal",

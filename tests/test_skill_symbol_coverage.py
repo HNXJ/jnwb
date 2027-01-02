@@ -120,6 +120,7 @@ RETURNED_BY = {
     "DFAResult": ["detrended_fluctuation_analysis"],
     "LZComplexityResult": ["lempel_ziv_complexity"],
     "RecurrenceQuantificationResult": ["recurrence_quantification"],
+    "PermutationEntropyResult": ["permutation_entropy"],
     "IntrinsicTimescaleResult": ["intrinsic_timescale"],
     "CellAssembliesResult": ["detect_cell_assemblies"],
     "MeanMatchedFanoResult": ["mean_matched_fano_factor"],

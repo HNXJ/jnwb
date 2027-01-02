@@ -1048,6 +1048,10 @@ _RETURN_CONTENT_PROBES = {
         np.random.default_rng(0).normal(size=(2, 40)),
         null_method="time_shuffle", n_surrogates=3, rng=0, signal_class="lfp",
     ),
+    "permutation_entropy": lambda: jnwb.permutation_entropy(
+        np.random.default_rng(0).normal(size=(2, 40)),
+        null_method="time_shuffle", n_surrogates=3, rng=0, signal_class="lfp",
+    ),
     "dynamic_mode_decomposition": lambda: jnwb.dynamic_mode_decomposition(
         np.random.default_rng(0).normal(size=(3, 4, 25)),
         0.01, n_folds=3, null_method="circular_shift", n_surrogates=3, rng=0, signal_class="lfp",
