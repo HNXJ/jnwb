@@ -10,8 +10,8 @@
  "provenance": {
   "dependencies": {
    "jnwb": {
-    "files": 168,
-    "sha256": "a29fd59243cce50e385eaf9d43430a101845373f33706a91a885af176d4af3a3"
+    "files": 170,
+    "sha256": "11d56104919554b454b26eb61272c3be0f77226e3e1c9f88d79671ff660383e1"
    },
    "scripts/__init__.py": "7e160b87d0dadd311e6ca90b9de85fee8967b19b22ddb0d56dbfd20ea2c950b2",
    "scripts/vflip2_recovery.py": "fab2588528078c7e885d79958bdca2118bcf39351ca7f4c763a82d8dbb225307"
@@ -21,7 +21,7 @@
   "producer": "scripts/vflip2_nuisance.py",
   "producer_sha256": "2c7003ca256f1d9cf303dc6812b9d535e86b84e5b82bec94e04b67cdb42e862b",
   "recovery": "artifacts/evidence/0.2.13/vflip2_recovery.json",
-  "recovery_sha256": "9e5ec7a9555e5514203357fa58ca8839538faea8024febcfa8d39f00d92f91f6"
+  "recovery_sha256": "a9bddd2fbf83d674ec73c22d22d0b349f8d901045a1b97a8d4c1d1f451cfd613"
  },
  "reproduction": {
   "k": 24,
